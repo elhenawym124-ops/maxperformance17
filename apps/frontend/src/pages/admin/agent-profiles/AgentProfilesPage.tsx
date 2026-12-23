@@ -338,6 +338,16 @@ export default function AgentProfilesPage() {
                       agentId={selectedAgent.id}
                       agentName={selectedAgent.name}
                       agentRole={selectedAgent.role}
+                      agentSwitcher={
+                        <AgentSwitcher
+                          agents={agents}
+                          selectedId={selectedAgent.id}
+                          name={draftName}
+                          onSelect={handleSelectAgent}
+                          onCreate={() => setCreateOpen(true)}
+                          variant="inline"
+                        />
+                      }
                       onNavChange={setChatNav}
                       currentInstructions={{
                         SOUL: draftFiles["SOUL.md"] || draftFiles["SOUL"] || draftFiles["soul"] || "",

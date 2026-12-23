@@ -24,8 +24,11 @@ jest.mock("../../../../services/apiClient", () => ({
 }));
 
 jest.mock("@/components/unified-agent-chat/UnifiedAgentChat", () => ({
-  UnifiedAgentChat: ({ agentId }: { agentId: string }) => (
-    <div data-testid="agent-chat">Chat with {agentId}</div>
+  UnifiedAgentChat: ({ agentId, agentSwitcher }: { agentId: string; agentSwitcher?: React.ReactNode }) => (
+    <div>
+      <div data-testid="agent-chat">Chat with {agentId}</div>
+      <div data-testid="composer-agent-switcher">{agentSwitcher}</div>
+    </div>
   ),
 }));
 
@@ -155,6 +158,7 @@ describe("AgentProfilesPage", () => {
   });
 
   test("opens on the chat, with the agent's tools and skills listed above it", async () => {
+    const user = userEvent.setup();
     renderPage("/admin/agent-profiles?agent=agent_active_1");
 
     expect(await screen.findByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
@@ -162,7 +166,10 @@ describe("AgentProfilesPage", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("?agent=agent_active_1");
 
     expect(screen.getByRole("button", { name: /الأدوات/ })).toHaveTextContent("1");
-    expect(screen.getByRole("button", { name: /متابعة الطلبات/ })).toBeInTheDocument();
+    const skillsButton = screen.getByRole("button", { name: /^المهارات/ });
+    expect(skillsButton).toHaveTextContent("1");
+    await user.click(skillsButton);
+    expect(await screen.findByText("متابعة الطلبات")).toBeInTheDocument();
   });
 
   test("the settings button opens the sheet on the overview and its chips switch sections", async () => {
@@ -220,13 +227,33 @@ describe("AgentProfilesPage", () => {
     renderPage("/admin/agent-profiles?agent=agent_active_1");
     await screen.findByTestId("agent-chat");
 
-    await user.click(screen.getByTitle("تبديل الوكيل"));
+    await user.click(screen.getAllByTitle("تبديل الوكيل")[0]);
     await user.type(await screen.findByPlaceholderText("ابحث عن وكيل..."), "كريم");
     await user.click(screen.getByRole("button", { name: /كريم — مدير المتجر/ }));
 
     await waitFor(() => expect(screen.getByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_2"));
     expect(screen.getByTestId("location")).toHaveTextContent("agent=agent_active_2");
-    expect(screen.getByRole("button", { name: /بدون مهارات/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: /^المهارات/ })).toHaveTextContent("0"));
+  });
+
+  test("the composer agent picker switches the agent and its capabilities", async () => {
+    const user = userEvent.setup();
+    renderPage("/admin/agent-profiles?agent=agent_active_1");
+    await screen.findByTestId("agent-chat");
+
+    await user.click(within(screen.getByTestId("composer-agent-switcher")).getByTitle("تبديل الوكيل"));
+    await user.type(await screen.findByPlaceholderText("ابحث عن وكيل..."), "كريم");
+    await user.click(screen.getByRole("button", { name: /كريم — مدير المتجر/ }));
+
+    await waitFor(() => expect(screen.getByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_2"));
+    expect(screen.getByTestId("location")).toHaveTextContent("agent=agent_active_2");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^المهارات/ })).toHaveTextContent("0"));
+    expect(screen.getByRole("button", { name: /الأدوات/ })).toHaveTextContent("0");
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId("composer-agent-switcher")).getByTitle("تبديل الوكيل"),
+      ).toHaveTextContent("كريم — مدير المتجر"),
+    );
   });
 
   test("switching agent drops the previous agent's conversation from the URL", async () => {
@@ -234,7 +261,7 @@ describe("AgentProfilesPage", () => {
     renderPage("/admin/agent-profiles?agent=agent_active_1&chat=agentchat_old");
     await screen.findByTestId("agent-chat");
 
-    await user.click(screen.getByTitle("تبديل الوكيل"));
+    await user.click(screen.getAllByTitle("تبديل الوكيل")[0]);
     await user.click(await screen.findByRole("button", { name: /كريم — مدير المتجر/ }));
 
     await waitFor(() =>

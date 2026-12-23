@@ -15,6 +15,8 @@ interface AgentSwitcherProps {
   name: string;
   onSelect: (id: string) => void;
   onCreate: () => void;
+  /** "inline" is the compact composer-footer trigger; the menu is identical. */
+  variant?: "header" | "inline";
 }
 
 /** Shaped like a model picker: the open agent sits in the header, the team is one dropdown away. */
@@ -24,10 +26,12 @@ export const AgentSwitcher: React.FC<AgentSwitcherProps> = ({
   name,
   onSelect,
   onCreate,
+  variant = "header",
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const inline = variant === "inline";
 
   const q = query.trim().toLowerCase();
   const grouped = useMemo(() => {
@@ -60,14 +64,25 @@ export const AgentSwitcher: React.FC<AgentSwitcherProps> = ({
         type="button"
         title={t("agentProfiles.switcher.open", "تبديل الوكيل")}
         className={cn(
-          "flex min-w-0 max-w-[260px] cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-start transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex min-w-0 cursor-pointer items-center rounded-lg transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          inline
+            ? "max-w-[220px] gap-1.5 rounded-md px-1.5 py-0.5 text-xs"
+            : "max-w-[260px] gap-2 px-1.5 py-1 text-start",
           open ? "bg-muted" : "hover:bg-muted/60",
+          inline && !open && "text-muted-foreground hover:text-foreground",
         )}
       >
-        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">
-          {initialsOf(name)}
-        </span>
-        <span className="min-w-0 truncate text-sm font-semibold text-foreground" dir="auto">
+        {inline ? (
+          <Bot className="size-3.5 shrink-0 stroke-[1.5]" />
+        ) : (
+          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">
+            {initialsOf(name)}
+          </span>
+        )}
+        <span
+          className={cn("min-w-0 truncate", inline ? "text-xs font-medium" : "text-sm font-semibold text-foreground")}
+          dir="auto"
+        >
           {name}
         </span>
         <ChevronDown

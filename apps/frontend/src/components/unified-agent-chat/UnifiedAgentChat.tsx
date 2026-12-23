@@ -27,6 +27,8 @@ export interface UnifiedAgentChatProps {
   hidden?: boolean;
   /** Receives the conversation list and its actions; null once this agent's chat unmounts. */
   onNavChange?: (nav: AgentChatNav | null) => void;
+  /** Optional agent picker rendered in the composer's context bar. */
+  agentSwitcher?: React.ReactNode;
 }
 
 export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
@@ -39,6 +41,7 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
   onClosePane,
   hidden = false,
   onNavChange,
+  agentSwitcher,
 }) => {
   const {
     sessions,
@@ -318,8 +321,12 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
             contextBar={
               compact ? undefined : (
                 <>
-                  <Bot className="size-3.5 shrink-0 text-muted-foreground stroke-[1.5]" />
-                  <span className="min-w-0 truncate text-xs text-muted-foreground">{agentName}</span>
+                  {agentSwitcher ?? (
+                    <>
+                      <Bot className="size-3.5 shrink-0 text-muted-foreground stroke-[1.5]" />
+                      <span className="min-w-0 truncate text-xs text-muted-foreground">{agentName}</span>
+                    </>
+                  )}
                   <ChatModeSwitch mode={mode} onChange={setMode} />
                   {pendingBadge}
                 </>

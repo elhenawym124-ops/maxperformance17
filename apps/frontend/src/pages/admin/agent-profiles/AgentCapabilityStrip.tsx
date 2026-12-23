@@ -19,6 +19,7 @@ const CHIP =
 export const AgentCapabilityStrip: React.FC<AgentCapabilityStripProps> = ({ profile, onOpen }) => {
   const { t } = useTranslation();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [skillsOpen, setSkillsOpen] = useState(false);
   const tools = profile.allowedTools ?? [];
   const skills = profile.skills ?? [];
 
@@ -64,27 +65,49 @@ export const AgentCapabilityStrip: React.FC<AgentCapabilityStripProps> = ({ prof
         </PopoverContent>
       </Popover>
 
-      {skills.length === 0 && (
-        <button type="button" onClick={() => onOpen("skills")} className={CHIP}>
-          <Zap className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
-          <span>{t("agentProfiles.capability.noSkills", "بدون مهارات")}</span>
-        </button>
-      )}
-
-      {skills.map((skill) => (
-        <button
-          key={skill.id}
-          type="button"
-          onClick={() => onOpen("skills")}
-          title={skill.description || undefined}
-          className={CHIP}
-        >
+      <Popover open={skillsOpen} onOpenChange={setSkillsOpen}>
+        <PopoverTrigger type="button" className={CHIP}>
           <Zap className="size-3.5 shrink-0 stroke-[1.5] text-primary" />
-          <span className="max-w-[200px] truncate" dir="auto">
-            {skill.displayName || skill.id}
-          </span>
-        </button>
-      ))}
+          <span>{t("agentProfiles.tabs.skills", "المهارات")}</span>
+          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{skills.length}</span>
+          <ChevronDown className="size-3 text-muted-foreground" />
+        </PopoverTrigger>
+        <PopoverContent align="start" sideOffset={6} dir="rtl" className="w-72 p-2">
+          {skills.length === 0 ? (
+            <p className="px-2 py-4 text-center text-xs text-muted-foreground">
+              {t("agentProfiles.skills.emptyTitle", "لا توجد مهارات مخصصة")}
+            </p>
+          ) : (
+            <ul className="max-h-72 overflow-y-auto">
+              {skills.map((skill) => (
+                <li key={skill.id} className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-foreground/85">
+                  <Zap className="size-3.5 shrink-0 stroke-[1.5] text-muted-foreground" />
+                  <span
+                    className="min-w-0 truncate"
+                    title={skill.description || undefined}
+                    dir="auto"
+                  >
+                    {skill.displayName || skill.id}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-1 border-t border-border/50 pt-1.5">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 w-full justify-start px-2 text-xs font-medium text-primary hover:text-primary"
+              onClick={() => {
+                setSkillsOpen(false);
+                onOpen("skills");
+              }}
+            >
+              {t("agentProfiles.capability.allSkills", "كل المهارات")}
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 };
