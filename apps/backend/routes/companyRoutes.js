@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const companiesController = require('../controller/companiesController');
 const verifyToken = require("../utils/verifyToken")
+const { staffOnly } = require('../middleware/staffOnly');
 const { cacheMiddleware } = require('../middleware/performanceOptimization');
 const uploadCompanyLogo = require('../middleware/companyLogoUpload');
 
@@ -31,7 +32,7 @@ router.get('/:id/info', validateCompanyId, verifyToken.authenticateToken, cacheM
 router.put('/:companyId/currency', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], 'settings.manage'), companiesController.updateCompanyCurrency);
 ////////////////////////////////////////////////////////////
 router.get('/', verifyToken.authenticateToken, verifyToken.requireSuperAdmin, companiesController.getAllCompanies);
-router.get('/:id', validateCompanyId, verifyToken.authenticateToken, companiesController.getCompanyDetails);
+router.get('/:id', validateCompanyId, verifyToken.authenticateToken, staffOnly(companiesController.seesPricesOnly), companiesController.getCompanyDetails);
 // ✅ RESTRICTED: Only SUPER_ADMIN can create companies directly
 // Regular users get one company created during registration
 router.post('/', verifyToken.authenticateToken, verifyToken.requireSuperAdmin, companiesController.createNewCompany);

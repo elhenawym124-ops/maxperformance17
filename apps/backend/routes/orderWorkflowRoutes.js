@@ -10,6 +10,7 @@ const orderService = require('../services/orderService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const verifyToken = require("../utils/verifyToken");
 const { VALID_ORDER_STATUSES } = require('../utils/constants');
+const { withoutOrderCompanySecrets } = require('../utils/companySecrets');
 
 // Apply authentication to all routes
 router.use(verifyToken.authenticateToken);
@@ -252,7 +253,7 @@ router.post('/change-status', async (req, res) => {
             });
         }
 
-        res.json({ success: true, data: result });
+        res.json({ success: true, data: withoutOrderCompanySecrets(result) });
     } catch (error) {
         res.status(error.statusCode || 400).json({ success: false, message: error.message });
     }

@@ -19,6 +19,7 @@ const {
 const {
   generateUniqueCompanyPublicCode,
 } = require("../utils/companyPublicCode");
+const { withoutCompanySecrets } = require("../utils/companySecrets");
 // Role name mapping for display (fallback when roleRef relation is not available)
 // ponytail: keep in sync with BUILT_IN_ROLES in seedPermissions.js
 const ROLE_DISPLAY_NAMES = {
@@ -588,7 +589,7 @@ const getAllCompanies = async (req, res) => {
       success: true,
       message: "تم جلب الشركات بنجاح",
       data: {
-        companies,
+        companies: companies.map(withoutCompanySecrets),
         pagination: {
           page: pageNum,
           limit: limitNum,
@@ -608,6 +609,10 @@ const getAllCompanies = async (req, res) => {
     });
   }
 };
+
+// Affiliates and merchants are not on the company team; they only need the currency their prices are in.
+const seesPricesOnly = (req) =>
+  [req.user?.role, req.user?.baseRole].some((role) => role === "AFFILIATE" || role === "MERCHANT");
 
 const getCompanyDetails = async (req, res) => {
   try {
@@ -630,6 +635,16 @@ const getCompanyDetails = async (req, res) => {
         success: false,
         message: "ليس لديك صلاحية للوصول لهذه الشركة",
       });
+    }
+
+    if (seesPricesOnly(req)) {
+      const company = await getSharedPrismaClient().company.findUnique({
+        where: { id },
+        select: { id: true, name: true, currency: true },
+      });
+      return company
+        ? res.json({ success: true, data: company })
+        : res.status(404).json({ success: false, message: "الشركة غير موجودة" });
     }
 
     const company = await getSharedPrismaClient().company.findUnique({
@@ -677,7 +692,7 @@ const getCompanyDetails = async (req, res) => {
     res.json({
       success: true,
       message: "تم جلب تفاصيل الشركة بنجاح",
-      data: company,
+      data: withoutCompanySecrets(company),
     });
   } catch (error) {
     console.error("❌ Error fetching company:", error);
@@ -1081,7 +1096,7 @@ const updateCompany = async (req, res) => {
     res.json({
       success: true,
       message: "تم تحديث الشركة بنجاح",
-      data: updatedCompany,
+      data: withoutCompanySecrets(updatedCompany),
     });
   } catch (error) {
     console.error("❌ Error updating company:", error);
@@ -4396,6 +4411,7 @@ module.exports = {
   updateCompany,
   deleteCompany,
   getCompanyDetails,
+  seesPricesOnly,
   getCompanyUsers,
   getSingleUser,
   createnewUserForCompany,

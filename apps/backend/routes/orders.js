@@ -26,6 +26,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const redisCacheService = require('../services/redisCacheService');
 const preparationQueueService = require('../services/preparationQueueService');
 const { PUBLIC_SHIPPING_COMPANY_SELECT } = require('../services/shipping/shippingCompanySecrets');
+const { withoutOrderCompanySecrets } = require('../utils/companySecrets');
 const {
   resolveDiscountReason,
   resolveDiscountDisplaySummary,
@@ -9990,7 +9991,7 @@ router.patch('/:orderNumber/status', verifyToken.authenticateToken, async (req, 
     res.json({
       success: true,
       message: 'تم تحديث حالة الطلب بنجاح',
-      data: order
+      data: withoutOrderCompanySecrets(order)
     });
 
   } catch (error) {
@@ -10042,7 +10043,7 @@ router.post('/:orderNumber/confirm', verifyToken.authenticateToken, async (req, 
     res.json({
       success: true,
       message: 'تم تأكيد الطلب بنجاح',
-      data: order
+      data: withoutOrderCompanySecrets(order)
     });
 
   } catch (error) {
@@ -10078,7 +10079,7 @@ router.post('/:orderNumber/cancel', verifyToken.authenticateToken, requireDbPerm
     res.json({
       success: true,
       message: 'تم إلغاء الطلب بنجاح',
-      data: order
+      data: withoutOrderCompanySecrets(order)
     });
 
   } catch (error) {

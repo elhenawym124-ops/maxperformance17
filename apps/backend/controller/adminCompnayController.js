@@ -5,6 +5,7 @@ const socketService = require('../services/socketService');
 const { sendBrowserPushToUser } = require('../services/browserPushService');
 const { generateUniqueCompanySlug, ensureCompanySlug } = require('../utils/companySlug');
 const { generateUniqueCompanyPublicCode } = require('../utils/companyPublicCode');
+const { withoutCompanySecrets } = require('../utils/companySecrets');
 const {
     FOLLOW_UP_STATUSES,
     getCompanyFollowUp,
@@ -551,7 +552,7 @@ const getAllCompanies = async (req, res) => {
                 take: 5,
             });
             companies.push({
-                ...company,
+                ...withoutCompanySecrets(company),
                 followUp,
                 installedApps: installedApps.map((ca) => ({
                     id: ca.id,
@@ -1108,7 +1109,7 @@ const getCompanyDetails = async (req, res) => {
             message: 'تم جلب بيانات الشركة بنجاح',
             data: {
                 company: {
-                    ...company,
+                    ...withoutCompanySecrets(company),
                     _count: {
                         ...(company._count || {}),
                         users: actualTotalUsers,
@@ -1624,7 +1625,7 @@ const updateCompany = async (req, res) => {
         res.json({
             success: true,
             message: 'تم تحديث الشركة بنجاح',
-            data: { company: updatedCompany }
+            data: { company: withoutCompanySecrets(updatedCompany) }
         });
 
     } catch (error) {
