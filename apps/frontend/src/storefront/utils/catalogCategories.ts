@@ -171,7 +171,12 @@ export const resolveCatalogCategoryByToken = (
     return slugMatch;
   }
 
-  const aliasTokens = CATALOG_CATEGORY_ALIASES[normalizeCatalogCategoryToken(token)] || [];
+  const normalizedAliasKey = normalizeCatalogCategoryToken(token);
+  // 2026-12-23: hasOwnProperty — مفاتيح prototype (constructor/toString) كانت بترجع
+  // دوال من Object.prototype وبعدها `for...of` يقع (TypeError: … is not iterable).
+  const aliasTokens = Object.prototype.hasOwnProperty.call(CATALOG_CATEGORY_ALIASES, normalizedAliasKey)
+    ? CATALOG_CATEGORY_ALIASES[normalizedAliasKey]
+    : [];
   for (const aliasToken of aliasTokens) {
     const aliasMatch = resolveCatalogCategoryBySlug(categories, aliasToken);
     if (aliasMatch) {

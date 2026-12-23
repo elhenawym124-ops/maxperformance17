@@ -71,4 +71,13 @@ describe('catalogCategories', () => {
       ),
     ).toEqual(['outerwear', 'footwear']);
   });
+
+  it('prototype keys (constructor/toString/__proto__) resolve to null without throwing', () => {
+    // 2026-12-23: CATALOG_CATEGORY_ALIASES[token] على object عادي كانت بترجع دوال
+    // prototype → `for...of` يقع: TypeError: … is not iterable (حي على red-line).
+    for (const token of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      expect(resolveCatalogCategoryByToken(KHEMET_CATEGORIES, token)).toBeNull();
+      expect(resolveCatalogCategoryByToken(CATEGORIES, token)).toBeNull();
+    }
+  });
 });
