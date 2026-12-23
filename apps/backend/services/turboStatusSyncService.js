@@ -10,6 +10,35 @@ const { ensureReturnOrder } = require('./partialReturnService');
 const { isValidOrderStatusEnum, resolveOrderStatusForStorage } = require('../utils/orderStatusEnum');
 const orderService = require('./orderService');
 
+function getPartialReturnCode(payload = {}) {
+  const candidates = [
+    payload?.order_number,
+    payload?.code,
+    payload?.bar_code,
+    payload?.barCode,
+    payload?.trackingNumber,
+    payload?.tracking_number,
+    payload?.raw?.order_number,
+    payload?.raw?.code,
+    payload?.raw?.bar_code,
+    payload?.raw?.barCode,
+  ];
+  for (const candidate of candidates) {
+    if (candidate === null || candidate === undefined) continue;
+    const text = String(candidate).trim();
+    if (text && /R$/i.test(text) && /\d/.test(text)) return text;
+  }
+  return null;
+}
+
+function isReturnOrderNumber(orderNumber) {
+  return /^R-/i.test(String(orderNumber || '').trim());
+}
+
+function stripReturnSuffix(code) {
+  return String(code || '').trim().replace(/R$/i, '');
+}
+
 /**
  * Fetch per-company turboStatusMapping from company settings.
  * Returns null if no custom mapping is configured.
@@ -54,8 +83,9 @@ async function syncTurboStatusToOrder({
 }) {
   const prisma = getSharedPrismaClient();
 
-  const turboCode = payload?.code || payload?.order_number || '';
-  const isPartialReturn = /R$/i.test(turboCode) && !isReturnOrderSync;
+  const partialReturnCode = getPartialReturnCode(payload);
+  const turboCode = partialReturnCode || payload?.order_number || payload?.code || '';
+  const isPartialReturn = Boolean(partialReturnCode) && !isReturnOrderSync;
 
   const locationText = payload?.currentLocation || payload?.statusText || payload?.status_name || payload?.statusName || '';
   const rawStatusInput = (locationText && (locationText.includes('انتظار') || locationText.includes('بانتظار') || locationText.includes('التسليم لتربو') || locationText.includes('تأجيل') || locationText.includes('مؤجل') || locationText.includes('مرتجع')))
@@ -118,13 +148,19 @@ async function syncTurboStatusToOrder({
 
   console.log(`📦 [TURBO-SYNC] Syncing order ${orderNumber || orderId}: rawStatus="${rawStatus}" -> canonical="${canonicalTurboStatus}", systemOrderStatus="${orderStatus}", systemPaymentStatus="${paymentStatus}", companyId=${companyId || 'global'}`);
 
-  // Helper to build flexible lookup filters
-  const buildLookupWhere = () => {
+  // Helper to build lookup filters. R-stripped/R-added variants are ONLY used
+  // as a fallback for partial returns, never for normal syncs (they used to
+  // make a return shipment code match the original order's tracking row).
+  const buildLookupWhere = (includeReturnVariants = false) => {
     const rawValues = [
       orderId,
       orderNumber,
       payload.remote_order_id,
-      payload.order_number
+      payload.order_number,
+      payload.invoice_number,
+      payload.code,
+      payload.bar_code,
+      payload.barCode
     ];
 
     const searchValues = Array.from(new Set(
@@ -133,13 +169,13 @@ async function syncTurboStatusToOrder({
         .map(v => String(v).trim())
     ));
 
-    // Also try without 'R' suffix for each value
-    const rSuffixValues = searchValues.flatMap(val => [
-      val,
-      val.replace(/R$/i, ''),
-      val + 'R'
-    ]);
-    const allValues = Array.from(new Set(rSuffixValues));
+    const allValues = includeReturnVariants
+      ? Array.from(new Set(searchValues.flatMap(val => [
+          val,
+          val.replace(/R$/i, ''),
+          val + 'R'
+        ])))
+      : searchValues;
 
     const orConditions = allValues.flatMap(val => [
       { id: val },
@@ -241,9 +277,15 @@ async function syncTurboStatusToOrder({
       updateData.status = GUEST_ORDER_STATUS_MAP[orderStatus];
     }
 
-    if (payload.order_number) {
-      updateData.turboTrackingNumber = String(payload.order_number);
-      updateData.turboShipmentId = String(payload.order_number);
+    const guestIncomingTracking = payload.order_number ? String(payload.order_number).trim() : '';
+    if (
+      guestIncomingTracking &&
+      !/R$/i.test(guestIncomingTracking) &&
+      !isReturnOrderNumber(existingGuestOrder.orderNumber) &&
+      guestIncomingTracking !== String(existingGuestOrder.turboTrackingNumber || '')
+    ) {
+      updateData.turboTrackingNumber = guestIncomingTracking;
+      updateData.turboShipmentId = guestIncomingTracking;
     }
 
     // 🚨 PRODUCTION-FIX (turbo-notification-gap): قبل التحديث المباشر لحقول تربو،
@@ -377,15 +419,26 @@ async function syncTurboStatusToOrder({
 
   // Target 2: Standard Order Table
   let existingOrder = await safeQuery(() => prisma.order.findFirst({
-    where: buildLookupWhere()
+    where: buildLookupWhere(false)
   }), 3);
+
+  // For partial returns, only then allow R/no-R variants to locate the original order.
+  if (!existingOrder && isPartialReturn) {
+    existingOrder = await safeQuery(() => prisma.order.findFirst({
+      where: buildLookupWhere(true)
+    }), 3);
+  }
 
   // 🚨 Fallback: If not found under the provided companyId, search globally
   if (!existingOrder && companyId) {
-    const globalWhere = { OR: buildLookupWhere().OR };
-    const globalOrder = await safeQuery(() => prisma.order.findFirst({
-      where: globalWhere
+    let globalOrder = await safeQuery(() => prisma.order.findFirst({
+      where: { OR: buildLookupWhere(false).OR }
     }), 3);
+    if (!globalOrder && isPartialReturn) {
+      globalOrder = await safeQuery(() => prisma.order.findFirst({
+        where: { OR: buildLookupWhere(true).OR }
+      }), 3);
+    }
     if (globalOrder) {
       console.log(`🔄 [TURBO-SYNC] Order ${orderNumber || orderId} found in company ${globalOrder.companyId} (falling back from ${companyId})`);
       existingOrder = globalOrder;
@@ -435,15 +488,15 @@ async function syncTurboStatusToOrder({
     }
   }
 
-  // 🔁 Check if this is a partial return (R suffix shipment) — always create return order
-  if (isPartialReturn && existingOrder.status === 'DELIVERED') {
-    console.log(`🔁 [TURBO-SYNC] Partial return detected for ${existingOrder.orderNumber} via ${turboCode} — creating return order`);
+  // 🔁 Check if this is a partial return (R suffix shipment) — always sync the
+  // dedicated R-ORD return order and NEVER overwrite the original order's tracking/status.
+  if (isPartialReturn && !isReturnOrderNumber(existingOrder.orderNumber)) {
+    console.log(`🔁 [TURBO-SYNC] Partial return detected for ${existingOrder.orderNumber} via ${partialReturnCode} — syncing return order`);
     try {
-      const returnOrder = await ensureReturnOrder(existingOrder, turboCode, canonicalTurboStatus);
+      const returnOrder = await ensureReturnOrder(existingOrder, partialReturnCode, canonicalTurboStatus);
       if (returnOrder && returnOrder.orderNumber !== existingOrder.orderNumber) {
         // IMPORTANT: sync the return order with a CLEAN payload so the recursive
-        // lookup can't re-match the original DELIVERED order via remote_order_id /
-        // order_number (this previously caused an infinite recursion loop).
+        // lookup can't re-match the original order via remote_order_id / order_number.
         const { remote_order_id, order_number, ...cleanPayload } = payload;
         const returnSyncResult = await syncTurboStatusToOrder({
           orderId: returnOrder.id,
@@ -466,8 +519,18 @@ async function syncTurboStatusToOrder({
         };
       }
     } catch (e) {
-      console.error(`❌ [TURBO-SYNC] Failed to create return order for ${turboCode}:`, e.message);
+      console.error(`❌ [TURBO-SYNC] Failed to create return order for ${partialReturnCode}:`, e.message);
     }
+    // Even if creating/syncing the return order failed, never write return data onto the original order.
+    return {
+      success: false,
+      isGuestOrder: false,
+      isPartialReturn: true,
+      reason: 'PARTIAL_RETURN_SYNC_FAILED',
+      turboStatus: canonicalTurboStatus,
+      orderStatus: existingOrder.status,
+      paymentStatus: existingOrder.paymentStatus
+    };
   }
 
   // 🔒 FINAL STATUS PROTECTION: Never downgrade an already-DELIVERED order
@@ -532,9 +595,16 @@ async function syncTurboStatusToOrder({
     updatedAt: new Date()
   };
 
-  if (payload.order_number && String(payload.order_number) !== String(existingOrder.turboTrackingNumber)) {
-    updateData.turboTrackingNumber = String(payload.order_number);
-    updateData.turboShipmentId = String(payload.order_number);
+  const incomingOrderTracking = payload.order_number ? String(payload.order_number).trim() : '';
+  const existingOrderIsReturn = isReturnOrderNumber(existingOrder.orderNumber);
+  if (
+    incomingOrderTracking &&
+    !/R$/i.test(incomingOrderTracking) &&
+    !existingOrderIsReturn &&
+    incomingOrderTracking !== String(existingOrder.turboTrackingNumber || '')
+  ) {
+    updateData.turboTrackingNumber = incomingOrderTracking;
+    updateData.turboShipmentId = incomingOrderTracking;
   }
 
   // 🛡️ PRODUCTION-FIX (custom-status-enum): حالة التعيين ممكن تكون حالة مخصصة مش في الـ enum
@@ -688,19 +758,26 @@ async function syncTurboStatusToOrder({
       const trackingToSet = updateData.turboTrackingNumber || existingOrder.turboTrackingNumber || null;
       const shipmentIdToSet = updateData.turboShipmentId || existingOrder.turboShipmentId || null;
 
+      // Serialize concurrent syncs (webhook + scheduler) for the same order so
+      // findFirst→create can never produce two identical shipment rows.
+      if (typeof tx.$executeRaw === 'function') {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${String(existingOrder.id)}))`.catch(() => {});
+      }
+
+      // Match ONLY this order's shipment row (never steal another order's row by tracking number).
       const existingShipment = await tx.shipment.findFirst({
         where: {
           companyId: existingOrder.companyId,
-          OR: [
-            { orderId: existingOrder.id },
-            ...(trackingToSet ? [{ trackingNumber: String(trackingToSet) }] : []),
-            ...(shipmentIdToSet ? [{ externalShipmentId: String(shipmentIdToSet) }] : []),
-          ],
+          orderId: existingOrder.id,
         },
-        select: { id: true, metadata: true }
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, metadata: true, carrierType: true }
       });
 
-      if (existingShipment) {
+      const existingShipmentCarrier = String(existingShipment?.carrierType || '').toUpperCase();
+      const canUpdateExistingShipment = !existingShipmentCarrier || existingShipmentCarrier === 'TURBO';
+
+      if (existingShipment && canUpdateExistingShipment) {
         let mergedShipmentMeta = {};
         try {
           if (existingShipment.metadata) {
@@ -714,7 +791,6 @@ async function syncTurboStatusToOrder({
         await tx.shipment.update({
           where: { id: existingShipment.id },
           data: {
-            orderId: existingOrder.id,
             status: canonicalTurboStatus,
             ...(trackingToSet ? { trackingNumber: String(trackingToSet) } : {}),
             ...(shipmentIdToSet ? { externalShipmentId: String(shipmentIdToSet) } : {}),
@@ -722,7 +798,7 @@ async function syncTurboStatusToOrder({
             updatedAt: new Date()
           }
         });
-      } else if (trackingToSet || shipmentIdToSet) {
+      } else if (!existingShipment && (trackingToSet || shipmentIdToSet)) {
         const turboCarrier = await tx.shippingCompany.findFirst({
           where: { companyId: existingOrder.companyId, providerKey: 'TURBO' },
           select: { id: true }
@@ -742,8 +818,7 @@ async function syncTurboStatusToOrder({
             destinationAddress: existingOrder.customerAddress || existingOrder.shippingAddress || null,
             cost: existingOrder.shipping !== null && existingOrder.shipping !== undefined ? Number(existingOrder.shipping) : null,
             currency: existingOrder.currency || 'EGP',
-            metadata: JSON.stringify(turboMetaObj),
-            createdAt: existingOrder.createdAt || new Date()
+            metadata: JSON.stringify(turboMetaObj)
           }
         });
       }
@@ -811,5 +886,8 @@ function emitSocketEvent(companyId, eventData) {
 }
 
 module.exports = {
-  syncTurboStatusToOrder
+  syncTurboStatusToOrder,
+  getPartialReturnCode,
+  isReturnOrderNumber,
+  stripReturnSuffix
 };

@@ -14,9 +14,23 @@ try {
   require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 } catch (_) {}
 
+// Allow the existing cleanup-codetrips workflow to act as a one-off runner for
+// the Turbo partial-return duplicate cleanup without touching workflow files.
+// Trigger: company_identifier=dedupe-turbo-return-shipments (DRY_RUN respected).
+const IS_TURBO_RETURN_DEDUPE = String(process.env.COMPANY_IDENTIFIER || '').trim() === 'dedupe-turbo-return-shipments';
+if (IS_TURBO_RETURN_DEDUPE) {
+  const { run } = require('./dedupe-turbo-return-shipments');
+  run()
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error('❌ dedupe-turbo-return-shipments failed:', err);
+      process.exit(1);
+    });
+}
+
 const { getSharedPrismaClientAsync } = require('../../services/sharedDatabase');
 const companyCacheService = require('../../services/companyCacheService');
-const { PERMISSIONS, BUILT_IN_ROLES } = require('../../../prisma/seeds/seedPermissions.js');
+const { PERMISSIONS, BUILT_IN_ROLES } = require('../../prisma/seeds/seedPermissions.js');
 
 const TARGET_SEARCH = process.env.COMPANY_IDENTIFIER || 'codetrips';
 const IS_DRY_RUN = process.env.DRY_RUN !== 'false';
@@ -285,9 +299,11 @@ async function main() {
   console.log('===========================================================');
 }
 
-main()
-  .catch((err) => {
-    console.error('❌ Error executing cleanup:', err);
-    process.exit(1);
-  })
-  .finally(() => process.exit(0));
+if (!IS_TURBO_RETURN_DEDUPE) {
+  main()
+    .catch((err) => {
+      console.error('❌ Error executing cleanup:', err);
+      process.exit(1);
+    })
+    .finally(() => process.exit(0));
+}
