@@ -136,9 +136,8 @@ describe("AgentProfilesSidebar — category grouping", () => {
     agentsListTab: "active" as const,
     onTabChange: () => {},
     onOpenCreate: () => {},
-    setTab: () => {},
+    onOpenChat: () => {},
     profile: null,
-    activeTab: "overview" as const,
     chatNav: null,
   };
 

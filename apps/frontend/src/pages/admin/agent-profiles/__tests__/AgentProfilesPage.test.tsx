@@ -1,315 +1,302 @@
-// @vitest-environment jsdom
-
-import "@testing-library/jest-dom/vitest";
+// Jest flavour (npm test): this checkout's vitest 4 cannot start against vite 5.
 import React from "react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AgentProfilesPage from "../AgentProfilesPage";
 import { sandboxApi } from "../../ai-agent-sandbox/services/sandboxApi";
 
-const mockT = (_key: string, fallback?: string) => fallback || _key;
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: mockT,
-  }),
+jest.setTimeout(20000);
+
+// One stable `t`: the loaders memoise on it, and a fresh function per render refetches forever.
+const mockT = (key: string, fallback?: string) => fallback || key;
+jest.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: mockT }),
 }));
 
-vi.mock("../../ai-agent-sandbox/services/sandboxApi", () => ({
-  sandboxApi: {
-    getAgents: vi.fn(),
-    getAgentProfile: vi.fn(),
-  },
+jest.mock("../../ai-agent-sandbox/services/sandboxApi", () => ({
+  sandboxApi: { getAgents: jest.fn(), getAgentProfile: jest.fn() },
 }));
 
-vi.mock("../AgentOverviewTab", () => ({
+// The real client reads import.meta.env, which Jest cannot parse.
+jest.mock("../../../../services/apiClient", () => ({
+  apiClient: { get: jest.fn().mockResolvedValue({ data: { success: true, subscriptions: [] } }) },
+}));
+
+jest.mock("@/components/unified-agent-chat/UnifiedAgentChat", () => ({
+  UnifiedAgentChat: ({ agentId }: { agentId: string }) => (
+    <div data-testid="agent-chat">Chat with {agentId}</div>
+  ),
+}));
+
+jest.mock("../AgentOverviewTab", () => ({
+  __esModule: true,
   default: ({ profile }: { profile: { agent: { name?: string } } }) => (
     <div data-testid="agent-overview-tab">Overview for {profile?.agent?.name}</div>
   ),
 }));
 
-vi.mock("../AgentSettingsTab", () => ({
+jest.mock("../AgentSettingsTab", () => ({
+  __esModule: true,
   default: ({ draftName }: { draftName: string }) => (
     <div data-testid="agent-settings-tab">Settings for {draftName}</div>
   ),
 }));
 
-vi.mock("../AgentSkillsTab", () => ({
+jest.mock("../AgentSkillsTab", () => ({
+  __esModule: true,
   default: () => <div data-testid="agent-skills-tab">Skills</div>,
 }));
 
-vi.mock("../AgentToolsTab", () => ({
+jest.mock("../AgentToolsTab", () => ({
+  __esModule: true,
   default: () => <div data-testid="agent-tools-tab">Tools</div>,
 }));
 
-vi.mock("../AgentGuardrailsTab", () => ({
+jest.mock("../AgentGuardrailsTab", () => ({
+  __esModule: true,
   default: () => <div data-testid="agent-guardrails-tab">Guardrails</div>,
 }));
 
-vi.mock("../CreateAgentDialog", () => ({
+jest.mock("../CreateAgentDialog", () => ({
+  __esModule: true,
   default: () => null,
 }));
 
-const activeAgents = [
-  {
-    id: "agent_active_1",
-    name: "سارة — خدمة العملاء",
-    role: "CUSTOMER_SUPPORT",
-    icon: "🎧",
-    status: "ACTIVE",
-    tools: [],
-    skills: [],
-  },
-];
+const SARAH = { id: "agent_active_1", name: "سارة — خدمة العملاء", role: "CUSTOMER_SUPPORT", status: "ACTIVE" };
+const KARIM = { id: "agent_active_2", name: "كريم — مدير المتجر", role: "STORE_MANAGER", status: "ACTIVE" };
+const MONA = {
+  id: "agent_BUNRcG0ZXFY4dj2tH0GheQ",
+  name: "منى — منسقة تأكيد الطلبات",
+  role: "ORDER_CONFIRMATION",
+  status: "ARCHIVED",
+};
 
-const archivedAgents = [
-  {
-    id: "agent_BUNRcG0ZXFY4dj2tH0GheQ",
-    name: "منى — منسقة تأكيد الطلبات",
-    role: "ORDER_CONFIRMATION",
-    icon: "🤖",
-    status: "ARCHIVED",
-  },
-];
+const jsonResponse = (body: unknown, status = 200): Response =>
+  ({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  }) as unknown as Response;
+
+const profileOf = (agent: typeof SARAH) => ({
+  success: true,
+  agent: { ...agent, icon: "🤖", description: "Test description", model: "gemini-2.5-flash", templateSlug: null },
+  files: { "SOUL.md": "", "AGENTS.md": "", "TOOLS.md": "", "PERSONA.md": "" },
+  allowedTools: agent.id === SARAH.id ? ["order_lookup"] : [],
+  skills:
+    agent.id === SARAH.id
+      ? [{ id: "s1", displayName: "متابعة الطلبات", description: "", instructions: "", allowedTools: [], enabled: true }]
+      : [],
+  skillIds: [],
+  modelPolicy: null,
+});
+
+const LocationProbe = () => <output data-testid="location">{useLocation().search}</output>;
+
+const renderPage = (entry: string) =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route
+          path="/admin/agent-profiles"
+          element={
+            <>
+              <AgentProfilesPage />
+              <LocationProbe />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const settingsButton = () => {
+  // Both header rows render (CSS hides one); either toggles the same sheet.
+  return screen.getAllByRole("button", { name: "الإعدادات" })[1];
+};
+const sheetNav = () => screen.getByRole("navigation", { name: "أقسام الإعدادات" });
 
 /** The team list is folded to the open agent until it is asked for. */
 const unfoldTeam = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole("button", { name: /^فريق الايجنت/ }));
 
-describe("AgentProfilesPage — Active / Archived tabs navigation", () => {
+describe("AgentProfilesPage", () => {
   beforeAll(() => {
+    // Cold modules make the first queries slow on a shared box.
+    configure({ asyncUtilTimeout: 6000 });
     Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }));
   });
 
   beforeEach(() => {
-    vi.clearAllMocks();
     localStorage.setItem("user", JSON.stringify({ companyId: "comp_1" }));
     localStorage.removeItem("agentProfiles.teamOpen");
 
-    vi.mocked(sandboxApi.getAgents).mockResolvedValue({
-      success: true,
-      agents: activeAgents,
-    });
+    (sandboxApi.getAgents as jest.Mock).mockResolvedValue({ success: true, agents: [SARAH, KARIM] });
+    (sandboxApi.getAgentProfile as jest.Mock).mockImplementation(async (id: string) =>
+      profileOf([SARAH, KARIM, MONA].find((agent) => agent.id === id) ?? SARAH),
+    );
 
-    vi.mocked(sandboxApi.getAgentProfile).mockImplementation(async (id: string) => {
-      const isArchived = id === "agent_BUNRcG0ZXFY4dj2tH0GheQ";
-      return {
-        success: true,
-        agent: {
-          id,
-          name: isArchived ? "منى — منسقة تأكيد الطلبات" : "سارة — خدمة العملاء",
-          role: isArchived ? "ORDER_CONFIRMATION" : "CUSTOMER_SUPPORT",
-          icon: "🤖",
-          description: "Test description",
-          model: "gemini-2.5-flash",
-          status: isArchived ? "ARCHIVED" : "ACTIVE",
-          templateSlug: "order-confirmation-agent",
-        },
-        files: {
-          "SOUL.md": "",
-          "AGENTS.md": "",
-          "TOOLS.md": "",
-          "PERSONA.md": "",
-        },
-        allowedTools: [],
-        skills: [],
-        skillIds: [],
-        modelPolicy: null,
-      };
-    });
-
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    jest.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
       if (url.includes("/agent/agents?status=ARCHIVED")) {
-        return new Response(
-          JSON.stringify({ success: true, agents: archivedAgents }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
-        );
+        return jsonResponse({ success: true, agents: [MONA] });
       }
       if (url.includes("/status") && init?.method === "PATCH") {
-        return new Response(
-          JSON.stringify({ success: true, agent: { status: "ACTIVE" } }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
-        );
+        return jsonResponse({ success: true, agent: { status: "ACTIVE" } });
       }
-      return new Response(JSON.stringify({ success: true }), { status: 200 });
+      return jsonResponse({ success: true });
     });
   });
 
   afterEach(() => {
     cleanup();
-    vi.restoreAllMocks();
+    jest.restoreAllMocks();
   });
 
-  test("switches cleanly from Archived tab to Active tab when opened with an archived agent in URL", async () => {
+  test("opens on the chat, with the agent's tools and skills listed above it", async () => {
+    renderPage("/admin/agent-profiles?agent=agent_active_1");
+
+    expect(await screen.findByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
+    expect(screen.queryByTestId("agent-overview-tab")).not.toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("?agent=agent_active_1");
+
+    expect(screen.getByRole("button", { name: /الأدوات/ })).toHaveTextContent("1");
+    expect(screen.getByRole("button", { name: /متابعة الطلبات/ })).toBeInTheDocument();
+  });
+
+  test("the settings button opens the sheet on the overview and its chips switch sections", async () => {
     const user = userEvent.setup();
+    renderPage("/admin/agent-profiles?agent=agent_active_1");
+    const chat = await screen.findByTestId("agent-chat");
 
-    render(
-      <MemoryRouter initialEntries={["/admin/agent-profiles?agent=agent_BUNRcG0ZXFY4dj2tH0GheQ"]}>
-        <Routes>
-          <Route path="/admin/agent-profiles" element={<AgentProfilesPage />} />
-        </Routes>
-      </MemoryRouter>
+    await user.click(settingsButton());
+    expect(await screen.findByTestId("agent-overview-tab")).toHaveTextContent("Overview for سارة — خدمة العملاء");
+    expect(screen.getByTestId("location")).toHaveTextContent("tab=overview");
+
+    await user.click(within(sheetNav()).getByRole("button", { name: /الهوية والعقل/ }));
+    expect(await screen.findByTestId("agent-settings-tab")).toHaveTextContent("Settings for سارة — خدمة العملاء");
+
+    await user.click(within(sheetNav()).getByRole("button", { name: /المهارات/ }));
+    expect(await screen.findByTestId("agent-skills-tab")).toBeInTheDocument();
+
+    await user.click(within(sheetNav()).getByRole("button", { name: "الأدوات 1" }));
+    expect(await screen.findByTestId("agent-tools-tab")).toBeInTheDocument();
+
+    await user.click(within(sheetNav()).getByRole("button", { name: /قواعد الرد/ }));
+    expect(await screen.findByTestId("agent-guardrails-tab")).toBeInTheDocument();
+
+    // The chat never unmounts behind the sheet.
+    expect(screen.getByTestId("agent-chat")).toBe(chat);
+  });
+
+  test("the general section gathers the platform links and every agent's updates", async () => {
+    const user = userEvent.setup();
+    renderPage("/admin/agent-profiles?agent=agent_active_1");
+    await screen.findByTestId("agent-chat");
+
+    await user.click(settingsButton());
+    await user.click(within(sheetNav()).getByRole("button", { name: "عام" }));
+
+    expect(await screen.findByText("كل الوكلاء على آخر نسخة من قوالبهم")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "صلاحيات الأدوات" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "سوق الوكلاء" })).toBeInTheDocument();
+  });
+
+  test("closing the sheet returns to the chat and clears the URL section", async () => {
+    const user = userEvent.setup();
+    renderPage("/admin/agent-profiles?agent=agent_active_1&tab=tools");
+    expect(await screen.findByTestId("agent-tools-tab")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "إغلاق الإعدادات" }));
+
+    await waitFor(() => expect(screen.queryByTestId("agent-tools-tab")).not.toBeInTheDocument());
+    expect(screen.getByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
+    expect(screen.getByTestId("location")).toHaveTextContent("?agent=agent_active_1");
+  });
+
+  test("the agent switcher lists the team and changes the open agent", async () => {
+    const user = userEvent.setup();
+    renderPage("/admin/agent-profiles?agent=agent_active_1");
+    await screen.findByTestId("agent-chat");
+
+    await user.click(screen.getByTitle("تبديل الوكيل"));
+    await user.type(await screen.findByPlaceholderText("ابحث عن وكيل..."), "كريم");
+    await user.click(screen.getByRole("button", { name: /كريم — مدير المتجر/ }));
+
+    await waitFor(() => expect(screen.getByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_2"));
+    expect(screen.getByTestId("location")).toHaveTextContent("agent=agent_active_2");
+    expect(screen.getByRole("button", { name: /بدون مهارات/ })).toBeInTheDocument();
+  });
+
+  test("switching agent drops the previous agent's conversation from the URL", async () => {
+    const user = userEvent.setup();
+    renderPage("/admin/agent-profiles?agent=agent_active_1&chat=agentchat_old");
+    await screen.findByTestId("agent-chat");
+
+    await user.click(screen.getByTitle("تبديل الوكيل"));
+    await user.click(await screen.findByRole("button", { name: /كريم — مدير المتجر/ }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_2"),
     );
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("?agent=agent_active_2"),
+    );
+    expect(screen.getByTestId("location")).not.toHaveTextContent("chat=");
+  });
 
-    // Initially resolves the archived agent from URL and shows archived notice
-    await waitFor(() => {
-      expect(screen.getByText("استعادة الوكيل")).toBeInTheDocument();
-    });
+  test("switches cleanly from Archived to Active when opened with an archived agent", async () => {
+    const user = userEvent.setup();
+    renderPage("/admin/agent-profiles?agent=agent_BUNRcG0ZXFY4dj2tH0GheQ");
 
-    // Click the "النشطين" (Active) tab button in the sidebar
+    expect(await screen.findByText("استعادة الوكيل")).toBeInTheDocument();
+    expect(screen.queryByTestId("agent-chat")).not.toBeInTheDocument();
+
     await unfoldTeam(user);
-    const activeTabBtn = screen.getByRole("button", { name: "النشطين" });
-    await user.click(activeTabBtn);
+    await user.click(screen.getByRole("button", { name: "النشطين" }));
 
-    // Must switch to Active tab and load the active agent ("سارة — خدمة العملاء") without bouncing back to Archived
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-overview-tab")).toHaveTextContent("Overview for سارة — خدمة العملاء");
-    });
-
+    expect(await screen.findByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
     expect(screen.queryByText("استعادة الوكيل")).not.toBeInTheDocument();
 
-    // Switch back to "المؤرشفين" and then back to "النشطين" again
-    const archivedTabBtn = screen.getByRole("button", { name: "المؤرشفين" });
-    await user.click(archivedTabBtn);
+    await user.click(screen.getByRole("button", { name: "المؤرشفين" }));
+    expect(await screen.findByText("استعادة الوكيل")).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(screen.getByText("استعادة الوكيل")).toBeInTheDocument();
-    });
-
-    await user.click(activeTabBtn);
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-overview-tab")).toHaveTextContent("Overview for سارة — خدمة العملاء");
-    });
+    await user.click(screen.getByRole("button", { name: "النشطين" }));
+    expect(await screen.findByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
   });
 
-  test("clears selected profile when switching to Active tab with zero active agents", async () => {
+  test("shows the page heading and the picker when the team has no active agent", async () => {
     const user = userEvent.setup();
-    vi.mocked(sandboxApi.getAgents).mockResolvedValue({
-      success: true,
-      agents: [],
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/admin/agent-profiles?agent=agent_BUNRcG0ZXFY4dj2tH0GheQ"]}>
-        <Routes>
-          <Route path="/admin/agent-profiles" element={<AgentProfilesPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("استعادة الوكيل")).toBeInTheDocument();
-    });
+    (sandboxApi.getAgents as jest.Mock).mockResolvedValue({ success: true, agents: [] });
+    renderPage("/admin/agent-profiles?agent=agent_BUNRcG0ZXFY4dj2tH0GheQ");
+    await screen.findByText("استعادة الوكيل");
 
     await unfoldTeam(user);
-    const activeTabBtn = screen.getByRole("button", { name: "النشطين" });
-    await user.click(activeTabBtn);
+    await user.click(screen.getByRole("button", { name: "النشطين" }));
 
-    await waitFor(() => {
-      expect(screen.getByText("اختر وكيلاً لعرض التفاصيل")).toBeInTheDocument();
-    });
-    expect(screen.queryByText("استعادة الوكيل")).not.toBeInTheDocument();
+    expect(await screen.findByText("اختر وكيلاً لعرض التفاصيل")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("فريق الايجنت");
   });
 
-  test("renders desktop static sidebar with w-64 fixed width and no w-full clash alongside main panel", async () => {
-    render(
-      <MemoryRouter initialEntries={["/admin/agent-profiles?agent=agent_active_1"]}>
-        <Routes>
-          <Route path="/admin/agent-profiles" element={<AgentProfilesPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-overview-tab")).toHaveTextContent("Overview for سارة — خدمة العملاء");
-    });
+  test("keeps a fixed-width sidebar beside the main panel", async () => {
+    renderPage("/admin/agent-profiles?agent=agent_active_1");
+    await screen.findByTestId("agent-chat");
 
     const aside = document.querySelector("aside");
-    expect(aside).toBeInTheDocument();
     expect(aside?.className).toContain("w-64");
     expect(aside?.className).not.toContain("w-full");
-
-    const main = document.querySelector("main");
-    expect(main).toBeInTheDocument();
-    expect(main?.className).toContain("flex-1");
+    expect(document.querySelector("main")?.className).toContain("flex-1");
   });
 
-  test("switches tabs between Overview, Identity, Skills, Tools, and Guardrails", async () => {
+  test("filters agents in the sidebar by search query", async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={["/admin/agent-profiles?agent=agent_active_1"]}>
-        <Routes>
-          <Route path="/admin/agent-profiles" element={<AgentProfilesPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage("/admin/agent-profiles?agent=agent_active_1");
+    await screen.findByTestId("agent-chat");
 
-    // Landing tab is now the agent anatomy overview
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-overview-tab")).toBeInTheDocument();
-    });
-
-    // Click Identity Tab (settings)
-    const settingsTab = screen.getByRole("button", { name: /الهوية والعقل/ });
-    await user.click(settingsTab);
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-settings-tab")).toBeInTheDocument();
-    });
-
-    // Click Skills Tab
-    const skillsTab = screen.getByRole("button", { name: /المهارات/ });
-    await user.click(skillsTab);
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-skills-tab")).toBeInTheDocument();
-    });
-
-    // Click Tools Tab
-    const toolsTab = screen.getByRole("button", { name: /الأدوات/ });
-    await user.click(toolsTab);
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-tools-tab")).toBeInTheDocument();
-    });
-
-    // Click Guardrails Tab
-    const guardrailsTab = screen.getByRole("button", { name: /قواعد الرد/ });
-    await user.click(guardrailsTab);
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-guardrails-tab")).toBeInTheDocument();
-    });
-  });
-
-  test("filters agents in sidebar by search query", async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={["/admin/agent-profiles?agent=agent_active_1"]}>
-        <Routes>
-          <Route path="/admin/agent-profiles" element={<AgentProfilesPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId("agent-overview-tab")).toBeInTheDocument();
-    });
     await unfoldTeam(user);
+    await user.type(screen.getByPlaceholderText("بحث..."), "غير موجود");
 
-    const searchInput = screen.getByPlaceholderText("بحث...");
-    await user.type(searchInput, "غير موجود");
-
-    await waitFor(() => {
-      expect(screen.getByText("لا توجد نتائج")).toBeInTheDocument();
-    });
+    expect(await screen.findByText("لا توجد نتائج")).toBeInTheDocument();
   });
 });

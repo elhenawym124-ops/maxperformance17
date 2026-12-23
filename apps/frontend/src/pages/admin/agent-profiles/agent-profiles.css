@@ -82,3 +82,49 @@
     box-shadow: none;
   }
 }
+
+/* ============================================================
+   Settings sheet (chat-first layout)
+   The section components were drawn on the Polaris canvas. The sheet
+   body keeps that canvas so they read inside it exactly as before.
+   ============================================================ */
+.ap-panel-body {
+  background-color: var(--p-canvas);
+}
+
+/* The sheet sits at the inline end: it slides in from that edge. */
+.ap-settings-sheet {
+  animation: ap-sheet-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ap-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ap-sheet-in-ltr {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[dir="ltr"] .ap-settings-sheet {
+  animation-name: ap-sheet-in-ltr;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-settings-sheet {
+    animation: none;
+  }
+}

@@ -130,7 +130,7 @@ const GROUP_ORDER = Object.keys(KNOWN_GROUP_LABELS);
 
 /** Groups may be dotted ("agent.assign"); unknown keys are not groups. */
 const groupKeyOf = (tItem: AgentToolItem) => {
-  const key = String(tItem.group || "").toLowerCase().split(".")[0];
+  const key = (String(tItem.group || "").toLowerCase().split(".")[0] ?? "");
   return Object.prototype.hasOwnProperty.call(KNOWN_GROUP_LABELS, key) ? key : UNGROUPED;
 };
 

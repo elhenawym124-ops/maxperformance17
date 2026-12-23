@@ -1,21 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertCircle, Menu, PanelLeft, Store } from "lucide-react";
+import { AlertCircle, Menu, Store } from "lucide-react";
 import "../../../styles/polaris-track.css";
 import "./agent-profiles.css";
 import { apiClient } from "../../../services/apiClient";
 import AgentProfileHeader from "./AgentProfileHeader";
-import AgentSettingsTab from "./AgentSettingsTab";
-import AgentChannelsTab from "./AgentChannelsTab";
-import AgentOverviewTab from "./AgentOverviewTab";
 import { AgentUpdateBanner } from "./AgentUpdateBanner";
-import AgentSkillsTab from "./AgentSkillsTab";
-import AgentToolsTab from "./AgentToolsTab";
 import CreateAgentDialog from "./CreateAgentDialog";
-import AgentGuardrailsTab from "./AgentGuardrailsTab";
-import { AgentAutomationTab } from "./AgentAutomationTab";
-import AgentHistoryTab from "./AgentHistoryTab";
 import { UnifiedAgentChat } from "@/components/unified-agent-chat/UnifiedAgentChat";
 import type { AgentChatNav } from "@/components/unified-agent-chat/types";
 import { Button } from "@/components/ui/button";
@@ -23,10 +15,14 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useAgentProfilesState } from "./useAgentProfilesState";
 import { AgentProfilesSidebar } from "./AgentProfilesSidebar";
 import { CopyChatLinkButton } from "./CopyChatLinkButton";
-import { findAgentSection } from "./agentSections";
 import { AgentArchivedCard } from "./AgentArchivedCard";
 import { AgentActionConfirmModals } from "./AgentActionConfirmModals";
 import { AgentProfilesEmptyState } from "./AgentProfilesEmptyState";
+import { AgentSwitcher } from "./AgentSwitcher";
+import { AgentCapabilityStrip } from "./AgentCapabilityStrip";
+import { AgentSettingsPanel } from "./AgentSettingsPanel";
+import { AgentGeneralSettings } from "./AgentGeneralSettings";
+import { AgentSectionContent } from "./AgentSectionContent";
 
 export interface AgentSubscriptionInfo {
   id: string;
@@ -40,26 +36,10 @@ export interface AgentSubscriptionInfo {
 
 export default function AgentProfilesPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [chatNav, setChatNav] = useState<AgentChatNav | null>(null);
   const [subscriptions, setSubscriptions] = useState<AgentSubscriptionInfo[]>([]);
-  const [splitChatOpen, setSplitChatOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("agentProfiles.splitChatOpen") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const toggleSplitChat = () => {
-    setSplitChatOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("agentProfiles.splitChatOpen", next ? "1" : "0");
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
+  const [switchingToId, setSwitchingToId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -138,10 +118,24 @@ export default function AgentProfilesPage() {
     setSearchParams,
   } = useAgentProfilesState();
 
+  /* The previous agent's ?chat= must leave the URL before the next chat mounts. */
+  useEffect(() => {
+    if (
+      switchingToId &&
+      selectedId === switchingToId &&
+      searchParams.get("agent") === switchingToId &&
+      !searchParams.has("chat")
+    ) {
+      setSwitchingToId(null);
+    }
+  }, [switchingToId, selectedId, searchParams]);
+
   const handleSelectAgent = (id: string) => {
+    setMobileDrawerOpen(false);
+    if (id === selectedId) return;
+    setSwitchingToId(id);
     setSelectedId(id);
     setSearchParams({ agent: id }, { replace: true });
-    setMobileDrawerOpen(false);
   };
 
   const selectedSubscription = selectedAgent
@@ -154,9 +148,16 @@ export default function AgentProfilesPage() {
 
   const openProfile = selectedAgent && profile ? profile : null;
   const isArchived = profile?.agent.status?.toUpperCase() === "ARCHIVED";
-  const section = findAgentSection(tab);
-  // The chat outlives tab switches so the sidebar can always list its conversations.
-  const chatDocked = tab !== "chat" && splitChatOpen;
+  const approvalMode = (profile?.agent as { config?: Record<string, string> } | undefined)?.config?.[
+    "approval_mode"
+  ];
+
+  /* The chat is the page; every other tab is the settings sheet, open on that section. */
+  const settingsSection = tab === "chat" ? null : tab;
+  const closeSettings = useCallback(() => setTab("chat"), [setTab]);
+  const toggleSettings = () => setTab(settingsSection ? "chat" : "overview");
+
+  // The chat outlives section switches so the sidebar can always list its conversations.
   const sidebarProps = {
     agents,
     filteredAgents,
@@ -169,8 +170,7 @@ export default function AgentProfilesPage() {
     onTabChange: setAgentsListTab,
     onOpenCreate: () => setCreateOpen(true),
     profile: openProfile,
-    activeTab: tab,
-    setTab,
+    onOpenChat: closeSettings,
     chatNav,
   };
 
@@ -202,7 +202,7 @@ export default function AgentProfilesPage() {
       )}
 
       {/* ── Main Panel ── */}
-      <main className="flex-1 flex flex-col overflow-hidden min-h-0 min-w-0">
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Page chrome only exists when no agent is open — an agent header already
             carries identity, so repeating "فريق الايجنت" above it wastes a band. */}
         {!(selectedAgent && profile) && (
@@ -219,7 +219,7 @@ export default function AgentProfilesPage() {
                 className="gap-1.5 h-8 text-xs shrink-0"
               >
                 <Store className="size-3.5 text-primary stroke-[1.5]" />
-                <span>سوق الوكلاء</span>
+                <span>{t("agentProfiles.page.marketplace", "سوق الوكلاء")}</span>
               </Button>
             </div>
 
@@ -239,7 +239,7 @@ export default function AgentProfilesPage() {
                   size="sm"
                   onClick={() => navigate("/marketplace/agents")}
                   className="gap-1.5 text-xs h-8 px-2"
-                  aria-label="سوق الوكلاء"
+                  aria-label={t("agentProfiles.page.marketplace", "سوق الوكلاء")}
                 >
                   <Store className="size-3.5 text-primary stroke-[1.5]" />
                 </Button>
@@ -255,17 +255,10 @@ export default function AgentProfilesPage() {
               agentRole={selectedAgent.role}
               agentCategory={selectedAgent.category || profile.agent.category}
               agentStatus={profile.agent.status}
-              approvalMode={
-                (profile.agent as { config?: Record<string, string> }).config?.[
-                  "approval_mode"
-                ]
-              }
-              canEdit={tab === "settings"}
+              approvalMode={approvalMode}
               channels={channels}
               subscription={selectedSubscription}
               editing={editing}
-              setEditing={setEditing}
-              draftName={draftName}
               hasUnsavedChanges={hasUnsavedChanges}
               statusSaving={statusSaving}
               profileSaving={profileSaving}
@@ -278,36 +271,24 @@ export default function AgentProfilesPage() {
               refreshLoading={agentsLoading}
               onOpenDrawer={isMobile ? () => setMobileDrawerOpen(true) : undefined}
               onCreateAgent={() => setCreateOpen(true)}
-              sectionLabel={t(section.labelKey, section.fallback)}
+              switcher={
+                <AgentSwitcher
+                  agents={agents}
+                  selectedId={selectedAgent.id}
+                  name={draftName}
+                  onSelect={handleSelectAgent}
+                  onCreate={() => setCreateOpen(true)}
+                />
+              }
+              name={draftName}
+              settingsOpen={Boolean(settingsSection)}
+              onToggleSettings={toggleSettings}
+              updateAvailable={Boolean(profile.update?.available)}
             >
-              {tab === "chat" && !isArchived && (
+              {!isArchived && (
                 <CopyChatLinkButton agentId={selectedAgent.id} chatId={chatNav?.activeId ?? null} />
               )}
-              {tab !== "chat" && !isArchived && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={splitChatOpen}
-                  onClick={toggleSplitChat}
-                  className={`hidden h-8 gap-1.5 px-2 text-xs xl:inline-flex ${
-                    splitChatOpen ? "text-primary" : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <PanelLeft className="size-3.5" />
-                  {t("agentProfiles.header.sideChat", "محادثة جانبية")}
-                </Button>
-              )}
             </AgentProfileHeader>
-
-            {/* Template drift banner */}
-            {profile.update?.available && !isArchived && (
-                <AgentUpdateBanner
-                  agentId={selectedAgent.id}
-                  update={profile.update}
-                  onUpdated={() => loadProfileData(selectedAgent.id)}
-                />
-              )}
 
             {profileError && (
               <div
@@ -325,141 +306,99 @@ export default function AgentProfilesPage() {
               </div>
             )}
 
-            <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
-            {(tab !== "chat" || isArchived) && (
-            <div className="ap-body flex-1 overflow-y-auto overflow-x-hidden p-3 pb-24 sm:p-4 sm:pb-6 lg:p-5 min-h-0 min-w-0">
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               {isArchived ? (
-                <AgentArchivedCard
-                  agentId={selectedAgent.id}
-                  draftIcon={draftIcon}
-                  draftName={draftName}
-                  role={profile.agent.role}
-                  setProfile={setProfile}
-                  onRestoreSuccess={() => {
-                    if (agentsListTab === "active") {
-                      loadAgents();
-                    } else {
-                      setAgentsListTab("active");
-                    }
-                  }}
-                  onOpenDeleteConfirm={() => setActionConfirm("delete")}
-                />
+                <div className="ap-body flex-1 overflow-y-auto overflow-x-hidden p-3 pb-24 sm:p-4 sm:pb-6 lg:p-5 min-h-0 min-w-0">
+                  <AgentArchivedCard
+                    agentId={selectedAgent.id}
+                    draftIcon={draftIcon}
+                    draftName={draftName}
+                    role={profile.agent.role}
+                    setProfile={setProfile}
+                    onRestoreSuccess={() => {
+                      if (agentsListTab === "active") {
+                        loadAgents();
+                      } else {
+                        setAgentsListTab("active");
+                      }
+                    }}
+                    onOpenDeleteConfirm={() => setActionConfirm("delete")}
+                  />
+                </div>
               ) : (
                 <>
-                  {tab === "overview" && (
-                    <AgentOverviewTab
-                      profile={profile}
-                      onNavigate={setTab}
-                      onEdit={() => {
-                        setTab("settings");
-                        setEditing(true);
+                  <AgentCapabilityStrip profile={profile} onOpen={setTab} />
+
+                  {/* One chat per agent. It stays mounted under the settings sheet. */}
+                  {switchingToId === selectedAgent.id ? (
+                    <div className="min-h-0 flex-1" aria-hidden="true" />
+                  ) : (
+                    <UnifiedAgentChat
+                      key={selectedAgent.id}
+                      agentId={selectedAgent.id}
+                      agentName={selectedAgent.name}
+                      agentRole={selectedAgent.role}
+                      onNavChange={setChatNav}
+                      currentInstructions={{
+                        SOUL: draftFiles["SOUL.md"] || draftFiles["SOUL"] || draftFiles["soul"] || "",
+                        AGENTS: draftFiles["AGENTS.md"] || draftFiles["AGENTS"] || draftFiles["agents"] || "",
+                        TOOLS: draftFiles["TOOLS.md"] || draftFiles["TOOLS"] || draftFiles["tools"] || "",
+                        PERSONA: draftFiles["PERSONA.md"] || draftFiles["PERSONA"] || draftFiles["persona"] || "",
                       }}
+                      onRefresh={() => refreshProfileData(selectedAgent.id)}
                     />
                   )}
 
-                  {tab === "history" && (
-                    <AgentHistoryTab
-                      agentId={selectedAgent.id}
-                      onOpenChat={() => setTab("chat")}
-                    />
-                  )}
-
-                  {tab === "settings" && (
-                    <AgentSettingsTab
-                      editing={editing}
-                      draftName={draftName}
-                      setDraftName={setDraftName}
-                      draftDescription={draftDescription}
-                      setDraftDescription={setDraftDescription}
-                      draftConfig={draftConfig}
-                      setDraftConfig={setDraftConfig}
-                      draftFiles={draftFiles}
-                      setDraftFiles={setDraftFiles}
-                      personaIsCustom={Boolean(profile.personaIsCustom)}
-                    />
-                  )}
-
-                  {tab === "channels" && (
-                    <AgentChannelsTab
+                  {settingsSection && (
+                    <AgentSettingsPanel
+                      agentName={selectedAgent.name}
                       profile={profile}
-                      agentId={selectedAgent.id}
-                      companyId={companyId}
-                      onSaved={() => refreshProfileData(selectedAgent.id)}
-                    />
-                  )}
-
-                  {tab === "skills" && (
-                    <AgentSkillsTab
-                      skills={profile.skills || []}
-                      agentId={selectedAgent.id}
-                      agentName={selectedAgent.name}
-                      onRefresh={loadAgents}
-                    />
-                  )}
-
-                  {tab === "tools" && (
-                    <AgentToolsTab
-                      allowedTools={profile.allowedTools || []}
-                      agentId={selectedAgent.id}
-                      agentName={selectedAgent.name}
-                      companyId={companyId}
-                      onRefresh={loadAgents}
-                      approvalMode={
-                        (profile.agent as { config?: Record<string, string> })
-                          .config?.["approval_mode"]
-                      }
-                      onSetApprovalMode={setApprovalMode}
-                      approvalSaving={approvalSaving}
-                    />
-                  )}
-
-                  {tab === "guardrails" && (
-                    <AgentGuardrailsTab
-                      agentId={selectedAgent.id}
-                      companyId={companyId}
-                      agentModel={profile.agent.model || "gemini-2.5-flash"}
-                      agentProvider="GOOGLE"
-                    />
-                  )}
-
-                  {tab === "automation" && (
-                    <AgentAutomationTab agent={selectedAgent} />
+                      section={settingsSection}
+                      onSectionChange={setTab}
+                      onClose={closeSettings}
+                    >
+                      {settingsSection === "general" ? (
+                        <AgentGeneralSettings agents={agents} onCreateAgent={() => setCreateOpen(true)} />
+                      ) : (
+                        <>
+                          {settingsSection === "overview" && profile.update?.available && (
+                            <div className="mx-auto mb-3 w-full max-w-4xl overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs">
+                              <AgentUpdateBanner
+                                agentId={selectedAgent.id}
+                                update={profile.update}
+                                onUpdated={() => loadProfileData(selectedAgent.id)}
+                              />
+                            </div>
+                          )}
+                          <AgentSectionContent
+                            section={settingsSection}
+                            profile={profile}
+                            selectedAgent={selectedAgent}
+                            companyId={companyId}
+                            editing={editing}
+                            setEditing={setEditing}
+                            draftName={draftName}
+                            setDraftName={setDraftName}
+                            draftDescription={draftDescription}
+                            setDraftDescription={setDraftDescription}
+                            draftConfig={draftConfig}
+                            setDraftConfig={setDraftConfig}
+                            draftFiles={draftFiles}
+                            setDraftFiles={setDraftFiles}
+                            approvalMode={approvalMode}
+                            onSetApprovalMode={setApprovalMode}
+                            approvalSaving={approvalSaving}
+                            onNavigate={setTab}
+                            onProfileSaved={() => refreshProfileData(selectedAgent.id)}
+                            onTeamChanged={loadAgents}
+                            onOpenChat={closeSettings}
+                          />
+                        </>
+                      )}
+                    </AgentSettingsPanel>
                   )}
                 </>
               )}
-            </div>
-            )}
-
-            {/* One chat per agent: full page on its own tab, docked beside the others on xl+. */}
-            {!isArchived && (!profile.agent.id || profile.agent.id === selectedAgent.id) && (
-              <aside
-                className={
-                  chatDocked
-                    ? "hidden xl:flex w-[410px] 2xl:w-[460px] shrink-0 flex-col border-s border-border/70 bg-card min-h-0 overflow-hidden"
-                    : tab === "chat"
-                      ? "flex flex-1 min-h-0 min-w-0"
-                      : "hidden"
-                }
-              >
-                <UnifiedAgentChat
-                  key={selectedAgent.id}
-                  agentId={selectedAgent.id}
-                  agentName={selectedAgent.name}
-                  agentRole={selectedAgent.role}
-                  compact={tab !== "chat"}
-                  hidden={tab !== "chat" && !splitChatOpen}
-                  onNavChange={setChatNav}
-                  currentInstructions={{
-                    SOUL: draftFiles["SOUL.md"] || draftFiles.SOUL || draftFiles.soul || "",
-                    AGENTS: draftFiles["AGENTS.md"] || draftFiles.AGENTS || draftFiles.agents || "",
-                    TOOLS: draftFiles["TOOLS.md"] || draftFiles.TOOLS || draftFiles.tools || "",
-                    PERSONA: draftFiles["PERSONA.md"] || draftFiles.PERSONA || draftFiles.persona || "",
-                  }}
-                  onRefresh={() => refreshProfileData(selectedAgent.id)}
-                  onClosePane={toggleSplitChat}
-                />
-              </aside>
-            )}
             </div>
           </>
         ) : (

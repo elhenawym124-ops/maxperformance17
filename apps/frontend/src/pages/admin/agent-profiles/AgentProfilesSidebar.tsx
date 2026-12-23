@@ -1,36 +1,33 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { MessageSquare, PanelRightClose, PanelRightOpen, Plus, SquarePen } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, Plus, SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getAgentRoleLabel } from "@/lib/agentCategories";
 import type { AgentChatNav, UnifiedChatSession } from "@/components/unified-agent-chat/types";
 import type { AgentProfileResponse } from "../ai-agent-sandbox/services/sandboxApi";
-import type { AgentProfilesTab } from "./types";
-import { AGENT_SECTIONS, IDENTITY_SECTION, type AgentSection } from "./agentSections";
-import { AgentConversationList } from "./AgentConversationList";
 import { AgentSidebarRow } from "./AgentSidebarRow";
+import { AgentConversationList } from "./AgentConversationList";
 import { AgentTeamList, groupByCategory, initialsOf, type AgentTeamListProps } from "./AgentTeamList";
 
 interface AgentProfilesSidebarProps extends AgentTeamListProps {
   isDrawer?: boolean;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
-  /** Open agent, or null while none is loaded: its sections and conversations are hidden. */
+  /** Open agent, or null while none is loaded: its conversations are hidden. */
   profile: AgentProfileResponse | null;
-  activeTab: AgentProfilesTab;
-  setTab: (tab: AgentProfilesTab) => void;
+  /** Brings the chat back in front of the settings sheet. */
+  onOpenChat: () => void;
   chatNav: AgentChatNav | null;
   onCloseDrawer?: () => void;
 }
 
-/** One column for the whole page: new chat, the agent's sections, the team, the conversations. */
+/** One column for the chat-first page: new chat, the team, this agent's conversations. */
 export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
   isDrawer = false,
   collapsed = false,
   onToggleCollapsed,
   profile,
-  activeTab,
-  setTab,
+  onOpenChat,
   chatNav,
   onCloseDrawer,
   ...team
@@ -39,33 +36,18 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
   const rail = collapsed && !isDrawer;
   const archived = profile?.agent.status?.toUpperCase() === "ARCHIVED";
 
-  const goTo = (tab: AgentProfilesTab) => {
-    setTab(tab);
-    onCloseDrawer?.();
-  };
   const openChat = (session: UnifiedChatSession | null) => {
     chatNav?.open(session);
-    goTo("chat");
+    onOpenChat();
+    onCloseDrawer?.();
   };
-
-  const sectionRow = (section: AgentSection) => (
-    <AgentSidebarRow
-      key={section.key}
-      icon={section.icon}
-      label={t(section.labelKey, section.fallback)}
-      count={profile ? section.count?.(profile) : undefined}
-      active={activeTab === section.key}
-      collapsed={rail}
-      onClick={() => goTo(section.key)}
-    />
-  );
 
   const newChat = (
     <AgentSidebarRow
       icon={SquarePen}
       label={t("agentProfiles.sidebar.newChat", "محادثة جديدة")}
       collapsed={rail}
-      active={activeTab === "chat" && Boolean(chatNav?.ready) && !chatNav?.activeId}
+      active={Boolean(chatNav?.ready) && !chatNav?.activeId}
       disabled={!chatNav || archived}
       onClick={() => openChat(null)}
       className={cn(!rail && "min-w-0 flex-1 border border-border/70")}
@@ -93,16 +75,6 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
         <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto scrollbar-none">
           {collapseButton}
           {profile && newChat}
-          {profile && AGENT_SECTIONS.map(sectionRow)}
-          {profile && !archived && (
-            <AgentSidebarRow
-              icon={MessageSquare}
-              label={t("agentProfiles.sidebar.chats", "المحادثات")}
-              collapsed
-              active={activeTab === "chat" && Boolean(chatNav?.activeId)}
-              onClick={onToggleCollapsed}
-            />
-          )}
           <span className="my-1.5 h-px w-6 shrink-0 bg-border" aria-hidden="true" />
           <AgentSidebarRow
             icon={Plus}
@@ -130,7 +102,6 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
             )),
           )}
         </div>
-        {profile && sectionRow(IDENTITY_SECTION)}
       </aside>
     );
   }
@@ -149,27 +120,17 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-2 pb-3">
-        {profile && <nav className="space-y-0.5">{AGENT_SECTIONS.map(sectionRow)}</nav>}
         <AgentTeamList
           {...team}
           onSelectAgent={(id) => {
             team.onSelectAgent(id);
-            goTo("overview");
+            onCloseDrawer?.();
           }}
         />
         {profile && !archived && (
-          <AgentConversationList
-            nav={chatNav}
-            chatOpen={activeTab === "chat"}
-            onOpen={openChat}
-            touch={isDrawer}
-          />
+          <AgentConversationList nav={chatNav} chatOpen onOpen={openChat} touch={isDrawer} />
         )}
       </div>
-
-      {profile && (
-        <div className="shrink-0 border-t border-border/70 p-2">{sectionRow(IDENTITY_SECTION)}</div>
-      )}
     </aside>
   );
 };

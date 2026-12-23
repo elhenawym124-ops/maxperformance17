@@ -2,7 +2,6 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  PenLine,
   Save,
   X,
   RefreshCw,
@@ -15,6 +14,7 @@ import {
   CreditCard,
   MoreHorizontal,
   Store,
+  Settings2,
   Unlock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,10 +38,8 @@ interface AgentProfileHeaderProps {
   agentRole: string;
   agentCategory?: string;
   agentStatus: string;
-  /** "open" means write tools execute without asking (set in the tools tab). */
+  /** "open" means write tools execute without asking (set in the tools section). */
   approvalMode?: string;
-  /** The inline edit toggle belongs to the identity tab only (no duplicate entry point). */
-  canEdit?: boolean;
   channels: string[];
   subscription?: {
     id: string;
@@ -51,8 +49,6 @@ interface AgentProfileHeaderProps {
     nextBillingAt?: string;
   } | null;
   editing: boolean;
-  setEditing: (v: boolean) => void;
-  draftName: string;
   hasUnsavedChanges: boolean;
   statusSaving: boolean;
   profileSaving: boolean;
@@ -65,9 +61,15 @@ interface AgentProfileHeaderProps {
   refreshLoading: boolean;
   onOpenDrawer?: () => void;
   onCreateAgent?: () => void;
-  /** Name of the open section — on phones the sidebar that shows it is closed. */
-  sectionLabel: string;
-  /** Section-specific icon buttons, placed before refresh. */
+  /** The agent switcher: the open agent's name doubles as the way to change it. */
+  switcher: React.ReactNode;
+  /** Phone: the drawer button already opens the team, so its label is plain text (no button in a button). */
+  name: string;
+  settingsOpen: boolean;
+  onToggleSettings: () => void;
+  /** A newer template exists: marked on the settings button until it is applied. */
+  updateAvailable?: boolean;
+  /** Section-specific icon buttons, placed before settings. */
   children?: React.ReactNode;
 }
 
@@ -76,12 +78,9 @@ export default function AgentProfileHeader({
   agentCategory,
   agentStatus,
   approvalMode,
-  canEdit = true,
   channels,
   subscription = null,
   editing,
-  setEditing,
-  draftName,
   hasUnsavedChanges,
   statusSaving,
   profileSaving,
@@ -94,7 +93,11 @@ export default function AgentProfileHeader({
   refreshLoading,
   onOpenDrawer,
   onCreateAgent,
-  sectionLabel,
+  switcher,
+  name,
+  settingsOpen,
+  onToggleSettings,
+  updateAvailable = false,
   children,
 }: AgentProfileHeaderProps) {
   const { t } = useTranslation();
@@ -110,12 +113,13 @@ export default function AgentProfileHeader({
   const showCategory = Boolean(categoryLabel) && categoryLabel !== roleLabel;
   const canArchive = agentRole !== "CEO";
   const isOpenMode = String(approvalMode || "").toLowerCase() === "open";
+  const settingsLabel = t("agentProfiles.settings.title", "الإعدادات");
   const openModeChip = isOpenMode ? (
     <span
       className="inline-flex shrink-0 items-center gap-1 rounded-md border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-warning"
       title={t(
         "agentProfiles.header.openModeHint",
-        "أدوات الكتابة تتنفذ فورًا — ما عدا الدفع والاسترجاع والإلغاء وتعديل الوكيل",
+        "أدوات الكتابة تتنفذ فورًا، ما عدا الدفع والاسترجاع والإلغاء وتعديل الوكيل",
       )}
     >
       <Unlock className="size-3 stroke-[1.5]" />
@@ -213,16 +217,17 @@ export default function AgentProfileHeader({
     </span>
   );
 
-  const openMenuLabel = t("agentProfiles.header.openMenu", "فتح القائمة");
-  const avatar = (
-    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">
-      {initialsOf(draftName)}
-    </span>
+  const updateDot = updateAvailable && (
+    <span
+      aria-hidden="true"
+      className="absolute end-1.5 top-1.5 size-1.5 rounded-full bg-warning"
+    />
   );
+  const openMenuLabel = t("agentProfiles.header.openMenu", "فتح القائمة");
 
   return (
     <div className="shrink-0 border-b border-border/70">
-      {/* ── Phone / tablet: drawer button, identity, live status, overflow ── */}
+      {/* ── Phone / tablet: drawer button, identity, live status, settings, overflow ── */}
       <div className="flex h-12 items-center gap-1.5 px-2 lg:hidden">
         <button
           type="button"
@@ -231,11 +236,14 @@ export default function AgentProfileHeader({
           aria-label={openMenuLabel}
         >
           <Menu className="size-5 shrink-0 text-muted-foreground stroke-[1.5]" />
+          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">
+            {initialsOf(name)}
+          </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-semibold text-foreground">{draftName}</span>
+            <span className="block truncate text-[13px] font-semibold text-foreground" dir="auto">
+              {name}
+            </span>
             <span className="flex items-center gap-1 text-[10.5px] text-muted-foreground">
-              <span className="truncate">{sectionLabel}</span>
-              <span aria-hidden="true">·</span>
               <span className="shrink-0">{statusLabel}</span>
               {openModeChip}
             </span>
@@ -243,14 +251,24 @@ export default function AgentProfileHeader({
         </button>
         {statusToggle(false)}
         {children}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-pressed={settingsOpen}
+          aria-label={settingsLabel}
+          title={settingsLabel}
+          onClick={onToggleSettings}
+          className="relative size-8 shrink-0 text-muted-foreground hover:text-foreground data-[aria-pressed=true]:bg-muted data-[aria-pressed=true]:text-foreground"
+        >
+          <Settings2 className="size-4" />
+          {updateDot}
+        </Button>
         {actionsMenu(true)}
       </div>
 
       {/* ── Desktop: one thin line ── */}
       <div className="hidden h-12 items-center gap-2.5 px-4 lg:flex">
-        {avatar}
-        {/* The name is edited in the identity form below — the header mirrors it live. */}
-        <h2 className="truncate text-sm font-semibold text-foreground">{draftName}</h2>
+        {switcher}
         {statusToggle(true)}
         {openModeChip}
 
@@ -321,21 +339,24 @@ export default function AgentProfileHeader({
                 <span>{t("agentProfiles.header.discard", "تراجع")}</span>
               </Button>
             </>
-          ) : (
-            canEdit && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-8 text-xs px-2.5"
-                onClick={() => setEditing(true)}
-              >
-                <PenLine className="size-3.5 ms-1" />
-                <span>{t("agentProfiles.settings.edit", "تعديل")}</span>
-              </Button>
-            )
-          )}
+          ) : null}
 
           {children}
+
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={settingsOpen}
+            onClick={onToggleSettings}
+            className={cn(
+              "relative h-8 gap-1.5 px-2.5 text-xs",
+              settingsOpen ? "bg-muted text-foreground hover:bg-muted" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Settings2 className="size-3.5" />
+            <span>{settingsLabel}</span>
+            {updateDot}
+          </Button>
 
           <Button
             variant="ghost"

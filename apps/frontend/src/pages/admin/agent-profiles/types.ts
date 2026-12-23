@@ -1,7 +1,9 @@
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 
+/** "general" = platform-wide settings; every other non-chat tab is a section of the open agent. */
 export type AgentProfilesTab =
+  | "general"
   | "overview"
   | "chat"
   | "settings"

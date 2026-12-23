@@ -5,6 +5,7 @@ import {
   MessageSquare,
   MessagesSquare,
   Play,
+  Settings2,
   Shield,
   Wrench,
   Zap,
@@ -21,9 +22,18 @@ export interface AgentSection {
   count?: (profile: AgentProfileResponse) => number;
 }
 
-/** Listed at the top of the sidebar. */
+/** Platform-wide settings: links into the AI hub and every agent's pending template updates. */
+export const GENERAL_SECTION: AgentSection = {
+  key: "general",
+  labelKey: "agentProfiles.tabs.general",
+  fallback: "عام",
+  icon: Settings2,
+};
+
+/** The open agent's sections, in the order the settings sheet lists them. */
 export const AGENT_SECTIONS: AgentSection[] = [
   { key: "overview", labelKey: "agentProfiles.tabs.overview", fallback: "نظرة عامة", icon: LayoutDashboard },
+  { key: "settings", labelKey: "agentProfiles.tabs.identity", fallback: "الهوية والعقل", icon: Shield },
   { key: "channels", labelKey: "agentProfiles.tabs.channels", fallback: "القنوات", icon: MessagesSquare },
   {
     key: "tools",
@@ -44,15 +54,7 @@ export const AGENT_SECTIONS: AgentSection[] = [
   { key: "history", labelKey: "agentProfiles.tabs.history", fallback: "سجل التغييرات", icon: History },
 ];
 
-/** Pinned to the bottom of the sidebar. */
-export const IDENTITY_SECTION: AgentSection = {
-  key: "settings",
-  labelKey: "agentProfiles.tabs.identity",
-  fallback: "الهوية والعقل",
-  icon: Shield,
-};
-
-/** Reached through "new chat" and the conversation list, so it has no row of its own. */
+/** Reached through "new chat" and the conversation list, so the settings never list it. */
 const CHAT_SECTION: AgentSection = {
   key: "chat",
   labelKey: "agentProfiles.tabs.chat",
@@ -61,4 +63,4 @@ const CHAT_SECTION: AgentSection = {
 };
 
 export const findAgentSection = (key: AgentProfilesTab): AgentSection =>
-  [...AGENT_SECTIONS, IDENTITY_SECTION].find((section) => section.key === key) ?? CHAT_SECTION;
+  [GENERAL_SECTION, ...AGENT_SECTIONS].find((section) => section.key === key) ?? CHAT_SECTION;

@@ -22,6 +22,7 @@ export function useIsMobile(breakpoint = 1024) {
 }
 
 const AGENT_PROFILE_TABS: AgentProfilesTab[] = [
+  "general",
   "overview",
   "chat",
   "settings",
@@ -78,11 +79,11 @@ export function useAgentProfilesState() {
     "active",
   );
 
-  // Deep links: ?tab=<tab> wins, and a ?chat=<sessionId> link always opens the chat.
+  // The page opens on the chat. ?tab=<section> deep-links into the settings sheet.
   const [tab, setTab] = useState<AgentProfilesTab>(() => {
     const requestedTab = searchParams.get("tab");
     if (isAgentProfilesTab(requestedTab)) return requestedTab;
-    return searchParams.get("chat") ? "chat" : "overview";
+    return "chat";
   });
   const [profile, setProfile] = useState<AgentProfileResponse | null>(null);
 
@@ -167,6 +168,7 @@ export function useAgentProfilesState() {
       if (searchParams.has("agent")) {
         const next = new URLSearchParams(searchParams);
         next.delete("agent");
+        next.delete("chat");
         setSearchParams(next, { replace: true });
       }
       return;
@@ -174,15 +176,17 @@ export function useAgentProfilesState() {
     if (searchParams.get("agent") !== selectedId) {
       const next = new URLSearchParams(searchParams);
       next.set("agent", selectedId);
+      // A conversation belongs to the agent it was opened for, never the next one.
+      next.delete("chat");
       setSearchParams(next, { replace: true });
     }
   }, [selectedId, searchParams, setSearchParams]);
 
-  /* ── URL carries the open tab + conversation so any view is shareable ── */
+  /* ── URL carries the open section + conversation so any view is shareable ── */
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
     let changed = false;
-    if (tab === "overview") {
+    if (tab === "chat") {
       if (next.has("tab")) {
         next.delete("tab");
         changed = true;

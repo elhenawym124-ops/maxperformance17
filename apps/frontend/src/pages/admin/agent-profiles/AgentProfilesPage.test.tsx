@@ -4,16 +4,31 @@ import { MemoryRouter } from "react-router-dom";
 import AgentProfilesPage from "./AgentProfilesPage";
 import { useAgentProfilesState } from "./useAgentProfilesState";
 
+const mockT = (key: string, fallback?: string) => fallback || key;
+jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: mockT }) }));
 jest.mock("./useAgentProfilesState");
+jest.mock("../../../services/apiClient", () => ({
+  apiClient: { get: jest.fn().mockResolvedValue({ data: { success: true, subscriptions: [] } }) },
+}));
+jest.mock("./AgentSettingsTab", () => ({ __esModule: true, default: () => null }));
+jest.mock("./CreateAgentDialog", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/components/unified-agent-chat/UnifiedAgentChat", () => ({
+  UnifiedAgentChat: ({ agentId }: { agentId: string }) => (
+    <div data-testid="agent-chat">Chat with {agentId}</div>
+  ),
+}));
 
 describe("AgentProfilesPage", () => {
+  const agent = { id: "agent_active_1", name: "Agent Active 1", role: "SUPPORT", status: "ACTIVE" };
   const mockState = {
-    t: (key: string, fallback?: string) => fallback || key,
+    t: mockT,
     isMobile: false,
     mobileDrawerOpen: false,
     setMobileDrawerOpen: jest.fn(),
+    sidebarCollapsed: false,
+    toggleSidebarCollapsed: jest.fn(),
     companyId: "company_1",
-    agents: [{ id: "agent_active_1", name: "Agent Active 1", role: "SUPPORT" }],
+    agents: [agent],
     agentsLoading: false,
     selectedId: "agent_active_1",
     setSelectedId: jest.fn(),
@@ -21,18 +36,26 @@ describe("AgentProfilesPage", () => {
     setSearchQuery: jest.fn(),
     agentsListTab: "active" as const,
     setAgentsListTab: jest.fn(),
-    tab: "settings" as const,
+    tab: "chat" as const,
     setTab: jest.fn(),
     profile: {
+      success: true,
       agent: {
         id: "agent_active_1",
         name: "Agent Active 1",
         role: "SUPPORT",
         status: "ACTIVE",
+        icon: "🤖",
+        description: "",
+        model: "gemini-2.5-flash",
         templateSlug: null,
+        config: {},
       },
-      skills: [],
+      files: { "SOUL.md": "", "AGENTS.md": "", "TOOLS.md": "", "PERSONA.md": "" },
       allowedTools: [],
+      skills: [],
+      skillIds: [],
+      modelPolicy: null,
     },
     setProfile: jest.fn(),
     profileLoading: false,
@@ -47,7 +70,6 @@ describe("AgentProfilesPage", () => {
     draftName: "Agent Active 1",
     setDraftName: jest.fn(),
     draftIcon: "🤖",
-    setDraftIcon: jest.fn(),
     draftDescription: "",
     setDraftDescription: jest.fn(),
     draftFiles: {},
@@ -55,16 +77,19 @@ describe("AgentProfilesPage", () => {
     draftConfig: {},
     setDraftConfig: jest.fn(),
     profileSaving: false,
+    approvalSaving: false,
+    setApprovalMode: jest.fn(),
     createOpen: false,
     setCreateOpen: jest.fn(),
     templates: [],
     templatesLoading: false,
     hasUnsavedChanges: false,
-    selectedAgent: { id: "agent_active_1", name: "Agent Active 1", role: "SUPPORT" },
+    selectedAgent: agent,
     channels: [],
-    filteredAgents: [{ id: "agent_active_1", name: "Agent Active 1", role: "SUPPORT" }],
+    filteredAgents: [agent],
     loadAgents: jest.fn(),
     loadProfileData: jest.fn(),
+    refreshProfileData: jest.fn(),
     toggleStatus: jest.fn(),
     saveProfile: jest.fn(),
     discardChanges: jest.fn(),
@@ -77,7 +102,7 @@ describe("AgentProfilesPage", () => {
     jest.clearAllMocks();
   });
 
-  it("renders with ?agent=agent_active_1 and asserts level 1 heading text is فريق الايجنت", () => {
+  it("opens on the chat with the agent name in the switcher", () => {
     (useAgentProfilesState as jest.Mock).mockReturnValue(mockState);
 
     render(
@@ -86,15 +111,12 @@ describe("AgentProfilesPage", () => {
       </MemoryRouter>,
     );
 
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.textContent).toBe("فريق الايجنت");
-    expect(screen.getByRole("heading", { level: 1 }).textContent === "فريق الايجنت").toBe(true);
-
-    const h2s = screen.getAllByRole("heading", { level: 2 });
-    expect(h2s.some((h) => h.textContent === "Agent Active 1")).toBe(true);
+    expect(screen.getByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
+    expect(screen.getByTitle("تبديل الوكيل")).toHaveTextContent("Agent Active 1");
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   });
 
-  it("renders level 1 page heading even when no agent is selected", () => {
+  it("shows the page heading when no agent is selected", () => {
     (useAgentProfilesState as jest.Mock).mockReturnValue({
       ...mockState,
       selectedId: null,
@@ -108,7 +130,6 @@ describe("AgentProfilesPage", () => {
       </MemoryRouter>,
     );
 
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.textContent).toBe("فريق الايجنت");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("فريق الايجنت");
   });
 });
