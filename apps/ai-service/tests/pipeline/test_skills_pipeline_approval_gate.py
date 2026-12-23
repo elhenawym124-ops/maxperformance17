@@ -327,3 +327,21 @@ async def test_model_supplied_approved_flag_cannot_open_the_gate():
     )
 
     func.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_competitor_prices_without_a_currency_never_reach_the_card():
+    from src.tools.definitions.competitor import competitor_save_tool
+
+    registry = SimpleNamespace(resolve=lambda name: competitor_save_tool)
+    item = {"name": "12 sessions", "price": 108}
+
+    missing = await _execute_one_tool(_ctx(), registry, _tool_call("competitor_save", {"name": "iSchool", "products": [item]}))
+    assert missing["status"] == "failed"
+    assert "currency" in missing["error"]
+
+    stated = await _execute_one_tool(
+        _ctx(), registry, _tool_call("competitor_save", {"name": "iSchool", "products": [{**item, "currency": "USD"}]})
+    )
+    assert stated["status"] == "awaiting_approval"
+    assert stated["action_args"]["products"][0]["currency"] == "USD"

@@ -90,6 +90,18 @@ async def test_ads_are_scoped_to_the_company():
     assert await repo.get_competitor_ads("c2", company_id="mine") == []
 
 
+async def test_an_ad_seen_once_gets_no_verdict_or_running_time(db):
+    db.execute(text("""UPDATE competitor_ads SET status = 'active', "firstSeen" = '2026-11-23 10:00', "lastSeen" = '2026-11-23 10:00'"""))
+    ad = (await competitor_get_ads(CompetitorGetAdsInput(competitor_id="c1", company_id="mine")))["ads"][0]
+    assert ad == {
+        "id": "a1", "headline": "my rival ad", "status": "active",
+        "firstSeen": "2026-11-23", "lastSeen": "2026-11-23", "seenOnce": True,
+    }
+    db.execute(text("""UPDATE competitor_ads SET "lastSeen" = '2026-12-05 09:00'"""))
+    ad = (await competitor_get_ads(CompetitorGetAdsInput(competitor_id="c1", company_id="mine")))["ads"][0]
+    assert (ad["firstSeen"], ad["lastSeen"], ad["seenOnce"]) == ("2026-11-23", "2026-12-05", False)
+
+
 async def test_missing_ads_return_empty_not_canned_market_data(monkeypatch):
     async def none(self, *args, **kwargs):
         return []
@@ -208,7 +220,7 @@ def backend(monkeypatch):
 async def test_save_creates_a_new_competitor_with_its_products_and_ads(backend):
     result = await competitor_save(CompetitorSaveInput(
         company_id="mine", name="متجر الأناقة", url="elegance.example",
-        products=[{"name": "شنطة", "price": 300, "url": "https://elegance.example/bag"}, {"name": "محفظة", "price": 90}],
+        products=[{"name": "شنطة", "price": 300, "currency": "EGP", "url": "https://elegance.example/bag"}, {"name": "محفظة", "price": 90, "currency": "EGP"}],
         ads=[{"text": "خصم 20%", "headline": "عرض"}],
     ))
     assert [(m, p) for m, p, _ in backend.calls] == [
@@ -223,10 +235,10 @@ async def test_save_updates_known_prices_instead_of_duplicating(backend):
     result = await competitor_save(CompetitorSaveInput(
         company_id="mine", name="another spelling", url="http://rival.com",  # same site as c1
         products=[
-            {"name": "Renamed bag", "price": 180, "sku": "sku-1"},
-            {"name": "حذاء رياضي أبيض", "price": 400},
-            {"name": "Brand new", "price": 50},
-            {"name": "Brand new", "price": 50},
+            {"name": "Renamed bag", "price": 180, "currency": "EGP", "sku": "sku-1"},
+            {"name": "حذاء رياضي أبيض", "price": 400, "currency": "EGP"},
+            {"name": "Brand new", "price": 50, "currency": "EGP"},
+            {"name": "Brand new", "price": 50, "currency": "EGP"},
         ],
     ))
     assert [(m, p, b["price"]) for m, p, b in backend.calls] == [
@@ -237,14 +249,14 @@ async def test_save_updates_known_prices_instead_of_duplicating(backend):
 
 async def test_save_never_writes_to_another_companys_competitor(backend):
     with pytest.raises(ValueError, match="غير موجود"):
-        await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c2", products=[{"name": "X", "price": 1}]))
+        await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c2", products=[{"name": "X", "price": 1, "currency": "EGP"}]))
     assert backend.calls == []
 
 
 async def test_save_reports_partial_failure_and_fails_when_nothing_was_saved(monkeypatch):
     fake = _Backend(fail_on="Bad")
     monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: fake)
-    bad, good = {"name": "Bad", "price": 5}, {"name": "Good", "price": 5}
+    bad, good = {"name": "Bad", "price": 5, "currency": "EGP"}, {"name": "Good", "price": 5, "currency": "EGP"}
     result = await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c1", products=[bad, good]))
     assert result["failed"] == ["Bad: rejected"] and result["productsAdded"] == 1
     assert "Bad" in result["message"]
@@ -255,9 +267,11 @@ async def test_save_reports_partial_failure_and_fails_when_nothing_was_saved(mon
 @pytest.mark.parametrize("payload", [
     {"url": "javascript://alert(1)"},
     {"url": "javascript:alert(1)"},
-    {"products": [{"name": "X", "price": 0}]},
-    {"products": [{"name": "X", "price": 1, "url": "file:///etc/passwd"}]},
-    {"products": [{"name": str(i), "price": 1} for i in range(21)]},
+    {"products": [{"name": "X", "price": 1}]},  # no currency
+    {"products": [{"name": "X", "price": 1, "currency": "$"}]},
+    {"products": [{"name": "X", "price": 0, "currency": "EGP"}]},
+    {"products": [{"name": "X", "price": 1, "currency": "EGP", "url": "file:///etc/passwd"}]},
+    {"products": [{"name": str(i), "price": 1, "currency": "EGP"} for i in range(21)]},
 ])
 def test_save_rejects_unsafe_or_invalid_input(payload):
     with pytest.raises(ValidationError):

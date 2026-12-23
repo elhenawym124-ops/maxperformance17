@@ -81,7 +81,10 @@ WebUrl = Annotated[str | None, AfterValidator(_web_url)]
 class CompetitorProductItem(BaseModel):
     name: str = Field(min_length=1, description="Product name as shown by the competitor")
     price: float = Field(gt=0, description="Current price")
-    currency: str = Field(default="EGP", description="Price currency code")
+    currency: Annotated[str, AfterValidator(str.upper)] = Field(
+        min_length=3, max_length=3,
+        description="ISO code of the currency the price is stated in: EGP, USD, SAR... Never guess it: ask the merchant when it is not stated",
+    )
     url: WebUrl = Field(default=None, description="Product page URL")
     sku: str | None = Field(default=None, description="Competitor SKU, if shown")
 
@@ -358,7 +361,7 @@ competitor_price_compare_tool = FunctionTool(
 
 competitor_get_ads_tool = FunctionTool(
     name="competitor_get_ads",
-    description="View ads from a specific competitor.",
+    description="View a competitor's saved ads. Ads are not re-checked after saving: status is as of lastSeen, and seenOnce=true means how long the ad ran is unknown. Never call an ad a winner or still running from this data.",
     func=competitor_get_ads,
     input_model=CompetitorGetAdsInput,
 )

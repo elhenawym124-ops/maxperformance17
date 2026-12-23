@@ -31,6 +31,7 @@ from src.observability.metrics import (
 
 
 logger = structlog.get_logger(__name__)
+_STREAM_START_TIMEOUT_S = 30.0
 _OPENAI_CLIENT_POOL: weakref.WeakKeyDictionary[Any, OrderedDict[tuple[Any, ...], Any]] = weakref.WeakKeyDictionary()
 
 @dataclass
@@ -790,9 +791,14 @@ class LLMClient:
         from openai.types.chat import ChatCompletion
 
         try:
-            stream = await client.chat.completions.create(
-                **request, stream=True, stream_options={"include_usage": True}
-            )
+            # On a stalled key the SDK silently repeats the call, up to 3 x 60 s. Fail early: the chat
+            # pipeline then moves to another key.
+            async with asyncio.timeout(_STREAM_START_TIMEOUT_S):
+                stream = await client.chat.completions.create(
+                    **request, stream=True, stream_options={"include_usage": True}
+                )
+        except TimeoutError as exc:
+            raise TimeoutError(f"LLM timeout: no response in {_STREAM_START_TIMEOUT_S:g}s") from exc
         except (openai.BadRequestError, openai.UnprocessableEntityError) as exc:
             # Not every gateway accepts stream_options or streamed tool calls.
             logger.warning("llm_stream_rejected", provider=self.provider, model=self.model, error=str(exc)[:200])

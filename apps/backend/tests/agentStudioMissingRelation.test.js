@@ -52,4 +52,18 @@ describe('AgentStudioSessionService Self-Healing Recovery', () => {
     // Ensure ensureTables was called to heal the missing relation
     expect(mockPrisma.$executeRawUnsafe).toHaveBeenCalled();
   });
+
+  it('saves the reply even when a tool result contains NUL characters', async () => {
+    mockPrisma.$queryRawUnsafe.mockResolvedValue([{ id: 'sess_1' }]);
+
+    await agentStudioSessionService.appendMessage('comp_1', 'sess_1', {
+      sender: 'agent',
+      text: 'رد\0 كامل',
+      toolCalls: [{ tool: 'web_fetch', result: { content: 'a\0b', cached: false, size: 2 } }],
+    });
+
+    const insert = mockPrisma.$executeRawUnsafe.mock.calls.find(([sql]) => sql.includes('INSERT INTO public.agent_studio_messages'));
+    expect(insert[4]).toBe('رد كامل');
+    expect(JSON.parse(insert[5])).toEqual([{ tool: 'web_fetch', result: { content: 'ab', cached: false, size: 2 } }]);
+  });
 });

@@ -63,6 +63,18 @@ def _compare_product(
     }
 
 
+def _ad_row(ad: dict[str, Any]) -> dict[str, Any]:
+    """One saved ad. Nothing re-checks an ad after it is saved, so it is only known to have run up to lastSeen."""
+    first, last = ad["firstSeen"], ad["lastSeen"]
+    ad.pop("metadata", None)
+    return {
+        **{key: value for key, value in ad.items() if value not in (None, "")},
+        "firstSeen": str(first)[:10] if first else None,
+        "lastSeen": str(last)[:10] if last else None,
+        "seenOnce": not first or not last or str(first)[:10] == str(last)[:10],
+    }
+
+
 class CompetitorRepository(BaseRepository):
     """Data access for competitor search, products, ads, and reports."""
 
@@ -254,49 +266,7 @@ class CompetitorRepository(BaseRepository):
             LIMIT :lim
         """)
         rows = await self._session.execute(sql, {"cid": competitor_id, "coid": company_id, "lim": limit})
-        res = []
-        now = datetime.utcnow()
-        for r in rows:
-            m = dict(r._mapping)
-            first_seen = m.get("firstSeen")
-            days_active = 1
-            if first_seen and hasattr(first_seen, "replace"):
-                try:
-                    delta = now - first_seen.replace(tzinfo=None)
-                    days_active = max(1, delta.days)
-                except Exception:
-                    days_active = 1
-
-            longevity_tier = "TESTING_NEW"
-            is_winner = False
-            badge = "إعلان تجريبي حديث (< 10 أيام)"
-            if days_active >= 25:
-                longevity_tier = "PROVEN_WINNER"
-                is_winner = True
-                badge = f"🔥 إعلان رابح ومثبت ({days_active} يوماً تشغيل متواصل)"
-            elif days_active >= 10:
-                longevity_tier = "PROMISING_SCALE"
-                badge = f"⚡ إعلان واعد قيد التوسيع ({days_active} يوماً)"
-
-            res.append({
-                "id": m.get("id"),
-                "adId": m.get("adId"),
-                "platform": m.get("platform") or "facebook",
-                "headline": m.get("headline") or "",
-                "copy": m.get("copy") or "",
-                "cta": m.get("cta") or "SHOP_NOW",
-                "creativeUrl": m.get("creativeUrl") or "",
-                "destinationUrl": m.get("destinationUrl") or "",
-                "status": m.get("status") or "ACTIVE",
-                "daysActive": days_active,
-                "longevityTier": longevity_tier,
-                "isWinner": is_winner,
-                "badge": badge,
-                "firstSeen": str(m.get("firstSeen")) if m.get("firstSeen") else None,
-                "lastSeen": str(m.get("lastSeen")) if m.get("lastSeen") else None,
-            })
-        res.sort(key=lambda x: x["daysActive"], reverse=True)
-        return res
+        return [_ad_row(dict(r._mapping)) for r in rows]
 
     async def search_competitor_ads(
         self, company_id: str, query: str = "", limit: int = 10
@@ -315,49 +285,7 @@ class CompetitorRepository(BaseRepository):
             LIMIT :lim
         """)
         rows = await self._session.execute(sql, {"cid": company_id, "pattern": pattern, "lim": limit})
-        res = []
-        now = datetime.utcnow()
-        for r in rows:
-            m = dict(r._mapping)
-            first_seen = m.get("firstSeen")
-            days_active = 1
-            if first_seen and hasattr(first_seen, "replace"):
-                try:
-                    delta = now - first_seen.replace(tzinfo=None)
-                    days_active = max(1, delta.days)
-                except Exception:
-                    days_active = 1
-
-            longevity_tier = "TESTING_NEW"
-            is_winner = False
-            badge = "إعلان تجريبي حديث (< 10 أيام)"
-            if days_active >= 25:
-                longevity_tier = "PROVEN_WINNER"
-                is_winner = True
-                badge = f"🔥 إعلان رابح ومثبت ({days_active} يوماً تشغيل متواصل)"
-            elif days_active >= 10:
-                longevity_tier = "PROMISING_SCALE"
-                badge = f"⚡ إعلان واعد قيد التوسيع ({days_active} يوماً)"
-
-            res.append({
-                "id": m.get("id"),
-                "competitorName": m.get("competitorName") or "منافس",
-                "platform": m.get("platform") or "facebook",
-                "headline": m.get("headline") or "",
-                "copy": m.get("copy") or "",
-                "cta": m.get("cta") or "SHOP_NOW",
-                "creativeUrl": m.get("creativeUrl") or "",
-                "destinationUrl": m.get("destinationUrl") or "",
-                "status": m.get("status") or "ACTIVE",
-                "daysActive": days_active,
-                "longevityTier": longevity_tier,
-                "isWinner": is_winner,
-                "badge": badge,
-                "firstSeen": str(m.get("firstSeen")) if m.get("firstSeen") else None,
-                "lastSeen": str(m.get("lastSeen")) if m.get("lastSeen") else None,
-            })
-        res.sort(key=lambda x: x["daysActive"], reverse=True)
-        return res
+        return [_ad_row(dict(r._mapping)) for r in rows]
 
     async def generate_report(
         self, competitor_id: str, report_type: str = "weekly", company_id: str | None = None

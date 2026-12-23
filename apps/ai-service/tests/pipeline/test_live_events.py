@@ -226,6 +226,25 @@ async def test_gateway_that_rejects_streaming_still_answers(monkeypatch):
     assert [bool(b.get("stream")) for b in sent] == [True, False]
 
 
+async def test_stalled_key_is_given_up_without_silent_repeats(monkeypatch):
+    calls: list[httpx.Request] = []
+
+    async def stall(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        await asyncio.sleep(30)
+        raise AssertionError("the call must be abandoned")
+
+    client = LLMClient(provider="DEEPSEEK", model="deepseek-flash", api_key="k", base_url="https://llm.test/v1")
+    sdk = openai.AsyncOpenAI(
+        api_key="k", base_url="https://llm.test/v1", http_client=httpx.AsyncClient(transport=httpx.MockTransport(stall))
+    )
+    monkeypatch.setattr(client, "_get_pooled_openai_client", lambda: sdk)
+    monkeypatch.setattr("src.llm.client._STREAM_START_TIMEOUT_S", 0.2)
+    with pytest.raises(TimeoutError, match="LLM timeout"):
+        await client.generate(**CALL, on_text=lambda _: None)
+    assert len(calls) == 1
+
+
 # --- stream endpoint --------------------------------------------------------
 
 

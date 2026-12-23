@@ -16,6 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import urllib.robotparser
+import zlib
 from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import urlparse
@@ -88,6 +89,17 @@ def _open(request: urllib.request.Request, timeout: float):
         raise
 
 
+def _read_text(response: Any) -> str:
+    """Response text, capped. Some servers gzip even when it was not asked for.
+
+    NUL never belongs in text, and one is enough for PostgreSQL to refuse the saved reply.
+    """
+    data = response.read(MAX_WEB_RESPONSE_BYTES)
+    if data[:2] == b"\x1f\x8b":
+        data = zlib.decompressobj(wbits=31).decompress(data, MAX_WEB_RESPONSE_BYTES)
+    return data.decode("utf-8", errors="ignore").replace("\x00", "")
+
+
 def normalize_url(raw_url: str) -> str:
     """Percent-encode non-ASCII (Arabic) paths and drop the fragment."""
     parsed = urlparse((raw_url or "").strip())
@@ -113,8 +125,7 @@ def _fetch_static(url: str, timeout: float = 8.0) -> tuple[int, Any, str]:
     )
     try:
         with _open(request, timeout) as response:
-            body = response.read(MAX_WEB_RESPONSE_BYTES).decode("utf-8", errors="ignore")
-            return response.status, response.headers, body
+            return response.status, response.headers, _read_text(response)
     except urllib.error.HTTPError as exc:
         if 300 <= exc.code < 400:
             return exc.code, exc.headers, ""
@@ -170,7 +181,7 @@ async def _fetch_via_reader(url: str) -> str:
     def _run() -> str:
         request = urllib.request.Request(_READER_ENDPOINT + url, headers=headers)
         with _open(request, 20.0) as response:
-            return response.read(MAX_WEB_RESPONSE_BYTES).decode("utf-8", errors="ignore")
+            return _read_text(response)
 
     loop = asyncio.get_running_loop()
     try:

@@ -128,7 +128,7 @@ describe("UnifiedApprovalCard", () => {
     );
 
     expect(
-      screen.getByText("حفظ بيانات منافس «نون» شنطة (300 EGP) Watch (90 USD) إعلان: خصم 20%"),
+      screen.getByText("حفظ بيانات منافس «نون» شنطة (300) Watch (90 USD) إعلان: خصم 20%"),
     ).toBeTruthy();
   });
 });

@@ -2739,7 +2739,9 @@ async function streamAgentChatMessage(req, res) {
                     sender: 'agent',
                     text: finalReply,
                     toolCalls: finalTools,
-                  }, domain).catch(() => {});
+                  }, domain).catch((err) => {
+                    console.error('[AI-SANDBOX] agent reply was not saved:', sessionId, err.message);
+                  });
                 }
               }
             } catch {

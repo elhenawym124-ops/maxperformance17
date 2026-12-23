@@ -308,3 +308,24 @@ def test_reader_header_block_is_stripped():
 def test_fetch_tool_description_declares_untrusted_content():
     assert "untrusted" in web.web_fetch_tool.description.lower()
     assert MAX_FETCH_CHARS >= 4000
+
+
+@pytest.mark.parametrize("compress", [True, False])
+def test_page_text_is_readable_when_the_server_gzips_unasked(monkeypatch, compress):
+    import gzip
+    import io
+
+    page = RICH_PAGE.encode() + b"\x00tail"
+    response = io.BytesIO(gzip.compress(page) if compress else page)
+    response.status, response.headers = 200, {}
+    monkeypatch.setattr(core, "_open", lambda request, timeout: response)
+    _, _, body = core._fetch_static("https://example.com/")
+    assert body == RICH_PAGE + "tail"
+
+
+def test_gzip_bomb_stays_within_the_size_cap(monkeypatch):
+    import gzip
+    import io
+
+    monkeypatch.setattr(core, "MAX_WEB_RESPONSE_BYTES", 1000)
+    assert len(core._read_text(io.BytesIO(gzip.compress(b"a" * 500_000)))) == 1000

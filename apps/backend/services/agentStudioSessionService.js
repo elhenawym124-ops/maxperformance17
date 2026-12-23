@@ -339,8 +339,12 @@ class AgentStudioSessionService {
       const now = new Date();
       const msgId = messageData.id || `msg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
       const role = messageData.sender === 'user' || messageData.role === 'user' ? 'user' : 'assistant';
-      const content = messageData.text || messageData.content || '';
-      const toolCallsJson = messageData.toolCalls ? JSON.stringify(messageData.toolCalls) : null;
+      // PostgreSQL refuses NUL in text and jsonb: one in a tool result would lose the whole reply.
+      const withoutNul = (value) => (typeof value === 'string' ? value.replaceAll('\0', '') : value);
+      const content = withoutNul(messageData.text || messageData.content || '');
+      const toolCallsJson = messageData.toolCalls
+        ? JSON.stringify(messageData.toolCalls, (_key, value) => withoutNul(value))
+        : null;
       const rawImages = messageData.images || messageData.attachments;
       const imagesJson = rawImages && Array.isArray(rawImages) && rawImages.length > 0 ? JSON.stringify(rawImages) : null;
 

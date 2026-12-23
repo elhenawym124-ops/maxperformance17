@@ -451,6 +451,18 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             except Exception as pe_err:
                 logger.debug("policy_engine_check_skipped", error=str(pe_err))
 
+        # The card must show what will really be saved (a missing currency was shown and stored as EGP).
+        if func_name == "competitor_save":
+            try:
+                tool.input_model(**arguments)
+            except ValueError as invalid:
+                return {
+                    "tool": func_name,
+                    "status": "failed",
+                    "error": str(invalid)[:500],
+                    "result": {"success": False, "error": str(invalid)[:500]},
+                }
+
         # Log pending approval in audit trail
         if ctx.company_id:
             try:

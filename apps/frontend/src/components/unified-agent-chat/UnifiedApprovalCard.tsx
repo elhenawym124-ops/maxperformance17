@@ -66,7 +66,7 @@ function describeApproval(tool: string, args: Record<string, unknown>): string {
   if (tool === "competitor_save") {
     // List every item: the merchant approves exactly what will be saved.
     const list = (value: unknown) => (Array.isArray(value) ? (value as Array<Record<string, unknown>>) : []);
-    const products = list(args["products"]).map((p) => `${p["name"]} (${p["price"]} ${p["currency"] || "EGP"})`);
+    const products = list(args["products"]).map((p) => `${p["name"]} (${[p["price"], p["currency"]].filter(Boolean).join(" ")})`);
     const ads = list(args["ads"]).map((ad) => `إعلان: ${String(ad["headline"] || ad["text"] || "").slice(0, 70)}`);
     return [`حفظ بيانات منافس${name ? ` «${name}»` : ""}`, ...products, ...ads].join("\n");
   }
