@@ -92,6 +92,34 @@ function normalizeSandboxAttachments(value) {
   });
 }
 
+/**
+ * Shape normalized attachments for the agent-chat history ledger
+ * (public.agent_studio_messages.images) and the web client.
+ * Only images keep their payload; other files only need their name/type again.
+ */
+function sessionChatAttachments(attachments) {
+  if (!Array.isArray(attachments)) return undefined;
+  const stored = [];
+  for (const [index, att] of attachments.entries()) {
+    if (!att || typeof att !== 'object') continue;
+    const type = String(att.type || 'image');
+    const mimeType = String(att.mime_type || 'application/octet-stream');
+    let dataUrl = '';
+    if (type === 'image') {
+      dataUrl = String(att.data_url || att.url || '').trim();
+      if (!dataUrl && att.base64_data) dataUrl = `data:${mimeType};base64,${att.base64_data}`;
+    }
+    stored.push({
+      id: `att_${index + 1}`,
+      type,
+      mimeType,
+      name: String(att.name || (type === 'image' ? 'صورة' : 'ملف')),
+      dataUrl,
+    });
+  }
+  return stored.length ? stored : undefined;
+}
+
 async function resolveSandboxMessageAndAudio({ message, attachments, audio, audioMimeType, companyId, defaultAttachmentPrompt }) {
   const trimmedMessage = typeof message === 'string' ? message.trim() : '';
   if (trimmedMessage.length > MAX_SANDBOX_MESSAGE_CHARS) {
@@ -2442,7 +2470,7 @@ async function agentCapabilityManifest(companyId, agentId) {
     // report image correctly, then on a later text-only turn told the manager
     // "images don't reach me". State the attachment pipeline as ground truth.
     const attachmentGuidance =
-      ' الصور والملفات المرفقة مع رسالة المدير تصل إليك فعلياً في نفس الرسالة: الصور تراها بصرياً، والصوت يُفرّغ إلى نص، وملفات PDF وExcel وWord يُستخرج نصها — لا تنكر أنك تستقبل الصور والمرفقات. المرفقات لا تبقى في الرسائل اللاحقة، فلو سأل المدير عن صورة سابقة غير مرفقة الآن فاطلب إعادة إرفاقها.';
+      ' الصور والملفات المرفقة مع رسالة المدير تصل إليك فعلياً في نفس الرسالة: الصور تراها بصرياً، والصوت يُفرّغ إلى نص، وملفات PDF وExcel وWord يُستخرج نصها — لا تنكر أنك تستقبل الصور والمرفقات. الصورة المرفقة في الرسائل السابقة تظهر لك ضمن سجل المحادثة؛ لو مش مرفقة في الرسالة الحالية ولا ظاهرة في السجل فاطلب من المدير إعادة إرفاقها.';
 
     const line = [
       `[جرد القدرات — من النظام مش من ذاكرتك: الأدوات المتاحة لك الآن (${tools.length})${tools.length ? `: ${tools.join(', ')}` : ''}`,
@@ -2495,6 +2523,7 @@ async function listAgentChatSessions(req, res) {
             role: message.role === 'assistant' ? 'agent' : 'user',
             text: message.text,
             toolCalls: Array.isArray(message.toolCalls) ? message.toolCalls : [],
+            attachments: Array.isArray(message.images) && message.images.length > 0 ? message.images : undefined,
             createdAt: message.timestamp || null,
           })),
         };
@@ -2552,6 +2581,7 @@ async function sendAgentChatMessage(req, res) {
     await agentStudioSessionService.appendMessage(companyId, sessionId, {
       sender: 'user',
       text: effectiveMessage,
+      images: sessionChatAttachments(attachments),
     }, domain);
 
     // Keep user message clean & cache-friendly: manager framing + capability inventory live in system runtime context.
@@ -2690,6 +2720,7 @@ async function streamAgentChatMessage(req, res) {
     await agentStudioSessionService.appendMessage(companyId, sessionId, {
       sender: 'user',
       text: effectiveMessage,
+      images: sessionChatAttachments(attachments),
     }, domain);
 
     const capabilityLine = mode === 'manager' ? await agentCapabilityManifest(companyId, agentId) : null;
@@ -2940,6 +2971,7 @@ module.exports = {
   updateAgentAuditFinding,
   // Exported for the capability-manifest regression test (manager chat ground truth).
   __agentCapabilityManifest: agentCapabilityManifest,
+  __sessionChatAttachments: sessionChatAttachments,
   listAgentChatSessions,
   sendAgentChatMessage,
   streamAgentChatMessage,

@@ -49,6 +49,29 @@ describe("UnifiedAgentChat ?chat= link", () => {
     expect(url()).toContain("chat=agentchat_real");
   });
 
+  it("keeps an attached image visible after the conversation is reopened", async () => {
+    listAgentChatSessions.mockResolvedValue({
+      sessions: [{
+        ...session,
+        messageCount: 1,
+        messages: [{
+          ...session.messages[0],
+          attachments: [{
+            id: "att_1",
+            type: "image",
+            mimeType: "image/png",
+            name: "report.png",
+            dataUrl: "data:image/png;base64,AAAA",
+          }],
+        }],
+      }],
+    });
+    open("agentchat_real");
+
+    const image = await screen.findByAltText("report.png");
+    expect(image.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+  });
+
   it("brings back this agent's waiting approval card after a reload", async () => {
     const card = (id: string, name: string, agent: string) => ({
       id, agentId: agent, action_type: "competitor_save",

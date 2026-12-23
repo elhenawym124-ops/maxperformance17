@@ -108,6 +108,7 @@ export function useUnifiedAgentChat({
           text: msg.text,
           at: msg.createdAt ?? null,
           toolCalls: normalizeToolCalls(msg.toolCalls),
+          attachments: Array.isArray(msg.attachments) ? msg.attachments : undefined,
         })),
       );
       setLinkProblem(null);

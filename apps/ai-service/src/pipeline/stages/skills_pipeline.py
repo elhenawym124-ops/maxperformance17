@@ -721,19 +721,64 @@ def _max_rounds(ctx: PipelineContext) -> int:
     return resolve_max_rounds(budget)
 
 
+def _history_message_tokens(message: dict) -> int:
+    """Token estimate for a history message, including multimodal content parts."""
+    from src.context.compressor import count_tokens
+
+    content = message.get("content", "")
+    if isinstance(content, list):
+        return sum(
+            count_tokens(str(part.get("text") or ""))
+            if isinstance(part, dict) and part.get("type") == "text"
+            else 85
+            for part in content
+        )
+    return count_tokens(content if isinstance(content, str) else str(content or ""))
+
+
+def _history_message_text(content: Any) -> str:
+    if isinstance(content, list):
+        return " ".join(
+            str(part.get("text") or "")
+            for part in content
+            if isinstance(part, dict) and part.get("type") == "text"
+        ).strip()
+    return str(content or "")
+
+
+def _history_message_has_image(message: dict) -> bool:
+    content = message.get("content")
+    return isinstance(content, list) and any(
+        isinstance(part, dict) and part.get("type") == "image_url" for part in content
+    )
+
+
 def _compact_history_for_budget(
     messages: list[dict], token_budget: int, total_tokens: int
 ) -> tuple[list[dict], int]:
     """Hierarchical budget compaction: dropped history becomes a short
     <conversation_summary> block instead of vanishing (preserves entity
     facts — sizes, addresses, agreements — that blind FIFO deletes)."""
-    from src.context.compressor import count_tokens
-
     dropped: list[dict] = []
+    # Keep the latest image turn (and its reply) while older turns fold into the
+    # summary: a follow-up like "what was in the image?" refers to that image.
+    protected: set[int] = set()
+    for i in range(len(messages) - 2, 0, -1):
+        if messages[i].get("role") == "user" and _history_message_has_image(messages[i]):
+            protected.add(id(messages[i]))
+            if i + 1 < len(messages) - 1 and messages[i + 1].get("role") == "assistant":
+                protected.add(id(messages[i + 1]))
+            break
     while total_tokens > token_budget and len(messages) > 2:
-        dropped_msg = messages.pop(1)
+        drop_index = next(
+            (i for i in range(1, len(messages) - 1) if id(messages[i]) not in protected),
+            None,
+        )
+        if drop_index is None:
+            break
+        dropped_msg = messages.pop(drop_index)
         dropped.append(dropped_msg)
-        total_tokens -= count_tokens(str(dropped_msg.get("content", "")))
+        total_tokens -= _history_message_tokens(dropped_msg)
 
     if not dropped:
         return messages, total_tokens
@@ -741,7 +786,7 @@ def _compact_history_for_budget(
     summary_lines = []
     for m in dropped[-20:]:
         role_label = "User" if m.get("role") == "user" else "Assistant"
-        content = " ".join(str(m.get("content", "")).split())[:140]
+        content = " ".join(_history_message_text(m.get("content")).split())[:140]
         if content:
             summary_lines.append(f"{role_label}: {content}")
     summary_text = "\n".join(summary_lines)[-1600:]
@@ -813,13 +858,13 @@ def _conversation_guard_from_history(
         return ""
     last = history[-1]
     if str(last.get("role") or "").lower() == "assistant":
-        question = str(last.get("content") or "").strip()
+        question = _history_message_text(last.get("content"))
     elif str(last.get("role") or "").lower() == "user":
         # fetch_message_history may still include the current customer turn;
         # look at the assistant turn right before it.
         question = next(
             (
-                str(m.get("content") or "").strip()
+                _history_message_text(m.get("content"))
                 for m in reversed(history[:-1])
                 if str(m.get("role") or "").lower() == "assistant"
             ),
@@ -1677,21 +1722,8 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
             user_content.insert(0, {"type": "text", "text": time_ctx})
     messages.append({"role": "user", "content": user_content})
 
-    # Token budget: use Arabic-aware count_tokens (skipping raw base64 image payloads)
-    from src.context.compressor import count_tokens as _count_tokens
-
-    def _msg_tokens(msg: dict) -> int:
-        c = msg.get("content", "")
-        if isinstance(c, str):
-            return _count_tokens(c)
-        if isinstance(c, list):
-            return sum(
-                _count_tokens(p.get("text", "")) if isinstance(p, dict) and p.get("type") == "text" else 85
-                for p in c
-            )
-        return _count_tokens(str(c))
-
-    total_tokens = sum(_msg_tokens(m) for m in messages)
+    # Token budget: bilingual estimate; multimodal parts count as a flat image cost.
+    total_tokens = sum(_history_message_tokens(m) for m in messages)
     if total_tokens > ctx.token_budget:
         logger.warning("token_budget_exceeded", total=total_tokens, budget=ctx.token_budget)
         messages, total_tokens = _compact_history_for_budget(messages, ctx.token_budget, total_tokens)

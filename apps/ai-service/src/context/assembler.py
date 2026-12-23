@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any, ClassVar
 
 import structlog
@@ -16,6 +17,62 @@ from src.memory.working_memory import working_memory_service
 from src.pipeline.context import PipelineContext
 
 logger = structlog.get_logger(__name__)
+
+
+def _content_text(content: Any) -> str:
+    """Extract the text part of a message whose content may be multimodal parts."""
+    if isinstance(content, list):
+        return " ".join(
+            str(part.get("text") or "")
+            for part in content
+            if isinstance(part, dict) and part.get("type") == "text"
+        ).strip()
+    return str(content or "").strip()
+
+
+def _has_image_part(content: Any) -> bool:
+    return isinstance(content, list) and any(
+        isinstance(part, dict) and part.get("type") == "image_url" for part in content
+    )
+
+
+def _stored_chat_images(raw: Any) -> list[dict[str, Any]]:
+    """Read the images JSONB written by agent-profile chat (legacy values are URLs)."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            return []
+    if not isinstance(raw, list):
+        return []
+    images: list[dict[str, Any]] = []
+    for item in raw:
+        if isinstance(item, str) and item.strip():
+            url = item.strip()
+            images.append(
+                {"type": "image", "data_url": url}
+                if url.startswith("data:image/")
+                else {"type": "image", "url": url}
+            )
+            continue
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("type") or "image").lower() not in {"image", "photo", "image_url"}:
+            continue
+        data_url = item.get("dataUrl") or item.get("data_url")
+        url = item.get("url") or item.get("image_url")
+        if data_url and not str(data_url).startswith("data:"):
+            url = url or data_url
+            data_url = None
+        if not data_url and not url:
+            continue
+        images.append({
+            "type": "image",
+            "mime_type": item.get("mimeType") or item.get("mime_type") or "",
+            "data_url": data_url,
+            "url": url,
+        })
+    return images
 
 
 async def resolve_company_timezone(ctx: PipelineContext) -> str:
@@ -59,9 +116,15 @@ class ContextAssembler:
         deduped: list[dict[str, Any]] = []
         for message in messages:
             role = str(message.get("role") or "").strip().lower()
-            content = str(message.get("content") or "").strip()
-            if not role or not content:
-                continue
+            content = message.get("content")
+            if isinstance(content, list):
+                # Multimodal history keeps its image parts instead of being stringified.
+                if not role or (not _content_text(content) and not _has_image_part(content)):
+                    continue
+            else:
+                content = str(content or "").strip()
+                if not role or not content:
+                    continue
             if deduped and deduped[-1]["role"] == role and deduped[-1]["content"] == content:
                 continue
             deduped.append({"role": role, "content": content})
@@ -174,7 +237,7 @@ class ContextAssembler:
                         if history_messages:
                             deduped = self._dedupe_adjacent_messages(history_messages)
                             current_clean = (ctx.message or "").strip()
-                            if deduped and deduped[-1].get("role") == "user" and deduped[-1].get("content", "").strip() == current_clean:
+                            if deduped and deduped[-1].get("role") == "user" and _content_text(deduped[-1].get("content")) == current_clean:
                                 deduped.pop()
                             return deduped
                 except Exception as fb_err:
@@ -187,7 +250,7 @@ class ContextAssembler:
             # 2. General Agent Studio sessions table (Merchant Copilot, Specialist Agents, Operations, Inventory, etc.)
             try:
                 studio_query = text(
-                    'SELECT content, role FROM public.agent_studio_messages '
+                    'SELECT content, role, images FROM public.agent_studio_messages '
                     'WHERE ("sessionId" = :clean_id OR "sessionId" = :raw_id) AND ("isDeleted" IS FALSE OR "isDeleted" IS NULL) '
                     'ORDER BY "createdAt" DESC LIMIT :limit'
                 )
@@ -201,12 +264,17 @@ class ContextAssembler:
                         content = row[0] or ""
                         r = str(row[1] or "assistant").lower()
                         role = "user" if r == "user" else "assistant"
+                        stored_images = row[2] if len(row) > 2 else None
+                        if role == "user" and stored_images:
+                            image_atts = _stored_chat_images(stored_images)
+                            if image_atts:
+                                content = build_user_content(content, image_atts)
                         if content:
                             history_messages.append({"role": role, "content": content})
                     if history_messages:
                         deduped = self._dedupe_adjacent_messages(history_messages)
                         current_clean = (ctx.message or "").strip()
-                        if deduped and deduped[-1].get("role") == "user" and deduped[-1].get("content", "").strip() == current_clean:
+                        if deduped and deduped[-1].get("role") == "user" and _content_text(deduped[-1].get("content")) == current_clean:
                             deduped.pop()
                         return deduped
             except Exception as studio_err:
@@ -323,7 +391,7 @@ class ContextAssembler:
         deduped = self._dedupe_adjacent_messages(history_messages)
         current_clean = (ctx.message or "").strip()
         if deduped and deduped[-1].get("role") == "user":
-            last_content = deduped[-1].get("content", "").strip()
+            last_content = _content_text(deduped[-1].get("content"))
             is_voice_turn = bool(external_memory.get("isVoiceInput"))
             normalized_last = (
                 last_content.removeprefix("[رسالة صوتية]:").strip()
@@ -876,7 +944,7 @@ You are continuing an existing conversation on Facebook Messenger that was previ
 
                 for m in reversed(history_list):
                     role = m.get("role")
-                    content = (m.get("content") or "").strip()
+                    content = _content_text(m.get("content"))
                     if not last_assistant_reply and role == "assistant" and content:
                         last_assistant_reply = content
                         blocker_keywords = ("فشل", "تعذر", "خطأ", "error", "failed", "invalid parameter", "سقف", "مطلوب مبلغ", "بانتظار", "مشكلة")
@@ -1031,8 +1099,8 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         if is_elliptical and retained_history:
             # Find the most recent prior user request in history
             prior_user_turns = [
-                m["content"] for m in reversed(retained_history)
-                if m.get("role") == "user" and m.get("content", "").strip() not in {"؟", "?", "ليه", "ها", "وقفت ليه"}
+                _content_text(m.get("content")) for m in reversed(retained_history)
+                if m.get("role") == "user" and _content_text(m.get("content")) not in {"؟", "?", "ليه", "ها", "وقفت ليه"}
             ]
             if prior_user_turns:
                 last_request = prior_user_turns[0].strip()
@@ -1065,4 +1133,3 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         })
 
         return compiled
-

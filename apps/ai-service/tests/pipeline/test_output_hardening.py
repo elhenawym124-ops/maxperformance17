@@ -6,7 +6,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from src.llm.client import LLMClient
-from src.pipeline.stages.skills_pipeline import _compact_history_for_budget
+from src.pipeline.stages.skills_pipeline import _compact_history_for_budget, _history_message_tokens
 from src.pipeline.stages.validate_reply import _scrub_output_risks
 
 
@@ -85,6 +85,36 @@ def test_compaction_noop_under_budget():
     compacted, tokens = _compact_history_for_budget([list(m.items()) and dict(m) for m in messages], 10_000, 10)
     assert compacted == messages
     assert tokens == 10
+
+
+def test_compaction_keeps_the_latest_image_turn_for_follow_up_questions():
+    image_turn = {
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "شوف الصورة"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}},
+        ],
+    }
+    messages = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "كلام قديم " * 80},
+        {"role": "assistant", "content": "رد قديم " * 80},
+        image_turn,
+        {"role": "assistant", "content": "الصورة فيها جدول."},
+        {"role": "user", "content": "سؤال وسيط " * 80},
+        {"role": "assistant", "content": "رد وسيط " * 80},
+        {"role": "user", "content": "إيه الأرقام اللي في الصورة؟"},
+    ]
+    total = sum(_history_message_tokens(message) for message in messages)
+
+    compacted, _ = _compact_history_for_budget(messages, 10, total)
+
+    contents = [m["content"] for m in compacted]
+    assert contents[-1] == "إيه الأرقام اللي في الصورة؟"
+    assert any(content is image_turn["content"] for content in contents)
+    assert "الصورة فيها جدول." in contents
+    assert any("<conversation_summary>" in c and "قديم" in c for c in contents if isinstance(c, str))
+    assert not any(isinstance(c, str) and c.startswith("سؤال وسيط") for c in contents)
 
 
 # ── Provider-safe reasoning_content ──────────────────────────────────

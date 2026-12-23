@@ -51,6 +51,7 @@ describe('agent capability manifest', () => {
     // Attachments are delivered in the same turn; a text-only follow-up must not deny it.
     expect(line).toContain('الصور والملفات المرفقة مع رسالة المدير تصل إليك فعلياً');
     expect(line).toContain('لا تنكر أنك تستقبل الصور والمرفقات');
+    expect(line).toContain('تظهر لك ضمن سجل المحادثة');
     // Never advertise tools the chat path does not bind.
     expect(line).not.toContain('update_agent_instructions');
     expect(line).not.toContain('update_agent_capabilities');
