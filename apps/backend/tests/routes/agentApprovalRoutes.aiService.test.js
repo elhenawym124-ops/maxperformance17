@@ -69,6 +69,7 @@ describe('agentApprovalRoutes AI service resume integration', () => {
   test.each([
     ['competitor_generate_report', 'تقرير المنافسين'],
     ['competitor_save', 'حفظ بيانات منافس'],
+    ['growth_automation_manage', 'أتمتة واتساب وقوالب ميتا'],
   ])('shows the outcome of %s under its Arabic name', async (tool, label) => {
     mockResumeWorkflow.mockResolvedValue({ status: 'ok', action_type: tool, result_summary: 'نون: المنتجات 4' });
 

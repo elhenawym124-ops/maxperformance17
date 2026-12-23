@@ -265,7 +265,7 @@ async def test_growth_automation_meta_templates_and_flows():
     fake_client._request = AsyncMock(side_effect=[
         {"sessions": [{"id": "sess_meta_1", "provider": "META_CLOUD", "status": "CONNECTED"}]},
         {"success": True, "template": {"id": "tpl_1"}},
-        {"success": True, "status": "PENDING"},
+        {"success": True, "metaTemplateName": "cashback_credited_abc", "metaCategory": "UTILITY", "metaResult": {"id": "meta_123", "status": "PENDING"}},
         {"success": True, "data": {"id": "flow_1"}},
         {"success": True, "data": {"id": "step_1"}},
         {
@@ -293,8 +293,15 @@ async def test_growth_automation_meta_templates_and_flows():
         )
         assert t_res["success"] is True
         assert t_res["templateId"] == "tpl_1"
+        assert t_res["localCategory"] == "CUSTOMER"
+        assert t_res["metaCategory"] == "UTILITY"
+        assert t_res["metaTemplateName"] == "cashback_credited_abc"
+        assert t_res["metaTemplateId"] == "meta_123"
+        assert t_res["metaTemplateStatus"] == "PENDING"
         assert t_res["publishedToMeta"] is True
+        assert "cashback_credited_abc" in t_res["message"]
         assert fake_client._request.await_args_list[1].args == ("POST", "/api/v1/whatsapp-notifications/templates")
+        assert fake_client._request.await_args_list[1].kwargs["json_body"]["category"] == "CUSTOMER"
         assert fake_client._request.await_args_list[2].args == ("POST", "/api/v1/whatsapp-notifications/templates/tpl_1/publish")
         assert fake_client._request.await_args_list[2].kwargs["json_body"] == {
             "companyId": "comp_swan",
@@ -477,3 +484,36 @@ async def test_approval_service_approve_fails_on_tool_success_false():
     assert out["status"] == "failed"
     assert out["message"] == "REAL_BACKEND_400"
     svc._repo.update_status.assert_awaited_with("draft_svc_fail_1", status="failed")
+
+
+@pytest.mark.asyncio
+async def test_create_meta_template_cleans_up_orphan_when_publish_fails():
+    fake_client = AsyncMock()
+    fake_client._request = AsyncMock(side_effect=[
+        {"sessions": [{"id": "sess_meta_1", "provider": "META_CLOUD", "status": "CONNECTED"}]},
+        {"success": True, "template": {"id": "tpl_orphan_1"}},
+        RuntimeError("Meta Graph API 400: invalid body"),
+        {"success": True},
+    ])
+    with patch("src.tools.definitions.growth_retention.get_backend_client", return_value=fake_client):
+        res = await growth_automation_manage(
+            GrowthAutomationManageInput(
+                action="CREATE_META_TEMPLATE",
+                template_name="تحديث رصيد نقاط الحساب - خدمي",
+                template_category="UTILITY",
+                event_type="LOYALTY_POINTS_BALANCE",
+                content="رصيد نقاطك الحالي هو {{1}} نقطة.",
+                publish_to_meta=True,
+                company_id="comp_swan",
+            )
+        )
+
+    assert res["success"] is False
+    assert res["publishedToMeta"] is False
+    assert "Meta Graph API 400" in res["error"]
+    assert fake_client._request.await_args_list[1].kwargs["json_body"]["category"] == "CUSTOMER"
+    assert fake_client._request.await_args_list[3].args == (
+        "DELETE",
+        "/api/v1/whatsapp-notifications/templates/tpl_orphan_1",
+    )
+    assert fake_client._request.await_args_list[3].kwargs["params"] == {"companyId": "comp_swan"}

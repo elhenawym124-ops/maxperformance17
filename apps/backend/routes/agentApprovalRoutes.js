@@ -364,6 +364,7 @@ const APPROVAL_ACTION_LABELS = {
   update_agent_capabilities: 'تعديل قدرات الوكيل',
   unlock_advanced_tools: 'فتح أدوات متقدمة',
   report_platform_request: 'رفع طلب أو مشكلة لفريق منصة MaxP',
+  growth_automation_manage: 'أتمتة واتساب وقوالب ميتا',
 };
 
 function normalizeOwnerPhone(raw) {

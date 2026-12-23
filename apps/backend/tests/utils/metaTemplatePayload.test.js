@@ -209,4 +209,17 @@ describe('buildMetaTemplatePayload', () => {
     const noHandle = buildMetaTemplatePayload({ content: 'نص', category: 'ORDER', hasButtons: false, buttons: null, headerFormat: 'IMAGE' });
     expect(noHandle.headerComponent).toBeNull();
   });
+
+  test('يحسب variableCount للمتغيرات الموضعية {{1}} و {{2}} حتى بدون أسماء', () => {
+    const out = buildMetaTemplatePayload({
+      content: 'رصيد نقاطك الحالي في حسابك هو {{1}} نقطة، صالحة حتى {{2}}.',
+      category: 'CUSTOMER',
+      eventType: 'LOYALTY_POINTS_BALANCE',
+      hasButtons: false,
+      buttons: null
+    });
+    expect(out.bodyText).toBe('رصيد نقاطك الحالي في حسابك هو {{1}} نقطة، صالحة حتى {{2}}. شكراً.');
+    expect(out.variableCount).toBe(2);
+    expect(out.metaCategory).toBe('UTILITY');
+  });
 });

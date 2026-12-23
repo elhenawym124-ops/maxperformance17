@@ -137,7 +137,10 @@ function buildMetaTemplatePayload(localTemplate, company = null) {
     };
   }
 
-  const variableCount = Object.keys(variableIndex).length;
+  const positionalVars = new Set(
+    (bodyText.match(/\{\{\s*\d+\s*\}\}/g) || []).map((v) => v.replace(/\s+/g, ''))
+  );
+  const variableCount = Math.max(Object.keys(variableIndex).length, positionalVars.size);
   const variableOrder = variableCount > 0
     ? JSON.stringify(
         Object.entries(variableIndex)

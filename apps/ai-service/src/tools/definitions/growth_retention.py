@@ -617,6 +617,13 @@ async def loyalty_retention_manage(input_data: LoyaltyRetentionManageInput) -> d
         return {"success": False, "action": action, "error": str(exc)}
 
 
+_LOCAL_TEMPLATE_CATEGORY_MAP: dict[str, str] = {
+    "UTILITY": "CUSTOMER",
+    "MARKETING": "MARKETING",
+    "AUTHENTICATION": "SYSTEM",
+}
+
+
 class GrowthAutomationManageInput(BaseModel):
     action: Literal[
         "READ_WHATSAPP_ENGINES",
@@ -780,6 +787,7 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                             "eventType": t.get("eventType"),
                             "category": t.get("category"),
                             "metaTemplateName": t.get("metaTemplateName"),
+                            "metaTemplateId": t.get("metaTemplateId"),
                             "metaTemplateStatus": t.get("metaTemplateStatus"),
                         }
                         for t in ordered_local[:200]
@@ -809,6 +817,10 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                 "metaAvailableTotal": meta_total,
                 "metaAvailableCount": len(meta_list),
                 "metaAvailable": meta_list,
+                "metaNote": (
+                    "metaAvailable lists APPROVED Meta templates only; newly submitted PENDING templates "
+                    "appear in localTemplates with metaTemplateStatus='PENDING' until Meta approves them."
+                ),
                 "metaError": str(meta_res) if isinstance(meta_res, Exception) else None,
             }
 
@@ -823,14 +835,15 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                 resolved_session = await _resolve_meta_session_id(client, company_id, input_data.session_id)
                 if not resolved_session:
                     return {"success": False, "error": "NO_META_CLOUD_SESSION_CONNECTED"}
-            category = input_data.template_category or "UTILITY"
+            meta_category = (input_data.template_category or "UTILITY").upper()
+            local_category = _LOCAL_TEMPLATE_CATEGORY_MAP.get(meta_category, "GENERAL")
             created = await client._request(
                 "POST",
                 "/api/v1/whatsapp-notifications/templates",
                 json_body={
                     "companyId": company_id,
                     "name": name[:120],
-                    "category": category,
+                    "category": local_category,
                     "eventType": ev,
                     "content": body_text,
                     "channel": "META_CLOUD",
@@ -844,28 +857,58 @@ async def growth_automation_manage(input_data: GrowthAutomationManageInput) -> d
                 return {"success": False, "action": action, "error": "TEMPLATE_CREATE_NO_ID", "response": created}
             publish_res = None
             if input_data.publish_to_meta:
-                publish_res = await client._request(
-                    "POST",
-                    f"/api/v1/whatsapp-notifications/templates/{tpl_id}/publish",
-                    json_body={
-                        "companyId": company_id,
-                        "sessionId": resolved_session,
-                        "metaCategory": category,
-                    },
-                )
-                if isinstance(publish_res, dict) and publish_res.get("success") is False:
+                publish_err: str | None = None
+                try:
+                    publish_res = await client._request(
+                        "POST",
+                        f"/api/v1/whatsapp-notifications/templates/{tpl_id}/publish",
+                        json_body={
+                            "companyId": company_id,
+                            "sessionId": resolved_session,
+                            "metaCategory": meta_category,
+                        },
+                    )
+                    if isinstance(publish_res, dict) and publish_res.get("success") is False:
+                        publish_err = str(publish_res.get("error") or "META_PUBLISH_FAILED")
+                except Exception as pub_exc:
+                    publish_err = str(pub_exc)
+                if publish_err:
+                    try:
+                        await client._request(
+                            "DELETE",
+                            f"/api/v1/whatsapp-notifications/templates/{tpl_id}",
+                            params={"companyId": company_id},
+                        )
+                    except Exception:
+                        pass
                     return {
                         "success": False,
                         "action": action,
-                        "templateId": tpl_id,
                         "publishedToMeta": False,
-                        "error": publish_res.get("error") or "META_PUBLISH_FAILED",
+                        "error": publish_err,
                     }
+            pub_dict = publish_res if isinstance(publish_res, dict) else {}
+            meta_result = pub_dict.get("metaResult") if isinstance(pub_dict.get("metaResult"), dict) else {}
+            meta_tpl_name = pub_dict.get("metaTemplateName")
+            meta_tpl_id = meta_result.get("id")
+            meta_status = meta_result.get("status") or ("PENDING" if input_data.publish_to_meta else None)
+            effective_meta_cat = pub_dict.get("metaCategory") or meta_category
+            summary_msg = (
+                f"تم إنشاء القالب ({tpl_id}) وإرساله إلى ميتا باسم {meta_tpl_name or name} (الحالة: {meta_status})"
+                if input_data.publish_to_meta
+                else f"تم إنشاء القالب محلياً ({tpl_id})"
+            )
             return {
                 "success": True,
                 "action": action,
                 "templateId": tpl_id,
+                "localCategory": local_category,
+                "metaCategory": effective_meta_cat,
                 "publishedToMeta": bool(input_data.publish_to_meta and publish_res is not None),
+                "metaTemplateName": meta_tpl_name,
+                "metaTemplateId": meta_tpl_id,
+                "metaTemplateStatus": meta_status,
+                "message": summary_msg,
                 "template": tpl_data,
                 "publishResult": publish_res,
             }

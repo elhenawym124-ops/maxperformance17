@@ -247,6 +247,16 @@ async function getTemplate(req, res) {
   }
 }
 
+const LOCAL_TEMPLATE_CATEGORIES = new Set([
+  'ORDER', 'ORDERS', 'PAYMENT', 'DELIVERY', 'CUSTOMER', 'MARKETING',
+  'PRODUCTS', 'ABANDONED_CART', 'HR', 'SYSTEM', 'GENERAL',
+  'ORDER_NOTIFICATION', 'OCCASION', 'DENTAL_LAB', 'EDUCATION'
+]);
+const META_TO_LOCAL_TEMPLATE_CATEGORY = {
+  UTILITY: 'CUSTOMER',
+  AUTHENTICATION: 'SYSTEM'
+};
+
 async function createTemplate(req, res) {
   try {
     const { companyId } = req.user;
@@ -276,12 +286,17 @@ async function createTemplate(req, res) {
       return res.status(400).json({ error: 'البيانات غير مكتملة' });
     }
 
+    const rawCategory = String(category).trim().toUpperCase();
+    const normalizedCategory = LOCAL_TEMPLATE_CATEGORIES.has(rawCategory)
+      ? rawCategory
+      : (META_TO_LOCAL_TEMPLATE_CATEGORY[rawCategory] || 'GENERAL');
+
     const template = await safeQuery(() => getSharedPrismaClient().whatsAppNotificationTemplate.create({
       data: {
         id: uuidv4(),
         companyId,
         name,
-        category,
+        category: normalizedCategory,
         eventType,
         content,
         contentWithMedia: contentWithMedia || false,
@@ -1327,27 +1342,34 @@ async function createMetaTemplateFromLocal(sessionId, localTemplate, categoryOve
   const variableCount = built.variableCount;
   const variableOrder = built.variableOrder;
 
-  const baseName = (localTemplate.metaTemplateName || localTemplate.eventType || localTemplate.name)
-    .toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 480);
+  const rawBaseName = (localTemplate.metaTemplateName || localTemplate.eventType || localTemplate.name || 'template')
+    .toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '').slice(0, 480);
+  const baseName = rawBaseName || 'template';
 
   const MetaCloudProvider = require('../services/whatsapp/providers/MetaCloudProvider');
 
-  const bodyWithExample = {
-    type: 'BODY',
-    text: bodyText,
-    example: { body_text: [Array.from({ length: variableCount }, (_, i) => `قيمة ${i + 1}`)] }
-  };
   const bodyPlain = { type: 'BODY', text: bodyText };
+  const bodyWithExample = variableCount > 0
+    ? {
+        type: 'BODY',
+        text: bodyText,
+        example: { body_text: [Array.from({ length: variableCount }, (_, i) => `قيمة ${i + 1}`)] }
+      }
+    : null;
 
   // الـ HEADER (وسائط) يأتي أولاً في components — ميتا تتطلب أن يكون أول component
   const withHeader = (comps) => headerComponent ? [headerComponent, ...comps] : comps;
 
   const variants = [];
   if (buttonsComponent) {
-    variants.push({ label: 'buttons+example', components: withHeader([bodyWithExample, buttonsComponent]) });
+    if (bodyWithExample) {
+      variants.push({ label: 'buttons+example', components: withHeader([bodyWithExample, buttonsComponent]) });
+    }
     variants.push({ label: 'buttons', components: withHeader([bodyPlain, buttonsComponent]) });
   }
-  variants.push({ label: 'body+example', components: withHeader([bodyWithExample]) });
+  if (bodyWithExample) {
+    variants.push({ label: 'body+example', components: withHeader([bodyWithExample]) });
+  }
   variants.push({ label: 'body', components: withHeader([bodyPlain]) });
 
   const withTimeout = (promise, ms) => Promise.race([
