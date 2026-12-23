@@ -153,6 +153,11 @@ router.get('/', async (req, res) => {
     const status = String(req.query.status || 'pending');
 
     if (!isAiServiceEnabled(companyId)) {
+      // Agent drafts live in the AI service for every company; the env allowlist is only a rollout switch.
+      const drafts = await aiSdkClient.listApprovals({ companyId, status }).catch((err) => {
+        console.error('[AgentApprovals] AI service drafts unavailable:', err.message);
+        return { approvals: [] };
+      });
       const prisma = getSharedPrismaClient();
       const rows = await prisma.aiToolApprovalRequest.findMany({
         where: {
@@ -162,7 +167,7 @@ router.get('/', async (req, res) => {
         orderBy: { createdAt: 'desc' },
         take: 50,
       });
-      const approvals = rows.map(mapApprovalRow);
+      const approvals = [...drafts.approvals, ...rows.map(mapApprovalRow)];
       return res.json({ success: true, approvals, count: approvals.length });
     }
 

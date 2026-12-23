@@ -3,6 +3,8 @@ const request = require('supertest');
 
 let mockCurrentUser;
 const mockResumeWorkflow = jest.fn();
+const mockListApprovals = jest.fn();
+const mockFindMany = jest.fn();
 
 jest.mock('../../utils/verifyToken', () => ({
   authenticateToken: (req, res, next) => {
@@ -14,7 +16,14 @@ jest.mock('../../utils/verifyToken', () => ({
 
 jest.mock('../../services/aiSdkClient', () => ({
   resumeWorkflow: (...args) => mockResumeWorkflow(...args),
-  listApprovals: jest.fn(async () => ({ approvals: [], count: 0 })),
+  listApprovals: (...args) => mockListApprovals(...args),
+}));
+
+jest.mock('../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: () => ({
+    aiToolApprovalRequest: { findMany: mockFindMany },
+    activityLog: { create: jest.fn() },
+  }),
 }));
 
 const agentApprovalRoutes = require('../../routes/agentApprovalRoutes');
@@ -82,6 +91,40 @@ describe('agentApprovalRoutes AI service resume integration', () => {
       approved: false,
       reason: 'too risky',
       decidedBy: 'merchant-user',
+    });
+  });
+
+  describe('pending list for a company outside the rollout allowlist', () => {
+    const draft = { id: 'draft-1', action_type: 'competitor_save', agentId: 'agent-1' };
+    const saved = { ...process.env };
+
+    beforeEach(() => {
+      process.env.AI_SERVICE_MODE = 'pilot';
+      process.env.AI_SERVICE_ENABLED_COMPANIES = '*';
+      mockListApprovals.mockResolvedValue({ approvals: [draft], count: 1 });
+      mockFindMany.mockResolvedValue([{ id: 'row-1', companyId: 'company-1', toolName: 'rag', status: 'PENDING' }]);
+    });
+
+    afterEach(() => {
+      process.env = { ...saved };
+    });
+
+    test('shows the agent drafts next to the older requests', async () => {
+      const response = await request(app).get('/api/v1/agent/approvals?status=pending');
+
+      expect(mockListApprovals).toHaveBeenCalledWith({ companyId: 'company-1', status: 'pending' });
+      expect(response.body.approvals.map((row) => row.id)).toEqual(['draft-1', 'row-1']);
+      expect(response.body.approvals[0]).toEqual(draft);
+      expect(response.body.count).toBe(2);
+    });
+
+    test('still lists the older requests when the AI service is down', async () => {
+      mockListApprovals.mockRejectedValue(new Error('down'));
+
+      const response = await request(app).get('/api/v1/agent/approvals?status=pending');
+
+      expect(response.status).toBe(200);
+      expect(response.body.approvals.map((row) => row.id)).toEqual(['row-1']);
     });
   });
 });

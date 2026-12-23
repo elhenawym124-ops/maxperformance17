@@ -49,6 +49,21 @@ describe("UnifiedAgentChat ?chat= link", () => {
     expect(url()).toContain("chat=agentchat_real");
   });
 
+  it("brings back this agent's waiting approval card after a reload", async () => {
+    const card = (id: string, name: string, agent: string) => ({
+      id, agentId: agent, action_type: "competitor_save",
+      action_args: { name, products: [{ name: "12 حصة", price: 108, currency: "USD" }] },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ approvals: [card("d1", "iSchool", "a1"), card("d2", "Other", "a2")] }),
+    }));
+    open("agentchat_real");
+    expect(await screen.findByText(/«iSchool»[^]*108 USD/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "اعتماد وتنفيذ" })).toBeTruthy();
+    expect(screen.queryByText(/«Other»/)).toBeNull();
+  });
+
   it("says a dead link is dead instead of opening another conversation", async () => {
     open("agentchat_gone");
     expect(await screen.findByText("المحادثة غير موجودة")).toBeTruthy();
