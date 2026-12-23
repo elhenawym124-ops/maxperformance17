@@ -1,15 +1,13 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { PanelRightClose, PanelRightOpen, Plus, SquarePen } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getAgentRoleLabel } from "@/lib/agentCategories";
 import type { AgentChatNav, UnifiedChatSession } from "@/components/unified-agent-chat/types";
 import type { AgentProfileResponse } from "../ai-agent-sandbox/services/sandboxApi";
 import { AgentSidebarRow } from "./AgentSidebarRow";
 import { AgentConversationList } from "./AgentConversationList";
-import { AgentTeamList, groupByCategory, initialsOf, type AgentTeamListProps } from "./AgentTeamList";
 
-interface AgentProfilesSidebarProps extends AgentTeamListProps {
+interface AgentProfilesSidebarProps {
   isDrawer?: boolean;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
@@ -21,7 +19,7 @@ interface AgentProfilesSidebarProps extends AgentTeamListProps {
   onCloseDrawer?: () => void;
 }
 
-/** One column for the chat-first page: new chat, the team, this agent's conversations. */
+/** The agent is chosen from its picker, so the sidebar only holds this agent's conversations. */
 export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
   isDrawer = false,
   collapsed = false,
@@ -30,7 +28,6 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
   onOpenChat,
   chatNav,
   onCloseDrawer,
-  ...team
 }) => {
   const { t } = useTranslation();
   const rail = collapsed && !isDrawer;
@@ -75,32 +72,6 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
         <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto scrollbar-none">
           {collapseButton}
           {profile && newChat}
-          <span className="my-1.5 h-px w-6 shrink-0 bg-border" aria-hidden="true" />
-          <AgentSidebarRow
-            icon={Plus}
-            label={t("agentProfiles.sidebar.addTitle", "إضافة وكيل ذكي")}
-            collapsed
-            onClick={team.onOpenCreate}
-          />
-          {groupByCategory(team.filteredAgents).flatMap(([, agents]) =>
-            agents.map((agent) => (
-              <button
-                key={agent.id}
-                type="button"
-                onClick={() => team.onSelectAgent(agent.id)}
-                title={`${agent.name} · ${getAgentRoleLabel(agent.role)}`}
-                aria-label={agent.name}
-                className={cn(
-                  "grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-xs font-bold transition-colors active:scale-95",
-                  agent.id === team.selectedId
-                    ? "bg-muted text-primary"
-                    : "text-foreground/70 hover:bg-muted/60",
-                )}
-              >
-                {initialsOf(agent.name)}
-              </button>
-            )),
-          )}
         </div>
       </aside>
     );
@@ -119,14 +90,7 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
         {collapseButton}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-2 pb-3">
-        <AgentTeamList
-          {...team}
-          onSelectAgent={(id) => {
-            team.onSelectAgent(id);
-            onCloseDrawer?.();
-          }}
-        />
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 pb-3">
         {profile && !archived && (
           <AgentConversationList nav={chatNav} chatOpen onOpen={openChat} touch={isDrawer} />
         )}

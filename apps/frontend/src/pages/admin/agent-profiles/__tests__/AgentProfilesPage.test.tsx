@@ -120,10 +120,6 @@ const settingsButton = () => {
 };
 const sheetNav = () => screen.getByRole("navigation", { name: "أقسام الإعدادات" });
 
-/** The team list is folded to the open agent until it is asked for. */
-const unfoldTeam = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole("button", { name: /^فريق الايجنت/ }));
-
 describe("AgentProfilesPage", () => {
   beforeAll(() => {
     // Cold modules make the first queries slow on a shared box.
@@ -133,7 +129,6 @@ describe("AgentProfilesPage", () => {
 
   beforeEach(() => {
     localStorage.setItem("user", JSON.stringify({ companyId: "comp_1" }));
-    localStorage.removeItem("agentProfiles.teamOpen");
 
     (sandboxApi.getAgents as jest.Mock).mockResolvedValue({ success: true, agents: [SARAH, KARIM] });
     (sandboxApi.getAgentProfile as jest.Mock).mockImplementation(async (id: string) =>
@@ -273,34 +268,16 @@ describe("AgentProfilesPage", () => {
     expect(screen.getByTestId("location")).not.toHaveTextContent("chat=");
   });
 
-  test("switches cleanly from Archived to Active when opened with an archived agent", async () => {
-    const user = userEvent.setup();
+  test("opens an archived agent on its restore card", async () => {
     renderPage("/admin/agent-profiles?agent=agent_BUNRcG0ZXFY4dj2tH0GheQ");
 
     expect(await screen.findByText("استعادة الوكيل")).toBeInTheDocument();
     expect(screen.queryByTestId("agent-chat")).not.toBeInTheDocument();
-
-    await unfoldTeam(user);
-    await user.click(screen.getByRole("button", { name: "النشطين" }));
-
-    expect(await screen.findByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
-    expect(screen.queryByText("استعادة الوكيل")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "المؤرشفين" }));
-    expect(await screen.findByText("استعادة الوكيل")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "النشطين" }));
-    expect(await screen.findByTestId("agent-chat")).toHaveTextContent("Chat with agent_active_1");
   });
 
-  test("shows the page heading and the picker when the team has no active agent", async () => {
-    const user = userEvent.setup();
+  test("shows the page heading and the empty state when there are no agents", async () => {
     (sandboxApi.getAgents as jest.Mock).mockResolvedValue({ success: true, agents: [] });
-    renderPage("/admin/agent-profiles?agent=agent_BUNRcG0ZXFY4dj2tH0GheQ");
-    await screen.findByText("استعادة الوكيل");
-
-    await unfoldTeam(user);
-    await user.click(screen.getByRole("button", { name: "النشطين" }));
+    renderPage("/admin/agent-profiles");
 
     expect(await screen.findByText("اختر وكيلاً لعرض التفاصيل")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("فريق الايجنت");
@@ -316,14 +293,14 @@ describe("AgentProfilesPage", () => {
     expect(document.querySelector("main")?.className).toContain("flex-1");
   });
 
-  test("filters agents in the sidebar by search query", async () => {
-    const user = userEvent.setup();
+  test("the sidebar holds only the new chat action and the current agent conversations", async () => {
     renderPage("/admin/agent-profiles?agent=agent_active_1");
     await screen.findByTestId("agent-chat");
 
-    await unfoldTeam(user);
-    await user.type(screen.getByPlaceholderText("بحث..."), "غير موجود");
-
-    expect(await screen.findByText("لا توجد نتائج")).toBeInTheDocument();
+    const aside = document.querySelector("aside") as HTMLElement;
+    expect(within(aside).queryByText("فريق الايجنت")).not.toBeInTheDocument();
+    expect(within(aside).queryByPlaceholderText("بحث...")).not.toBeInTheDocument();
+    expect(within(aside).getByText("محادثة جديدة")).toBeInTheDocument();
+    expect(within(aside).getByText("المحادثات")).toBeInTheDocument();
   });
 });

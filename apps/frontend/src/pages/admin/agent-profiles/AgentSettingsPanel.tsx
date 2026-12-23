@@ -94,7 +94,12 @@ export const AgentSettingsPanel: React.FC<AgentSettingsPanelProps> = ({
         {AGENT_SECTIONS.map(chip)}
       </nav>
 
-      <div className="ap-panel-body min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">{children}</div>
+      <div
+        key={`${profile.agent.id}:${section}`}
+        className="ap-panel-body min-h-0 flex-1 overflow-y-auto p-3 sm:p-5"
+      >
+        {children}
+      </div>
     </div>
   );
 };

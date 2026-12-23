@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Zap, Sparkles, Gauge, Scale, Brain, Cpu, Flame } from "lucide-react";
+import { Zap, Sparkles, Gauge, Scale, Brain, Cpu, Flame, PenLine, Save, X, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -17,6 +18,11 @@ interface AgentSettingsTabProps {
   personaIsCustom?: boolean;
   agentId?: string;
   agentIcon?: string;
+  onEdit?: () => void;
+  profileSaving?: boolean;
+  hasUnsavedChanges?: boolean;
+  onSave?: () => void;
+  onDiscard?: () => void;
 }
 
 export default function AgentSettingsTab({
@@ -30,6 +36,11 @@ export default function AgentSettingsTab({
   draftFiles,
   setDraftFiles,
   personaIsCustom = true,
+  onEdit,
+  profileSaving = false,
+  hasUnsavedChanges = false,
+  onSave,
+  onDiscard,
 }: AgentSettingsTabProps) {
   const { t } = useTranslation();
 
@@ -112,6 +123,51 @@ export default function AgentSettingsTab({
 
   return (
     <div className="max-w-3xl space-y-4 sm:space-y-6">
+      {!editing && onEdit && (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 text-xs"
+            onClick={onEdit}
+          >
+            <PenLine className="size-3.5" />
+            {t("agentProfiles.settings.edit", "تعديل")}
+          </Button>
+        </div>
+      )}
+      {editing && onSave && onDiscard && (
+        <div className="flex items-center gap-2 lg:hidden">
+          <Button
+            size="sm"
+            className="h-8 px-2.5 text-xs"
+            onClick={onSave}
+            disabled={profileSaving || !hasUnsavedChanges}
+          >
+            {profileSaving ? (
+              <Loader2 className="ms-1 size-3.5 animate-spin" />
+            ) : (
+              <Save className="ms-1 size-3.5" />
+            )}
+            <span>
+              {profileSaving
+                ? t("agentProfiles.header.saving", "جارٍ الحفظ...")
+                : t("agentProfiles.header.save", "حفظ")}
+            </span>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8 px-2 text-xs"
+            onClick={onDiscard}
+            disabled={profileSaving}
+          >
+            <X className="ms-1 size-3.5" />
+            <span>{t("agentProfiles.header.discard", "تراجع")}</span>
+          </Button>
+        </div>
+      )}
       {/* ── Settings Form ── */}
       <div className="rounded-xl border border-border/60 bg-card p-3.5 sm:p-5 space-y-4 sm:space-y-5 shadow-sm">
         {!editing ? (

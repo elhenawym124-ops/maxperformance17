@@ -34,6 +34,10 @@ interface AgentSectionContentProps {
   /** Reloads the team after a skill or tool change. */
   onTeamChanged: () => void;
   onOpenChat: () => void;
+  profileSaving: boolean;
+  hasUnsavedChanges: boolean;
+  onSave: () => void;
+  onDiscard: () => void;
 }
 
 /** One section of the open agent, drawn inside the settings sheet. */
@@ -59,6 +63,10 @@ export const AgentSectionContent: React.FC<AgentSectionContentProps> = ({
   onProfileSaved,
   onTeamChanged,
   onOpenChat,
+  profileSaving,
+  hasUnsavedChanges,
+  onSave,
+  onDiscard,
 }) => {
   switch (section) {
     case "overview":
@@ -85,6 +93,11 @@ export const AgentSectionContent: React.FC<AgentSectionContentProps> = ({
           draftFiles={draftFiles}
           setDraftFiles={setDraftFiles}
           personaIsCustom={Boolean(profile.personaIsCustom)}
+          onEdit={() => setEditing(true)}
+          profileSaving={profileSaving}
+          hasUnsavedChanges={hasUnsavedChanges}
+          onSave={onSave}
+          onDiscard={onDiscard}
         />
       );
     case "channels":

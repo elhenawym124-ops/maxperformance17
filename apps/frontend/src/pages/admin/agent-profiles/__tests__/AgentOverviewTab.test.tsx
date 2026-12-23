@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import AgentOverviewTab from "../AgentOverviewTab";
 import { AgentProfilesSidebar } from "../AgentProfilesSidebar";
 
@@ -54,12 +54,6 @@ const profile = {
   personaIsCustom: false,
   modelPolicy: null,
 } as never;
-
-const agents = [
-  { id: "a1", name: "ياسمين", role: "SUPPORT", category: "support", status: "ACTIVE" },
-  { id: "a2", name: "زياد", role: "MEDIA_BUYER", category: "marketing", status: "ACTIVE" },
-  { id: "a3", name: "أكرم", role: "PRODUCT_CREATOR", category: "operations", status: "ACTIVE" },
-] as never;
 
 describe("AgentOverviewTab — anatomy sheet", () => {
   beforeEach(() => {
@@ -113,7 +107,7 @@ describe("AgentOverviewTab — anatomy sheet", () => {
   });
 });
 
-describe("AgentProfilesSidebar — category grouping", () => {
+describe("AgentProfilesSidebar — conversations only", () => {
   beforeEach(() => {
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: false,
@@ -126,58 +120,39 @@ describe("AgentProfilesSidebar — category grouping", () => {
   afterEach(() => cleanup());
 
   const baseSidebarProps = {
-    agents,
-    filteredAgents: agents,
-    agentsLoading: false,
-    selectedId: "a1",
-    onSelectAgent: () => {},
-    searchQuery: "",
-    onSearchChange: () => {},
-    agentsListTab: "active" as const,
-    onTabChange: () => {},
-    onOpenCreate: () => {},
+    profile,
     onOpenChat: () => {},
-    profile: null,
     chatNav: null,
   };
 
-  test("collapsed rail frees the content width and still selects agents", () => {
-    const onSelect = vi.fn();
+  test("does not render the agent team list above the conversations", () => {
+    render(
+      <MemoryRouter>
+        <AgentProfilesSidebar {...baseSidebarProps} />
+      </MemoryRouter>,
+    );
+    const aside = document.querySelector("aside") as HTMLElement;
+    expect(aside?.className).toContain("w-64");
+    expect(within(aside).queryByText("فريق الايجنت")).not.toBeInTheDocument();
+    expect(within(aside).queryByPlaceholderText("بحث...")).not.toBeInTheDocument();
+    expect(within(aside).getByText("محادثة جديدة")).toBeInTheDocument();
+    expect(within(aside).getByText("المحادثات")).toBeInTheDocument();
+  });
+
+  test("collapsed rail keeps the new chat action without agent avatars", () => {
     render(
       <MemoryRouter>
         <AgentProfilesSidebar
           {...baseSidebarProps}
           collapsed
           onToggleCollapsed={() => {}}
-          onSelectAgent={onSelect}
         />
       </MemoryRouter>,
     );
-    const aside = document.querySelector("aside");
+    const aside = document.querySelector("aside") as HTMLElement;
     expect(aside?.className).toContain("w-14");
     expect(aside?.className).not.toContain("w-64");
-    // Initials avatars stay clickable; role codes are never shown
-    expect(screen.queryByText("SUPPORT")).not.toBeInTheDocument();
-    const yasmine = screen.getByTitle("ياسمين · دعم فني");
-    yasmine.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(onSelect).toHaveBeenCalledWith("a1");
-  });
-
-  test("groups agents under Arabic category headers in manifest order", () => {
-    render(
-      <MemoryRouter>
-        <AgentProfilesSidebar {...baseSidebarProps} />
-      </MemoryRouter>,
-    );
-
-    // Folded to the open agent first; the whole team is one press away
-    expect(screen.queryByText("خدمة العملاء")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^فريق الايجنت/ }));
-
-    const headers = screen.getAllByText(/خدمة العملاء|التسويق والإعلانات|الطلبات والشحن والمخزون/);
-    expect(headers.length).toBeGreaterThanOrEqual(3);
-    // Arabic role labels instead of codes
-    expect(screen.getByText("دعم فني")).toBeInTheDocument();
-    expect(screen.queryByText("SUPPORT")).not.toBeInTheDocument();
+    expect(within(aside).getByRole("button", { name: "محادثة جديدة" })).toBeInTheDocument();
+    expect(within(aside).queryByText("ياسمين")).not.toBeInTheDocument();
   });
 });

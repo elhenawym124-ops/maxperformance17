@@ -70,8 +70,6 @@ export default function AgentProfilesPage() {
     agentsLoading,
     selectedId,
     setSelectedId,
-    searchQuery,
-    setSearchQuery,
     agentsListTab,
     setAgentsListTab,
     tab,
@@ -106,7 +104,6 @@ export default function AgentProfilesPage() {
     hasUnsavedChanges,
     selectedAgent,
     channels,
-    filteredAgents,
     loadAgents,
     loadProfileData,
     refreshProfileData,
@@ -159,16 +156,6 @@ export default function AgentProfilesPage() {
 
   // The chat outlives section switches so the sidebar can always list its conversations.
   const sidebarProps = {
-    agents,
-    filteredAgents,
-    agentsLoading,
-    selectedId,
-    onSelectAgent: handleSelectAgent,
-    searchQuery,
-    onSearchChange: setSearchQuery,
-    agentsListTab,
-    onTabChange: setAgentsListTab,
-    onOpenCreate: () => setCreateOpen(true),
     profile: openProfile,
     onOpenChat: closeSettings,
     chatNav,
@@ -402,6 +389,10 @@ export default function AgentProfilesPage() {
                             onProfileSaved={() => refreshProfileData(selectedAgent.id)}
                             onTeamChanged={loadAgents}
                             onOpenChat={closeSettings}
+                            profileSaving={profileSaving}
+                            hasUnsavedChanges={hasUnsavedChanges}
+                            onSave={saveProfile}
+                            onDiscard={discardChanges}
                           />
                         </>
                       )}
