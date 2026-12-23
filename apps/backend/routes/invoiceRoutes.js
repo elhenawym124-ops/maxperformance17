@@ -179,7 +179,7 @@ router.get('/:id', authenticateToken, requireSuperAdmin, async (req, res) => {
       return await getSharedPrismaClient().invoice.findUnique({
         where: { id },
         include: {
-          company: true,
+          company: { select: { id: true, name: true, email: true, phone: true, currency: true } },
           invoiceItems: true,
           payments: {
             orderBy: { createdAt: 'desc' }

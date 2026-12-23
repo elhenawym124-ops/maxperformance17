@@ -154,7 +154,7 @@ router.get('/:id', authenticateToken, requireSuperAdmin, async (req, res) => {
     const payment = await getSharedPrismaClient().payment.findUnique({
       where: { id },
       include: {
-        company: true,
+        company: { select: { id: true, name: true, email: true, phone: true } },
         invoice: {
           include: {
             invoiceItems: true
