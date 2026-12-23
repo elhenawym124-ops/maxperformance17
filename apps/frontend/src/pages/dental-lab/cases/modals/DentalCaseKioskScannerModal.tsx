@@ -244,8 +244,8 @@ export function DentalCaseKioskScannerModal({
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         sh.success
-                          ? "bg-primary text-primary dark:bg-primary dark:text-primary"
-                          : "bg-destructive text-destructive"
+                          ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
+                          : "bg-destructive/10 text-destructive"
                       }`}
                     >
                       {sh.newStatus}

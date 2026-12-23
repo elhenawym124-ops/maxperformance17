@@ -24,10 +24,10 @@ export function InspectorFinancialOverview({
         <span
           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
             isPaidFull
-              ? "bg-success text-success dark:bg-success/40 dark:text-success"
+              ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
               : isPartial
-              ? "bg-warning text-warning dark:bg-warning/40 dark:text-warning"
-              : "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive"
+              ? "bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning"
+              : "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive"
           }`}
         >
           {isPaidFull
@@ -46,14 +46,14 @@ export function InspectorFinancialOverview({
           </span>
         </div>
 
-        <div className="p-2 bg-success/60 dark:bg-success/20 rounded-lg">
+        <div className="p-2 bg-success/10 dark:bg-success/20 rounded-lg">
           <span className="text-success dark:text-success block text-[10px]">المدفوع</span>
           <span className="font-bold font-mono tabular-nums text-success dark:text-success text-xs">
             {fmtMoney(paid)}
           </span>
         </div>
 
-        <div className="p-2 bg-destructive/60 dark:bg-destructive/20 rounded-lg">
+        <div className="p-2 bg-destructive/10 dark:bg-destructive/20 rounded-lg">
           <span className="text-destructive dark:text-destructive block text-[10px]">المتبقي</span>
           <span className="font-bold font-mono tabular-nums text-destructive dark:text-destructive text-xs">
             {fmtMoney(remaining)}

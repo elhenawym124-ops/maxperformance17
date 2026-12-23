@@ -50,9 +50,9 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
       onClick={() => onInspectCase(dentalCase)}
       className={`border-b border-border dark:border-border cursor-pointer transition-colors ${
         isSelected
-          ? "bg-primary/40 dark:bg-primary/20 hover:bg-primary/70"
+          ? "bg-primary/10 dark:bg-primary/20 hover:bg-primary/15"
           : isOverdue
-          ? "bg-destructive/30 dark:bg-destructive/15 hover:bg-destructive/60"
+          ? "bg-destructive/5 dark:bg-destructive/15 hover:bg-destructive/10"
           : "hover:hover:bg-muted dark:hover:bg-muted"
       }`}
     >
@@ -125,7 +125,7 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
               {dentalCase.assignments[0]?.technician?.name || dentalCase.assignments[0]?.technicianId}
             </span>
             {dentalCase.assignments.length > 1 && (
-              <span className="text-[10px] px-1 rounded bg-primary dark:bg-primary/40 text-primary font-bold font-mono">
+              <span className="text-[10px] px-1 rounded bg-primary/10 dark:bg-primary/40 text-primary font-bold font-mono">
                 +{dentalCase.assignments.length - 1}
               </span>
             )}
@@ -139,7 +139,7 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
           {statusBadge(CASE_STATUS_MAP, dentalCase.status)}
           {isOverdue && (
             <span
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-destructive text-destructive dark:bg-destructive/50 dark:text-destructive border border-destructive dark:border-destructive animate-pulse font-mono"
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive border border-destructive dark:border-destructive animate-pulse font-mono"
               title={`متأخر ${daysOverdue} يوم`}
             >
               <AlertTriangle className="w-2.5 h-2.5" />

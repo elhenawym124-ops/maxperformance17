@@ -97,7 +97,7 @@ export function DentalCasesQuickPills({
         className={`px-2.5 py-0.5 rounded-full font-medium transition-all shrink-0 flex items-center gap-1 text-xs ${
           dateRangePreset === "received_today"
             ? "bg-primary text-white shadow-2xs"
-            : "bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary border border-primary/80 dark:border-primary"
+            : "bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary/20 border border-primary/80 dark:border-primary"
         }`}
       >
         <PackageCheck className="w-3 h-3 text-primary" />
@@ -116,7 +116,7 @@ export function DentalCasesQuickPills({
         className={`px-2.5 py-0.5 rounded-full font-medium transition-all shrink-0 flex items-center gap-1 text-xs ${
           viewMode === "OVERDUE"
             ? "bg-destructive text-white shadow-2xs"
-            : "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive hover:bg-destructive border border-destructive/80 dark:border-destructive"
+            : "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive hover:bg-destructive/20 border border-destructive/80 dark:border-destructive"
         }`}
       >
         <Flame className="w-3 h-3 text-destructive" />
@@ -131,7 +131,7 @@ export function DentalCasesQuickPills({
         className={`px-2.5 py-0.5 rounded-full font-medium transition-all shrink-0 flex items-center gap-1 text-xs ${
           dateRangePreset === "today"
             ? "bg-warning text-white shadow-2xs"
-            : "bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning hover:bg-warning border border-warning/80 dark:border-warning"
+            : "bg-warning/10 dark:bg-warning/40 text-warning-foreground dark:text-warning hover:bg-warning/20 border border-warning/80 dark:border-warning"
         }`}
       >
         <Clock className="w-3 h-3 text-warning" />
@@ -145,7 +145,7 @@ export function DentalCasesQuickPills({
         className={`px-2.5 py-0.5 rounded-full font-medium transition-all shrink-0 flex items-center gap-1 text-xs ${
           priority === "URGENT"
             ? "bg-primary text-white shadow-2xs"
-            : "bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary border border-primary/80 dark:border-primary"
+            : "bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary/20 border border-primary/80 dark:border-primary"
         }`}
       >
         <Zap className="w-3 h-3 text-primary" />
@@ -159,7 +159,7 @@ export function DentalCasesQuickPills({
         className={`px-2.5 py-0.5 rounded-full font-medium transition-all shrink-0 flex items-center gap-1 text-xs ${
           priority === "STAT"
             ? "bg-destructive text-white shadow-2xs"
-            : "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive hover:bg-destructive border border-destructive/80 dark:border-destructive"
+            : "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive hover:bg-destructive/20 border border-destructive/80 dark:border-destructive"
         }`}
       >
         <AlertTriangle className="w-3 h-3 text-destructive" />
@@ -173,7 +173,7 @@ export function DentalCasesQuickPills({
         className={`px-2.5 py-0.5 rounded-full font-medium transition-all shrink-0 flex items-center gap-1 text-xs ${
           status === "OUTSOURCED"
             ? "bg-warning text-white shadow-2xs"
-            : "bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning hover:bg-warning border border-warning/80 dark:border-warning"
+            : "bg-warning/10 dark:bg-warning/40 text-warning-foreground dark:text-warning hover:bg-warning/20 border border-warning/80 dark:border-warning"
         }`}
       >
         <ExternalLink className="w-3 h-3 text-warning" />

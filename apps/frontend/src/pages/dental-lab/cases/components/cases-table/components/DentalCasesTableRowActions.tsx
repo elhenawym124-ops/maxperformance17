@@ -45,7 +45,7 @@ export const DentalCasesTableRowActions: React.FC<DentalCasesTableRowActionsProp
           type="button"
           onClick={() => onRestoreCase(dentalCase)}
           disabled={isBusy}
-          className="p-1 text-xs font-semibold bg-primary/10 text-primary rounded hover:bg-primary transition-colors disabled:opacity-50"
+          className="p-1 text-xs font-semibold bg-primary/10 text-primary rounded hover:bg-primary/20 transition-colors disabled:opacity-50"
           title="استعادة"
           aria-label="استعادة"
         >
@@ -55,7 +55,7 @@ export const DentalCasesTableRowActions: React.FC<DentalCasesTableRowActionsProp
           type="button"
           onClick={() => onPermanentDelete(dentalCase)}
           disabled={isBusy}
-          className="p-1 text-xs font-semibold bg-destructive/10 text-destructive rounded hover:bg-destructive transition-colors disabled:opacity-50"
+          className="p-1 text-xs font-semibold bg-destructive/10 text-destructive rounded hover:bg-destructive/20 transition-colors disabled:opacity-50"
           title="حذف نهائي"
           aria-label="حذف نهائي"
         >

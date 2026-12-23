@@ -47,7 +47,7 @@ export const DentalCasesKanbanCard: React.FC<DentalCasesKanbanCardProps> = ({
         isSelected
           ? "ring-2 ring-primary border-primary dark:border-primary"
           : isOverdue
-          ? "border-destructive dark:border-destructive/80 bg-destructive/20"
+          ? "border-destructive dark:border-destructive/80 bg-destructive/5 dark:bg-destructive/20"
           : "border-border dark:border-border"
       }`}
     >
@@ -153,7 +153,7 @@ export const DentalCasesKanbanCard: React.FC<DentalCasesKanbanCardProps> = ({
           </span>
         )}
         {dentalCase.teeth && (
-          <span className="shrink-0 px-1.5 py-0.5 rounded bg-primary dark:bg-primary/50 text-primary dark:text-primary text-[10px] font-bold font-mono">
+          <span className="shrink-0 px-1.5 py-0.5 rounded bg-primary/10 dark:bg-primary/50 text-primary dark:text-primary text-[10px] font-bold font-mono">
             {dentalCase.teeth}
           </span>
         )}
@@ -174,7 +174,7 @@ export const DentalCasesKanbanCard: React.FC<DentalCasesKanbanCardProps> = ({
                     e.stopPropagation();
                     applyFilter("technicianId", targetTechId, true);
                   }}
-                  className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary dark:border-primary hover:bg-primary dark:hover:bg-primary/60 truncate max-w-[100px] cursor-pointer"
+                  className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary dark:border-primary hover:bg-primary/20 dark:hover:bg-primary/60 truncate max-w-[100px] cursor-pointer"
                   title={`عرض كل حالات الفني: ${techName} فقط`}
                 >
                   {techName}
@@ -184,7 +184,7 @@ export const DentalCasesKanbanCard: React.FC<DentalCasesKanbanCardProps> = ({
             <button
               type="button"
               onClick={() => onAssignCase(dentalCase)}
-              className="p-0.5 text-primary hover:text-primary hover:bg-primary dark:hover:bg-primary/40 rounded transition-colors"
+              className="p-0.5 text-primary hover:text-primary hover:bg-primary/20 dark:hover:bg-primary/40 rounded transition-colors"
               title="تعديل أو إضافة فني"
               aria-label="إسناد فني"
             >

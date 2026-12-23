@@ -118,7 +118,7 @@ export function QuickOrderStepWorkType({
             دليل ألوان الأسنان (VITA / Bleach)
           </label>
           {(shade || customShade) && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-warning text-warning dark:bg-warning/40 dark:text-warning font-mono">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning font-mono">
               اللون المختار: {customShade || shade}
             </span>
           )}
@@ -156,7 +156,7 @@ export function QuickOrderStepWorkType({
                 "px-2 py-1 rounded text-[11px] font-mono font-bold transition",
                 shade === s && !customShade
                   ? "bg-primary text-white shadow-sm ring-1 ring-primary"
-                  : "bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary dark:hover:bg-primary/40",
+                  : "bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary/20 dark:hover:bg-primary/40",
               ].join(" ")}
             >
               {s}
