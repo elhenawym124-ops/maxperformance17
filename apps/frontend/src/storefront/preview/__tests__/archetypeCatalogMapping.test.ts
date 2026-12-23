@@ -201,4 +201,15 @@ describe('category=parts في قوالب قطع الغيار (085–088)', () =>
       expect(res?.data.length).toBeGreaterThanOrEqual(8);
     }
   });
+
+  it('مفاتيح prototype (toString/constructor/__proto__) ما توقعش الفلترة وترجع فاضي', () => {
+    // BUG من مراجعة OpenCode على 4b34b5007 — lookup على object عادي بيرجع دوال الـprototype
+    for (const token of ['toString', 'constructor', '__proto__']) {
+      const res = filterThemePreviewProducts(AUTOMOTIVE_DATASET, { category: token, limit: 50 });
+      expect(res.pagination.total).toBe(0);
+      const mp = getMarketplacePreviewProducts({ category: token, limit: 50 }, 'tpl-086-flexbay-parts');
+      expect(mp).not.toBeNull();
+      expect(mp?.pagination.total).toBe(0);
+    }
+  });
 });

@@ -6,6 +6,7 @@ import {
 } from './previewContext';
 import { getStorefrontLocale } from '../i18n/storefrontLocale';
 import { EXPANSE_FURNITURE_DATASET } from '../sections/expanse/expansePreviewDataset';
+import { resolvePreviewCategoryGroup } from './previewCategoryGroups';
 
 type ArchetypeDatasetsModule = typeof import('./archetypeDatasets');
 
@@ -1452,19 +1453,16 @@ const PREVIEW_CATEGORY_ALIASES: Record<string, string> = {
 };
 
 // 2026-12-23: قوالب قطع الغيار (085–088) بتشاور على /shop?category=parts كاسم عام
-// لكل أقسام كتالوج قطع الغيار الستة — من غير المجموعة دي الصفحة بترجع فاضية
-// (BUG من مراجعة OpenCode على 76c2c1dc6).
-const PREVIEW_CATEGORY_GROUPS: Record<string, string[]> = {
-  parts: ['brakes', 'filters', 'oils', 'ignition', 'suspension', 'tires'],
-};
-
+// لكل أقسام كتالوج قطع الغيار الستة — المجموعة المشتركة في previewCategoryGroups.ts.
 const matchesCategory = (
   product: ThemePreviewProduct,
   categoryValue: string,
 ): boolean => {
   const normalizedToken = normalizeText(categoryValue);
-  const normalizedValue = PREVIEW_CATEGORY_ALIASES[normalizedToken] || normalizedToken;
-  const acceptedValues = PREVIEW_CATEGORY_GROUPS[normalizedValue] || [normalizedValue];
+  const normalizedValue = Object.prototype.hasOwnProperty.call(PREVIEW_CATEGORY_ALIASES, normalizedToken)
+    ? PREVIEW_CATEGORY_ALIASES[normalizedToken]
+    : normalizedToken;
+  const acceptedValues = resolvePreviewCategoryGroup(normalizedValue);
   return [
     product.categoryId,
     product.category?.id,

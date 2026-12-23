@@ -2,6 +2,7 @@ import type { Category } from "../hooks/useCategories";
 import type { Product, ProductsParams } from "../hooks/useProducts";
 import { localizeArchetypeCatalog, resolveArchetypeCatalog } from "./archetypeDatasets";
 import { getStorefrontLocale } from "../i18n/storefrontLocale";
+import { resolvePreviewCategoryGroup } from "./previewCategoryGroups";
 import {
   ELESSI_PACK_MARKETPLACE_THEME_IDS,
   ELESSI_PACK_PRODUCTS,
@@ -7544,12 +7545,6 @@ const normalizeSearch = (value: unknown): string =>
     .trim()
     .toLowerCase();
 
-// 2026-12-23: «parts» في قوالب قطع الغيار (085–088) = كل أقسام كتالوج قطع الغيار
-// الستة — نفس مجموعة themePreviewData.PREVIEW_CATEGORY_GROUPS.
-const MARKETPLACE_PREVIEW_CATEGORY_GROUPS: Record<string, string[]> = {
-  parts: ["brakes", "filters", "oils", "ignition", "suspension", "tires"],
-};
-
 const getPreviewSearchParams = (): URLSearchParams | null => {
   if (typeof window === "undefined") {
     return null;
@@ -7627,8 +7622,7 @@ export const getMarketplacePreviewProducts = (
         product.category?.id || product.categoryId,
       );
       const categoryName = normalizeSearch(product.category?.name);
-      const acceptedCategories =
-        MARKETPLACE_PREVIEW_CATEGORY_GROUPS[category] || [category];
+      const acceptedCategories = resolvePreviewCategoryGroup(category);
       if (!acceptedCategories.includes(categoryId) && category !== categoryName) {
         return false;
       }

@@ -399,3 +399,21 @@ vitest 9/9 · backend 13/13 · commit + push + sha جديد.
 **ملفات الإصلاح:** `themePreviewData.ts` · `marketplaceSampleData.ts` · `archetypeCatalogMapping.test.ts` · `apps/frontend/package.json` (مدفوعة على main) · `.github/workflows/deploy.yml` (سطر CI — **مش مدفوع**: الـPAT بدون workflow scope؛ متروك التصعيد للمالكة).
 **اختبار:** `vitest run src/storefront/preview/__tests__/archetypeCatalogMapping.test.ts` → 49/49 PASS. `themePreviewData.test.ts:100` (cyber-gear) فشل pre-existing على base.
 **اللي فاضل (للمالكة/جولات قادمة):** BLOCKER ١+٢ (owner_wait) · إعادة بوابة ٤ على الكوميت الجديد بعد النشر.
+
+---
+
+# OPENCODE_FIXES — 37310ee1 جولة ٣ (مراجعة 2026-12-23 02:12→02:16 على `4b34b5007`) — FIX_FIRST
+
+**Verdict: FIX_FIRST — 2 BLOCKER / 1 BUG / 1 RISK / 1 NIT · معايير 2/7** (205ث · opencode/deepseek-v4.1-flash-free · tests NOT_RUN عند المراجع).
+**تحقق Hermes:** كل file:line اتأكد في نفس الكوميت `4b34b5007` (docs/reports :11-12 و:76-77 · themePreviewData.ts:1467,1475 · marketplaceSampleData.ts:7630-7632 · package.json:46 · OPENCODE_FIXES.md:396) → التقرير مقبول.
+**قبل/بعد BUG الـprototype:** حي على red-line (4b34b5007) `?category=constructor` → 2 console errors `TypeError: s is not iterable at resolveCatalogCategoryByToken` (run-2026-12-23/evidence/37310ee1/g2_category_constructor_before.json).
+
+| # | النوع | الملاحظة | الحالة / الإصلاح | الدليل |
+|---|---|---|---|---|
+| ١ | BLOCKER | `docs/reports/template-audit-2026-12-14.md:11-12` — 251 ثيم · 38 عدّوا 90% · 080–099: 1/36 · 001–037: 13/33 | **مفتوح — owner_wait/جوهر التاسك** | `git show 4b34b5007:docs/reports/template-audit-2026-12-14.md \| sed -n '11,12p'` |
+| ٢ | BLOCKER | `template-live-links-2026-12-15.md:76-77` side-by-side ≥95% غير مقاس + حكم Antigravity مش موجود | **owner_wait** | نفس الملف :76-77 |
+| ٣ | BUG | `PREVIEW_CATEGORY_GROUPS[token]` على object عادي بترجع دوال prototype (`constructor`/`toString`) → `.includes is not a function` | **اتصلح 23/12:** وحدة مشتركة `previewCategoryGroups.ts` (Object.create(null) + resolvePreviewCategoryGroup) + hasOwnProperty لـPREVIEW_CATEGORY_ALIASES + استعمالها في الفلترتين + تست (50/50) | `themePreviewData.ts:1455-1470` · `previewCategoryGroups.ts:1-15` · vitest 50/50 |
+| ٤ | RISK | `test:storefront-catalog` مش متوصل بـCI (`deploy.yml` مش متعدل — الـPAT بدون workflow scope) | **مفتوح — للمالكة** (السطر جاهز في patch) | `run-2026-12-23/ci_wire_catalog_test.patch` |
+| ٥ | NIT | تكرار خريطة المجموعة في ملفين | **اتصلح:** وحدة shared واحدة | `previewCategoryGroups.ts` |
+
+**اللي فاضل:** BLOCKER ١+٢ (owner_wait) · RISK CI (workflow scope) · إعادة بوابة ٤ على 4b34b5007 (تمت — نفس الجدول فوق).
