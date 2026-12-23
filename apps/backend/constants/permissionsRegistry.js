@@ -39,7 +39,8 @@ const FALLBACK_PERMISSIONS = [
   'customers.view', 'customers.manage', 'reports.view', 'accounting.view', 'accounting.manage',
   'education.view', 'education.students.view', 'education.students.manage', 'education.sessions.view',
   'education.sessions.manage', 'education.financials.view', 'education.financials.manage',
-  'tools.view', 'tools.manage', 'marketplace.view', 'marketplace.install'
+  'tools.view', 'tools.manage', 'marketplace.view', 'marketplace.install',
+  'ai.agents', 'ai.automation.manage'
 ];
 
 const PERMISSION_KEYS = new Set([

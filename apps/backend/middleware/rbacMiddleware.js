@@ -320,6 +320,7 @@ const PERMISSIONS = {
   // AI Operator & Hub
   'ai.operator.view': ['SUPER_ADMIN', 'COMPANY_ADMIN', 'TEAM_LEADER'],
   'ai.operator.manage': ['SUPER_ADMIN', 'COMPANY_ADMIN'],
+  'ai.automation.manage': ['SUPER_ADMIN', 'OWNER', 'COMPANY_ADMIN', 'TEAM_LEADER'],
 
   // Financial Privacy & Margins
   'products.cost.view': ['SUPER_ADMIN', 'COMPANY_ADMIN', 'TEAM_LEADER'],

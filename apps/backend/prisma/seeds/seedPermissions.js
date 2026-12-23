@@ -265,6 +265,7 @@ const PERMISSIONS = [
   { key: 'ai.config', name: 'إعدادات AI', domain: 'AI' },
   { key: 'ai.agents', name: 'إدارة الوكلاء', domain: 'AI' },
   { key: 'ai.keys', name: 'إدارة المفاتيح', domain: 'AI' },
+  { key: 'ai.automation.manage', name: 'إدارة التشغيل التلقائي للوكلاء', domain: 'AI' },
 
   // Inventory
   { key: 'inventory.view', name: 'عرض المخزون', domain: 'INVENTORY' },

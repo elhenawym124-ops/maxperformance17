@@ -48,6 +48,8 @@ const PERMISSION_ALIASES = {
   'education.financials.collect': ['education.financials.manage'],
   'education.financials.view': ['education.financials.manage'],
   'education.exams.manage': ['education.sessions.manage'],
+  // Agent automation: existing roles predate the permission key, so agent-management grants cover it.
+  'ai.automation.manage': ['ai.agents', 'ai.operator.manage'],
 };
 
 const logAction = async (action, actorId, companyId, details) => {

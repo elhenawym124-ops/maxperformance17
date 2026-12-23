@@ -287,6 +287,9 @@ describe('permissionService', () => {
       expect(permissionService.hasPermission(['settings.read'], 'settings.view')).toBe(true);
       expect(permissionService.hasPermission(['orders.bulk.export'], 'orders.export')).toBe(true);
       expect(permissionService.hasPermission(['marketing.broadcast'], 'whatsapp.broadcast')).toBe(true);
+      expect(permissionService.hasPermission(['ai.agents'], 'ai.automation.manage')).toBe(true);
+      expect(permissionService.hasPermission(['ai.operator.manage'], 'ai.automation.manage')).toBe(true);
+      expect(permissionService.hasPermission(['orders.view'], 'ai.automation.manage')).toBe(false);
     });
 
     it('supports array of permission keys (ANY logic)', () => {
