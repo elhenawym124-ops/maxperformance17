@@ -48,6 +48,9 @@ describe('agent capability manifest', () => {
     expect(line).toContain('manage_agent_skill');
     expect(line).toContain('record_learned_rule');
     expect(line).toContain('education-center-info');
+    // Attachments are delivered in the same turn; a text-only follow-up must not deny it.
+    expect(line).toContain('الصور والملفات المرفقة مع رسالة المدير تصل إليك فعلياً');
+    expect(line).toContain('لا تنكر أنك تستقبل الصور والمرفقات');
     // Never advertise tools the chat path does not bind.
     expect(line).not.toContain('update_agent_instructions');
     expect(line).not.toContain('update_agent_capabilities');

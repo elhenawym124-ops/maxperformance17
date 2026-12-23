@@ -2438,11 +2438,16 @@ async function agentCapabilityManifest(companyId, agentId) {
     const channelAuditGuidance = hasChannelAudit
       ? ' عند سؤال المدير عن ردودك على واتساب أو ماسنجر أو عن التحسينات والأخطاء، استخدم أدوات فحص محادثات القنوات وتقرير الجودة أولاً لقراءة المحادثات الفعلية والإشارات المسجلة قبل الرد، ولو وجدت خطأً في ردودك اربطه بملف التعليمات واقترح التعديل مباشرة للموافقة.'
       : '';
+    // Live 2026-12-23 (agentchat_1798035302568_fqi9w): the model read an attached
+    // report image correctly, then on a later text-only turn told the manager
+    // "images don't reach me". State the attachment pipeline as ground truth.
+    const attachmentGuidance =
+      ' الصور والملفات المرفقة مع رسالة المدير تصل إليك فعلياً في نفس الرسالة: الصور تراها بصرياً، والصوت يُفرّغ إلى نص، وملفات PDF وExcel وWord يُستخرج نصها — لا تنكر أنك تستقبل الصور والمرفقات. المرفقات لا تبقى في الرسائل اللاحقة، فلو سأل المدير عن صورة سابقة غير مرفقة الآن فاطلب إعادة إرفاقها.';
 
     const line = [
       `[جرد القدرات — من النظام مش من ذاكرتك: الأدوات المتاحة لك الآن (${tools.length})${tools.length ? `: ${tools.join(', ')}` : ''}`,
       `المهارات المفعّلة (${skills.length})${skills.length ? `: ${skills.join(', ')}` : ''}.`,
-      ` لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.${selfEditGuidance}${channelAuditGuidance}]`,
+      ` لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.${selfEditGuidance}${channelAuditGuidance}${attachmentGuidance}]`,
     ].join(' | ');
 
     capabilityManifestCache.set(key, { line, at: Date.now() });
