@@ -847,6 +847,53 @@ _MEDIA_BUYER_DEFAULT_REVIEW_PROMPT = (
 )
 
 
+async def _log_scheduled_agent_run_public(
+    session: AsyncSession,
+    *,
+    task_id: str,
+    company_id: str,
+    agent_id: str,
+    status: str,
+    output: dict[str, Any] | None = None,
+    error: str | None = None,
+    model_used: str | None = None,
+    provider_used: str | None = None,
+    latency_ms: int | None = None,
+    step_name: str | None = None,
+    step_index: int = 0,
+) -> None:
+    """Insert a scheduled run into public.ai_agent_runs (the Prisma-managed live table).
+
+    The ORM AiAgentRun model points at ai.ai_agent_runs, which does not exist in
+    production, so scheduled runs must write to public.ai_agent_runs (camelCase).
+    """
+    from sqlalchemy import text
+
+    await session.execute(
+        text(
+            'INSERT INTO public.ai_agent_runs '
+            '(id, "taskId", "companyId", "agentId", "stepName", "stepIndex", status, output, error, '
+            '"latencyMs", "modelUsed", "providerUsed", "createdAt") '
+            "VALUES (:id, :task_id, :cid, :aid, :step_name, :step_index, :status, CAST(:output AS jsonb), "
+            ":error, :latency_ms, :model_used, :provider_used, NOW())"
+        ),
+        {
+            "id": _generate_id(),
+            "task_id": task_id,
+            "cid": company_id,
+            "aid": agent_id,
+            "step_name": step_name,
+            "step_index": step_index,
+            "status": status,
+            "output": json.dumps(output, ensure_ascii=False, default=str) if output is not None else None,
+            "error": error,
+            "latency_ms": latency_ms,
+            "model_used": model_used,
+            "provider_used": provider_used,
+        },
+    )
+
+
 async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
     """Port of Node.js RoutineExecutorService: execute a scheduled agent routine."""
     payload = job.get("payload", {})
@@ -948,7 +995,7 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             # 1. Create/Ensure the high-level task exists idempotently
             await session.execute(
                 text(
-                    "INSERT INTO ai.ai_agent_tasks (id, company_id, agent_id, title, description, status, priority) "
+                    'INSERT INTO public.ai_agent_tasks (id, "companyId", "agentId", title, description, status, priority) '
                     "VALUES (:id, :cid, :aid, :title, :desc, :status, :prio) "
                     "ON CONFLICT (id) DO NOTHING"
                 ),
@@ -964,7 +1011,7 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             )
 
             # 2. Log the run
-            await _log_agent_run(
+            await _log_scheduled_agent_run_public(
                 session=session,
                 task_id=task_id,
                 company_id=company_id,
@@ -978,22 +1025,17 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             )
 
             # 3. Legacy provider log
-            action_map = {"FOLLOW_UP": "FOLLOW_UP_SENT", "INVENTORY_CHECK": "INVENTORY_AUDITED", "REPORT": "REPORT_GENERATED"}
-            action = action_map.get(task_type, f"{task_type}_COMPLETED")
             await session.execute(
                 text(
-                    "INSERT INTO ai.provider_logs (id, provider, company_id, scope, action, status, message, metadata, created_at) "
-                    "VALUES (:id, :provider, :company_id, :scope, :action, :status, :message, :metadata::jsonb, NOW())"
+                    "INSERT INTO ai.provider_logs (id, provider, company_id, action, status, created_at) "
+                    "VALUES (CAST(:id AS uuid), :provider, :company_id, :action, :status, NOW())"
                 ),
                 {
                     "id": _generate_id(),
                     "provider": "ROUTINE_EXECUTOR",
                     "company_id": company_id,
-                    "scope": "routine",
-                    "action": task_type,
+                    "action": str(task_type)[:100],
                     "status": status,
-                    "message": result_data.get("summary", ""),
-                    "metadata": json.dumps({"jobId": job_id, "action": action, "scheduleId": schedule_id}),
                 },
             )
 
@@ -1057,13 +1099,13 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
         async with async_session() as session:
             await session.execute(
                 text(
-                    "INSERT INTO ai.ai_agent_tasks (id, company_id, agent_id, title, description, status) "
+                    'INSERT INTO public.ai_agent_tasks (id, "companyId", "agentId", title, description, status) '
                     "VALUES (:id, :cid, :aid, :title, :desc, 'FAILED') "
                     "ON CONFLICT (id) DO NOTHING"
                 ),
                 {"id": task_id, "cid": company_id, "aid": agent.config.id, "title": f"Scheduled {task_type}", "desc": "Failed routine"}
             )
-            await _log_agent_run(
+            await _log_scheduled_agent_run_public(
                 session=session,
                 task_id=task_id,
                 company_id=company_id,
