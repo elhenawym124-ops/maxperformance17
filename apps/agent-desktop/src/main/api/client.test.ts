@@ -88,6 +88,19 @@ describe('ApiClient.request on a bad line', () => {
     expect(requestMock).toHaveBeenCalledTimes(1);
   });
 
+  it('repeats a read when an address of the server never connected', async () => {
+    requestMock.mockRejectedValue(Object.assign(new Error('connect ETIMEDOUT'), { code: 'ETIMEDOUT' }));
+    await expect(client().request('GET', '/api/v1/x')).rejects.toMatchObject({ status: 0 });
+    expect(requestMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not keep an idle connection that may have died', async () => {
+    requestMock.mockResolvedValue({ data: {} });
+    await client().request('GET', '/api/v1/x');
+    const { httpAgent, httpsAgent } = requestMock.mock.calls[0][0];
+    expect([httpAgent.options.timeout, httpsAgent.options.timeout]).toEqual([5_000, 5_000]);
+  });
+
   const pendingSocket = () => Object.assign(new EventEmitter(), { destroy: vi.fn() }) as unknown as Socket;
 
   it('gives up on a connection that never opens', () => {

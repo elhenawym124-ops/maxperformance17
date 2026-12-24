@@ -114,9 +114,12 @@ function createAgent<T extends http.Agent>(agent: T): T {
   return agent;
 }
 
+/** Idle sockets close quickly: one left over from before a sleep or a network change hangs the next request. */
+const AGENT_OPTIONS = { keepAlive: true, timeout: 5_000 };
+
 const agents = {
-  http: createAgent(new http.Agent({ keepAlive: true })),
-  https: createAgent(new https.Agent({ keepAlive: true })),
+  http: createAgent(new http.Agent(AGENT_OPTIONS)),
+  https: createAgent(new https.Agent(AGENT_OPTIONS)),
 };
 
 /** Chromium errors raised before a request leaves this machine, so sending it again is safe. */
@@ -129,7 +132,8 @@ async function withNetworkRetry<T>(run: () => Promise<T>, delays: readonly numbe
   } catch (err) {
     const apiError = toApiError(err);
     // A slow answer is the server's, not the line's: repeating it would only wait again.
-    const timedOut = /^(ECONNABORTED|ETIMEDOUT)$/.test(String((err as { code?: unknown } | null)?.code));
+    // ETIMEDOUT is not one: it means an address never connected.
+    const timedOut = (err as { code?: unknown } | null)?.code === 'ECONNABORTED';
     if (apiError.status !== 0 || timedOut || delays.length === 0) throw apiError;
     await new Promise((resolve) => setTimeout(resolve, delays[0]));
     return withNetworkRetry(run, delays.slice(1));
