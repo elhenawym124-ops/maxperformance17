@@ -24,8 +24,10 @@ const FINANCIAL_PROHIBITION_RE =
   /(مبلغ|تعويض|فلوس|استرداد|خصم|refund|compensation|money|penalty)/i;
 const COOLDOWN_HOURS = 12;
 const MAX_RETURNS_PER_CYCLE = 3;
-const MAX_SHIP_CONVS_PER_CYCLE = 3;
-const MAX_TICKETS_PER_CYCLE = 3;
+const MAX_SHIP_CONVS_PER_CYCLE = 10;
+const MAX_TICKETS_PER_CYCLE = 10;
+const REPLY_CONCURRENCY = 3;
+const MAX_REPLIES_PER_TICKET_PER_DAY = 8; // the carrier has a bot too: never let the two chat forever
 const MAX_REPLY_ATTEMPTS = 3;
 
 function ledgerAttempts(row) {
@@ -51,6 +53,12 @@ function toolCallSucceeded(res, toolName) {
     const inner = out.result && typeof out.result === 'object' ? out.result : out;
     return inner.success === true;
   });
+}
+
+async function runInBatches(items, worker) {
+  for (let i = 0; i < items.length; i += REPLY_CONCURRENCY) {
+    await Promise.all(items.slice(i, i + REPLY_CONCURRENCY).map(worker));
+  }
 }
 
 const inFlightCompanies = new Set();
@@ -161,7 +169,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
         OR: [{ unreadCount: { gt: 0 } }, { status: 'OPEN' }],
       },
       orderBy: [{ unreadCount: 'desc' }, { lastMessageAt: 'desc' }],
-      take: 12,
+      take: 40,
     });
 
     for (const ticket of openTickets) {
@@ -185,6 +193,17 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
         ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true, status: true, metadata: true } }).catch(() => null)
         : null;
       if (existing && !isRetryableReply(existing)) continue;
+
+      const repliesToday = prisma.aiRuntimeLedger?.count
+        ? await prisma.aiRuntimeLedger.count({
+            where: {
+              companyId,
+              idempotencyKey: { startsWith: `autosupport:v2:ticket:${companyId}:${ticket.id}:` },
+              createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+            },
+          })
+        : 0;
+      if (repliesToday >= MAX_REPLIES_PER_TICKET_PER_DAY) continue;
 
       tickets.push({
         id: ticket.id,
@@ -338,6 +357,7 @@ function buildTicketMicroPrompt(ticket) {
     `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}${ticket.code ? ` (شحنة ${ticket.code})` : ''}${ticket.latestMessagePreview ? ` ("${ticket.latestMessagePreview}")` : ''}.`,
     '1) راجعي shipping_ticket_get و customer_chat_history.',
     '2) ردّي عبر shipping_ticket_reply بالمعلومات أو التأكيدات أو الاعتراض المطلوب (بدون الموافقة على أي خصم أو تعويض مالي).',
+    '3) ممنوع ترك التذكرة بدون رد: لو الشركة طلبت انتظار أو نبّهت إن التذكرة هتتقفل، ردّي بسطر متابعة واحد يفضّلها مفتوحة.',
   ].join('\n');
 }
 
@@ -424,6 +444,43 @@ async function runCompanyCycle(companyId, options = {}, deps = {}) {
     let ticketsDone = 0;
     const notesSummary = [];
 
+    // Carrier replies first: an unanswered ticket is closed by the carrier after 24h.
+    await runInBatches(pending.tickets, async (ticket) => {
+      const outcome = await runSingleMicroTask({
+        prisma,
+        companyId,
+        agent,
+        item: ticket,
+        kind: 'ticket',
+        prompt: buildTicketMicroPrompt(ticket),
+        threadPrefix: 'auto-tk',
+        chatWithAgent,
+        verifyFn: async (res) => toolCallSucceeded(res, 'shipping_ticket_reply'),
+      });
+      if (outcome.verified) {
+        ticketsDone++;
+        notesSummary.push(`تذكرة ${ticket.externalId || ticket.id}`);
+      }
+    });
+
+    await runInBatches(pending.shipmentConversations, async (conv) => {
+      const outcome = await runSingleMicroTask({
+        prisma,
+        companyId,
+        agent,
+        item: conv,
+        kind: 'shipconv',
+        prompt: buildShipConvMicroPrompt(conv),
+        threadPrefix: 'auto-sc',
+        chatWithAgent,
+        verifyFn: async (res) => toolCallSucceeded(res, 'shipment_conversation_send'),
+      });
+      if (outcome.verified) {
+        convsDone++;
+        notesSummary.push(`شحنة ${conv.code}`);
+      }
+    });
+
     for (const ret of pending.returns) {
       const outcome = await runSingleMicroTask({
         prisma,
@@ -447,42 +504,6 @@ async function runCompanyCycle(companyId, options = {}, deps = {}) {
       if (outcome.verified) {
         returnsDone++;
         notesSummary.push(`مرتجع ${ret.orderNumber}`);
-      }
-    }
-
-    for (const conv of pending.shipmentConversations) {
-      const outcome = await runSingleMicroTask({
-        prisma,
-        companyId,
-        agent,
-        item: conv,
-        kind: 'shipconv',
-        prompt: buildShipConvMicroPrompt(conv),
-        threadPrefix: 'auto-sc',
-        chatWithAgent,
-        verifyFn: async (res) => toolCallSucceeded(res, 'shipment_conversation_send'),
-      });
-      if (outcome.verified) {
-        convsDone++;
-        notesSummary.push(`شحنة ${conv.code}`);
-      }
-    }
-
-    for (const ticket of pending.tickets) {
-      const outcome = await runSingleMicroTask({
-        prisma,
-        companyId,
-        agent,
-        item: ticket,
-        kind: 'ticket',
-        prompt: buildTicketMicroPrompt(ticket),
-        threadPrefix: 'auto-tk',
-        chatWithAgent,
-        verifyFn: async (res) => toolCallSucceeded(res, 'shipping_ticket_reply'),
-      });
-      if (outcome.verified) {
-        ticketsDone++;
-        notesSummary.push(`تذكرة ${ticket.externalId || ticket.id}`);
       }
     }
 
@@ -576,6 +597,7 @@ function scheduleCompanyCycle(companyId, options = {}, deps = {}) {
 }
 
 module.exports = {
+  FINANCIAL_PROHIBITION_RE,
   resolveSupportAgentFromList,
   resolveSupportAgent,
   toolCallSucceeded,

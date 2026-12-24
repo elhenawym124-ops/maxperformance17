@@ -1,5 +1,5 @@
 const TurboService = require('../../turboService');
-const { mapTurboTicketMessage } = require('./turboTicketMessageMapper');
+const { isTicketClosed, mapTurboTicketMessage } = require('./turboTicketMessageMapper');
 
 class TurboTicketAdapter {
   constructor(turboService = null) {
@@ -53,7 +53,7 @@ class TurboTicketAdapter {
     const seen = new Set();
     const messages = [];
     for (const log of combined) {
-      const mapped = mapTurboTicketMessage(log);
+      const mapped = mapTurboTicketMessage(log, detailTicket?.agent?.id);
       if (!mapped || seen.has(mapped.externalId)) continue;
       seen.add(mapped.externalId);
       messages.push(mapped);
@@ -62,6 +62,7 @@ class TurboTicketAdapter {
     return {
       success: true,
       messages,
+      closed: isTicketClosed(detailTicket),
       ticket: result?.ticket || detailTicket,
     };
   }

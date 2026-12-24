@@ -175,3 +175,19 @@ async def test_skill_request_carries_verified_agent(mock_async_session):
 
     assert res["status"] == "awaiting_approval"
     assert res["action_args"]["agent_id"] == "agent_nour"
+
+
+@pytest.mark.parametrize(
+    ("tools", "needs_approval"),
+    [
+        (["shipping_ticket_get", "shipping_ticket_reply", "shipping_ticket_create"], False),
+        (["shipment_conversation_send"], False),
+        (["shipping_ticket_reply", "order_cancel"], True),
+        ([], False),
+        (None, False),
+    ],
+)
+def test_skill_is_supervised_only_when_a_tool_is_gated(tools, needs_approval):
+    from src.tools.definitions.tenant_learning import _skill_needs_approval
+
+    assert _skill_needs_approval(tools) is needs_approval

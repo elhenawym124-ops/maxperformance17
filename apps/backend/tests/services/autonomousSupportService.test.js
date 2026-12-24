@@ -339,6 +339,60 @@ async function runTests() {
     assert.equal(ledgerByKey.get('autosupport:v2:ticket:comp_4:t_2:ext3').status, 'FAILED');
   }
 
+  // 4e. Many tickets: all answered in one cycle, at most 3 at a time, before returns.
+  //     A ticket at its daily cap is left alone.
+  {
+    const tickets = Array.from({ length: 9 }, (_, i) => ({ id: `t_${i}`, externalId: `32000${i}`, status: 'OPEN' }));
+    const order = [];
+    let running = 0;
+    let peak = 0;
+    const res = await autonomousSupportService.runCompanyCycle(
+      'comp_5',
+      { force: true },
+      {
+        prisma: {
+          returnRequest: {
+            findMany: async () => [{ id: 'ret_1', orderNumber: '1', status: 'PENDING', order: { orderNumber: '1' } }],
+            findUnique: async () => ({ isReviewed: true }),
+          },
+          carrierTicket: { findMany: async () => tickets },
+          carrierTicketMessage: {
+            findFirst: async ({ where }) => ({
+              id: `m_${where.ticketId}`,
+              externalId: `ext_${where.ticketId}`,
+              direction: 'INBOUND',
+              body: 'برجاء المتابعة',
+            }),
+          },
+          company: { findUnique: async () => null },
+          aiRuntimeLedger: {
+            findUnique: async () => null,
+            count: async ({ where }) => (where.idempotencyKey.startsWith.endsWith(':t_8:') ? 8 : 0),
+            create: async ({ data }) => ({ id: data.idempotencyKey, ...data }),
+            update: async () => ({}),
+          },
+          aiNotification: { create: async () => ({}) },
+        },
+        ticketThreadService: {
+          getSettings: async () => ({ enabled: true, autoReply: true, autoReturns: true, autoReplyIntents: [] }),
+          applyReplyPolicy: ticketThreadService.applyReplyPolicy,
+        },
+        listAgents: async () => [{ id: 'agent_y', name: 'ياسمين', role: 'CUSTOMER_SUPPORT', status: 'ACTIVE' }],
+        chatWithAgent: async (payload) => {
+          peak = Math.max(peak, ++running);
+          order.push(/لتذكرة شحن/.test(JSON.stringify(payload)) ? 'ticket' : 'return');
+          await new Promise((r) => setTimeout(r, 5));
+          running--;
+          return { success: true, tool_calls: [executedTool('shipping_ticket_reply', true)] };
+        },
+      }
+    );
+    assert.equal(res.processed.tickets, 8);
+    assert.equal(peak, 3);
+    assert.deepEqual(order.slice(0, 8), Array(8).fill('ticket'));
+    assert.deepEqual(order.slice(8), ['return']);
+  }
+
   // 5. scheduleCompanyCycle debounces duplicate triggers
   {
     let calls = 0;

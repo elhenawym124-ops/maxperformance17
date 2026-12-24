@@ -49,4 +49,13 @@ describe('turbo ticket message mapper', () => {
     expect(a.externalId).toBeTruthy();
     expect(a.externalId).toBe(b.externalId);
   });
+
+  // Live ticket 3196889 (2026-12-20): /show carries `user` and no client flag at all.
+  test('sender is recognised by identity when Turbo sends no flag', () => {
+    const direction = (user, agentId) => mapTurboTicketMessage({ content: 'نص', user }, agentId).direction;
+    expect(direction({ id: 46914, name: 'صاحب المتجر', username: null, email: 'owner@example.com' }, 98205)).toBe('OUTBOUND');
+    expect(direction({ id: 98205, name: 'موظفة' }, 98205)).toBe('INBOUND');
+    expect(direction({ id: 7, name: 'زميلة سابقة', email: 'x@turbo.info' }, 98205)).toBe('INBOUND');
+    expect(direction({ id: 94084, username: 'ai_customer_service' }, 98205)).toBe('INBOUND');
+  });
 });

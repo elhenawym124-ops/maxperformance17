@@ -222,6 +222,14 @@ class ManageAgentSkillInput(BaseModel):
     approved: bool = Field(default=False, description="Whether merchant approval was granted")
 
 
+def _skill_needs_approval(tools: list[str] | None) -> bool:
+    """Supervised only when one of the skill's own tools waits for approval."""
+    from src.tools.names import canonical_tool_name
+    from src.tools.registry import WRITE_TOOL_NAMES
+
+    return any(canonical_tool_name(tool) in WRITE_TOOL_NAMES for tool in tools or [])
+
+
 async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any]:
     """Hermes Dynamic Skill Management: create, update, delete, or revert a custom, persistent skill for the merchant."""
     company_id = input_data.company_id or ""
@@ -410,7 +418,7 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
                 channels=["facebook", "whatsapp", "dashboard"],
                 priority=10,
                 enabled=True,
-                requires_human_approval=True,
+                requires_human_approval=_skill_needs_approval(tools),
                 skill_metadata={
                     "source": "AGENT_CREATED_SKILL",
                     "created_at": datetime.now(timezone.utc).isoformat(),
@@ -438,6 +446,8 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
             skill.content = instructions_clean
             if tools:
                 skill.allowed_tools = tools
+            if meta.get("source") == "AGENT_CREATED_SKILL":
+                skill.requires_human_approval = _skill_needs_approval(skill.allowed_tools)
 
         await session.commit()
 

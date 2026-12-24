@@ -2,6 +2,13 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getTicketAdapter } = require('../services/shippingProviderService');
 const ticketThreadService = require('../services/shipping/ticketThreadService');
 const autonomousSupportService = require('../services/shipping/autonomousSupportService');
+const { isTicketClosed, mapTurboTicketMessage } = require('../services/shipping/adapters/turboTicketMessageMapper');
+
+const TICK_MS = 2 * 60 * 1000;
+const FULL_SYNC_EVERY = 5; // full pass every 10 min; the ticks between only chase new carrier replies
+const LIST_DEPTH = 50; // tracked tickets are followed this deep; `limit` only caps newly imported ones
+const MAX_SYNCS_PER_PASS = 25; // Turbo rate-limits: the rest waits for the next tick
+const LOCAL_REPLY_ID = /^(turbo-)?out-/;
 
 let cronInterval = null;
 let isRunning = false;
@@ -28,9 +35,38 @@ async function syncThreadMessages({ prisma, companyId, thread, adapter, settings
     return { newMessagesCount: 0 };
   }
 
+  const stored = await prisma.carrierTicketMessage.findMany({
+    where: { ticketId: thread.id, companyId },
+    select: { id: true, externalId: true, direction: true, body: true },
+  });
+  const storedById = new Map(stored.map((row) => [row.externalId, row]));
+  const localReplies = stored.filter((row) => LOCAL_REPLY_ID.test(row.externalId));
+
   let newMessagesCount = 0;
 
   for (const msg of messagesResult.messages) {
+    const known = storedById.get(msg.externalId);
+    if (known) {
+      // Rows saved before the sender was recognised show our own words as the carrier's.
+      if (msg.direction === 'OUTBOUND' && known.direction === 'INBOUND') {
+        await prisma.carrierTicketMessage.update({
+          where: { id: known.id },
+          data: { direction: 'OUTBOUND', authorName: msg.authorName },
+        });
+      }
+      continue;
+    }
+
+    // A reply sent from here was stored under a local id: adopt the carrier's id, never store it twice.
+    const twin = msg.direction === 'OUTBOUND'
+      ? localReplies.findIndex((row) => row.body.trim() === msg.body)
+      : -1;
+    if (twin !== -1) {
+      const [row] = localReplies.splice(twin, 1);
+      await prisma.carrierTicketMessage.update({ where: { id: row.id }, data: { externalId: msg.externalId, sentAt: msg.sentAt } });
+      continue;
+    }
+
     // 1) Append message to DB (P2002 handles dedupe at table level)
     const appendResult = await ticketThreadService.appendMessage(thread.id, {
       companyId,
@@ -106,7 +142,12 @@ async function syncThreadMessages({ prisma, companyId, thread, adapter, settings
     // 4) Apply reply policy (deterministic): defer intelligent replies to Yasmin autonomous support cycle
     const policy = ticketThreadService.applyReplyPolicy(thread, msg, settings);
 
-    if (policy === 'AUTO_REPLY' && settings.enabled === true) {
+    const agentReplies =
+      settings.enabled === true &&
+      settings.autoReply === true &&
+      !autonomousSupportService.FINANCIAL_PROHIBITION_RE.test(String(msg.body || ''));
+
+    if (agentReplies) {
       await prisma.carrierTicket.update({
         where: { id: thread.id },
         data: { status: 'OPEN' },
@@ -159,12 +200,16 @@ async function syncThreadMessages({ prisma, companyId, thread, adapter, settings
     }
   }
 
+  if (messagesResult.closed === true) {
+    await prisma.carrierTicket.update({ where: { id: thread.id }, data: { status: 'CLOSED' } });
+  }
+
   return { newMessagesCount };
 }
 
 async function syncTickets(options = {}) {
   const prisma = getSharedPrismaClient();
-  const { companyId = null, providerKey = null, code = null, threadId = null } = options;
+  const { companyId = null, providerKey = null, code = null, threadId = null, repliesOnly = false } = options;
 
   let totalNewMessages = 0;
   let syncedThreads = 0;
@@ -220,6 +265,7 @@ async function syncTickets(options = {}) {
   for (const item of companyQuery) {
     const cId = item.companyId;
     const settings = await ticketThreadService.getSettings(cId);
+    if (repliesOnly && !(settings.enabled === true && settings.autoReply === true)) continue;
 
     if (settings.enabled === true && settings.autoDiscover === true) {
       try {
@@ -227,6 +273,13 @@ async function syncTickets(options = {}) {
       } catch (discErr) {
         console.warn(`[CARRIER-SYNC] Auto-discover error for ${cId}:`, discErr.message);
       }
+    }
+
+    if (repliesOnly) {
+      await autonomousSupportService
+        .runCompanyCycle(cId, { force: true, autoReturns: false })
+        .catch((err) => console.warn(`[CARRIER-SYNC] Quick reply cycle failed for ${cId}:`, err.message));
+      continue;
     }
 
     const maxPerRun = settings.maxPerRun || 25;
@@ -251,6 +304,8 @@ async function syncTickets(options = {}) {
     }
   }
 
+  if (repliesOnly) return { success: true };
+
   let autonomous = null;
   try {
     if (companyId) {
@@ -269,7 +324,8 @@ async function syncTickets(options = {}) {
  * Pull the carrier's own ticket list and register any ticket we do not track yet.
  * Without this the inbox only ever shows tickets created from inside MaxP, which is
  * why a merchant opening the page usually saw an empty list.
- * User-triggered only (the 15-min cron stays cost-safe: it never calls listTickets).
+ * It also catches carrier follow-ups on tickets already answered here: one list request
+ * tells which tickets changed, so only those are fetched.
  */
 async function discoverTickets({ companyId, providerKey = 'TURBO', limit = 10 } = {}) {
   const prisma = getSharedPrismaClient();
@@ -285,10 +341,10 @@ async function discoverTickets({ companyId, providerKey = 'TURBO', limit = 10 } 
     };
   }
 
-  const perPage = Math.min(Math.max(Number(limit) || 10, 1), 50);
+  const importLimit = Math.min(Math.max(Number(limit) || 10, 1), LIST_DEPTH);
   let listed;
   try {
-    listed = await adapter.listTickets({ companyId, page: 1, perPage });
+    listed = await adapter.listTickets({ companyId, page: 1, perPage: LIST_DEPTH });
   } catch (listErr) {
     return { success: false, code: 'LIST_FAILED', error: listErr.message };
   }
@@ -301,6 +357,7 @@ async function discoverTickets({ companyId, providerKey = 'TURBO', limit = 10 } 
   let scanned = 0;
   let created = 0;
   let newMessagesCount = 0;
+  let synced = 0;
 
   for (const ticket of listed.tickets) {
     const externalId = String(ticket?.id ?? ticket?.ticket_id ?? ticket?.externalId ?? '').trim();
@@ -309,8 +366,29 @@ async function discoverTickets({ companyId, providerKey = 'TURBO', limit = 10 } 
 
     const existing = await prisma.carrierTicket.findUnique({
       where: { companyId_providerKey_externalId: { companyId, providerKey, externalId } },
-      select: { id: true },
+      select: { id: true, status: true },
     });
+
+    if (!existing && scanned > importLimit) continue;
+
+    if (existing) {
+      if (isTicketClosed(ticket)) {
+        if (existing.status !== 'CLOSED') {
+          await prisma.carrierTicket.update({ where: { id: existing.id }, data: { status: 'CLOSED' } });
+        }
+        continue;
+      }
+      // Already tracked: only worth a sync when its last message is one we have not stored.
+      const lastMessage = mapTurboTicketMessage(ticket?.last_message);
+      if (!lastMessage) continue;
+      const seen = await prisma.carrierTicketMessage.findFirst({
+        where: { companyId, ticketId: existing.id, externalId: lastMessage.externalId },
+        select: { id: true },
+      });
+      if (seen) continue;
+    }
+
+    if (++synced > MAX_SYNCS_PER_PASS) break;
 
     const thread = await ticketThreadService.upsertThread({
       companyId,
@@ -320,37 +398,38 @@ async function discoverTickets({ companyId, providerKey = 'TURBO', limit = 10 } 
       subject: String(ticket?.subject || ticket?.title || '').trim().slice(0, 120) || null,
     });
 
-    if (existing) continue;
-    created++;
+    if (!existing) created++;
 
     try {
       const res = await syncThreadMessages({ prisma, companyId, thread, adapter, settings });
       newMessagesCount += res.newMessagesCount;
     } catch (msgErr) {
-      console.warn(`[CARRIER-SYNC] Message sync failed for discovered ticket ${externalId}:`, msgErr.message);
+      console.warn(`[CARRIER-SYNC] Message sync failed for ticket ${externalId}:`, msgErr.message);
     }
   }
 
-  if (created > 0) notifyThreadUpdated(companyId, null, newMessagesCount);
+  if (created > 0 || newMessagesCount > 0) notifyThreadUpdated(companyId, null, newMessagesCount);
 
   return { success: true, scanned, created, newMessagesCount };
 }
 
 function start() {
   if (cronInterval) return;
-  console.log('🚀 [CARRIER-SYNC] Starting carrier sync & autonomous support cron (every 10 min)...');
+  console.log('🚀 [CARRIER-SYNC] Starting carrier sync & autonomous support cron (replies every 2 min, full every 10)...');
+  let tick = 0;
 
   cronInterval = setInterval(async () => {
     if (isRunning) return;
     isRunning = true;
     try {
-      await syncTickets();
+      tick += 1;
+      await syncTickets({ repliesOnly: tick % FULL_SYNC_EVERY !== 0 });
     } catch (err) {
       console.error('❌ [CARRIER-SYNC] Cron cycle error:', err);
     } finally {
       isRunning = false;
     }
-  }, 10 * 60 * 1000);
+  }, TICK_MS);
 }
 
 function stop() {
