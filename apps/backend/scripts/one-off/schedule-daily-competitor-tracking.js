@@ -178,12 +178,13 @@ async function main() {
       dbDiag.tables[t] = `ERR: ${String(err.message || err).slice(0, 120)}`;
     }
   }
-  for (const t of ['public.ai_agent_tasks', 'public.ai_agent_runs', 'public.provider_logs', 'public.ai_delivery_outbox']) {
+  for (const t of ['public.ai_agent_tasks', 'public.ai_agent_runs', 'ai.provider_logs', 'public.ai_delivery_outbox', 'public.ai_agent_schedules']) {
+    const [schema, table] = t.split('.');
     try {
       const rows = await prisma.$queryRawUnsafe(
         'SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position',
-        'public',
-        t.split('.')[1],
+        schema,
+        table,
       );
       dbDiag.columns[t] = (rows || []).map((x) => x.column_name);
     } catch (err) {
