@@ -52,6 +52,40 @@ function sanitizeClientFacingReply(text) {
   return sanitized;
 }
 
+/** What Meta said went wrong, in its user-facing wording when there is one. */
+function metaErrorText(rawError, fallback) {
+  if (typeof rawError === 'string') return rawError;
+  return rawError?.error?.error_user_msg || rawError?.error?.message || rawError?.message || fallback;
+}
+
+/** The company's own campaign, ready to change on Meta. A campaign of another company is "not found". */
+async function openCompanyCampaign(companyId, campaignId) {
+  const { getSharedPrismaClient } = require('../services/sharedDatabase');
+  const prisma = getSharedPrismaClient();
+  const campaign = await prisma.facebookCampaign.findFirst({
+    where: { companyId, OR: [{ id: campaignId }, { facebookCampaignId: campaignId }] },
+    select: { facebookCampaignId: true },
+  });
+  if (!campaign?.facebookCampaignId) {
+    return { error: { status: 404, message: 'الحملة دي مش موجودة في حملات شركتك. زامن الحملات من صفحة الإعلانات وحاول تاني.' } };
+  }
+
+  const { getCompanyAdsAccessToken } = require('./facebookAds/_shared/tokens');
+  const accessToken = await getCompanyAdsAccessToken(companyId);
+  if (!accessToken) {
+    return { error: { status: 400, message: 'لم يتم العثور على توكن اتصال نشط بفيسبوك لهذه الشركة' } };
+  }
+
+  const FacebookAdsService = require('../services/facebookAdsService');
+  return { prisma, adsService: new FacebookAdsService(accessToken), metaCampaignId: campaign.facebookCampaignId };
+}
+
+async function readFromMeta(adsService, id, fields) {
+  const { data } = await require('axios').get(`${adsService.baseUrl}/${id}`, {
+    params: { access_token: adsService.accessToken, fields },
+  });
+  return data;
+}
 
 class FacebookAdsAiController {
   /**
@@ -212,6 +246,7 @@ class FacebookAdsAiController {
       // Auto-resolve pageId, adAccountId, and pixelId from company integrations if missing
       const { getSharedPrismaClient } = require('../services/sharedDatabase');
       const prisma = getSharedPrismaClient();
+      let adAccountCurrency = null;
       try {
         if (!fullAdPayload.pageId) {
           const connectedPage = await prisma.facebookPage.findFirst({
@@ -232,6 +267,14 @@ class FacebookAdsAiController {
           if (bestAccount?.accountId) {
             fullAdPayload.adAccountId = bestAccount.accountId;
           }
+        }
+        if (fullAdPayload.adAccountId) {
+          const accountNumber = String(fullAdPayload.adAccountId).replace(/^act_/, '');
+          const adAccount = await prisma.facebookAdAccount.findFirst({
+            where: { companyId, accountId: { in: [accountNumber, `act_${accountNumber}`] } },
+            select: { currency: true },
+          });
+          adAccountCurrency = adAccount?.currency || null;
         }
         if (!fullAdPayload.pixelId) {
           // 1. Check StorefrontSettings
@@ -357,8 +400,9 @@ class FacebookAdsAiController {
       // 🛡️ Hermes-Grade Verification Evidence Gate
       const adVerificationService = require('../services/adVerificationService');
       const verification = await adVerificationService.verifyCampaignPublish(companyId, {
-        productName: draft.productSnapshot?.name || fullAdPayload.campaignName,
+        productId: fullAdPayload.productId || null,
         adAccountId: fullAdPayload.adAccountId,
+        currency: adAccountCurrency,
         dailyBudget: fullAdPayload.budgetAmount,
         pixelId: fullAdPayload.pixelId,
       });
@@ -366,7 +410,7 @@ class FacebookAdsAiController {
       if (!verification.verified) {
         return res.status(422).json({
           success: false,
-          error: 'فشل اجتياز بوابة أدلة التحقق الإلزامية (Verification Evidence Gate)',
+          error: verification.blockers.join(' '),
           blockers: verification.blockers,
           evidence: verification.evidence,
         });
@@ -1250,131 +1294,81 @@ class FacebookAdsAiController {
    */
   async updateCampaignStatus(req, res) {
     try {
-      const companyId = req.headers?.['x-company-id'] || req.user?.companyId;
+      const companyId = req.user?.companyId;
       const { campaignId } = req.params;
-      const { status } = req.body || {};
+      const targetStatus = String(req.body?.status || '').toUpperCase();
 
       if (!companyId) {
         return res.status(401).json({ success: false, error: 'Company ID is required' });
       }
-      if (!campaignId) {
-        return res.status(400).json({ success: false, error: 'campaignId is required' });
-      }
-      const targetStatus = String(status || '').toUpperCase();
       if (!['ACTIVE', 'PAUSED'].includes(targetStatus)) {
         return res.status(400).json({ success: false, error: 'Status must be ACTIVE or PAUSED' });
       }
 
-      const { getCompanyAdsAccessToken } = require('./facebookAds/_shared/tokens');
-      const FacebookAdsService = require('../services/facebookAdsService');
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const { error, prisma, adsService, metaCampaignId } = await openCompanyCampaign(companyId, campaignId);
+      if (error) return res.status(error.status).json({ success: false, error: error.message });
 
-      if (!accessToken) {
-        return res.status(400).json({
-          success: false,
-          error: 'لم يتم العثور على توكن اتصال نشط بفيسبوك لهذه الشركة',
-        });
-      }
-
-      let targetCampaignId = campaignId;
-      const { getSharedPrismaClient } = require('../services/sharedDatabase');
-      const prisma = getSharedPrismaClient();
-
-      // 🛡️ Auto-resolve local CUID to Meta facebookCampaignId if non-numeric
-      if (!/^\d+$/.test(campaignId)) {
-        try {
-          const dbCamp = await prisma.facebookCampaign.findFirst({
-            where: {
-              OR: [
-                { id: campaignId },
-                { facebookCampaignId: campaignId }
-              ],
-              companyId
-            }
-          });
-          if (dbCamp?.facebookCampaignId) {
-            targetCampaignId = dbCamp.facebookCampaignId;
-          }
-        } catch (resolveErr) {
-          console.warn('⚠️ Could not resolve campaignId from DB:', resolveErr.message);
-        }
-      }
-
-      const adsService = new FacebookAdsService(accessToken);
-      const updateResult = await adsService.updateCampaign(targetCampaignId, { status: targetStatus });
-
-      if (!updateResult.success) {
-        const rawErr = updateResult.error;
-        const cleanMsg = typeof rawErr === 'string'
-          ? rawErr
-          : (rawErr?.error?.error_user_msg || rawErr?.error?.message || rawErr?.message || 'تعذر تحديث حالة الحملة على فيسبوك');
-        return res.status(400).json({
-          success: false,
-          error: cleanMsg,
-        });
-      }
-
-      // Cascade status to child adsets and ads on Meta when activating
+      const started = [];
+      let note = '';
       if (targetStatus === 'ACTIVE') {
-        const axios = require('axios');
-        try {
-          const adsetsRes = await axios.get(`${adsService.baseUrl}/${targetCampaignId}/adsets`, {
-            params: { access_token: accessToken, fields: 'id,status', limit: 25 }
-          });
-          for (const as of (adsetsRes.data?.data || [])) {
-            if (as.status === 'PAUSED') {
-              await axios.post(`${adsService.baseUrl}/${as.id}`, { status: 'ACTIVE' }, { params: { access_token: accessToken } });
+        const live = await readFromMeta(adsService, metaCampaignId, 'adsets.limit(100){id,status,ads.limit(100){id,status}}');
+        const adSets = live.adsets?.data || [];
+        const ads = adSets.flatMap((adSet) => adSet.ads?.data || []);
+        const pausedAdSets = adSets.filter((adSet) => adSet.status === 'PAUSED');
+        const pausedAds = ads.filter((ad) => ad.status === 'PAUSED');
+
+        if (adSets.length === 1 && ads.length === 1) {
+          // The shape a published draft has: all of it paused, so all of it starts. The campaign goes last,
+          // so a failure here leaves nothing spending.
+          for (const [level, child] of [['adSet', pausedAdSets[0]], ['ad', pausedAds[0]]]) {
+            if (!child) continue;
+            const result = level === 'adSet'
+              ? await adsService.updateAdSet(child.id, { status: 'ACTIVE' })
+              : await adsService.updateAd(child.id, { status: 'ACTIVE' });
+            if (!result.success) {
+              return res.status(400).json({ success: false, error: metaErrorText(result.error, 'تعذر تشغيل الإعلان على فيسبوك') });
             }
+            started.push({ level, id: child.id });
           }
-          const adsRes = await axios.get(`${adsService.baseUrl}/${targetCampaignId}/ads`, {
-            params: { access_token: accessToken, fields: 'id,status', limit: 50 }
-          });
-          for (const a of (adsRes.data?.data || [])) {
-            if (a.status === 'PAUSED') {
-              await axios.post(`${adsService.baseUrl}/${a.id}`, { status: 'ACTIVE' }, { params: { access_token: accessToken } });
-            }
-          }
-        } catch (cascadeErr) {
-          console.warn('⚠️ Could not cascade ACTIVE status to child adsets/ads:', cascadeErr.message);
+        } else if (pausedAdSets.length || pausedAds.length) {
+          // Someone paused these one by one. Starting the campaign must not start them again.
+          note = ` المتوقف من قبل فضل متوقف (مجموعات: ${pausedAdSets.length}، إعلانات: ${pausedAds.length})، شغّل اللي محتاجه من صفحة الحملة.`;
         }
       }
 
-      // Sync status back to local DB if found
+      const updateResult = await adsService.updateCampaign(metaCampaignId, { status: targetStatus });
+      if (!updateResult.success) {
+        return res.status(400).json({ success: false, error: metaErrorText(updateResult.error, 'تعذر تحديث حالة الحملة على فيسبوك') });
+      }
+
       try {
-        const matchingCamps = await prisma.facebookCampaign.findMany({
-          where: {
-            OR: [
-              { id: campaignId },
-              { facebookCampaignId: targetCampaignId }
-            ],
-            companyId
-          },
-          select: { id: true }
+        await prisma.facebookCampaign.updateMany({
+          where: { companyId, facebookCampaignId: metaCampaignId },
+          data: { status: targetStatus },
         });
-        const campIds = matchingCamps.map(c => c.id);
-        if (campIds.length > 0) {
-          await prisma.facebookCampaign.updateMany({
-            where: { id: { in: campIds } },
-            data: { status: targetStatus }
-          });
-          if (prisma.facebookAdset) {
+        for (const { level, id } of started) {
+          if (level === 'adSet') {
             await prisma.facebookAdset.updateMany({
-              where: { campaignId: { in: campIds } },
-              data: { status: targetStatus }
+              where: { facebookAdSetId: id, facebookCampaign: { companyId } },
+              data: { status: 'ACTIVE' },
             });
+          } else {
+            await prisma.facebookAd.updateMany({ where: { facebookAdId: id, companyId }, data: { status: 'ACTIVE' } });
           }
         }
-      } catch (_) {}
+      } catch (dbErr) {
+        console.warn('⚠️ Campaign status changed on Meta but not saved locally:', dbErr.message);
+      }
 
       return res.json({
         success: true,
-        campaignId: targetCampaignId,
+        campaignId: metaCampaignId,
         status: targetStatus,
-        message: targetStatus === 'PAUSED' ? 'تم إيقاف الحملة بنجاح على فيسبوك ⏸️' : 'تم تفعيل الحملة بنجاح على فيسبوك 🚀',
+        message: targetStatus === 'PAUSED' ? 'تم إيقاف الحملة على فيسبوك.' : `تم تشغيل الحملة على فيسبوك.${note}`,
       });
     } catch (error) {
-      console.error('❌ Error in updateCampaignStatus:', error);
-      return res.status(500).json({ success: false, error: error.message });
+      console.error('❌ Error in updateCampaignStatus:', error.response?.data || error.message);
+      return res.status(error.response ? 400 : 500).json({ success: false, error: metaErrorText(error.response?.data, 'تعذر تحديث حالة الحملة على فيسبوك') });
     }
   }
 
@@ -1384,135 +1378,88 @@ class FacebookAdsAiController {
    */
   async updateCampaignBudget(req, res) {
     try {
-      const companyId = req.headers?.['x-company-id'] || req.user?.companyId;
+      const companyId = req.user?.companyId;
       const { campaignId } = req.params;
-      const { daily_budget, dailyBudget } = req.body || {};
-      const budget = Number(daily_budget || dailyBudget);
+      const budget = Number(req.body?.daily_budget || req.body?.dailyBudget);
 
       if (!companyId) {
         return res.status(401).json({ success: false, error: 'Company ID is required' });
       }
-      if (!campaignId) {
-        return res.status(400).json({ success: false, error: 'campaignId is required' });
-      }
-      if (!budget || isNaN(budget) || budget <= 0) {
+      if (!budget || budget <= 0) {
         return res.status(400).json({ success: false, error: 'مبلغ الميزانية اليومية غير صالح' });
       }
+
+      const { error, prisma, adsService, metaCampaignId } = await openCompanyCampaign(companyId, campaignId);
+      if (error) return res.status(error.status).json({ success: false, error: error.message });
+
+      // Meta keeps the daily budget on the campaign or on its ad sets. Drafts published from here use the ad set.
+      const live = await readFromMeta(adsService, metaCampaignId, 'daily_budget,adsets.limit(100){id,name,status,daily_budget}');
+      const onCampaign = Number(live.daily_budget) > 0;
+      const adSets = live.adsets?.data || [];
+      const running = adSets.filter((adSet) => adSet.status === 'ACTIVE');
+      const spending = running.length ? running : adSets;
+      if (!onCampaign && spending.length > 1) {
+        return res.status(409).json({
+          success: false,
+          error: `ميزانية الحملة موزعة على ${spending.length} مجموعات إعلانية (${spending.map((adSet) => adSet.name).join('، ')}). عدّل ميزانية المجموعة المطلوبة من صفحة الحملة.`,
+        });
+      }
+      const target = onCampaign ? { id: metaCampaignId, daily_budget: live.daily_budget } : spending[0];
+      if (!(Number(target?.daily_budget) > 0)) {
+        return res.status(409).json({ success: false, error: 'الحملة دي مالهاش ميزانية يومية على فيسبوك. عدّل ميزانيتها من صفحة الحملة.' });
+      }
+      const currentBudget = Number(target.daily_budget) / 100;
 
       // 🛡️ Hermes-Grade Verification Evidence Gate
       const adVerificationService = require('../services/adVerificationService');
       const verification = await adVerificationService.verifyBudgetUpdate(companyId, {
         campaignId,
         newDailyBudget: budget,
+        currentDailyBudget: currentBudget,
         allowHighJump: Boolean(req.body?.allowHighJump),
       });
 
       if (!verification.verified) {
         return res.status(422).json({
           success: false,
-          error: 'فشل اجتياز بوابة أدلة التحقق الإلزامية لتعديل الميزانية',
+          error: verification.blockers.join(' '),
           blockers: verification.blockers,
           evidence: verification.evidence,
         });
       }
 
-      const { getCompanyAdsAccessToken } = require('./facebookAds/_shared/tokens');
-      const FacebookAdsService = require('../services/facebookAdsService');
-      const accessToken = await getCompanyAdsAccessToken(companyId);
-
-      if (!accessToken) {
-        return res.status(400).json({
-          success: false,
-          error: 'لم يتم العثور على توكن اتصال نشط بفيسبوك لهذه الشركة',
-        });
-      }
-
-      let targetCampaignId = campaignId;
-      const { getSharedPrismaClient } = require('../services/sharedDatabase');
-      const prisma = getSharedPrismaClient();
-
-      // 🛡️ Auto-resolve local CUID to Meta facebookCampaignId if non-numeric
-      if (!/^\d+$/.test(campaignId)) {
-        try {
-          const dbCamp = await prisma.facebookCampaign.findFirst({
-            where: {
-              OR: [
-                { id: campaignId },
-                { facebookCampaignId: campaignId }
-              ],
-              companyId
-            }
-          });
-          if (dbCamp?.facebookCampaignId) {
-            targetCampaignId = dbCamp.facebookCampaignId;
-          }
-        } catch (resolveErr) {
-          console.warn('⚠️ Could not resolve campaignId from DB:', resolveErr.message);
-        }
-      }
-
-      const adsService = new FacebookAdsService(accessToken);
-      // Try CBO first (daily_budget on campaign node)
-      let updateResult = await adsService.updateCampaign(targetCampaignId, {
-        daily_budget: Math.round(budget * 100),
-      });
-
-      // Self-healing: if campaign is ABO (budget set on AdSet), update the adset
-      if (!updateResult.success && String(updateResult.error || '').toLowerCase().includes('ad set')) {
-        try {
-          const axios = require('axios');
-          const adsetsRes = await axios.get(`${adsService.baseUrl}/${targetCampaignId}/adsets`, {
-            params: { access_token: accessToken, fields: 'id,name,status', limit: 5 }
-          });
-          const activeAdSet = (adsetsRes.data?.data || []).find(a => a.status === 'ACTIVE') || adsetsRes.data?.data?.[0];
-          if (activeAdSet?.id) {
-            const adSetUpdate = await axios.post(`${adsService.baseUrl}/${activeAdSet.id}`, {
-              daily_budget: Math.round(budget * 100),
-              access_token: accessToken,
-            });
-            if (adSetUpdate.data?.success || adSetUpdate.data?.id) {
-              updateResult = { success: true, adSetId: activeAdSet.id };
-            }
-          }
-        } catch (adSetErr) {
-          console.warn('⚠️ Could not fallback to adset budget update:', adSetErr.message);
-        }
-      }
-
+      const updateResult = onCampaign
+        ? await adsService.updateCampaign(target.id, { daily_budget: Math.round(budget * 100) })
+        : await adsService.updateAdSet(target.id, { budgetType: 'DAILY', budgetAmount: budget });
       if (!updateResult.success) {
-        const rawErr = updateResult.error;
-        const cleanMsg = typeof rawErr === 'string'
-          ? rawErr
-          : (rawErr?.error?.error_user_msg || rawErr?.error?.message || rawErr?.message || 'تعذر تحديث ميزانية الحملة على فيسبوك');
-        return res.status(400).json({
-          success: false,
-          error: cleanMsg,
-        });
+        return res.status(400).json({ success: false, error: metaErrorText(updateResult.error, 'تعذر تحديث ميزانية الحملة على فيسبوك') });
       }
 
-      // Sync budget back to local DB if found
       try {
         await prisma.facebookCampaign.updateMany({
-          where: {
-            OR: [
-              { id: campaignId },
-              { facebookCampaignId: targetCampaignId }
-            ],
-            companyId
-          },
-          data: { budgetAmount: budget }
+          where: { companyId, facebookCampaignId: metaCampaignId },
+          data: { budgetAmount: budget },
         });
-      } catch (_) {}
+        if (!onCampaign) {
+          await prisma.facebookAdset.updateMany({
+            where: { facebookAdSetId: target.id, facebookCampaign: { companyId } },
+            data: { budgetAmount: budget },
+          });
+        }
+      } catch (dbErr) {
+        console.warn('⚠️ Budget changed on Meta but not saved locally:', dbErr.message);
+      }
 
       return res.json({
         success: true,
-        campaignId: targetCampaignId,
+        campaignId: metaCampaignId,
         daily_budget: budget,
-        message: `تم تعديل الميزانية اليومية بنجاح إلى ${budget} ج.م 💰`,
+        previous_daily_budget: currentBudget,
+        message: `تم تعديل الميزانية اليومية من ${currentBudget} إلى ${budget}.`,
       });
     } catch (error) {
-      console.error('❌ Error in updateCampaignBudget:', error);
-      return res.status(500).json({ success: false, error: error.message });
+      console.error('❌ Error in updateCampaignBudget:', error.response?.data || error.message);
+      return res.status(error.response ? 400 : 500).json({ success: false, error: metaErrorText(error.response?.data, 'تعذر تحديث ميزانية الحملة على فيسبوك') });
     }
   }
 

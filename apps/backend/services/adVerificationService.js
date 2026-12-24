@@ -7,6 +7,19 @@
 
 const crypto = require('crypto');
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { getStockAvailability } = require('../utils/inventoryPolicyUtils');
+
+const PRODUCT_FIELDS = {
+  id: true, name: true, price: true, stock: true, isActive: true,
+  trackInventory: true, isPreOrder: true, preOrderDate: true, metadata: true,
+  productVariants: { where: { isActive: true }, select: { stock: true, trackInventory: true, metadata: true } },
+};
+
+/** Whether customers can order it now: in stock, in any variant, or sold as a pre-order. */
+const canBeOrdered = (product) =>
+  product.stock == null ||
+  getStockAvailability(product).isPurchasable ||
+  (product.productVariants || []).some((variant) => getStockAvailability(product, variant).isPurchasable);
 
 class AdVerificationService {
   constructor() {
@@ -31,6 +44,7 @@ class AdVerificationService {
    * @param {string} [params.productName] - Product Name
    * @param {string} params.adAccountId - Meta Ad Account ID
    * @param {number} params.dailyBudget - Proposed Daily Budget
+   * @param {string} [params.currency] - Ad account currency
    * @param {string} [params.pixelId] - Meta Pixel ID
    * @returns {Promise<{ verified: boolean, evidence: Object, blockers: string[] }>}
    */
@@ -38,6 +52,7 @@ class AdVerificationService {
     productId = null,
     productName = null,
     adAccountId = null,
+    currency = null,
     dailyBudget = 0,
     pixelId = null,
   }) {
@@ -56,7 +71,7 @@ class AdVerificationService {
       if (productId) {
         product = await this.prisma.product.findFirst({
           where: { id: productId, companyId },
-          select: { id: true, name: true, price: true, stock: true, isActive: true },
+          select: PRODUCT_FIELDS,
         });
       } else if (productName) {
         product = await this.prisma.product.findFirst({
@@ -64,14 +79,14 @@ class AdVerificationService {
             companyId,
             name: { contains: productName, mode: 'insensitive' },
           },
-          select: { id: true, name: true, price: true, stock: true, isActive: true },
+          select: PRODUCT_FIELDS,
         });
       }
 
       if (product) {
-        const inStock = product.stock == null || product.stock > 0;
+        const inStock = canBeOrdered(product);
         if (!inStock) {
-          blockers.push(`نفاد المخزون: المنتج "${product.name}" كميته 0 حالياً، يمنع إطلاق إعلانات ممولة له.`);
+          blockers.push(`نفاد المخزون: المنتج "${product.name}" كميته 0 حالياً، يمنع إطلاق إعلانات ممولة له. لو بتبيعه حجز مسبق، فعّل الحجز المسبق على المنتج الأول.`);
         }
         if (product.isActive === false) {
           blockers.push(`المنتج "${product.name}" معطل (Inactive) في المتجر.`);
@@ -109,14 +124,17 @@ class AdVerificationService {
 
     // 3. Financial Ceiling Proof
     const budgetNum = Number(dailyBudget);
-    if (isNaN(budgetNum) || budgetNum < this.DEFAULT_MIN_BUDGET) {
-      blockers.push(`الميزانية اليومية (${dailyBudget}) أقل من الحد الأدنى المقبول (${this.DEFAULT_MIN_BUDGET}).`);
+    const accountCurrency = String(currency || 'EGP').toUpperCase();
+    // The minimum is in pounds. Other currencies get theirs from the ad account check at publishing.
+    const minBudget = accountCurrency === 'EGP' ? this.DEFAULT_MIN_BUDGET : 1;
+    if (isNaN(budgetNum) || budgetNum < minBudget) {
+      blockers.push(`الميزانية اليومية (${dailyBudget}) أقل من الحد الأدنى المقبول (${minBudget}).`);
       budgetProof = { verified: false, dailyBudget: budgetNum };
     } else if (budgetNum > this.DEFAULT_BUDGET_CEILING) {
       blockers.push(`الميزانية اليومية (${budgetNum}) تتجاوز سقف الأمان الأقصى للمتجر (${this.DEFAULT_BUDGET_CEILING}).`);
       budgetProof = { verified: false, dailyBudget: budgetNum, ceiling: this.DEFAULT_BUDGET_CEILING };
     } else {
-      budgetProof = { verified: true, dailyBudget: budgetNum, currency: 'EGP' };
+      budgetProof = { verified: true, dailyBudget: budgetNum, currency: accountCurrency };
     }
 
     const verified = blockers.length === 0;

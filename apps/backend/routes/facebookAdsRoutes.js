@@ -18,6 +18,12 @@ const facebookAdsAiController = require('../controller/facebookAdsAiController')
 // Apply authentication middleware to all routes
 router.use(verifyToken.authenticateToken);
 
+// Spending controls: managers, staff with the campaigns permission, and the AI service.
+const canManageCampaigns = verifyToken.requireRole(
+  ['OWNER', 'MANAGER', 'COMPANY_ADMIN', 'AI_SERVICE'],
+  'marketing.campaigns'
+);
+
 // Multer configuration for file uploads
 const storage = multer.memoryStorage();
 const upload = multer({
@@ -85,10 +91,10 @@ router.get('/ai/drafts/:runId', facebookAdsAiController.getDraftRun);
 router.post('/ai/drafts/:draftId/publish', facebookAdsAiController.publishDraft);
 
 // POST /api/v1/facebook-ads/ai/campaigns/:campaignId/status - تحديث حالة الحملة على فيسبوك (إيقاف/تفعيل)
-router.post('/ai/campaigns/:campaignId/status', facebookAdsAiController.updateCampaignStatus);
+router.post('/ai/campaigns/:campaignId/status', canManageCampaigns, facebookAdsAiController.updateCampaignStatus);
 
 // POST /api/v1/facebook-ads/ai/campaigns/:campaignId/budget - تعديل الميزانية اليومية للحملة على فيسبوك
-router.post('/ai/campaigns/:campaignId/budget', facebookAdsAiController.updateCampaignBudget);
+router.post('/ai/campaigns/:campaignId/budget', canManageCampaigns, facebookAdsAiController.updateCampaignBudget);
 
 // GET & POST /api/v1/facebook-ads/ai/targeting/search - محرك البحث الجغرافي والاهتمامات اللحظي (2026 SOTA)
 router.get('/ai/targeting/search', (req, res) => facebookAdsAiController.searchTargeting(req, res));
@@ -558,10 +564,6 @@ router.get('/ai/drafts', (req, res) => facebookAdsAiController.listDraftRuns(req
 router.get('/ai/drafts/:runId', (req, res) => facebookAdsAiController.getDraftRun(req, res));
 // POST /api/v1/facebook-ads/ai/drafts/:draftId/publish - نشر المسودة المعتمدة إلى فيسبوك
 router.post('/ai/drafts/:draftId/publish', (req, res) => facebookAdsAiController.publishDraft(req, res));
-// POST /api/v1/facebook-ads/ai/campaigns/:campaignId/status - تحديث حالة الحملة على فيسبوك
-router.post('/ai/campaigns/:campaignId/status', (req, res) => facebookAdsAiController.updateCampaignStatus(req, res));
-// POST /api/v1/facebook-ads/ai/campaigns/:campaignId/budget - تعديل ميزانية الحملة على فيسبوك
-router.post('/ai/campaigns/:campaignId/budget', (req, res) => facebookAdsAiController.updateCampaignBudget(req, res));
 
 // --- AI Copilot Sessions Management (Cloud DB Synced) ---
 // GET /api/v1/facebook-ads/ai/sessions - جلب كافة الجلسات السحابية

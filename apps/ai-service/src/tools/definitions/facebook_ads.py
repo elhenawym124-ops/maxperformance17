@@ -72,7 +72,7 @@ class AdAngleDraft(BaseModel):
     headline: str = Field(description="Punchy headline (under 40 chars)")
     description: str | None = Field(default=None, description="Optional news feed link description")
     call_to_action: str = Field(default="SHOP_NOW", description="CTA button (SHOP_NOW, LEARN_MORE, ORDER_NOW)")
-    budget_amount: float = Field(default=200.0, description="Daily budget in account currency")
+    budget_amount: float = Field(default=200.0, description="Daily budget in account currency (EGP accounts need at least 200)")
     target_country: str = Field(default="EG", description="Target country code (e.g. EG, SA, AE)")
     target_genders: str | None = Field(default="ALL", description="ALL, WOMEN, or MEN")
     age_min: int = Field(default=18, description="Minimum age")
@@ -1711,7 +1711,7 @@ async def facebook_ad_update_status(input_data: FacebookAdUpdateStatusInput) -> 
             "success": True,
             "campaign_id": input_data.campaign_id,
             "status": input_data.status,
-            "message": f"تم {action_word} الحملة الإعلانية بنجاح على فيسبوك (معرف الحملة: {input_data.campaign_id})."
+            "message": res.get("message") or f"تم {action_word} الحملة الإعلانية بنجاح على فيسبوك (معرف الحملة: {input_data.campaign_id})."
         }
     else:
         return {
