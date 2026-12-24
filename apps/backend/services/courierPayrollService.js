@@ -92,6 +92,36 @@ function computeCompensation({
   };
 }
 
+const PAYS_COMMISSION = ['COMMISSION_ONLY', 'SALARY_PLUS_COMMISSION'];
+const roundMoney = (n) => Math.round(n * 100) / 100;
+
+/**
+ * Unpaid ledger rows a month's payroll covers: what the courier earned (positive rows, only when
+ * their model pays commission) and what is held against them (negative rows, for every model).
+ */
+async function getUnpaidLedger(prisma, { companyId, courierId, startOfMonth, endOfMonth, paysCommission }) {
+  const rows = await prisma.courierCommission.findMany({
+    where: { companyId, courierId, createdAt: { gte: startOfMonth, lt: endOfMonth } },
+    select: { id: true, amount: true, status: true },
+  });
+  const due = rows.filter((r) => r.status === 'DUE' && (Number(r.amount) < 0 || paysCommission));
+  const sum = (list) => roundMoney(list.reduce((total, r) => total + Number(r.amount || 0), 0));
+  return {
+    ids: due.map((r) => r.id),
+    earned: sum(due.filter((r) => Number(r.amount) > 0)),
+    deductions: Math.abs(sum(due.filter((r) => Number(r.amount) < 0))),
+    hasEarnings: rows.some((r) => Number(r.amount) > 0),
+  };
+}
+
+function monthRange(month) {
+  const [year, m] = String(month || '').split('-').map((n) => parseInt(n, 10));
+  if (!year || !m || m < 1 || m > 12) {
+    throw serviceError('صيغة الشهر غير صالحة، يجب أن تكون YYYY-MM', 400, 'INVALID_MONTH');
+  }
+  return { startOfMonth: new Date(year, m - 1, 1), endOfMonth: new Date(year, m, 1) };
+}
+
 /**
  * Calculates earnings for a courier in a given month (YYYY-MM)
  */
@@ -105,48 +135,38 @@ async function calculateCourierMonthEarnings(companyId, courierId, month) {
     throw serviceError('المندوب غير موجود', 404, 'COURIER_NOT_FOUND');
   }
 
-  // Parse Month Range
-  const [yearStr, monthStr] = (month || '').split('-');
-  const year = parseInt(yearStr, 10);
-  const m = parseInt(monthStr, 10);
-  if (!year || !m || m < 1 || m > 12) {
-    throw serviceError('صيغة الشهر غير صالحة، يجب أن تكون YYYY-MM', 400, 'INVALID_MONTH');
-  }
-
-  const startOfMonth = new Date(year, m - 1, 1, 0, 0, 0, 0);
-  const endOfMonth = new Date(year, m, 1, 0, 0, 0, 0);
+  const { startOfMonth, endOfMonth } = monthRange(month);
+  const compensationModel = courier.compensationModel || courier.commissionType || 'COMMISSION_ONLY';
 
   // Delivered orders in that month
-  const deliveredShipmentsCount = await prisma.shipment.count({
-    where: {
-      companyId,
-      courierId,
-      status: { in: ['DELIVERED', 'COMPLETED', 'REMITTED'] },
-      updatedAt: { gte: startOfMonth, lt: endOfMonth },
-    },
-  });
+  const deliveredWhere = {
+    companyId,
+    courierId,
+    status: { in: ['DELIVERED', 'COMPLETED', 'REMITTED'] },
+    updatedAt: { gte: startOfMonth, lt: endOfMonth },
+  };
+  const deliveredShipmentsCount = await prisma.shipment.count({ where: deliveredWhere });
 
-  // Commissions earned in that month
-  const commissions = await prisma.courierCommission.findMany({
-    where: {
-      companyId,
-      courierId,
-      createdAt: { gte: startOfMonth, lt: endOfMonth },
-    },
-    select: { amount: true },
-  });
-  const totalCommissionsDue = commissions.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+  const paysCommission = PAYS_COMMISSION.includes(compensationModel);
+  const ledger = await getUnpaidLedger(prisma, { companyId, courierId, startOfMonth, endOfMonth, paysCommission });
+
+  // Parcels delivered in a run enter the ledger when the run is settled. Only a courier with no
+  // ledger earnings this month is paid by count, and only for parcels that never belonged to a run.
+  let totalCommissionsDue = ledger.earned;
+  if (paysCommission && !ledger.hasEarnings && normalizeAmount(courier.commissionAmount) > 0) {
+    const outsideRuns = await prisma.shipment.count({ where: { ...deliveredWhere, deliveryRunId: null } });
+    totalCommissionsDue = roundMoney(outsideRuns * normalizeAmount(courier.commissionAmount));
+  }
 
   const calc = computeCompensation({
     deliveredCount: deliveredShipmentsCount,
-    compensationModel: courier.compensationModel || courier.commissionType || 'COMMISSION_ONLY',
+    compensationModel,
     salaryBase: courier.salaryBase,
     bonusPerOrder: courier.bonusPerOrder,
     bonusStartsAfterOrders: courier.bonusStartsAfterOrders,
     bonusTiers: courier.bonusTiers,
-    commissionAmount: courier.commissionAmount,
     totalCommissionsDue,
-    deductions: 0,
+    deductions: ledger.deductions,
   });
 
   return {
@@ -168,7 +188,8 @@ async function runMonthlyPayroll(companyId, month, userId) {
     throw serviceError('صيغة الشهر مطلوبة بنسق YYYY-MM', 400, 'INVALID_MONTH');
   }
 
-  // Guard against double payout: Check if ANY payroll for this month has already been PAID
+  // Guard against double payout: PAID records are never recalculated (skipped in the loop below), and
+  // the month is closed once none is left unpaid. Paying one courier must not freeze the others.
   const existingPaid = await prisma.courierPayroll.findFirst({
     where: {
       companyId,
@@ -177,7 +198,11 @@ async function runMonthlyPayroll(companyId, month, userId) {
     },
   });
 
-  if (existingPaid) {
+  const stillUnpaid = existingPaid && (await prisma.courierPayroll.findFirst({
+    where: { companyId, month, status: { not: 'PAID' } },
+  }));
+
+  if (existingPaid && !stillUnpaid) {
     throw serviceError('تم صرف مسير رواتب هذا الشهر مسبقاً ولا يمكن إعادة تشغيله (409)', 409, 'PAYROLL_ALREADY_PAID');
   }
 
@@ -358,6 +383,57 @@ async function payPayroll(companyId, payrollId, { treasuryAccountId, notes } = {
   const netPayable = Number(payroll.netPayable || 0);
 
   return await prisma.$transaction(async (tx) => {
+    // Claim the payroll before any money moves: of two concurrent calls only one flips the row
+    const claimed = await tx.courierPayroll.updateMany({
+      where: { id: payrollId, companyId, status: { in: ['DRAFT', 'APPROVED'] } },
+      data: { status: 'PAID', paidAt: new Date() },
+    });
+    if (claimed.count === 0) {
+      throw serviceError('شهر واحد لا يُصرف مرتين — تم صرف هذا المسير مسبقاً (409)', 409, 'ALREADY_PAID');
+    }
+
+    // The ledger rows this payroll pays for are closed with it, so the commissions page cannot pay
+    // them again. If they changed since the payroll was calculated, it has to be recalculated.
+    const { startOfMonth, endOfMonth } = monthRange(payroll.month);
+    const ledger = await getUnpaidLedger(tx, {
+      companyId,
+      courierId: payroll.courierId,
+      startOfMonth,
+      endOfMonth,
+      paysCommission: PAYS_COMMISSION.includes(payroll.compensationModel),
+    });
+    const deductions = roundMoney(Number(payroll.deductions || 0));
+    const commission = roundMoney(Number(payroll.commission || 0));
+    if (ledger.deductions !== deductions || (ledger.hasEarnings && ledger.earned !== commission)) {
+      throw serviceError('تغيرت عمولات أو خصومات المندوب بعد حساب المسير، أعد احتسابه أولًا', 409, 'PAYROLL_OUTDATED');
+    }
+    if (ledger.ids.length > 0) {
+      const closed = await tx.courierCommission.updateMany({
+        where: { id: { in: ledger.ids }, companyId, status: 'DUE' },
+        data: { status: 'PAID', paidAt: new Date(), paidBy: userId || 'SYSTEM' },
+      });
+      if (closed.count !== ledger.ids.length) {
+        throw serviceError('تغيرت عمولات أو خصومات المندوب بعد حساب المسير، أعد احتسابه أولًا', 409, 'PAYROLL_OUTDATED');
+      }
+    }
+
+    // Deductions above the month's earnings are not forgiven: they move to the next payroll
+    const earnings = Number(payroll.baseSalary || 0) + Number(payroll.bonus || 0) + commission;
+    const uncovered = roundMoney(deductions - earnings);
+    if (uncovered > 0) {
+      await tx.courierCommission.create({
+        data: {
+          companyId,
+          courierId: payroll.courierId,
+          commissionType: 'DEDUCTION',
+          amount: -uncovered,
+          status: 'DUE',
+          notes: `مرحّل من خصومات مسير ${payroll.month}`,
+          createdAt: new Date(Math.max(endOfMonth.getTime(), Date.now())),
+        },
+      });
+    }
+
     // 1. Resolve Treasury Account
     let account = null;
     if (treasuryAccountId) {
@@ -380,11 +456,11 @@ async function payPayroll(companyId, payrollId, { treasuryAccountId, notes } = {
 
     let treasuryTxId = null;
     if (account && netPayable > 0) {
-      const newBalance = Number(account.balance) - netPayable;
-      await tx.treasuryAccount.update({
+      const updatedAccount = await tx.treasuryAccount.update({
         where: { id: account.id },
-        data: { balance: newBalance },
+        data: { balance: { decrement: netPayable } },
       });
+      const newBalance = Number(updatedAccount.balance);
 
       const txRecord = await tx.treasuryTransaction.create({
         data: {
@@ -407,9 +483,7 @@ async function payPayroll(companyId, payrollId, { treasuryAccountId, notes } = {
     const paidRecord = await tx.courierPayroll.update({
       where: { id: payrollId },
       data: {
-        status: 'PAID',
         paidBy: userId || 'SYSTEM',
-        paidAt: new Date(),
         treasuryAccountId: account ? account.id : null,
         treasuryTransactionId: treasuryTxId,
         notes: notes ? (payroll.notes ? `${payroll.notes} | ${notes}` : notes) : payroll.notes,

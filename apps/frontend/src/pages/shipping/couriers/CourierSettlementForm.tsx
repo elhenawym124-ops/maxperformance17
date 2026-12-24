@@ -8,6 +8,7 @@ import {
   Wallet
 } from 'lucide-react';
 import { DeliveryRun } from '../../../services/courierService';
+import { codDue } from './codDue';
 
 interface CourierSettlementFormProps {
   selectedRun: DeliveryRun;
@@ -194,7 +195,7 @@ export const CourierSettlementForm: React.FC<CourierSettlementFormProps> = ({
                 </div>
                 <div className="text-left">
                   <div className="font-semibold font-mono tabular-nums text-foreground">
-                    {formatPrice(s.collectedAmount !== null && s.collectedAmount !== undefined ? s.collectedAmount : (s.order?.total || 0))}
+                    {formatPrice(s.collectedAmount !== null && s.collectedAmount !== undefined ? s.collectedAmount : codDue(s))}
                   </div>
                   <span
                     className={`inline-block text-[10px] px-2 py-0.5 rounded font-medium mt-0.5 ${

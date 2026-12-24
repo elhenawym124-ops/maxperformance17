@@ -19,6 +19,7 @@ jest.mock('../../utils/verifyToken', () => ({
     req.user = { ...mockUser };
     next();
   },
+  requireRole: () => (req, res, next) => next(),
 }));
 
 jest.mock('../../middleware/checkAppAccess', () => {

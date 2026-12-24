@@ -26,10 +26,24 @@ const courierLoginLimiter = rateLimit({
   }
 });
 
+// 🚦 Same limit for a run link's PIN, per run: the run id is in the link, so the IP alone is not enough
+const linkPinLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `courier_link_pin_${String(req.body?.runId || '')}`,
+  message: {
+    success: false,
+    message: 'تم تجاوز الحد المسموح من محاولات رمز PIN (5 محاولات في الدقيقة). يرجى الانتظار لمدة دقيقة.',
+    code: 'RATE_LIMIT_EXCEEDED'
+  }
+});
+
 // Public authentication routes
 router.post('/login', courierLoginLimiter, courierPortalController.login);
 router.post('/logout', courierPortalController.logout);
-router.post('/verify-link-pin', courierPortalController.verifyLinkPin);
+router.post('/verify-link-pin', linkPinLimiter, courierPortalController.verifyLinkPin);
 
 // Failure reasons: accessible with token or with company context
 router.get(

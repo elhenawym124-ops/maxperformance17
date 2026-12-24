@@ -100,26 +100,14 @@ async function loginCourier({ phone, pin, companyId = null }) {
 
   const pinMatchedCouriers = [];
   for (const c of couriers) {
-    if (c.pinHash) {
-      if (bcrypt.compareSync(rawPin, c.pinHash)) {
-        pinMatchedCouriers.push(c);
-      }
-    } else if (rawPin === '0000') {
-      // Default fallback PIN for couriers created without an explicit PIN
-      try {
-        const hashedDefault = bcrypt.hashSync('0000', 10);
-        await prisma.courier.update({
-          where: { id: c.id },
-          data: { pinHash: hashedDefault },
-        });
-        c.pinHash = hashedDefault;
-      } catch (err) {
-        console.warn('⚠️ [COURIER-PORTAL] Auto-backfill pinHash failed:', err.message);
-      }
+    if (c.pinHash && bcrypt.compareSync(rawPin, c.pinHash)) {
       pinMatchedCouriers.push(c);
     }
   }
 
+  if (pinMatchedCouriers.length === 0 && couriers.every((c) => !c.pinHash)) {
+    throw serviceError('لم يتم تعيين رمز PIN لحسابك، اطلبه من الإدارة', 401, 'PIN_NOT_SET');
+  }
   if (pinMatchedCouriers.length === 0) {
     throw serviceError('بيانات الدخول غير صحيحة أو رمز PIN غير صحيح', 401, 'INVALID_CREDENTIALS');
   }
@@ -281,8 +269,15 @@ async function verifyLinkPin({ runId, pin, token }) {
     try {
       basePayload = jwt.verify(token, getJwtSecret());
     } catch {
-      // If token expired or invalid, we still issue the pinVerified token for this run
+      // If token expired or invalid, a correct PIN alone still opens this run
     }
+  }
+  // With no PIN to check, only a live link to this very run proves who is asking
+  const holdsLiveLink =
+    basePayload.runId === run.id &&
+    Number(basePayload.mobileTokenVersion || 0) >= Number(run.mobileTokenVersion || 0);
+  if (!run.courier.pinHash && !holdsLiveLink) {
+    throw serviceError('رابط المأمورية غير صالح أو تم إلغاؤه', 401, 'INVALID_LINK');
   }
 
   const sessionPayload = {
@@ -349,7 +344,7 @@ async function syncOfflineEvents(companyId, courierId, events = []) {
 
       // 2. Fetch shipment to verify existence and check for conflicts
       const shipment = await prisma.shipment.findFirst({
-        where: { id: shipmentId, companyId },
+        where: { id: shipmentId, companyId, courierId },
         include: { courier: true, order: true, deliveryRun: true }
       });
 
@@ -370,9 +365,7 @@ async function syncOfflineEvents(companyId, courierId, events = []) {
         }
 
         if (isDelivered && validOtp) {
-          const orderTotal = Number(shipment.order?.total || 0);
-          let cash = collectedAmount !== undefined ? Number(collectedAmount) : orderTotal;
-          cash = Math.max(0, orderTotal > 0 ? Math.min(cash, orderTotal) : cash);
+          const cash = courierService.resolveCollectedCash(shipment, collectedAmount);
 
           await prisma.$transaction(async (tx) => {
             await tx.shipment.update({

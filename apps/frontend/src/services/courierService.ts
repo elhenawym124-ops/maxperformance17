@@ -119,6 +119,7 @@ export interface DeliveryRunItem {
   status: string;
   settlementStatus: string;
   collectedAmount?: number | null;
+  codAmount?: number | string | null;
   destinationGovernorate?: string | null;
   destinationCity?: string | null;
   destinationAddress?: string | null;

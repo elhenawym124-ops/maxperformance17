@@ -50,6 +50,12 @@ jest.mock('../../../../services/courierService', () => ({
   },
 }));
 
+// The real module reads import.meta, which jest cannot parse
+jest.mock('../../../courier-portal/services/courierPortalApi', () => ({
+  __esModule: true,
+  default: { verifyLinkPin: jest.fn() },
+}));
+
 jest.mock('../../../../hooks/useCurrency', () => ({
   useCurrency: () => ({
     formatPrice: (amount: number) => `${amount} ج.م`,
@@ -141,6 +147,44 @@ describe('CourierMobileRunPage Suite', () => {
           status: 'DELIVERED',
           collectedAmount: 850,
         }),
+        undefined
+      );
+    });
+  });
+
+  it('shows and submits the COD of a client parcel, which has no order', async () => {
+    (courierService.getDeliveryRun as jest.Mock).mockResolvedValueOnce({
+      success: true,
+      data: {
+        id: 'run-123',
+        runNumber: 'RUN-2026-001',
+        courier: { name: 'كابتن محمود' },
+        shipments: [{ id: 'parcel-1', status: 'OUT_FOR_DELIVERY', collectedAmount: null, codAmount: '450', order: null }],
+      },
+    });
+    await act(async () => {
+      render(
+        <MemoryRouter initialEntries={['/shipping/courier-run/run-123']}>
+          <Routes>
+            <Route path="/shipping/courier-run/:id" element={<CourierMobileRunPage />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    });
+
+    expect(await screen.findByText('450 ج.م')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /تم التسليم/i }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /تأكيد وحفظ/i }));
+    });
+
+    await waitFor(() => {
+      expect(courierService.updateShipmentStatus).toHaveBeenCalledWith(
+        'run-123',
+        'parcel-1',
+        expect.objectContaining({ status: 'DELIVERED', collectedAmount: 450 }),
         undefined
       );
     });

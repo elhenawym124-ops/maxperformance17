@@ -35,12 +35,23 @@ function matchRateCard(rateCards, governorate) {
   );
 }
 
+// REMITTED is left out on purpose: it means the client was already paid outside a statement.
+const RETURNED_STATUSES = ['RETURNED', 'RETURNED_AT_COMPANY', 'RETURNED_RECEIVED'];
+const BILLABLE_STATUSES = ['DELIVERED', 'PARTIALLY_DELIVERED', ...RETURNED_STATUSES];
+
+// A flat monthly package prices its parcels at 0 because the subscription already paid for them
+const isPackagePriced = (shipment) =>
+  Boolean(shipment.pricingPackageId) || /"pricingSource":"[A-Z_]*PACKAGE/.test(String(shipment.metadata || ''));
+
 /**
  * Calculate line item fees for a single shipment
  */
 function calculateShipmentLineFees(shipment, card) {
-  const isDelivered = shipment.status === 'DELIVERED';
-  const isReturned = shipment.status === 'RETURNED';
+  // A partial delivery whose remainder already came back still holds the client's cash.
+  const isDelivered =
+    ['DELIVERED', 'PARTIALLY_DELIVERED'].includes(shipment.status) ||
+    (shipment.status === 'RETURNED_RECEIVED' && Number(shipment.collectedAmount || 0) > 0);
+  const isReturned = !isDelivered && RETURNED_STATUSES.includes(shipment.status);
 
   const codAmount = round(shipment.codAmount || 0);
 
@@ -51,7 +62,7 @@ function calculateShipmentLineFees(shipment, card) {
 
     // Shipping fee: from shipment.cost if exists and > 0, otherwise calculate from rate card
     let shippingFee = 0;
-    if (shipment.cost != null && Number(shipment.cost) > 0) {
+    if (shipment.cost != null && (Number(shipment.cost) > 0 || isPackagePriced(shipment))) {
       shippingFee = round(Number(shipment.cost));
     } else if (card) {
       const basePrice = Number(card.basePrice || 0);
@@ -159,8 +170,9 @@ async function preview({ companyId, merchantId, from, to, prismaClient = null })
   const where = {
     companyId,
     merchantId,
-    status: { in: ['DELIVERED', 'RETURNED'] },
-    settlementLine: null, // Exclude shipments already in any settlement
+    status: { in: BILLABLE_STATUSES },
+    // Free shipments only: never billed, or billed in a statement that was rejected
+    OR: [{ settlementLine: null }, { settlementLine: { settlement: { status: 'REJECTED' } } }],
   };
 
   if (from || to) {
@@ -181,17 +193,7 @@ async function preview({ companyId, merchantId, from, to, prismaClient = null })
     orderBy: { createdAt: 'asc' },
   });
 
-  // Filter DELIVERED to collectedAmount > 0
-  const eligibleShipments = rawShipments.filter((s) => {
-    if (s.status === 'RETURNED') return true;
-    if (s.status === 'DELIVERED') {
-      const col = Number(s.collectedAmount != null ? s.collectedAmount : s.codAmount || 0);
-      return col > 0;
-    }
-    return false;
-  });
-
-  const shipmentIds = eligibleShipments.map((s) => s.id);
+  const shipmentIds = rawShipments.map((s) => s.id);
   const serviceLinesMap = {};
   if (prisma.shipmentServiceLine && shipmentIds.length > 0) {
     try {
@@ -206,12 +208,12 @@ async function preview({ companyId, merchantId, from, to, prismaClient = null })
       // ignore
     }
   }
-  for (const s of eligibleShipments) {
+  for (const s of rawShipments) {
     s.serviceLines = serviceLinesMap[s.id] || [];
   }
 
   const lines = [];
-  for (const shipment of eligibleShipments) {
+  for (const shipment of rawShipments) {
     const card = matchRateCard(rateCards, shipment.destinationGovernorate);
     const line = calculateShipmentLineFees(shipment, card);
     if (line) lines.push(line);
@@ -309,11 +311,21 @@ async function issue({
       where: {
         shipmentId: { in: selectedLines.map((l) => l.shipmentId) },
       },
-      select: { shipmentId: true },
+      select: { shipmentId: true, settlement: { select: { status: true } } },
     });
 
-    if (alreadySettled.length > 0) {
-      const settledSet = new Set(alreadySettled.map((s) => s.shipmentId));
+    // shipmentId is unique per line, so a rejected statement must let go of its lines first
+    const rejectedIds = alreadySettled.filter((s) => s.settlement?.status === 'REJECTED').map((s) => s.shipmentId);
+    if (rejectedIds.length > 0) {
+      await tx.shippingSettlementLine.deleteMany({
+        where: { shipmentId: { in: rejectedIds }, settlement: { status: 'REJECTED' } },
+      });
+    }
+
+    const settledSet = new Set(
+      alreadySettled.filter((s) => s.settlement?.status !== 'REJECTED').map((s) => s.shipmentId)
+    );
+    if (settledSet.size > 0) {
       selectedLines = selectedLines.filter((l) => !settledSet.has(l.shipmentId));
       if (selectedLines.length === 0) {
         throw serviceError('جميع الشحنات المحددة تم إدراجها بالفعل في تسويات سابقة', 400);
@@ -325,7 +337,8 @@ async function issue({
     const shippingFeesTotal = round(selectedLines.reduce((sum, l) => sum + l.shippingFee, 0));
     const codFeesTotal = round(selectedLines.reduce((sum, l) => sum + l.codFee, 0));
     const returnFeesTotal = round(selectedLines.reduce((sum, l) => sum + l.returnFee, 0));
-    const netPayout = round(grossCOD - shippingFeesTotal - codFeesTotal - returnFeesTotal);
+    const extraFeesTotal = round(selectedLines.reduce((sum, l) => sum + (l.extraFees || 0), 0));
+    const netPayout = round(grossCOD - shippingFeesTotal - codFeesTotal - returnFeesTotal - extraFeesTotal);
 
     const deliveredCount = selectedLines.filter((l) => l.status === 'DELIVERED').length;
     const returnedCount = selectedLines.filter((l) => l.status === 'RETURNED').length;
@@ -379,6 +392,20 @@ async function issue({
 }
 
 /**
+ * Change a statement's status only if it still has one of the expected ones, so that
+ * concurrent approve / pay / reject calls cannot overwrite each other.
+ */
+async function moveStatus(prisma, id, companyId, from, data) {
+  const moved = await prisma.shippingSettlement.updateMany({
+    where: { id, companyId, status: { in: from } },
+    data,
+  });
+  if (moved.count === 0) {
+    throw serviceError('تغيرت حالة الكشف في نفس اللحظة، أعد تحميل الصفحة', 409);
+  }
+}
+
+/**
  * Approve a settlement: locks against edits
  */
 async function approve(id, { companyId, approvedBy }) {
@@ -396,15 +423,12 @@ async function approve(id, { companyId, approvedBy }) {
     throw serviceError('لا يمكن اعتماد كشف مرفوض', 400);
   }
 
-  return prisma.shippingSettlement.update({
-    where: { id },
-    data: {
-      status: 'APPROVED',
-      approvedBy: approvedBy || 'ADMIN',
-      approvedAt: new Date(),
-    },
-    include: { lines: true },
+  await moveStatus(prisma, id, companyId, ['DRAFT', 'ISSUED'], {
+    status: 'APPROVED',
+    approvedBy: approvedBy || 'ADMIN',
+    approvedAt: new Date(),
   });
+  return prisma.shippingSettlement.findFirst({ where: { id, companyId }, include: { lines: true } });
 }
 
 /**
@@ -426,12 +450,20 @@ async function pay(id, { companyId, method = 'CASH', reference, treasuryAccountI
     if (settlement.status === 'REJECTED') {
       throw serviceError('لا يمكن صرف كشف مرفوض', 400);
     }
+    if (settlement.status !== 'APPROVED') {
+      throw serviceError('يجب اعتماد الكشف قبل صرفه', 409);
+    }
+
+    // Claim the statement before any money moves: of two concurrent calls only one flips the row
+    await moveStatus(tx, id, companyId, ['APPROVED'], { status: 'PAID', paidAt: new Date() });
 
     const netPayoutAmount = round(Number(settlement.netPayout || 0));
     let treasuryTransactionId = null;
 
-    // If treasuryAccountId is provided and net payout is positive, withdraw from treasury
-    if (treasuryAccountId && netPayoutAmount > 0) {
+    // Positive net: we pay the client. Negative net (fees above COD): the client pays us.
+    if (treasuryAccountId && netPayoutAmount !== 0) {
+      const isPayout = netPayoutAmount > 0;
+      const amount = Math.abs(netPayoutAmount);
       const account = await tx.treasuryAccount.findFirst({
         where: { id: treasuryAccountId, companyId },
       });
@@ -441,7 +473,7 @@ async function pay(id, { companyId, method = 'CASH', reference, treasuryAccountI
 
       const updatedAccount = await tx.treasuryAccount.update({
         where: { id: treasuryAccountId },
-        data: { balance: { decrement: netPayoutAmount } },
+        data: { balance: isPayout ? { decrement: amount } : { increment: amount } },
       });
 
       const newBalance = round(Number(updatedAccount.balance || 0));
@@ -450,12 +482,12 @@ async function pay(id, { companyId, method = 'CASH', reference, treasuryAccountI
         data: {
           companyId,
           treasuryAccountId,
-          amount: netPayoutAmount,
-          type: 'WITHDRAWAL',
+          amount,
+          type: isPayout ? 'WITHDRAWAL' : 'DEPOSIT',
           runningBalance: newBalance,
           referenceType: 'SHIPPING_SETTLEMENT',
           referenceId: settlement.id,
-          description: `صرف مستحقات تسوية الشحن ${settlement.settlementNumber}${reference ? ` - ${reference}` : ''}`,
+          description: `${isPayout ? 'صرف مستحقات' : 'تحصيل رسوم'} تسوية الشحن ${settlement.settlementNumber}${reference ? ` - ${reference}` : ''}`,
           createdById: userId || null,
           date: new Date(),
         },
@@ -471,11 +503,9 @@ async function pay(id, { companyId, method = 'CASH', reference, treasuryAccountI
     const updatedSettlement = await tx.shippingSettlement.update({
       where: { id },
       data: {
-        status: 'PAID',
         paymentMethod: method || 'CASH',
         paymentReference: reference || null,
         treasuryTransactionId,
-        paidAt: new Date(),
       },
       include: { lines: true },
     });
@@ -513,14 +543,13 @@ async function reject(id, { companyId, reason, userId }) {
     throw serviceError('لا يمكن رفض كشف تم صرفه بالفعل', 400);
   }
 
-  return prisma.shippingSettlement.update({
-    where: { id },
-    data: {
-      status: 'REJECTED',
-      paymentReference: reason ? `مرفوض: ${reason}` : 'REJECTED',
-    },
-    include: { lines: true },
+  // Its shipments become billable again: preview() treats lines of a rejected statement as free
+  await moveStatus(prisma, id, companyId, ['DRAFT', 'ISSUED', 'APPROVED', 'REJECTED'], {
+    status: 'REJECTED',
+    paymentReference: reason ? `مرفوض: ${reason}` : 'REJECTED',
   });
+  await require('./companyWalletService').recalculateUpcomingRemittance(companyId, prisma);
+  return prisma.shippingSettlement.findFirst({ where: { id, companyId }, include: { lines: true } });
 }
 
 /**
@@ -679,14 +708,24 @@ async function getById(id, { companyId, merchantId, isClient = false }) {
     select: { id: true, name: true, phone: true, email: true },
   });
 
+  // Extra services have no column of their own: they are what a line's net lost beyond its listed fees
+  const lines = (settlement.lines || []).map((l) => ({
+    ...l,
+    extraFees: round(
+      Number(l.collectedAmount) - Number(l.shippingFee) - Number(l.codFee) - Number(l.returnFee) - Number(l.net)
+    ),
+  }));
+
   const response = {
     ...settlement,
+    lines,
+    extraFeesTotal: round(lines.reduce((sum, l) => sum + l.extraFees, 0)),
     merchant: merchant || null,
   };
 
   // If client portal, strip any internal cost fields (P0 Security & Transparency)
   if (isClient) {
-    response.lines = settlement.lines.map((l) => ({
+    response.lines = lines.map((l) => ({
       id: l.id,
       shipmentId: l.shipmentId,
       barcode: l.shipment?.barcode || l.shipment?.trackingNumber || l.shipmentId,
@@ -700,6 +739,7 @@ async function getById(id, { companyId, merchantId, isClient = false }) {
       shippingFee: Number(l.shippingFee),
       codFee: Number(l.codFee),
       returnFee: Number(l.returnFee),
+      extraFees: l.extraFees,
       net: Number(l.net),
       createdAt: l.createdAt,
     }));
@@ -727,6 +767,7 @@ async function exportCsv(id, { companyId, merchantId, isClient = false }) {
   rows.push(['إجمالي رسوم الشحن', Number(settlement.shippingFeesTotal).toFixed(2)]);
   rows.push(['إجمالي رسوم COD', Number(settlement.codFeesTotal).toFixed(2)]);
   rows.push(['إجمالي رسوم المرتجعات', Number(settlement.returnFeesTotal).toFixed(2)]);
+  rows.push(['إجمالي الخدمات الإضافية', settlement.extraFeesTotal.toFixed(2)]);
   rows.push(['صافي التوريد المستحق', Number(settlement.netPayout).toFixed(2)]);
   if (settlement.paymentMethod) rows.push(['طريقة التوريد', settlement.paymentMethod]);
   if (settlement.paymentReference) rows.push(['مرجع التوريد', settlement.paymentReference]);
@@ -743,6 +784,7 @@ async function exportCsv(id, { companyId, merchantId, isClient = false }) {
     'رسوم الشحن',
     'رسوم COD',
     'رسوم المرتجع',
+    'خدمات إضافية',
     'الصافي',
   ]);
 
@@ -762,6 +804,7 @@ async function exportCsv(id, { companyId, merchantId, isClient = false }) {
       Number(line.shippingFee).toFixed(2),
       Number(line.codFee).toFixed(2),
       Number(line.returnFee).toFixed(2),
+      line.extraFees.toFixed(2),
       Number(line.net).toFixed(2),
     ]);
   }

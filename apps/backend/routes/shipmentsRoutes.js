@@ -17,6 +17,7 @@ const { recordShipmentEvent } = require('../services/shipping/shipmentEventServi
 const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
 const policyService = require('../services/shipping/policyService');
 const shippingPortalController = require('../controller/shippingPortalController');
+const { manageShippingMoney } = require('../middleware/shippingFinanceAccess');
 const { PUBLIC_SHIPPING_COMPANY_SELECT } = require('../services/shipping/shippingCompanySecrets');
 
 // 🛡️ Courier mobile share-link tokens are scoped to the internal fleet module (/api/v1/couriers).
@@ -107,7 +108,7 @@ async function syncTurboOrdersToShipments(prisma, companyId) {
 router.get('/:id/print', verifyToken.authenticateToken, blockCourierMobileToken, (req, res) => shippingPortalController.printShipmentPdf(req, res));
 router.get('/:id/label', verifyToken.authenticateToken, blockCourierMobileToken, (req, res) => shippingPortalController.printShipmentPdf(req, res));
 router.post('/:id/confirm-open', verifyToken.authenticateToken, blockCourierMobileToken, (req, res) => shippingPortalController.confirmOpenPackage(req, res));
-router.post('/:id/collect', verifyToken.authenticateToken, blockCourierMobileToken, (req, res) => shippingPortalController.collectShipmentCod(req, res));
+router.post('/:id/collect', verifyToken.authenticateToken, blockCourierMobileToken, manageShippingMoney, (req, res) => shippingPortalController.collectShipmentCod(req, res));
 
 // GET /api/v1/shipments - List all shipments with multi-carrier filters & pagination
 router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (req, res) => {

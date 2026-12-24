@@ -24,6 +24,7 @@ const mockPrisma = {
     count: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn(async () => ({ count: 1 })),
     delete: jest.fn(),
   },
   shippingSettlementLine: {
@@ -162,16 +163,9 @@ describe('SHIP-W5 HTTP Portal & Client API Integration', () => {
   });
 
   test('POST /api/v1/shipping-portal/settlements/:id/approve approves settlement', async () => {
-    mockPrisma.shippingSettlement.findFirst.mockResolvedValue({
-      id: 'set-100',
-      companyId: 'company-shipping-1',
-      status: 'ISSUED',
-    });
-    mockPrisma.shippingSettlement.update.mockResolvedValue({
-      id: 'set-100',
-      status: 'APPROVED',
-      approvedBy: 'خالد المدير',
-    });
+    mockPrisma.shippingSettlement.findFirst
+      .mockResolvedValueOnce({ id: 'set-100', companyId: 'company-shipping-1', status: 'ISSUED' })
+      .mockResolvedValueOnce({ id: 'set-100', status: 'APPROVED', approvedBy: 'خالد المدير' });
 
     const res = await request(app)
       .post('/api/v1/shipping-portal/settlements/set-100/approve')

@@ -7,6 +7,7 @@ import {
   DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 import { DeliveryRunItem } from '../../../../services/courierService';
+import { codDue } from '../codDue';
 import { useCurrency } from '../../../../hooks/useCurrency';
 
 interface CourierMobileShipmentCardProps {
@@ -29,7 +30,7 @@ export const CourierMobileShipmentCard: React.FC<CourierMobileShipmentCardProps>
   const { formatPrice } = useCurrency();
   const phone = s.order?.customerPhone || '';
   const address = s.order?.customerAddress || s.destinationAddress || '';
-  const total = Number(s.order?.total || 0);
+  const total = codDue(s);
 
   return (
     <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-4 shadow-xs space-y-3">

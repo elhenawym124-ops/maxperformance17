@@ -1181,6 +1181,7 @@ async function updateShipmentStatus(req, res) {
           await companyWalletService.recordCodCollected({
             companyId,
             shipmentId: id,
+            trackingNumber: shipment.trackingNumber || null,
             orderId: shipment.orderId || null,
             merchantId: shipment.merchantId || null,
             amount: cashAmount,

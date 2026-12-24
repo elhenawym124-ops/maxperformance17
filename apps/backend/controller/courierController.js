@@ -155,7 +155,7 @@ async function createCourier(req, res) {
     res.status(201).json({ success: true, data: courier });
   } catch (error) {
     console.error('❌ [COURIER-CTRL] Error in createCourier:', error);
-    res.status(500).json({ success: false, message: error.message || 'تعذر حفظ بيانات المندوب' });
+    res.status(error.statusCode || 500).json({ success: false, message: error.message || 'تعذر حفظ بيانات المندوب' });
   }
 }
 
@@ -192,7 +192,7 @@ async function updateCourier(req, res) {
     res.json({ success: true, message: 'تم تحديث بيانات المندوب بنجاح' });
   } catch (error) {
     console.error('❌ [COURIER-CTRL] Error in updateCourier:', error);
-    res.status(500).json({ success: false, message: error.message || 'تعذر تحديث المندوب' });
+    res.status(error.statusCode || 500).json({ success: false, message: error.message || 'تعذر تحديث المندوب' });
   }
 }
 

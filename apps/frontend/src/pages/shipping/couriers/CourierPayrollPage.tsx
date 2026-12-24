@@ -115,7 +115,7 @@ const CourierPayrollPage: React.FC = () => {
       }
     } catch (err: any) {
       if (err?.response?.status === 409) {
-        toast.error('شهر واحد لا يُصرف مرتين - تم صرف هذا المسير مسبقاً (409)');
+        toast.error(err.response.data?.message || 'شهر واحد لا يُصرف مرتين - تم صرف هذا المسير مسبقاً (409)');
       } else {
         toast.error(err?.message || 'تعذر إتمام صرف الراتب');
       }

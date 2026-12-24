@@ -9,6 +9,7 @@ import {
   NoSymbolIcon
 } from '@heroicons/react/24/outline';
 import { DeliveryRun, DeliveryRunItem } from '../../../../services/courierService';
+import { codDue } from '../codDue';
 
 interface DeliveryRunDetailModalProps {
   selectedRun: DeliveryRun;
@@ -151,7 +152,7 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
                       {s.order?.items?.map((it) => `${it.quantity}x ${it.name}`).join('، ') || 'طرد مغلق'}
                     </td>
                     <td className="py-2.5 px-3 font-semibold tabular-nums font-mono">
-                      {formatPrice(s.order?.total || 0)}
+                      {formatPrice(codDue(s))}
                     </td>
                     <td className="py-2.5 px-3">
                       <span className="font-medium text-foreground dark:text-muted-foreground">

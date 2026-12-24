@@ -21,6 +21,7 @@ const mockPrisma = {
     findFirst: jest.fn(),
     findMany: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn(async () => ({ count: 1 })),
   },
   shipment: {
     findMany: jest.fn(),
@@ -351,7 +352,7 @@ describe('SHIP-W15: Courier Documents, Compensation, and Payroll Engine', () => 
       expect(mockPrisma.treasuryAccount.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'treasury-main' },
-          data: { balance: 5940 }, // 10000 - 4060
+          data: { balance: { decrement: 4060 } },
         })
       );
       expect(mockPrisma.treasuryTransaction.create).toHaveBeenCalledWith(

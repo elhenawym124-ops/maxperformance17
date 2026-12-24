@@ -6,14 +6,15 @@
 const express = require('express');
 const router = express.Router();
 const controller = require('../controller/shippingSettlementPortalController');
+const { manageShippingMoney } = require('../middleware/shippingFinanceAccess');
 
 router.get('/', controller.listSettlements);
 router.post('/preview', controller.previewSettlement);
-router.post('/', controller.createSettlement);
+router.post('/', manageShippingMoney, controller.createSettlement);
 router.get('/:id', controller.getSettlementById);
-router.post('/:id/approve', controller.approveSettlement);
-router.post('/:id/pay', controller.paySettlement);
-router.post('/:id/reject', controller.rejectSettlement);
+router.post('/:id/approve', manageShippingMoney, controller.approveSettlement);
+router.post('/:id/pay', manageShippingMoney, controller.paySettlement);
+router.post('/:id/reject', manageShippingMoney, controller.rejectSettlement);
 router.get('/:id/export', controller.exportSettlementCsv);
 
 module.exports = router;

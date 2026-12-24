@@ -1,6 +1,7 @@
 import React from 'react';
 import { PrinterIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { DeliveryRun, DeliveryRunItem } from '../../../../services/courierService';
+import { codDue } from '../codDue';
 
 interface DeliveryRunWaybillModalProps {
   viewingWaybill: { run: DeliveryRun; shipment?: DeliveryRunItem };
@@ -126,7 +127,7 @@ export const DeliveryRunWaybillModal: React.FC<DeliveryRunWaybillModalProps> = (
                 <div>
                   <div className="text-[11px] font-medium opacity-80">المبلغ المطلوب تحصيله نقداً (COD)</div>
                   <div className="text-2xl font-black tabular-nums font-mono tracking-tight">
-                    {formatPrice(s.order?.total || 0)}
+                    {formatPrice(codDue(s))}
                   </div>
                 </div>
                 <div className="text-left">

@@ -27,6 +27,8 @@ export const CourierCommissionLedgerTable: React.FC<CourierCommissionLedgerTable
         return 'نسبة مئوية';
       case 'SALARY_ONLY':
         return 'راتب شهري ثابت';
+      case 'DEDUCTION':
+        return 'خصم';
       default:
         return 'عمولة ثابتة / طلب';
     }

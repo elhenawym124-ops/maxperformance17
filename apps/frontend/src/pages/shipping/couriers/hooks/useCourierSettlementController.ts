@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
+import { codDue } from '../codDue';
 import courierService, {
   type DeliveryRun,
 } from '../../../../services/courierService';
@@ -101,7 +102,7 @@ export const useCourierSettlementController = () => {
               sum +
               (s.collectedAmount !== null && s.collectedAmount !== undefined
                 ? Number(s.collectedAmount)
-                : Number(s.order?.total || 0)),
+                : codDue(s)),
             0
           );
           setActualCash(res.data.status === 'SETTLED' ? Number(res.data.totalCODCollected) : expectedCash);
@@ -143,7 +144,7 @@ export const useCourierSettlementController = () => {
           sum +
           (s.collectedAmount !== null && s.collectedAmount !== undefined
             ? Number(s.collectedAmount)
-            : Number(s.order?.total || 0)),
+            : codDue(s)),
         0
       ),
     [deliveredShipments]

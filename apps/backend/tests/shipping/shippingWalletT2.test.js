@@ -72,7 +72,13 @@ describe('SHIP-T2: Company Wallet & Transactions Ledger', () => {
           return { ...walletState };
         }),
         update: jest.fn(async ({ where, data }) => {
-          Object.assign(walletState, data);
+          for (const [key, value] of Object.entries(data)) {
+            if (value === undefined) continue;
+            const isMove = value && (value.increment !== undefined || value.decrement !== undefined);
+            walletState[key] = isMove
+              ? Number(walletState[key] || 0) + (value.increment || 0) - (value.decrement || 0)
+              : value;
+          }
           walletState.updatedAt = new Date();
           return { ...walletState };
         }),
@@ -107,7 +113,7 @@ describe('SHIP-T2: Company Wallet & Transactions Ledger', () => {
           return transactionsState.find(tx => {
             if (tx.companyId !== where.companyId) return false;
             if (where.reason && tx.reason !== where.reason) return false;
-            if (where.code && tx.code !== where.code) return false;
+            if (where.code && !(where.code.in || [where.code]).includes(tx.code)) return false;
             if (where.createdAt && where.createdAt.gte) {
               if (tx.createdAt < where.createdAt.gte) return false;
             }

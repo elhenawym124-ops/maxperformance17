@@ -12,6 +12,9 @@ const DELIVERED_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED'];
 // Field-facing statuses a courier may set — anything else is rejected instead of stored verbatim
 const ALLOWED_FIELD_STATUSES = ['DELIVERED', 'PARTIALLY_DELIVERED', 'COMPLETED', 'REMITTED', 'RETURNED', 'FAILED', 'DELAYED'];
 
+// Parcels still in the courier's hands: a run holding any of these cannot be closed or settled
+const IN_FIELD_STATUSES = ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PENDING'];
+
 // Run states whose shipments are financially or operationally closed
 const LOCKED_RUN_STATUSES = ['SETTLED', 'CANCELLED'];
 
@@ -26,6 +29,20 @@ const normalizeAmount = (value) => {
   const num = Number(value);
   return Number.isFinite(num) ? num : 0;
 };
+
+// Cash to collect at the door. Client parcels have no order: their amount is on the shipment itself.
+const codDue = (shipment) => normalizeAmount(shipment.order ? shipment.order.total : shipment.codAmount);
+const collectedOrDue = (shipment) =>
+  shipment.collectedAmount !== null && shipment.collectedAmount !== undefined
+    ? normalizeAmount(shipment.collectedAmount)
+    : codDue(shipment);
+
+/** What a courier reports as collected, never negative and never above the amount due */
+function resolveCollectedCash(shipment, collectedAmount) {
+  const due = codDue(shipment);
+  const cash = collectedAmount !== undefined && collectedAmount !== null ? normalizeAmount(collectedAmount) : due;
+  return Math.max(0, due > 0 ? Math.min(cash, due) : cash);
+}
 
 function formatCourier(courier) {
   if (!courier) return null;
@@ -112,7 +129,7 @@ async function listCouriers(companyId, { search, status, isActive, restrictToCou
         courierId: { in: courierIds },
         status: { in: ['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PENDING'] }
       },
-      select: { courierId: true, order: { select: { total: true } } }
+      select: { courierId: true, codAmount: true, order: { select: { total: true } } }
     }),
     prisma.shipment.findMany({
       where: {
@@ -121,7 +138,7 @@ async function listCouriers(companyId, { search, status, isActive, restrictToCou
         status: { in: DELIVERED_STATUSES },
         settlementStatus: { not: 'SETTLED' }
       },
-      select: { courierId: true, collectedAmount: true, order: { select: { total: true } } }
+      select: { courierId: true, collectedAmount: true, codAmount: true, order: { select: { total: true } } }
     }),
     prisma.shipment.groupBy({
       by: ['courierId'],
@@ -154,14 +171,11 @@ async function listCouriers(companyId, { search, status, isActive, restrictToCou
 
     const activeShipmentsCount = courierActive.length;
     const expectedCashInTransit = courierActive.reduce(
-      (sum, s) => sum + normalizeAmount(s.order?.total),
+      (sum, s) => sum + codDue(s),
       0
     );
 
-    const pendingSettlementCash = courierUnsettled.reduce(
-      (sum, s) => sum + (s.collectedAmount !== null ? normalizeAmount(s.collectedAmount) : normalizeAmount(s.order?.total)),
-      0
-    );
+    const pendingSettlementCash = courierUnsettled.reduce((sum, s) => sum + collectedOrDue(s), 0);
 
     const deliveredCount = deliveredCountByCourier.get(courier.id) || 0;
     const returnedCount = returnedCountByCourier.get(courier.id) || 0;
@@ -255,15 +269,8 @@ async function createCourier(companyId, data) {
     return Number.isFinite(num) ? num : null;
   };
 
-  let initialPinHash = null;
-  if (data.pin && String(data.pin).trim()) {
-    initialPinHash = bcrypt.hashSync(String(data.pin).trim(), 10);
-  } else if (data.pinHash) {
-    initialPinHash = data.pinHash;
-  } else {
-    // Default PIN: 0000 so the courier can log into the mobile app out-of-the-box
-    initialPinHash = bcrypt.hashSync('0000', 10);
-  }
+  // No PIN yet means no app login until the office sets one
+  const initialPinHash = String(data.pin ?? '').trim() ? hashPin(data.pin) : data.pinHash || null;
 
   const created = await prisma.courier.create({
     data: {
@@ -359,7 +366,7 @@ async function updateCourier(companyId, courierId, data) {
   if (data.pin !== undefined && data.pin !== null) {
     const trimmedPin = String(data.pin).trim();
     if (trimmedPin) {
-      updateData.pinHash = bcrypt.hashSync(trimmedPin, 10);
+      updateData.pinHash = hashPin(trimmedPin);
     }
   } else if (data.pinHash !== undefined) {
     updateData.pinHash = data.pinHash;
@@ -564,10 +571,7 @@ async function createDeliveryRun(companyId, { courierId, shipmentIds, orderIds, 
     );
   }
 
-  const totalCODExpected = shipments.reduce(
-    (sum, s) => sum + normalizeAmount(s.order?.total),
-    0
-  );
+  const totalCODExpected = shipments.reduce((sum, s) => sum + codDue(s), 0);
 
   const runNumber = await generateRunNumber(prisma, companyId);
 
@@ -812,7 +816,7 @@ async function getDeliveryRunById(companyId, runId) {
       commissionAmount: normalizeAmount(run.courier?.commissionAmount)
     },
     shipments: (run.shipments || []).map((s) => ({
-      ...s,
+      ...withoutOtpHash(s),
       order: s.order
         ? {
             ...s.order,
@@ -826,6 +830,23 @@ async function getDeliveryRunById(companyId, runId) {
         : null
     }))
   };
+}
+
+/** The phone number is no secret, so a PIN everyone knows (0000) lets anyone sign in as the courier */
+function hashPin(pin) {
+  const normalized = String(pin ?? '').trim();
+  if (!/^\d{4,6}$/.test(normalized)) {
+    throw serviceError('رمز PIN يجب أن يكون من 4 إلى 6 أرقام', 400);
+  }
+  if (normalized === '0000') {
+    throw serviceError('اختر رمز PIN غير 0000', 400);
+  }
+  return bcrypt.hashSync(normalized, 10);
+}
+
+/** A 4-digit code is guessable from its hash in seconds, so the hash never leaves the server */
+function withoutOtpHash({ otpHash: _otpHash, ...shipment }) {
+  return shipment;
 }
 
 /**
@@ -864,6 +885,16 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
     LOCKED_RUN_STATUSES.includes(shipment.deliveryRun?.status || '')
   ) {
     throw serviceError('لا يمكن تعديل شحنة بعد تسويتها ماليًا أو إلغاء مأموريتها', 409);
+  }
+
+  // Once delivered, the parcel's cash is in the courier's custody. Only the office may undo that:
+  // a courier flipping it to RETURNED (or lowering the amount) would erase what they owe.
+  if (courierId && DELIVERED_STATUSES.includes(shipment.status)) {
+    const sameReport =
+      (DELIVERED_STATUSES.includes(normalizedStatus) || normalizedStatus === 'PARTIALLY_DELIVERED') &&
+      resolveCollectedCash(shipment, collectedAmount) === collectedOrDue(shipment);
+    if (sameReport) return withoutOtpHash(shipment); // a retry of the same delivery
+    throw serviceError('الشحنة مسجلة كمُسلّمة، والتعديل عليها من الإدارة فقط', 409, 'ALREADY_DELIVERED');
   }
 
   // 🔐 Field PIN: when the fleet setting requires it and the courier has a PIN set,
@@ -945,11 +976,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
 
   if (isDelivered) {
     updateData.status = 'DELIVERED';
-    const orderTotal = normalizeAmount(shipment.order?.total);
-    let cash = collectedAmount !== undefined ? normalizeAmount(collectedAmount) : orderTotal;
-    // Collected cash can neither be negative nor exceed the order total
-    cash = Math.max(0, orderTotal > 0 ? Math.min(cash, orderTotal) : cash);
-    updateData.collectedAmount = cash;
+    updateData.collectedAmount = resolveCollectedCash(shipment, collectedAmount);
     updateData.collectedAt = new Date();
     updateData.otpAttempts = 0;
   } else if (normalizedStatus === 'RETURNED' || normalizedStatus === 'FAILED') {
@@ -1146,7 +1173,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
       const remainingPending = await tx.shipment.count({
         where: {
           deliveryRunId: shipment.deliveryRunId,
-          status: { in: ['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PENDING'] }
+          status: { in: IN_FIELD_STATUSES }
         }
       });
 
@@ -1158,7 +1185,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
       }
     }
 
-    return updatedShipment;
+    return withoutOtpHash(updatedShipment);
   });
 
   // 📣 Customer WhatsApp notification for delivery/return — post-commit, fire-and-forget
@@ -1199,9 +1226,7 @@ async function settleDeliveryRun(companyId, runId, { treasuryAccountId, actualCa
 
   // 🛡️ Custody discipline: a run still holding parcels in the field cannot be closed —
   // the cash of undelivered parcels has no honest reconciliation yet.
-  const pendingShipments = run.shipments.filter((s) =>
-    ['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PENDING'].includes(s.status)
-  );
+  const pendingShipments = run.shipments.filter((s) => IN_FIELD_STATUSES.includes(s.status));
   if (pendingShipments.length > 0) {
     throw serviceError(
       `لا يمكن توريد الوردية وما زالت فيها ${pendingShipments.length} طرد في الميدان — سجل حالتها (تسليم/تأجيل/مرتجع) أولًا`,
@@ -1213,11 +1238,7 @@ async function settleDeliveryRun(companyId, runId, { treasuryAccountId, actualCa
   const cashAmount = normalizeAmount(actualCashReceived);
   const expectedCash = run.shipments
     .filter((s) => DELIVERED_STATUSES.includes(s.status))
-    .reduce(
-      (sum, s) =>
-        sum + (s.collectedAmount !== null && s.collectedAmount !== undefined ? normalizeAmount(s.collectedAmount) : normalizeAmount(s.order?.total)),
-      0
-    );
+    .reduce((sum, s) => sum + collectedOrDue(s), 0);
   const variance = Math.round((expectedCash - cashAmount) * 100) / 100;
 
   let remittancePolicy = {
@@ -1373,11 +1394,7 @@ async function settleDeliveryRun(companyId, runId, { treasuryAccountId, actualCa
       const commissionRows = deliveredShipments.map((s) => {
         let amount = 0;
         if (courierCommissionType === 'PERCENTAGE') {
-          const base =
-            s.collectedAmount !== null && s.collectedAmount !== undefined
-              ? normalizeAmount(s.collectedAmount)
-              : normalizeAmount(s.order?.total);
-          amount = (base * perOrder) / 100;
+          amount = (collectedOrDue(s) * perOrder) / 100;
         } else {
           amount = perOrder;
         }
@@ -1402,15 +1419,34 @@ async function settleDeliveryRun(companyId, runId, { treasuryAccountId, actualCa
       }
     }
 
-    // 2.6 RECORD_AS_EXPENSE shortage policy: book the cash shortage as a pending expense
-    if (variance > 0.009 && remittancePolicy.shortagePolicy === 'RECORD_AS_EXPENSE' && treasuryAccountId) {
+    // 2.6 Book the cash shortage where the fleet settings say it goes
+    if (variance > 0.009 && remittancePolicy.shortagePolicy === 'DEDUCT_FROM_COURIER') {
+      await tx.courierCommission.create({
+        data: {
+          companyId,
+          courierId: run.courierId,
+          deliveryRunId: run.id,
+          commissionType: 'DEDUCTION',
+          amount: -variance,
+          status: 'DUE',
+          notes: `عجز نقدية مأمورية ${run.runNumber}`
+        }
+      });
+    } else if (variance > 0.009 && remittancePolicy.shortagePolicy === 'RECORD_AS_EXPENSE') {
+      const expenseAccountId = resolvedTreasuryAccountId || (await tx.treasuryAccount.findFirst({
+        where: { companyId, isActive: true },
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }]
+      }))?.id;
+      if (!expenseAccountId) {
+        throw serviceError('أضف حساب خزينة أولًا لتسجيل العجز كمصروف', 400);
+      }
       await tx.companyExpense.create({
         data: {
           companyId,
           expenseNumber: `EXP-COURIER-${run.runNumber}`,
           title: `عجز نقدية مأمورية ${run.runNumber} - ${run.courier?.name || ''}`,
           amount: variance,
-          treasuryAccountId,
+          treasuryAccountId: expenseAccountId,
           type: 'OPEX',
           beneficiary: run.courier?.name || null,
           status: 'PENDING',
@@ -1532,11 +1568,7 @@ async function setCourierPin(companyId, courierId, pin) {
 
   let pinHash = null;
   if (pin !== null && pin !== undefined && pin !== '') {
-    const normalized = String(pin).trim();
-    if (!/^\d{4,6}$/.test(normalized)) {
-      throw serviceError('رمز PIN يجب أن يكون من 4 إلى 6 أرقام', 400);
-    }
-    pinHash = bcrypt.hashSync(normalized, 10);
+    pinHash = hashPin(pin);
   }
 
   await prisma.courier.update({
@@ -1676,6 +1708,18 @@ async function payCourierCommissions(companyId, courierId, { treasuryAccountId, 
     }
 
     const total = Math.round(dueEntries.reduce((sum, e) => sum + normalizeAmount(e.amount), 0) * 100) / 100;
+    if (total <= 0) {
+      throw serviceError(`خصومات المندوب أكبر من عمولاته (الصافي ${total})، ولا يوجد مبلغ للصرف`, 400);
+    }
+
+    // Claim exactly the rows we summed before paying: a concurrent payout finds none left
+    const paid = await tx.courierCommission.updateMany({
+      where: { id: { in: dueEntries.map((e) => e.id) }, companyId, status: 'DUE' },
+      data: { status: 'PAID', paidAt: new Date(), paidBy: userId || null }
+    });
+    if (paid.count !== dueEntries.length) {
+      throw serviceError('تغيرت مستحقات المندوب في نفس اللحظة، أعد المحاولة', 409);
+    }
 
     let treasuryTransaction = null;
     if (treasuryAccountId) {
@@ -1708,16 +1752,6 @@ async function payCourierCommissions(companyId, courierId, { treasuryAccountId, 
         }
       });
     }
-
-    const paid = await tx.courierCommission.updateMany({
-      where: { companyId, courierId, status: 'DUE' },
-      data: {
-        status: 'PAID',
-        paidAt: new Date(),
-        paidBy: userId || null,
-        ...(treasuryTransaction ? { notes: `صرفت عبر الخزينة (${treasuryTransaction.id})` } : {})
-      }
-    });
 
     return {
       courierId,
@@ -2232,6 +2266,7 @@ async function deleteCourierDocument(companyId, courierId, docId) {
 }
 
 module.exports = {
+  resolveCollectedCash,
   listCouriers,
   getCourierById,
   createCourier,

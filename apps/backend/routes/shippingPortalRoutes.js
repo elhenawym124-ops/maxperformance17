@@ -12,6 +12,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 const shippingPortalController = require('../controller/shippingPortalController');
 const shippingPackageController = require('../controller/shippingPackageController');
 const shippingExtraServicesController = require('../controller/shippingExtraServicesController');
+const { manageShippingMoney, manageShippingPricing } = require('../middleware/shippingFinanceAccess');
 
 /**
  * Access guard allowing either internal-courier-fleet OR order-shipping-turbo
@@ -79,16 +80,16 @@ router.post('/shipments/:id/cancel', ...portalAuth, shippingPortalController.can
 // Client monthly packages CRUD & quote (SHIP-W14)
 router.get('/packages/quote', ...portalAuth, shippingPackageController.getPackageQuote);
 router.get('/packages', ...portalAuth, shippingPackageController.listPackages);
-router.post('/packages', ...portalAuth, shippingPackageController.createPackage);
+router.post('/packages', ...portalAuth, manageShippingPricing, shippingPackageController.createPackage);
 router.get('/packages/:id', ...portalAuth, shippingPackageController.getPackageById);
-router.put('/packages/:id', ...portalAuth, shippingPackageController.updatePackage);
-router.delete('/packages/:id', ...portalAuth, shippingPackageController.deletePackage);
+router.put('/packages/:id', ...portalAuth, manageShippingPricing, shippingPackageController.updatePackage);
+router.delete('/packages/:id', ...portalAuth, manageShippingPricing, shippingPackageController.deletePackage);
 
 // Client rate cards CRUD
 router.get('/rate-cards', ...portalAuth, shippingPortalController.getRateCards);
-router.post('/rate-cards', ...portalAuth, shippingPortalController.createRateCard);
-router.put('/rate-cards/:id', ...portalAuth, shippingPortalController.updateRateCard);
-router.delete('/rate-cards/:id', ...portalAuth, shippingPortalController.deleteRateCard);
+router.post('/rate-cards', ...portalAuth, manageShippingPricing, shippingPortalController.createRateCard);
+router.put('/rate-cards/:id', ...portalAuth, manageShippingPricing, shippingPortalController.updateRateCard);
+router.delete('/rate-cards/:id', ...portalAuth, manageShippingPricing, shippingPortalController.deleteRateCard);
 
 // Dashboard telemetry & merchant helper
 router.get('/stats', ...portalAuth, shippingPortalController.getDashboardStats);
@@ -166,7 +167,7 @@ router.get(['/policy', '/policy-settings', '/settings/policy'], ...portalAuth, a
   }
 });
 
-router.put(['/policy', '/policy-settings', '/settings/policy'], ...portalAuth, async (req, res) => {
+router.put(['/policy', '/policy-settings', '/settings/policy'], ...portalAuth, manageShippingPricing, async (req, res) => {
   try {
     const policyService = require('../services/shipping/policyService');
     const updated = await policyService.updatePolicy(req.user.companyId, req.body);
@@ -183,10 +184,10 @@ router.put(['/policy', '/policy-settings', '/settings/policy'], ...portalAuth, a
 
 // Extra Services CRUD
 router.get('/services', ...portalAuth, shippingExtraServicesController.listServices);
-router.post('/services', ...portalAuth, shippingExtraServicesController.createService);
+router.post('/services', ...portalAuth, manageShippingPricing, shippingExtraServicesController.createService);
 router.get('/services/:id', ...portalAuth, shippingExtraServicesController.getServiceById);
-router.put('/services/:id', ...portalAuth, shippingExtraServicesController.updateService);
-router.delete('/services/:id', ...portalAuth, shippingExtraServicesController.deleteService);
+router.put('/services/:id', ...portalAuth, manageShippingPricing, shippingExtraServicesController.updateService);
+router.delete('/services/:id', ...portalAuth, manageShippingPricing, shippingExtraServicesController.deleteService);
 
 // Shipment Service Lines
 router.post('/shipments/:id/services', ...portalAuth, shippingExtraServicesController.addShipmentService);
@@ -217,9 +218,9 @@ const walletController = require('../controller/walletController');
 router.get('/wallet', ...portalAuth, walletController.getWalletSummary);
 router.get('/wallet/transactions', ...portalAuth, walletController.getTransactions);
 router.get('/wallet/fees', ...portalAuth, shippingPortalController.getWalletFeesReport);
-router.post('/wallet/adjust', ...portalAuth, walletController.adjustBalance);
+router.post('/wallet/adjust', ...portalAuth, manageShippingMoney, walletController.adjustBalance);
 router.post('/shipments/:id/confirm-open', ...portalAuth, shippingPortalController.confirmOpenPackage);
-router.post('/shipments/:id/collect', ...portalAuth, shippingPortalController.collectShipmentCod);
+router.post('/shipments/:id/collect', ...portalAuth, manageShippingMoney, shippingPortalController.collectShipmentCod);
 
 // Store Integrations (SHIP-T5)
 router.use('/integrations', require('./integrationRoutes'));

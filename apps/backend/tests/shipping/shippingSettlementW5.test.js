@@ -31,6 +31,7 @@ const mockPrisma = {
     count: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn(async () => ({ count: 1 })),
     delete: jest.fn(),
   },
   shippingSettlementLine: {
@@ -265,7 +266,10 @@ describe('SHIP-W5: COD Settlements Engine & Acceptance Tests', () => {
       userId: 'user-finance-1',
     });
 
-    expect(updatedSettlement.status).toBe('PAID');
+    expect(mockPrisma.shippingSettlement.updateMany).toHaveBeenCalledWith({
+      where: { id: 'settle-to-pay', companyId, status: { in: ['APPROVED'] } },
+      data: { status: 'PAID', paidAt: expect.any(Date) },
+    });
     expect(updatedSettlement.paymentMethod).toBe('BANK_TRANSFER');
     expect(updatedSettlement.paymentReference).toBe('TXN-REF-8877');
     expect(createdTx.type).toBe('WITHDRAWAL');

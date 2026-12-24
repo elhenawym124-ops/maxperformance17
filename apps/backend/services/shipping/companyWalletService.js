@@ -98,6 +98,7 @@ async function recalculateUpcomingRemittance(companyId, prismaClient = null) {
  */
 async function recordTransaction({
   companyId,
+  onceForCodes = null, // skip when this reason was already recorded for one of these codes
   type, // DEPOSIT | WITHDRAW
   reason, // COD_COLLECTED | SETTLEMENT_PAYOUT | PRINT_FEE | OPEN_PACKAGE_FEE | ADJUSTMENT | COMMISSION_PAYOUT
   code = null, // shipment tracking / settlement number
@@ -134,30 +135,28 @@ async function recordTransaction({
       });
     }
 
-    const currentBalance = Number(wallet.balance || 0);
-    const currentAvailable = Number(wallet.availableForRemittance || 0);
-
-    let newBalance = currentBalance;
-    let newAvailable = currentAvailable;
-
-    if (cleanType === 'DEPOSIT') {
-      newBalance = round(currentBalance + numAmount);
-      newAvailable = round(currentAvailable + numAmount);
-    } else {
-      newBalance = round(currentBalance - numAmount);
-      newAvailable = round(currentAvailable - numAmount);
+    if (onceForCodes) {
+      // Any write takes the row lock, so a concurrent call waits here and then sees our ledger row
+      await tx.companyWallet.update({ where: { companyId }, data: { updatedAt: new Date() } });
+      const existing = await tx.companyWalletTransaction.findFirst({
+        where: { companyId, reason, code: { in: onceForCodes } },
+      });
+      if (existing) return { skipped: true, transaction: existing };
     }
 
-    // Update wallet
+    // Atomic move: parallel movements must never write over each other's balance
+    const move = cleanType === 'DEPOSIT' ? { increment: numAmount } : { decrement: numAmount };
     const updatedWallet = await tx.companyWallet.update({
       where: { companyId },
       data: {
-        balance: newBalance,
-        availableForRemittance: newAvailable,
+        balance: move,
+        availableForRemittance: move,
         totalDeposited: cleanType === 'DEPOSIT' ? { increment: numAmount } : undefined,
         totalSpent: cleanType === 'WITHDRAW' ? { increment: numAmount } : undefined,
       },
     });
+    const newBalance = round(updatedWallet.balance);
+    const newAvailable = round(updatedWallet.availableForRemittance);
 
     // Create ledger transaction
     const transaction = await tx.companyWalletTransaction.create({
@@ -211,25 +210,13 @@ async function recordCodCollected({
   const numAmount = round(amount);
   if (numAmount <= 0) return null;
 
-  const prisma = prismaClient || getSharedPrismaClient();
-
-  // Deduplication check: prevent duplicate collection crediting for same shipment code
-  const existing = await prisma.companyWalletTransaction.findFirst({
-    where: {
-      companyId,
-      reason: 'COD_COLLECTED',
-      code,
-    },
-  });
-  if (existing) {
-    return { skipped: true, transaction: existing };
-  }
-
   return recordTransaction({
     companyId,
     type: 'DEPOSIT',
     reason: 'COD_COLLECTED',
     code,
+    // Older rows were keyed by shipment id, newer ones by tracking number: check both
+    onceForCodes: [trackingNumber, shipmentId].filter(Boolean).map(String),
     amount: numAmount,
     notes: notes || `تحصيل مبلغ COD للشحنة ${code}`,
     createdBy,
@@ -375,7 +362,10 @@ async function recordSettlementPayout({
 }) {
   const code = settlementNumber || settlementCode || settlementId;
   const numNet = round(netPayout != null ? netPayout : amount);
-  if (numNet <= 0) return null;
+  if (numNet <= 0) {
+    await recalculateUpcomingRemittance(companyId, prismaClient);
+    return null;
+  }
 
   const execute = async (tx) => {
     const result = await recordTransaction({

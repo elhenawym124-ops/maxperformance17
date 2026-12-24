@@ -131,7 +131,7 @@ export const CourierModal: React.FC<CourierModalProps> = ({
                 <div className="space-y-0.5">
                   <p className="font-semibold">بيانات دخول المندوب على التطبيق:</p>
                   <p className="text-muted-foreground dark:text-muted-foreground">
-                    لا يلزم بريد إلكتروني - يدخل المندوب على التطبيق بـ <b>رقم الهاتف</b> و <b>رمز PIN الميداني</b> (الافتراضي 0000).
+                    لا يلزم بريد إلكتروني - يدخل المندوب على التطبيق بـ <b>رقم الهاتف</b> و <b>رمز PIN الميداني</b>.
                   </p>
                 </div>
               </div>
@@ -182,12 +182,12 @@ export const CourierModal: React.FC<CourierModalProps> = ({
                     placeholder={
                       editingCourier
                         ? 'اتركه فارغاً للإبقاء على الرمز الحالي'
-                        : '0000 (الافتراضي)'
+                        : '••••'
                     }
                     dir="ltr"
                   />
                   <span className="text-[11px] text-muted-foreground dark:text-muted-foreground mt-1 block">
-                    الرمز الافتراضي: 0000 إذا تركته فارغاً
+                    بدون رمز لن يتمكن المندوب من دخول التطبيق
                   </span>
                 </div>
                 <div>

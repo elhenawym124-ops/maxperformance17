@@ -2,6 +2,7 @@ import courierPortalApi from '../../../courier-portal/services/courierPortalApi'
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { codDue } from '../codDue';
 import courierService, {
   DeliveryRun,
   DeliveryRunItem,
@@ -113,7 +114,7 @@ export const useCourierMobileRunData = () => {
   const handleOpenAction = (shipment: DeliveryRunItem, type: 'DELIVERED' | 'DELAYED' | 'RETURNED') => {
     setSelectedShipment(shipment);
     setActionType(type);
-    setCollectedAmount(Number(shipment.order?.total || 0));
+    setCollectedAmount(codDue(shipment));
     setDeliveryNotes('');
     setDeliveryOtp('');
   };

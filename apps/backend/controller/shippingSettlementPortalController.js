@@ -121,7 +121,7 @@ async function approveSettlement(req, res) {
   try {
     const { companyId, firstName, lastName } = req.user;
     const { id } = req.params;
-    const approvedBy = req.body?.approvedBy || `${firstName || ''} ${lastName || ''}`.trim() || 'ADMIN';
+    const approvedBy = `${firstName || ''} ${lastName || ''}`.trim() || 'ADMIN';
 
     const approved = await settlementService.approve(id, {
       companyId,

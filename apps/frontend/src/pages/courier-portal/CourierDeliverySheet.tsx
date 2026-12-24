@@ -282,7 +282,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
                   <span className="absolute left-3 top-3 text-xs text-muted-foreground font-mono">ج.م</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  المبلغ المطلوب طبقاً للمانيفست: <span className="font-mono font-semibold">{shipment.order?.total ?? 0}</span> ج.م
+                  المبلغ المطلوب طبقاً للمانيفست: <span className="font-mono font-semibold">{shipment.order?.total ?? shipment.codAmount ?? 0}</span> ج.م
                 </p>
               </div>
 

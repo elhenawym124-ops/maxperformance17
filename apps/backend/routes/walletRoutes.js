@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const walletController = require('../controller/walletController');
 const verifyToken = require("../utils/verifyToken");
+const { manageShippingMoney } = require('../middleware/shippingFinanceAccess');
 
 // Middleware for all routes
 router.use(verifyToken.authenticateToken);
@@ -11,7 +12,7 @@ router.get('/', walletController.getWalletSummary);
 router.get('/balance', walletController.getBalance);
 router.get('/transactions', walletController.getTransactions);
 router.get('/fees', walletController.getFeesReport);
-router.post('/adjust', walletController.adjustBalance);
+router.post('/adjust', manageShippingMoney, walletController.adjustBalance);
 router.post('/recharge', walletController.rechargeWallet);
 router.post('/kashier/create-session', walletController.createKashierRechargeSession);
 router.post('/kashier/verify-session', walletController.verifyKashierSession);

@@ -1,5 +1,6 @@
 import React from 'react';
 import { DeliveryRunItem } from '../../../../services/courierService';
+import { codDue } from '../codDue';
 import { useCurrency } from '../../../../hooks/useCurrency';
 
 interface CourierMobileWaybillModalProps {
@@ -66,7 +67,7 @@ export const CourierMobileWaybillModal: React.FC<CourierMobileWaybillModalProps>
             <div>
               <div className="text-[10px] opacity-80">المبلغ المطلوب تحصيله (COD)</div>
               <div className="text-xl font-bold tabular-nums font-mono">
-                {formatPrice(shipment.order?.total || 0)}
+                {formatPrice(codDue(shipment))}
               </div>
             </div>
             <span className="text-[11px] font-bold border border-current px-2 py-0.5 rounded">
