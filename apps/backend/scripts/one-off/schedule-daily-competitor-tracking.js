@@ -132,6 +132,33 @@ async function main() {
     console.warn('[schedule] existing schedule read skipped:', err.message);
   }
 
+  let queueJobs = [];
+  try {
+    const jobs = await prisma.aiRuntimeQueueJob.findMany({
+      where: { companyId: COMPANY_ID, agentId: AGENT_ID },
+      orderBy: { createdAt: 'desc' },
+      take: 3,
+      select: {
+        id: true,
+        status: true,
+        attempts: true,
+        maxAttempts: true,
+        lastError: true,
+        createdAt: true,
+        startedAt: true,
+        completedAt: true,
+        resultSnapshot: true,
+      },
+    });
+    queueJobs = jobs.map((j) => ({
+      ...j,
+      lastError: j.lastError ? String(j.lastError).slice(0, 600) : null,
+      resultSnapshot: j.resultSnapshot ? String(j.resultSnapshot).slice(0, 300) : null,
+    }));
+  } catch (err) {
+    console.warn('[schedule] queue diagnostics skipped:', err.message);
+  }
+
   const plan = {
     companyId: COMPANY_ID,
     agentId: AGENT_ID,
@@ -148,7 +175,13 @@ async function main() {
   console.log('[schedule] now:', now.toISOString());
   console.log('[schedule] agent:', agent ? `${agent.name} (${agent.status})` : 'not verified');
   console.log('[schedule] skill:', skill ? `${skill.name} (enabled=${skill.enabled})` : 'not verified');
-  console.log('[schedule] existing schedule:', existing ? `${existing.id} (enabled=${existing.enabled}, next=${existing.nextRunAt?.toISOString?.() || existing.nextRunAt})` : 'none');
+  console.log(
+    '[schedule] existing schedule:',
+    existing
+      ? `${existing.id} (enabled=${existing.enabled}, next=${existing.nextRunAt?.toISOString?.() || existing.nextRunAt}, lastStatus=${existing.lastStatus}, lastRunAt=${existing.lastRunAt?.toISOString?.() || existing.lastRunAt}, success=${existing.successCount}, failure=${existing.failureCount}, lastError=${existing.lastError || '-'})`
+      : 'none',
+  );
+  console.log('[schedule] recent queue jobs:', JSON.stringify(queueJobs, null, 2));
   console.log('[schedule] plan:', JSON.stringify(plan, null, 2));
 
   if (dryRun) {
