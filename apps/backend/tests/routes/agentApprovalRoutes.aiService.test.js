@@ -50,6 +50,7 @@ describe('agentApprovalRoutes AI service resume integration', () => {
     mockCurrentUser = {
       id: 'user-1',
       username: 'merchant-user',
+      role: 'OWNER',
       companyId: 'company-1',
     };
     mockResumeWorkflow.mockResolvedValue({ status: 'ok' });

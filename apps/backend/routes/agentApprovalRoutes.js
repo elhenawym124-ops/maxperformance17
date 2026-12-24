@@ -207,11 +207,24 @@ router.post('/:id/approve', async (req, res) => {
     // Authority gate: cancelling/refunding an order or changing a price must be
     // approved by an owner/admin, never by any employee who happens to see the
     // approval card. Live case ORD-357232-264 showed the card had no role check.
-    const requestedTool = String(req.body?.tool || extractToolFromDraftId(req.params.id) || '')
-      .toLowerCase()
-      .replace(/\./g, '_');
     const userRole = String(req.user?.role || '').toUpperCase();
-    if (SENSITIVE_APPROVAL_TOOLS.has(requestedTool) && !APPROVER_ROLES.has(userRole)) {
+    const isApprover = APPROVER_ROLES.has(userRole);
+    let requestedTool = '';
+    if (!isApprover) {
+      // What will run is what was stored. The tool named in the body is the caller's word: an
+      // employee could get a refund through by calling it something harmless.
+      const { approvals } = await aiSdkClient.listApprovals({ companyId, status: 'pending' });
+      const stored = approvals.find((row) => String(row.draft_id || row.id) === req.params.id);
+      if (!stored) {
+        return res.status(409).json({
+          success: false,
+          error: 'APPROVAL_NOT_PENDING',
+          message: 'هذا الطلب لم يعد بانتظار قرار.',
+        });
+      }
+      requestedTool = String(stored.action_type || '').toLowerCase().replace(/\./g, '_');
+    }
+    if (!isApprover && (!requestedTool || SENSITIVE_APPROVAL_TOOLS.has(requestedTool))) {
       try {
         const prisma = getSharedPrismaClient();
         await prisma.activityLog.create({
