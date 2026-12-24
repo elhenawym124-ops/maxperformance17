@@ -36,7 +36,7 @@ export const TurboTicketMessageBubble: React.FC<TurboTicketMessageBubbleProps> =
           <div className="mt-2 flex flex-wrap gap-2">
             {mediaUrls.map((url) => (
               <button key={url} type="button" onClick={() => onPreviewImage(url)} title="تكبير المرفق">
-                <img src={url} alt="مرفق التذكرة" className="max-h-48 rounded-lg object-contain" />
+                <img src={url} alt="مرفق التذكرة" className="h-48 rounded-lg object-contain" />
               </button>
             ))}
           </div>

@@ -64,7 +64,7 @@ export const TurboTicketInitialCard: React.FC<TurboTicketInitialCardProps> = ({
                 key={attIdx}
                 type="button"
                 onClick={() => onPreviewImage(url)}
-                className="group relative rounded-lg overflow-hidden border border-border dark:border-border max-w-[160px] max-h-[120px] focus:outline-hidden bg-muted"
+                className="group relative rounded-lg overflow-hidden border border-border dark:border-border max-w-[160px] h-[120px] focus:outline-hidden bg-muted"
                 title="تكبير المرفق"
               >
                 <img
