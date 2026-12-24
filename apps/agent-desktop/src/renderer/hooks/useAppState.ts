@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import type { AppSettings, AuthUser, CompanyBranding, LoginPayload, LoginResult } from '@shared/contract';
+import type { AppSettings, AuthUser, CompanyBranding, CompanyOption, LoginPayload, LoginResult } from '@shared/contract';
 import { bridge } from '../lib/desktopTransport';
 
 export type AppStatus = 'booting' | 'loggedOut' | 'loggedIn';
@@ -11,6 +11,9 @@ export interface AppState {
   serverUrl: string;
   settings: AppSettings;
   branding: CompanyBranding | null;
+  /** Every company this user works in. */
+  companies: CompanyOption[];
+  switching: boolean;
   version: string;
   /** False when another program holds the quick question shortcut. */
   shortcutActive: boolean;
@@ -18,8 +21,8 @@ export interface AppState {
   expired: boolean;
   login(payload: LoginPayload): Promise<LoginResult>;
   logout(): Promise<void>;
+  switchCompany(companyId: string): Promise<void>;
   updateSettings(patch: Partial<AppSettings>): Promise<void>;
-  reloadBranding(): Promise<void>;
 }
 
 /** Auth, settings and company branding for the whole renderer. */
@@ -29,18 +32,11 @@ export function useAppState(): AppState {
   const [serverUrl, setServerUrl] = useState('https://maxp.online');
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [branding, setBranding] = useState<CompanyBranding | null>(null);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [switching, setSwitching] = useState(false);
   const [version, setVersion] = useState('');
   const [expired, setExpired] = useState(false);
   const [shortcutActive, setShortcutActive] = useState(true);
-
-  const reloadBranding = useCallback(async () => {
-    try {
-      const result = await bridge().branding.get();
-      setBranding(result.success ? result.branding : null);
-    } catch {
-      setBranding(null);
-    }
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -63,6 +59,7 @@ export function useAppState(): AppState {
     const unsubscribe = bridge().auth.onExpired(() => {
       setUser(null);
       setBranding(null);
+      setCompanies([]);
       setExpired(true);
       setStatus('loggedOut');
     });
@@ -72,10 +69,22 @@ export function useAppState(): AppState {
     };
   }, []);
 
+  const companyId = user?.companyId;
   useEffect(() => {
     if (status !== 'loggedIn') return;
-    void reloadBranding();
-  }, [status, reloadBranding]);
+    let alive = true;
+    void bridge()
+      .branding.get()
+      .catch(() => null)
+      .then((result) => alive && setBranding(result?.success ? result.branding : null));
+    void bridge()
+      .companies.list()
+      .catch(() => null)
+      .then((result) => alive && result?.success && setCompanies(result.companies));
+    return () => {
+      alive = false;
+    };
+  }, [status, companyId]);
 
   const login = useCallback(async (payload: LoginPayload) => {
     const result = await bridge().auth.login(payload);
@@ -92,8 +101,28 @@ export function useAppState(): AppState {
     await bridge().auth.logout();
     setUser(null);
     setBranding(null);
+    setCompanies([]);
     setStatus('loggedOut');
   }, []);
+
+  const switchCompany = useCallback(
+    async (id: string) => {
+      const target = companies.find((company) => company.id === id);
+      if (!target || id === companyId) return;
+      setSwitching(true);
+      const notice = toast.loading(`جارٍ الانتقال إلى ${target.name}…`);
+      const result = await bridge()
+        .companies.switchTo(id)
+        .catch(() => ({ success: false as const, error: 'تعذر التبديل إلى هذه الشركة' }));
+      if (result.success) {
+        setBranding(null);
+        setUser(result.user);
+        toast.success(`أنت الآن في ${target.name}`, { id: notice });
+      } else toast.error(result.error, { id: notice });
+      setSwitching(false);
+    },
+    [companies, companyId],
+  );
 
   const updateSettings = useCallback(async (patch: Partial<AppSettings>) => {
     const next = await bridge().settings.set(patch);
@@ -117,12 +146,14 @@ export function useAppState(): AppState {
       globalShortcut: 'Alt+Space',
     },
     branding,
+    companies,
+    switching,
     version,
     shortcutActive,
     expired,
     login,
     logout,
+    switchCompany,
     updateSettings,
-    reloadBranding,
   };
 }

@@ -1,12 +1,12 @@
 import React from 'react';
 import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Pin, Plus, Search, Settings, ShieldCheck, Sun } from 'lucide-react';
-import type { AgentRecord, AuthUser, CompanyBranding } from '@shared/contract';
+import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption } from '@shared/contract';
 import { cn } from '@/lib/cn';
-import { initialOf, resolveLogoUrl } from '@/lib/agentPresentation';
+import { initialOf } from '@/lib/agentPresentation';
 import type { PinnedChat } from '@/lib/pins';
 import type { Run } from '@/hooks/useRuns';
 import { AgentRow } from './AgentRow';
-import { CompanyMark } from './CompanyMark';
+import { CompanyMenu } from './CompanyMenu';
 
 export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'chat';
 
@@ -14,6 +14,8 @@ export interface SidebarProps {
   view: View;
   user: AuthUser;
   branding: CompanyBranding | null;
+  companies: CompanyOption[];
+  onSwitchCompany: (companyId: string) => void;
   serverUrl: string;
   collapsed: boolean;
   onToggleCollapsed: () => void;
@@ -84,6 +86,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   view,
   user,
   branding,
+  companies,
+  onSwitchCompany,
   serverUrl,
   collapsed,
   onToggleCollapsed,
@@ -110,6 +114,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSettings,
 }) => {
   const companyName = branding?.name || user.companyName || 'MaxP';
+  const company = (
+    <CompanyMenu
+      name={companyName}
+      logo={branding?.logo ?? null}
+      serverUrl={serverUrl}
+      companies={companies}
+      currentId={user.companyId}
+      collapsed={collapsed}
+      onSwitch={onSwitchCompany}
+    />
+  );
   const Toggle = collapsed ? PanelRightOpen : PanelRightClose;
   const toggle = (
     <button
@@ -135,16 +150,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           toggle
         ) : (
           <>
-            <CompanyMark name={companyName} logo={resolveLogoUrl(branding?.logo, serverUrl)} className="size-7" />
-            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={companyName}>
-              {companyName}
-            </p>
+            {company}
             {toggle}
           </>
         )}
       </div>
 
       <div className="shrink-0 space-y-0.5 px-2 pb-2">
+        {collapsed && company}
         <Action primary label="محادثة جديدة" collapsed={collapsed} disabled={!activeAgentId} onClick={onNewSession} icon={<Plus className="size-4 shrink-0" />} />
         <Action
           label="بحث"

@@ -8,12 +8,14 @@ import type {
   ApprovalRecord,
   ApprovalsChangedPayload,
   AuthState,
+  AuthUser,
   ChatFeedback,
   ChatSendResult,
   ChatStreamEndEnvelope,
   ChatStreamEventEnvelope,
   ChatStreamRequest,
   CompanyBranding,
+  CompanyOption,
   LoginPayload,
   LoginResult,
   LookupItem,
@@ -56,6 +58,11 @@ export interface ElectronAPI {
     logout(): Promise<void>;
     getState(): Promise<AuthState>;
     onExpired(callback: () => void): Unsubscribe;
+  };
+  companies: {
+    list(): Promise<Result<{ companies: CompanyOption[] }>>;
+    /** Everything the app asks for from then on is that company's. */
+    switchTo(companyId: string): Promise<Result<{ user: AuthUser }>>;
   };
   agents: {
     list(): Promise<Result<{ agents: AgentRecord[] }>>;

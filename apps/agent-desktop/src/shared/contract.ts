@@ -11,6 +11,13 @@ export interface AuthUser {
   companyName?: string;
 }
 
+/** A company this user is a member of (GET /auth/companies). */
+export interface CompanyOption {
+  id: string;
+  name: string;
+  logo: string | null;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;
@@ -289,6 +296,9 @@ export const IPC = {
   AUTH_LOGIN: 'auth:login',
   AUTH_LOGOUT: 'auth:logout',
   AUTH_GET_STATE: 'auth:get-state',
+
+  COMPANIES_LIST: 'companies:list',
+  COMPANIES_SWITCH: 'companies:switch',
 
   AGENTS_LIST: 'agents:list',
   AGENTS_INSTRUCTIONS: 'agents:instructions',

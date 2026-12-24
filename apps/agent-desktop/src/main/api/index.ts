@@ -1,5 +1,5 @@
 import { ApiClient, toApiError } from './client';
-import { brandingCache, session } from '../store';
+import { brandingCache, companiesCache, session } from '../store';
 import { describeDevice } from '../device';
 import type {
   AgentChatSession,
@@ -15,6 +15,7 @@ import type {
   ChatMode,
   ChatStreamEvent,
   CompanyBranding,
+  CompanyOption,
   LookupItem,
   LoginPayload,
   LoginResult,
@@ -146,6 +147,34 @@ export const api = {
 
   getAuthState(): AuthState {
     return { isLoggedIn: session.isAuthenticated, user: session.user, serverUrl: session.serverUrl };
+  },
+
+  async listCompanies(): Promise<CompanyOption[]> {
+    try {
+      const rows = (await client.request<Json>('GET', '/api/v1/auth/companies'))?.data?.companies;
+      const companies = ((Array.isArray(rows) ? rows : []) as Json[])
+        .filter((row) => row.isActive !== false)
+        .map((row): CompanyOption => ({ id: String(row.id), name: String(row.name ?? ''), logo: row.logo ? String(row.logo) : null }));
+      companiesCache.set(companies);
+      return companies;
+    } catch (err) {
+      console.warn('[Companies] using the last known list:', (err as Error).message);
+      return companiesCache.get();
+    }
+  },
+
+  /** Trades the session for one in another of the user's companies. A refusal leaves the current one as it was. */
+  async switchCompany(companyId: string): Promise<AuthUser> {
+    const data = (await client.request<Json>('POST', `/api/v1/auth/switch-company/${encodeURIComponent(companyId)}`))?.data;
+    const current = session.user;
+    if (!data?.token || !current) throw new Error('تعذر التبديل إلى هذه الشركة');
+    // Devices are allowed per company: one this company blocked is refused here, not after the move.
+    await client.request('GET', '/api/v1/auth/companies', { token: data.token });
+    const user: AuthUser = { ...current, role: String(data.role ?? current.role), companyId, companyName: data.company?.name || undefined };
+    session.save({ token: data.token, refreshToken: data.refreshToken || null, user, serverUrl: session.serverUrl });
+    brandingCache.set(null);
+    void api.registerDevice();
+    return user;
   },
 
   async registerDevice(): Promise<void> {
@@ -365,7 +394,7 @@ export const api = {
         companyId: raw?.companyId || user?.companyId || null,
         slug: raw?.slug || null,
       };
-      brandingCache.set(branding);
+      if (session.user?.companyId === user?.companyId) brandingCache.set(branding);
       return branding;
     } catch (err) {
       console.warn('[Branding] using login data only:', (err as Error).message);

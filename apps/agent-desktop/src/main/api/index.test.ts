@@ -1,13 +1,22 @@
 // @vitest-environment node
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requestMock = vi.hoisted(() => vi.fn());
 vi.mock('electron', () => ({ net: {} }));
 vi.mock('axios', () => ({ default: { request: requestMock } }));
-vi.mock('../store', () => ({
-  session: { serverUrl: 'https://server.test', token: 't', refreshToken: null, save: vi.fn() },
-  brandingCache: {},
+const store = vi.hoisted(() => ({
+  session: {
+    serverUrl: 'https://server.test',
+    token: 't',
+    refreshToken: null,
+    save: vi.fn(),
+    isAuthenticated: false,
+    user: { id: 'u', name: 'سارة', email: '', role: 'OWNER', companyId: 'c1', companyName: 'سوان' },
+  },
+  brandingCache: { set: vi.fn() },
+  companiesCache: { get: () => [{ id: 'c1', name: 'سوان', logo: null }], set: vi.fn() },
 }));
+vi.mock('../store', () => store);
 vi.mock('../device', () => ({ getDeviceFingerprint: () => 'device', describeDevice: () => ({}) }));
 vi.mock('../version', () => ({ getAppVersion: () => '0.0.0' }));
 
@@ -45,6 +54,36 @@ it('blames the device only when the server does', async () => {
   await expect(login()).resolves.toMatchObject({ reason: 'UNKNOWN', error: 'حساب الشركة غير مفعل' });
   reject(403, { code: 'DEVICE_BLOCKED', message: 'محظور' });
   await expect(login()).resolves.toMatchObject({ reason: 'DEVICE_BLOCKED' });
+});
+
+describe('moving to another company', () => {
+  const answer = (checkStatus = 200) =>
+    requestMock.mockImplementation(async ({ url }: { url: string }) => {
+      if (url.includes('/switch-company/')) return { data: { data: { token: 't2', refreshToken: 'r2', role: 'AGENT', company: { name: 'فلورا' } } } };
+      if (checkStatus === 200) return { data: { data: { companies: [] } } };
+      throw Object.assign(new Error('Request failed'), { response: { status: checkStatus, data: { code: 'DEVICE_BLOCKED', message: 'تم حظر هذا الجهاز' } } });
+    });
+  beforeEach(() => store.session.save.mockClear());
+
+  it('keeps the session of the company it moved to, with the role held there', async () => {
+    answer();
+    await api.switchCompany('c2');
+    expect(store.session.save).toHaveBeenCalledWith(
+      expect.objectContaining({ token: 't2', refreshToken: 'r2', user: expect.objectContaining({ companyId: 'c2', companyName: 'فلورا', role: 'AGENT' }) }),
+    );
+    expect(requestMock.mock.calls[1][0].headers.Authorization).toBe('Bearer t2');
+  });
+
+  it('stays where it was when the other company blocked this device', async () => {
+    answer(403);
+    await expect(api.switchCompany('c2')).rejects.toMatchObject({ message: 'تم حظر هذا الجهاز' });
+    expect(store.session.save).not.toHaveBeenCalled();
+  });
+
+  it('offers the companies last seen when the server cannot be asked', async () => {
+    reject(503, null);
+    expect(await api.listCompanies()).toEqual([{ id: 'c1', name: 'سوان', logo: null }]);
+  });
 });
 
 it('offers what this user may see when one of the searches is refused', async () => {

@@ -60,6 +60,17 @@ function startStream(request: ChatStreamRequest, sender: WebContents): { success
   const requestId = randomUUID();
   const controller = new AbortController();
   activeStreams.set(requestId, controller);
+  const asker = session.user;
+  /** Its page went with its company, so the reply is announced here. */
+  const announceIfLeft = (failed: boolean) => {
+    if (!asker || !session.user || session.user.companyId === asker.companyId) return;
+    const company = asker.companyName || 'شركتك الأخرى';
+    notify({
+      title: failed ? `لم يكتمل رد وكيل ${company}` : `وصل رد من وكيل ${company}`,
+      body: request.message.slice(0, 120),
+      clickPayload: { open: 'company', companyId: asker.companyId },
+    });
+  };
 
   void (async () => {
     try {
@@ -77,6 +88,7 @@ function startStream(request: ChatStreamRequest, sender: WebContents): { success
         controller.signal,
       );
       send(IPC_EVENTS.CHAT_STREAM_END, { requestId });
+      if (!controller.signal.aborted) announceIfLeft(false);
     } catch (err) {
       const apiError = toApiError(err);
       send(IPC_EVENTS.CHAT_STREAM_END, {
@@ -86,6 +98,7 @@ function startStream(request: ChatStreamRequest, sender: WebContents): { success
         fallback: apiError.fallback,
         uncertain: apiError.uncertain,
       });
+      announceIfLeft(true);
     } finally {
       activeStreams.delete(requestId);
     }
@@ -144,6 +157,17 @@ export function registerIpcHandlers(): void {
     session.clear();
   });
   handle(IPC.AUTH_GET_STATE, () => api.getAuthState());
+
+  handle(IPC.COMPANIES_LIST, async () => ({ success: true, companies: await api.listCompanies() }));
+  handle(IPC.COMPANIES_SWITCH, async (companyId: string) => {
+    const user = await api.switchCompany(String(companyId));
+    // Agents at work carry on: their replies are kept in that company's conversations.
+    dismissQuickWindow(false);
+    stopApprovalWatcher();
+    startApprovalWatcher();
+    kickApprovalWatcher();
+    return { success: true, user };
+  });
 
   handle(IPC.AGENTS_LIST, () => api.listAgents());
   handle(IPC.AGENTS_INSTRUCTIONS, async (agentId: string) => ({

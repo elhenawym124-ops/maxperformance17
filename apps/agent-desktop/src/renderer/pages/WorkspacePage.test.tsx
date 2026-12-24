@@ -26,6 +26,8 @@ beforeEach(() => {
   decide.mockReset().mockResolvedValue({ success: true, note: 'تم' });
   openExternal.mockClear();
   notify.mockClear();
+  switchCompany.mockClear();
+  companies = [];
   Element.prototype.scrollIntoView = vi.fn();
   Object.assign(window, {
     electronAPI: {
@@ -58,8 +60,18 @@ beforeEach(() => {
   });
 });
 
+const switchCompany = vi.fn();
+let companies: AppState['companies'] = [];
+
 const start = async () => {
-  const app = { user: { id: 'u', name: 'مدير' }, serverUrl: 'https://maxp.online', branding: null, version: '1' } as unknown as AppState;
+  const app = {
+    user: { id: 'u', name: 'مدير', companyId: 'c1', companyName: 'سوان' },
+    serverUrl: 'https://maxp.online',
+    branding: null,
+    companies,
+    switchCompany,
+    version: '1',
+  } as unknown as AppState;
   render(
     <>
       <Toaster />
@@ -271,6 +283,58 @@ it('marks the agents that wait for a decision', async () => {
   await emit('approvals', { count: 1, approvals: [{ id: 'd', action_type: 'order_cancel', agentId: 'a2' }] });
   expect(rail().getAllByRole('img', { name: 'بانتظار قرارك' })).toHaveLength(1);
   expect(screen.getByLabelText('موافقات بانتظارك: 1')).toBeInTheDocument();
+});
+
+describe('several companies', () => {
+  const menu = () => screen.queryByRole('button', { name: 'تبديل الشركة، الحالية: سوان' });
+  const pick = async (name: string) => {
+    fireEvent.keyDown(menu()!, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitemradio', { name }));
+  };
+  beforeEach(() => {
+    companies = [
+      { id: 'c1', name: 'سوان', logo: null },
+      { id: 'c2', name: 'فلورا', logo: null },
+    ];
+  });
+
+  it('offers no menu to someone with one company', async () => {
+    companies = companies.slice(0, 1);
+    await start();
+    expect(screen.getByText('سوان')).toBeInTheDocument();
+    expect(menu()).toBeNull();
+  });
+
+  it('marks the open company and moves to the one picked', async () => {
+    await start();
+    fireEvent.keyDown(menu()!, { key: 'Enter' });
+    expect(await screen.findByRole('menuitemradio', { name: 'سوان' })).toBeChecked();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'فلورا' }));
+    expect(switchCompany).toHaveBeenCalledWith('c2');
+  });
+
+  it('waits for a decision that is still counting down', async () => {
+    approvals = [{ id: 'd1', action_type: 'order_cancel', agentId: 'a0', action_args: {} }];
+    await start();
+    fireEvent.click(screen.getByText('الموافقات'));
+    fireEvent.click(await screen.findByRole('button', { name: /^اعتماد|^موافقة/ }));
+    await pick('فلورا');
+    expect(switchCompany).not.toHaveBeenCalled();
+    expect(await screen.findByText(/انتظر لحظات/)).toBeInTheDocument();
+  });
+
+  it('opens the company of a reply that came after leaving it', async () => {
+    await start();
+    await emit('clicked', { open: 'company', companyId: 'c2' });
+    expect(switchCompany).toHaveBeenCalledWith('c2');
+  });
+
+  it('leaves out conversations pinned in another company', async () => {
+    localStorage.setItem('agent-studio:pins:u', JSON.stringify([{ agentId: 'elsewhere', id: 's', title: 'محادثة شركة تانية' }]));
+    await start();
+    expect(screen.queryByText('محادثة شركة تانية')).toBeNull();
+    expect(localStorage.getItem('agent-studio:pins:u')).toContain('elsewhere');
+  });
 });
 
 it('opens a pinned conversation of another agent', async () => {

@@ -231,11 +231,13 @@ export class ApiClient {
           retry: true,
         });
         if (!data?.accessToken) return false;
+        // The user moved to another company meanwhile: these tokens are the previous one's.
+        if (session.refreshToken !== refreshToken) return true;
         session.token = data.accessToken;
         session.refreshToken = data.refreshToken || refreshToken;
         return true;
       } catch (err) {
-        if (toApiError(err).status > 0) {
+        if (toApiError(err).status > 0 && session.refreshToken === refreshToken) {
           session.clear();
           this.onSessionExpired?.();
         }

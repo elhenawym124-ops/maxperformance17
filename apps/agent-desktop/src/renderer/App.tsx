@@ -64,12 +64,16 @@ export default function App() {
       )}
 
       {app.status === 'loggedIn' && (
-        <WorkspacePage
-          app={app}
-          paletteOpen={paletteOpen}
-          onPaletteOpenChange={setPaletteOpen}
-          onOpenSettings={() => setSettingsOpen(true)}
-        />
+        // Nothing may be sent while the company changes; then the whole page starts again in the new one.
+        <div className="h-full" aria-busy={app.switching} {...(app.switching && { inert: '' })}>
+          <WorkspacePage
+            key={app.user?.companyId}
+            app={app}
+            paletteOpen={paletteOpen}
+            onPaletteOpenChange={setPaletteOpen}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        </div>
       )}
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} app={app} updater={updater} />

@@ -28,6 +28,10 @@ const electronAPI: ElectronAPI = {
     getState: () => invoke(IPC.AUTH_GET_STATE),
     onExpired: (callback) => subscribe(IPC_EVENTS.AUTH_EXPIRED, callback),
   },
+  companies: {
+    list: () => invoke(IPC.COMPANIES_LIST),
+    switchTo: (companyId) => invoke(IPC.COMPANIES_SWITCH, companyId),
+  },
   agents: {
     list: () => invoke(IPC.AGENTS_LIST),
     instructions: (agentId) => invoke(IPC.AGENTS_INSTRUCTIONS, agentId),

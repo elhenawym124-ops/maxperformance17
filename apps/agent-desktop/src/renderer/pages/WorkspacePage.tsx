@@ -26,7 +26,7 @@ import { replyNotice, useRuns } from '@/hooks/useRuns';
 import type { RunOutcome } from '@/hooks/useRuns';
 import { useShortcuts } from '@/hooks/useShortcuts';
 
-const lastAgentKey = (userId: string) => `agent-studio:last-agent:${userId}`;
+const lastAgentKey = ({ id, companyId }: AuthUser) => `agent-studio:last-agent:${id}:${companyId}`;
 const COLLAPSED_KEY = 'agent-studio:sidebar-collapsed';
 
 export interface WorkspacePageProps {
@@ -43,7 +43,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
   const [agentsError, setAgentsError] = useState<string | null>(null);
   const [agentsLoading, setAgentsLoading] = useState(true);
   const [agentsLoadKey, setAgentsLoadKey] = useState(0);
-  const [activeAgentId, setActiveAgentId] = useState<string | null>(() => localStorage.getItem(lastAgentKey(user.id)));
+  const [activeAgentId, setActiveAgentId] = useState<string | null>(() => localStorage.getItem(lastAgentKey(user)));
   const [view, setView] = useState<View>('today');
   /** The kind of request picked on the Today screen. */
   const [reviewLabel, setReviewLabel] = useState<string>();
@@ -55,6 +55,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
   const [wanted, setWanted] = useState<{ agentId: string; id?: string; ask?: string } | null>(null);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
   const pins = usePins(user.id);
+  /** The others belong to agents of another company. */
+  const shownPins = useMemo(() => pins.pins.filter((pin) => agents.some((agent) => agent.id === pin.agentId)), [agents, pins.pins]);
 
   useEffect(() => localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : ''), [collapsed]);
 
@@ -87,6 +89,17 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
   const grace = useGrace();
   const inbox = useApprovalsInbox(agents, grace);
 
+  const { companies, switchCompany } = app;
+  const deciding = grace.ids.length > 0;
+  /** A decision still counting down would be sent to the wrong company. */
+  const goToCompany = useCallback(
+    (companyId: string) => {
+      if (deciding) toast.info('انتظر لحظات حتى يُنفَّذ قرارك الأخير، ثم بدّل الشركة');
+      else void switchCompany(companyId);
+    },
+    [deciding, switchCompany],
+  );
+
   const activeAgent = useMemo(
     () => agents.find((agent) => agent.id === activeAgentId) || agents[0] || null,
     [agents, activeAgentId],
@@ -106,8 +119,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
   }, [activeAgent?.id, markSeen, view]);
 
   useEffect(() => {
-    if (activeAgent) localStorage.setItem(lastAgentKey(user.id), activeAgent.id);
-  }, [activeAgent, user.id]);
+    if (activeAgent) localStorage.setItem(lastAgentKey(user), activeAgent.id);
+  }, [activeAgent, user]);
 
   useEffect(() => {
     if (!wanted || wanted.agentId !== activeAgent?.id || !snapshot?.historyReady) return;
@@ -158,14 +171,15 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
 
   useEffect(
     () =>
-      api.os.onNotificationClicked(({ open, agentId, sessionId }) => {
+      api.os.onNotificationClicked(({ open, agentId, sessionId, companyId }) => {
         if (open === 'updates') onOpenSettings();
+        else if (open === 'company') goToCompany(String(companyId));
         else if (open === 'chat' && typeof agentId === 'string') {
           openAgent(agentId);
           if (typeof sessionId === 'string') setWanted({ agentId, id: sessionId });
         } else openApprovals();
       }),
-    [api, openAgent, openApprovals, onOpenSettings],
+    [api, goToCompany, openAgent, openApprovals, onOpenSettings],
   );
 
   useShortcuts({
@@ -200,6 +214,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
           run: () => openAgent(agent.id),
         };
       }),
+      ...companies
+        .filter((company) => company.id !== user.companyId)
+        .map((company) => ({
+          id: `company:${company.id}`,
+          group: 'الشركات',
+          label: company.name,
+          hint: 'انتقال',
+          keywords: 'company تبديل الشركة',
+          run: () => goToCompany(company.id),
+        })),
       ...(snapshot?.sessions ?? []).map((session) => ({
         id: `session:${session.id}`,
         group: 'المحادثات',
@@ -212,7 +236,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
         },
       })),
     ],
-    [agents, newChat, onOpenSettings, openAgent, openApprovals, snapshot],
+    [agents, companies, goToCompany, newChat, onOpenSettings, openAgent, openApprovals, snapshot, user.companyId],
   );
 
   return (
@@ -221,6 +245,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
         view={view}
         user={user}
         branding={app.branding}
+        companies={companies}
+        onSwitchCompany={goToCompany}
         serverUrl={app.serverUrl}
         collapsed={collapsed}
         onToggleCollapsed={() => setCollapsed((value) => !value)}
@@ -233,7 +259,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
         unreadIds={runs.finished.map((run) => run.agentId)}
         waitingIds={inbox.waitingIds}
         pendingApprovals={inbox.cases.length}
-        pins={pins.pins}
+        pins={shownPins}
         activeSessionId={snapshot?.activeId ?? null}
         conversations={
           <SessionList

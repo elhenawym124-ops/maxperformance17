@@ -12,11 +12,14 @@ let timer: NodeJS.Timeout | null = null;
 let inFlight = false;
 let lastCount = 0;
 let primed = false;
+/** Goes up when the watch ends, so an answer still on its way is not taken for the next company's. */
+let round = 0;
 
 /** Polls pending approvals while the app runs so the tray and toasts reflect them. */
 async function poll(): Promise<void> {
   if (inFlight || !session.isAuthenticated) return;
   inFlight = true;
+  const asked = round;
   let count = lastCount;
   let approvals: ApprovalRecord[] | undefined;
   try {
@@ -24,9 +27,9 @@ async function poll(): Promise<void> {
     count = approvals.length;
   } catch {
     // Keep the last count: the server could not be asked.
-  } finally {
-    inFlight = false;
   }
+  if (asked !== round) return;
+  inFlight = false;
 
   setWaitingApprovals(count);
   const payload: ApprovalsChangedPayload = { count, approvals };
@@ -49,6 +52,8 @@ export function startApprovalWatcher(): void {
 export function stopApprovalWatcher(): void {
   if (timer) clearInterval(timer);
   timer = null;
+  round += 1;
+  inFlight = false;
   lastCount = 0;
   primed = false;
   setWaitingApprovals(0);

@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron';
 import fs from 'fs';
 import path from 'path';
-import { AppSettings, AuthUser, CompanyBranding, DEFAULT_SETTINGS } from '../shared/contract';
+import { AppSettings, AuthUser, CompanyBranding, CompanyOption, DEFAULT_SETTINGS } from '../shared/contract';
 
 /** Same file name as v1 so existing logins and settings survive the upgrade. */
 const FILE_NAME = 'agent-studio-config.json';
@@ -104,7 +104,7 @@ export const session = {
   },
 
   clear(): void {
-    for (const key of ['authTokenEnc', 'authToken', 'refreshTokenEnc', 'refreshToken', 'currentUser']) {
+    for (const key of ['authTokenEnc', 'authToken', 'refreshTokenEnc', 'refreshToken', 'currentUser', 'companies']) {
       store.delete(key);
     }
     memorySecrets.clear();
@@ -173,6 +173,16 @@ export const brandingCache = {
   },
   set(value: CompanyBranding | null): void {
     store.set('companyBranding', value);
+  },
+};
+
+/** Last known list, so the switcher is there when the app starts before the network does. */
+export const companiesCache = {
+  get(): CompanyOption[] {
+    return store.get<CompanyOption[]>('companies', []);
+  },
+  set(value: CompanyOption[]): void {
+    store.set('companies', value);
   },
 };
 
