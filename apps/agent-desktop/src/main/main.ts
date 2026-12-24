@@ -5,16 +5,14 @@ import {
   focusMainWindow,
   installMenu,
   markQuitting,
-  registerToggleShortcut,
-  sendToRenderer,
+  registerQuickShortcut,
 } from './window';
 import { createTray } from './tray';
 import { initAutoUpdater } from './updater';
 import { abortAllStreams, registerIpcHandlers } from './ipc';
 import { bus } from './bus';
-import { client } from './api';
-import { startApprovalWatcher, stopApprovalWatcher } from './watcher';
-import { IPC_EVENTS } from '../shared/contract';
+import { dismissQuickWindow, toggleQuickWindow } from './quickWindow';
+import { startApprovalWatcher } from './watcher';
 
 app.setName('MaxP Agent Studio');
 app.setAppUserModelId('online.maxp.agent');
@@ -31,17 +29,12 @@ if (!gotTheLock) {
     installMenu();
     createMainWindow();
     createTray();
-    if (!registerToggleShortcut(settings.get().globalShortcut)) {
-      console.warn('[Shortcuts] could not register the show/hide shortcut');
+    if (!registerQuickShortcut(settings.get().globalShortcut)) {
+      console.warn('[Shortcuts] could not register the quick question shortcut');
     }
     initAutoUpdater();
 
     if (session.isAuthenticated) startApprovalWatcher();
-    client.onSessionExpired = () => {
-      abortAllStreams();
-      stopApprovalWatcher();
-      sendToRenderer(IPC_EVENTS.AUTH_EXPIRED, {});
-    };
   });
 
   app.on('activate', () => {
@@ -54,6 +47,9 @@ if (!gotTheLock) {
 }
 
 bus.on('quit', () => app.quit());
+bus.on('quick-ask', toggleQuickWindow);
+// A hidden question window would otherwise keep the app running after its main window closed for good.
+bus.on('main-closed', () => dismissQuickWindow(false));
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();

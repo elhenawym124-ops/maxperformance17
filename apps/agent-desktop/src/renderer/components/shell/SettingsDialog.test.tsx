@@ -13,7 +13,7 @@ it("saves a new shortcut with a mouse click", async () => {
   const app = { settings: DEFAULT_SETTINGS, user: null, branding: null, version: "0", updateSettings } as unknown as AppState;
   render(<SettingsDialog open onClose={() => {}} app={app} updater={{ stage: "idle", checking: false } as UpdaterState} />);
 
-  const field = screen.getByLabelText("اختصار الإظهار السريع");
+  const field = screen.getByLabelText("اختصار السؤال السريع");
   await userEvent.clear(field);
   await userEvent.type(field, "Ctrl+Shift+M");
   await userEvent.click(screen.getByRole("button", { name: "حفظ" }));

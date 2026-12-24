@@ -16,6 +16,7 @@ import type {
   CompanyBranding,
   LoginPayload,
   LoginResult,
+  LookupItem,
   UpdateStatusPayload,
 } from './contract';
 
@@ -38,7 +39,7 @@ export interface ElectronAPI {
   app: {
     getVersion(): Promise<string>;
     getPlatform(): Promise<string>;
-    /** False when another program holds the show/hide shortcut. */
+    /** False when another program holds the quick question shortcut. */
     isShortcutActive(): Promise<boolean>;
     /** Whether the last request got an answer from the server. */
     onServerReachable(callback: (reachable: boolean) => void): Unsubscribe;
@@ -75,6 +76,21 @@ export interface ElectronAPI {
   };
   branding: {
     get(): Promise<Result<{ branding: CompanyBranding }>>;
+  };
+  search: {
+    /** Orders, products and customers matching a few typed characters. */
+    lookup(query: string): Promise<Result<{ items: LookupItem[] }>>;
+  };
+  voice: {
+    /** A recording as an audio data URL, back as text. */
+    transcribe(audio: string): Promise<Result<{ text: string }>>;
+  };
+  /** The small window opened by the global shortcut. */
+  quick: {
+    dismiss(working: boolean): Promise<void>;
+    /** Carries on in the main window, as clicking a notification with this payload would. */
+    continueInMain(payload: Record<string, unknown>): Promise<void>;
+    onDismiss(callback: () => void): Unsubscribe;
   };
   os: {
     captureScreen(): Promise<Result<{ dataUrl: string }>>;

@@ -4,7 +4,9 @@ import { AgentChatPanel, useAgentChat } from '@/components/chat';
 import type { AgentChatController } from '@/components/chat';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge, desktopTransport } from '@/lib/desktopTransport';
+import { getAgentToolLabel } from '@/lib/agentLabels';
 import type { Grace } from '@/hooks/useGrace';
+import type { RunOutcome } from '@/hooks/useRuns';
 
 /** What the open agent's conversation exposes to the sidebar and the command palette. */
 export type ChatSnapshot = Pick<
@@ -27,7 +29,8 @@ export interface AgentWorkspaceProps {
   onApprovalsOpenChange: (open: boolean) => void;
   onSnapshot: (agentId: string, snapshot: ChatSnapshot) => void;
   onRunStart: (agentId: string, asked: string) => void;
-  onRunEnd: (agentId: string, asked: string, failed: boolean) => void;
+  onRunStep: (agentId: string, step?: string) => void;
+  onRunEnd: (agentId: string, asked: string, outcome: RunOutcome) => void;
 }
 
 /**
@@ -44,33 +47,51 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
   onApprovalsOpenChange,
   onSnapshot,
   onRunStart,
+  onRunStep,
   onRunEnd,
 }) => {
   const { name, job } = agentTitle(agent);
+  /** The running turn was stopped, or asked for a decision: neither is a reply to announce. */
+  const quietRef = useRef(false);
   const chat = useAgentChat({
     agentId: agent.id,
     agentName: name,
     transport: desktopTransport,
     storagePrefix: `agent-studio:${userId}`,
-    onApprovalRaised: () => visible && onApprovalsOpenChange(true),
+    onApprovalRaised: () => {
+      quietRef.current = true;
+      if (visible) onApprovalsOpenChange(true);
+    },
   });
-  const { sessions, activeId, historyReady, applySession, openSession, newSession, renameSession, deleteSession, reloadPending, sending, setInput } =
+  const { sessions, activeId, historyReady, applySession, openSession, newSession, renameSession, deleteSession, reloadPending, sending, setInput, stopping } =
     chat;
 
   const messagesRef = useRef(chat.messages);
   messagesRef.current = chat.messages;
   const askedRef = useRef<string | null>(null);
   useEffect(() => {
+    if (stopping) quietRef.current = true;
+  }, [stopping]);
+  useEffect(() => {
     const last = (role: string) => [...messagesRef.current].reverse().find((message) => message.role === role)?.text ?? '';
     if (sending) {
+      quietRef.current = false;
       askedRef.current = last('user');
       onRunStart(agent.id, askedRef.current);
     } else if (askedRef.current !== null) {
       const { length } = messagesRef.current;
-      onRunEnd(agent.id, askedRef.current, messagesRef.current[length - 1]?.role === 'error');
+      const failed = messagesRef.current[length - 1]?.role === 'error';
+      onRunEnd(agent.id, askedRef.current, quietRef.current ? 'quiet' : failed ? 'failed' : 'answered');
       askedRef.current = null;
     }
   }, [agent.id, onRunEnd, onRunStart, sending]);
+
+  const step = chat.messages.find((message) => message.streaming)?.toolCalls?.filter((call) => call.status === 'running').pop()?.name;
+  useEffect(() => {
+    const label = step ? getAgentToolLabel(step) : '';
+    // A tool with no Arabic name yet says nothing useful here.
+    if (sending) onRunStep(agent.id, /[\u0600-\u06FF]/.test(label) ? label : undefined);
+  }, [agent.id, onRunStep, sending, step]);
 
   const ask = useCallback(
     (text: string) => {

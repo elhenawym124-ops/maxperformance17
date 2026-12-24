@@ -3,22 +3,24 @@ import { Loader2 } from 'lucide-react';
 import type { AgentRecord } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { agentTitle, initialOf } from '@/lib/agentPresentation';
+import type { Run } from '@/hooks/useRuns';
 
 export interface AgentRowProps {
   agent: AgentRecord;
   collapsed: boolean;
   active: boolean;
-  running: boolean;
+  /** What it is working on, while it is. */
+  run?: Run;
   waiting: boolean;
   unread: boolean;
   onSelect: () => void;
 }
 
 /** One agent: who it is, and what it is doing in place of its job when it is busy or needs an answer. */
-export const AgentRow: React.FC<AgentRowProps> = ({ agent, collapsed, active, running, waiting, unread, onSelect }) => {
+export const AgentRow: React.FC<AgentRowProps> = ({ agent, collapsed, active, run, waiting, unread, onSelect }) => {
   const { name, job } = agentTitle(agent);
-  const state = running ? 'يعمل الآن' : unread ? 'رد جديد' : waiting ? 'بانتظار قرارك' : null;
-  const mark = running ? (
+  const state = run ? (run.step ?? 'يعمل الآن') : unread ? 'رد جديد' : waiting ? 'بانتظار قرارك' : null;
+  const mark = run ? (
     <Loader2 role="img" aria-label="يعمل الآن" className="size-3.5 shrink-0 animate-spin text-petrol" />
   ) : unread ? (
     <span role="img" aria-label="رد جديد" className="size-2 shrink-0 rounded-full bg-petrol" />

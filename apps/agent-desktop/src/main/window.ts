@@ -1,6 +1,8 @@
 import { app, BrowserWindow, globalShortcut, Menu, nativeTheme, screen, shell } from 'electron';
+import type { BrowserWindowConstructorOptions } from 'electron';
 import path from 'path';
 import fs from 'fs';
+import { bus } from './bus';
 import { session, settings, windowPlace } from './store';
 import { IPC_EVENTS } from '../shared/contract';
 
@@ -28,20 +30,16 @@ function savedPlace(): { x: number; y: number; width: number; height: number } |
   return onScreen ? { x: place.x, y: place.y, width: place.width, height: place.height } : null;
 }
 
-export function createMainWindow(): BrowserWindow {
+function isDark(): boolean {
   const { theme } = settings.get();
-  const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
-  mainWindow = new BrowserWindow({
-    width: 1240,
-    height: 820,
-    ...savedPlace(),
-    minWidth: 960,
-    minHeight: 640,
-    frame: false,
-    titleBarStyle: 'hidden',
+  return theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
+}
+
+/** What every window of the app shares. */
+export function windowLook(): BrowserWindowConstructorOptions {
+  return {
     // Matches the canvas token so the first paint is not a flash of another colour.
-    backgroundColor: dark ? '#0b1413' : '#f4f6f5',
-    show: false,
+    backgroundColor: isDark() ? '#0b1413' : '#f4f6f5',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -49,6 +47,46 @@ export function createMainWindow(): BrowserWindow {
       sandbox: true,
       spellcheck: false,
     },
+  };
+}
+
+export function loadInterface(windowRef: BrowserWindow, view = 'main'): Promise<void> {
+  const query = { theme: isDark() ? 'dark' : 'light', view };
+  const built = () => windowRef.loadFile(path.resolve(__dirname, '../../renderer/index.html'), { query });
+  if (process.env.NODE_ENV !== 'development') return built();
+  return windowRef.loadURL(`http://localhost:5175/?${new URLSearchParams(query)}`).catch(built);
+}
+
+/** The interface is our own bundled code: it may not open windows, navigate away or use the device, except to record a dictation. */
+export function lockDown(windowRef: BrowserWindow): void {
+  const { webContents } = windowRef;
+  webContents.setWindowOpenHandler(({ url }) => {
+    if (isAllowedExternalUrl(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  webContents.on('will-navigate', (event, url) => {
+    if (url === webContents.getURL()) return; // a reload
+    // Includes file:// — a page dropped on the window would otherwise inherit the bridge.
+    event.preventDefault();
+    if (isAllowedExternalUrl(url)) void shell.openExternal(url);
+  });
+  webContents.session.setPermissionRequestHandler((_contents, permission, callback, details) => {
+    const kinds = (permission === 'media' && 'mediaTypes' in details && details.mediaTypes) || [];
+    callback(kinds.length === 1 && kinds[0] === 'audio');
+  });
+}
+
+export function createMainWindow(): BrowserWindow {
+  mainWindow = new BrowserWindow({
+    ...windowLook(),
+    width: 1240,
+    height: 820,
+    ...savedPlace(),
+    minWidth: 960,
+    minHeight: 640,
+    frame: false,
+    titleBarStyle: 'hidden',
+    show: false,
   });
 
   const windowRef = mainWindow;
@@ -60,9 +98,6 @@ export function createMainWindow(): BrowserWindow {
   windowRef.on('maximize', rememberPlace);
   windowRef.on('unmaximize', rememberPlace);
 
-  const distIndex = path.resolve(__dirname, '../../renderer/index.html');
-  const loadInterface = () => windowRef.loadFile(distIndex, { query: { theme: dark ? 'dark' : 'light' } });
-
   windowRef.webContents.on('did-finish-load', () => {
     windowRef.show();
     windowRef.focus();
@@ -71,27 +106,11 @@ export function createMainWindow(): BrowserWindow {
 
   windowRef.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
     console.error(`[Window] failed to load UI: ${errorCode} - ${errorDescription}`);
-    if (!windowRef.isDestroyed()) loadInterface().catch(() => {});
+    if (!windowRef.isDestroyed()) loadInterface(windowRef).catch(() => {});
   });
 
-  // The renderer is our own bundled code: nothing may open a new window or navigate away.
-  windowRef.webContents.setWindowOpenHandler(({ url }) => {
-    if (isAllowedExternalUrl(url)) void shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  windowRef.webContents.on('will-navigate', (event, url) => {
-    if (url === windowRef.webContents.getURL()) return; // a reload
-    // Includes file:// — a page dropped on the window would otherwise inherit the bridge.
-    event.preventDefault();
-    if (isAllowedExternalUrl(url)) void shell.openExternal(url);
-  });
-  windowRef.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-
-  if (process.env.NODE_ENV === 'development') {
-    windowRef.loadURL('http://localhost:5175').catch(loadInterface);
-  } else {
-    void loadInterface();
-  }
+  lockDown(windowRef);
+  void loadInterface(windowRef);
 
   // Closing hides to the tray (unless the user turned that off); the tray keeps the agent one hotkey away.
   windowRef.on('close', (event) => {
@@ -102,6 +121,7 @@ export function createMainWindow(): BrowserWindow {
   });
   windowRef.on('closed', () => {
     mainWindow = null;
+    bus.emit('main-closed');
   });
 
   return windowRef;
@@ -111,6 +131,8 @@ export function createMainWindow(): BrowserWindow {
 export function markQuitting(): void {
   quitting = true;
 }
+
+export const isQuitting = (): boolean => quitting;
 
 export function getMainWindow(): BrowserWindow | null {
   return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
@@ -124,29 +146,22 @@ export function focusMainWindow(): void {
   windowRef.focus();
 }
 
-export function toggleMainWindow(): void {
-  const windowRef = getMainWindow();
-  if (!windowRef) return;
-  if (windowRef.isVisible() && windowRef.isFocused()) windowRef.hide();
-  else focusMainWindow();
-}
+let quickShortcut = '';
 
-let toggleShortcut = '';
-
-/** Claims the show/hide hotkey. When it is invalid or taken, the previous one stays in place. */
-export function registerToggleShortcut(accelerator: string): boolean {
-  if (accelerator === toggleShortcut) return true;
+/** Claims the quick question hotkey. When it is invalid or taken, the previous one stays in place. */
+export function registerQuickShortcut(accelerator: string): boolean {
+  if (accelerator === quickShortcut) return true;
   try {
-    if (!globalShortcut.register(accelerator, toggleMainWindow)) return false;
+    if (!globalShortcut.register(accelerator, () => bus.emit('quick-ask'))) return false;
   } catch {
     return false;
   }
-  if (toggleShortcut) globalShortcut.unregister(toggleShortcut);
-  toggleShortcut = accelerator;
+  if (quickShortcut) globalShortcut.unregister(quickShortcut);
+  quickShortcut = accelerator;
   return true;
 }
 
-export const isToggleShortcutActive = (): boolean => toggleShortcut !== '';
+export const isQuickShortcutActive = (): boolean => quickShortcut !== '';
 
 /** Electron's default menu carries reload and the developer tools; customers get editing and zoom only. */
 export function installMenu(): void {

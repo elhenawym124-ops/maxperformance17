@@ -12,6 +12,7 @@ const on = (name: string) => (callback: (payload: never) => void) => {
   return () => listeners[name].delete(callback);
 };
 const openExternal = vi.fn();
+const notify = vi.fn(async () => ({ success: true }));
 const decide = vi.fn();
 let approvals: object[] = [];
 let decided: object[] = [];
@@ -22,6 +23,7 @@ beforeEach(() => {
   decided = [];
   decide.mockReset().mockResolvedValue({ success: true, note: 'تم' });
   openExternal.mockClear();
+  notify.mockClear();
   Element.prototype.scrollIntoView = vi.fn();
   Object.assign(window, {
     electronAPI: {
@@ -47,7 +49,7 @@ beforeEach(() => {
         }),
       },
       chat: { streamStart: async () => ({ success: true, requestId: 'r1' }), onEvent: on('event'), onEnd: on('end') },
-      os: { onNotificationClicked: on('clicked'), openExternal },
+      os: { onNotificationClicked: on('clicked'), openExternal, notify },
       window: { isMaximized: async () => false },
     },
   });
@@ -89,6 +91,53 @@ it('keeps an agent working while another one is open, and shows its reply on ret
   await emit('end', { requestId: 'r1' });
   expect(await screen.findByText('راجعتها كلها')).toBeInTheDocument();
   await waitFor(() => expect(rail().queryByRole('img', { name: 'يعمل الآن' })).toBeNull());
+});
+
+describe('a reply that comes while the user is elsewhere', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const ask = async () => {
+    await open();
+    fireEvent.change(screen.getByLabelText('اكتب رسالة إلى كريم'), { target: { value: 'راجع الطلبات' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إرسال' }));
+    await screen.findByRole('button', { name: 'إيقاف' });
+    await emit('event', { requestId: 'r1', event: { type: 'run_started', thread_id: 's-a0' } });
+  };
+  const finish = async (event: object = { type: 'run_finished', reply: 'راجعتها كلها', status: 'ok' }) => {
+    await emit('event', { requestId: 'r1', event });
+    await emit('end', { requestId: 'r1' });
+  };
+
+  it('shows the step it is on, then says it answered where the user is looking', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    await ask();
+    fireEvent.click(rail().getByText('ندى'));
+    await emit('event', { requestId: 'r1', event: { type: 'tool_call_start', tool: 'product_search', call_id: 'c1' } });
+    expect(rail().getByText('بحث المنتجات')).toBeInTheDocument();
+    await finish();
+    expect(await screen.findByText('كريم رد عليك')).toBeInTheDocument();
+    expect(notify).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'فتح' }));
+    expect(await screen.findByLabelText('اكتب رسالة إلى كريم')).toBeInTheDocument();
+  });
+
+  it('notifies through Windows when the app is not in front, and opens that agent from it', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    await ask();
+    await finish();
+    expect(notify).toHaveBeenCalledWith({ title: 'كريم رد عليك', body: 'راجع الطلبات', clickPayload: { open: 'chat', agentId: 'a0' } });
+    fireEvent.click(rail().getByText('ندى'));
+    await emit('clicked', { open: 'chat', agentId: 'a0' });
+    expect(await screen.findByLabelText('اكتب رسالة إلى كريم')).toBeInTheDocument();
+  });
+
+  it('stays quiet about a turn that asked for a decision: that is announced on its own', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    await ask();
+    await emit('event', { requestId: 'r1', event: { type: 'approval_required', draft_id: 'd1', action_type: 'order_cancel', action_args: {} } });
+    await finish({ type: 'run_finished', reply: 'مستني موافقتك', status: 'awaiting_approval' });
+    await screen.findByText('مستني موافقتك');
+    expect(notify).not.toHaveBeenCalled();
+  });
 });
 
 const cancel = (id: string, order: string, agentId: string | null = null, at = '2026-12-24T08:00:00Z') => ({

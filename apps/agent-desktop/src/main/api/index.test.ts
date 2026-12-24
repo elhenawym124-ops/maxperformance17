@@ -46,3 +46,17 @@ it('blames the device only when the server does', async () => {
   reject(403, { code: 'DEVICE_BLOCKED', message: 'محظور' });
   await expect(login()).resolves.toMatchObject({ reason: 'DEVICE_BLOCKED' });
 });
+
+it('offers what this user may see when one of the searches is refused', async () => {
+  requestMock.mockImplementation(async ({ url }: { url: string }) => {
+    if (url.includes('/customers')) throw Object.assign(new Error('Request failed'), { response: { status: 403, data: {} } });
+    return { data: { data: url.includes('/orders') ? [{ orderNumber: 'ORD-7', customerName: 'سارة' }] : [{ id: 'p', name: 'حذاء', sku: 'SK1' }] } };
+  });
+  expect((await api.lookup('سا')).map(({ kind, text }) => [kind, text])).toEqual([
+    ['order', 'الأوردر ORD-7'],
+    ['product', 'المنتج «حذاء» (SK1)'],
+  ]);
+  requestMock.mockClear();
+  expect(await api.lookup('س')).toEqual([]);
+  expect(requestMock).not.toHaveBeenCalled();
+});

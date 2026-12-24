@@ -51,6 +51,17 @@ const electronAPI: ElectronAPI = {
   branding: {
     get: () => invoke(IPC.BRANDING_GET),
   },
+  search: {
+    lookup: (query) => invoke(IPC.SEARCH_LOOKUP, query),
+  },
+  voice: {
+    transcribe: (audio) => invoke(IPC.VOICE_TRANSCRIBE, audio),
+  },
+  quick: {
+    dismiss: (working) => invoke(IPC.QUICK_DISMISS, working),
+    continueInMain: (payload) => invoke(IPC.QUICK_CONTINUE, payload),
+    onDismiss: (callback) => subscribe(IPC_EVENTS.QUICK_DISMISS, callback),
+  },
   os: {
     captureScreen: () => invoke(IPC.OS_CAPTURE_SCREEN),
     openExternal: (url) => invoke(IPC.OS_OPEN_EXTERNAL, url),

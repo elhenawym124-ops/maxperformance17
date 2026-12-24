@@ -6,9 +6,11 @@ import { initialOf } from "@/lib/agentPresentation";
 import type { Grace } from "@/hooks/useGrace";
 import { approvalToolLabel } from "./approvalDetails";
 import { ApprovalsBar, ApprovalsPanel } from "./ApprovalsPanel";
+import { FileDrop } from "./FileDrop";
 import { getStartersForAgent } from "./roleStarters";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
 import { UnifiedMessageBubble } from "./UnifiedMessageBubble";
+import { useAttachments } from "./useAttachments";
 import type { AgentChatController } from "./useAgentChat";
 import type { UnifiedInstructionSnapshot } from "./types";
 
@@ -68,6 +70,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     sendFeedback,
   } = chat;
 
+  const { addFiles } = useAttachments(attachments, setAttachments);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickRef = useRef(true);
@@ -106,7 +109,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
       </ShellHeader>
 
       <div className="relative flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <FileDrop onFiles={(files) => void addFiles(files)} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div ref={scrollRef} role="region" aria-label="رسائل المحادثة" className="min-h-0 flex-1 overflow-y-auto px-5 pt-6">
             {messages.length === 0 && linkProblem ? (
               <div role="alert" className={`${COLUMN} flex flex-col items-start gap-4 pt-10`}>
@@ -202,7 +205,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
               />
             </div>
           </div>
-        </div>
+        </FileDrop>
 
         {panelOpen && (
           <ApprovalsPanel

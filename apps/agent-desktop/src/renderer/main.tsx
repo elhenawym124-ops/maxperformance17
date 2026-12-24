@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/shell/ErrorBoundary';
 import { applyTheme } from './lib/theme';
+import { QuickAskPage } from './pages/QuickAskPage';
 import './index.css';
 
 /** Keeps the last runtime/console errors so the diagnostics screenshot can report them. */
@@ -26,12 +27,14 @@ function captureDiagnostics(): void {
 
 captureDiagnostics();
 // The main process knows the saved theme before the settings reach this page.
-applyTheme(new URLSearchParams(window.location.search).get('theme') === 'dark' ? 'dark' : 'light');
+const query = new URLSearchParams(window.location.search);
+const dark = query.get('theme') === 'dark';
+applyTheme(dark ? 'dark' : 'light');
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      {query.get('view') === 'quick' ? <QuickAskPage dark={dark} /> : <App />}
     </ErrorBoundary>
   </React.StrictMode>,
 );

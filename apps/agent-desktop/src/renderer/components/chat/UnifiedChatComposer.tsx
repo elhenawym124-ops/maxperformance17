@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Loader2, Monitor, Paperclip, Plus, Slash, Square, X } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowUp, AtSign, Check, ChevronDown, Loader2, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, User, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,10 +9,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/cn";
-import { bridge } from "@/lib/desktopTransport";
-import { classifyAttachmentFile, screenshotAttachment, SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
+import { SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
 import { AttachmentIcon } from "./AttachmentIcon";
+import { ComposerMenu } from "./ComposerMenu";
+import { mentionAt, useLookup } from "./mentions";
+import type { Mention } from "./mentions";
 import { SLASH_COMMANDS } from "./roleStarters";
+import { useAttachments } from "./useAttachments";
+import { useDictation } from "./useDictation";
 import type { UnifiedAttachment, UnifiedChatMode } from "./types";
 
 interface UnifiedChatComposerProps {
@@ -21,7 +24,7 @@ interface UnifiedChatComposerProps {
   mode: UnifiedChatMode;
   onModeChange: (mode: UnifiedChatMode) => void;
   input: string;
-  setInput: (val: string) => void;
+  setInput: React.Dispatch<React.SetStateAction<string>>;
   attachments: UnifiedAttachment[];
   setAttachments: React.Dispatch<React.SetStateAction<UnifiedAttachment[]>>;
   sending: boolean;
@@ -31,21 +34,14 @@ interface UnifiedChatComposerProps {
   inputRef?: React.RefObject<HTMLTextAreaElement>;
 }
 
-const MAX_BYTES = 8 * 1024 * 1024;
-const MAX_ATTACHMENTS = 5;
-// The backend JSON body limit is 15 MB; leave room for the message + metadata.
-const MAX_TOTAL_DATA_URL_CHARS = 13 * 1024 * 1024;
 // Mirrors MAX_SANDBOX_MESSAGE_CHARS in the backend; past it the turn is rejected with 413.
 const MAX_MESSAGE_CHARS = 12_000;
 
-function readDataUrl(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => resolve(String(e.target?.result || ""));
-    reader.onerror = () => resolve("");
-    reader.readAsDataURL(file);
-  });
-}
+const LOOKUP_KINDS = {
+  order: { label: "أوردر", Icon: Package },
+  product: { label: "منتج", Icon: ShoppingBag },
+  customer: { label: "عميل", Icon: User },
+};
 
 export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   agentName,
@@ -61,104 +57,29 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   onStop,
   inputRef,
 }) => {
+  const ownRef = useRef<HTMLTextAreaElement>(null);
+  const fieldRef = inputRef ?? ownRef;
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [showSlash, setShowSlash] = useState(false);
-  const [slashCursor, setSlashCursor] = useState(0);
-  const [capturing, setCapturing] = useState(false);
+  const [cursor, setCursor] = useState(0);
+  const [mention, setMention] = useState<Mention | null>(null);
+  /** The "@" the user closed the list on. */
+  const closedAtRef = useRef<number | null>(null);
+  const { addFiles, capture, capturing, full } = useAttachments(attachments, setAttachments);
+  const dictation = useDictation((text) => setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text)));
 
   useEffect(() => {
     setShowSlash(input.startsWith("/") && !input.includes(" "));
-    setSlashCursor(0);
+    setCursor(0);
   }, [input]);
 
   // Grows with the text up to a comfortable cap, so there is no manual resize grip.
   useEffect(() => {
-    const el = inputRef?.current;
+    const el = fieldRef.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-  }, [input, inputRef]);
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || !files.length) return;
-    let room = MAX_ATTACHMENTS - attachments.length;
-    let totalChars = attachments.reduce((sum, item) => sum + item.dataUrl.length, 0);
-    for (const file of Array.from(files)) {
-      if (file.size > MAX_BYTES) {
-        toast.error(`الملف «${file.name}» أكبر من 8 ميجابايت`);
-        continue;
-      }
-      const classified = classifyAttachmentFile(file);
-      if (!classified.ok) {
-        if (classified.reason === "legacy_excel") {
-          toast.error(`«${file.name}» بصيغة Excel قديمة (.xls) — احفظه بصيغة .xlsx ثم أرفقه`);
-        } else if (classified.reason === "legacy_word") {
-          toast.error(`«${file.name}» بصيغة Word قديمة (.doc) — احفظه بصيغة .docx ثم أرفقه`);
-        } else {
-          toast.error("الملفات المدعومة: صور، صوت، PDF، Excel (xlsx/csv)، Word (docx)");
-        }
-        continue;
-      }
-      if (room <= 0) {
-        toast.error(`الحد الأقصى ${MAX_ATTACHMENTS} مرفقات في الرسالة الواحدة`);
-        break;
-      }
-      const dataUrl = await readDataUrl(file);
-      if (!dataUrl) {
-        toast.error(`تعذر قراءة الملف «${file.name}»`);
-        continue;
-      }
-      if (totalChars + dataUrl.length > MAX_TOTAL_DATA_URL_CHARS) {
-        toast.error("الحجم الإجمالي للمرفقات أكبر من المسموح — قلّل حجم الملفات أو أرسلها في رسائل منفصلة");
-        continue;
-      }
-      room -= 1;
-      totalChars += dataUrl.length;
-      setAttachments((prev) => [
-        ...prev,
-        {
-          id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          type: classified.type,
-          mimeType: classified.mimeType,
-          name: file.name,
-          dataUrl,
-        },
-      ]);
-    }
-    e.target.value = "";
-  };
-
-  const handleCaptureScreen = async () => {
-    if (capturing) return;
-    if (attachments.length >= MAX_ATTACHMENTS) {
-      toast.error(`الحد الأقصى ${MAX_ATTACHMENTS} مرفقات في الرسالة الواحدة`);
-      return;
-    }
-    setCapturing(true);
-    try {
-      const result = await bridge().os.captureScreen();
-      if (!result.success) {
-        toast.error(result.error || "تعذر التقاط الشاشة");
-        return;
-      }
-      const attachment = screenshotAttachment(result.dataUrl);
-      if (!attachment) {
-        toast.error("تعذر قراءة لقطة الشاشة");
-        return;
-      }
-      const totalChars = attachments.reduce((sum, item) => sum + item.dataUrl.length, 0);
-      if (totalChars + attachment.dataUrl.length > MAX_TOTAL_DATA_URL_CHARS) {
-        toast.error("الحجم الإجمالي للمرفقات أكبر من المسموح");
-        return;
-      }
-      setAttachments((prev) => [...prev, attachment]);
-    } catch {
-      toast.error("تعذر التقاط الشاشة");
-    } finally {
-      setCapturing(false);
-    }
-  };
+  }, [fieldRef, input]);
 
   const filteredCommands = SLASH_COMMANDS.filter(
     (c) => !input.startsWith("/") || c.command.includes(input) || c.label.includes(input.slice(1)),
@@ -166,35 +87,84 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
 
   const slashOpen = showSlash && filteredCommands.length > 0;
   /** Replaces a typed "/command"; adds to anything else that was already written. */
-  const pickCommand = (template: string) => {
+  const pickCommand = (index: number) => {
+    const { template } = filteredCommands[index] ?? filteredCommands[0];
     setInput(input.trim() && !input.startsWith("/") ? `${input.trimEnd()}\n${template}` : template);
     setShowSlash(false);
-    inputRef?.current?.focus();
+    fieldRef.current?.focus();
   };
 
+  const found = useLookup(mention?.query ?? null);
+  const matches = found ?? [];
+  const searching = Boolean(mention && mention.query.length >= 2 && !found);
+  // Words after an "@" that matched nothing are the rest of the sentence.
+  const mentionOpen = Boolean(mention) && !slashOpen && !(found?.length === 0 && mention?.query.includes(" "));
+  const trackMention = (el: HTMLTextAreaElement) => {
+    const next = el.selectionStart === el.selectionEnd ? mentionAt(el.value, el.selectionStart) : null;
+    if (next?.start !== closedAtRef.current) closedAtRef.current = null;
+    setMention(closedAtRef.current === null ? next : null);
+  };
+  /** Puts text at the caret, in place of the "@…" when one is being typed. */
+  const insertText = (text: string, from?: number) => {
+    const el = fieldRef.current;
+    const end = el?.selectionStart ?? input.length;
+    const start = from ?? end;
+    setInput(input.slice(0, start) + text + input.slice(end));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + text.length, start + text.length);
+      if (el) trackMention(el);
+    });
+  };
+  const pickMatch = (index: number) => {
+    if (mention && matches[index]) insertText(`${matches[index].text} `, mention.start);
+    setMention(null);
+  };
+
+  const menu = slashOpen
+    ? { count: filteredCommands.length, pick: pickCommand, close: () => setShowSlash(false) }
+    : mentionOpen
+      ? {
+          count: matches.length,
+          pick: pickMatch,
+          close: () => {
+            closedAtRef.current = mention?.start ?? null;
+            setMention(null);
+          },
+        }
+      : null;
+
   const excess = input.trim().length - MAX_MESSAGE_CHARS;
-  const canSend = !sending && excess <= 0 && (input.trim().length > 0 || attachments.length > 0);
+  const canSend = !sending && dictation.state === "idle" && excess <= 0 && (input.trim().length > 0 || attachments.length > 0);
 
   return (
     <div className="relative rounded-2xl border border-border bg-card shadow-sm shadow-foreground/5 transition-colors focus-within:border-petrol/50">
       {slashOpen && (
-        <div className="absolute inset-x-0 bottom-full z-10 mb-2 rounded-xl border border-border/70 bg-popover p-1.5 shadow-lg shadow-foreground/10">
-          {filteredCommands.map((cmd, index) => (
-            <button
-              key={cmd.command}
-              type="button"
-              onClick={() => pickCommand(cmd.template)}
-              onMouseEnter={() => setSlashCursor(index)}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm cursor-pointer",
-                index === slashCursor && "bg-petrol-tint",
-              )}
-            >
-              <span className="font-medium text-petrol">{cmd.command}</span>
-              <span className="min-w-0 flex-1 truncate text-muted-foreground">{cmd.label}</span>
-            </button>
-          ))}
-        </div>
+        <ComposerMenu
+          label="أوامر سريعة"
+          items={filteredCommands.map((cmd) => ({ key: cmd.command, title: cmd.command, detail: cmd.label }))}
+          cursor={cursor}
+          onCursor={setCursor}
+          onPick={pickCommand}
+        />
+      )}
+      {mentionOpen && mention && (
+        <ComposerMenu
+          label="أوردر أو منتج أو عميل"
+          items={matches.map((item) => {
+            const { label, Icon } = LOOKUP_KINDS[item.kind];
+            return {
+              key: `${item.kind}:${item.id}`,
+              icon: <Icon role="img" aria-label={label} className="size-4 shrink-0 text-muted-foreground" />,
+              title: item.title,
+              detail: item.detail,
+            };
+          })}
+          note={searching ? "جارٍ البحث…" : found ? `لا نتائج لـ«${mention.query}»` : "رقم أوردر، أو اسم منتج أو عميل"}
+          cursor={cursor}
+          onCursor={setCursor}
+          onPick={pickMatch}
+        />
       )}
 
       {attachments.length > 0 && (
@@ -229,25 +199,37 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
       )}
 
       <textarea
-        ref={inputRef}
+        ref={fieldRef}
         rows={1}
         value={input}
-        onChange={(e) => setInput(e.target.value)}
+        onChange={(e) => {
+          setInput(e.target.value);
+          trackMention(e.target);
+        }}
+        onSelect={(e) => trackMention(e.currentTarget)}
+        onPaste={(e) => {
+          // Cells copied from Excel come as text and a picture of it: the text is what was meant.
+          const files = Array.from(e.clipboardData.files);
+          if (!files.length || e.clipboardData.getData("text/plain")) return;
+          e.preventDefault();
+          void addFiles(files);
+        }}
         onKeyDown={(e) => {
-          if (slashOpen && !e.nativeEvent.isComposing) {
+          if (menu && !e.nativeEvent.isComposing) {
             const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-            if (step) {
+            if (step && menu.count) {
               e.preventDefault();
-              setSlashCursor((slashCursor + step + filteredCommands.length) % filteredCommands.length);
+              setCursor((cursor + step + menu.count) % menu.count);
               return;
             }
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.key === "Enter" && !e.shiftKey && (menu.count || searching)) {
               e.preventDefault();
-              pickCommand((filteredCommands[slashCursor] ?? filteredCommands[0]).template);
+              if (menu.count) menu.pick(cursor);
               return;
             }
             if (e.key === "Escape") {
-              setShowSlash(false);
+              e.preventDefault();
+              menu.close();
               return;
             }
           }
@@ -256,7 +238,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             if (canSend) onSend();
           }
         }}
-        placeholder={`اكتب لـ${agentName}، أو / للأوامر السريعة`}
+        placeholder={`اكتب لـ${agentName}، / للأوامر، @ لأوردر أو منتج أو عميل`}
         aria-label={`اكتب رسالة إلى ${agentName}`}
         className="block max-h-[200px] min-h-12 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
       />
@@ -268,7 +250,10 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
       )}
 
       <div className="flex items-center gap-1 p-2">
-        <input ref={fileRef} type="file" multiple accept={SUPPORTED_ATTACHMENT_ACCEPT} className="hidden" onChange={handleFileChange} />
+        <input ref={fileRef} type="file" multiple accept={SUPPORTED_ATTACHMENT_ACCEPT} className="hidden" onChange={(e) => {
+          void addFiles(Array.from(e.target.files ?? []));
+          e.target.value = "";
+        }} />
         <DropdownMenu dir="rtl">
           <DropdownMenuTrigger
             aria-label="إضافة"
@@ -282,9 +267,13 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
               <Paperclip />
               ملف أو صورة
             </DropdownMenuItem>
-            <DropdownMenuItem disabled={attachments.length >= MAX_ATTACHMENTS} onSelect={() => void handleCaptureScreen()}>
+            <DropdownMenuItem disabled={full} onSelect={() => void capture()}>
               <Monitor />
               لقطة شاشة
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => insertText(/(^|\s)$/.test(input.slice(0, fieldRef.current?.selectionStart ?? input.length)) ? "@" : " @")}>
+              <AtSign />
+              أوردر أو منتج أو عميل
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setShowSlash(true)}>
               <Slash />
@@ -318,33 +307,63 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {sending ? (
-          <button
-            type="button"
-            onClick={onStop}
-            disabled={stopping}
-            aria-label={stopping ? "جاري الإيقاف…" : "إيقاف"}
-            title="إيقاف"
-            className="ms-auto inline-flex size-9 items-center justify-center rounded-full bg-foreground text-background transition-transform cursor-pointer active:scale-[0.95] disabled:opacity-50"
-          >
-            {stopping ? <Loader2 className="size-4 animate-spin" /> : <Square className="size-3.5 fill-current" />}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onSend}
-            disabled={!canSend}
-            aria-label="إرسال"
-            title="إرسال"
-            className="ms-auto inline-flex size-9 items-center justify-center rounded-full bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.95] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-          >
-            <ArrowUp className="size-5" />
-          </button>
-        )}
+        <div className="ms-auto flex items-center gap-1">
+          {dictation.state === "recording" ? (
+            <>
+              <span role="status" aria-label="جارٍ التسجيل" className="flex items-center gap-2 px-2 text-sm tabular-nums text-foreground">
+                <span className="size-2 animate-pulse rounded-full bg-destructive motion-reduce:animate-none" />
+                {Math.floor(dictation.seconds / 60)}:{String(dictation.seconds % 60).padStart(2, "0")}
+              </span>
+              <button type="button" onClick={() => dictation.finish(false)} aria-label="إلغاء التسجيل" title="إلغاء" className={ROUND}>
+                <X className="size-5" />
+              </button>
+              <button type="button" onClick={() => dictation.finish(true)} aria-label="إنهاء التسجيل" title="إنهاء" className={cn(ROUND, "bg-petrol-tint text-petrol hover:bg-petrol-tint-2 hover:text-petrol")}>
+                <Check className="size-5" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void dictation.start()}
+              disabled={dictation.state === "writing"}
+              aria-label={dictation.state === "writing" ? "جارٍ كتابة كلامك" : "إملاء بالصوت"}
+              title="إملاء بالصوت"
+              className={ROUND}
+            >
+              {dictation.state === "writing" ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-5" />}
+            </button>
+          )}
+          {sending ? (
+            <button
+              type="button"
+              onClick={onStop}
+              disabled={stopping}
+              aria-label={stopping ? "جاري الإيقاف…" : "إيقاف"}
+              title="إيقاف"
+              className="inline-flex size-9 items-center justify-center rounded-full bg-foreground text-background transition-transform cursor-pointer active:scale-[0.95] disabled:opacity-50"
+            >
+              {stopping ? <Loader2 className="size-4 animate-spin" /> : <Square className="size-3.5 fill-current" />}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onSend}
+              disabled={!canSend}
+              aria-label="إرسال"
+              title="إرسال"
+              className="inline-flex size-9 items-center justify-center rounded-full bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.95] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+            >
+              <ArrowUp className="size-5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 };
+
+const ROUND =
+  "inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground disabled:cursor-default disabled:opacity-60";
 
 const MODES: Record<UnifiedChatMode, { label: string; hint: string }> = {
   manager: { label: "أنا المدير", hint: "يرد عليك وينفّذ طلباتك" },

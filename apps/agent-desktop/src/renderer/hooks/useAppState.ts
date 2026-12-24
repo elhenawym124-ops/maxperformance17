@@ -12,7 +12,7 @@ export interface AppState {
   settings: AppSettings;
   branding: CompanyBranding | null;
   version: string;
-  /** False when another program holds the show/hide shortcut. */
+  /** False when another program holds the quick question shortcut. */
   shortcutActive: boolean;
   /** Set when a dead refresh token ended the session, so the login screen can say why. */
   expired: boolean;

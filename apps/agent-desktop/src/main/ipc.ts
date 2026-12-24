@@ -1,4 +1,5 @@
-import { app, desktopCapturer, ipcMain, screen, shell } from 'electron';
+import { app, BrowserWindow, desktopCapturer, ipcMain, screen, shell } from 'electron';
+import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
 import { api, client, toApiError } from './api';
 import { session, settings } from './store';
@@ -8,11 +9,12 @@ import { checkForUpdates, quitAndInstall } from './updater';
 import {
   getMainWindow,
   isAllowedExternalUrl,
-  isToggleShortcutActive,
-  registerToggleShortcut,
+  isQuickShortcutActive,
+  registerQuickShortcut,
   sendToRenderer,
 } from './window';
 import { notify } from './notifier';
+import { continueInMainWindow, dismissQuickWindow } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { refreshTrayLabel } from './tray';
 import type { NotifyPayload } from '../shared/bridge';
@@ -48,8 +50,11 @@ export function abortAllStreams(): void {
   activeStreams.clear();
 }
 
-/** Registers the stream and returns at once; frames flow back over CHAT_STREAM_EVENT. */
-function startStream(request: ChatStreamRequest): { success: boolean; requestId: string } {
+/** Registers the stream and returns at once; frames flow back to the window that asked, over CHAT_STREAM_EVENT. */
+function startStream(request: ChatStreamRequest, sender: WebContents): { success: boolean; requestId: string } {
+  const send = (channel: string, payload: unknown) => {
+    if (!sender.isDestroyed()) sender.send(channel, payload);
+  };
   const requestId = randomUUID();
   const controller = new AbortController();
   activeStreams.set(requestId, controller);
@@ -59,7 +64,7 @@ function startStream(request: ChatStreamRequest): { success: boolean; requestId:
       await api.streamChat(
         request,
         (event: ChatStreamEvent) => {
-          sendToRenderer(IPC_EVENTS.CHAT_STREAM_EVENT, { requestId, event });
+          send(IPC_EVENTS.CHAT_STREAM_EVENT, { requestId, event });
           // The watcher polls every minute; an approval raised in this open chat should
           // reach the tray/badge/toast now, not at the next tick.
           if (event.type === 'approval_required') {
@@ -69,10 +74,10 @@ function startStream(request: ChatStreamRequest): { success: boolean; requestId:
         },
         controller.signal,
       );
-      sendToRenderer(IPC_EVENTS.CHAT_STREAM_END, { requestId });
+      send(IPC_EVENTS.CHAT_STREAM_END, { requestId });
     } catch (err) {
       const apiError = toApiError(err);
-      sendToRenderer(IPC_EVENTS.CHAT_STREAM_END, {
+      send(IPC_EVENTS.CHAT_STREAM_END, {
         requestId,
         error: apiError.message,
         code: apiError.code,
@@ -87,9 +92,8 @@ function startStream(request: ChatStreamRequest): { success: boolean; requestId:
   return { success: true, requestId };
 }
 
-/** The screen this window is on, at its real size and without the window itself. */
-async function captureScreen(): Promise<{ success: true; dataUrl: string } | Failure> {
-  const windowRef = getMainWindow();
+/** The screen the asking window is on, at its real size and without that window. */
+async function captureScreen(windowRef: BrowserWindow | null): Promise<{ success: true; dataUrl: string } | Failure> {
   const display = windowRef ? screen.getDisplayMatching(windowRef.getBounds()) : screen.getPrimaryDisplay();
   const { width, height } = display.size;
   const scale = Math.min(display.scaleFactor, 2560 / width);
@@ -112,11 +116,11 @@ async function captureScreen(): Promise<{ success: true; dataUrl: string } | Fai
 export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.APP_GET_VERSION, () => getAppVersion());
   ipcMain.handle(IPC.APP_GET_PLATFORM, () => getPlatform());
-  ipcMain.handle(IPC.APP_SHORTCUT_ACTIVE, () => isToggleShortcutActive());
+  ipcMain.handle(IPC.APP_SHORTCUT_ACTIVE, () => isQuickShortcutActive());
 
   handle(IPC.SETTINGS_GET, () => settings.get());
   handle(IPC.SETTINGS_SET, (patch: Partial<AppSettings>) => {
-    if (patch?.globalShortcut && !registerToggleShortcut(patch.globalShortcut)) {
+    if (patch?.globalShortcut && !registerQuickShortcut(patch.globalShortcut)) {
       throw new Error('الاختصار غير صالح أو محجوز لبرنامج آخر');
     }
     const next = settings.set(patch ?? {});
@@ -134,6 +138,7 @@ export function registerIpcHandlers(): void {
   handle(IPC.AUTH_LOGOUT, () => {
     abortAllStreams();
     stopApprovalWatcher();
+    dismissQuickWindow(false);
     session.clear();
   });
   handle(IPC.AUTH_GET_STATE, () => api.getAuthState());
@@ -156,7 +161,7 @@ export function registerIpcHandlers(): void {
     return { success: true };
   });
 
-  handle(IPC.CHAT_STREAM_START, (request: ChatStreamRequest) => startStream(request));
+  ipcMain.handle(IPC.CHAT_STREAM_START, (event, request: ChatStreamRequest) => startStream(request, event.sender));
   handle(IPC.CHAT_STOP, async (agentId: string, sessionId: string) => ({
     success: true,
     stopped: await api.stopChat(String(agentId), String(sessionId)),
@@ -186,7 +191,15 @@ export function registerIpcHandlers(): void {
     return { success: true, branding };
   });
 
-  handle(IPC.OS_CAPTURE_SCREEN, () => captureScreen());
+  handle(IPC.SEARCH_LOOKUP, async (query: string) => ({ success: true, items: await api.lookup(String(query ?? '').trim()) }));
+  handle(IPC.VOICE_TRANSCRIBE, async (audio: string) => ({ success: true, text: await api.transcribe(String(audio)) }));
+
+  handle(IPC.QUICK_DISMISS, (working: boolean) => dismissQuickWindow(Boolean(working)));
+  handle(IPC.QUICK_CONTINUE, (payload: Record<string, unknown>) => continueInMainWindow(payload ?? {}));
+
+  ipcMain.handle(IPC.OS_CAPTURE_SCREEN, (event) =>
+    captureScreen(BrowserWindow.fromWebContents(event.sender)).catch(() => ({ success: false, error: 'تعذر التقاط الشاشة' })),
+  );
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
     void shell.openExternal(String(url));
@@ -224,6 +237,7 @@ export function registerIpcHandlers(): void {
   client.onSessionExpired = () => {
     abortAllStreams();
     stopApprovalWatcher();
+    dismissQuickWindow(false);
     sendToRenderer(IPC_EVENTS.AUTH_EXPIRED, {});
   };
 }

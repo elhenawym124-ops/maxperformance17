@@ -26,6 +26,7 @@ export function createTray(): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'فتح الاستوديو', click: () => focusMainWindow() },
+      { label: 'سؤال سريع', click: () => bus.emit('quick-ask') },
       { label: 'التحقق من التحديثات', click: () => bus.emit('check-updates') },
       { type: 'separator' },
       { label: 'إنهاء التطبيق', click: () => bus.emit('quit') },

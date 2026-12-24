@@ -4,6 +4,7 @@ import type { AgentRecord, AuthUser, CompanyBranding } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { initialOf, resolveLogoUrl } from '@/lib/agentPresentation';
 import type { PinnedChat } from '@/lib/pins';
+import type { Run } from '@/hooks/useRuns';
 import { AgentRow } from './AgentRow';
 import { CompanyMark } from './CompanyMark';
 
@@ -23,7 +24,7 @@ export interface SidebarProps {
   agentsLoading: boolean;
   activeAgentId: string | null;
   /** Agents still working on a message, in any conversation. */
-  runningIds: string[];
+  running: Run[];
   /** Agents with a request waiting for a decision. */
   waitingIds: string[];
   /** Agents with a reply the user has not opened. */
@@ -89,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   agentsError,
   agentsLoading,
   activeAgentId,
-  runningIds,
+  running,
   waitingIds,
   unreadIds,
   pendingApprovals,
@@ -210,7 +211,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   agent={agent}
                   collapsed={collapsed}
                   active={view === 'chat' && agent.id === activeAgentId}
-                  running={runningIds.includes(agent.id)}
+                  run={running.find((run) => run.agentId === agent.id)}
                   unread={unreadIds.includes(agent.id)}
                   waiting={waitingIds.includes(agent.id)}
                   onSelect={() => onSelectAgent(agent)}

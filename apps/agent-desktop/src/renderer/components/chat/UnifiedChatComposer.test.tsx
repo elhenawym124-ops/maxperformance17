@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import React, { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
+import { FileDrop } from "./FileDrop";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
 import type { UnifiedAttachment } from "./types";
 
@@ -110,5 +111,91 @@ describe("quick commands and long text", () => {
     expect(field().value).toHaveLength(12_500);
     expect(screen.getByRole("alert")).toHaveTextContent("500");
     expect(onSend).not.toHaveBeenCalled();
+  });
+});
+
+describe("pasted files, mentions and dictation", () => {
+  const field = () => screen.getByRole("textbox") as HTMLTextAreaElement;
+  const write = (value: string) => fireEvent.change(field(), { target: { value } });
+  const names = () => JSON.parse(screen.getByTestId("attachments").textContent || "[]").map((item: { name: string }) => item.name);
+  const picture = new File(["png"], "image.png", { type: "image/png" });
+  const paste = (files: File[], text: string) => fireEvent.paste(field(), { clipboardData: { files, getData: () => text } });
+  const lookup = vi.fn();
+  const transcribe = vi.fn();
+  beforeEach(() => {
+    lookup.mockReset();
+    transcribe.mockReset();
+    Object.assign(window, { electronAPI: { search: { lookup }, voice: { transcribe } } });
+  });
+
+  it("attaches a pasted picture, but leaves copied cells to paste as text", async () => {
+    render(<Harness />);
+    expect(paste([picture], "الاسم\tالسعر")).toBe(true);
+    expect(paste([picture], "")).toBe(false);
+    await waitFor(() => expect(names()).toEqual(["image.png"]));
+  });
+
+  it("takes dropped files, and ignores dragged text", async () => {
+    const onFiles = vi.fn();
+    render(<FileDrop onFiles={onFiles}>المحادثة</FileDrop>);
+    const area = screen.getByText("المحادثة");
+    fireEvent.dragOver(area, { dataTransfer: { types: ["text/plain"] } });
+    expect(screen.queryByText("أفلت الملفات هنا")).toBeNull();
+    fireEvent.dragOver(area, { dataTransfer: { types: ["Files"] } });
+    expect(screen.getByText("أفلت الملفات هنا")).toBeInTheDocument();
+    fireEvent.drop(area, { dataTransfer: { types: ["Files"], files: [picture] } });
+    expect(onFiles).toHaveBeenCalledWith([picture]);
+    expect(screen.queryByText("أفلت الملفات هنا")).toBeNull();
+  });
+
+  it("puts the picked order in place of what followed the @, without sending", async () => {
+    lookup.mockResolvedValue({
+      success: true,
+      items: [
+        { kind: "order", id: "1", title: "ORD-104", detail: "سارة", text: "الأوردر ORD-104" },
+        { kind: "customer", id: "2", title: "سارة", detail: "555-0100", text: "العميل سارة (555-0100)" },
+      ],
+    });
+    render(<Harness />);
+    write("راجع @104");
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(onSend).not.toHaveBeenCalled();
+    await screen.findByRole("option", { name: /ORD-104/ });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(field().value).toBe("راجع الأوردر ORD-104 ");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(lookup).toHaveBeenCalledWith("104");
+  });
+
+  it("lets a message with an unmatched @ or an address be sent", async () => {
+    lookup.mockResolvedValue({ success: true, items: [] });
+    render(<Harness />);
+    write("ابعت على a@b.com");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    write("كلم @فلان النهارده");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes what was said after what was typed, and lets go of the microphone", async () => {
+    const release = vi.fn();
+    const recorder = { mimeType: "audio/webm", start: vi.fn(), stop() { (this as never as MediaRecorder).ondataavailable?.({ data: new Blob(["x"]) } as BlobEvent); (this as never as MediaRecorder).onstop?.({} as Event); } };
+    vi.stubGlobal("MediaRecorder", vi.fn(() => recorder));
+    Object.assign(navigator, { mediaDevices: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: release }] })) } });
+    transcribe.mockResolvedValue({ success: true, text: "كام أوردر النهارده" });
+    render(<Harness />);
+    write("سؤال:");
+    fireEvent.click(screen.getByRole("button", { name: "إملاء بالصوت" }));
+    fireEvent.click(await screen.findByRole("button", { name: "إنهاء التسجيل" }));
+    await waitFor(() => expect(field().value).toBe("سؤال: كام أوردر النهارده"));
+    expect(transcribe.mock.calls[0][0]).toMatch(/^data:audio\/webm/);
+    expect(release).toHaveBeenCalled();
+    expect(onSend).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "إملاء بالصوت" }));
+    fireEvent.click(await screen.findByRole("button", { name: "إلغاء التسجيل" }));
+    expect(transcribe).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });

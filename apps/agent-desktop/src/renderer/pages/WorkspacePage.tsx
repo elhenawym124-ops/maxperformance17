@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { toast } from 'sonner';
 import type { AgentRecord, AuthUser } from '@shared/contract';
 import { ApprovalsCenter } from '@/components/approvals/ApprovalsCenter';
 import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
@@ -19,7 +20,8 @@ import { bridge } from '@/lib/desktopTransport';
 import { usePins } from '@/lib/pins';
 import type { AppState } from '@/hooks/useAppState';
 import { useGrace } from '@/hooks/useGrace';
-import { useRuns } from '@/hooks/useRuns';
+import { replyNotice, useRuns } from '@/hooks/useRuns';
+import type { RunOutcome } from '@/hooks/useRuns';
 import { useShortcuts } from '@/hooks/useShortcuts';
 
 const lastAgentKey = (userId: string) => `agent-studio:last-agent:${userId}`;
@@ -91,8 +93,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
 
   const watchedRef = useRef<string | null>(null);
   watchedRef.current = view === 'chat' ? (activeAgent?.id ?? null) : null;
-  const runs = useRuns(useCallback((agentId: string) => watchedRef.current === agentId && document.hasFocus(), []));
-  const { markSeen } = runs;
+  const isWatching = useCallback((agentId: string) => watchedRef.current === agentId && document.hasFocus(), []);
+  const runs = useRuns(isWatching);
+  const { markSeen, onEnd } = runs;
   useEffect(() => {
     const seen = () => watchedRef.current && markSeen(watchedRef.current);
     seen();
@@ -115,6 +118,20 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
     setActiveAgentId(agentId);
     setView('chat');
   }, []);
+  const agentsRef = useRef(agents);
+  agentsRef.current = agents;
+  /** Files the reply, and says so wherever the user is looking. */
+  const onRunEnd = useCallback(
+    (agentId: string, asked: string, outcome: RunOutcome) => {
+      onEnd(agentId, asked, outcome === 'failed');
+      const agent = agentsRef.current.find((item) => item.id === agentId);
+      if (outcome === 'quiet' || !agent || isWatching(agentId)) return;
+      const notice = replyNotice(agentTitle(agent).name, asked, outcome === 'failed');
+      if (document.hasFocus()) toast(notice.title, { description: notice.body, action: { label: 'فتح', onClick: () => openAgent(agentId) } });
+      else void api.os.notify({ ...notice, clickPayload: { open: 'chat', agentId } });
+    },
+    [api, isWatching, onEnd, openAgent],
+  );
   const { refresh } = inbox;
   const openApprovals = useCallback(
     (label?: string) => {
@@ -130,8 +147,15 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
   }, [snapshot]);
 
   useEffect(
-    () => api.os.onNotificationClicked((payload) => (payload.open === 'updates' ? onOpenSettings() : openApprovals())),
-    [api, openApprovals, onOpenSettings],
+    () =>
+      api.os.onNotificationClicked(({ open, agentId, sessionId }) => {
+        if (open === 'updates') onOpenSettings();
+        else if (open === 'chat' && typeof agentId === 'string') {
+          openAgent(agentId);
+          if (typeof sessionId === 'string') setWanted({ agentId, id: sessionId });
+        } else openApprovals();
+      }),
+    [api, openAgent, openApprovals, onOpenSettings],
   );
 
   useShortcuts({
@@ -191,7 +215,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
         agentsError={agentsError}
         agentsLoading={agentsLoading}
         activeAgentId={activeAgent?.id ?? null}
-        runningIds={runs.running.map((run) => run.agentId)}
+        running={runs.running}
         unreadIds={runs.finished.map((run) => run.agentId)}
         waitingIds={inbox.waitingIds}
         pendingApprovals={inbox.cases.length}
@@ -267,7 +291,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
                     onApprovalsOpenChange={setApprovalsOpen}
                     onSnapshot={onSnapshot}
                     onRunStart={runs.onStart}
-                    onRunEnd={runs.onEnd}
+                    onRunStep={runs.onStep}
+                    onRunEnd={onRunEnd}
                   />
                 </ErrorBoundary>
               ))}

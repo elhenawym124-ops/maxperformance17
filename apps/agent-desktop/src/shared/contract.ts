@@ -162,6 +162,17 @@ export interface ChatSendResult {
   drafts?: ApprovalDraftDto[];
 }
 
+// ── Mentions (GET /orders-new/simple, /products, /customers/search) ──────────
+/** Something of the company's a message can point at with "@". */
+export interface LookupItem {
+  kind: 'order' | 'product' | 'customer';
+  id: string;
+  title: string;
+  detail: string;
+  /** How the message names it, so the agent can find the same one. */
+  text: string;
+}
+
 // ── Approvals (GET /agent-approvals, POST /agent-approvals/:id/approve|reject) ─
 export interface ApprovalRecord {
   id: string;
@@ -254,6 +265,12 @@ export const IPC = {
 
   BRANDING_GET: 'branding:get',
 
+  SEARCH_LOOKUP: 'search:lookup',
+  VOICE_TRANSCRIBE: 'voice:transcribe',
+
+  QUICK_DISMISS: 'quick:dismiss',
+  QUICK_CONTINUE: 'quick:continue',
+
   OS_CAPTURE_SCREEN: 'os:capture-screen',
   OS_OPEN_EXTERNAL: 'os:open-external',
   OS_NOTIFY: 'os:notify',
@@ -276,6 +293,7 @@ export const IPC_EVENTS = {
   SERVER_REACHABLE: 'server:reachable',
   NOTIFICATION_CLICKED: 'notification:clicked',
   APPROVALS_CHANGED: 'approvals:changed',
+  QUICK_DISMISS: 'quick:dismissed',
 } as const;
 
 export interface ChatStreamEventEnvelope {
@@ -314,6 +332,7 @@ export interface AppSettings {
   launchAtLogin: boolean;
   notificationsEnabled: boolean;
   theme: 'light' | 'dark' | 'system';
+  /** Opens the quick question window. */
   globalShortcut: string;
 }
 

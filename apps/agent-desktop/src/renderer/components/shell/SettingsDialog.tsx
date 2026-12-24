@@ -118,7 +118,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
             onCheckedChange={(checked) => void app.updateSettings({ launchAtLogin: checked })}
           />
         </Row>
-        <Row label="اختصار الإظهار السريع">
+        <Row label="اختصار السؤال السريع">
           <span className="flex items-center gap-1.5">
             <input
               type="text"
@@ -127,7 +127,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && shortcut.trim()) void app.updateSettings({ globalShortcut: shortcut.trim() });
               }}
-              aria-label="اختصار الإظهار السريع"
+              aria-label="اختصار السؤال السريع"
               dir="ltr"
               className="h-8 w-44 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[13px] text-foreground focus:border-ring focus:outline-none"
             />

@@ -103,6 +103,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, 
             <Section title="يعمل الآن">
               {running.map((run) => (
                 <Item key={run.agentId} mark={<Loader2 className="size-4 animate-spin text-petrol" />} title={nameOf(run.agentId)} note={run.asked}>
+                  {run.step && <span className="shrink-0 text-[13px] text-petrol">{run.step}</span>}
                   <Button size="md" variant="outline" onClick={() => onOpenAgent(run.agentId)}>
                     متابعة
                   </Button>

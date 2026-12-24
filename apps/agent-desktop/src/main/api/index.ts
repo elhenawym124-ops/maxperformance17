@@ -15,6 +15,7 @@ import type {
   ChatMode,
   ChatStreamEvent,
   CompanyBranding,
+  LookupItem,
   LoginPayload,
   LoginResult,
   AuthUser,
@@ -36,6 +37,12 @@ function toAuthUser(raw: Json | undefined): AuthUser {
     companyName: raw?.company?.name || raw?.companyName || undefined,
   };
 }
+
+/** Keeps a phone number in reading order beside Arabic text. */
+const isolated = (phone: unknown) => (phone ? `\u2066${phone}\u2069` : '');
+
+/** Matches of each kind offered for an "@". */
+const LOOKUP_LIMIT = 4;
 
 const agentPath = (agentId: string) => `/api/v1/ai-sandbox/agents/${encodeURIComponent(agentId)}`;
 
@@ -169,6 +176,45 @@ export const api = {
     return client
       .request<Json>('POST', `${agentPath(agentId)}/chat/feedback`, { body })
       .then((data) => data?.guardrailSaved === true);
+  },
+
+  /** The same searches the website runs. One that this user may not run just adds nothing. */
+  async lookup(query: string): Promise<LookupItem[]> {
+    if (query.length < 2) return [];
+    const search = async (path: string, params: Record<string, string>, toItem: (row: Json) => LookupItem | null) => {
+      const rows = (await client.request<Json>('GET', path, { query: params, timeout: 15_000 }))?.data;
+      return (Array.isArray(rows) ? rows : []).slice(0, LOOKUP_LIMIT).flatMap((row) => toItem(row) ?? []);
+    };
+    const page = { search: query, page: '1', limit: String(LOOKUP_LIMIT) };
+    const found = await Promise.allSettled([
+      search('/api/v1/orders-new/simple', page, ({ orderNumber, customerName, customerPhone }) =>
+        orderNumber
+          ? {
+              kind: 'order',
+              id: String(orderNumber),
+              title: String(orderNumber),
+              detail: [customerName, isolated(customerPhone)].filter(Boolean).join('، '),
+              text: `الأوردر ${orderNumber}`,
+            }
+          : null,
+      ),
+      search('/api/v1/products', page, ({ id, name, sku }) =>
+        name ? { kind: 'product', id: String(id), title: String(name), detail: sku ? String(sku) : '', text: `المنتج «${name}»${sku ? ` (${sku})` : ''}` } : null,
+      ),
+      search('/api/v1/customers/search', { q: query }, ({ id, firstName, lastName, phone }) => {
+        const name = [firstName, lastName].filter(Boolean).join(' ');
+        return name || phone
+          ? { kind: 'customer', id: String(id), title: name || String(phone), detail: name && isolated(phone), text: `العميل ${[name, phone && `(${phone})`].filter(Boolean).join(' ')}` }
+          : null;
+      }),
+    ]);
+    if (found.every((result) => result.status === 'rejected')) throw (found[0] as PromiseRejectedResult).reason;
+    return found.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
+  },
+
+  async transcribe(audio: string): Promise<string> {
+    const data = await client.request<Json>('POST', '/api/v1/ai-sandbox/transcribe', { body: { audio }, timeout: 60_000 });
+    return String(data?.text ?? '');
   },
 
   async listApprovals(status = 'pending'): Promise<ApprovalRecord[]> {
