@@ -140,8 +140,8 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
               </h3>
               <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
                 allCriteriaChecked
-                  ? "bg-success text-success dark:bg-success dark:text-success"
-                  : "bg-warning text-warning dark:bg-warning dark:text-warning"
+                  ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
+                  : "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
               }`}>
                 {checklist.filter(c => c.checked).length} / {checklist.length}
               </span>
@@ -154,7 +154,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                   onClick={() => toggleCheck(idx)}
                   className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs sm:text-sm cursor-pointer transition select-none ${
                     item.checked
-                      ? "border-success bg-success/60 dark:border-success dark:bg-success/20 text-success dark:text-success"
+                      ? "border-success bg-success/10 dark:border-success dark:bg-success/20 text-success dark:text-success"
                       : "border-border dark:border-border hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground"
                   }`}
                 >
@@ -302,7 +302,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
                 {/* Agent Evidence Box */}
                 {evidenceObj.agentInfo?.isAgent && (
-                  <div className="p-2.5 rounded-lg bg-primary/50 dark:bg-primary/20 border border-primary dark:border-primary/40">
+                  <div className="p-2.5 rounded-lg bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary/40">
                     <div className="flex items-center gap-1.5 font-bold text-primary dark:text-primary text-[11px]">
                       <CpuChipIcon className="size-3.5" />
                       مخرج الوكيل: {evidenceObj.agentInfo.agentName} ({evidenceObj.agentInfo.commitOrRunId})
@@ -348,7 +348,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
         {/* Return Drawer (Collapsible) */}
         {returnMode && (
-          <div className="px-5 py-3.5 bg-warning/10 dark:bg-warning/30 border-t border-warning dark:border-warning/40 text-xs animate-in slide-in-from-bottom duration-150 space-y-3">
+          <div className="px-5 py-3.5 bg-warning/10 dark:bg-warning/15 border-t border-warning dark:border-warning/40 text-xs animate-in slide-in-from-bottom duration-150 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-warning dark:text-warning mb-1">
@@ -433,7 +433,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                 type="button"
                 onClick={() => setReturnMode(true)}
                 disabled={isSubmitting}
-                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-warning dark:border-warning text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/30 transition flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-warning dark:border-warning text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/20 transition flex items-center gap-1.5"
               >
                 <ArrowUturnLeftIcon className="size-4" />
                 <span>رجع للتعديل</span>

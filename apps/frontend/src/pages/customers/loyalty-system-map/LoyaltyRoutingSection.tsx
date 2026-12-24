@@ -39,7 +39,7 @@ export const LoyaltyRoutingSection: React.FC<LoyaltyRoutingSectionProps> = ({
             routing.key === "meta"
               ? "bg-info/10 text-info dark:bg-info/15 dark:text-info"
               : routing.key === "wa"
-                ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
+                ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                 : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"
           }`}
         >
@@ -60,7 +60,7 @@ export const LoyaltyRoutingSection: React.FC<LoyaltyRoutingSectionProps> = ({
           </p>
         </div>
         {routing.key === "unknown" && (
-          <span className="ms-auto rounded-full bg-warning px-3 py-1 text-xs font-semibold text-warning dark:bg-warning/40 dark:text-warning">
+          <span className="ms-auto rounded-full bg-warning/10 px-3 py-1 text-xs font-semibold text-warning dark:bg-warning/15 dark:text-warning">
             تحتاج ربط جلسة واتساب من الإعدادات
           </span>
         )}

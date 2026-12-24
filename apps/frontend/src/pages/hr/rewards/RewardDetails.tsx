@@ -123,7 +123,7 @@ const RewardDetails: React.FC = () => {
               onClick={() => setDeleteDialogOpen(true)}
               disabled={actionLoading}
               title="حذف المكافأة"
-              className="flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-white hover:bg-destructive disabled:cursor-not-allowed disabled:bg-destructive disabled:text-destructive"
+              className="flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-white hover:bg-destructive disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Trash2 className="w-5 h-5" />
               حذف

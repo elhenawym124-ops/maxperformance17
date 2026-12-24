@@ -196,7 +196,7 @@ const WarehouseManagement: React.FC = () => {
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-3"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{w.location || "الموقع غير محدد"}</span></div>
                     </div>
                     <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium ${w.isActive ? "bg-success text-success dark:bg-success/30 dark:text-success" : "bg-muted text-muted-foreground"}`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium ${w.isActive ? "bg-success/10 text-success dark:bg-success/15 dark:text-success" : "bg-muted text-muted-foreground"}`}>
                         {w.isActive ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} {w.isActive ? "نشط" : "معطل"}
                       </span>
                       <span className="font-mono text-muted-foreground text-[11px]">السعة: <strong className="text-foreground">{w.capacity ? w.capacity.toLocaleString("en-US") : "غير محدد"}</strong></span>

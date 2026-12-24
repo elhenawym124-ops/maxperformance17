@@ -122,7 +122,7 @@ export const TrackingMatrixTable: React.FC<TrackingMatrixTableProps> = ({
         <button
           type="button"
           onClick={handleEnableAll}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 hover:bg-primary dark:hover:bg-primary/50 border border-primary/60 dark:border-primary/60 transition-all active:scale-[0.97]"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 border border-primary/60 dark:border-primary/60 transition-all active:scale-[0.97]"
         >
           <SparklesIcon className="w-3.5 h-3.5" />
           <span>تفعيل الإعدادات الموصى بها</span>
@@ -176,7 +176,7 @@ export const TrackingMatrixTable: React.FC<TrackingMatrixTableProps> = ({
                         {event.code}
                       </code>
                       {event.isHighValue && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning border border-warning/60 dark:border-warning/60 font-semibold">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning/60 dark:border-warning/60 font-semibold">
                           أولوية قصوى
                         </span>
                       )}

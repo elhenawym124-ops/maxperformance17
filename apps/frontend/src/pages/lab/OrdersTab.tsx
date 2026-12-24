@@ -12,19 +12,19 @@ type ActionKind = "review" | "sign" | "deliver";
 const ACTION_META: Record<ActionKind, { label: string; cls: string; message: string; toast: string }> = {
   review: {
     label: "مراجعة",
-    cls: "border-yellow-300 text-warning bg-warning/10 hover:bg-warning dark:border-warning dark:text-warning dark:bg-warning/30 dark:hover:bg-warning/50",
+    cls: "border-yellow-300 text-warning bg-warning/10 hover:bg-warning/20 dark:border-warning dark:text-warning dark:bg-warning/15 dark:hover:bg-warning/25",
     message: "هل تريد تأكيد مراجعة نتائج هذا الطلب؟",
     toast: "تمت مراجعة النتائج بنجاح",
   },
   sign: {
     label: "توقيع",
-    cls: "border-green-300 text-success bg-success/10 hover:bg-success dark:border-success dark:text-success dark:bg-success/30 dark:hover:bg-success/50",
+    cls: "border-green-300 text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/15 dark:hover:bg-success/25",
     message: "هل تريد تأكيد توقيع النتائج؟",
     toast: "تم توقيع النتائج بنجاح",
   },
   deliver: {
     label: "تسليم",
-    cls: "border-teal-300 text-success bg-success/10 hover:bg-success dark:border-success dark:text-success dark:bg-success/30 dark:hover:bg-success/50",
+    cls: "border-teal-300 text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/15 dark:hover:bg-success/25",
     message: "هل تريد تأكيد تسليم التقرير؟",
     toast: "تم تسليم التقرير بنجاح",
   },
@@ -429,9 +429,9 @@ export default function OrdersTab() {
                       <td className="py-3 px-4">{statusBadge(LAB_REPORT_STATUS_MAP, o.reportStatus)}</td>
                       <td className="py-3 px-4">
                         {o.sampleStatus === "REJECTED" ? (
-                          <span className="px-2 py-0.5 rounded-full text-xs bg-destructive text-destructive" title={o.rejectionReason || ""}>مرفوضة</span>
+                          <span className="px-2 py-0.5 rounded-full text-xs bg-destructive/10 text-destructive" title={o.rejectionReason || ""}>مرفوضة</span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-xs bg-success text-success">مقبولة</span>
+                          <span className="px-2 py-0.5 rounded-full text-xs bg-success/10 text-success">مقبولة</span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">
@@ -440,9 +440,9 @@ export default function OrdersTab() {
                       <td className="py-3 px-4 text-muted-foreground/80 whitespace-nowrap">{fmtDate(o.createdAt)}</td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <button onClick={() => setDetailOrderId(o.id)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title="إدخال النتائج"><ClipboardList className="w-4 h-4" /></button>
-                          <button onClick={() => viewReport(o.id)} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded" title="عرض التقرير PDF"><FileText className="w-4 h-4" /></button>
-                          <button onClick={() => viewLabel(o.id)} className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title="طباعة لاصقة العينة"><Tag className="w-4 h-4" /></button>
+                          <button onClick={() => setDetailOrderId(o.id)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title="إدخال النتائج"><ClipboardList className="w-4 h-4" /></button>
+                          <button onClick={() => viewReport(o.id)} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded" title="عرض التقرير PDF"><FileText className="w-4 h-4" /></button>
+                          <button onClick={() => viewLabel(o.id)} className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title="طباعة لاصقة العينة"><Tag className="w-4 h-4" /></button>
                           {o.sampleStatus === "REJECTED" ? (
                             <button
                               onClick={() => runSampleAction(o.id, "accept-sample")}

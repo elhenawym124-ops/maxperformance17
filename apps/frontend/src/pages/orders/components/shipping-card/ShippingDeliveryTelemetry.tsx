@@ -37,7 +37,7 @@ export const ShippingDeliveryTelemetry: React.FC<
     <>
       {/* Return & Delay Reasons from Carrier */}
       {hasReturnOrDelay && (
-        <div className="p-3 rounded-lg bg-destructive/80 dark:bg-destructive/30 border border-destructive dark:border-destructive/50 text-xs space-y-1.5">
+        <div className="p-3 rounded-lg bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/50 text-xs space-y-1.5">
           {order?.turboReturnReason && (
             <div className="flex items-start gap-2">
               <span className="font-bold text-destructive dark:text-destructive shrink-0">
@@ -74,7 +74,7 @@ export const ShippingDeliveryTelemetry: React.FC<
 
       {/* Driver & Delivery Field Details (QP Express / Integrated Couriers) */}
       {hasDriverDetails && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-lg bg-primary/50 dark:bg-primary/20 border border-primary dark:border-primary/40">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-lg bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary/40">
           {liveStatus.driverName && (
             <div className="flex items-center gap-2">
               <UserIcon className="h-4 w-4 text-primary dark:text-primary shrink-0" />

@@ -16,19 +16,19 @@ export const ACTION_META: Record<ActionKind, { labelKey: string; messageKey: str
     labelKey: "radiology.reports.review",
     messageKey: "radiology.reports.reviewConfirm",
     toastKey: "radiology.reports.reviewedToast",
-    cls: "border-warning text-warning bg-warning/10 hover:bg-warning dark:border-warning dark:text-warning dark:bg-warning/30 dark:hover:bg-warning/50",
+    cls: "border-warning text-warning bg-warning/10 hover:bg-warning/20 dark:border-warning dark:text-warning dark:bg-warning/15 dark:hover:bg-warning/25",
   },
   sign: {
     labelKey: "radiology.reports.sign",
     messageKey: "radiology.reports.signConfirm",
     toastKey: "radiology.reports.signedToast",
-    cls: "border-success text-success bg-success/10 hover:bg-success dark:border-success dark:text-success dark:bg-success/30 dark:hover:bg-success/50",
+    cls: "border-success text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/15 dark:hover:bg-success/25",
   },
   deliver: {
     labelKey: "radiology.reports.deliver",
     messageKey: "radiology.reports.deliverConfirm",
     toastKey: "radiology.reports.deliveredToast",
-    cls: "border-success text-success bg-success/10 hover:bg-success dark:border-success dark:text-success dark:bg-success/30 dark:hover:bg-success/50",
+    cls: "border-success text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/15 dark:hover:bg-success/25",
   },
 };
 
@@ -58,11 +58,11 @@ export const IMPRESSION_PHRASES = [
 ];
 
 export const KPI_CARDS: Array<{ key: CounterKey; labelKey: string; icon: typeof FileText; iconCls: string }> = [
-  { key: "total", labelKey: "radiology.reports.total", icon: FileText, iconCls: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  { key: "awaitingReview", labelKey: "radiology.reports.awaitingReview", icon: Clock, iconCls: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  { key: "awaitingSign", labelKey: "radiology.reports.awaitingSign", icon: FileCheck, iconCls: "bg-success text-success dark:bg-success/40 dark:text-success" },
-  { key: "deliveredToday", labelKey: "radiology.reports.deliveredToday", icon: CalendarCheck, iconCls: "bg-success text-success dark:bg-success/40 dark:text-success" },
-  { key: "critical", labelKey: "radiology.reports.critical", icon: ShieldAlert, iconCls: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  { key: "total", labelKey: "radiology.reports.total", icon: FileText, iconCls: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  { key: "awaitingReview", labelKey: "radiology.reports.awaitingReview", icon: Clock, iconCls: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  { key: "awaitingSign", labelKey: "radiology.reports.awaitingSign", icon: FileCheck, iconCls: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
+  { key: "deliveredToday", labelKey: "radiology.reports.deliveredToday", icon: CalendarCheck, iconCls: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
+  { key: "critical", labelKey: "radiology.reports.critical", icon: ShieldAlert, iconCls: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
 ];
 
 export const ROLES = [

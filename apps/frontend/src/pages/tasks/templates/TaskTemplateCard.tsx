@@ -79,7 +79,7 @@ export const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
             {template.tags.map((tag, index) => (
               <span
                 key={index}
-                className="px-2 py-0.5 text-xs bg-primary dark:bg-primary/50 text-primary dark:text-primary rounded"
+                className="px-2 py-0.5 text-xs bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded"
               >
                 {tag}
               </span>
@@ -102,14 +102,14 @@ export const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
             <button
               onClick={() => onEdit(template)}
               aria-label="تعديل القالب"
-              className="p-1.5 text-muted-foreground/80 hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-muted-foreground/80 hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded transition-colors cursor-pointer"
             >
               <PencilIcon className="h-4 w-4" />
             </button>
             <button
               onClick={() => onDelete(template.id)}
               aria-label="حذف القالب"
-              className="p-1.5 text-muted-foreground/80 hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-muted-foreground/80 hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded transition-colors cursor-pointer"
             >
               <TrashIcon className="h-4 w-4" />
             </button>

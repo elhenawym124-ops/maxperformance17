@@ -226,7 +226,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
 
         {/* Server Rejection Alert Banner */}
         {serverError && (
-          <div className="px-5 py-3 bg-destructive/10 dark:bg-destructive/30 border-b border-destructive dark:border-destructive/40 text-xs text-destructive dark:text-destructive">
+          <div className="px-5 py-3 bg-destructive/10 dark:bg-destructive/15 border-b border-destructive dark:border-destructive/40 text-xs text-destructive dark:text-destructive">
             <div className="flex items-start gap-2">
               <ExclamationTriangleIcon className="size-4 shrink-0 mt-0.5 text-destructive dark:text-destructive" />
               <div>
@@ -244,7 +244,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
 
         {/* Local Missing Elements Banner */}
         {!serverError && (
-          <div className="px-5 py-2.5 bg-warning/80 dark:bg-warning/20 border-b border-warning/60 dark:border-warning/40 text-xs">
+          <div className="px-5 py-2.5 bg-warning/10 dark:bg-warning/20 border-b border-warning/60 dark:border-warning/40 text-xs">
             {missingItems.length > 0 ? (
               <div className="flex items-center gap-2 text-warning dark:text-warning">
                 <ExclamationTriangleIcon className="size-4 shrink-0" />

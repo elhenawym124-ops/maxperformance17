@@ -126,7 +126,7 @@ export const LeadFormLeadsModal: React.FC<LeadFormLeadsModalProps> = ({
             <button
               onClick={exportLeadsToCSV}
               disabled={leads.length === 0}
-              className="flex items-center gap-2 px-3 py-2 text-success bg-success/10 rounded-lg hover:bg-success disabled:opacity-50"
+              className="flex items-center gap-2 px-3 py-2 text-success bg-success/10 rounded-lg hover:bg-success/20 disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
               تصدير CSV

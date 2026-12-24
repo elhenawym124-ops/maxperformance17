@@ -39,7 +39,7 @@ export function AttachmentCardActions({
         {is3D && url && (
           <button
             onClick={onOpen3d}
-            className="p-1 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded"
+            className="p-1 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded"
             title="معاينة 3D"
             aria-label="3D Preview"
           >
@@ -49,7 +49,7 @@ export function AttachmentCardActions({
         {isPdf && url && (
           <button
             onClick={onOpenPdf}
-            className="p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded"
+            className="p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded"
             title="معاينة الـPDF"
             aria-label="PDF Preview"
           >
@@ -59,7 +59,7 @@ export function AttachmentCardActions({
         {isHtml && url && (
           <button
             onClick={onOpenHtml}
-            className="p-1 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded"
+            className="p-1 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded"
             title="معاينة تقرير / عارض HTML"
             aria-label="HTML Preview"
           >
@@ -68,7 +68,7 @@ export function AttachmentCardActions({
         )}
         <button
           onClick={onOpen}
-          className="p-1 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded"
+          className="p-1 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded"
           title={t("dentalLab.detail.download")}
           aria-label="Download"
         >
@@ -76,7 +76,7 @@ export function AttachmentCardActions({
         </button>
         <button
           onClick={onRemove}
-          className="p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded"
+          className="p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded"
           title={t("dentalLab.common.delete")}
           aria-label="Delete"
         >

@@ -91,7 +91,7 @@ export const SettlementPayModal: React.FC<SettlementPayModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handlePay} className="p-5 space-y-4 text-xs">
-          <div className="bg-success/10 dark:bg-success/30 border border-success dark:border-success rounded-lg p-3 text-center">
+          <div className="bg-success/10 dark:bg-success/15 border border-success dark:border-success rounded-lg p-3 text-center">
             <span className="text-foreground dark:text-muted-foreground block text-[11px]">
               صافي التوريد المستحق لـ {settlement.merchant?.name || 'العميل'}
             </span>

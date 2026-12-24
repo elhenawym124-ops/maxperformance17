@@ -31,7 +31,7 @@ export function FinancialPoliciesHeader({
       </div>
 
       {isGracePeriodActive && (
-        <div className="p-3.5 rounded-xl border border-primary dark:border-primary bg-primary/10 dark:bg-primary/30 flex items-center gap-3">
+        <div className="p-3.5 rounded-xl border border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 flex items-center gap-3">
           <ShieldCheck className="size-5 text-primary shrink-0" />
           <div className="text-xs">
             <span className="font-bold text-primary dark:text-primary">

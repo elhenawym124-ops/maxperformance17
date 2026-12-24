@@ -56,23 +56,23 @@ const statusConfig: Record<
   },
   IN_PROGRESS: {
     label: "قيد العمل",
-    badgeClass: "bg-blue-50 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    badgeClass: "bg-blue-50 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary",
   },
   READY: {
     label: "جاهز للإطلاق",
-    badgeClass: "bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    badgeClass: "bg-amber-50 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
   },
   RELEASED: {
     label: "صدر رسمياً",
-    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
   },
   COMPLETED: {
     label: "مكتمل",
-    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
   },
   CANCELLED: {
     label: "ملغي",
-    badgeClass: "bg-rose-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+    badgeClass: "bg-rose-50 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive",
   },
 };
 
@@ -381,7 +381,7 @@ const DevReleases: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDelete(release.id)}
-                      className="p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 transition-colors"
+                      className="p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 transition-colors"
                       title="حذف الإصدار"
                     >
                       <Trash2 className="size-4" />
@@ -427,7 +427,7 @@ const DevReleases: React.FC = () => {
                     <p className="text-[11px] text-muted-foreground">إجمالي المهام</p>
                   </div>
 
-                  <div className="rounded-lg bg-success/40 dark:bg-success/20 border border-success/50 dark:border-success/50 p-2.5 text-center">
+                  <div className="rounded-lg bg-success/10 dark:bg-success/20 border border-success/50 dark:border-success/50 p-2.5 text-center">
                     <div className="flex items-center justify-center gap-1 text-success dark:text-success">
                       <Sparkles className="size-3.5" />
                       <p className="text-base font-bold font-mono tabular-nums">
@@ -437,7 +437,7 @@ const DevReleases: React.FC = () => {
                     <p className="text-[11px] text-muted-foreground">ميزات جديدة</p>
                   </div>
 
-                  <div className="rounded-lg bg-destructive/40 dark:bg-destructive/20 border border-destructive/50 dark:border-destructive/50 p-2.5 text-center">
+                  <div className="rounded-lg bg-destructive/10 dark:bg-destructive/20 border border-destructive/50 dark:border-destructive/50 p-2.5 text-center">
                     <div className="flex items-center justify-center gap-1 text-destructive dark:text-destructive">
                       <Bug className="size-3.5" />
                       <p className="text-base font-bold font-mono tabular-nums">
@@ -447,7 +447,7 @@ const DevReleases: React.FC = () => {
                     <p className="text-[11px] text-muted-foreground">إصلاحات أخطاء</p>
                   </div>
 
-                  <div className="rounded-lg bg-primary/40 dark:bg-primary/20 border border-primary/50 dark:border-primary/50 p-2.5 text-center">
+                  <div className="rounded-lg bg-primary/10 dark:bg-primary/20 border border-primary/50 dark:border-primary/50 p-2.5 text-center">
                     <div className="flex items-center justify-center gap-1 text-primary dark:text-primary">
                       <Wrench className="size-3.5" />
                       <p className="text-base font-bold font-mono tabular-nums">

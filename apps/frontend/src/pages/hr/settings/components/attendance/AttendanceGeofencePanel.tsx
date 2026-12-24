@@ -62,7 +62,7 @@ export const AttendanceGeofencePanel: React.FC<
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex items-center justify-between p-4 border border-primary dark:border-primary rounded-xl bg-primary/50 dark:bg-primary/20">
+        <div className="flex items-center justify-between p-4 border border-primary dark:border-primary rounded-xl bg-primary/10 dark:bg-primary/20">
           <div>
             <Label className="text-primary dark:text-primary font-bold">
               تفعيل البصمة الجغرافية
@@ -200,8 +200,8 @@ export const AttendanceGeofencePanel: React.FC<
                   <div
                     className={`p-2 rounded-full ${
                       locationTestResult.isWithinRange
-                        ? "bg-success dark:bg-success"
-                        : "bg-destructive dark:bg-destructive"
+                        ? "bg-success/10 dark:bg-success/15"
+                        : "bg-destructive/10 dark:bg-destructive/15"
                     }`}
                   >
                     {locationTestResult.isWithinRange ? (
@@ -241,7 +241,7 @@ export const AttendanceGeofencePanel: React.FC<
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex items-center justify-between p-4 border border-primary dark:border-primary rounded-xl bg-primary/50 dark:bg-primary/20">
+        <div className="flex items-center justify-between p-4 border border-primary dark:border-primary rounded-xl bg-primary/10 dark:bg-primary/20">
           <div>
             <Label className="text-primary dark:text-primary font-bold">
               تفعيل التحقق عبر شبكة الفرع

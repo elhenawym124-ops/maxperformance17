@@ -45,13 +45,13 @@ export const CreativeAdvancedTab: React.FC<CreativeAdvancedTabProps> = ({
               onClick={() => onSelectModel(model.id)}
               className={`w-full p-2 rounded-xl border text-right transition flex items-center justify-between cursor-pointer ${
                 selectedModel === model.id
-                  ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary ring-1 ring-primary"
+                  ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary ring-1 ring-primary"
                   : "border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground"
               }`}
             >
               <span className="text-xs font-bold">{model.nameAr}</span>
               {model.badge && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-warning dark:bg-warning text-warning dark:text-warning">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning">
                   {model.badge}
                 </span>
               )}

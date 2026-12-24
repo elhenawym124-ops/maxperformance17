@@ -25,7 +25,7 @@ export function QuickOrderTechnicianAssignCard({
   const labelCls = "block text-sm font-medium text-foreground mb-1";
 
   return (
-    <div className="rounded-xl border border-primary dark:border-primary/60 bg-primary/10 dark:bg-primary/30 p-3.5 space-y-2.5">
+    <div className="rounded-xl border border-primary dark:border-primary/60 bg-primary/10 dark:bg-primary/15 p-3.5 space-y-2.5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 font-bold text-xs text-primary dark:text-primary">
           <UserCheck className="w-4 h-4 text-primary dark:text-primary" />

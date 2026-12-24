@@ -44,7 +44,7 @@ export const DeliveryReturnsReasonsCard: React.FC<Props> = ({ reasons, restock }
 
           <div className="space-y-3">
             {/* Restocked to warehouse */}
-            <div className="p-3 rounded-lg bg-success/60 dark:bg-success/20 border border-success dark:border-success/40">
+            <div className="p-3 rounded-lg bg-success/10 dark:bg-success/20 border border-success dark:border-success/40">
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="font-medium text-success dark:text-success flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5" />
@@ -54,13 +54,13 @@ export const DeliveryReturnsReasonsCard: React.FC<Props> = ({ reasons, restock }
                   {restock.restockedCount.toLocaleString()} طلب
                 </span>
               </div>
-              <p className="text-[11px] text-success/80 dark:text-success/80 font-mono tabular-nums">
+              <p className="text-[11px] text-success dark:text-success/80 font-mono tabular-nums">
                 القيمة المستردة: {formatPrice(restock.restockedValue)}
               </p>
             </div>
 
             {/* Pending with carrier */}
-            <div className="p-3 rounded-lg bg-warning/60 dark:bg-warning/20 border border-warning dark:border-warning/40">
+            <div className="p-3 rounded-lg bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/40">
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="font-medium text-warning dark:text-warning flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5" />
@@ -70,7 +70,7 @@ export const DeliveryReturnsReasonsCard: React.FC<Props> = ({ reasons, restock }
                   {restock.pendingWithCarrierCount.toLocaleString()} طلب
                 </span>
               </div>
-              <p className="text-[11px] text-warning/80 dark:text-warning/80 font-mono tabular-nums">
+              <p className="text-[11px] text-warning dark:text-warning/80 font-mono tabular-nums">
                 قيمة بضاعة معلقة: {formatPrice(restock.pendingCarrierValue)}
               </p>
             </div>

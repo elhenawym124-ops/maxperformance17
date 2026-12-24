@@ -524,7 +524,7 @@ const CompaniesTab: React.FC<{ slug: string; onEditAgent: (a: any) => void; onRe
                   <td className="p-3 text-xs text-muted-foreground">{c.agent_version}</td>
                   <td className="p-3 text-center">
                     {c.diff_count > 0 ? (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-warning text-warning font-medium">{c.diff_count} تعديل</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-warning/10 text-warning font-medium">{c.diff_count} تعديل</span>
                     ) : (
                       <span className="text-xs text-muted-foreground">بدون تعديلات</span>
                     )}
@@ -582,7 +582,7 @@ const CompaniesTab: React.FC<{ slug: string; onEditAgent: (a: any) => void; onRe
                                 <FieldCard icon={CreditCard} label="الميزانية" value={JSON.stringify(a.budget)} />
                               )}
                               {a.custom_instructions && (a.custom_instructions.soul || a.custom_instructions.agents || a.custom_instructions.tools || a.custom_instructions.persona) && (
-                                <div className="md:col-span-2 border rounded-lg border-dashed border-warning bg-warning/40 p-3">
+                                <div className="md:col-span-2 border rounded-lg border-dashed border-warning bg-warning/10 p-3">
                                   <p className="text-[0.65rem] font-bold text-warning mb-2">📄 ملف إضافات العميل — يضاف إلى إعدادات القالب دون تعديلها</p>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     {a.custom_instructions.soul && <FieldCard icon={BookOpen} label="إضافة للشخصية (Soul)" value={a.custom_instructions.soul} mono />}

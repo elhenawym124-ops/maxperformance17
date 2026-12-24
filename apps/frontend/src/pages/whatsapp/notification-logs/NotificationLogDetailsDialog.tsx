@@ -306,7 +306,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
 
                 <div className="flex flex-col items-end">
                   <div
-                    className="w-auto max-w-[90%] sm:max-w-[85%] rounded-xl rounded-tr-xs border border-success/60 bg-success/80 p-3.5 text-xs sm:text-sm leading-relaxed text-foreground shadow-xs dark:border-success/40 dark:bg-success/30"
+                    className="w-auto max-w-[90%] sm:max-w-[85%] rounded-xl rounded-tr-xs border border-success/60 bg-success/10 p-3.5 text-xs sm:text-sm leading-relaxed text-foreground shadow-xs dark:border-success/40 dark:bg-success/15"
                     dir="auto"
                   >
                     <div
@@ -408,7 +408,7 @@ export const NotificationLogDetailsDialog: React.FC<NotificationLogDetailsDialog
                     )}
                     {log.metaTemplateName && (
                       <span
-                        className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-mono font-medium text-primary dark:bg-primary/30 dark:text-primary"
+                        className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-mono font-medium text-primary dark:bg-primary/15 dark:text-primary"
                         dir="ltr"
                       >
                         {log.metaTemplateName}

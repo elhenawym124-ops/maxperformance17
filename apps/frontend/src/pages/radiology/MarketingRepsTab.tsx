@@ -156,14 +156,14 @@ export default function MarketingRepsTab() {
                     <td className="py-3 px-4 font-medium"><span className="flex items-center gap-2"><UserRound className="w-4 h-4 text-muted-foreground" />{c.name}</span></td>
                     <td className="py-3 px-4" dir="ltr">{c.phone || "…"}</td>
                     <td className="py-3 px-4">
-                      {port ? <span className="px-2 py-0.5 rounded-full text-xs bg-primary text-primary dark:bg-primary/40 dark:text-primary">{t("radiology.marketingReps.withPortfolio", { count: port.count })}</span> : null}
-                      <span className={`px-2 py-0.5 rounded-full text-xs me-1 ${c.isActive === false ? "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" : "bg-success text-success dark:bg-success/40 dark:text-success"}`}>
+                      {port ? <span className="px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">{t("radiology.marketingReps.withPortfolio", { count: port.count })}</span> : null}
+                      <span className={`px-2 py-0.5 rounded-full text-xs me-1 ${c.isActive === false ? "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" : "bg-success/10 text-success dark:bg-success/15 dark:text-success"}`}>
                         {c.isActive === false ? t("radiology.marketingReps.inactive") : t("radiology.marketingReps.active")}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <button onClick={() => { setModal(c); setName(c.name); setPhone(c.phone || ""); }} className="px-2 py-1 text-xs bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary rounded-lg">{t("radiology.marketingReps.edit")}</button>
+                        <button onClick={() => { setModal(c); setName(c.name); setPhone(c.phone || ""); }} className="px-2 py-1 text-xs bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary rounded-lg">{t("radiology.marketingReps.edit")}</button>
                         <button onClick={() => toggle(c)} className="px-2 py-1 text-xs bg-muted text-foreground dark:bg-muted dark:text-muted-foreground rounded-lg">{c.isActive === false ? t("radiology.marketingReps.activate") : t("radiology.marketingReps.deactivate")}</button>
                       </div>
                     </td>

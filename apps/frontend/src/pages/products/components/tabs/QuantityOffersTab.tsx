@@ -169,15 +169,15 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
             <span className="rounded-full bg-muted px-3 py-1 font-semibold dark:bg-muted dark:text-muted-foreground">
               المنتج: {productName || "منتج جديد"}
             </span>
-            <span className="rounded-full bg-success/10 px-3 py-1 font-semibold text-success dark:bg-success/30 dark:text-success">
+            <span className="rounded-full bg-success/10 px-3 py-1 font-semibold text-success dark:bg-success/15 dark:text-success">
               السعر المرجعي: {referenceUnitPrice} {displayCurrency}
             </span>
             {hasVariants ? (
-              <span className="rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary dark:bg-primary/30 dark:text-primary">
+              <span className="rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary dark:bg-primary/15 dark:text-primary">
                 يدعم اختيار متغيرات لكل قطعة
               </span>
             ) : (
-              <span className="rounded-full bg-warning/10 px-3 py-1 font-semibold text-warning dark:bg-warning/30 dark:text-warning">
+              <span className="rounded-full bg-warning/10 px-3 py-1 font-semibold text-warning dark:bg-warning/15 dark:text-warning">
                 المنتج بدون variants وسيضاف العرض بضغطة واحدة
               </span>
             )}
@@ -194,7 +194,7 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
       </div>
 
       {appStatus === "not_installed" ? (
-        <div className="flex flex-col gap-3.5 rounded-xl border border-warning bg-warning/90 p-4 text-warning dark:border-warning/50 dark:bg-warning/30 dark:text-warning sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3.5 rounded-xl border border-warning bg-warning/10 p-4 text-warning dark:border-warning/50 dark:bg-warning/15 dark:text-warning sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning dark:text-warning" />
             <div className="space-y-1 text-sm">
@@ -231,7 +231,7 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
               to="/marketplace/quantity-offers-pro"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-warning bg-white px-3 py-2 text-xs font-semibold text-warning transition hover:bg-warning dark:border-warning dark:bg-warning/40 dark:text-warning dark:hover:bg-warning/60"
+              className="inline-flex items-center gap-1 rounded-lg border border-warning bg-white px-3 py-2 text-xs font-semibold text-warning transition hover:bg-warning/20 dark:border-warning dark:bg-warning/15 dark:text-warning dark:hover:bg-warning/25"
             >
               <span>صفحة التطبيق</span>
               <ExternalLink className="h-3 w-3" />
@@ -239,7 +239,7 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
           </div>
         </div>
       ) : appStatus === "installed" ? (
-        <div className="flex items-center gap-2 rounded-xl border border-success bg-success/60 px-4 py-2.5 text-xs text-success dark:border-success/40 dark:bg-success/20 dark:text-success">
+        <div className="flex items-center gap-2 rounded-xl border border-success bg-success/10 px-4 py-2.5 text-xs text-success dark:border-success/40 dark:bg-success/20 dark:text-success">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success dark:text-success" />
           <span>تطبيق عروض الكميات مفعّل في متجرك - ستظهر العروض للعملاء في صفحة المنتج فور الحفظ.</span>
         </div>
@@ -279,7 +279,7 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
                       عرض {index + 1}
                     </span>
                     {offer.isDefault ? (
-                      <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success dark:bg-success/30 dark:text-success">
+                      <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success dark:bg-success/15 dark:text-success">
                         العرض الافتراضي
                       </span>
                     ) : null}

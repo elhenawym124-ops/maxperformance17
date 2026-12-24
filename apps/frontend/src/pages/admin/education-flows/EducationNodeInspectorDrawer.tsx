@@ -164,7 +164,7 @@ export const EducationNodeInspectorDrawer: React.FC<EducationNodeInspectorDrawer
 
               {/* Policy Helper Banner */}
               {draftChannel === 'WHATSAPP_WABA' && (
-                <div className="p-2.5 rounded-xl bg-success/10 dark:bg-success/40 border border-success dark:border-success/60 text-[11px] text-success dark:text-success flex items-start gap-2">
+                <div className="p-2.5 rounded-xl bg-success/10 dark:bg-success/15 border border-success dark:border-success/60 text-[11px] text-success dark:text-success flex items-start gap-2">
                   <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     <strong>مطابقة ميتا:</strong> إذا كانت نافذة الـ 24 ساعة مفتوحة، تُرسل كنص تفاعلي؛ وإذا كانت مغلقة، تُرسل كقالب HSM معتمد مع استبدال المتغيرات آلياً.
@@ -172,7 +172,7 @@ export const EducationNodeInspectorDrawer: React.FC<EducationNodeInspectorDrawer
                 </div>
               )}
               {draftChannel === 'PUSH_FIRST' && (
-                <div className="p-2.5 rounded-xl bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary/60 text-[11px] text-primary dark:text-primary flex items-start gap-2">
+                <div className="p-2.5 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/60 text-[11px] text-primary dark:text-primary flex items-start gap-2">
                   <Bell className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     <strong>توفير التكاليف:</strong> يرسل النظام إشعار ويب مجاني على هاتف ولي الأمر أولاً، وفي حال عدم الفتح خلال ساعتين يتم الإرسال عبر واتساب تلقائياً.
@@ -288,7 +288,7 @@ export const EducationNodeInspectorDrawer: React.FC<EducationNodeInspectorDrawer
                       <button
                         type="button"
                         onClick={() => handleRemoveButton(btn.id)}
-                        className="p-1 rounded text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 transition-colors"
+                        className="p-1 rounded text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 transition-colors"
                         title="حذف الزر"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

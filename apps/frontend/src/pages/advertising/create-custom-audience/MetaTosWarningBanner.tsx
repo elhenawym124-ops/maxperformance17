@@ -16,7 +16,7 @@ export const MetaTosWarningBanner: React.FC<MetaTosWarningBannerProps> = ({
   if (!tosErrorUrl) return null;
 
   return (
-    <div className="rounded-xl border border-warning/80 bg-warning/90 p-4 text-warning shadow-sm">
+    <div className="rounded-xl border border-warning/80 bg-warning/10 p-4 text-warning shadow-sm">
       <div className="flex items-start gap-3">
         <ExclamationTriangleIcon className="h-6 w-6 text-warning flex-shrink-0 mt-0.5" />
         <div className="flex-1 text-sm">

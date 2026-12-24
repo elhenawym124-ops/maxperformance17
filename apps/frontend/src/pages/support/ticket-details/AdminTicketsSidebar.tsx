@@ -28,7 +28,7 @@ export const AdminTicketsSidebar: React.FC<AdminTicketsSidebarProps> = ({
             <MessageSquare className="w-5 h-5 text-primary" />
             التذاكر
           </h2>
-          <span className="bg-indigo-100 dark:bg-primary/40 text-primary dark:text-primary px-2 py-1 rounded-full text-sm font-medium">
+          <span className="bg-indigo-100 dark:bg-primary/15 text-primary dark:text-primary px-2 py-1 rounded-full text-sm font-medium">
             {allTickets.length}
           </span>
         </div>
@@ -85,11 +85,11 @@ export const AdminTicketsSidebar: React.FC<AdminTicketsSidebarProps> = ({
               <div
                 className={`text-xs px-2 py-1 rounded-lg font-medium ${
                   t.priority === "critical"
-                    ? "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive"
+                    ? "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive"
                     : t.priority === "high"
-                      ? "bg-orange-100 text-warning dark:bg-warning/40 dark:text-warning"
+                      ? "bg-orange-100 text-warning dark:bg-warning/15 dark:text-warning"
                       : t.priority === "low"
-                        ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
+                        ? "bg-emerald-100 text-success dark:bg-success/15 dark:text-success"
                         : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >

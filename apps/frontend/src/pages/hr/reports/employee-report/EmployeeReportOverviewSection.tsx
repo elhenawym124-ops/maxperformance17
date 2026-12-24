@@ -44,7 +44,7 @@ export const EmployeeReportOverviewSection: React.FC<
               <CardTitle className="text-2xl font-bold">
                 {report.employee?.name}
               </CardTitle>
-              <p className="text-primary text-sm mt-1 flex items-center gap-2">
+              <p className="text-white/90 text-sm mt-1 flex items-center gap-2">
                 <span className="font-mono tabular-nums">
                   {report.employee?.employeeNumber}
                 </span>
@@ -63,7 +63,7 @@ export const EmployeeReportOverviewSection: React.FC<
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-success text-sm font-medium">
+                <p className="text-white/90 text-sm font-medium">
                   نسبة الحضور
                 </p>
                 <h3 className="text-3xl font-bold mt-1 font-mono tabular-nums">
@@ -237,7 +237,7 @@ export const EmployeeReportOverviewSection: React.FC<
                   -{formatCurrency(report.payroll?.deductions || 0)}
                 </span>
               </div>
-              <div className="flex justify-between items-center p-3 bg-gradient-to-r from-primary to-primary dark:from-primary/20 dark:to-primary/10 rounded-lg border-2 border-primary dark:border-primary">
+              <div className="flex justify-between items-center p-3 bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/10 rounded-lg border-2 border-primary dark:border-primary">
                 <span className="text-sm font-bold dark:text-muted-foreground">
                   صافي الراتب
                 </span>
@@ -262,7 +262,7 @@ export const EmployeeReportOverviewSection: React.FC<
           <CardContent className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {report.performance?.lastReview && (
-                <div className="p-4 bg-gradient-to-br from-warning to-warning dark:from-warning/10 dark:to-warning/10 rounded-lg border border-warning dark:border-warning">
+                <div className="p-4 bg-gradient-to-br from-warning/10 to-warning/10 dark:from-warning/10 dark:to-warning/10 rounded-lg border border-warning dark:border-warning">
                   <div className="flex items-center gap-2 mb-2">
                     <Award className="h-5 w-5 text-warning dark:text-warning" />
                     <span className="text-sm font-medium dark:text-muted-foreground">
@@ -281,7 +281,7 @@ export const EmployeeReportOverviewSection: React.FC<
                   </p>
                 </div>
               )}
-              <div className="p-4 bg-gradient-to-br from-primary to-primary dark:from-primary/10 dark:to-primary/10 rounded-lg border border-primary dark:border-primary">
+              <div className="p-4 bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/10 dark:to-primary/10 rounded-lg border border-primary dark:border-primary">
                 <div className="flex items-center gap-2 mb-2">
                   <Target className="h-5 w-5 text-primary dark:text-primary" />
                   <span className="text-sm font-medium dark:text-muted-foreground">
@@ -292,7 +292,7 @@ export const EmployeeReportOverviewSection: React.FC<
                   {report.performance?.activeGoals || 0}
                 </p>
               </div>
-              <div className="p-4 bg-gradient-to-br from-success to-success dark:from-success/10 dark:to-success/10 rounded-lg border border-success dark:border-success">
+              <div className="p-4 bg-gradient-to-br from-success/10 to-success/10 dark:from-success/10 dark:to-success/10 rounded-lg border border-success dark:border-success">
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle className="h-5 w-5 text-success dark:text-success" />
                   <span className="text-sm font-medium dark:text-muted-foreground">

@@ -63,8 +63,8 @@ export const STATUS_META: Record<
   StockStatus,
   { label: string; className: string; dot: string }
 > = {
-  low: { label: "مخزون منخفض", className: "text-warning bg-warning border-warning", dot: "bg-warning" },
-  out: { label: "نفد المخزون", className: "text-destructive bg-destructive border-destructive", dot: "bg-destructive" },
-  safe: { label: "متوفر", className: "text-success bg-success border-success", dot: "bg-success" },
+  low: { label: "مخزون منخفض", className: "text-warning bg-warning/10 border-warning", dot: "bg-warning" },
+  out: { label: "نفد المخزون", className: "text-destructive bg-destructive/10 border-destructive", dot: "bg-destructive" },
+  safe: { label: "متوفر", className: "text-success bg-success/10 border-success", dot: "bg-success" },
   untracked: { label: "بدون تتبع", className: "text-foreground bg-muted border-border", dot: "bg-muted" },
 };

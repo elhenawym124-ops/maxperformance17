@@ -26,7 +26,7 @@ export const CustomerBlockHeader: React.FC<CustomerBlockHeaderProps> = ({
             )}
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-destructive bg-destructive/10 px-4 py-2 text-sm font-semibold text-destructive dark:border-destructive/50 dark:bg-destructive/40 dark:text-destructive">
+        <div className="flex items-center gap-2 rounded-lg border border-destructive bg-destructive/10 px-4 py-2 text-sm font-semibold text-destructive dark:border-destructive/50 dark:bg-destructive/15 dark:text-destructive">
           <span className="font-mono tabular-nums">{activeRulesCount}</span>
           <span>{t('customerBlocks.k_37', 'عميل محظور حالياً')}</span>
         </div>

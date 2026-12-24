@@ -14,19 +14,19 @@ const getCategoryBadge = (category: BottleneckCategory) => {
       return {
         label: 'جودة ومواصفات',
         icon: Ruler,
-        bg: 'bg-purple-50 dark:bg-primary/40 text-primary dark:text-primary border-primary dark:border-primary'
+        bg: 'bg-purple-50 dark:bg-primary/15 text-primary dark:text-primary border-primary dark:border-primary'
       };
     case 'LOGISTICS':
       return {
         label: 'شحن ومندوبين',
         icon: Truck,
-        bg: 'bg-amber-50 dark:bg-warning/40 text-warning dark:text-warning border-warning dark:border-warning'
+        bg: 'bg-amber-50 dark:bg-warning/15 text-warning dark:text-warning border-warning dark:border-warning'
       };
     case 'CUSTOMER_SALES':
       return {
         label: 'عميل وتأكيد',
         icon: PhoneCall,
-        bg: 'bg-blue-50 dark:bg-primary/40 text-primary dark:text-primary border-primary dark:border-primary'
+        bg: 'bg-blue-50 dark:bg-primary/15 text-primary dark:text-primary border-primary dark:border-primary'
       };
     default:
       return {
@@ -77,10 +77,10 @@ export const ProductReturnReasonsDrawer: React.FC<Props> = ({ product, onClose }
                 )}
                 <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${
                   product.healthStatus === 'CRITICAL'
-                    ? 'bg-rose-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive'
+                    ? 'bg-rose-50 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive'
                     : product.healthStatus === 'WARNING'
-                    ? 'bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning'
-                    : 'bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success'
+                    ? 'bg-amber-50 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning'
+                    : 'bg-emerald-50 text-success border-success dark:bg-success/15 dark:text-success dark:border-success'
                 }`}>
                   {product.healthStatus === 'CRITICAL' ? 'حالة حرجة' : product.healthStatus === 'WARNING' ? 'تحت الملاحظة' : 'أداء ممتاز'}
                 </span>

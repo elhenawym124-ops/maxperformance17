@@ -91,10 +91,10 @@ export const DeliveryReturnsBranchesTable: React.FC<Props> = ({ branches, search
                     <span
                       className={`inline-block px-2 py-0.5 rounded text-[11px] ${
                         isHighDelivery
-                          ? "bg-success/10 dark:bg-success/40 text-success dark:text-success border border-success/60 dark:border-success/40"
+                          ? "bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success/60 dark:border-success/40"
                           : isMidDelivery
-                            ? "bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning border border-warning/60 dark:border-warning/40"
-                            : "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive border border-destructive/60 dark:border-destructive/40"
+                            ? "bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning/60 dark:border-warning/40"
+                            : "bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive/60 dark:border-destructive/40"
                       }`}
                       title={`${branch.delivered} مسلّم ÷ ${closedCount} محسوم`}
                     >

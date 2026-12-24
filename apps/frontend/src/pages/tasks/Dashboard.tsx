@@ -231,7 +231,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm font-medium text-foreground dark:text-muted-foreground">إجمالي المهام</p>
               <p className="text-3xl font-bold text-foreground">{stats.tasks.totalTasks}</p>
             </div>
-            <div className="bg-primary rounded-full p-3">
+            <div className="bg-primary/10 rounded-full p-3">
               <ClipboardDocumentListIcon className="h-8 w-8 text-primary" />
             </div>
           </div>
@@ -248,7 +248,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm font-medium text-foreground">المهام المتأخرة</p>
               <p className="text-3xl font-bold text-destructive">{stats.tasks.overdueTasks}</p>
             </div>
-            <div className="bg-destructive rounded-full p-3">
+            <div className="bg-destructive/10 rounded-full p-3">
               <ExclamationTriangleIcon className="h-8 w-8 text-destructive" />
             </div>
           </div>
@@ -265,7 +265,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm font-medium text-foreground">معدل الإنجاز</p>
               <p className="text-3xl font-bold text-success">{stats.tasks.completionRate}%</p>
             </div>
-            <div className="bg-success rounded-full p-3">
+            <div className="bg-success/10 rounded-full p-3">
               <CheckCircleIcon className="h-8 w-8 text-success" />
             </div>
           </div>
@@ -282,7 +282,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm font-medium text-foreground">إجمالي المشاريع</p>
               <p className="text-3xl font-bold text-foreground">{stats.projects.totalProjects}</p>
             </div>
-            <div className="bg-primary rounded-full p-3">
+            <div className="bg-primary/10 rounded-full p-3">
               <FolderIcon className="h-8 w-8 text-primary" />
             </div>
           </div>

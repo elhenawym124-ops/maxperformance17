@@ -161,17 +161,17 @@ export const CourierDocumentsModal: React.FC<CourierDocumentsModalProps> = ({
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-base sm:text-lg">ملف ومستندات المندوب: {courier.name}</h3>
               {courier.documentsStatus === 'VERIFIED' ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success dark:border-success">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success">
                   <CheckCircleIcon className="w-3.5 h-3.5" />
                   ملف معتمد وموثق
                 </span>
               ) : courier.documentsStatus === 'PENDING_REVIEW' ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border border-warning dark:border-warning">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning dark:border-warning">
                   <ClockIcon className="w-3.5 h-3.5" />
                   قيد مراجعة المستندات
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive dark:border-destructive">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive">
                   <ExclamationTriangleIcon className="w-3.5 h-3.5" />
                   ملف ناقص (يلزم بطاقة + وصل أمانة)
                 </span>
@@ -271,15 +271,15 @@ export const CourierDocumentsModal: React.FC<CourierDocumentsModalProps> = ({
                           <div className="font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2 flex-wrap">
                             <span>{DOCUMENT_TYPE_LABELS[doc.type] || doc.type}</span>
                             {doc.status === 'VERIFIED' ? (
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success">
                                 معتمد
                               </span>
                             ) : doc.status === 'REJECTED' ? (
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive">
                                 مرفوض
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border border-warning">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning">
                                 قيد المراجعة
                               </span>
                             )}
@@ -320,7 +320,7 @@ export const CourierDocumentsModal: React.FC<CourierDocumentsModalProps> = ({
                         {doc.status !== 'VERIFIED' && (
                           <button
                             onClick={() => handleUpdateStatus(doc.id, 'VERIFIED')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-success bg-success/10 dark:bg-success/40 dark:text-success border border-success rounded-lg hover:bg-success transition"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-success bg-success/10 dark:bg-success/15 dark:text-success border border-success rounded-lg hover:bg-success/20 transition"
                           >
                             <CheckCircleIcon className="w-3.5 h-3.5" />
                             اعتماد
@@ -329,7 +329,7 @@ export const CourierDocumentsModal: React.FC<CourierDocumentsModalProps> = ({
                         {doc.status !== 'REJECTED' && (
                           <button
                             onClick={() => handleUpdateStatus(doc.id, 'REJECTED')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-destructive bg-destructive/10 dark:bg-destructive/40 dark:text-destructive border border-destructive rounded-lg hover:bg-destructive transition"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-destructive bg-destructive/10 dark:bg-destructive/15 dark:text-destructive border border-destructive rounded-lg hover:bg-destructive/20 transition"
                           >
                             <XCircleIcon className="w-3.5 h-3.5" />
                             رفض
@@ -337,7 +337,7 @@ export const CourierDocumentsModal: React.FC<CourierDocumentsModalProps> = ({
                         )}
                         <button
                           onClick={() => handleDelete(doc.id)}
-                          className="p-1.5 text-destructive hover:text-destructive rounded-lg hover:bg-destructive/10 dark:hover:bg-destructive/40 transition"
+                          className="p-1.5 text-destructive hover:text-destructive rounded-lg hover:bg-destructive/10 dark:hover:bg-destructive/20 transition"
                         >
                           <TrashIcon className="w-4 h-4" />
                         </button>

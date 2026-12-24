@@ -34,7 +34,7 @@ export const CreativeSourceSelector: React.FC<CreativeSourceSelectorProps> = ({
           }}
           className={`p-3 border-2 rounded-xl flex items-center justify-center gap-2 transition-all font-medium text-sm ${
             creativeSource === "NEW_AD"
-              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-sm"
+              ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm"
               : "border-border dark:border-border hover:border-border text-muted-foreground bg-card"
           }`}
         >
@@ -49,7 +49,7 @@ export const CreativeSourceSelector: React.FC<CreativeSourceSelectorProps> = ({
           }}
           className={`p-3 border-2 rounded-xl flex items-center justify-center gap-2 transition-all font-medium text-sm ${
             creativeSource === "EXISTING_POST"
-              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-sm"
+              ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-sm"
               : "border-border dark:border-border hover:border-border text-muted-foreground bg-card"
           }`}
         >

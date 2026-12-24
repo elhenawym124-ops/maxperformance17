@@ -76,7 +76,7 @@ export const InventoryActionCanvas: React.FC<InventoryActionCanvasProps> = ({
       {/* Canvas Header */}
       <div className="flex items-center justify-between pb-3 border-b border-border dark:border-border">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-primary/10 dark:bg-primary/60 text-primary">
+          <div className="p-1.5 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary">
             <Boxes className="w-4 h-4" />
           </div>
           <div>
@@ -93,10 +93,10 @@ export const InventoryActionCanvas: React.FC<InventoryActionCanvasProps> = ({
           <span
             className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full font-bold tabular-nums font-mono ${
               isOutOfStock
-                ? "bg-destructive text-destructive dark:bg-destructive/70 dark:text-destructive"
+                ? "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
                 : isLowStock
-                ? "bg-warning text-warning dark:bg-warning/70 dark:text-warning"
-                : "bg-success text-success dark:bg-success/70 dark:text-success"
+                ? "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
+                : "bg-success/10 text-success dark:bg-success/15 dark:text-success"
             }`}
           >
             {isOutOfStock ? "نفذ المخزون" : isLowStock ? "مخزون حرج" : "مخزون آمن"}

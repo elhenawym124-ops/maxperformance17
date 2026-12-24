@@ -192,9 +192,9 @@ export default function ExamTypesTab() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive dark:hover:bg-destructive/50 rounded"><XMarkIcon className="w-4 h-4" /></button>
+          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded"><XMarkIcon className="w-4 h-4" /></button>
         </div>
       )}
 
@@ -249,24 +249,24 @@ export default function ExamTypesTab() {
                   <tr key={et.id} className="border-b dark:border-border last:border-b-0">
                     <td className="py-3 px-4 font-medium">
                       {et.name}
-                      {et.isAddition ? <span className="me-2 text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning dark:bg-warning/40 dark:text-warning">{t("radiology.examTypes.additionBadge")}</span> : null}
+                      {et.isAddition ? <span className="me-2 text-[10px] px-2 py-0.5 rounded-full bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">{t("radiology.examTypes.additionBadge")}</span> : null}
                     </td>
                     <td className="py-3 px-4">{et.examCategory?.name || et.category || "…"}</td>
                     <td className="py-3 px-4">{et.abbreviation || "…"}</td>
                     <td className="py-3 px-4 whitespace-nowrap">{et.price ?? 0} {t("radiology.currency")}</td>
                     <td className="py-3 px-4">
                       {et.isActive ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success">{t("radiology.examTypes.active")}</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success">{t("radiology.examTypes.active")}</span>
                       ) : (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">{t("radiology.examTypes.inactive")}</span>
                       )}
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex gap-1">
-                        <button onClick={() => openEdit(et)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg" title={t("radiology.edit")}>
+                        <button onClick={() => openEdit(et)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg" title={t("radiology.edit")}>
                           <Pencil className="w-4 h-4" />
                         </button>
-                        <button onClick={() => remove(et)} disabled={removingId !== null} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg disabled:opacity-40" title={t("radiology.delete")}>
+                        <button onClick={() => remove(et)} disabled={removingId !== null} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg disabled:opacity-40" title={t("radiology.delete")}>
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>

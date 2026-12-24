@@ -34,23 +34,23 @@ interface ProductAuditTabProps {
 const ACTION_MAP: Record<string, { label: string; badgeClass: string }> = {
   CREATE: {
     label: "إنشاء منتج",
-    badgeClass: "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    badgeClass: "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
   },
   UPDATE: {
     label: "تعديل بيانات",
-    badgeClass: "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    badgeClass: "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary",
   },
   BULK_UPDATE: {
     label: "تعديل جماعي",
-    badgeClass: "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    badgeClass: "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary",
   },
   IMPORT: {
     label: "استيراد",
-    badgeClass: "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    badgeClass: "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
   },
   DELETE: {
     label: "حذف",
-    badgeClass: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+    badgeClass: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive",
   },
   STATUS_CHANGE: {
     label: "تغيير الحالة",
@@ -228,7 +228,7 @@ export const ProductAuditTab: React.FC<ProductAuditTabProps> = ({ productId }) =
 
       {/* Error state */}
       {error && (
-        <div className="p-4 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-xl text-destructive dark:text-destructive text-xs flex items-center gap-2">
+        <div className="p-4 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-xl text-destructive dark:text-destructive text-xs flex items-center gap-2">
           <InformationCircleIcon className="h-5 w-5 shrink-0" />
           <span>{error}</span>
         </div>
@@ -335,7 +335,7 @@ export const ProductAuditTab: React.FC<ProductAuditTabProps> = ({ productId }) =
                                 {fieldNameAr}
                               </td>
                               <td className="py-2 px-2 text-destructive dark:text-destructive font-mono">
-                                <span className="line-through bg-destructive/10 dark:bg-destructive/30 px-1.5 py-0.5 rounded">
+                                <span className="line-through bg-destructive/10 dark:bg-destructive/15 px-1.5 py-0.5 rounded">
                                   {beforeText}
                                 </span>
                               </td>
@@ -343,7 +343,7 @@ export const ProductAuditTab: React.FC<ProductAuditTabProps> = ({ productId }) =
                                 ←
                               </td>
                               <td className="py-2 px-2 text-success dark:text-success font-mono font-semibold">
-                                <span className="bg-success/10 dark:bg-success/30 px-1.5 py-0.5 rounded">
+                                <span className="bg-success/10 dark:bg-success/15 px-1.5 py-0.5 rounded">
                                   {afterText}
                                 </span>
                               </td>

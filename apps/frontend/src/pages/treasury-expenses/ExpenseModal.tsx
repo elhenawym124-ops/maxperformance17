@@ -222,7 +222,7 @@ export default function ExpenseModal({
           {/* Form */}
           <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
             {error && (
-              <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
+              <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -268,10 +268,10 @@ export default function ExpenseModal({
                   <span
                     className={`text-xs px-2 py-0.5 rounded-md font-mono font-medium ${
                       currentBalance < 0
-                        ? "bg-red-100 text-destructive dark:bg-destructive/60 dark:text-destructive"
+                        ? "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive"
                         : isOverdraft
-                        ? "bg-amber-100 text-warning dark:bg-warning/60 dark:text-warning"
-                        : "bg-emerald-100 text-success dark:bg-success/60 dark:text-success"
+                        ? "bg-amber-100 text-warning dark:bg-warning/15 dark:text-warning"
+                        : "bg-emerald-100 text-success dark:bg-success/15 dark:text-success"
                     }`}
                   >
                     الرصيد: {formatMoney(currentBalance, selectedAccount.currency)} {currentBalance < 0 ? "(مكشوف بالسالب)" : ""}
@@ -295,7 +295,7 @@ export default function ExpenseModal({
               </select>
 
               {isOverdraft && (
-                <div className="p-2.5 rounded-xl bg-warning/10 dark:bg-warning/30 border border-warning dark:border-warning/60 flex items-start gap-2">
+                <div className="p-2.5 rounded-xl bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/60 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-warning dark:text-warning shrink-0 mt-0.5" />
                   <div className="space-y-0.5 text-xs text-warning dark:text-warning">
                     <p className="font-semibold">تنبيه: سيتم احتساب رصيد الخزينة بالسالب</p>
@@ -380,7 +380,7 @@ export default function ExpenseModal({
                   onClick={() => setStatus("PAID")}
                   className={`py-1.5 px-2 text-xs font-medium rounded-xl border flex items-center justify-center gap-1.5 transition-all ${
                     status === "PAID"
-                      ? "bg-emerald-50 text-success border-success dark:bg-success/50 dark:text-success dark:border-success shadow-xs"
+                      ? "bg-emerald-50 text-success border-success dark:bg-success/15 dark:text-success dark:border-success shadow-xs"
                       : "bg-white dark:bg-muted border-border dark:border-border text-muted-foreground"
                   }`}
                 >
@@ -392,7 +392,7 @@ export default function ExpenseModal({
                   onClick={() => setStatus("PENDING")}
                   className={`py-1.5 px-2 text-xs font-medium rounded-xl border flex items-center justify-center gap-1.5 transition-all ${
                     status === "PENDING"
-                      ? "bg-amber-50 text-warning border-warning dark:bg-warning/50 dark:text-warning dark:border-warning shadow-xs"
+                      ? "bg-amber-50 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning shadow-xs"
                       : "bg-white dark:bg-muted border-border dark:border-border text-muted-foreground"
                   }`}
                 >
@@ -461,7 +461,7 @@ export default function ExpenseModal({
                 className="hidden"
               />
               {receiptUrl ? (
-                <div className="flex items-center justify-between p-2.5 bg-success/10 dark:bg-success/30 border border-success dark:border-success/60 rounded-xl">
+                <div className="flex items-center justify-between p-2.5 bg-success/10 dark:bg-success/15 border border-success dark:border-success/60 rounded-xl">
                   <div className="flex items-center gap-2">
                     <img
                       src={receiptUrl}

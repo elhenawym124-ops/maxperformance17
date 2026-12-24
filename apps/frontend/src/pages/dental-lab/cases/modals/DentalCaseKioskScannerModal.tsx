@@ -180,7 +180,7 @@ export function DentalCaseKioskScannerModal({
           </form>
 
           {lastScanned && (
-            <div className="p-4 rounded-xl bg-success/10 border border-success dark:bg-success/40 dark:border-success animate-in fade-in duration-200 tabular-nums">
+            <div className="p-4 rounded-xl bg-success/10 border border-success dark:bg-success/15 dark:border-success animate-in fade-in duration-200 tabular-nums">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-success dark:text-success uppercase">
                   آخر حالة ممسوحة بنجاح
@@ -231,7 +231,7 @@ export function DentalCaseKioskScannerModal({
                     className={`p-2 rounded-lg flex items-center justify-between border ${
                       sh.success
                         ? "bg-muted dark:bg-muted border-border dark:border-border"
-                        : "bg-destructive/10 dark:bg-destructive/30 border-destructive dark:border-destructive"
+                        : "bg-destructive/10 dark:bg-destructive/15 border-destructive dark:border-destructive"
                     }`}
                   >
                     <div className="flex items-center gap-2">

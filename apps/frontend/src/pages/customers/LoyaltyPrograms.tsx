@@ -185,11 +185,11 @@ const LoyaltyPrograms: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return "bg-success text-success dark:bg-success/30 dark:text-success";
+        return "bg-success/10 text-success dark:bg-success/15 dark:text-success";
       case "INACTIVE":
         return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
       case "DRAFT":
-        return "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning";
+        return "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning";
       default:
         return "bg-muted text-foreground";
     }
@@ -258,7 +258,7 @@ const LoyaltyPrograms: React.FC = () => {
             >
               <div className="flex items-start justify-between mb-4">
                 <div
-                  className={`p-2 ${program.status === "ACTIVE" ? "bg-primary/10 text-primary dark:bg-primary/30" : "bg-muted text-foreground dark:bg-muted"} rounded-lg`}
+                  className={`p-2 ${program.status === "ACTIVE" ? "bg-primary/10 text-primary dark:bg-primary/15" : "bg-muted text-foreground dark:bg-muted"} rounded-lg`}
                 >
                   {getProgramIcon(program.type)}
                 </div>
@@ -343,7 +343,7 @@ const LoyaltyPrograms: React.FC = () => {
               <div className="flex gap-2 mt-6">
                 <button
                   onClick={() => handleOpenModal(program)}
-                  className="flex-1 px-3 py-2 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded-lg text-sm font-medium hover:bg-primary dark:hover:bg-primary/30 transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 px-3 py-2 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded-lg text-sm font-medium hover:bg-primary/20 dark:hover:bg-primary/25 transition-colors flex items-center justify-center gap-2"
                 >
                   <Edit className="w-4 h-4" />
                   تعديل

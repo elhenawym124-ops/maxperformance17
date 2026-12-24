@@ -27,7 +27,7 @@ export const MyDashboardFinancialTabContent: React.FC<
 > = ({ t, advances, rewards, onNavigate }) => {
   return (
     <div className="grid gap-6">
-      <Card className="border-none shadow-sm bg-gradient-to-br from-white to-primary/30 dark:from-gray-900 dark:to-primary/5">
+      <Card className="border-none shadow-sm bg-gradient-to-br from-white to-primary/10 dark:from-gray-900 dark:to-primary/5">
         <CardHeader>
           <CardTitle className="text-md font-bold flex items-center gap-2">
             <Award className="h-5 w-5 text-primary" />
@@ -158,7 +158,7 @@ export const MyDashboardFinancialTabContent: React.FC<
                 className="flex items-center justify-between p-4 bg-muted dark:bg-muted rounded-xl border border-border dark:border-border"
               >
                 <div className="flex items-center gap-4">
-                  <div className="h-10 w-10 bg-primary dark:bg-primary/20 rounded-xl flex items-center justify-center">
+                  <div className="h-10 w-10 bg-primary/10 dark:bg-primary/20 rounded-xl flex items-center justify-center">
                     <DollarSign className="h-5 w-5 text-primary" />
                   </div>
                   <div>
@@ -214,9 +214,9 @@ export const MyDashboardGoalsAndFooterSection: React.FC<{ t: TFunction }> = ({
         </CardHeader>
         <CardContent>
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="p-4 bg-primary/50 dark:bg-primary/10 rounded-xl border border-primary/50 dark:border-primary/20">
+            <div className="p-4 bg-primary/10 dark:bg-primary/10 rounded-xl border border-primary/50 dark:border-primary/20">
               <div className="flex items-center gap-3 mb-3">
-                <div className="p-2 bg-primary dark:bg-primary/30 rounded-lg text-primary">
+                <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-lg text-primary">
                   <Target className="h-5 w-5" />
                 </div>
                 <h5 className="font-bold text-foreground">
@@ -236,9 +236,9 @@ export const MyDashboardGoalsAndFooterSection: React.FC<{ t: TFunction }> = ({
               />
             </div>
 
-            <div className="p-4 bg-primary/50 dark:bg-primary/10 rounded-xl border border-primary/50 dark:border-primary/20">
+            <div className="p-4 bg-primary/10 dark:bg-primary/10 rounded-xl border border-primary/50 dark:border-primary/20">
               <div className="flex items-center gap-3 mb-3">
-                <div className="p-2 bg-primary dark:bg-primary/30 rounded-lg text-primary">
+                <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-lg text-primary">
                   <Award className="h-5 w-5" />
                 </div>
                 <h5 className="font-bold text-foreground">

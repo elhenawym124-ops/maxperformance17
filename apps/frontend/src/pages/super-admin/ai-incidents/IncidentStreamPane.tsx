@@ -37,11 +37,11 @@ interface IncidentStreamPaneProps {
 const CATEGORY_STYLES: Record<string, { label: string; badge: string }> = {
   AUTH_FAIL: {
     label: 'AUTH_FAIL',
-    badge: 'bg-rose-50 dark:bg-destructive/60 text-destructive dark:text-destructive border-destructive/80 dark:border-destructive/60',
+    badge: 'bg-rose-50 dark:bg-destructive/15 text-destructive dark:text-destructive border-destructive/80 dark:border-destructive/60',
   },
   UPSTREAM_TIMEOUT: {
     label: 'TIMEOUT',
-    badge: 'bg-amber-50 dark:bg-warning/60 text-warning dark:text-warning border-warning/80 dark:border-warning/60',
+    badge: 'bg-amber-50 dark:bg-warning/15 text-warning dark:text-warning border-warning/80 dark:border-warning/60',
   },
   SCHEMA_MISMATCH: {
     label: 'SCHEMA',
@@ -49,7 +49,7 @@ const CATEGORY_STYLES: Record<string, { label: string; badge: string }> = {
   },
   POLICY_BLOCKED: {
     label: 'POLICY',
-    badge: 'bg-purple-50 dark:bg-primary/60 text-primary dark:text-primary border-primary/80 dark:border-primary/60',
+    badge: 'bg-purple-50 dark:bg-primary/15 text-primary dark:text-primary border-primary/80 dark:border-primary/60',
   },
   SYSTEM_ERROR: {
     label: 'SYSTEM',
@@ -145,7 +145,7 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
                 onClick={() => onSelect(inc)}
                 className={`p-3 text-right cursor-pointer transition-colors border-r-2 ${
                   isSelected
-                    ? 'bg-indigo-50/60 dark:bg-primary/40 border-r-indigo-600'
+                    ? 'bg-indigo-50/60 dark:bg-primary/15 border-r-indigo-600'
                     : 'hover:bg-slate-50/80 dark:hover:bg-muted border-r-transparent'
                 }`}
               >
@@ -157,7 +157,7 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
                       {style.label}
                     </span>
                     {inc.isolated && (
-                      <span className="font-mono text-[9px] px-1.5 py-0.5 rounded border font-semibold bg-destructive text-destructive border-destructive dark:bg-destructive dark:text-destructive">
+                      <span className="font-mono text-[9px] px-1.5 py-0.5 rounded border font-semibold bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive">
                         معزولة (ISOLATED)
                       </span>
                     )}

@@ -22,7 +22,7 @@ export const CaseCreateDrawerHeader: React.FC<CaseCreateDrawerHeaderProps> = ({
       <div className="px-6 py-4 border-b dark:border-border flex items-center justify-between bg-muted dark:bg-muted">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary">
+            <span className="p-1.5 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
               <Pencil className="w-4 h-4" />
             </span>
             <h3 className="text-lg font-bold text-foreground">
@@ -48,7 +48,7 @@ export const CaseCreateDrawerHeader: React.FC<CaseCreateDrawerHeaderProps> = ({
       </div>
 
       {initial && (
-        <div className="px-6 py-2.5 bg-primary/10 dark:bg-primary/40 border-b border-primary dark:border-primary/60 flex items-center justify-between gap-3 text-xs">
+        <div className="px-6 py-2.5 bg-primary/10 dark:bg-primary/15 border-b border-primary dark:border-primary/60 flex items-center justify-between gap-3 text-xs">
           <span className="text-primary dark:text-primary">
             تريد إدارة فحص الجودة (QC)، الأشعة ثلاثية الأبعاد (STL)، أو الفواتير الموسعة؟
           </span>

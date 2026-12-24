@@ -153,7 +153,7 @@ export const ReturnActivityTimelineTab: React.FC<ReturnActivityTimelineTabProps>
                         {/* Who did it */}
                         <div className="flex items-center gap-2.5 pt-0.5">
                           {isSystem ? (
-                            <div className="w-8 h-8 rounded-full bg-primary/15 dark:bg-primary/40 flex items-center justify-center text-primary shrink-0 border border-primary/30">
+                            <div className="w-8 h-8 rounded-full bg-primary/15 dark:bg-primary/15 flex items-center justify-center text-primary shrink-0 border border-primary/30">
                               <Bot size={16} />
                             </div>
                           ) : (
@@ -167,7 +167,7 @@ export const ReturnActivityTimelineTab: React.FC<ReturnActivityTimelineTabProps>
                             </span>
                             {!aiActorName && log.user?.role && renderRoleBadge(log.user.role)}
                             {isSystem && (
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30 dark:bg-primary/40 dark:text-primary dark:border-primary/40">
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30 dark:bg-primary/15 dark:text-primary dark:border-primary/40">
                                 {aiActorName ? 'وكيل ذكي' : 'تلقائي'}
                               </span>
                             )}

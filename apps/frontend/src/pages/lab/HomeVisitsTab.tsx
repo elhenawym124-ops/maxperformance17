@@ -14,8 +14,8 @@ interface VisitForm {
 
 const STATUS_STYLES: Record<string, string> = {
   SCHEDULED: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
-  DONE: "bg-green-100 text-success dark:bg-success/40 dark:text-success",
-  CANCELLED: "bg-red-100 text-destructive dark:bg-destructive/40 dark:text-destructive",
+  DONE: "bg-green-100 text-success dark:bg-success/15 dark:text-success",
+  CANCELLED: "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive",
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -188,9 +188,9 @@ export default function HomeVisitsTab() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive dark:hover:bg-destructive/50 rounded"><XMarkIcon className="w-4 h-4" /></button>
+          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded"><XMarkIcon className="w-4 h-4" /></button>
         </div>
       )}
 
@@ -248,7 +248,7 @@ export default function HomeVisitsTab() {
                     </td>
                     <td className="py-3 px-4">
                       {v.reviewed ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success">تمت المراجعة</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success">تمت المراجعة</span>
                       ) : (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">لم تُراجع</span>
                       )}
@@ -256,14 +256,14 @@ export default function HomeVisitsTab() {
                     <td className="py-3 px-4">
                       <div className="flex gap-1">
                         {v.status !== "DONE" && (
-                          <button onClick={() => markDone(v)} disabled={doneId !== null} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded-lg disabled:opacity-40" title="تمت">
+                          <button onClick={() => markDone(v)} disabled={doneId !== null} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded-lg disabled:opacity-40" title="تمت">
                             <CheckCircle2 className="w-4 h-4" />
                           </button>
                         )}
-                        <button onClick={() => openEdit(v)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg" title="تعديل">
+                        <button onClick={() => openEdit(v)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg" title="تعديل">
                           <Pencil className="w-4 h-4" />
                         </button>
-                        <button onClick={() => remove(v)} disabled={removingId !== null} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg disabled:opacity-40" title="حذف">
+                        <button onClick={() => remove(v)} disabled={removingId !== null} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg disabled:opacity-40" title="حذف">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>

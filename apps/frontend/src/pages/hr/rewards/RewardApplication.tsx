@@ -198,7 +198,7 @@ const RewardApplication: React.FC = () => {
           ) : (
             <div className="space-y-6">
               <div className="flex items-center gap-3 p-4 bg-white dark:bg-muted rounded-lg border">
-                <div className="h-10 w-10 bg-success rounded-full flex items-center justify-center">
+                <div className="h-10 w-10 bg-success/10 rounded-full flex items-center justify-center">
                   <Calculator className="h-5 w-5 text-success" />
                 </div>
                 <div>

@@ -89,7 +89,7 @@ export const BenefitDetailsDialog: React.FC<BenefitDetailsDialogProps> = ({
                   </DialogDescription>
                 </div>
                 <div className="flex items-center gap-4 bg-card/50 p-5 rounded-xl shadow-xl border border-border dark:border-border min-w-[200px]">
-                  <div className="w-12 h-12 bg-warning dark:bg-warning/20 rounded-xl flex items-center justify-center text-warning dark:text-warning shadow-inner">
+                  <div className="w-12 h-12 bg-warning/10 dark:bg-warning/20 rounded-xl flex items-center justify-center text-warning dark:text-warning shadow-inner">
                     <Users className="h-6 w-6" />
                   </div>
                   <div>
@@ -193,7 +193,7 @@ export const BenefitDetailsDialog: React.FC<BenefitDetailsDialogProps> = ({
                                 <Badge
                                   className={
                                     en.status === "ACTIVE"
-                                      ? "bg-success text-success hover:bg-success border-none"
+                                      ? "bg-success/10 text-success hover:bg-success/20 border-none"
                                       : "bg-muted text-foreground hover:bg-muted border-none"
                                   }
                                 >

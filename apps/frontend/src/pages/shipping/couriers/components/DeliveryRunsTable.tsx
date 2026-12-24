@@ -151,7 +151,7 @@ export const DeliveryRunsTable: React.FC<DeliveryRunsTableProps> = ({
                           <button
                             onClick={() => handleShareWhatsApp(r)}
                             title="إرسال الرابط عبر واتساب للمندوب"
-                            className="p-1.5 text-success hover:bg-success/10 dark:hover:bg-success/40 rounded-lg transition"
+                            className="p-1.5 text-success hover:bg-success/10 dark:hover:bg-success/20 rounded-lg transition"
                           >
                             <ChatBubbleLeftRightIcon className="w-4 h-4" />
                           </button>
@@ -159,7 +159,7 @@ export const DeliveryRunsTable: React.FC<DeliveryRunsTableProps> = ({
                             <button
                               onClick={() => onRevokeLink(r)}
                               title="إلغاء صلاحية الرابط الحالي"
-                              className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition"
+                              className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition"
                             >
                               <NoSymbolIcon className="w-4 h-4" />
                             </button>
@@ -167,7 +167,7 @@ export const DeliveryRunsTable: React.FC<DeliveryRunsTableProps> = ({
                           <button
                             onClick={() => handleOpenDetail(r.id)}
                             title="عرض تفاصيل المانيفست وطباعة البوالص"
-                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                           >
                             <EyeIcon className="w-4 h-4" />
                           </button>

@@ -219,7 +219,7 @@ export function AutoBadge({ auto }: { auto: boolean }) {
     <span
       className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
         auto
-          ? "bg-primary text-primary dark:bg-primary/30 dark:text-primary"
+          ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
           : "bg-info/10 text-info dark:bg-info/15 dark:text-info"
       }`}
     >
@@ -242,7 +242,7 @@ export function LoadingState() {
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 min-h-[240px] rounded-xl border border-destructive/60 dark:border-destructive/40 bg-destructive/50 dark:bg-destructive/20 p-8 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 min-h-[240px] rounded-xl border border-destructive/60 dark:border-destructive/40 bg-destructive/10 dark:bg-destructive/20 p-8 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
         <AlertTriangle className="h-6 w-6 text-destructive" />
       </div>
@@ -298,7 +298,7 @@ export function ModeToggle({ mode, onChange }: { mode: MovementMode; onChange: (
 export function TruncatedNotice({ truncated }: { truncated?: boolean }) {
   if (!truncated) return null;
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-warning/70 dark:border-warning/50 bg-warning/70 dark:bg-warning/20 px-4 py-3 text-xs text-warning dark:text-warning">
+    <div className="flex items-start gap-2 rounded-xl border border-warning/70 dark:border-warning/50 bg-warning/10 dark:bg-warning/20 px-4 py-3 text-xs text-warning dark:text-warning">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
       <span>
         الفترة كبيرة جداً والنتيجة مبنية على أول 50,000 طلب فقط - صغّر فترة التاريخ للحصول على نتائج كاملة.

@@ -67,12 +67,12 @@ export const BenchCaseCard: React.FC<BenchCaseCardProps> = ({
                 #{c.caseNumber || c.id.slice(0, 6)}
               </span>
               {isOverdue ? (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-destructive/10 dark:bg-destructive/60 text-destructive dark:text-destructive animate-pulse flex items-center gap-0.5">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive animate-pulse flex items-center gap-0.5">
                   <AlertTriangle className="w-3 h-3 text-destructive" />
                   متأخرة (<span className="tabular-nums font-mono">{overdueDays}</span> يوم)
                 </span>
               ) : c.priority === "URGENT" ? (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-warning/15 dark:bg-warning/50 text-warning-foreground dark:text-warning">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-warning/15 dark:bg-warning/15 text-warning-foreground dark:text-warning">
                   طارئ
                 </span>
               ) : null}
@@ -83,7 +83,7 @@ export const BenchCaseCard: React.FC<BenchCaseCardProps> = ({
           </div>
 
           <div className="text-left shrink-0">
-            <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary dark:border-primary">
+            <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
               {c.activeStageName || c.status}
             </span>
           </div>
@@ -140,7 +140,7 @@ export const BenchCaseCard: React.FC<BenchCaseCardProps> = ({
                       att.fileName || `model-${c.caseNumber}.${att.fileType || "stl"}`,
                   })
                 }
-                className="px-2 py-0.5 bg-primary/10 hover:bg-primary/20 dark:bg-primary/50 text-primary dark:text-primary rounded text-[11px] font-bold border border-primary dark:border-primary flex items-center gap-1 transition"
+                className="px-2 py-0.5 bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 text-primary dark:text-primary rounded text-[11px] font-bold border border-primary dark:border-primary flex items-center gap-1 transition"
               >
                 <Eye className="w-3 h-3" />
                 <span>معاينة {att.fileType || "3D"}</span>

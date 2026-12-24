@@ -373,7 +373,7 @@ const KanbanBoard: React.FC = () => {
                 </span>
                 <button
                   onClick={stopTimer}
-                  className="me-2 p-1 hover:bg-success dark:hover:bg-success/50 rounded"
+                  className="me-2 p-1 hover:bg-success/20 dark:hover:bg-success/20 rounded"
                 >
                   <StopIcon className="h-4 w-4" />
                 </button>

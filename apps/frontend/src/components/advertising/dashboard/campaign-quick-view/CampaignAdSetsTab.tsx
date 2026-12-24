@@ -163,7 +163,7 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                       <span
                         className={`rounded-md px-1.5 py-0.2 text-[10px] font-bold ${
                           adSet.status === "ACTIVE"
-                            ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
+                            ? "bg-emerald-100 text-success dark:bg-success/15 dark:text-success"
                             : "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground"
                         }`}
                       >
@@ -221,7 +221,7 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onStartEditAdSet(adSet)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs font-bold text-foreground hover:border-primary hover:bg-primary/10 hover:text-primary dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:border-primary dark:hover:bg-primary/40 dark:hover:text-primary transition-all active:scale-[0.97]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs font-bold text-foreground hover:border-primary hover:bg-primary/10 hover:text-primary dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:border-primary dark:hover:bg-primary/20 dark:hover:text-primary transition-all active:scale-[0.97]"
                   >
                     <SlidersHorizontal className="h-3 w-3 text-primary dark:text-primary" />
                     <span>{isEn ? "Edit Targeting & Data" : "تعديل الاستهداف والمجموعة"}</span>
@@ -356,7 +356,7 @@ export const CampaignAdSetsTab: React.FC<CampaignAdSetsTabProps> = ({
                           <span
                             className={`shrink-0 rounded-md px-1.5 py-0.2 text-[10px] font-bold ${
                               ad.status === "ACTIVE"
-                                ? "bg-emerald-100 text-success dark:bg-success/40 dark:text-success"
+                                ? "bg-emerald-100 text-success dark:bg-success/15 dark:text-success"
                                 : "bg-slate-100 text-foreground dark:bg-muted dark:text-muted-foreground"
                             }`}
                           >

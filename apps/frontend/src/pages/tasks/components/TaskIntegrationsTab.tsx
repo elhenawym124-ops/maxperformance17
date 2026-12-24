@@ -232,7 +232,7 @@ export const TaskIntegrationsTab: React.FC<TaskIntegrationsTabProps> = ({
             <button
               type="button"
               onClick={() => void loadIntegrations()}
-              className="inline-flex items-center rounded-lg border border-destructive px-3 py-2 text-sm font-semibold hover:bg-destructive dark:border-destructive dark:hover:bg-destructive/50"
+              className="inline-flex items-center rounded-lg border border-destructive px-3 py-2 text-sm font-semibold hover:bg-destructive/20 dark:border-destructive dark:hover:bg-destructive/20"
             >
               <ArrowPathIcon className="ms-2 h-4 w-4" />
               إعادة المحاولة

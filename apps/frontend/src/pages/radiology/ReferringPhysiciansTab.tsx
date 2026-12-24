@@ -176,9 +176,9 @@ export default function ReferringPhysiciansTab() {
                     <td className="py-3 px-4">{t(COMMISSION_LABEL[p.commissionType] || p.commissionType)}{p.commissionType === "PERCENTAGE" ? ` ${p.commissionValue}%` : p.commissionType === "FIXED" ? ` ${p.commissionValue} ${t("radiology.currency")}` : ""}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-1.5">
-                        <button onClick={() => openResults(p)} className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.physicianResults.button")}><FileText className="w-4 h-4" /></button>
-                        <button onClick={() => setModal({ id: p.id, name: p.name, phone: p.phone || "", specialty: p.specialty || "", commissionType: p.commissionType, commissionValue: String(p.commissionValue), marketingRepId: p.marketingRepId || "" })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
-                        <button onClick={() => remove(p)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
+                        <button onClick={() => openResults(p)} className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.physicianResults.button")}><FileText className="w-4 h-4" /></button>
+                        <button onClick={() => setModal({ id: p.id, name: p.name, phone: p.phone || "", specialty: p.specialty || "", commissionType: p.commissionType, commissionValue: String(p.commissionValue), marketingRepId: p.marketingRepId || "" })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
+                        <button onClick={() => remove(p)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
                   </tr>

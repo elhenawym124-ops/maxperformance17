@@ -219,10 +219,10 @@ export const OwnerSalesReportSection: React.FC<
                     <span
                       className={`px-2 py-1 rounded-full text-xs font-medium font-mono tabular-nums ${
                         item.stats.completionRate >= 80
-                          ? "bg-green-100 text-success dark:bg-success/30 dark:text-success"
+                          ? "bg-green-100 text-success dark:bg-success/15 dark:text-success"
                           : item.stats.completionRate >= 50
-                            ? "bg-yellow-100 text-warning dark:bg-warning/30 dark:text-warning"
-                            : "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive"
+                            ? "bg-yellow-100 text-warning dark:bg-warning/15 dark:text-warning"
+                            : "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive"
                       }`}
                     >
                       {item.stats.completionRate}%

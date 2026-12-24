@@ -99,7 +99,7 @@ export default function OdontogramChart({
           <span className="text-xs font-semibold text-foreground dark:text-muted-foreground">
             خريطة الأسنان التفاعلية (نظام FDI)
           </span>
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
             {selectedSet.size} سن / وحدة
           </span>
         </div>
@@ -195,7 +195,7 @@ export default function OdontogramChart({
           {Array.from(selectedSet).map(t => (
             <span
               key={t}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary border border-primary dark:border-primary text-xs font-mono font-bold"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary text-xs font-mono font-bold"
             >
               #{t}
               {!readOnly && (

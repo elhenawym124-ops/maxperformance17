@@ -220,8 +220,8 @@ export const AdSetRow: React.FC<AdSetRowProps> = ({
             disabled={togglingAdSetId === adSet.id}
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
               isAdSetActive
-                ? "border-warning bg-warning/10 text-warning hover:bg-warning"
-                : "border-success bg-success/10 text-success hover:bg-success"
+                ? "border-warning bg-warning/10 text-warning hover:bg-warning/20"
+                : "border-success bg-success/10 text-success hover:bg-success/20"
             }`}
             title={
               isEn
@@ -263,7 +263,7 @@ export const AdSetRow: React.FC<AdSetRowProps> = ({
           </button>
           <button
             onClick={() => onCreateDynamicAd(adSet.id)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
             title={isEn ? "Create Dynamic Ad" : "إنشاء Dynamic Ad"}
           >
             <ShoppingBagIcon className="h-4 w-4" />

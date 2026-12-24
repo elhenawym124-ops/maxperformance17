@@ -139,26 +139,26 @@ export default function ExamCategoriesTab() {
             <div className="flex items-center gap-2">
               {childrenCount > 0 ? <FolderTree className="w-4 h-4 text-warning shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground dark:text-foreground shrink-0" />}
               <span>{c.name}</span>
-              {childrenCount > 0 && <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning dark:bg-warning/40 dark:text-warning">{childrenCount}</span>}
+              {childrenCount > 0 && <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">{childrenCount}</span>}
             </div>
           </td>
           <td className="py-3 px-4">{c.nameEn || "…"}</td>
           <td className="py-3 px-4">
-            {c.modality ? <span className="text-xs px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary" dir="ltr">{c.modality}</span> : "…"}
+            {c.modality ? <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" dir="ltr">{c.modality}</span> : "…"}
           </td>
           <td className="py-3 px-4">{c.parentName || "…"}</td>
           <td className="py-3 px-4 whitespace-nowrap">{t("radiology.examCategories.examTypeCount", { count })}</td>
           <td className="py-3 px-4">
             {c.isActive ? (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success">{t("radiology.examCategories.active")}</span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success">{t("radiology.examCategories.active")}</span>
             ) : (
               <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">{t("radiology.examCategories.inactive")}</span>
             )}
           </td>
           <td className="py-3 px-4">
             <div className="flex items-center gap-1.5">
-              <button onClick={() => setModal({ id: c.id, name: c.name, nameEn: c.nameEn || "", abbreviation: c.abbreviation || "", modality: c.modality || "", parentId: c.parentId || "", sortOrder: String(c.sortOrder ?? 0), isActive: c.isActive })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
-              <button onClick={() => remove(c)} disabled={removingId !== null} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded disabled:opacity-40" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
+              <button onClick={() => setModal({ id: c.id, name: c.name, nameEn: c.nameEn || "", abbreviation: c.abbreviation || "", modality: c.modality || "", parentId: c.parentId || "", sortOrder: String(c.sortOrder ?? 0), isActive: c.isActive })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
+              <button onClick={() => remove(c)} disabled={removingId !== null} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded disabled:opacity-40" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
             </div>
           </td>
         </tr>,
@@ -189,9 +189,9 @@ export default function ExamCategoriesTab() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive dark:hover:bg-destructive/50 rounded"><XMarkIcon className="w-4 h-4" /></button>
+          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded"><XMarkIcon className="w-4 h-4" /></button>
         </div>
       )}
 
@@ -235,20 +235,20 @@ export default function ExamCategoriesTab() {
                   <tr key={c.id} className="border-b dark:border-border hover:bg-muted/50 text-sm">
                     <td className="py-3 px-4 font-medium">{c.name}</td>
                     <td className="py-3 px-4">{c.nameEn || "…"}</td>
-                    <td className="py-3 px-4">{c.modality ? <span className="text-xs px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary" dir="ltr">{c.modality}</span> : "…"}</td>
+                    <td className="py-3 px-4">{c.modality ? <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" dir="ltr">{c.modality}</span> : "…"}</td>
                     <td className="py-3 px-4">{c.parentName || "…"}</td>
                     <td className="py-3 px-4 whitespace-nowrap">{t("radiology.examCategories.examTypeCount", { count: c._count?.examTypes ?? c.examTypeCount ?? 0 })}</td>
                     <td className="py-3 px-4">
                       {c.isActive ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success">{t("radiology.examCategories.active")}</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success">{t("radiology.examCategories.active")}</span>
                       ) : (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">{t("radiology.examCategories.inactive")}</span>
                       )}
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-1.5">
-                        <button onClick={() => setModal({ id: c.id, name: c.name, nameEn: c.nameEn || "", abbreviation: c.abbreviation || "", modality: c.modality || "", parentId: c.parentId || "", sortOrder: String(c.sortOrder ?? 0), isActive: c.isActive })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
-                        <button onClick={() => remove(c)} disabled={removingId !== null} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded disabled:opacity-40" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
+                        <button onClick={() => setModal({ id: c.id, name: c.name, nameEn: c.nameEn || "", abbreviation: c.abbreviation || "", modality: c.modality || "", parentId: c.parentId || "", sortOrder: String(c.sortOrder ?? 0), isActive: c.isActive })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
+                        <button onClick={() => remove(c)} disabled={removingId !== null} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded disabled:opacity-40" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
                   </tr>

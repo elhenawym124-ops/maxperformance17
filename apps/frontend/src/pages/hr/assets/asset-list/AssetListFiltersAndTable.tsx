@@ -182,7 +182,7 @@ export const AssetListFiltersAndTable: React.FC<
                     key={asset.id}
                     className={`transition-all duration-150 cursor-pointer ${
                       isSelected
-                        ? "bg-primary/70 dark:bg-primary/20 ring-1 ring-inset ring-primary dark:ring-primary/30"
+                        ? "bg-primary/10 dark:bg-primary/20 ring-1 ring-inset ring-primary dark:ring-primary/30"
                         : "hover:bg-muted/50/50"
                     }`}
                     onClick={(e) => {
@@ -235,7 +235,7 @@ export const AssetListFiltersAndTable: React.FC<
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
                       {asset.currentHolder ? (
                         <div className="flex items-center">
-                          <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary font-bold ms-2">
+                          <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold ms-2">
                             {asset.currentHolder.firstName.charAt(0)}
                           </div>
                           <div>
@@ -264,7 +264,7 @@ export const AssetListFiltersAndTable: React.FC<
                             onClick={() =>
                               onAssignAsset({ ...asset, type: "assign" })
                             }
-                            className="text-primary hover:text-primary bg-primary/10 dark:bg-primary/40 p-1.5 rounded-xl hover:bg-primary transition-all"
+                            className="text-primary hover:text-primary bg-primary/10 dark:bg-primary/15 p-1.5 rounded-xl hover:bg-primary/20 transition-all"
                             title="تسليم عهدة"
                           >
                             <UserPlusIcon className="h-5 w-5" />
@@ -274,7 +274,7 @@ export const AssetListFiltersAndTable: React.FC<
                             onClick={() =>
                               onAssignAsset({ ...asset, type: "return" })
                             }
-                            className="text-warning dark:text-warning hover:text-warning bg-warning/10 dark:bg-warning/40 p-1.5 rounded-xl hover:bg-warning transition-all"
+                            className="text-warning dark:text-warning hover:text-warning bg-warning/10 dark:bg-warning/15 p-1.5 rounded-xl hover:bg-warning/20 transition-all"
                             title="استرجاع عهدة"
                           >
                             <ArrowUturnLeftIcon className="h-5 w-5" />
@@ -283,7 +283,7 @@ export const AssetListFiltersAndTable: React.FC<
 
                         <button
                           onClick={() => onCloneAsset(asset.id)}
-                          className="text-warning dark:text-warning hover:text-warning bg-warning/10 dark:bg-warning/40 p-1.5 rounded-xl hover:bg-warning transition-all"
+                          className="text-warning dark:text-warning hover:text-warning bg-warning/10 dark:bg-warning/15 p-1.5 rounded-xl hover:bg-warning/20 transition-all"
                           title="استنساخ"
                         >
                           <DocumentDuplicateIcon className="h-5 w-5" />
@@ -291,7 +291,7 @@ export const AssetListFiltersAndTable: React.FC<
 
                         <button
                           onClick={() => onEditAsset(asset)}
-                          className="text-primary dark:text-primary hover:text-primary bg-primary/10 dark:bg-primary/40 p-1.5 rounded-xl hover:bg-primary transition-all"
+                          className="text-primary dark:text-primary hover:text-primary bg-primary/10 dark:bg-primary/15 p-1.5 rounded-xl hover:bg-primary/20 transition-all"
                           title="تعديل"
                         >
                           <PencilSquareIcon className="h-5 w-5" />
@@ -299,7 +299,7 @@ export const AssetListFiltersAndTable: React.FC<
 
                         <button
                           onClick={() => onDeleteAsset(asset.id)}
-                          className="text-destructive dark:text-destructive hover:text-destructive bg-destructive/10 dark:bg-destructive/40 p-1.5 rounded-xl hover:bg-destructive transition-all"
+                          className="text-destructive dark:text-destructive hover:text-destructive bg-destructive/10 dark:bg-destructive/15 p-1.5 rounded-xl hover:bg-destructive/20 transition-all"
                           title="حذف"
                         >
                           <TrashIcon className="h-5 w-5" />

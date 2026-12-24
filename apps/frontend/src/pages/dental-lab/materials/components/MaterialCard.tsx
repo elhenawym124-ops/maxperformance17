@@ -25,7 +25,7 @@ export function MaterialCard({ material, onStockIn }: MaterialCardProps) {
             )}
           </div>
           {isLow && (
-            <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning/15 dark:bg-warning/60 text-warning-foreground dark:text-warning border border-warning/40 flex items-center gap-1">
+            <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning/15 dark:bg-warning/15 text-warning-foreground dark:text-warning border border-warning/40 flex items-center gap-1">
               <AlertTriangle className="w-3 h-3" />
               رصيد منخفض
             </span>
@@ -94,7 +94,7 @@ export function MaterialCard({ material, onStockIn }: MaterialCardProps) {
         <button
           type="button"
           onClick={() => onStockIn(material)}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary text-xs font-bold hover:bg-primary/20 dark:hover:bg-primary/50 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary text-xs font-bold hover:bg-primary/20 dark:hover:bg-primary/25 transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>توريد قرص جديد</span>

@@ -57,7 +57,7 @@ export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLiveP
 
           {/* Instructions */}
           {slipDocument.preparationInstructions && (
-            <div className="mb-4 rounded-lg border border-warning/80 bg-warning/80 p-2.5 text-xs text-warning">
+            <div className="mb-4 rounded-lg border border-warning/80 bg-warning/10 p-2.5 text-xs text-warning">
               <span className="font-bold">تعليمات التجهيز: </span>
               <span>{slipDocument.preparationInstructions}</span>
             </div>
@@ -148,7 +148,7 @@ export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLiveP
 
           {/* Payment Summary */}
           {slipDocument.showPaymentSummary && (
-            <div className="mt-2.5 rounded-lg border border-success/80 bg-success/70 p-2 text-xs text-success">
+            <div className="mt-2.5 rounded-lg border border-success/80 bg-success/10 p-2 text-xs text-success">
               <span className="font-bold">الدفع: </span>
               <span className="font-mono tabular-nums">830 ج.م</span>
               <span> عند الاستلام</span>

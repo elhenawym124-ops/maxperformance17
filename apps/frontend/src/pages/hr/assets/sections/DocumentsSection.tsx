@@ -68,7 +68,7 @@ const DocumentsSection: React.FC = () => {
       )}
 
       {error && (
-        <div className="p-4 bg-destructive text-destructive rounded-lg">
+        <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
           {error || "فشل في تحميل المستندات"}
         </div>
       )}

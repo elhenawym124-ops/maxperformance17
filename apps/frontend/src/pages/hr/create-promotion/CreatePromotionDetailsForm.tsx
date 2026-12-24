@@ -73,7 +73,7 @@ export const CreatePromotionDetailsForm: React.FC<
               </div>
 
               <div className="md:col-span-1 flex justify-center py-4 md:py-0">
-                <div className="bg-success p-2 rounded-full text-success">
+                <div className="bg-success/10 p-2 rounded-full text-success">
                   <ArrowLeft className="h-6 w-6" />
                 </div>
               </div>
@@ -88,7 +88,7 @@ export const CreatePromotionDetailsForm: React.FC<
                       required: "المنصب الجديد مطلوب",
                     })}
                     placeholder="اسم المنصب الجديد"
-                    className="bg-success/50 border-success focus-visible:ring-green-400 font-medium text-success"
+                    className="bg-success/10 border-success focus-visible:ring-green-400 font-medium text-success"
                   />
                   {errors.toPositionName && (
                     <p className="text-xs text-destructive">
@@ -106,7 +106,7 @@ export const CreatePromotionDetailsForm: React.FC<
                       type="number"
                       {...register("toSalary", { valueAsNumber: true })}
                       placeholder="0.00"
-                      className="pe-9 bg-success/50 border-success text-success font-bold font-mono tabular-nums"
+                      className="pe-9 bg-success/10 border-success text-success font-bold font-mono tabular-nums"
                     />
                   </div>
                 </div>

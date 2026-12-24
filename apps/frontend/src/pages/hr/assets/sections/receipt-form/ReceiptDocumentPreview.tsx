@@ -199,7 +199,7 @@ export const ReceiptDocumentPreview: React.FC<ReceiptDocumentPreviewProps> = ({
         </div>
 
         {/* Execution Date Section */}
-        <div className="mb-8 flex items-center justify-between p-4 bg-primary/50 border border-primary rounded-lg">
+        <div className="mb-8 flex items-center justify-between p-4 bg-primary/10 border border-primary rounded-lg">
           <span className="text-xs font-bold text-primary">
             تاريخ تسليم العهدة واعتماد النموذج:
           </span>

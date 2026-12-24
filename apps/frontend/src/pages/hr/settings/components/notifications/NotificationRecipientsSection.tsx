@@ -311,7 +311,7 @@ export const NotificationRecipientsSection: React.FC<NotificationRecipientsSecti
                       }}
                       className={`px-3 py-1.5 text-xs rounded-full border transition-all ${
                         isSelected
-                          ? "bg-success dark:bg-success/40 border-success text-success dark:text-success font-medium"
+                          ? "bg-success/10 dark:bg-success/15 border-success text-success dark:text-success font-medium"
                           : "bg-card border-border text-foreground dark:text-muted-foreground hover:border-success"
                       }`}
                     >

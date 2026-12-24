@@ -33,7 +33,7 @@ export function TechnicianVacationsSection({ modal, setModal }: TechnicianVacati
               ],
             });
           }}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/40 hover:bg-warning/20 dark:hover:bg-warning/50 border border-warning dark:border-warning rounded-lg transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/15 hover:bg-warning/20 dark:hover:bg-warning/25 border border-warning dark:border-warning rounded-lg transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>إضافة فترة إجازة</span>
@@ -103,7 +103,7 @@ export function TechnicianVacationsSection({ modal, setModal }: TechnicianVacati
                     const next = modal.vacations.filter((_, i) => i !== idx);
                     setModal({ ...modal, vacations: next });
                   }}
-                  className="p-1.5 text-muted-foreground hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded transition-colors"
+                  className="p-1.5 text-muted-foreground hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded transition-colors"
                   title="حذف هذه الإجازة"
                 >
                   <Trash2 className="w-4 h-4" />

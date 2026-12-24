@@ -56,7 +56,7 @@ export const PipelineStagesAndApplicantsBoard: React.FC<
           <div className="w-12 h-12 rounded-full border-4 border-primary border-t-blue-600 animate-spin" />
         </div>
       ) : totalApplicants === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-border bg-gradient-to-br from-slate-50 to-primary dark:from-gray-800 dark:to-gray-900 p-8 text-center">
+        <div className="rounded-xl border-2 border-dashed border-border bg-gradient-to-br from-slate-50 to-primary/10 dark:from-gray-800 dark:to-gray-900 p-8 text-center">
           <ClipboardDocumentCheckIcon className="w-16 h-16 mx-auto text-primary mb-4" />
           <h3 className="text-xl font-bold text-foreground dark:text-white mb-2">
             المسار جاهز لكن لا يوجد متقدمون بعد
@@ -225,7 +225,7 @@ export const PipelineStagesAndApplicantsBoard: React.FC<
                           type="button"
                           onClick={() => onDeleteApplicant(applicant)}
                           disabled={deletingApplicantId === applicant.id}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-destructive bg-destructive/10 text-destructive transition-all hover:bg-destructive hover:shadow-md focus:outline-none focus:ring-2 focus:ring-destructive disabled:opacity-60 disabled:cursor-not-allowed dark:border-destructive dark:bg-destructive/20 dark:text-destructive dark:hover:bg-destructive/30"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-destructive bg-destructive/10 text-destructive transition-all hover:bg-destructive/20 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-destructive disabled:opacity-60 disabled:cursor-not-allowed dark:border-destructive dark:bg-destructive/20 dark:text-destructive dark:hover:bg-destructive/25"
                           title="حذف المتقدم"
                           aria-label={`حذف ${applicant.name}`}
                         >

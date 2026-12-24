@@ -79,7 +79,7 @@ export const FactoryPortalLoginCard: React.FC<FactoryPortalLoginCardProps> = ({
               className="p-3 rounded-xl border border-border/80 hover:border-primary/50 hover:bg-muted/40 transition-all flex items-center justify-between group"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/40 text-primary flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center shrink-0">
                   <ShoppingBag className="w-4 h-4" />
                 </div>
                 <div>
@@ -95,7 +95,7 @@ export const FactoryPortalLoginCard: React.FC<FactoryPortalLoginCardProps> = ({
               className="p-3 rounded-xl border border-border/80 hover:border-primary/50 hover:bg-muted/40 transition-all flex items-center justify-between group"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-success/10 dark:bg-success/40 text-success dark:text-success flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-success/10 dark:bg-success/15 text-success dark:text-success flex items-center justify-center shrink-0">
                   <Users className="w-4 h-4" />
                 </div>
                 <div>

@@ -46,7 +46,7 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
         <div>
           <h2 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
             <span>البيكسلات المتعددة (Multiple Pixels)</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary font-mono">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-mono">
               {pixels.length}
             </span>
           </h2>
@@ -67,7 +67,7 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
           <button
             type="button"
             onClick={onOpenCreateModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/40 hover:bg-success dark:hover:bg-success/50 border border-success/60 dark:border-success/60 transition-all active:scale-[0.97] min-h-[36px]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/15 hover:bg-success/20 dark:hover:bg-success/25 border border-success/60 dark:border-success/60 transition-all active:scale-[0.97] min-h-[36px]"
           >
             <SparklesIcon className="w-3.5 h-3.5" />
             <span>إنشاء بيكسل جديد</span>
@@ -104,7 +104,7 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
                       {pixel.pixelName}
                     </span>
                     {pixel.isPrimary && (
-                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary dark:bg-primary/50 text-primary dark:text-primary font-semibold">
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-semibold">
                         <StarSolidIcon className="w-3 h-3 text-primary" />
                         <span>أساسي (Primary)</span>
                       </span>
@@ -112,7 +112,7 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                         pixel.isActive
-                          ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success/60 dark:border-success/60"
+                          ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success/60 dark:border-success/60"
                           : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                       }`}
                     >
@@ -167,7 +167,7 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
                   type="button"
                   onClick={() => onTestPixelById(pixel.id)}
                   disabled={testingPixelId === pixel.id}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 hover:bg-primary dark:hover:bg-primary/50 border border-primary/60 dark:border-primary/60 transition-all active:scale-[0.97] disabled:opacity-40 min-h-[34px] flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 border border-primary/60 dark:border-primary/60 transition-all active:scale-[0.97] disabled:opacity-40 min-h-[34px] flex items-center gap-1"
                 >
                   {testingPixelId === pixel.id ? (
                     <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
@@ -180,7 +180,7 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeletePixel(pixel.id)}
-                    className="p-1.5 text-muted-foreground hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center"
+                    className="p-1.5 text-muted-foreground hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center"
                     title="حذف البيكسل"
                     aria-label="حذف البيكسل"
                   >

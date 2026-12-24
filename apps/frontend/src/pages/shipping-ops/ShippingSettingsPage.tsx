@@ -178,14 +178,14 @@ export const ShippingSettingsPage: React.FC = () => {
       {activeTab === 'policy' && (
         <>
           {error && (
-            <div className="p-4 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm flex items-center gap-2">
+            <div className="p-4 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-4 bg-success/10 dark:bg-success/40 border border-success dark:border-success text-success dark:text-success rounded-xl text-xs sm:text-sm flex items-center gap-2">
+            <div className="p-4 bg-success/10 dark:bg-success/15 border border-success dark:border-success text-success dark:text-success rounded-xl text-xs sm:text-sm flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
@@ -220,7 +220,7 @@ export const ShippingSettingsPage: React.FC = () => {
                           onClick={() => toggleDay(d.key)}
                           className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition ${
                             selected
-                              ? 'bg-primary/10 border-primary text-primary dark:bg-primary/50 dark:text-primary ring-1 ring-primary'
+                              ? 'bg-primary/10 border-primary text-primary dark:bg-primary/15 dark:text-primary ring-1 ring-primary'
                               : 'bg-transparent border-border dark:border-border text-foreground dark:text-muted-foreground hover:bg-muted'
                           }`}
                         >

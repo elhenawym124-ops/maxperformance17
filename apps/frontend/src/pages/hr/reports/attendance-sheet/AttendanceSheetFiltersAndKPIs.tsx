@@ -125,7 +125,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-success to-success text-white border-none shadow-lg">
             <CardContent className="p-5">
-              <p className="text-success text-sm font-medium">
+              <p className="text-white/90 text-sm font-medium">
                 نسبة الحضور
               </p>
               <h3 className="text-2xl font-bold mt-1 font-mono tabular-nums">

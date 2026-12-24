@@ -330,7 +330,7 @@ export const ShippingMethodsModal: React.FC<ShippingMethodsModalProps> = ({
                         </span>
                         <span
                           className={`px-2 py-0.5 text-xs rounded-full ${method.isEnabled
-                            ? "bg-green-100 text-success dark:bg-success/30 dark:text-success"
+                            ? "bg-green-100 text-success dark:bg-success/15 dark:text-success"
                             : "bg-gray-200 text-foreground dark:bg-muted dark:text-muted-foreground"
                             }`}
                         >
@@ -361,7 +361,7 @@ export const ShippingMethodsModal: React.FC<ShippingMethodsModalProps> = ({
                         </button>
                         <button
                           onClick={() => handleDelete(method.id)}
-                          className="px-3 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive rounded-md hover:bg-destructive dark:hover:bg-destructive/30 flex items-center gap-1"
+                          className="px-3 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive rounded-md hover:bg-destructive/20 dark:hover:bg-destructive/25 flex items-center gap-1"
                         >
                           <TrashIcon className="h-4 w-4" />
                           {t("storeShipping.delete")}

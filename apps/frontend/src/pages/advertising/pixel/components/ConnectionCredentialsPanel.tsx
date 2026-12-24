@@ -126,7 +126,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
               تم رصد مانع إعلانات (AdBlocker) في متصفحك - نظام Conversions API v26.0 السحابي يعمل تلقائياً كخط دفاع أول لحماية مبيعاتك من الفقدان.
             </span>
           </div>
-          <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded bg-warning dark:bg-warning/50">
+          <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded bg-warning/10 dark:bg-warning/15">
             CAPI Shielded
           </span>
         </div>
@@ -222,7 +222,7 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
                 <span>Conversions API Access Token</span>
               </label>
               {hasCapiTokenFromOAuth && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-success dark:bg-success/40 text-success dark:text-success font-medium">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-success/10 dark:bg-success/15 text-success dark:text-success font-medium">
                   متصل بالسيرفر
                 </span>
               )}
@@ -315,10 +315,10 @@ export const ConnectionCredentialsPanel: React.FC<ConnectionCredentialsPanelProp
             <div
               className={`p-3 rounded-lg border text-xs flex flex-col gap-1.5 ${
                 settings.capiStatus === "active"
-                  ? "border-success dark:border-success/60 bg-success/40 dark:bg-success/20 text-success dark:text-success"
+                  ? "border-success dark:border-success/60 bg-success/10 dark:bg-success/20 text-success dark:text-success"
                   : settings.capiStatus === "error"
-                    ? "border-destructive dark:border-destructive/60 bg-destructive/40 dark:bg-destructive/20 text-destructive dark:text-destructive"
-                    : "border-warning dark:border-warning/60 bg-warning/30 dark:bg-warning/20 text-warning dark:text-warning"
+                    ? "border-destructive dark:border-destructive/60 bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive"
+                    : "border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 text-warning dark:text-warning"
               }`}
             >
               <div className="flex items-center justify-between font-bold">

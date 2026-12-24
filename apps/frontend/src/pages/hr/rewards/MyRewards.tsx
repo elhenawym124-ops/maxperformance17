@@ -67,7 +67,7 @@ const MyRewards: React.FC = () => {
     <div className="space-y-6">
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="bg-gradient-to-br from-warning to-warning border-warning">
+        <Card className="bg-gradient-to-br from-warning/10 to-warning/10 border-warning">
           <CardContent className="p-6 flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-warning">
@@ -77,13 +77,13 @@ const MyRewards: React.FC = () => {
                 {stats.totalEarned.toLocaleString()} جنية
               </h3>
             </div>
-            <div className="h-12 w-12 bg-warning rounded-full flex items-center justify-center">
+            <div className="h-12 w-12 bg-warning/10 rounded-full flex items-center justify-center">
               <DollarSign className="h-6 w-6 text-warning" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-primary to-primary border-primary">
+        <Card className="bg-gradient-to-br from-primary/10 to-primary/10 border-primary">
           <CardContent className="p-6 flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-primary">عدد المكافآت</p>
@@ -91,7 +91,7 @@ const MyRewards: React.FC = () => {
                 {stats.count}
               </h3>
             </div>
-            <div className="h-12 w-12 bg-primary rounded-full flex items-center justify-center">
+            <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center">
               <Trophy className="h-6 w-6 text-primary" />
             </div>
           </CardContent>

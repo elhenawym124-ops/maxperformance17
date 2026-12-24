@@ -68,7 +68,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                 <div className="flex items-center gap-3">
                   <Avatar className="h-10 w-10 border border-border">
                     <AvatarImage src={person?.avatar} />
-                    <AvatarFallback className="bg-success text-success font-bold">
+                    <AvatarFallback className="bg-success/10 text-success font-bold">
                       {person?.firstName?.[0]}
                     </AvatarFallback>
                   </Avatar>
@@ -167,7 +167,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/30 p-4 rounded-lg">
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 text-sm">
-                    <div className="p-2 bg-primary rounded-full text-primary">
+                    <div className="p-2 bg-primary/10 rounded-full text-primary">
                       <Briefcase className="h-4 w-4" />
                     </div>
                     <div>
@@ -180,7 +180,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-3 text-sm">
-                    <div className="p-2 bg-success rounded-full text-success">
+                    <div className="p-2 bg-success/10 rounded-full text-success">
                       <TrendingUp className="h-4 w-4" />
                     </div>
                     <div>
@@ -202,7 +202,7 @@ export const EmployeesPromotionList: React.FC<EmployeesPromotionListProps> = ({
 
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 text-sm">
-                    <div className="p-2 bg-warning rounded-full text-warning">
+                    <div className="p-2 bg-warning/10 rounded-full text-warning">
                       <Calendar className="h-4 w-4" />
                     </div>
                     <div>

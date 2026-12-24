@@ -31,7 +31,7 @@ export const PayrollAutoStatusBar: React.FC<PayrollAutoStatusBarProps> = ({ auto
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Badge variant="outline" className="bg-success/60 border-success/30 text-success text-[11px] tabular-nums">
+        <Badge variant="outline" className="bg-success/10 border-success/30 text-success text-[11px] tabular-nums">
           {autoStatus.stats?.attendanceCount || 0} سجل حضور مسجل
         </Badge>
         <Badge variant="outline" className="bg-muted border-border text-muted-foreground text-[11px] tabular-nums">

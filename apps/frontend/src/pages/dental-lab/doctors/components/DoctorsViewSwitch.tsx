@@ -27,7 +27,7 @@ export function DoctorsViewSwitch({
         >
           <Users className="w-4 h-4" />
           <span>الأطباء النشطين</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary font-bold font-mono tabular-nums">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold font-mono tabular-nums">
             {activeCount}
           </span>
         </button>
@@ -42,7 +42,7 @@ export function DoctorsViewSwitch({
           <Archive className="w-4 h-4" />
           <span>الأطباء المؤرشفين</span>
           {archivedCount > 0 && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-warning/15 dark:bg-warning/40 text-warning-foreground dark:text-warning font-bold font-mono tabular-nums">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-warning/15 dark:bg-warning/15 text-warning-foreground dark:text-warning font-bold font-mono tabular-nums">
               {archivedCount}
             </span>
           )}
@@ -50,7 +50,7 @@ export function DoctorsViewSwitch({
       </div>
 
       {viewMode === "ARCHIVED" && (
-        <div className="text-xs text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/30 border border-warning dark:border-warning px-3 py-1.5 rounded-lg">
+        <div className="text-xs text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning px-3 py-1.5 rounded-lg">
           الأطباء المؤرشفين محتفظ بسجلاتهم المالية السابقة ولا يمكن تعيين حالات جديدة لهم.
         </div>
       )}

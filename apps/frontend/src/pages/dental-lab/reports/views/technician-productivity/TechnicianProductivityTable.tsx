@@ -85,7 +85,7 @@ export const TechnicianProductivityTable: React.FC<TechnicianProductivityTablePr
                 </td>
                 <td className={tdCls}>
                   {(r.remakesCount ?? 0) > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning font-mono tabular-nums">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground dark:bg-warning/15 dark:text-warning font-mono tabular-nums">
                       {r.remakesCount} إعادات
                     </span>
                   ) : (

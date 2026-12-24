@@ -164,7 +164,7 @@ const MetaGeoTargetingSelector: React.FC<MetaGeoTargetingSelectorProps> = ({
             onClick={() => switchMode("COUNTRY")}
             className={`rounded-xl border-2 p-4 text-start transition-all ${
               mode === "COUNTRY"
-                ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+                ? "border-blue-500 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                 : "border-gray-200 dark:border-border hover:border-border text-foreground"
             }`}
           >
@@ -180,7 +180,7 @@ const MetaGeoTargetingSelector: React.FC<MetaGeoTargetingSelectorProps> = ({
             onClick={() => switchMode("LOCAL")}
             className={`rounded-xl border-2 p-4 text-start transition-all ${
               mode === "LOCAL"
-                ? "border-emerald-500 bg-success/10 dark:bg-success/40 text-success dark:text-success"
+                ? "border-emerald-500 bg-success/10 dark:bg-success/15 text-success dark:text-success"
                 : "border-gray-200 dark:border-border hover:border-border text-foreground"
             }`}
           >
@@ -209,7 +209,7 @@ const MetaGeoTargetingSelector: React.FC<MetaGeoTargetingSelectorProps> = ({
                 }}
                 className={`py-2 px-3 border-2 rounded-lg text-sm font-medium transition-all ${
                   selectedCountries.includes(country.code)
-                    ? "border-blue-500 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+                    ? "border-blue-500 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                     : "border-gray-200 dark:border-border hover:border-border text-foreground"
                 }`}
               >
@@ -224,7 +224,7 @@ const MetaGeoTargetingSelector: React.FC<MetaGeoTargetingSelectorProps> = ({
           </p>
         </div>
       ) : (
-        <div className="space-y-4 rounded-xl border border-success dark:border-success/40 bg-success/50 dark:bg-success/20 p-4">
+        <div className="space-y-4 rounded-xl border border-success dark:border-success/40 bg-success/10 dark:bg-success/20 p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
@@ -292,7 +292,7 @@ const MetaGeoTargetingSelector: React.FC<MetaGeoTargetingSelectorProps> = ({
                   key={`${result.type}-${result.key}`}
                   type="button"
                   onClick={() => addLocation(result)}
-                  className="flex w-full items-center justify-between border-b border-border dark:border-border px-4 py-3 text-start last:border-b-0 hover:bg-success/10 dark:hover:bg-success/30"
+                  className="flex w-full items-center justify-between border-b border-border dark:border-border px-4 py-3 text-start last:border-b-0 hover:bg-success/10 dark:hover:bg-success/20"
                 >
                   <span>
                     <span className="block text-sm font-medium text-foreground">
@@ -323,7 +323,7 @@ const MetaGeoTargetingSelector: React.FC<MetaGeoTargetingSelectorProps> = ({
                       key={region.key}
                       type="button"
                       onClick={() => removeRegion(region.key)}
-                      className="rounded-full bg-success dark:bg-success/60 px-3 py-1.5 text-sm font-medium text-success dark:text-success hover:bg-success dark:hover:bg-success/60"
+                      className="rounded-full bg-success/10 dark:bg-success/15 px-3 py-1.5 text-sm font-medium text-success dark:text-success hover:bg-success/20 dark:hover:bg-success/25"
                     >
                       {describeGeo(region, isEn)} ×
                     </button>

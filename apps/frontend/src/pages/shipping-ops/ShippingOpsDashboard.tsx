@@ -126,7 +126,7 @@ export const ShippingOpsDashboard: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-4 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
+        <div className="p-4 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
           {error}
         </div>
       )}
@@ -161,7 +161,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <span className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground tracking-wide">
               {isEn ? 'Available for Remittance' : 'القابل للتوريد'}
             </span>
-            <div className="p-2 rounded-lg bg-primary/10 dark:bg-primary/50 text-primary dark:text-primary">
+            <div className="p-2 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
               <Banknote className="w-4 h-4" />
             </div>
           </div>
@@ -182,7 +182,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <span className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground tracking-wide">
               {isEn ? 'Upcoming Remittance' : 'التوريد القادم'}
             </span>
-            <div className="p-2 rounded-lg bg-warning/10 dark:bg-warning/50 text-warning dark:text-warning">
+            <div className="p-2 rounded-lg bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning">
               <Scale className="w-4 h-4" />
             </div>
           </div>
@@ -204,7 +204,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <span className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground tracking-wide">
               {isEn ? 'Remittance Schedule (Turbo)' : 'جدول أيام التوريد (Turbo)'}
             </span>
-            <div className="p-2 rounded-lg bg-primary/10 dark:bg-primary/50 text-primary">
+            <div className="p-2 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
@@ -225,7 +225,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             <span className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground tracking-wide">
               {isEn ? 'Max Delivery Window (SLA)' : 'أقصى فترة توصيل مسموحة'}
             </span>
-            <div className={`p-2 rounded-lg ${staleCount > 0 ? 'bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive' : 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground'}`}>
+            <div className={`p-2 rounded-lg ${staleCount > 0 ? 'bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive' : 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground'}`}>
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
@@ -235,7 +235,7 @@ export const ShippingOpsDashboard: React.FC = () => {
             </span>
             <span className="text-xs text-muted-foreground font-medium">{isEn ? 'Days' : 'يوم'}</span>
             {staleCount > 0 && (
-              <span className="me-auto px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive text-destructive dark:bg-destructive/60 dark:text-destructive animate-pulse">
+              <span className="me-auto px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive animate-pulse">
                 {staleCount} {isEn ? 'stale parcels' : 'شحنة متأخرة'}
               </span>
             )}
@@ -405,7 +405,7 @@ export const ShippingOpsDashboard: React.FC = () => {
                       <td className="px-4 py-3 text-center">
                         <Link
                           to={`/shipping-ops/parcels/${s.id}`}
-                          className="inline-flex items-center justify-center p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                          className="inline-flex items-center justify-center p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                           title={t('shippingOps.list.viewDetails', 'عرض التفاصيل')}
                         >
                           <Eye className="w-4 h-4" />

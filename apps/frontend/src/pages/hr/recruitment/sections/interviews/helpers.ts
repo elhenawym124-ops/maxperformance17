@@ -18,17 +18,17 @@ export const getInterviewStatusBadge = (
     case "SCHEDULED":
       return {
         text: "مجدولة",
-        bg: "bg-primary text-primary border-primary",
+        bg: "bg-primary/10 text-primary border-primary",
       };
     case "COMPLETED":
       return {
         text: "مكتملة",
-        bg: "bg-success text-success border-success",
+        bg: "bg-success/10 text-success border-success",
       };
     case "CANCELLED":
       return {
         text: "ملغاة",
-        bg: "bg-destructive text-destructive border-destructive",
+        bg: "bg-destructive/10 text-destructive border-destructive",
       };
     case "NO_SHOW":
       return {

@@ -61,7 +61,7 @@ export function DashboardStatusBreakdown({
                 (e.key === "Enter" || e.key === " ") &&
                 navigate(`/dental-lab/cases?status=${s.id}`)
               }
-              className="flex items-center justify-between text-sm px-2.5 py-1.5 rounded-lg hover:bg-primary/10 dark:hover:bg-primary/30 cursor-pointer transition-colors group"
+              className="flex items-center justify-between text-sm px-2.5 py-1.5 rounded-lg hover:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer transition-colors group"
               title={`عرض حالات مرحلة "${s.label}" (${count})`}
             >
               <div className="flex items-center gap-2">

@@ -26,7 +26,7 @@ export const MetaTemplateDeleteDialog: React.FC<MetaTemplateDeleteDialogProps> =
       <DialogContent className="sm:rounded-xl">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-destructive/10 dark:bg-destructive/30">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-destructive/10 dark:bg-destructive/15">
               <Trash2 className="size-5 text-destructive" />
             </div>
             <div>

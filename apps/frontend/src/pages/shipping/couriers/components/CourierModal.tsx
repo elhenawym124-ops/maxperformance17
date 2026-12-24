@@ -126,7 +126,7 @@ export const CourierModal: React.FC<CourierModalProps> = ({
           {activeTab === 'info' ? (
             <>
               {/* Login Notice Banner */}
-              <div className="p-3 bg-primary/80 dark:bg-primary/40 border border-primary dark:border-primary/60 rounded-xl text-xs text-primary dark:text-primary flex items-start gap-2.5">
+              <div className="p-3 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/60 rounded-xl text-xs text-primary dark:text-primary flex items-start gap-2.5">
                 <KeyIcon className="w-4 h-4 text-primary dark:text-primary shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <p className="font-semibold">بيانات دخول المندوب على التطبيق:</p>
@@ -363,7 +363,7 @@ export const CourierModal: React.FC<CourierModalProps> = ({
               )}
 
               {/* Real-time Math Simulator */}
-              <div className="p-3.5 bg-primary/70 dark:bg-primary/30 rounded-xl border border-primary dark:border-primary space-y-2">
+              <div className="p-3.5 bg-primary/10 dark:bg-primary/15 rounded-xl border border-primary dark:border-primary space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="font-semibold text-primary dark:text-primary flex items-center gap-1.5">
                     <CalculatorIcon className="w-4 h-4 text-primary" />

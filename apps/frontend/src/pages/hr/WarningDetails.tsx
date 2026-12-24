@@ -150,7 +150,7 @@ const WarningDetails: React.FC = () => {
                 <Badge className={`${getSeverityColor(warning.severity)} border-none py-1 px-4 rounded-full text-[10px] font-bold`}>
                   {warning.severity === 'minor' ? 'بسيط' : warning.severity === 'moderate' ? 'متوسط' : 'جسيم'}
                 </Badge>
-                <Badge variant="outline" className="border-info/20 text-primary bg-primary/50 py-1 px-4 rounded-full text-[10px] font-bold">
+                <Badge variant="outline" className="border-info/20 text-primary bg-primary/10 py-1 px-4 rounded-full text-[10px] font-bold">
                   {getTypeLabel(warning.type)}
                 </Badge>
               </div>

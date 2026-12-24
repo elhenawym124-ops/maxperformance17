@@ -71,7 +71,7 @@ const ErrorLogsPage: React.FC = () => {
     if (!status) return "bg-muted text-foreground";
     if (status >= 500) return "bg-destructive/10 text-destructive";
     if (status >= 400) return "bg-warning/10 text-warning";
-    return "bg-success text-success";
+    return "bg-success/10 text-success";
   };
 
   return (
@@ -120,7 +120,7 @@ const ErrorLogsPage: React.FC = () => {
 
           <button
             onClick={handleClearLogs}
-            className="flex items-center gap-2 px-4 py-2 bg-destructive/10 text-destructive border border-destructive rounded-lg hover:bg-destructive"
+            className="flex items-center gap-2 px-4 py-2 bg-destructive/10 text-destructive border border-destructive rounded-lg hover:bg-destructive/20"
           >
             <TrashIcon className="w-5 h-5" />
             مسح السجل
@@ -214,7 +214,7 @@ const ErrorLogsPage: React.FC = () => {
                             ? "bg-muted text-foreground"
                             : log.errorState.errorType === "auth"
                               ? "bg-warning/10 text-warning"
-                              : "bg-warning text-warning"
+                              : "bg-warning/10 text-warning"
                       }`}
                     >
                       {log.errorState.errorType}

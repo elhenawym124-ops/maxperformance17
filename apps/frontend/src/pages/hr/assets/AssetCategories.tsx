@@ -73,7 +73,7 @@ const AssetCategories: React.FC = () => {
             <TagIcon className="h-6 w-6 text-primary" />
             التصنيفات الحالية
           </h3>
-          <span className="px-3 py-1 bg-primary/10 dark:bg-primary/30 text-primary text-xs font-black rounded-full">
+          <span className="px-3 py-1 bg-primary/10 dark:bg-primary/15 text-primary text-xs font-black rounded-full">
             {categories.length} تصنيف
           </span>
         </div>

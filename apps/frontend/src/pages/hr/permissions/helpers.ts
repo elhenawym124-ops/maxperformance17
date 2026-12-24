@@ -16,25 +16,25 @@ export const permissionTypeConfig: Record<
   DEDUCTIBLE: {
     labelKey: "exitDeductible",
     icon: Receipt,
-    color: "bg-destructive text-destructive border-destructive",
+    color: "bg-destructive/10 text-destructive border-destructive",
     descKey: "exitDeductibleDesc",
   },
   NON_DEDUCTIBLE: {
     labelKey: "emergencyNonDeductible",
     icon: Zap,
-    color: "bg-primary text-primary border-primary",
+    color: "bg-primary/10 text-primary border-primary",
     descKey: "emergencyNonDeductibleDesc",
   },
   FIXED_HOURS: {
     labelKey: "externalAssignment",
     icon: Timer,
-    color: "bg-primary text-primary border-primary",
+    color: "bg-primary/10 text-primary border-primary",
     descKey: "externalAssignmentDesc",
   },
   COMPENSATORY: {
     labelKey: "compensatory",
     icon: RefreshCcw,
-    color: "bg-success text-success border-success",
+    color: "bg-success/10 text-success border-success",
     descKey: "compensatoryDesc",
   },
 };
@@ -45,17 +45,17 @@ export const statusConfig: Record<
 > = {
   PENDING: {
     labelKey: "pendingTab",
-    color: "bg-warning text-warning",
+    color: "bg-warning/10 text-warning",
     icon: Clock,
   },
   APPROVED: {
     labelKey: "approvedStatus",
-    color: "bg-success text-success",
+    color: "bg-success/10 text-success",
     icon: Check,
   },
   REJECTED: {
     labelKey: "rejectedStatus",
-    color: "bg-destructive text-destructive",
+    color: "bg-destructive/10 text-destructive",
     icon: X,
   },
 };

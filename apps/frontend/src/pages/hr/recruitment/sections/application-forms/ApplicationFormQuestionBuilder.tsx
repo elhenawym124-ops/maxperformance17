@@ -82,7 +82,7 @@ export const ApplicationFormQuestionBuilder: React.FC<
               </div>
               <button
                 onClick={() => onRemoveQuestion(index)}
-                className="p-2 text-destructive hover:bg-destructive dark:hover:bg-destructive/30 rounded-lg"
+                className="p-2 text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded-lg"
               >
                 <TrashIcon className="w-5 h-5" />
               </button>

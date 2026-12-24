@@ -84,7 +84,7 @@ export default function CategoryModal({ isOpen, onClose, onSuccess }: CategoryMo
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {error && (
-            <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
+            <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>

@@ -248,18 +248,18 @@ const SuperAdminCompanyDetails = () => {
     if (daysUntilRenewal < 0) {
       return {
         label: "التجديد متأخر",
-        className: "border-rose-200 bg-destructive/10 text-destructive dark:border-destructive/70 dark:bg-destructive/40 dark:text-destructive",
+        className: "border-rose-200 bg-destructive/10 text-destructive dark:border-destructive/70 dark:bg-destructive/15 dark:text-destructive",
       };
     }
     if (daysUntilRenewal <= 7) {
       return {
         label: "التجديد قريب",
-        className: "border-amber-200 bg-warning/10 text-warning dark:border-warning/70 dark:bg-warning/40 dark:text-warning",
+        className: "border-amber-200 bg-warning/10 text-warning dark:border-warning/70 dark:bg-warning/15 dark:text-warning",
       };
     }
     return {
       label: formatRelativeDateLabel(nextBillingDate),
-      className: "border-emerald-200 bg-success/10 text-success dark:border-success/70 dark:bg-success/40 dark:text-success",
+      className: "border-emerald-200 bg-success/10 text-success dark:border-success/70 dark:bg-success/15 dark:text-success",
     };
   }, [daysUntilRenewal, nextBillingDate]);
 
@@ -353,7 +353,7 @@ const SuperAdminCompanyDetails = () => {
         type="button"
         variant="outline"
         data-variant="warning"
-        className="h-9 rounded-xl border-warning/60 bg-warning/80 text-warning hover:bg-warning hover:text-warning dark:border-warning/70 dark:bg-warning/30 dark:text-warning dark:hover:bg-warning/50 font-bold gap-1.5 text-xs sm:text-sm px-3.5"
+        className="h-9 rounded-xl border-warning/60 bg-warning/10 text-warning hover:bg-warning/25 hover:text-warning dark:border-warning/70 dark:bg-warning/15 dark:text-warning dark:hover:bg-warning/25 font-bold gap-1.5 text-xs sm:text-sm px-3.5"
         onClick={() => {
           setImpersonateReason("");
           setImpersonateModalOpen(true);
@@ -536,7 +536,7 @@ const SuperAdminCompanyDetails = () => {
                 ) : null}
 
                 {trialActive ? (
-                  <Alert className="rounded-xl border-success bg-success/80 text-success dark:border-success/70 dark:bg-success/30 dark:text-success">
+                  <Alert className="rounded-xl border-success bg-success/10 text-success dark:border-success/70 dark:bg-success/15 dark:text-success">
                     <Timer className="size-4" />
                     <AlertTitle>الفترة التجريبية مفعّلة</AlertTitle>
                     <AlertDescription>
@@ -937,7 +937,7 @@ const SuperAdminCompanyDetails = () => {
                 "flex items-start gap-2 rounded-xl border p-3 text-xs",
                 company?.isActive
                   ? "border-destructive/30 bg-destructive/10 text-destructive"
-                  : "border-amber-200 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning",
+                  : "border-amber-200 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning",
               )}
             >
               <AlertOctagon className="size-4 shrink-0 mt-0.5" />
@@ -1129,7 +1129,7 @@ const SuperAdminCompanyDetails = () => {
             </div>
           </div>
           {company && editForm.isActive !== company.isActive ? (
-            <div className="rounded-xl border border-warning bg-warning/70 p-3 space-y-2 dark:border-warning/70 dark:bg-warning/30">
+            <div className="rounded-xl border border-warning bg-warning/10 p-3 space-y-2 dark:border-warning/70 dark:bg-warning/15">
               <p className="text-xs font-bold text-warning dark:text-warning flex items-center gap-1.5">
                 <AlertTriangle className="size-3.5 shrink-0" />
                 <span>
@@ -1183,7 +1183,7 @@ const SuperAdminCompanyDetails = () => {
           />
         }
       >
-        <Alert className="rounded-xl border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning">
+        <Alert className="rounded-xl border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning">
           <AlertTriangle className="size-4" />
           <AlertTitle>خطوة حساسة</AlertTitle>
           <AlertDescription>النقل يبدّل المالك الحالي ويمنح المستخدم المختار صلاحيات كاملة.</AlertDescription>
@@ -1426,7 +1426,7 @@ const SuperAdminCompanyDetails = () => {
         }
       >
         {trialActive ? (
-          <Alert className="rounded-xl border-success bg-success/90 text-success dark:border-success/70 dark:bg-success/30 dark:text-success">
+          <Alert className="rounded-xl border-success bg-success/10 text-success dark:border-success/70 dark:bg-success/15 dark:text-success">
             <CheckCircle2 className="size-4" />
             <AlertTitle>الفترة التجريبية مفعّلة</AlertTitle>
             <AlertDescription>
@@ -1436,7 +1436,7 @@ const SuperAdminCompanyDetails = () => {
           </Alert>
         ) : (
           <>
-            <Alert className="rounded-xl border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning">
+            <Alert className="rounded-xl border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning">
               <AlertTriangle className="size-4" />
               <AlertTitle>فترة مجانية (تفعيل تجريبي)</AlertTitle>
               <AlertDescription>

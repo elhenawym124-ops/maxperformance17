@@ -101,9 +101,9 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
             <button
               className={`flex items-center gap-2 px-4 py-2 rounded-xl border shadow-sm font-medium transition-all duration-200 hover:shadow-md ${
                 ticket.status === "open"
-                  ? "bg-emerald-50 dark:bg-success/40 text-success dark:text-success border-success dark:border-success"
+                  ? "bg-emerald-50 dark:bg-success/15 text-success dark:text-success border-success dark:border-success"
                   : ticket.status === "in_progress"
-                    ? "bg-indigo-50 dark:bg-primary/40 text-primary dark:text-primary border-primary dark:border-primary"
+                    ? "bg-indigo-50 dark:bg-primary/15 text-primary dark:text-primary border-primary dark:border-primary"
                     : "bg-muted/30 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border"
               }`}
             >
@@ -135,7 +135,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
               </button>
             </div>
           </div>
-          <button className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-xl transition-colors border border-transparent hover:border-destructive">
+          <button className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-xl transition-colors border border-transparent hover:border-destructive">
             <Trash2 className="w-5 h-5" />
           </button>
         </div>
@@ -146,7 +146,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
         <div className="bg-white dark:bg-muted rounded-xl shadow-sm border border-border dark:border-border overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow duration-300">
           <div className="p-4 border-b border-border dark:border-border bg-white dark:bg-muted flex items-center justify-between flex-shrink-0">
             <h2 className="font-bold text-foreground dark:text-muted-foreground flex items-center gap-3">
-              <div className="p-2 bg-primary/10 dark:bg-primary/50 rounded-lg text-primary">
+              <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-lg text-primary">
                 <MessageSquare className="w-5 h-5" />
               </div>
               سجل المحادثة
@@ -196,7 +196,7 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
                   <div
                     className={`px-5 py-4 rounded-xl text-sm leading-relaxed shadow-sm transition-all hover:shadow-md max-w-full ${
                       message.isInternal
-                        ? "bg-amber-50 dark:bg-warning/40 border border-warning dark:border-warning text-warning dark:text-warning rounded-bl-none"
+                        ? "bg-amber-50 dark:bg-warning/15 border border-warning dark:border-warning text-warning dark:text-warning rounded-bl-none"
                         : message.senderType === "admin"
                           ? "bg-indigo-600 text-white rounded-br-none"
                           : "bg-white dark:bg-muted border border-border dark:border-border text-foreground dark:text-muted-foreground rounded-bl-none"

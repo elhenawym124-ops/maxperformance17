@@ -47,7 +47,7 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
               {fmtMoney(totals.total, t("radiology.currency"))}
             </p>
           </div>
-          <div className="bg-success/10 dark:bg-success/30 rounded-lg p-2.5 text-center">
+          <div className="bg-success/10 dark:bg-success/15 rounded-lg p-2.5 text-center">
             <p className="text-[11px] text-muted-foreground">
               {t("radiology.details.paid")}
             </p>
@@ -55,7 +55,7 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
               {fmtMoney(totals.paidAmount, t("radiology.currency"))}
             </p>
           </div>
-          <div className="bg-destructive/10 dark:bg-destructive/30 rounded-lg p-2.5 text-center">
+          <div className="bg-destructive/10 dark:bg-destructive/15 rounded-lg p-2.5 text-center">
             <p className="text-[11px] text-muted-foreground">
               {t("radiology.details.remaining")}
             </p>
@@ -70,7 +70,7 @@ export const StudyPaymentCard: React.FC<StudyPaymentCardProps> = ({
             <span
               className={`px-2 py-0.5 rounded-full text-xs ${
                 billingType === "INSURANCE"
-                  ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+                  ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
                   : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
               }`}
             >

@@ -76,7 +76,7 @@ export const DetailedTargetingExclusions: React.FC<
   };
 
   return (
-    <div className="p-4 bg-destructive/50 dark:bg-destructive/20 border border-destructive/80 dark:border-destructive/40 rounded-xl space-y-3">
+    <div className="p-4 bg-destructive/10 dark:bg-destructive/20 border border-destructive/80 dark:border-destructive/40 rounded-xl space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-destructive dark:text-destructive" />
@@ -86,7 +86,7 @@ export const DetailedTargetingExclusions: React.FC<
               : "استبعاد اهتمامات محددة (Detailed Targeting Exclusions)"}
           </h4>
         </div>
-        <span className="text-[11px] font-medium text-destructive dark:text-destructive bg-destructive dark:bg-destructive/60 px-2 py-0.5 rounded-full">
+        <span className="text-[11px] font-medium text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/15 px-2 py-0.5 rounded-full">
           {excludedInterests.length} {isEn ? "excluded" : "مستبعد"}
         </span>
       </div>
@@ -113,8 +113,8 @@ export const DetailedTargetingExclusions: React.FC<
               onClick={() => handleSelect(preset)}
               className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 ${
                 isSelected
-                  ? "bg-destructive/50 dark:bg-destructive/30 border-destructive dark:border-destructive/40 text-destructive dark:text-destructive cursor-not-allowed"
-                  : "bg-card border-destructive dark:border-destructive/50 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30"
+                  ? "bg-destructive/10 dark:bg-destructive/15 border-destructive dark:border-destructive/40 text-destructive dark:text-destructive cursor-not-allowed"
+                  : "bg-card border-destructive dark:border-destructive/50 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
               }`}
             >
               {isSelected ? "✓" : "+"} {preset.name}
@@ -173,13 +173,13 @@ export const DetailedTargetingExclusions: React.FC<
           {excludedInterests.map((interest) => (
             <span
               key={interest.id}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-destructive dark:bg-destructive/60 text-destructive dark:text-destructive rounded-full text-xs font-medium"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive rounded-full text-xs font-medium"
             >
               <span>{interest.name}</span>
               <button
                 type="button"
                 onClick={() => onRemoveExcludedInterest(interest.id)}
-                className="p-0.5 hover:bg-destructive dark:hover:bg-destructive/60 rounded-full transition-colors"
+                className="p-0.5 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded-full transition-colors"
                 title={isEn ? "Remove exclusion" : "إلغاء الاستبعاد"}
               >
                 <X className="w-3 h-3" />

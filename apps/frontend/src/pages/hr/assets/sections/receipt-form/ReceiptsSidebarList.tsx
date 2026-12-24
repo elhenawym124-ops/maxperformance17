@@ -35,8 +35,8 @@ export const ReceiptsSidebarList: React.FC<ReceiptsSidebarListProps> = ({
             <span
               className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                 receipt.status === "signed"
-                  ? "bg-success text-success"
-                  : "bg-warning text-warning"
+                  ? "bg-success/10 text-success"
+                  : "bg-warning/10 text-warning"
               }`}
             >
               {receipt.status === "signed" ? "مـوقع" : "بانتظار التوقيع"}

@@ -70,7 +70,7 @@ export const ReturnActivityReviewedDetails: React.FC<ReturnActivityReviewedDetai
 
   if (!hasFields) {
     return (
-      <div className="text-xs text-success dark:text-success bg-success/70 dark:bg-success/30 p-2.5 rounded-lg border border-success dark:border-success/40 flex items-center gap-2">
+      <div className="text-xs text-success dark:text-success bg-success/10 dark:bg-success/15 p-2.5 rounded-lg border border-success dark:border-success/40 flex items-center gap-2">
         <CheckCircle2 size={15} className="text-success dark:text-success shrink-0" />
         <span>تمت مراجعة طلب الإرجاع واعتماده بنجاح.</span>
       </div>
@@ -85,7 +85,7 @@ export const ReturnActivityReviewedDetails: React.FC<ReturnActivityReviewedDetai
         {resParty && (
           <div className="flex items-center justify-between p-2 rounded bg-muted dark:bg-muted border border-border dark:border-border">
             <span className="text-muted-foreground">الجهة المسؤولة:</span>
-            <span className="font-bold text-foreground px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">
+            <span className="font-bold text-foreground px-2 py-0.5 rounded bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
               {resParty}
             </span>
           </div>
@@ -144,7 +144,7 @@ export const ReturnActivityReviewedDetails: React.FC<ReturnActivityReviewedDetai
       </div>
 
       {admNotes && (
-        <div className="text-xs p-2 rounded bg-warning/60 dark:bg-warning/20 border border-warning dark:border-warning/30">
+        <div className="text-xs p-2 rounded bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/30">
           <span className="text-amber-800 dark:text-warning font-semibold block mb-0.5">
             ملاحظات الإدارة:
           </span>

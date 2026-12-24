@@ -200,7 +200,7 @@ export const DevTaskEscalationRules: React.FC<DevTaskEscalationRulesProps> = ({
                 className="flex items-center justify-between bg-card p-4 rounded-lg border border-border shadow-sm"
               >
                 <div className="flex items-center gap-4">
-                  <div className="p-2 bg-warning dark:bg-warning/20 text-warning rounded-full">
+                  <div className="p-2 bg-warning/10 dark:bg-warning/20 text-warning rounded-full">
                     <BoltIcon className="h-5 w-5" />
                   </div>
                   <div>

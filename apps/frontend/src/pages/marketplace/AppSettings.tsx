@@ -191,7 +191,7 @@ export default function AppSettings() {
               {backLabel}
             </button>
             <div className="flex items-start gap-3 sm:gap-4">
-              <div className="flex h-12 w-12 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-xl bg-primary text-2xl sm:text-3xl dark:bg-primary/30">
+              <div className="flex h-12 w-12 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-2xl sm:text-3xl dark:bg-primary/15">
                 {companyApp.app.icon ? (
                   <span>{companyApp.app.icon}</span>
                 ) : (
@@ -204,7 +204,7 @@ export default function AppSettings() {
                     {pageTitle}
                   </h1>
                   {(supported || supportsAppSettings(slug, companyApp)) && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs font-semibold text-primary dark:bg-primary/30 dark:text-primary">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs font-semibold text-primary dark:bg-primary/15 dark:text-primary">
                       <Sparkles size={14} />
                       {slug === "internal-courier-fleet" ? "Fleet Operations" : (isUpsellCenter || slug === "upsell-center") ? "Unified" : "Template Ready"}
                     </span>

@@ -43,22 +43,22 @@ interface Reward {
 const REWARD_STATUS: Record<string, { labelKey: string; color: string; icon: React.ElementType }> = {
     PENDING: {
         labelKey: "employee.rewards.pendingStatus",
-        color: "bg-yellow-100 text-warning dark:bg-warning/30 dark:text-warning",
+        color: "bg-yellow-100 text-warning dark:bg-warning/15 dark:text-warning",
         icon: Clock,
     },
     APPROVED: {
         labelKey: "employee.rewards.approvedStatus",
-        color: "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary",
+        color: "bg-blue-100 text-primary dark:bg-primary/15 dark:text-primary",
         icon: CheckCircle,
     },
     APPLIED: {
         labelKey: "employee.rewards.paidStatus",
-        color: "bg-green-100 text-success dark:bg-success/30 dark:text-success",
+        color: "bg-green-100 text-success dark:bg-success/15 dark:text-success",
         icon: Award,
     },
     REJECTED: {
         labelKey: "employee.rewards.rejectedStatus",
-        color: "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive",
+        color: "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive",
         icon: XCircle,
     },
     VOIDED: {
@@ -296,7 +296,7 @@ const MyRewards: React.FC = () => {
                             </div>
 
                             <div className="space-y-4">
-                                <div className="p-6 bg-primary/50 dark:bg-primary/10 border border-primary dark:border-primary/30 rounded-xl">
+                                <div className="p-6 bg-primary/10 dark:bg-primary/10 border border-primary dark:border-primary/30 rounded-xl">
                                     <p className="text-[10px] font-medium text-primary mb-3">{t("employee.rewards.reason")}</p>
                                     <p className="text-foreground leading-relaxed text-lg italic">
                                         {selectedReward.reason || t("employee.rewards.noReason")}

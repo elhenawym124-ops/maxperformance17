@@ -89,7 +89,7 @@ export const ApplicantsGrid: React.FC<ApplicantsGridProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 mb-5">
-                  <div className="p-4 bg-gradient-to-br from-primary to-primary dark:from-primary/30 dark:to-primary/20 rounded-xl border border-primary dark:border-primary">
+                  <div className="p-4 bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/20 rounded-xl border border-primary dark:border-primary">
                     <div className="text-xs text-primary dark:text-primary font-semibold mb-1">
                       الخبرة
                     </div>
@@ -100,7 +100,7 @@ export const ApplicantsGrid: React.FC<ApplicantsGridProps> = ({
                       سنوات
                     </div>
                   </div>
-                  <div className="p-4 bg-gradient-to-br from-primary to-primary dark:from-primary/30 dark:to-primary/20 rounded-xl border border-primary dark:border-primary">
+                  <div className="p-4 bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/20 rounded-xl border border-primary dark:border-primary">
                     <div className="text-xs text-primary font-semibold mb-1">
                       التعليم
                     </div>
@@ -109,7 +109,7 @@ export const ApplicantsGrid: React.FC<ApplicantsGridProps> = ({
                     </div>
                   </div>
                   {applicant.rating && (
-                    <div className="col-span-2 p-3 bg-gradient-to-r from-warning to-warning dark:from-warning/20 dark:to-warning/20 rounded-xl border border-warning dark:border-warning">
+                    <div className="col-span-2 p-3 bg-gradient-to-r from-warning/10 to-warning/10 dark:from-warning/20 dark:to-warning/20 rounded-xl border border-warning dark:border-warning">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-warning dark:text-warning font-semibold">
                           التقييم
@@ -170,7 +170,7 @@ export const ApplicantsGrid: React.FC<ApplicantsGridProps> = ({
                     <button
                       onClick={() => onUpdateStatus(applicant.id, "REVIEWING")}
                       aria-label="تحويل إلى قيد المراجعة"
-                      className="px-4 py-2 bg-warning/10 dark:bg-warning/20 text-warning rounded-lg hover:bg-warning transition-all"
+                      className="px-4 py-2 bg-warning/10 dark:bg-warning/20 text-warning rounded-lg hover:bg-warning/20 transition-all"
                     >
                       <ClockIcon className="w-5 h-5" />
                     </button>
@@ -182,14 +182,14 @@ export const ApplicantsGrid: React.FC<ApplicantsGridProps> = ({
                           onUpdateStatus(applicant.id, "INTERVIEW_SCHEDULED")
                         }
                         aria-label="جدولة مقابلة"
-                        className="px-4 py-2 bg-success/10 dark:bg-success/20 text-success rounded-lg hover:bg-success transition-all"
+                        className="px-4 py-2 bg-success/10 dark:bg-success/20 text-success rounded-lg hover:bg-success/20 transition-all"
                       >
                         <CheckCircleIcon className="w-5 h-5" />
                       </button>
                       <button
                         onClick={() => onUpdateStatus(applicant.id, "REJECTED")}
                         aria-label="رفض المتقدم"
-                        className="px-4 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive rounded-lg hover:bg-destructive transition-all"
+                        className="px-4 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive rounded-lg hover:bg-destructive/20 transition-all"
                       >
                         <XCircleIcon className="w-5 h-5" />
                       </button>
@@ -199,7 +199,7 @@ export const ApplicantsGrid: React.FC<ApplicantsGridProps> = ({
                     type="button"
                     onClick={() => onDeleteApplicant(applicant)}
                     disabled={deletingApplicantId === applicant.id}
-                    className="px-4 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive rounded-lg hover:bg-destructive dark:hover:bg-destructive/30 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="px-4 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive rounded-lg hover:bg-destructive/20 dark:hover:bg-destructive/25 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                     title="حذف المتقدم"
                     aria-label={`حذف ${applicant.name}`}
                   >

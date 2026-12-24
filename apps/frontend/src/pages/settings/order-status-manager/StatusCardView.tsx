@@ -142,7 +142,7 @@ export function StatusCardView({
           <button
             type="button"
             onClick={() => onEdit(status)}
-            className="p-2 text-muted-foreground hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg transition"
+            className="p-2 text-muted-foreground hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
             title="تعديل"
             aria-label="تعديل الحالة"
           >
@@ -151,7 +151,7 @@ export function StatusCardView({
           <button
             type="button"
             onClick={() => onDelete(status.id)}
-            className="p-2 text-muted-foreground hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg transition"
+            className="p-2 text-muted-foreground hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition"
             title="حذف"
             aria-label="حذف الحالة"
           >
@@ -167,8 +167,8 @@ export function StatusCardView({
           onClick={() => onToggleAllowEdit(status)}
           className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
             status.allowStatusEdit === false
-              ? "border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive hover:bg-destructive dark:hover:bg-destructive/30"
-              : "border-success dark:border-success bg-success/10 dark:bg-success/30 text-success dark:text-success hover:bg-success dark:hover:bg-success/30"
+              ? "border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/25"
+              : "border-success dark:border-success bg-success/10 dark:bg-success/15 text-success dark:text-success hover:bg-success/20 dark:hover:bg-success/25"
           }`}
         >
           {status.allowStatusEdit === false ? (

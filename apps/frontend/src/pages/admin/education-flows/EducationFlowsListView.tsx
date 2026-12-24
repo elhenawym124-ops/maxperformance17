@@ -51,7 +51,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
               <span
                 key={ch}
                 title="واتساب سحابي معتمد (Meta Cloud API)"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success text-success dark:bg-success/60 dark:text-success border border-success/50 dark:border-success/50"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success/50 dark:border-success/50"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
                 واتساب رسمي WABA
@@ -63,7 +63,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
               <span
                 key={ch}
                 title="واتساب ويب عادي (Baileys QR)"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success text-success dark:bg-success/60 dark:text-success border border-success/50 dark:border-success/50"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success/50 dark:border-success/50"
               >
                 <Smartphone className="w-2.5 h-2.5" />
                 واتساب عادي QR
@@ -75,7 +75,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
               <span
                 key={ch}
                 title="فيسبوك ماسنجر مع أزرار سريعة"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary text-primary dark:bg-primary/60 dark:text-primary border border-primary/50 dark:border-primary/50"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary/50 dark:border-primary/50"
               >
                 <MessageSquare className="w-2.5 h-2.5 text-primary dark:text-primary" />
                 ماسنجر
@@ -87,7 +87,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
               <span
                 key={ch}
                 title="إنستجرام دايركت"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary text-primary dark:bg-primary/60 dark:text-primary border border-primary/50 dark:border-primary/50"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary/50 dark:border-primary/50"
               >
                 <MessageSquare className="w-2.5 h-2.5 text-primary dark:text-primary" />
                 إنستجرام
@@ -99,7 +99,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
               <span
                 key={ch}
                 title="إشعار البوابة أولاً لتوفير رسائل واتساب"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary text-primary dark:bg-primary/60 dark:text-primary border border-primary/50 dark:border-primary/50"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary/50 dark:border-primary/50"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 توفير ذكي (Push First)

@@ -22,23 +22,23 @@ export const statusConfig: Record<
 > = {
   PRESENT: {
     label: "حاضر",
-    color: "bg-success text-success",
+    color: "bg-success/10 text-success",
     icon: CheckCircle,
   },
-  ABSENT: { label: "غائب", color: "bg-destructive text-destructive", icon: XCircle },
+  ABSENT: { label: "غائب", color: "bg-destructive/10 text-destructive", icon: XCircle },
   LATE: {
     label: "متأخر",
-    color: "bg-warning text-warning",
+    color: "bg-warning/10 text-warning",
     icon: AlertCircle,
   },
   HALF_DAY: {
     label: "نصف يوم",
-    color: "bg-primary text-primary",
+    color: "bg-primary/10 text-primary",
     icon: Timer,
   },
   ON_LEAVE: {
     label: "إجازة",
-    color: "bg-primary text-primary",
+    color: "bg-primary/10 text-primary",
     icon: Calendar,
   },
   HOLIDAY: {
@@ -53,12 +53,12 @@ export const statusConfig: Record<
   },
   REMOTE: {
     label: "عن بُعد",
-    color: "bg-primary text-primary",
+    color: "bg-primary/10 text-primary",
     icon: Monitor,
   },
   OVERTIME: {
     label: "إضافي (يوم راحة)",
-    color: "bg-success text-success dark:bg-success/30 dark:text-success",
+    color: "bg-success/10 text-success dark:bg-success/15 dark:text-success",
     icon: Timer,
   },
 };
@@ -69,7 +69,7 @@ export const autoCloseReviewConfig: Record<
 > = {
   PENDING: {
     label: "بانتظار المراجعة",
-    color: "bg-warning text-warning",
+    color: "bg-warning/10 text-warning",
   },
   REVIEWED: {
     label: "تمت المراجعة",
@@ -77,7 +77,7 @@ export const autoCloseReviewConfig: Record<
   },
   ADJUSTED: {
     label: "تم التعديل",
-    color: "bg-success text-success",
+    color: "bg-success/10 text-success",
   },
   DISMISSED: {
     label: "اعتماد كما هو",

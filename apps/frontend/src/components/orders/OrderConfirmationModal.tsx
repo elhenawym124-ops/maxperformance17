@@ -149,7 +149,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationProps> = ({
                                 </div>
                                 <div>
                                     <h2 className="text-2xl font-bold">تم إنشاء الطلب بنجاح!</h2>
-                                    <p className="text-success text-sm mt-1">شكراً لاختيارك متجرنا</p>
+                                    <p className="text-white/90 text-sm mt-1">شكراً لاختيارك متجرنا</p>
                                 </div>
                             </div>
                             <button
@@ -163,7 +163,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationProps> = ({
                         {/* Order Number Badge */}
                         <div className="mt-4 flex items-center gap-3">
                             <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 flex items-center gap-2">
-                                <span className="text-success text-sm">رقم الطلب:</span>
+                                <span className="text-white/90 text-sm">رقم الطلب:</span>
                                 <span className="text-white font-bold text-lg" dir="ltr">
                                     #{orderData.orderNumber}
                                 </span>
@@ -197,7 +197,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationProps> = ({
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
+                                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
                                         <UserIcon className="w-5 h-5 text-primary" />
                                     </div>
                                     <div>
@@ -206,7 +206,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationProps> = ({
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-success rounded-full flex items-center justify-center">
+                                    <div className="w-10 h-10 bg-success/10 rounded-full flex items-center justify-center">
                                         <PhoneIcon className="w-5 h-5 text-success" />
                                     </div>
                                     <div>
@@ -216,7 +216,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationProps> = ({
                                 </div>
                                 {orderData.customerAddress && (
                                     <div className="flex items-center gap-3 md:col-span-2">
-                                        <div className="w-10 h-10 bg-warning rounded-full flex items-center justify-center">
+                                        <div className="w-10 h-10 bg-warning/10 rounded-full flex items-center justify-center">
                                             <MapPinIcon className="w-5 h-5 text-warning" />
                                         </div>
                                         <div>
@@ -343,7 +343,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationProps> = ({
                         </div>
 
                         {/* Thank You Message */}
-                        <div className="text-center bg-gradient-to-r from-primary to-primary rounded-xl p-4">
+                        <div className="text-center bg-gradient-to-r from-primary/10 to-primary/10 rounded-xl p-4">
                             <div className="flex items-center justify-center gap-2 text-foreground">
                                 <HeartIcon className="w-5 h-5 text-primary" />
                                 <span className="font-bold">شكراً لك على ثقتك بنا!</span>

@@ -84,7 +84,7 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
               className={cn(
                 "px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0",
                 selectedPrimaryCategoryId === "all"
-                  ? "text-primary bg-primary dark:bg-primary/20 dark:text-primary"
+                  ? "text-primary bg-primary/10 dark:bg-primary/20 dark:text-primary"
                   : "text-muted-foreground dark:text-muted-foreground hover:text-primary"
               )}
             >
@@ -98,7 +98,7 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
                 className={cn(
                   "px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2",
                   selectedPrimaryCategoryId === group.id
-                    ? "text-primary bg-primary dark:bg-primary/20 dark:text-primary"
+                    ? "text-primary bg-primary/10 dark:bg-primary/20 dark:text-primary"
                     : "text-muted-foreground dark:text-muted-foreground hover:text-primary"
                 )}
               >
@@ -119,7 +119,7 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
                       event.stopPropagation();
                       onRemoveCategory(group.id);
                     }}
-                    className="flex items-center justify-center size-4 rounded-full bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground hover:bg-destructive dark:hover:bg-destructive/30 hover:text-destructive transition-colors"
+                    className="flex items-center justify-center size-4 rounded-full bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground hover:bg-destructive/20 dark:hover:bg-destructive/30 hover:text-destructive transition-colors"
                   >
                     <X className="size-2.5" />
                   </span>

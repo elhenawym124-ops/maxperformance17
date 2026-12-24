@@ -15,7 +15,7 @@ export const CustomerPointsCampaignsRibbon: React.FC<CustomerPointsCampaignsRibb
 }) => {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      <div className="rounded-xl border border-warning bg-gradient-to-br from-white to-warning p-5 shadow-sm dark:border-warning/30 dark:from-gray-800 dark:to-warning/10">
+      <div className="rounded-xl border border-warning bg-gradient-to-br from-white to-warning/10 p-5 shadow-sm dark:border-warning/30 dark:from-gray-800 dark:to-warning/10">
         <div className="mb-3 flex items-center gap-2 text-warning dark:text-warning">
           <Target className="h-5 w-5" />
           <h4 className="font-semibold text-foreground">
@@ -34,7 +34,7 @@ export const CustomerPointsCampaignsRibbon: React.FC<CustomerPointsCampaignsRibb
         </button>
       </div>
 
-      <div className="rounded-xl border border-primary bg-gradient-to-br from-white to-primary p-5 shadow-sm dark:border-primary/30 dark:from-gray-800 dark:to-primary/10">
+      <div className="rounded-xl border border-primary bg-gradient-to-br from-white to-primary/10 p-5 shadow-sm dark:border-primary/30 dark:from-gray-800 dark:to-primary/10">
         <div className="mb-3 flex items-center gap-2 text-primary dark:text-primary">
           <Sparkles className="h-5 w-5" />
           <h4 className="font-semibold text-foreground">
@@ -56,7 +56,7 @@ export const CustomerPointsCampaignsRibbon: React.FC<CustomerPointsCampaignsRibb
         </button>
       </div>
 
-      <div className="rounded-xl border border-destructive bg-gradient-to-br from-white to-destructive p-5 shadow-sm dark:border-destructive/30 dark:from-gray-800 dark:to-destructive/10">
+      <div className="rounded-xl border border-destructive bg-gradient-to-br from-white to-destructive/10 p-5 shadow-sm dark:border-destructive/30 dark:from-gray-800 dark:to-destructive/10">
         <div className="mb-3 flex items-center gap-2 text-destructive dark:text-destructive">
           <Gift className="h-5 w-5" />
           <h4 className="font-semibold text-foreground">
@@ -69,7 +69,7 @@ export const CustomerPointsCampaignsRibbon: React.FC<CustomerPointsCampaignsRibb
         <button
           type="button"
           onClick={() => onFilterModeChange("AT_RISK")}
-          className="w-full text-sm py-2 px-3 bg-destructive/10 border border-destructive text-destructive font-medium rounded-lg shadow-sm hover:bg-destructive transition dark:bg-destructive/30 dark:border-destructive dark:text-destructive cursor-pointer font-mono tabular-nums"
+          className="w-full text-sm py-2 px-3 bg-destructive/10 border border-destructive text-destructive font-medium rounded-lg shadow-sm hover:bg-destructive/20 transition dark:bg-destructive/15 dark:border-destructive dark:text-destructive cursor-pointer font-mono tabular-nums"
         >
           استهداف ({atRiskCount}) عميل
         </button>

@@ -129,7 +129,7 @@ export const AdminMetaPanel: React.FC<AdminMetaPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onUpdatePriority("low")}
-                    className="w-full text-right px-4 py-3 hover:bg-success/10 dark:hover:bg-success/30 text-success dark:text-success text-base flex items-center gap-2 border-b border-border dark:border-border font-medium"
+                    className="w-full text-right px-4 py-3 hover:bg-success/10 dark:hover:bg-success/20 text-success dark:text-success text-base flex items-center gap-2 border-b border-border dark:border-border font-medium"
                   >
                     منخفضة
                   </button>
@@ -143,14 +143,14 @@ export const AdminMetaPanel: React.FC<AdminMetaPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onUpdatePriority("high")}
-                    className="w-full text-right px-4 py-3 hover:bg-warning/10 dark:hover:bg-warning/30 text-warning dark:text-warning text-base flex items-center gap-2 border-b border-border dark:border-border font-medium"
+                    className="w-full text-right px-4 py-3 hover:bg-warning/10 dark:hover:bg-warning/20 text-warning dark:text-warning text-base flex items-center gap-2 border-b border-border dark:border-border font-medium"
                   >
                     عالية
                   </button>
                   <button
                     type="button"
                     onClick={() => onUpdatePriority("critical")}
-                    className="w-full text-right px-4 py-3 hover:bg-destructive/10 dark:hover:bg-destructive/30 text-destructive dark:text-destructive text-base flex items-center gap-2 font-bold"
+                    className="w-full text-right px-4 py-3 hover:bg-destructive/10 dark:hover:bg-destructive/20 text-destructive dark:text-destructive text-base flex items-center gap-2 font-bold"
                   >
                     حرجة
                   </button>
@@ -165,7 +165,7 @@ export const AdminMetaPanel: React.FC<AdminMetaPanelProps> = ({
               <div className="relative group">
                 {ticket.assignedTo ? (
                   <div className="flex items-center gap-3 p-3 bg-white dark:bg-muted border border-border dark:border-border rounded-xl shadow-sm cursor-pointer hover:border-primary transition-colors">
-                    <div className="w-10 h-10 bg-primary dark:bg-primary/40 rounded-xl flex items-center justify-center text-base font-bold text-primary dark:text-primary">
+                    <div className="w-10 h-10 bg-primary/10 dark:bg-primary/15 rounded-xl flex items-center justify-center text-base font-bold text-primary dark:text-primary">
                       {ticket.assignedTo.name.charAt(0)}
                     </div>
                     <span className="text-base font-medium text-foreground dark:text-muted-foreground">
@@ -175,7 +175,7 @@ export const AdminMetaPanel: React.FC<AdminMetaPanelProps> = ({
                 ) : (
                   <button
                     type="button"
-                    className="w-full py-3 border-2 border-dashed border-border dark:border-border text-muted-foreground dark:text-muted-foreground rounded-xl hover:border-primary hover:text-primary hover:bg-primary/50 text-base transition-all font-medium flex items-center justify-center gap-2"
+                    className="w-full py-3 border-2 border-dashed border-border dark:border-border text-muted-foreground dark:text-muted-foreground rounded-xl hover:border-primary hover:text-primary hover:bg-primary/20 text-base transition-all font-medium flex items-center justify-center gap-2"
                   >
                     <User className="w-5 h-5" /> تعيين موظف
                   </button>
@@ -184,7 +184,7 @@ export const AdminMetaPanel: React.FC<AdminMetaPanelProps> = ({
                   <button
                     type="button"
                     onClick={onAssignToMe}
-                    className="w-full text-right px-4 py-3 hover:bg-primary/10 dark:hover:bg-primary/30 text-primary dark:text-primary text-base flex items-center gap-2 border-b border-border dark:border-border font-bold"
+                    className="w-full text-right px-4 py-3 hover:bg-primary/10 dark:hover:bg-primary/20 text-primary dark:text-primary text-base flex items-center gap-2 border-b border-border dark:border-border font-bold"
                   >
                     تعيين لي
                   </button>

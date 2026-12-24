@@ -34,7 +34,7 @@ export const UpsellHubHeader: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate("/settings/post-purchase-offer")}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-success bg-success/10 px-3.5 py-2.5 text-xs font-black text-success shadow-sm transition hover:bg-success dark:border-success dark:bg-success/40 dark:text-success"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-success bg-success/10 px-3.5 py-2.5 text-xs font-black text-success shadow-sm transition hover:bg-success/20 dark:border-success dark:bg-success/15 dark:text-success"
         >
           <Zap className="h-4 w-4 text-success dark:text-success" />
           أداة العرض بعد الطلب (One-Click Offer)

@@ -58,11 +58,11 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
               <Plus className="h-5 w-5 sm:h-6 sm:w-6" />
               {t("employee.permissions.dialogTitle")}
             </DialogTitle>
-            <DialogDescription className="text-primary mt-1 text-xs sm:text-sm">
+            <DialogDescription className="text-white/90 mt-1 text-xs sm:text-sm">
               {t("employee.permissions.dialogDesc")}
             </DialogDescription>
           </div>
-          <Clock className="absolute -left-10 -bottom-10 h-32 w-32 sm:h-40 sm:w-40 text-primary opacity-20 rotate-12" />
+          <Clock className="absolute -left-10 -bottom-10 h-32 w-32 sm:h-40 sm:w-40 text-white opacity-20 rotate-12" />
         </div>
 
         <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6 overflow-y-auto flex-1">
@@ -122,7 +122,7 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
                     }
                     className={`p-2.5 sm:p-3 rounded-xl border-2 cursor-pointer transition-all flex flex-col gap-1 text-right ${
                       formData.type === key
-                        ? "border-primary bg-primary/50 dark:bg-primary/20 ring-4 ring-primary/5"
+                        ? "border-primary bg-primary/10 dark:bg-primary/20 ring-4 ring-primary/5"
                         : "border-border dark:border-border hover:border-border dark:hover:border-border"
                     }`}
                   >

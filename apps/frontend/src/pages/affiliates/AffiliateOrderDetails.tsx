@@ -358,10 +358,10 @@ const AffiliateOrderDetails: React.FC = () => {
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:justify-end">
-            <span className="rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary dark:bg-primary/50 dark:text-primary">
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary dark:bg-primary/15 dark:text-primary">
               {statusLabel(order.status)}
             </span>
-            <span className="rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary dark:bg-primary/50 dark:text-primary">
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary dark:bg-primary/15 dark:text-primary">
               {sourceLabel(order.orderSource)}
             </span>
           </div>
@@ -575,7 +575,7 @@ const AffiliateOrderDetails: React.FC = () => {
                               {new Date(ticket.createdAt).toLocaleDateString("ar-EG")}
                             </p>
                           </div>
-                          <span className="shrink-0 rounded-full bg-warning px-2 py-1 text-xs font-medium text-warning dark:bg-warning/40 dark:text-warning">
+                          <span className="shrink-0 rounded-full bg-warning/10 px-2 py-1 text-xs font-medium text-warning dark:bg-warning/15 dark:text-warning">
                             {ticketStatusLabel(ticket.status)}
                           </span>
                         </div>

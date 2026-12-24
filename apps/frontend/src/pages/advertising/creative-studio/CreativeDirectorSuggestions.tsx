@@ -310,7 +310,7 @@ export const CreativeDirectorSuggestions: React.FC<CreativeDirectorSuggestionsPr
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="px-2 py-1 text-[11px] font-bold rounded-lg border border-primary dark:border-primary bg-primary/10 hover:bg-primary dark:bg-primary/60 text-primary dark:text-primary transition flex items-center gap-1 cursor-pointer"
+              className="px-2 py-1 text-[11px] font-bold rounded-lg border border-primary dark:border-primary bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 text-primary dark:text-primary transition flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               <span>إضافة برومبت</span>
@@ -368,11 +368,11 @@ export const CreativeDirectorSuggestions: React.FC<CreativeDirectorSuggestionsPr
           >
             <div className="flex items-start justify-between gap-2 mb-1.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/60 text-primary dark:text-primary border border-primary/50 dark:border-primary/50 flex-shrink-0">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary/50 dark:border-primary/50 flex-shrink-0">
                   {angle.badge}
                 </span>
                 {angle.isCustom && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-warning dark:bg-warning text-warning dark:text-warning">
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning">
                     مخصص
                   </span>
                 )}
@@ -385,7 +385,7 @@ export const CreativeDirectorSuggestions: React.FC<CreativeDirectorSuggestionsPr
                 <button
                   type="button"
                   onClick={(e) => handleDeleteAngle(angle.id, e)}
-                  className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded transition cursor-pointer"
+                  className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded transition cursor-pointer"
                   title="حذف هذه الزاوية"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

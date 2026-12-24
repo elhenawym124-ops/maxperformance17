@@ -31,7 +31,7 @@ export const PayrollScenariosTab: React.FC<PayrollScenariosTabProps> = ({
           return (
             <Card key={scenario.id} className="overflow-hidden">
               <CardHeader className="bg-muted dark:bg-muted p-4 flex flex-row items-center gap-4">
-                <div className="h-12 w-12 rounded-xl bg-primary dark:bg-primary/50 flex items-center justify-center">
+                <div className="h-12 w-12 rounded-xl bg-primary/10 dark:bg-primary/15 flex items-center justify-center">
                   <Icon className="h-6 w-6 text-primary" />
                 </div>
                 <div>

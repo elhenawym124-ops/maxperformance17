@@ -93,7 +93,7 @@ export const DoctorClinicTeamSection: React.FC<DoctorClinicTeamSectionProps> = (
                   {doc.name}
                 </span>
                 {doc.specialty && (
-                  <span className="px-1.5 py-0.5 rounded bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary text-[10px]">
+                  <span className="px-1.5 py-0.5 rounded bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary text-[10px]">
                     {doc.specialty}
                   </span>
                 )}

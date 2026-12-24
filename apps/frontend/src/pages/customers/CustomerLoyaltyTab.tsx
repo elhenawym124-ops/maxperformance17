@@ -231,7 +231,7 @@ const CustomerLoyaltyTab: React.FC<{
     <div className="space-y-4">
       {/* Tier / System card */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-lg border border-primary dark:border-primary bg-primary/40 dark:bg-primary/10 p-4">
+        <div className="rounded-lg border border-primary dark:border-primary bg-primary/10 dark:bg-primary/10 p-4">
           <div className="flex items-center gap-2 mb-2">
             <Crown className="h-4 w-4 text-primary" />
             <p className="text-sm font-semibold text-foreground">
@@ -246,7 +246,7 @@ const CustomerLoyaltyTab: React.FC<{
               <p className="text-xs text-muted-foreground">خصم على الأوردر الجاي</p>
               <p className="mt-1 text-xs">
                 {summary?.autoDiscount?.status === "AVAILABLE" ? (
-                  <span className="inline-flex px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success">
+                  <span className="inline-flex px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success">
                     خصم متاح ✓
                   </span>
                 ) : summary?.autoDiscount?.status === "PRE_ACTIVATION" ? (
@@ -282,12 +282,12 @@ const CustomerLoyaltyTab: React.FC<{
               )}
               <div className="flex flex-wrap gap-1 mt-1">
                 {summary?.loyalty?.rewards?.freeShipping && (
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-primary dark:bg-primary/40 text-primary dark:text-primary">
+                  <span className="px-2 py-0.5 rounded text-[10px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
                     شحن مجاني
                   </span>
                 )}
                 {Number(summary?.loyalty?.rewards?.discountPercent || 0) > 0 && (
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-primary dark:bg-primary/40 text-primary dark:text-primary">
+                  <span className="px-2 py-0.5 rounded text-[10px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
                     خصم {summary?.loyalty?.rewards?.discountPercent}%
                   </span>
                 )}
@@ -297,7 +297,7 @@ const CustomerLoyaltyTab: React.FC<{
         </div>
 
         {/* Points */}
-        <div className="rounded-lg border border-warning dark:border-warning bg-warning/40 dark:bg-warning/10 p-4">
+        <div className="rounded-lg border border-warning dark:border-warning bg-warning/10 dark:bg-warning/10 p-4">
           <div className="flex items-center gap-2 mb-2">
             <Star className="h-4 w-4 text-warning" />
             <p className="text-sm font-semibold text-foreground">النقاط</p>
@@ -327,7 +327,7 @@ const CustomerLoyaltyTab: React.FC<{
         </div>
 
         {/* Wallet */}
-        <div className="rounded-lg border border-success dark:border-success bg-success/40 dark:bg-success/10 p-4">
+        <div className="rounded-lg border border-success dark:border-success bg-success/10 dark:bg-success/10 p-4">
           <div className="flex items-center gap-2 mb-2">
             <Wallet className="h-4 w-4 text-success" />
             <p className="text-sm font-semibold text-foreground">المحفظة / الكاش باك</p>

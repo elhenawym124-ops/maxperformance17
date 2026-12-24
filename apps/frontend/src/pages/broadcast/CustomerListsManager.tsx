@@ -254,7 +254,7 @@ const CustomerListsManager: React.FC = () => {
                       </h3>
                     </div>
                     {list.isDefault && (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary text-primary">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
                         افتراضية
                       </span>
                     )}
@@ -438,7 +438,7 @@ const CustomerListsManager: React.FC = () => {
                           <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                               customer.status === "active"
-                                ? "text-green-800 bg-success"
+                                ? "text-success bg-success/10"
                                 : "text-foreground bg-muted"
                             }`}
                           >

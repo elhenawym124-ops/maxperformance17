@@ -55,7 +55,7 @@ export function StagesSettingsSection({
                     />
                     <button
                       onClick={() => removeStage(cat, i)}
-                      className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg"
+                      className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg"
                       title={t("dentalLab.settings.removeStage")}
                     >
                       <Trash2 className="w-4 h-4" />

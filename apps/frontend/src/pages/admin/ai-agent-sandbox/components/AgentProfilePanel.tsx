@@ -32,8 +32,8 @@ function ToolBadge({ name }: { name: string }) {
     <span
       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
         isWrite
-          ? "bg-warning/10 border-warning text-warning dark:bg-warning/30 dark:border-warning dark:text-warning"
-          : "bg-primary/10 border-primary text-primary dark:bg-primary/30 dark:border-primary dark:text-primary"
+          ? "bg-warning/10 border-warning text-warning dark:bg-warning/15 dark:border-warning dark:text-warning"
+          : "bg-primary/10 border-primary text-primary dark:bg-primary/15 dark:border-primary dark:text-primary"
       }`}
     >
       {name}
@@ -127,7 +127,7 @@ export default function AgentProfilePanel({ selectedAgent }: Props) {
             onClick={() => setTab(key)}
             className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 text-[10px] font-medium transition-colors ${
               tab === key
-                ? "text-primary border-b-2 border-primary bg-primary/50 dark:bg-primary/20"
+                ? "text-primary border-b-2 border-primary bg-primary/10 dark:bg-primary/20"
                 : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
             }`}
           >

@@ -18,7 +18,7 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
 
   if (action === 'AUTO_CREATED') {
     return (
-      <div className="text-xs text-primary dark:text-primary bg-primary/70 dark:bg-primary/30 p-2.5 rounded-lg border border-primary dark:border-primary/30 flex items-center gap-2">
+      <div className="text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 p-2.5 rounded-lg border border-primary dark:border-primary/30 flex items-center gap-2">
         <Bot size={16} className="text-info dark:text-primary shrink-0" />
         <span>
           {typeof details === 'string' && details.length > 0
@@ -35,7 +35,7 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
     const notes = detailsObj.notes as string | undefined;
 
     return (
-      <div className="text-xs bg-primary/70 dark:bg-primary/30 p-2.5 rounded-lg border border-primary dark:border-primary/30 space-y-1.5">
+      <div className="text-xs bg-primary/10 dark:bg-primary/15 p-2.5 rounded-lg border border-primary dark:border-primary/30 space-y-1.5">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="text-muted-foreground">وسيلة التواصل:</span>
           <span className="font-semibold text-foreground">
@@ -62,14 +62,14 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
     const reason = detailsObj.reason as string | undefined;
 
     return (
-      <div className="text-xs bg-warning/70 dark:bg-warning/30 p-2.5 rounded-lg border border-warning dark:border-warning/30 space-y-1">
+      <div className="text-xs bg-warning/10 dark:bg-warning/15 p-2.5 rounded-lg border border-warning dark:border-warning/30 space-y-1">
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">تغيير الحالة:</span>
           <span className="font-semibold px-2 py-0.5 rounded bg-card border border-warning dark:border-warning text-foreground dark:text-white font-mono">
             {fromVal}
           </span>
           <ArrowRightLeft size={12} className="text-warning dark:text-warning" />
-          <span className="font-semibold px-2 py-0.5 rounded bg-warning dark:bg-warning/50 border border-warning dark:border-warning text-warning dark:text-warning font-mono">
+          <span className="font-semibold px-2 py-0.5 rounded bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning text-warning dark:text-warning font-mono">
             {toVal}
           </span>
         </div>
@@ -85,7 +85,7 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
     const changes = detailsObj.changes as Record<string, { from?: unknown; to?: unknown }> | undefined;
 
     return (
-      <div className="text-xs bg-primary/70 dark:bg-primary/30 p-2.5 rounded-lg border border-primary dark:border-primary/30 space-y-2">
+      <div className="text-xs bg-primary/10 dark:bg-primary/15 p-2.5 rounded-lg border border-primary dark:border-primary/30 space-y-2">
         <span className="font-medium text-primary dark:text-primary block">
           {description}
         </span>

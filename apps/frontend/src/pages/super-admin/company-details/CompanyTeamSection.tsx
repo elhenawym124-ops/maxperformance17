@@ -177,7 +177,7 @@ export function CompanyTeamSection({
               {dormant ? (
                 <Badge
                   variant="outline"
-                  className="inline-flex items-center gap-1 rounded-full border-warning bg-warning/10 px-2.5 py-0.5 text-[11px] font-bold text-warning dark:border-warning/70 dark:bg-warning/40 dark:text-warning"
+                  className="inline-flex items-center gap-1 rounded-full border-warning bg-warning/10 px-2.5 py-0.5 text-[11px] font-bold text-warning dark:border-warning/70 dark:bg-warning/15 dark:text-warning"
                 >
                   <AlertCircle className="size-3" />
                   خامل &gt; {formatNumber(30)} يوم

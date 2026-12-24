@@ -205,7 +205,7 @@ export const OwnerAttendanceEmployeeViews: React.FC<
                         </div>
                       </div>
                     </div>
-                    <div className="bg-gradient-to-r from-primary to-primary dark:from-primary/10 dark:to-primary/10 p-3 rounded-lg border border-primary dark:border-primary/30">
+                    <div className="bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/10 dark:to-primary/10 p-3 rounded-lg border border-primary dark:border-primary/30">
                       <div className="flex items-center gap-2 text-xs text-primary dark:text-primary font-medium mb-2">
                         <ChartBarIcon className="w-4 h-4" />
                         تقييم الأداء
@@ -273,7 +273,7 @@ export const OwnerAttendanceEmployeeViews: React.FC<
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-primary dark:bg-primary/30 rounded-full flex items-center justify-center overflow-hidden border border-white dark:border-border shadow-sm">
+                      <div className="w-10 h-10 bg-primary/10 dark:bg-primary/15 rounded-full flex items-center justify-center overflow-hidden border border-white dark:border-border shadow-sm">
                         {item.user.avatar ? (
                           <img
                             src={getOwnerReportImageUrl(item.user.avatar) || ""}

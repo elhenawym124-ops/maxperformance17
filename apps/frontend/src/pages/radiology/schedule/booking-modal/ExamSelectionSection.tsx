@@ -82,7 +82,7 @@ export const ExamSelectionSection: React.FC<ExamSelectionSectionProps> = ({
                       type="button"
                       onClick={() => onToggleExam(et.id)}
                       className={`block w-full text-right px-3 py-2 text-sm hover:bg-muted/50 flex items-center justify-between gap-2 ${
-                        selected ? 'bg-primary/10 dark:bg-primary/30' : ''
+                        selected ? 'bg-primary/10 dark:bg-primary/15' : ''
                       }`}
                     >
                       <span className="min-w-0">
@@ -118,7 +118,7 @@ export const ExamSelectionSection: React.FC<ExamSelectionSectionProps> = ({
                   className={`flex items-center gap-1.5 text-xs border dark:border-border rounded-full px-2.5 py-1 ${
                     cov && !cov.covered
                       ? 'border-warning text-warning dark:text-warning'
-                      : 'bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary'
+                      : 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary'
                   }`}
                 >
                   <span className="font-medium">{et?.name || '…'}</span>

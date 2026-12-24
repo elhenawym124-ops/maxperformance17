@@ -165,7 +165,7 @@ export const StoreShippingClassesCard: React.FC<StoreShippingClassesCardProps> =
                     className={`px-3 py-2 rounded-md text-sm font-semibold ${
                       isDefaultClass
                         ? "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground cursor-not-allowed"
-                        : "bg-destructive/10 text-destructive hover:bg-destructive dark:bg-destructive/20 dark:text-destructive"
+                        : "bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:text-destructive"
                     }`}
                   >
                     {t("storeSettings.delete")}

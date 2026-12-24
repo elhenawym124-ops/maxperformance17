@@ -35,7 +35,7 @@ export const QuickAddVariantsMatrix: React.FC<QuickAddVariantsMatrixProps> = ({
     <div className="space-y-4">
       {/* Generation Action Banner */}
       {validAttributes.length > 0 && (
-        <div className="p-3.5 rounded-xl bg-success/70 dark:bg-success/30 border border-success dark:border-success/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-success/10 dark:bg-success/15 border border-success dark:border-success/60 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <ArrowPathIcon className="w-4 h-4 text-success dark:text-success" />
@@ -79,7 +79,7 @@ export const QuickAddVariantsMatrix: React.FC<QuickAddVariantsMatrixProps> = ({
                 <button
                   type="button"
                   onClick={onApplyBasePriceToAll}
-                  className="px-2.5 py-1 text-[11px] font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 hover:bg-primary rounded-lg border border-primary dark:border-primary/40 transition-colors"
+                  className="px-2.5 py-1 text-[11px] font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 rounded-lg border border-primary dark:border-primary/40 transition-colors"
                 >
                   تطبيق السعر الأساسي ({price}) على الكل
                 </button>

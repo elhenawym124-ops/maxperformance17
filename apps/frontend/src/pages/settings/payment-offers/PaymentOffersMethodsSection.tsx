@@ -34,7 +34,7 @@ export const PaymentOffersMethodsSection: React.FC<PaymentOffersMethodsSectionPr
       </div>
 
       {!hasElectronicMethodActive && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-warning bg-warning/80 p-3.5 text-xs text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning">
+        <div className="flex items-start gap-2.5 rounded-xl border border-warning bg-warning/10 p-3.5 text-xs text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning">
           <AlertTriangle className="size-5 shrink-0 text-warning dark:text-warning" />
           <div className="leading-relaxed">
             <strong>تنبيه:</strong> حتى يظهر الخصم لعملائك في المتجر، يجب إدخال رقم المحفظة بالأسفل أو تفعيل البطاقة البنكية.
@@ -46,7 +46,7 @@ export const PaymentOffersMethodsSection: React.FC<PaymentOffersMethodsSectionPr
       <div className="rounded-xl border border-border p-4 space-y-4 bg-muted/20">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-success text-success dark:bg-success dark:text-success">
+            <div className="flex size-9 items-center justify-center rounded-lg bg-success/10 text-success dark:bg-success/15 dark:text-success">
               <Smartphone className="size-5" />
             </div>
             <div>
@@ -113,7 +113,7 @@ export const PaymentOffersMethodsSection: React.FC<PaymentOffersMethodsSectionPr
       <div className="rounded-xl border border-border p-4 space-y-3 bg-muted/20">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary dark:bg-primary dark:text-primary">
+            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
               <CreditCard className="size-5" />
             </div>
             <div>
@@ -135,7 +135,7 @@ export const PaymentOffersMethodsSection: React.FC<PaymentOffersMethodsSectionPr
         </div>
 
         {!form.hasGatewayConfig && form.cardEnabled ? (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-warning/10 p-3 text-xs text-warning dark:bg-warning/30 dark:text-warning border border-warning/60 dark:border-warning/50">
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-warning/10 p-3 text-xs text-warning dark:bg-warning/15 dark:text-warning border border-warning/60 dark:border-warning/50">
             <span>
               لم تُدخل مفاتيح بوابة Kashier بعد، ومفيش موافقة على بوابة المنصة. البطاقة مش هتظهر للعملاء.
             </span>

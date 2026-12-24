@@ -158,10 +158,10 @@ export const GoodsReceiptTemplate: React.FC<ProcurementTemplateProps> = ({
                   <td className="py-2 px-2 text-center font-bold text-foreground tabular-nums">
                     {reqQty}
                   </td>
-                  <td className="py-2 px-2 text-center font-black text-success bg-success/60 tabular-nums text-sm">
+                  <td className="py-2 px-2 text-center font-black text-success bg-success/10 tabular-nums text-sm">
                     {recQty}
                   </td>
-                  <td className="py-2 px-2 text-center font-bold text-destructive bg-destructive/60 tabular-nums">
+                  <td className="py-2 px-2 text-center font-bold text-destructive bg-destructive/10 tabular-nums">
                     {diffQty > 0 ? diffQty : "0"}
                   </td>
                   <td className="py-2 px-2 text-center text-foreground font-mono">

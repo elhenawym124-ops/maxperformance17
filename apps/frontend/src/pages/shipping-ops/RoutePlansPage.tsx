@@ -339,15 +339,15 @@ export const RoutePlansPage: React.FC = () => {
       case 'DRAFT':
         return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">مسودة</span>;
       case 'READY':
-        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">جاهز للإسناد</span>;
+        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">جاهز للإسناد</span>;
       case 'ASSIGNED':
-        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning">مسند لمندوب</span>;
+        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">مسند لمندوب</span>;
       case 'DISPATCHED':
-        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-success/10 text-success dark:bg-success/40 dark:text-success">تم التوزيع (رحلة)</span>;
+        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success">تم التوزيع (رحلة)</span>;
       case 'COMPLETED':
-        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">مكتمل</span>;
+        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">مكتمل</span>;
       case 'CANCELLED':
-        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive">ملغي</span>;
+        return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">ملغي</span>;
       default:
         return <span className="px-2 py-0.5 rounded text-xs font-semibold bg-muted text-foreground">{status}</span>;
     }
@@ -528,7 +528,7 @@ export const RoutePlansPage: React.FC = () => {
                           )}
 
                           {plan.deliveryRun && (
-                            <span className="text-xs font-mono font-semibold text-success dark:text-success bg-success/10 dark:bg-success/40 px-2 py-0.5 rounded">
+                            <span className="text-xs font-mono font-semibold text-success dark:text-success bg-success/10 dark:bg-success/15 px-2 py-0.5 rounded">
                               {plan.deliveryRun.runNumber}
                             </span>
                           )}
@@ -576,7 +576,7 @@ export const RoutePlansPage: React.FC = () => {
                   <>
                     <button
                       onClick={handleAutoReorder}
-                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-primary/10 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary rounded-lg transition"
+                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary/15 dark:text-primary rounded-lg transition"
                       title="ترتيب تلقائي حسب المحافظة والمدينة"
                     >
                       <Sparkles className="w-3.5 h-3.5" />

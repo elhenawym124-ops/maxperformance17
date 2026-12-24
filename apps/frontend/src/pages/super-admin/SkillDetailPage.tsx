@@ -380,7 +380,7 @@ export default function SkillDetailPage() {
                         <div>
                           <p className="text-xs font-bold text-warning mb-0.5">كيفية إضافة الدليل:</p>
                           <p className="text-[0.7rem] text-warning leading-relaxed">
-                            قم بإنشاء ملف باسم <code className="px-1 py-0.5 bg-warning/60 rounded font-mono text-[0.65rem] text-warning font-semibold">SKILL.md</code> في مجلد المهارة داخل الخادم، وسيتم مزامنته وعرضه هنا تلقائياً.
+                            قم بإنشاء ملف باسم <code className="px-1 py-0.5 bg-warning/10 rounded font-mono text-[0.65rem] text-warning font-semibold">SKILL.md</code> في مجلد المهارة داخل الخادم، وسيتم مزامنته وعرضه هنا تلقائياً.
                           </p>
                         </div>
                       </div>
@@ -438,7 +438,7 @@ export default function SkillDetailPage() {
                     return (
                       <div key={tn} className="group relative overflow-hidden rounded-xl border border-border bg-white p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:border-border">
                         <div className="flex items-start gap-3">
-                          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary">
+                          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/20">
                             <Zap className="size-4.5 animate-pulse" />
                           </div>
                           <div className="min-w-0 flex-1">
@@ -535,7 +535,7 @@ function InfoRow({
           {value}
         </Badge>
       ) : isCode ? (
-        <span className="font-mono text-xs text-primary bg-primary/50 px-2 py-0.5 rounded border border-primary/50 select-all inline-block" dir="ltr">{value}</span>
+        <span className="font-mono text-xs text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/50 select-all inline-block" dir="ltr">{value}</span>
       ) : (
         <p className="text-xs font-bold text-foreground leading-relaxed">{value}</p>
       )}

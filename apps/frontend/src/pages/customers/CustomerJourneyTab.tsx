@@ -49,13 +49,13 @@ const CustomerJourneyTab: React.FC<{ customerId: string }> = ({ customerId }) =>
   const statusBadge = (status: string) => {
     if (status === "ACTIVE")
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-success text-success dark:bg-success/40 dark:text-success">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-success/10 text-success dark:bg-success/15 dark:text-success">
           <Send className="h-3 w-3" /> نشطة
         </span>
       );
     if (status === "COMPLETED")
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-primary text-primary dark:bg-primary/40 dark:text-primary">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
           <CheckCircle2 className="h-3 w-3" /> اكتملت
         </span>
       );
@@ -116,7 +116,7 @@ const CustomerJourneyTab: React.FC<{ customerId: string }> = ({ customerId }) =>
               className="flex items-center justify-between p-4 bg-card rounded-lg border border-border dark:border-border flex-wrap gap-3"
             >
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-primary dark:bg-primary/40 flex items-center justify-center text-primary dark:text-primary">
+                <div className="h-9 w-9 rounded-lg bg-primary/10 dark:bg-primary/15 flex items-center justify-center text-primary dark:text-primary">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>

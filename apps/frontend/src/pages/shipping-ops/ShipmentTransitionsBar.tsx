@@ -105,7 +105,7 @@ const ACTION_MAP: Record<string, ActionConfig> = {
   CANCELLED: {
     labelAr: 'إلغاء الشحنة',
     labelEn: 'Cancel Shipment',
-    btnClass: 'text-destructive border border-destructive dark:border-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 bg-white dark:bg-muted',
+    btnClass: 'text-destructive border border-destructive dark:border-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 bg-white dark:bg-muted',
     icon: XCircle,
   },
 };
@@ -281,7 +281,7 @@ export const ShipmentTransitionsBar: React.FC<ShipmentTransitionsBarProps> = ({ 
             )}
 
             {(activeModal === 'RETURNED_DAMAGED' || activeModal === 'RETURNED_LOST') && (
-              <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-xl space-y-1">
+              <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-xl space-y-1">
                 <div className="flex items-center gap-2 text-destructive dark:text-destructive font-semibold text-xs">
                   <ShieldAlert className="w-4 h-4 text-destructive" />
                   <span>{isEn ? 'Financial Settlement Warning' : 'تنبيه التسوية المالية للمرتجع'}</span>
@@ -317,7 +317,7 @@ export const ShipmentTransitionsBar: React.FC<ShipmentTransitionsBarProps> = ({ 
             )}
 
             {activeModal === 'REMITTED' && (
-              <div className="p-3 bg-success/10 dark:bg-success/40 border border-success dark:border-success rounded-xl space-y-1">
+              <div className="p-3 bg-success/10 dark:bg-success/15 border border-success dark:border-success rounded-xl space-y-1">
                 <p className="text-xs text-success dark:text-success font-medium">
                   {isEn
                     ? 'Mark this delivered shipment as financially remitted to the merchant.'

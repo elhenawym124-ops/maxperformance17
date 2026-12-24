@@ -101,7 +101,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         </div>
         {vac.onVacation && vac.vacation && (
           <div
-            className="inline-flex items-center gap-1 mt-1 text-[11px] font-medium text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/60 rounded px-1.5 py-0.5"
+            className="inline-flex items-center gap-1 mt-1 text-[11px] font-medium text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/60 rounded px-1.5 py-0.5"
             title={
               vac.vacation.reason
                 ? `السبب: ${vac.vacation.reason}`
@@ -126,7 +126,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         {x.backupTechnicianName ||
         (x.backupTechnicianId &&
           rows.find((r) => r.id === x.backupTechnicianId)?.name) ? (
-          <span className="inline-flex items-center gap-1 text-[11px] text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 px-2 py-0.5 rounded border border-primary dark:border-primary">
+          <span className="inline-flex items-center gap-1 text-[11px] text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 px-2 py-0.5 rounded border border-primary dark:border-primary">
             {x.backupTechnicianName ||
               rows.find((r) => r.id === x.backupTechnicianId)?.name}
           </span>
@@ -181,7 +181,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         {x.userEmail ||
         x.user?.email ||
         (x.userId && teamName(x.userId) !== "…") ? (
-          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 px-2.5 py-1 rounded-lg border border-primary dark:border-primary">
+          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 px-2.5 py-1 rounded-lg border border-primary dark:border-primary">
             <ShieldCheck className="w-3.5 h-3.5 text-primary dark:text-primary shrink-0" />
             <span
               className="truncate max-w-[170px]"
@@ -193,7 +193,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         ) : (
           <button
             onClick={() => onOpenEdit(x)}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/30 px-2 py-0.5 rounded border border-warning dark:border-warning hover:bg-warning/20"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/15 px-2 py-0.5 rounded border border-warning dark:border-warning hover:bg-warning/20"
             title="اضغط لإنشاء أو ربط حساب المنصة"
           >
             <Plus className="w-3 h-3" />
@@ -206,7 +206,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
           onClick={() => onToggleActive(x)}
           className={`text-xs px-2 py-0.5 rounded-full border ${
             x.isActive
-              ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+              ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success dark:border-success"
               : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
           }`}
         >
@@ -217,14 +217,14 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
         <div className="flex items-center gap-1">
           <button
             onClick={() => onOpenPayout(x)}
-            className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded-lg transition-colors"
+            className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded-lg transition-colors"
             title="صرف مستحقات / سلفة"
           >
             <Wallet className="w-4 h-4" />
           </button>
           <button
             onClick={() => onOpenLedger(x)}
-            className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg transition-colors"
+            className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition-colors"
             title="كشف حساب وسجل السندات"
           >
             <Receipt className="w-4 h-4" />
@@ -239,7 +239,7 @@ export const TechnicianTableRow: React.FC<TechnicianTableRowProps> = ({
           <button
             onClick={() => onRemove(x)}
             disabled={removingId !== null}
-            className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg disabled:opacity-40 transition-colors"
+            className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg disabled:opacity-40 transition-colors"
             title={String(t("dentalLab.common.delete"))}
           >
             <Trash2 className="w-4 h-4" />

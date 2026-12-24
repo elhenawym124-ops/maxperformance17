@@ -19,19 +19,19 @@ const renderBottleneckBadge = (cat: BottleneckCategory) => {
   switch (cat) {
     case 'QUALITY_CATALOG':
       return (
-        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary dark:border-primary">
+        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
           مقاس / جودة
         </span>
       );
     case 'LOGISTICS':
       return (
-        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning border border-warning dark:border-warning">
+        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning dark:border-warning">
           تأخر شحن
         </span>
       );
     case 'CUSTOMER_SALES':
       return (
-        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary dark:border-primary">
+        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
           عميل / تأكيد
         </span>
       );

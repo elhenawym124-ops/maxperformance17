@@ -28,10 +28,10 @@ export function ConversionToolsStudioHero({
   storePreviewPath,
 }: ConversionToolsStudioHeroProps) {
   return (
-    <section className="relative overflow-hidden rounded-xl border border-border bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/80 via-white to-info/50 p-5 shadow-xs dark:border-border dark:from-slate-900 dark:via-slate-900/90 dark:to-slate-950 sm:p-8">
+    <section className="relative overflow-hidden rounded-xl border border-border bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-white to-info/10 p-5 shadow-xs dark:border-border dark:from-slate-900 dark:via-slate-900/90 dark:to-slate-950 sm:p-8">
       <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/80 bg-white/90 px-3 py-1 text-xs font-bold text-primary shadow-xs dark:border-primary/60 dark:bg-primary/60 dark:text-primary">
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/80 bg-white/90 px-3 py-1 text-xs font-bold text-primary shadow-xs dark:border-primary/60 dark:bg-primary/15 dark:text-primary">
             <Sparkles className="h-3.5 w-3.5" />
             <span>استوديو أدوات التحويل للمتجر</span>
           </div>
@@ -86,7 +86,7 @@ export function ConversionToolsStudioHero({
         <div className="shrink-0">
           <Link
             to="/settings/upsell"
-            className="group flex items-center gap-3.5 rounded-xl border border-primary/90 bg-gradient-to-r from-primary/90 via-primary/70 to-primary/90 p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md dark:border-primary/50 dark:from-primary/40 dark:via-primary/30 dark:to-primary/40"
+            className="group flex items-center gap-3.5 rounded-xl border border-primary/90 bg-gradient-to-r from-primary/10 via-primary/10 to-primary/10 p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md dark:border-primary/50 dark:from-primary/15 dark:via-primary/15 dark:to-primary/15"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-md shadow-primary/25 transition-transform group-hover:scale-105">
               <TrendingUp className="h-5 w-5" />

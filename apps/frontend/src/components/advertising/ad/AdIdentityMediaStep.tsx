@@ -225,7 +225,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
                   onClick={() => updateFormData({ pageId: page.pageId })}
                   className={`flex items-center justify-between p-3 rounded-xl border text-right transition ${
                     formData.pageId === page.pageId
-                      ? "border-indigo-600 bg-primary/50 text-primary font-bold"
+                      ? "border-indigo-600 bg-primary/10 text-primary font-bold"
                       : "border-slate-200 bg-white text-foreground hover:border-border"
                   }`}
                 >
@@ -275,7 +275,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
               onClick={() => updateFormData({ creativeType: item.type as any })}
               className={`flex flex-col items-start p-3.5 rounded-xl border text-right transition ${
                 formData.creativeType === item.type
-                  ? "border-indigo-600 bg-primary/50 text-primary ring-1 ring-primary font-bold"
+                  ? "border-indigo-600 bg-primary/10 text-primary ring-1 ring-primary font-bold"
                   : "border-slate-200 bg-white text-foreground hover:border-border"
               }`}
             >

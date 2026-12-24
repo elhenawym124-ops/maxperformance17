@@ -168,7 +168,7 @@ const PerformanceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-primary text-sm">متوسط الأداء</p>
+                      <p className="text-white/90 text-sm">متوسط الأداء</p>
                       <h3 className="text-3xl font-bold mt-1">
                         {report.averageScore.toFixed(1)}/5
                       </h3>

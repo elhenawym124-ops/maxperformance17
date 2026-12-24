@@ -192,7 +192,7 @@ export const ClarityCredentialsCard: React.FC<ClarityCredentialsCardProps> = ({
               href={clarityDashboardUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-lg border border-primary bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary dark:hover:bg-primary/40"
+              className="flex items-center justify-center gap-2 rounded-lg border border-primary bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/20 dark:border-primary/40 dark:bg-primary/20 dark:text-primary dark:hover:bg-primary/25"
             >
               <ChartBarIcon className="h-4 w-4" aria-hidden="true" />
               {t('clarity.openDashboard', 'فتح لوحة Clarity')}
@@ -202,7 +202,7 @@ export const ClarityCredentialsCard: React.FC<ClarityCredentialsCardProps> = ({
               href={`https://clarity.microsoft.com/projects/view/${clarityProjectId}/heatmaps`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-lg border border-warning bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning transition-colors hover:bg-warning dark:border-warning/40 dark:bg-warning/20 dark:text-warning dark:hover:bg-warning/40"
+              className="flex items-center justify-center gap-2 rounded-lg border border-warning bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning transition-colors hover:bg-warning/20 dark:border-warning/40 dark:bg-warning/20 dark:text-warning dark:hover:bg-warning/25"
             >
               <FireIcon className="h-4 w-4" aria-hidden="true" />
               {t('clarity.heatmaps', 'خرائط الحرارة')}
@@ -212,7 +212,7 @@ export const ClarityCredentialsCard: React.FC<ClarityCredentialsCardProps> = ({
               href={`https://clarity.microsoft.com/projects/view/${clarityProjectId}/recordings`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-lg border border-warning bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning transition-colors hover:bg-warning dark:border-warning/40 dark:bg-warning/20 dark:text-warning dark:hover:bg-warning/40"
+              className="flex items-center justify-center gap-2 rounded-lg border border-warning bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning transition-colors hover:bg-warning/20 dark:border-warning/40 dark:bg-warning/20 dark:text-warning dark:hover:bg-warning/25"
             >
               <PlayCircleIcon className="h-4 w-4" aria-hidden="true" />
               {t('clarity.recordings', 'تسجيلات الزوار')}
@@ -222,7 +222,7 @@ export const ClarityCredentialsCard: React.FC<ClarityCredentialsCardProps> = ({
               href={`https://clarity.microsoft.com/projects/view/${clarityProjectId}/funnels`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-lg border border-warning bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning transition-colors hover:bg-warning dark:border-warning/40 dark:bg-warning/20 dark:text-warning dark:hover:bg-warning/40"
+              className="flex items-center justify-center gap-2 rounded-lg border border-warning bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning transition-colors hover:bg-warning/20 dark:border-warning/40 dark:bg-warning/20 dark:text-warning dark:hover:bg-warning/25"
             >
               <FunnelIcon className="h-4 w-4" aria-hidden="true" />
               {t('clarity.funnels', 'تحليل المبيعات')}

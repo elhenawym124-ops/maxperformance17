@@ -130,7 +130,7 @@ export function ToolCard({
 
             {!available && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 p-2 text-center backdrop-blur-xs dark:bg-muted">
-                <span className="rounded-full bg-warning px-2.5 py-1 text-[11px] font-bold text-warning dark:bg-warning/60 dark:text-warning">
+                <span className="rounded-full bg-warning/10 px-2.5 py-1 text-[11px] font-bold text-warning dark:bg-warning/15 dark:text-warning">
                   يتطلب {STORE_CONVERSION_APP_LABELS[tool.appSlug]}
                 </span>
               </div>

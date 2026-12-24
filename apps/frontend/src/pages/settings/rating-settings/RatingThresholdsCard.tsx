@@ -26,7 +26,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
       </div>
 
       {validationError && (
-        <div className="mx-6 mt-4 p-3 rounded-lg bg-destructive/10 dark:bg-destructive/30 border border-destructive dark:border-destructive/60 flex items-center gap-2 text-xs text-destructive dark:text-destructive">
+        <div className="mx-6 mt-4 p-3 rounded-lg bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/60 flex items-center gap-2 text-xs text-destructive dark:text-destructive">
           <AlertCircle className="w-4 h-4 shrink-0 text-destructive" />
           <span>{validationError}</span>
         </div>
@@ -34,7 +34,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
 
       <div className="p-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Excellent */}
-        <div className="bg-success/70 dark:bg-success/20 p-4 rounded-lg border border-success dark:border-success/50">
+        <div className="bg-success/10 dark:bg-success/20 p-4 rounded-lg border border-success dark:border-success/50">
           <div className="flex items-center gap-2 mb-2 text-success dark:text-success font-bold text-sm">
             <Star className="h-4 w-4 fill-success text-success" />
             ممتاز (Excellent)
@@ -54,7 +54,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
             />
             <span className="text-lg font-bold text-foreground dark:text-muted-foreground">%</span>
           </div>
-          <p className="mt-2 text-[11px] text-success/80 dark:text-success">
+          <p className="mt-2 text-[11px] text-success dark:text-success">
             عدد الطلبات &ge; 10 ونسبة استلام &ge; {settings.excellentThreshold}%
           </p>
         </div>
@@ -86,7 +86,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
         </div>
 
         {/* Average */}
-        <div className="bg-warning/70 dark:bg-warning/20 p-4 rounded-lg border border-warning dark:border-warning/50">
+        <div className="bg-warning/10 dark:bg-warning/20 p-4 rounded-lg border border-warning dark:border-warning/50">
           <div className="flex items-center gap-2 mb-2 text-warning dark:text-warning font-bold text-sm">
             <Star className="h-4 w-4 text-warning" />
             متوسط (Average)
@@ -106,7 +106,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
             />
             <span className="text-lg font-bold text-foreground dark:text-muted-foreground">%</span>
           </div>
-          <p className="mt-2 text-[11px] text-warning/80 dark:text-warning">
+          <p className="mt-2 text-[11px] text-warning dark:text-warning">
             عدد الطلبات &ge; {settings.minOrdersForRating} ونسبة استلام &ge; {settings.averageThreshold}%
           </p>
         </div>

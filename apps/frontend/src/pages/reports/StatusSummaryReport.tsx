@@ -439,7 +439,7 @@ const StatusSummaryReport: React.FC = () => {
           <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
             <span className="font-medium text-foreground dark:text-muted-foreground">{t('reports.k_20')}</span>
             {selectedStatuses.map((code) => (
-              <span key={code} className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary dark:bg-primary/30 dark:text-primary">
+              <span key={code} className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary dark:bg-primary/15 dark:text-primary">
                 {statusLabel(code)}
               </span>
             ))}
@@ -556,7 +556,7 @@ const StatusSummaryReport: React.FC = () => {
                                         <React.Fragment key={o.id}>
                                           <tr
                                             onClick={() => toggleOrder(o.id)}
-                                            className="cursor-pointer border-b border-border transition-colors hover:bg-primary/50 dark:border-border dark:hover:bg-primary/20"
+                                            className="cursor-pointer border-b border-border transition-colors hover:bg-primary/20 dark:border-border dark:hover:bg-primary/20"
                                           >
                                             <td className="px-4 py-3 font-medium text-primary">
                                               <span className="inline-flex items-center gap-1">
@@ -642,7 +642,7 @@ const StatusSummaryReport: React.FC = () => {
                                                             </td>
                                                             <td className="px-3 py-2">
                                                               {item.productSize ? (
-                                                                <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-primary dark:bg-primary/30 dark:text-primary">
+                                                                <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-primary dark:bg-primary/15 dark:text-primary">
                                                                   {item.productSize}
                                                                 </span>
                                                               ) : "…"}
@@ -689,7 +689,7 @@ const StatusSummaryReport: React.FC = () => {
                                         <React.Fragment key={groupKey}>
                                           <tr
                                             onClick={() => toggleGroup(groupKey)}
-                                            className="cursor-pointer border-b border-border bg-white transition-colors hover:bg-primary/50 dark:border-border dark:bg-muted dark:hover:bg-primary/20"
+                                            className="cursor-pointer border-b border-border bg-white transition-colors hover:bg-primary/20 dark:border-border dark:bg-muted dark:hover:bg-primary/20"
                                           >
                                             <td className="px-4 py-3 font-medium text-foreground">
                                               <span className="inline-flex items-center gap-1">
@@ -731,7 +731,7 @@ const StatusSummaryReport: React.FC = () => {
                                                       {group.variations.map((v, vidx) => (
                                                         <tr
                                                           key={vidx}
-                                                          className="border-t border-border transition-colors hover:bg-primary/30 dark:border-border dark:hover:bg-primary/10"
+                                                          className="border-t border-border transition-colors hover:bg-primary/20 dark:border-border dark:hover:bg-primary/10"
                                                         >
                                                           <td className="px-3 py-2">
                                                             {v.productColor ? (
@@ -742,7 +742,7 @@ const StatusSummaryReport: React.FC = () => {
                                                           </td>
                                                           <td className="px-3 py-2">
                                                             {v.productSize ? (
-                                                              <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-primary dark:bg-primary/30 dark:text-primary">
+                                                              <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-primary dark:bg-primary/15 dark:text-primary">
                                                                 {v.productSize}
                                                               </span>
                                                             ) : "…"}

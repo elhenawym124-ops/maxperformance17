@@ -247,7 +247,7 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
                         {ev.timestamp}
                       </td>
                       <td className="px-3 py-2 text-center">
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success/60 font-sans font-semibold">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success/60 font-sans font-semibold">
                           Processed
                         </span>
                       </td>

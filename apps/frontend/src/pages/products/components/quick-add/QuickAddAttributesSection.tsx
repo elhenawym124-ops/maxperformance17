@@ -67,7 +67,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
 
       {/* Options Body when Enabled */}
       {hasOptions && (
-        <div className="mt-4 p-4 rounded-xl border border-primary dark:border-primary/40 bg-primary/30 dark:bg-primary/20 space-y-5">
+        <div className="mt-4 p-4 rounded-xl border border-primary dark:border-primary/40 bg-primary/10 dark:bg-primary/20 space-y-5">
           {/* Attribute Selector / Templates */}
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -92,7 +92,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                       isAdded
                         ? "bg-muted dark:bg-muted text-muted-foreground border-border dark:border-border cursor-not-allowed opacity-75"
-                        : "bg-white dark:bg-muted text-primary dark:text-primary border-primary dark:border-primary/60 hover:bg-primary/10 dark:hover:bg-primary/40 active:scale-97 shadow-2xs"
+                        : "bg-white dark:bg-muted text-primary dark:text-primary border-primary dark:border-primary/60 hover:bg-primary/10 dark:hover:bg-primary/20 active:scale-97 shadow-2xs"
                     }`}
                   >
                     <span>{tmpl.icon}</span>
@@ -148,7 +148,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                     {/* Attribute Card Header */}
                     <div className="flex items-center justify-between border-b border-border dark:border-border pb-2">
                       <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-md bg-primary/10 dark:bg-primary/40 text-primary flex items-center justify-center text-xs font-bold">
+                        <span className="w-6 h-6 rounded-md bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center text-xs font-bold">
                           {templateMatch?.icon || "🏷️"}
                         </span>
                         <span className="text-xs sm:text-sm font-bold text-foreground dark:text-muted-foreground">
@@ -183,7 +183,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                           {attr.values.map((val) => (
                             <span
                               key={val}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary dark:border-primary/40 rounded-lg shadow-2xs"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary/40 rounded-lg shadow-2xs"
                             >
                               <span>{val}</span>
                               <button
@@ -210,7 +210,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                                 key={sv}
                                 type="button"
                                 onClick={() => onAddValueToAttribute(attr.id, sv)}
-                                className="px-2 py-0.5 text-[11px] font-medium bg-muted dark:bg-muted hover:bg-primary/10 dark:hover:bg-primary/30 text-foreground dark:text-muted-foreground hover:text-primary dark:hover:text-primary border border-border dark:border-border rounded-md transition-all active:scale-95"
+                                className="px-2 py-0.5 text-[11px] font-medium bg-muted dark:bg-muted hover:bg-primary/10 dark:hover:bg-primary/20 text-foreground dark:text-muted-foreground hover:text-primary dark:hover:text-primary border border-border dark:border-border rounded-md transition-all active:scale-95"
                               >
                                 + {sv}
                               </button>
@@ -244,7 +244,7 @@ export const QuickAddAttributesSection: React.FC<QuickAddAttributesSectionProps>
                           type="button"
                           onClick={() => onAddValueToAttribute(attr.id, currentInput)}
                           disabled={!currentInput.trim()}
-                          className="px-3 py-1.5 text-xs font-semibold bg-primary/10 hover:bg-primary dark:bg-primary/40 dark:hover:bg-primary/60 text-primary dark:text-primary border border-primary dark:border-primary/40 rounded-lg transition-colors disabled:opacity-40 shrink-0"
+                          className="px-3 py-1.5 text-xs font-semibold bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 dark:hover:bg-primary/25 text-primary dark:text-primary border border-primary dark:border-primary/40 rounded-lg transition-colors disabled:opacity-40 shrink-0"
                         >
                           + إضافة قيمة
                         </button>

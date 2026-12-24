@@ -242,7 +242,7 @@ export const ShippingReportsPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border dark:border-border pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">
+            <span className="p-1.5 rounded-lg bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
               <BarChart3 className="w-5 h-5" />
             </span>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
@@ -354,7 +354,7 @@ export const ShippingReportsPage: React.FC = () => {
 
       {/* Error Alert */}
       {error && (
-        <div className="p-4 rounded-lg bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs">
+        <div className="p-4 rounded-lg bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs">
           {error}
         </div>
       )}

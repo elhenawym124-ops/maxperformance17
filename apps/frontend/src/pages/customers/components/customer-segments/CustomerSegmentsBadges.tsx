@@ -17,10 +17,10 @@ export const QualityTierBadge: React.FC<{ tier: string }> = ({ tier }) => {
 export const RatingBadge: React.FC<{ rating?: string }> = ({ rating }) => {
   if (!rating || rating === "UNKNOWN") return <span className="text-xs text-muted-foreground">-</span>;
   const colors: Record<string, string> = {
-    EXCELLENT: "bg-success text-success dark:bg-success/30 dark:text-success",
-    GOOD: "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
-    AVERAGE: "bg-warning text-warning dark:bg-warning/30 dark:text-warning",
-    BAD: "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive",
+    EXCELLENT: "bg-success/10 text-success dark:bg-success/15 dark:text-success",
+    GOOD: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
+    AVERAGE: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
+    BAD: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive",
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${colors[rating] || ""}`}>

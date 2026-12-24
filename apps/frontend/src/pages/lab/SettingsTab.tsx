@@ -132,9 +132,9 @@ export default function SettingsTab() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive dark:hover:bg-destructive/50 rounded"><XMarkIcon className="w-4 h-4" /></button>
+          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded"><XMarkIcon className="w-4 h-4" /></button>
         </div>
       )}
 
@@ -191,17 +191,17 @@ export default function SettingsTab() {
                     <td className="py-3 px-4">{s.instructions || "…"}</td>
                     <td className="py-3 px-4">
                       {s.isActive ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success">نشط</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success">نشط</span>
                       ) : (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">معطل</span>
                       )}
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex gap-1">
-                        <button onClick={() => openEdit(s)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg" title="تعديل">
+                        <button onClick={() => openEdit(s)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg" title="تعديل">
                           <Pencil className="w-4 h-4" />
                         </button>
-                        <button onClick={() => remove(s)} disabled={removingId !== null} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg disabled:opacity-40" title="حذف">
+                        <button onClick={() => remove(s)} disabled={removingId !== null} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg disabled:opacity-40" title="حذف">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>

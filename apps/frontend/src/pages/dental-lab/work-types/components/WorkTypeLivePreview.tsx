@@ -23,7 +23,7 @@ export function WorkTypeLivePreview({
         <div className="rounded-xl border-2 border-primary dark:border-primary bg-gradient-to-b from-primary/10 to-white dark:from-primary/20 dark:to-gray-850 p-4 shadow-sm space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 {CATEGORY_LABELS[modal.category] || modal.category}
               </span>
               <h4 className="font-bold text-sm text-foreground mt-1">
@@ -78,7 +78,7 @@ export function WorkTypeLivePreview({
           </div>
 
           {modal.instructions && (
-            <div className="p-2.5 rounded-lg bg-warning/10 dark:bg-warning/30 border border-warning dark:border-warning/50 text-[11px] text-warning-foreground dark:text-warning">
+            <div className="p-2.5 rounded-lg bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/50 text-[11px] text-warning-foreground dark:text-warning">
               <span className="font-bold block mb-0.5">
                 توصيات التحضير للعيادة:
               </span>

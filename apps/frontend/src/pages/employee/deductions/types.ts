@@ -42,23 +42,23 @@ export const DEDUCTION_STATUS: Record<
   PENDING: {
     labelKey: "employee.deductions.pendingStatus",
     color:
-      "bg-yellow-100 text-warning dark:bg-warning/30 dark:text-warning",
+      "bg-yellow-100 text-warning dark:bg-warning/15 dark:text-warning",
     icon: Clock,
   },
   APPROVED: {
     labelKey: "employee.deductions.approvedStatus",
     color:
-      "bg-green-100 text-success dark:bg-success/30 dark:text-success",
+      "bg-green-100 text-success dark:bg-success/15 dark:text-success",
     icon: CheckCircle,
   },
   REJECTED: {
     labelKey: "employee.deductions.rejectedStatus",
-    color: "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive",
+    color: "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive",
     icon: XCircle,
   },
   APPLIED: {
     labelKey: "employee.deductions.appliedStatus",
-    color: "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary",
+    color: "bg-blue-100 text-primary dark:bg-primary/15 dark:text-primary",
     icon: CheckCircle,
   },
   CANCELLED: {

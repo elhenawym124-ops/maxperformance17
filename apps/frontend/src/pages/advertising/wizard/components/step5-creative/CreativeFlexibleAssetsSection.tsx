@@ -27,7 +27,7 @@ export const CreativeFlexibleAssetsSection: React.FC<CreativeFlexibleAssetsSecti
 
       <div
         onClick={() => flexibleInputRef.current?.click()}
-        className="border-2 border-dashed border-success dark:border-success/60 rounded-xl p-6 text-center hover:border-success transition-colors cursor-pointer bg-success/10 dark:bg-success/30"
+        className="border-2 border-dashed border-success dark:border-success/60 rounded-xl p-6 text-center hover:border-success transition-colors cursor-pointer bg-success/10 dark:bg-success/15"
       >
         <input
           type="file"

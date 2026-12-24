@@ -124,19 +124,19 @@ export const CULTURE_STATUS = { SCHEDULED: "مجدولة", DONE: "تمت", CANCE
 
 export const LAB_STATUS_MAP: Record<string, { label: string; color: string }> = {
   PENDING: { label: "بانتظار أخذ العينة", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
-  COLLECTED: { label: "تم أخذ العينة", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  IN_PROGRESS: { label: "جارٍ التحليل", color: "bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  REVIEWED: { label: "تمت المراجعة", color: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  SIGNED: { label: "تم التوقيع", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
-  DELIVERED: { label: "تم التسليم", color: "bg-teal-100 text-success dark:bg-success/40 dark:text-success" },
+  COLLECTED: { label: "تم أخذ العينة", color: "bg-blue-100 text-primary dark:bg-primary/15 dark:text-primary" },
+  IN_PROGRESS: { label: "جارٍ التحليل", color: "bg-indigo-100 text-primary dark:bg-primary/15 dark:text-primary" },
+  REVIEWED: { label: "تمت المراجعة", color: "bg-yellow-100 text-warning dark:bg-warning/15 dark:text-warning" },
+  SIGNED: { label: "تم التوقيع", color: "bg-green-100 text-success dark:bg-success/15 dark:text-success" },
+  DELIVERED: { label: "تم التسليم", color: "bg-teal-100 text-success dark:bg-success/15 dark:text-success" },
 };
 
 export const LAB_REPORT_STATUS_MAP: Record<string, { label: string; color: string }> = {
   PENDING: { label: "بانتظار النتائج", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
-  RESULTS_ENTERED: { label: "تم إدخال النتائج", color: "bg-blue-100 text-primary dark:bg-primary/40 dark:text-primary" },
-  REVIEWED: { label: "تمت المراجعة", color: "bg-yellow-100 text-warning dark:bg-warning/40 dark:text-warning" },
-  SIGNED: { label: "تم التوقيع", color: "bg-green-100 text-success dark:bg-success/40 dark:text-success" },
-  DELIVERED: { label: "تم التسليم", color: "bg-teal-100 text-success dark:bg-success/40 dark:text-success" },
+  RESULTS_ENTERED: { label: "تم إدخال النتائج", color: "bg-blue-100 text-primary dark:bg-primary/15 dark:text-primary" },
+  REVIEWED: { label: "تمت المراجعة", color: "bg-yellow-100 text-warning dark:bg-warning/15 dark:text-warning" },
+  SIGNED: { label: "تم التوقيع", color: "bg-green-100 text-success dark:bg-success/15 dark:text-success" },
+  DELIVERED: { label: "تم التسليم", color: "bg-teal-100 text-success dark:bg-success/15 dark:text-success" },
 };
 
 export const PATIENT_FLAGS = [

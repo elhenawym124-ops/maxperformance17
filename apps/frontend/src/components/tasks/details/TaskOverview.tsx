@@ -142,7 +142,7 @@ const TaskOverview: React.FC<TaskOverviewProps> = ({
               <LightBulbIcon className="h-5 w-5 text-primary" />
               وصف الذكاء الاصطناعي (AI Brief)
             </h3>
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-primary dark:bg-primary/60 text-primary dark:text-primary border border-primary dark:border-primary">
+            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
               AI
             </span>
           </div>
@@ -231,7 +231,7 @@ const TaskOverview: React.FC<TaskOverviewProps> = ({
                   <h4 className="font-bold text-foreground mb-3 flex items-center gap-2 border-b border-border dark:border-border pb-2">
                     <div className="w-1.5 h-1.5 rounded-full bg-primary"></div>
                     {checklist.title}
-                    <span className="me-auto text-[10px] px-2 py-0.5 bg-primary dark:bg-primary/40 text-primary rounded-full font-medium">
+                    <span className="me-auto text-[10px] px-2 py-0.5 bg-primary/10 dark:bg-primary/15 text-primary rounded-full font-medium">
                       {checklist.items?.length || 0} عناصر
                     </span>
                   </h4>
@@ -280,7 +280,7 @@ const TaskOverview: React.FC<TaskOverviewProps> = ({
                       />
                       <button
                         onClick={() => handleAddItem(checklist.id)}
-                        className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg transition-colors"
+                        className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition-colors"
                       >
                         <PlusIcon className="h-4 w-4" />
                       </button>
@@ -494,7 +494,7 @@ const TaskOverview: React.FC<TaskOverviewProps> = ({
                 <CheckBadgeIcon className="h-5 w-5 text-success" />
                 معايير القبول
                 {acceptanceCriteriaItems.length > 0 && (
-                  <span className="text-xs bg-success dark:bg-success/30 text-success dark:text-success px-2 py-0.5 rounded-full font-medium">
+                  <span className="text-xs bg-success/10 dark:bg-success/15 text-success dark:text-success px-2 py-0.5 rounded-full font-medium">
                     {acceptanceCriteriaItems.length} معيار
                   </span>
                 )}
@@ -505,7 +505,7 @@ const TaskOverview: React.FC<TaskOverviewProps> = ({
                     {acceptanceCriteriaItems.map((item, index) => (
                       <div
                         key={index}
-                        className="flex items-start gap-3 p-2 rounded-lg hover:bg-success dark:hover:bg-success/20 transition-colors group"
+                        className="flex items-start gap-3 p-2 rounded-lg hover:bg-success/20 dark:hover:bg-success/20 transition-colors group"
                       >
                         <div className="flex-shrink-0 mt-0.5">
                           <CheckCircleIcon className="h-5 w-5 text-success dark:text-success" />

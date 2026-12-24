@@ -72,17 +72,17 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {isMetaDisabled ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive dark:bg-destructive/40 dark:text-destructive">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive dark:bg-destructive/15 dark:text-destructive">
                           <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
                           {t.statusMetaDisabled}
                         </span>
                       ) : isMetaReview ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning dark:bg-warning/40 dark:text-warning">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning dark:bg-warning/15 dark:text-warning">
                           <span className="h-1.5 w-1.5 rounded-full bg-warning" />
                           {t.statusMetaReview}
                         </span>
                       ) : isMetaActive || account.isActive ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success dark:bg-success/40 dark:text-success">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success dark:bg-success/15 dark:text-success">
                           <span className="h-1.5 w-1.5 rounded-full bg-success" />
                           {isMetaActive ? t.statusMetaActive : t.statusActive}
                         </span>
@@ -98,7 +98,7 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                           type="button"
                           onClick={() => onSetActive(account)}
                           disabled={isActivating}
-                          className="inline-flex h-6 items-center gap-1 rounded-md border border-primary bg-primary/10 px-2 text-[10px] font-semibold text-primary transition hover:bg-primary disabled:opacity-50 dark:border-primary/60 dark:bg-primary/40 dark:text-primary"
+                          className="inline-flex h-6 items-center gap-1 rounded-md border border-primary bg-primary/10 px-2 text-[10px] font-semibold text-primary transition hover:bg-primary/20 disabled:opacity-50 dark:border-primary/60 dark:bg-primary/15 dark:text-primary"
                         >
                           {isActivating ? (
                             <Loader2 className="h-2.5 w-2.5 animate-spin" />

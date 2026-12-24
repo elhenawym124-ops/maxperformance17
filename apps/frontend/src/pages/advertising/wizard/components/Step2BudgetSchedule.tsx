@@ -298,7 +298,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
             )}
 
             {selectedRemoteAdAccount?.billingHealth?.isAccountUsable === false && (
-              <div className="rounded-lg border border-destructive dark:border-destructive/50 bg-destructive/10 dark:bg-destructive/40 px-4 py-3 text-sm text-destructive dark:text-destructive">
+              <div className="rounded-lg border border-destructive dark:border-destructive/50 bg-destructive/10 dark:bg-destructive/15 px-4 py-3 text-sm text-destructive dark:text-destructive">
                 {isEn ? "This account appears on Meta but is not ready for ads: " : "هذا الحساب ظاهر من Meta لكنه غير جاهز للإعلانات حاليا: "}
                 {selectedRemoteAdAccount.billingHealth.disableReason ||
                   (isEn ? "Review account status or payment method in Business Manager." : "راجع حالة الحساب أو وسيلة الدفع داخل Business Manager.")}
@@ -335,7 +335,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
             </div>
           </div>
         ) : (
-          <div className="rounded-lg border border-warning dark:border-warning/50 bg-warning/10 dark:bg-warning/40 p-3 text-sm text-warning dark:text-warning">
+          <div className="rounded-lg border border-warning dark:border-warning/50 bg-warning/10 dark:bg-warning/15 p-3 text-sm text-warning dark:text-warning">
             {isEn
               ? "No ad accounts available currently. Connect Facebook first then try again."
               : "لا توجد حسابات إعلانية متاحة حاليًا. اربط Facebook أولًا ثم أعد المحاولة."}
@@ -418,7 +418,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
               ))}
             </select>
           ) : (
-            <div className="bg-warning/10 dark:bg-warning/30 border border-warning dark:border-warning/50 rounded-lg p-3">
+            <div className="bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/50 rounded-lg p-3">
               <p className="text-sm text-warning dark:text-warning">
                 {!selectedAdAccountId || !selectedAdAccountIsActive
                   ? isEn
@@ -626,7 +626,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
             <p className="mt-1 text-sm text-destructive">{getError("budgetAmount")}</p>
           )}
           <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground dark:text-muted-foreground">
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary dark:border-primary">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
               {isEn
                 ? `Meta Minimum: ${formatSelectedAdAccountCurrency(minimumWizardBudget)}`
                 : `الحد الأدنى لميتا: ${formatSelectedAdAccountCurrency(minimumWizardBudget)}`}

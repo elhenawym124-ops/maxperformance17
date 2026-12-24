@@ -42,7 +42,7 @@ export const CreativePresetsTab: React.FC<CreativePresetsTabProps> = ({
   return (
     <div className="space-y-3">
       {/* Reference Image Uploader Card */}
-      <div className="p-3 rounded-xl border border-primary/80 dark:border-primary/60 bg-primary/30 dark:bg-primary/20">
+      <div className="p-3 rounded-xl border border-primary/80 dark:border-primary/60 bg-primary/10 dark:bg-primary/20">
         <div className="flex items-center justify-between mb-1.5">
           <div className="flex items-center gap-1.5">
             <ImageIcon className="w-3.5 h-3.5 text-primary" />

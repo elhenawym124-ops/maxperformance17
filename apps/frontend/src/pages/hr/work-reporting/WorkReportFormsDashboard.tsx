@@ -26,9 +26,9 @@ const cadenceLabels: Record<string, string> = {
 
 const statusClasses: Record<"active" | "draft", string> = {
   active:
-    "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/40 dark:text-success",
+    "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/15 dark:text-success",
   draft:
-    "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning",
+    "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning",
 };
 
 const WorkReportFormsDashboard: React.FC = () => {
@@ -93,14 +93,14 @@ const WorkReportFormsDashboard: React.FC = () => {
         value: activeForms,
         icon: Sparkles,
         tone:
-          "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success",
+          "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/15 dark:text-success",
       },
       {
         label: "إجمالي السجلات",
         value: totalSubmissions,
         icon: BarChart3,
         tone:
-          "border-primary bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/30 dark:text-primary",
+          "border-primary bg-primary/10 text-primary dark:border-primary/60 dark:bg-primary/15 dark:text-primary",
       },
       {
         label: "عدد الحقول",
@@ -349,7 +349,7 @@ const WorkReportFormsDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleDelete(form.id)}
-                    className="me-auto inline-flex items-center gap-2 rounded-xl border border-destructive px-3 py-2 text-sm font-medium text-destructive transition hover:border-destructive hover:bg-destructive/10 dark:border-destructive/60 dark:text-destructive dark:hover:bg-destructive/30"
+                    className="me-auto inline-flex items-center gap-2 rounded-xl border border-destructive px-3 py-2 text-sm font-medium text-destructive transition hover:border-destructive hover:bg-destructive/10 dark:border-destructive/60 dark:text-destructive dark:hover:bg-destructive/20"
                   >
                     <Trash2 className="h-4 w-4" />
                     حذف

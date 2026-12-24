@@ -466,7 +466,7 @@ const AdLibraryResearch: React.FC = () => {
                         {ad.publisher_platforms.map((platform) => (
                           <span
                             key={`${ad.id}-${platform}`}
-                            className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-black text-primary dark:bg-primary dark:text-primary"
+                            className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-black text-primary dark:bg-primary/15 dark:text-primary"
                           >
                             {platform}
                           </span>

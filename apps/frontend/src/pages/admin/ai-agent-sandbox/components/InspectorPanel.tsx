@@ -294,7 +294,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         {tab === 1 && (
           <div className="space-y-3">
             {traceSummary && (
-              <div className="rounded-lg border border-success/80 bg-success/40 p-3 text-xs dark:border-success/50 dark:bg-success/10">
+              <div className="rounded-lg border border-success/80 bg-success/10 p-3 text-xs dark:border-success/50 dark:bg-success/10">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <Cpu className="size-3.5 flex-shrink-0 text-success dark:text-success" />

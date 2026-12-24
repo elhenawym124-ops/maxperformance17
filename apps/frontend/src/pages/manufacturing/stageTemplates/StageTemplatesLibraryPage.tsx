@@ -65,7 +65,7 @@ export const StageTemplatesLibraryPage: React.FC = () => {
             </div>
             <button
               onClick={loadData}
-              className="px-2.5 py-1 rounded bg-destructive/20 hover:bg-destructive/30 font-semibold"
+              className="px-2.5 py-1 rounded bg-destructive/20 hover:bg-destructive/25 font-semibold"
             >
               إعادة المحاولة
             </button>

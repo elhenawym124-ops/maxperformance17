@@ -121,7 +121,7 @@ export const CampaignHeaderSection: React.FC<CampaignHeaderSectionProps> = ({
         <button
           onClick={onSyncMeta}
           disabled={syncing || refreshing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-primary bg-primary/10 px-3 py-2 text-xs font-bold text-primary hover:bg-primary disabled:opacity-50 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-primary bg-primary/10 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/20 disabled:opacity-50 transition-colors"
           title={
             isEn
               ? "Sync structure & latest data directly from Meta"
@@ -169,7 +169,7 @@ export const CampaignHeaderSection: React.FC<CampaignHeaderSectionProps> = ({
         {campaign.status === "ACTIVE" ? (
           <button
             onClick={onPause}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-warning bg-warning/10 px-3 py-2 text-xs font-bold text-warning hover:bg-warning transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-warning bg-warning/10 px-3 py-2 text-xs font-bold text-warning hover:bg-warning/20 transition-colors"
           >
             <PauseIcon className="h-4 w-4" />
             {isEn ? "Pause" : "إيقاف"}
@@ -177,7 +177,7 @@ export const CampaignHeaderSection: React.FC<CampaignHeaderSectionProps> = ({
         ) : campaign.status === "PAUSED" ? (
           <button
             onClick={onResume}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-success bg-success/10 px-3 py-2 text-xs font-bold text-success hover:bg-success transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-success bg-success/10 px-3 py-2 text-xs font-bold text-success hover:bg-success/20 transition-colors"
           >
             <PlayIcon className="h-4 w-4" />
             {isEn ? "Resume" : "تشغيل"}

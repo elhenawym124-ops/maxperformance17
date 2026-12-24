@@ -213,7 +213,7 @@ const AIAgentSandboxPage: React.FC = () => {
               <span
                 key={skill.id}
                 title={skill.description || skill.id}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border bg-primary/10 border-primary text-primary dark:bg-primary/30 dark:border-primary dark:text-primary whitespace-nowrap transition-colors hover:bg-primary dark:hover:bg-primary/50 cursor-default shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border bg-primary/10 border-primary text-primary dark:bg-primary/15 dark:border-primary dark:text-primary whitespace-nowrap transition-colors hover:bg-primary/20 dark:hover:bg-primary/25 cursor-default shrink-0"
               >
                 <Sparkles className="size-2.5" />
                 {skill.displayName || skill.id}

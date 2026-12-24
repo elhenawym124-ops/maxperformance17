@@ -127,7 +127,7 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
             <div>
               <h2 className="text-sm font-bold text-foreground dark:text-white flex items-center gap-2">
                 اختر منتج الحملة
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary dark:bg-primary text-primary dark:text-primary">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
                   {products.length} منتج
                 </span>
               </h2>
@@ -188,7 +188,7 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
               className={`px-2.5 py-1 text-xs rounded-lg font-medium whitespace-nowrap flex items-center gap-1 transition ${
                 filterType === "TOP_MARGIN"
                   ? "bg-primary text-white"
-                  : "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary"
+                  : "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
               }`}
             >
               <TrendingUp className="w-3 h-3" /> الأعلى هامش ربح
@@ -200,7 +200,7 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
               className={`px-2.5 py-1 text-xs rounded-lg font-medium whitespace-nowrap flex items-center gap-1 transition ${
                 filterType === "READY"
                   ? "bg-success text-white"
-                  : "bg-success/10 text-success dark:bg-success/40 dark:text-success"
+                  : "bg-success/10 text-success dark:bg-success/15 dark:text-success"
               }`}
             >
               <CheckCircle2 className="w-3 h-3" /> جاهز للحملة
@@ -212,7 +212,7 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
               className={`px-2.5 py-1 text-xs rounded-lg font-medium whitespace-nowrap flex items-center gap-1 transition ${
                 filterType === "ALERT"
                   ? "bg-warning text-white"
-                  : "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning"
+                  : "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
               }`}
             >
               <AlertTriangle className="w-3 h-3" /> تنبيه مخزون
@@ -304,7 +304,7 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
                         {product.price} ج.م
                       </span>
                       {margin !== null && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-success dark:bg-success/60 text-success dark:text-success font-bold">
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-success/10 dark:bg-success/15 text-success dark:text-success font-bold">
                           ربح {margin}%
                         </span>
                       )}

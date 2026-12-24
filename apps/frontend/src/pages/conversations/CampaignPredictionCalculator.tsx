@@ -103,10 +103,10 @@ export const CampaignPredictionCalculator: React.FC = () => {
                   تحليل الأداء المباشر ({inputs.productName || "المنتج"})
                 </h3>
                 <div className="flex gap-2">
-                  <span className="px-4 py-1.5 bg-primary/10 dark:bg-primary text-primary dark:text-primary rounded-full text-sm font-bold tabular-nums">
+                  <span className="px-4 py-1.5 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-full text-sm font-bold tabular-nums">
                     تارجت رسايل: {formatNumber(inputs.dailyTarget)}
                   </span>
-                  <span className="px-4 py-1.5 bg-success/10 dark:bg-success text-success dark:text-success rounded-full text-sm font-bold tabular-nums">
+                  <span className="px-4 py-1.5 bg-success/10 dark:bg-success/15 text-success dark:text-success rounded-full text-sm font-bold tabular-nums">
                     تارجت اوردرات: {formatNumber(inputs.orderTarget)}
                   </span>
                 </div>

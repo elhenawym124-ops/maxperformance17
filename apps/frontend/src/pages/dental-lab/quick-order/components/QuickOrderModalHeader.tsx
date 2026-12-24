@@ -27,7 +27,7 @@ export const QuickOrderModalHeader: React.FC<QuickOrderModalHeaderProps> = ({
             <span>الطلب السريع لأمر الشغل</span>
           </h3>
           {draftRestored && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning text-[11px] font-semibold border border-warning dark:border-warning">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/15 text-warning-foreground dark:bg-warning/15 dark:text-warning text-[11px] font-semibold border border-warning dark:border-warning">
               <span>مسودة مسترجعة</span>
               <button
                 type="button"

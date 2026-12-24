@@ -80,7 +80,7 @@ export const CompanySlugEditor: React.FC<CompanySlugEditorProps> = ({
               setSlug(smartSlug);
             }}
             title="توليد تلقائي من اسم الشركة"
-            className="p-2 bg-primary/10 text-primary rounded-md hover:bg-primary"
+            className="p-2 bg-primary/10 text-primary rounded-md hover:bg-primary/20"
             type="button"
           >
             <SparklesIcon className="h-5 w-5" />

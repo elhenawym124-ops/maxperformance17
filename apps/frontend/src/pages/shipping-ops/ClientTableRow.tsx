@@ -91,12 +91,12 @@ export const ClientTableRow: React.FC<ClientTableRowProps> = ({
             <span>{isEn ? 'No Portal' : 'بدون حساب'}</span>
           </span>
         ) : isAccActive ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success border border-success dark:bg-success/40 dark:text-success dark:border-success">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success border border-success dark:bg-success/15 dark:text-success dark:border-success">
             <ShieldCheck className="w-3 h-3" />
             <span>{isEn ? 'Active' : 'مفعّل'}</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive">
             <ShieldAlert className="w-3 h-3" />
             <span>{isEn ? 'Disabled' : 'معطّل'}</span>
           </span>
@@ -114,7 +114,7 @@ export const ClientTableRow: React.FC<ClientTableRowProps> = ({
       </td>
       <td className="px-4 py-3 text-center">
         {client.currentPackage ? (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary dark:bg-primary/40 dark:text-primary dark:border-primary">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary dark:bg-primary/15 dark:text-primary dark:border-primary">
             <Package className="w-3 h-3 text-primary" />
             <span className="truncate max-w-[110px]">{client.currentPackage.name}</span>
           </span>
@@ -150,8 +150,8 @@ export const ClientTableRow: React.FC<ClientTableRowProps> = ({
               title={isAccActive ? (isEn ? 'Deactivate Account' : 'تعطيل الحساب') : (isEn ? 'Activate Account' : 'تفعيل الحساب')}
               className={`p-1.5 rounded transition-colors ${
                 isAccActive
-                  ? 'hover:bg-destructive/10 text-destructive dark:hover:bg-destructive/40'
-                  : 'hover:bg-success/10 text-success dark:hover:bg-success/40'
+                  ? 'hover:bg-destructive/10 text-destructive dark:hover:bg-destructive/20'
+                  : 'hover:bg-success/10 text-success dark:hover:bg-success/20'
               }`}
             >
               {isAccActive ? <ShieldAlert className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}

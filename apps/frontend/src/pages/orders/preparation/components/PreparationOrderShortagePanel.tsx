@@ -42,7 +42,7 @@ const PreparationOrderShortagePanel = ({
   const { t } = useTranslation();
 
   return (
-    <div className="rounded-xl border border-destructive bg-destructive/60 p-4 dark:border-destructive dark:bg-destructive/15">
+    <div className="rounded-xl border border-destructive bg-destructive/10 p-4 dark:border-destructive dark:bg-destructive/15">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h4 className="font-semibold text-destructive dark:text-destructive">{t("preparation.shortagePanel.title")}</h4>

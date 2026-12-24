@@ -20,29 +20,29 @@ export const QpExpressWizard: React.FC<CarrierWizardsProps> = ({
   testedProfile,
 }) => (
   <div className="space-y-3.5">
-    <div className="p-3.5 bg-gradient-to-r from-primary/90 to-primary/60 dark:from-primary/40 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
+    <div className="p-3.5 bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="font-bold text-sm text-primary dark:text-primary">
             كيو بي إكسبريس (QP Express)
           </span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/60 dark:text-success font-bold">
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-bold">
             ربط مباشر حقيقي (LIVE)
           </span>
         </div>
         {(testedProfile?.customerId || formData.customerId) && (
-          <span className="text-xs font-mono font-bold text-primary dark:text-primary bg-primary dark:bg-primary/60 px-2.5 py-0.5 rounded-md">
+          <span className="text-xs font-mono font-bold text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 px-2.5 py-0.5 rounded-md">
             كود العميل: #{testedProfile?.customerId || formData.customerId}
           </span>
         )}
       </div>
 
-      <p className="text-xs text-primary dark:text-primary/90 leading-relaxed">
+      <p className="text-xs text-primary dark:text-primary leading-relaxed">
         <strong>متطلبات الربط:</strong> أدخل <strong>اسم المستخدم وكلمة المرور</strong> لحسابك في كيو بي إكسبريس. سيقوم النظام تلقائياً بالتحقق واستخراج كود العميل وبيانات متجرك وربطها بدون خطوات يدوية معقدة.
       </p>
 
       {(testedProfile?.customerName || (formData.customerId && editingCompany)) && (
-        <div className="flex items-center gap-2 text-xs text-success dark:text-success bg-success/10 dark:bg-success/40 p-2.5 rounded-lg border border-success dark:border-success/50">
+        <div className="flex items-center gap-2 text-xs text-success dark:text-success bg-success/10 dark:bg-success/15 p-2.5 rounded-lg border border-success dark:border-success/50">
           <CheckCircleIcon className="h-4 w-4 shrink-0 text-success" />
           <span>
             تم التعرف على الحساب بنجاح: <strong>{testedProfile?.customerName || "حساب معتمد"}</strong> (كود العميل #{testedProfile?.customerId || formData.customerId})
@@ -105,17 +105,17 @@ export const BostaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFo
   editingCompany,
 }) => (
   <div className="space-y-3.5">
-    <div className="p-3.5 bg-gradient-to-r from-warning/90 to-warning/60 dark:from-warning/40 dark:to-warning/20 rounded-xl border border-warning dark:border-warning/60 space-y-2">
+    <div className="p-3.5 bg-gradient-to-r from-warning/10 to-warning/10 dark:from-warning/15 dark:to-warning/20 rounded-xl border border-warning dark:border-warning/60 space-y-2">
       <div className="flex items-center justify-between">
         <span className="font-bold text-sm text-warning dark:text-warning">
           بوستا (Bosta Courier)
         </span>
-        <span className="text-[10px] px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/60 dark:text-success font-bold">
+        <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-bold">
           ربط مباشر حقيقي (LIVE)
         </span>
       </div>
 
-      <p className="text-xs text-warning dark:text-warning/90 leading-relaxed">
+      <p className="text-xs text-warning dark:text-warning leading-relaxed">
         <strong>متطلبات الربط:</strong> مفتاح الـ API الخاص بحسابك في بوستا. يمكنك نسخه من لوحة تحكم بوستا (الإعدادات ⇦ مفاتيح الـ API).
       </p>
     </div>
@@ -156,16 +156,16 @@ export const TurboWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFo
   editingCompany,
 }) => (
   <div className="space-y-3.5">
-    <div className="p-3.5 bg-gradient-to-r from-primary/90 to-primary/60 dark:from-primary/40 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
+    <div className="p-3.5 bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
       <div className="flex items-center justify-between">
         <span className="font-bold text-sm text-primary dark:text-primary">
           تربو (Turbo Courier)
         </span>
-        <span className="text-[10px] px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/60 dark:text-success font-bold">
+        <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-bold">
           ربط مباشر حقيقي (LIVE)
         </span>
       </div>
-      <p className="text-xs text-primary dark:text-primary/90 leading-relaxed">
+      <p className="text-xs text-primary dark:text-primary leading-relaxed">
         أدخل مفتاح الـ API الخاص بحسابك لدى شركة تربو.
       </p>
     </div>
@@ -220,18 +220,18 @@ export const HashtagWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "set
   editingCompany,
 }) => (
   <div className="space-y-3.5">
-    <div className="p-3.5 bg-gradient-to-r from-success/90 to-success/60 dark:from-success/40 dark:to-success/20 rounded-xl border border-success dark:border-success/60 space-y-2">
+    <div className="p-3.5 bg-gradient-to-r from-success/10 to-success/10 dark:from-success/15 dark:to-success/20 rounded-xl border border-success dark:border-success/60 space-y-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="font-bold text-sm text-success dark:text-success">
             هاشتاج إكسبريس (Hashtag Express)
           </span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/60 dark:text-success font-bold">
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-bold">
             ربط مباشر حقيقي (LIVE)
           </span>
         </div>
         {(formData.apiName || formData.username) ? (
-          <span className="text-xs font-mono font-bold text-success dark:text-success bg-success dark:bg-success/60 px-2.5 py-0.5 rounded-md">
+          <span className="text-xs font-mono font-bold text-success dark:text-success bg-success/10 dark:bg-success/15 px-2.5 py-0.5 rounded-md">
             الحساب: #{formData.apiName || formData.username}
           </span>
         ) : editingCompany?.hasApiCredentials ? (
@@ -241,7 +241,7 @@ export const HashtagWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "set
         ) : null}
       </div>
 
-      <p className="text-xs text-success dark:text-success/90 leading-relaxed">
+      <p className="text-xs text-success dark:text-success leading-relaxed">
         <strong>متطلبات الربط:</strong> أدخل <strong>API NAME</strong> و <strong>API PASSWORD</strong> المستلمين من إدارة شركة هاشتاج إكسبريس، لتوليد البوالص وإرسال الشحنات والتتبع اللحظي آلياً.
       </p>
     </div>
@@ -893,29 +893,29 @@ export const MaxpNetworkWizard: React.FC<CarrierWizardsProps> = ({
 
   return (
     <div className="space-y-3.5">
-      <div className="p-3.5 bg-gradient-to-r from-primary/90 to-primary/60 dark:from-primary/40 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
+      <div className="p-3.5 bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="font-bold text-sm text-primary dark:text-primary">
               شبكة شحن MaxP (MAXP Network)
             </span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/60 dark:text-primary font-bold">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary font-bold">
               ربط داخلي مباشر (INTERNAL)
             </span>
           </div>
           {selectedCarrier && selectedCarrier.isLinked && (
-            <span className="text-xs font-mono font-bold text-success dark:text-success bg-success dark:bg-success/60 px-2.5 py-0.5 rounded-md">
+            <span className="text-xs font-mono font-bold text-success dark:text-success bg-success/10 dark:bg-success/15 px-2.5 py-0.5 rounded-md">
               مرتبط معتمد #{selectedCarrier.merchantId?.slice(-6)}
             </span>
           )}
         </div>
 
-        <p className="text-xs text-primary dark:text-primary/90 leading-relaxed">
+        <p className="text-xs text-primary dark:text-primary leading-relaxed">
           <strong>الربط الداخلي:</strong> يمكنك اختيار شركة شحن تعمل على منصة MaxP لتحويل الطلبات إلى طرود في نظامها فوراً بدون الحاجة إلى مفاتيح API خارجية.
         </p>
 
         {selectedCarrier && !selectedCarrier.isLinked && (
-          <div className="p-2.5 rounded-lg bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/50 text-xs text-warning dark:text-warning">
+          <div className="p-2.5 rounded-lg bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/50 text-xs text-warning dark:text-warning">
             ⚠️ <strong>غير مربوط بهذه الشركة بعد:</strong> يجب أن يقوم مدير شركة الشحن بإضافة متجرك كعميل لديه في لوحة التحكم وتفعيل الربط أولاً.
           </div>
         )}
@@ -972,11 +972,11 @@ export const MaxpNetworkWizard: React.FC<CarrierWizardsProps> = ({
 
                   <div>
                     {carrier.isLinked ? (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/60 dark:text-success font-semibold">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-semibold">
                         مربوط وجاهز
                       </span>
                     ) : (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning dark:bg-warning/60 dark:text-warning font-semibold">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning font-semibold">
                         بانتظار اعتماد الشركة
                       </span>
                     )}

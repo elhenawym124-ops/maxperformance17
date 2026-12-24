@@ -74,7 +74,7 @@ export const HRNotificationsTab: React.FC<HRNotificationsTabProps> = ({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="rounded-lg border border-primary bg-primary/80 p-4 text-sm text-primary dark:border-primary dark:bg-primary/30 dark:text-primary">
+          <div className="rounded-lg border border-primary bg-primary/10 p-4 text-sm text-primary dark:border-primary dark:bg-primary/15 dark:text-primary">
             هذه السويتشات تتحكم في تشغيل نوع الإشعار نفسه. إذا كان قسم واتساب مفعّلًا وتم ضبط الأرقام والمستلمين، فسيصل نفس النوع على واتساب أيضًا.
           </div>
           <div className="flex items-center justify-between p-4 border border-border dark:border-border rounded-lg">
@@ -234,8 +234,8 @@ export const HRNotificationsTab: React.FC<HRNotificationsTabProps> = ({
               <div
                 className={`rounded-lg border p-4 ${
                   isWhatsAppDeliveryReady
-                    ? "border-success bg-success/10 text-success dark:border-success dark:bg-success/30 dark:text-success"
-                    : "border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning"
+                    ? "border-success bg-success/10 text-success dark:border-success dark:bg-success/15 dark:text-success"
+                    : "border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/15 dark:text-warning"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">

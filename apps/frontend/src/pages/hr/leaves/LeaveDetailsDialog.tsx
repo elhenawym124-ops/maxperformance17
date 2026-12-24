@@ -64,8 +64,8 @@ export const LeaveDetailsDialog: React.FC<LeaveDetailsDialogProps> = ({
                 <Badge
                   className={
                     selectedRequest.type !== "UNPAID"
-                      ? "bg-success text-success"
-                      : "bg-destructive text-destructive"
+                      ? "bg-success/10 text-success"
+                      : "bg-destructive/10 text-destructive"
                   }
                 >
                   {selectedRequest.type !== "UNPAID"

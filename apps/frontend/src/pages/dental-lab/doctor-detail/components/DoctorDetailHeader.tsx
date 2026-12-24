@@ -88,14 +88,14 @@ export function DoctorDetailHeader({
                   onClick={onToggleActive}
                   className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border transition-all ${
                     doctor.isActive
-                      ? "bg-success/10 text-success border-success dark:bg-success/30 dark:text-success dark:border-success"
+                      ? "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success"
                       : "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground"
                   }`}
                 >
                   {doctor.isActive ? "طبيب نشط" : "مؤرشف / غير نشط"}
                 </button>
                 {doctor.hasPortalPin ? (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary border border-primary dark:border-primary flex items-center gap-1">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary flex items-center gap-1">
                     <KeyRound className="w-3 h-3" />
                     بوابة الطبيب مفعلة
                   </span>
@@ -140,7 +140,7 @@ export function DoctorDetailHeader({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 px-3 py-2 bg-success/10 text-success dark:bg-success/30 dark:text-success border border-success dark:border-success rounded-xl text-sm font-medium hover:bg-success/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success rounded-xl text-sm font-medium hover:bg-success/20 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>واتساب</span>
@@ -167,7 +167,7 @@ export function DoctorDetailHeader({
 
         {/* Optional Notes banner */}
         {doctor.notes && (
-          <div className="mt-4 p-3 bg-warning/15 dark:bg-warning/30 border border-warning dark:border-warning/50 rounded-xl text-xs sm:text-sm text-warning-foreground dark:text-warning flex items-start gap-2">
+          <div className="mt-4 p-3 bg-warning/15 dark:bg-warning/15 border border-warning dark:border-warning/50 rounded-xl text-xs sm:text-sm text-warning-foreground dark:text-warning flex items-start gap-2">
             <span className="font-bold shrink-0">ملاحظات الطبيب:</span>
             <span>{doctor.notes}</span>
           </div>

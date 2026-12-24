@@ -30,7 +30,7 @@ export const StorePromotionBarSection: React.FC<StorePromotionBarSectionProps> =
       icon={PanelTop}
       title={t("storePromotionSettings.barSettings")}
       description={t("storePromotionSettings.barSettingsDesc")}
-      accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning dark:ring-warning/30"
+      accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/15 dark:text-warning dark:ring-warning/30"
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between">

@@ -21,12 +21,12 @@ export const DrawerStatusBanners: React.FC<DrawerStatusBannersProps> = ({
   return (
     <div className="px-4 pt-3">
       {sample.status === 'CONVERTED' && (
-        <div className="p-3.5 rounded-xl bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary text-xs flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-primary dark:text-primary font-semibold">
             <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
             <div>
               <p>تم تحويل العينة بنجاح لأمر تصنيع كامل</p>
-              <p className="text-[11px] font-normal text-primary/80 dark:text-primary/80 tabular-nums">
+              <p className="text-[11px] font-normal text-primary/80 dark:text-primary tabular-nums">
                 رقم أمر الإنتاج:{' '}
                 {sample.convertedOrder?.orderNumber || sample.convertedOrderId}
               </p>
@@ -45,13 +45,13 @@ export const DrawerStatusBanners: React.FC<DrawerStatusBannersProps> = ({
       )}
 
       {sample.status === 'APPROVED' && (
-        <div className="p-3.5 rounded-xl bg-success/10 dark:bg-success/40 border border-success dark:border-success text-xs flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-success/10 dark:bg-success/15 border border-success dark:border-success text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-success dark:text-success font-semibold">
             <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
             <div>
               <p>العينة معتمدة وجاهزة للتحويل لأمر تصنيع كامل</p>
               {sample.resultNotes && (
-                <p className="text-[11px] font-normal text-success/80 dark:text-success/80">
+                <p className="text-[11px] font-normal text-success/80 dark:text-success">
                   ملاحظات الاعتماد: {sample.resultNotes}
                 </p>
               )}
@@ -68,7 +68,7 @@ export const DrawerStatusBanners: React.FC<DrawerStatusBannersProps> = ({
       )}
 
       {sample.status === 'REJECTED' && (
-        <div className="p-3.5 rounded-xl bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-xs">
+        <div className="p-3.5 rounded-xl bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-xs">
           <div className="flex items-center gap-2 text-destructive dark:text-destructive font-semibold mb-1">
             <XCircle className="w-4 h-4 text-destructive shrink-0" />
             <span>تم رفض هذه العينة</span>

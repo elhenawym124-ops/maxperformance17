@@ -15,9 +15,9 @@ export const VariantsSavedImagesSyncBanner: React.FC<VariantsSavedImagesSyncBann
   if (syncableSavedCount <= 0) return null;
 
   return (
-    <div className="bg-gradient-to-r from-success to-primary dark:from-success/30 dark:to-primary/30 border border-success/80 dark:border-success/60 rounded-xl p-3.5 sm:p-4 mb-4 flex items-center justify-between flex-wrap gap-3 shadow-sm animate-fade-in">
+    <div className="bg-gradient-to-r from-success/10 to-primary/10 dark:from-success/15 dark:to-primary/15 border border-success/80 dark:border-success/60 rounded-xl p-3.5 sm:p-4 mb-4 flex items-center justify-between flex-wrap gap-3 shadow-sm animate-fade-in">
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-success dark:bg-success/60 flex items-center justify-center text-success dark:text-success flex-shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-success/10 dark:bg-success/15 flex items-center justify-center text-success dark:text-success flex-shrink-0">
           <PhotoIcon className="w-5 h-5" />
         </div>
         <div>

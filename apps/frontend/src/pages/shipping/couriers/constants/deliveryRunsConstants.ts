@@ -6,11 +6,11 @@ export interface StatusConfig {
 export const STATUS_CONFIG: Record<string, StatusConfig> = {
   DISPATCHED: {
     label: 'في الميدان',
-    color: 'bg-emerald-50 text-success dark:bg-success/40 dark:text-success border-success dark:border-success'
+    color: 'bg-emerald-50 text-success dark:bg-success/15 dark:text-success border-success dark:border-success'
   },
   COMPLETED: {
     label: 'اكتمل التوصيل',
-    color: 'bg-blue-50 text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary'
+    color: 'bg-blue-50 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary'
   },
   SETTLED: {
     label: 'تمت التسوية والتوريد',
@@ -18,10 +18,10 @@ export const STATUS_CONFIG: Record<string, StatusConfig> = {
   },
   DRAFT: {
     label: 'مسودة',
-    color: 'bg-amber-50 text-warning dark:bg-warning/40 dark:text-warning border-warning dark:border-warning'
+    color: 'bg-amber-50 text-warning dark:bg-warning/15 dark:text-warning border-warning dark:border-warning'
   },
   CANCELLED: {
     label: 'ملغاة',
-    color: 'bg-rose-50 text-destructive dark:bg-destructive/40 dark:text-destructive border-destructive dark:border-destructive'
+    color: 'bg-rose-50 text-destructive dark:bg-destructive/15 dark:text-destructive border-destructive dark:border-destructive'
   }
 };

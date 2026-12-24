@@ -55,25 +55,25 @@ const AutoDiscountAnalytics: React.FC = () => {
       label: "عملاء عندهم كوبون خصم",
       value: data?.appliedCustomers ?? 0,
       icon: Users,
-      color: "text-success bg-success dark:text-success dark:bg-success/40",
+      color: "text-success bg-success/10 dark:text-success dark:bg-success/15",
     },
     {
       label: "كوبونات متاحة",
       value: data?.activeVouchers ?? 0,
       icon: BadgePercent,
-      color: "text-warning bg-warning dark:text-warning dark:bg-warning/40",
+      color: "text-warning bg-warning/10 dark:text-warning dark:bg-warning/15",
     },
     {
       label: "كوبونات مستخدمة",
       value: data?.usedVouchers ?? 0,
       icon: CheckCircle2,
-      color: "text-primary bg-primary dark:text-primary dark:bg-primary/40",
+      color: "text-primary bg-primary/10 dark:text-primary dark:bg-primary/15",
     },
     {
       label: "اتحولت كاش باك",
       value: data?.convertedVouchers ?? 0,
       icon: RefreshCcw,
-      color: "text-primary bg-primary dark:text-primary dark:bg-primary/40",
+      color: "text-primary bg-primary/10 dark:text-primary dark:bg-primary/15",
     },
     {
       label: "كوبونات منتهية",
@@ -85,12 +85,12 @@ const AutoDiscountAnalytics: React.FC = () => {
       label: "أوردرات مستلمة مستنية كوبون",
       value: data?.waitingForDelivery ?? 0,
       icon: FileClock,
-      color: "text-warning bg-warning dark:text-warning dark:bg-warning/40",
+      color: "text-warning bg-warning/10 dark:text-warning dark:bg-warning/15",
     },
   ];
 
   return (
-    <div className="rounded-lg border border-success dark:border-success bg-success/40 dark:bg-success/10 p-4">
+    <div className="rounded-lg border border-success dark:border-success bg-success/10 dark:bg-success/10 p-4">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <BadgePercent className="h-4 w-4 text-success dark:text-success" />

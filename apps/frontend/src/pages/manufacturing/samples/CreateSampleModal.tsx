@@ -1579,7 +1579,7 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       onClick={() => setMaterialSource('CUSTOMER')}
                       className={`px-3 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
                         materialSource === 'CUSTOMER'
-                          ? 'border-warning bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning font-semibold'
+                          ? 'border-warning bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning font-semibold'
                           : 'border-border bg-background text-muted-foreground hover:bg-muted'
                       }`}
                     >
@@ -1590,7 +1590,7 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       onClick={() => setMaterialSource('COMPANY')}
                       className={`px-3 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
                         materialSource === 'COMPANY'
-                          ? 'border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary font-semibold'
+                          ? 'border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-semibold'
                           : 'border-border bg-background text-muted-foreground hover:bg-muted'
                       }`}
                     >

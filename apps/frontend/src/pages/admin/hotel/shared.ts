@@ -172,7 +172,7 @@ export const RESERVATION_STATUS_LABELS: Record<string, string> = {
 export const RESERVATION_STATUS_COLORS: Record<string, string> = {
   PENDING: 'bg-warning/10 text-warning', CONFIRMED: 'bg-info/10 text-primary',
   CHECKED_IN: 'bg-success/10 text-success', CHECKED_OUT: 'bg-muted text-foreground',
-  CANCELLED: 'bg-destructive/10 text-destructive', NO_SHOW: 'bg-warning text-warning'
+  CANCELLED: 'bg-destructive/10 text-destructive', NO_SHOW: 'bg-warning/10 text-warning'
 };
 
 export const FOLIO_TYPE_LABELS: Record<string, string> = {

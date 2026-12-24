@@ -600,7 +600,7 @@ export function useLoyaltySystemMapController() {
       label: "نسبة الاستبدال",
       value: `${redemptionRate}%`,
       icon: TrendingUp,
-      tone: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary",
+      tone: "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary",
     },
     {
       label: "إجمالي الكاش باك",

@@ -33,7 +33,7 @@ export function fileIcon(name: string): React.ReactNode {
   }
   if (["stl", "ply", "dxf", "dcm"].includes(ext)) {
     return (
-      <span className="w-4 h-4 inline-flex items-center justify-center text-[10px] font-bold text-primary bg-primary/10 dark:bg-primary/40 rounded font-mono">
+      <span className="w-4 h-4 inline-flex items-center justify-center text-[10px] font-bold text-primary bg-primary/10 dark:bg-primary/15 rounded font-mono">
         3D
       </span>
     );

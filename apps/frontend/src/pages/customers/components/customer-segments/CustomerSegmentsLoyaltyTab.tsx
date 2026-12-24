@@ -155,7 +155,7 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
                           r.tier
-                            ? "bg-primary text-primary dark:bg-primary/30 dark:text-primary"
+                            ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
                             : "text-muted-foreground"
                         }`}
                       >
@@ -169,10 +169,10 @@ export const CustomerSegmentsLoyaltyTab: React.FC<CustomerSegmentsLoyaltyTabProp
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
                           r.status === "ACTIVE"
-                            ? "bg-success text-success dark:bg-success/30 dark:text-success"
+                            ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                             : r.status === "INACTIVE"
                             ? "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
-                            : "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive"
+                            : "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
                         }`}
                       >
                         {r.status}

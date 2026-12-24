@@ -69,7 +69,7 @@ function ChannelBadges({ channels }: { channels: BotChannel[] }) {
           key={c}
           className={`px-2 py-0.5 rounded text-xs font-medium ${
             c === "WHATSAPP"
-              ? "bg-green-100 dark:bg-success text-success dark:text-success"
+              ? "bg-green-100 dark:bg-success/15 text-success dark:text-success"
               : "bg-blue-100 dark:bg-blue-900 text-info dark:text-blue-300"
           }`}
         >
@@ -352,7 +352,7 @@ const BotStudioPage: React.FC = () => {
                       <span
                         className={`px-2 py-0.5 rounded text-xs ${
                           rule.isEnabled
-                            ? "bg-green-100 dark:bg-success text-success dark:text-success"
+                            ? "bg-green-100 dark:bg-success/15 text-success dark:text-success"
                             : "bg-muted text-muted-foreground"
                         }`}
                       >
@@ -405,7 +405,7 @@ const BotStudioPage: React.FC = () => {
           <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-4">
-                <div className="p-3 rounded-full bg-primary dark:bg-primary">
+                <div className="p-3 rounded-full bg-primary/10 dark:bg-primary/15">
                   <EnvelopeIcon className="h-6 w-6 text-primary" />
                 </div>
                 <div>
@@ -471,7 +471,7 @@ const BotStudioPage: React.FC = () => {
                   onClick={() => toggleSettingsChannel(c)}
                   className={`px-4 py-2 rounded-lg border text-sm transition-colors ${
                     settings.channels.includes(c)
-                      ? "border-indigo-600 bg-primary/10 dark:bg-primary text-primary dark:text-primary"
+                      ? "border-indigo-600 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                       : "border-border text-muted-foreground"
                   }`}
                 >
@@ -526,7 +526,7 @@ const BotStudioPage: React.FC = () => {
                       onClick={() => toggleChannel(c)}
                       className={`px-4 py-2 rounded-lg border text-sm transition-colors ${
                         editingRule.channels.includes(c)
-                          ? "border-indigo-600 bg-primary/10 dark:bg-primary text-primary dark:text-primary"
+                          ? "border-indigo-600 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                           : "border-border text-muted-foreground"
                       }`}
                     >
@@ -555,7 +555,7 @@ const BotStudioPage: React.FC = () => {
                 <label className="block text-sm font-medium text-foreground mb-2">{t("botStudio.keywords")}</label>
                 <div className="flex flex-wrap gap-2 mb-2">
                   {editingRule.keywords.map((kw, idx) => (
-                    <span key={idx} className="inline-flex items-center gap-1 px-3 py-1 bg-primary dark:bg-primary text-primary dark:text-primary rounded-full text-sm">
+                    <span key={idx} className="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-full text-sm">
                       {kw}
                       <button onClick={() => removeKeyword(idx)} className="hover:text-destructive">
                         <XMarkIcon className="h-4 w-4" />

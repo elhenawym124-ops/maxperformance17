@@ -138,7 +138,7 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
                 <span>{customer.name || conversation.customerName}</span>
               </div>
               {customer.customerRating && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning border border-warning dark:border-warning">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning dark:border-warning">
                   <Star size={11} className="text-amber-500 fill-warning" />
                   {customer.customerRating}
                 </span>
@@ -208,13 +208,13 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
                       #{order.orderNumber}
                     </p>
                     {isServiceOrder && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md bg-success/10 dark:bg-success/40 text-success dark:text-success border border-success/70 dark:border-success/60">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success/70 dark:border-success/60">
                         <Wrench className="h-3 w-3" />
                         <span>طلب خدمة</span>
                       </span>
                     )}
                     {isFromThisConv && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary border border-primary dark:border-primary">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
                         <MessageSquare className="h-3 w-3" />
                         <span>من هذه المحادثة</span>
                       </span>

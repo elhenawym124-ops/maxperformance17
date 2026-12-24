@@ -84,10 +84,10 @@ const MyAssetRequests: React.FC = () => {
 
   const getStatusBadge = (status: string) => {
     const badges = {
-      PENDING: "bg-warning text-warning",
-      APPROVED: "bg-primary text-primary",
-      REJECTED: "bg-destructive text-destructive",
-      FULFILLED: "bg-success text-success",
+      PENDING: "bg-warning/10 text-warning",
+      APPROVED: "bg-primary/10 text-primary",
+      REJECTED: "bg-destructive/10 text-destructive",
+      FULFILLED: "bg-success/10 text-success",
       CANCELLED: "bg-muted text-foreground",
     };
     return badges[status as keyof typeof badges] || badges.PENDING;

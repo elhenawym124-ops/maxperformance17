@@ -133,7 +133,7 @@ export function StageRowItem({
         <button
           type="button"
           onClick={onRemove}
-          className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg transition-colors"
+          className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition-colors"
           title="حذف المرحلة"
           aria-label={`حذف المرحلة ${stage.name || index + 1}`}
         >

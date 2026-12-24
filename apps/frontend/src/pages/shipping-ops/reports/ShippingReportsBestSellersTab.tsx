@@ -49,7 +49,7 @@ export const ShippingReportsBestSellersTab: React.FC<Props> = ({ data, loading }
               {formatNumber(totals.totalQuantity)} <span className="text-xs font-normal text-muted-foreground">قطعة</span>
             </div>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-primary/10 dark:bg-primary/40 text-primary flex items-center justify-center">
+          <div className="w-9 h-9 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center">
             <Package className="w-4 h-4" />
           </div>
         </div>
@@ -61,7 +61,7 @@ export const ShippingReportsBestSellersTab: React.FC<Props> = ({ data, loading }
               {formatCurrency(totals.totalValue)}
             </div>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-success/10 dark:bg-success/40 text-success flex items-center justify-center">
+          <div className="w-9 h-9 rounded-lg bg-success/10 dark:bg-success/15 text-success flex items-center justify-center">
             <DollarSign className="w-4 h-4" />
           </div>
         </div>
@@ -73,7 +73,7 @@ export const ShippingReportsBestSellersTab: React.FC<Props> = ({ data, loading }
               {formatNumber(totals.totalOrders)}
             </div>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-primary/10 dark:bg-primary/40 text-primary flex items-center justify-center">
+          <div className="w-9 h-9 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center">
             <Layers className="w-4 h-4" />
           </div>
         </div>

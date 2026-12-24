@@ -45,7 +45,7 @@ export const LoyaltyProgramsTab: React.FC<LoyaltyProgramsTabProps> = ({
               <div
                 className={`p-2.5 rounded-lg ${
                   program.status === "ACTIVE"
-                    ? "bg-primary text-primary dark:bg-primary/30"
+                    ? "bg-primary/10 text-primary dark:bg-primary/15"
                     : "bg-muted text-foreground dark:bg-muted"
                 }`}
               >

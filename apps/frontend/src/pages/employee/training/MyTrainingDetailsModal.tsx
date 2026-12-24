@@ -178,7 +178,7 @@ export const MyTrainingDetailsModal: React.FC<MyTrainingDetailsModalProps> = ({
             </div>
 
             {selectedTraining.description && (
-              <div className="p-4 rounded-xl bg-primary/50 border border-primary">
+              <div className="p-4 rounded-xl bg-primary/10 border border-primary">
                 <p className="text-xs font-bold text-primary mb-2 flex items-center gap-2 uppercase">
                   <FileText className="w-4 h-4" />{" "}
                   {t("employee.training.description")}

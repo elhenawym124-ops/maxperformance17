@@ -378,7 +378,7 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
           aria-pressed={enabledMethods.includes("cod")}
           className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all select-none disabled:opacity-60 ${
             enabledMethods.includes("cod")
-              ? "border-success bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
+              ? "border-success bg-success/10 dark:bg-success/15 text-success dark:text-success shadow-sm shadow-success/10"
               : "border-border text-muted-foreground hover:border-border hover:bg-muted dark:hover:border-border dark:hover:bg-muted"
           }`}
         >
@@ -529,7 +529,7 @@ export const StorePaymentGatewaySection: React.FC<StorePaymentGatewaySectionProp
                 title={gatewayReady ? undefined : "فعّل بوابة دفع أولًا"}
                 className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all select-none disabled:opacity-60 ${
                   isOn
-                    ? "border-success bg-success/10 dark:bg-success/30 text-success dark:text-success shadow-sm shadow-success/10"
+                    ? "border-success bg-success/10 dark:bg-success/15 text-success dark:text-success shadow-sm shadow-success/10"
                     : "border-border text-muted-foreground hover:border-border hover:bg-muted dark:hover:border-border dark:hover:bg-muted"
                 }`}
               >

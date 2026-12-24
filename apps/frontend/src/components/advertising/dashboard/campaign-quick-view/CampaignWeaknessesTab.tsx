@@ -91,10 +91,10 @@ export const CampaignWeaknessesTab: React.FC<CampaignWeaknessesTabProps> = ({
                     <div
                       className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
                         isCritical
-                          ? "bg-red-100 text-destructive dark:bg-destructive/50 dark:text-destructive"
+                          ? "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive"
                           : isOpportunity
-                          ? "bg-emerald-100 text-success dark:bg-success/50 dark:text-success"
-                          : "bg-amber-100 text-warning dark:bg-warning/50 dark:text-warning"
+                          ? "bg-emerald-100 text-success dark:bg-success/15 dark:text-success"
+                          : "bg-amber-100 text-warning dark:bg-warning/15 dark:text-warning"
                       }`}
                     >
                       {isCritical ? (

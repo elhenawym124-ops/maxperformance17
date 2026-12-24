@@ -137,7 +137,7 @@ export function InvoiceTabContent({
           icon={ScanText}
           title={t("orderInvoiceSettings.k_11")}
           description={t("orderInvoiceSettings.k_12")}
-          accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary"
+          accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/15 dark:text-primary"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <div className="grid gap-4 md:grid-cols-2">
@@ -214,7 +214,7 @@ export function InvoiceTabContent({
           icon={Palette}
           title={t("orderInvoiceSettings.k_13")}
           description={t("orderInvoiceSettings.k_14")}
-          accentClassName="bg-success/10 text-success ring-success/70 dark:bg-success/40 dark:text-success"
+          accentClassName="bg-success/10 text-success ring-success/70 dark:bg-success/15 dark:text-success"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <div className="space-y-3">
@@ -254,7 +254,7 @@ export function InvoiceTabContent({
           icon={Mail}
           title={t("orderInvoiceSettings.k_16")}
           description={t("orderInvoiceSettings.k_17")}
-          accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning"
+          accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/15 dark:text-warning"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <ToggleCard

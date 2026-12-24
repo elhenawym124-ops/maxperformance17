@@ -18,7 +18,7 @@ export const QpExpressDirectShipmentCard: React.FC<QpExpressDirectShipmentCardPr
     onQpExpressDirectShipment,
   }) => {
     return (
-      <div className="p-3.5 rounded-lg border border-primary dark:border-primary/60 bg-primary/30 dark:bg-primary/20 space-y-3">
+      <div className="p-3.5 rounded-lg border border-primary dark:border-primary/60 bg-primary/10 dark:bg-primary/20 space-y-3">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-primary dark:text-primary">
             إرسال فوري إلى شركة كيو بي إكسبريس (QP Express)

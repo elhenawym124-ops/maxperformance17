@@ -32,7 +32,7 @@ export function SmartRepliesHeader({
           </button>
           <div className="min-w-0">
             <h1 className="text-lg sm:text-2xl font-bold text-foreground flex items-center gap-2">
-              <span className="p-1.5 bg-primary dark:bg-primary/50 text-primary rounded-lg shrink-0">
+              <span className="p-1.5 bg-primary/10 dark:bg-primary/15 text-primary rounded-lg shrink-0">
                 <ChatBubbleLeftRightIcon className="h-5 w-5 sm:h-6 sm:w-6" />
               </span>
               <span className="truncate">

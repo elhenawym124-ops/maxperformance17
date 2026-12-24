@@ -42,22 +42,22 @@ interface Warning {
 const severityConfig: Record<string, { labelKey: string; color: string; icon: any }> = {
     low: {
         labelKey: "employee.warnings.severityLow",
-        color: "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary border-primary dark:border-primary",
+        color: "bg-blue-100 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary",
         icon: Info,
     },
     medium: {
         labelKey: "employee.warnings.severityMedium",
-        color: "bg-yellow-100 text-warning dark:bg-warning/30 dark:text-warning border-warning dark:border-warning",
+        color: "bg-yellow-100 text-warning dark:bg-warning/15 dark:text-warning border-warning dark:border-warning",
         icon: AlertCircle,
     },
     major: {
         labelKey: "employee.warnings.severityHigh",
-        color: "bg-orange-100 text-warning dark:bg-warning/30 dark:text-warning border-warning dark:border-warning",
+        color: "bg-orange-100 text-warning dark:bg-warning/15 dark:text-warning border-warning dark:border-warning",
         icon: AlertTriangle,
     },
     critical: {
         labelKey: "employee.warnings.severityCritical",
-        color: "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive border-destructive dark:border-destructive",
+        color: "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive border-destructive dark:border-destructive",
         icon: ShieldAlert,
     },
 };

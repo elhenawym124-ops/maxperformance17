@@ -283,11 +283,11 @@ const LoyaltyMembers: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return "bg-success text-success dark:bg-success/30 dark:text-success";
+        return "bg-success/10 text-success dark:bg-success/15 dark:text-success";
       case "INACTIVE":
         return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
       case "SUSPENDED":
-        return "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive";
+        return "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive";
       default:
         return "bg-muted text-foreground";
     }
@@ -575,7 +575,7 @@ const LoyaltyMembers: React.FC = () => {
                   <button
                     onClick={() => setAdjustmentPoints(prev => Math.abs(prev) * -1)}
                     className={`flex-1 flex justify-center items-center py-2.5 rounded-lg border transition-all ${adjustmentPoints < 0 
-                      ? 'bg-destructive/10 border-destructive text-destructive dark:bg-destructive/30' 
+                      ? 'bg-destructive/10 border-destructive text-destructive dark:bg-destructive/15' 
                       : 'border-border text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted'}`}
                   >
                     خصم نقاط
@@ -583,7 +583,7 @@ const LoyaltyMembers: React.FC = () => {
                   <button
                     onClick={() => setAdjustmentPoints(prev => Math.abs(prev))}
                     className={`flex-1 flex justify-center items-center py-2.5 rounded-lg border transition-all ${adjustmentPoints >= 0 
-                      ? 'bg-success/10 border-success text-success dark:bg-success/30' 
+                      ? 'bg-success/10 border-success text-success dark:bg-success/15' 
                       : 'border-border text-foreground hover:bg-muted dark:border-border dark:text-muted-foreground dark:hover:bg-muted'}`}
                   >
                     إضافة نقاط

@@ -179,7 +179,7 @@ export const ApplicationFormBuilderModal: React.FC<
               </div>
 
               {showEditModal && selectedForm && (
-                <div className="bg-gradient-to-r from-primary to-primary dark:from-primary/20 dark:to-primary/20 rounded-xl p-4 border-2 border-primary dark:border-primary">
+                <div className="bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 rounded-xl p-4 border-2 border-primary dark:border-primary">
                   <div className="flex items-start gap-3">
                     <LinkIcon className="w-6 h-6 text-primary dark:text-primary flex-shrink-0 mt-1" />
                     <div className="flex-1 min-w-0">

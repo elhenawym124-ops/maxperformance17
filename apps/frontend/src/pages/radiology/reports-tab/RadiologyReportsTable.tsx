@@ -167,7 +167,7 @@ export const RadiologyReportsTable: React.FC<RadiologyReportsTableProps> = ({
                       </button>
                       <button
                         onClick={() => onEdit(s.id)}
-                        className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded cursor-pointer"
+                        className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded cursor-pointer"
                         title={t("radiology.reports.editReport") as string}
                       >
                         <Pencil className="w-4 h-4" />

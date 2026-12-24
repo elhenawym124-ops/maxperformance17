@@ -522,7 +522,7 @@ export const SampleComponentsTab: React.FC<SampleComponentsTabProps> = ({ sample
                           <button
                             type="button"
                             onClick={() => handleDelete(component.id)}
-                            className="p-1.5 rounded-md border border-destructive/30 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40"
+                            className="p-1.5 rounded-md border border-destructive/30 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
                             title="حذف"
                           >
                             <Trash2 className="w-3 h-3" />

@@ -227,7 +227,7 @@ export const WholesaleOrdersPage: React.FC = () => {
                 <button
                   onClick={() => viewOrderDetails(order.id)}
                   disabled={detailsLoading}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-primary bg-primary/10 hover:bg-primary rounded-xl transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-primary bg-primary/10 hover:bg-primary/20 rounded-xl transition-colors"
                 >
                   <Eye size={16} />
                   عرض التفاصيل
@@ -282,7 +282,7 @@ export const WholesaleOrdersPage: React.FC = () => {
             </div>
 
             {selectedOrder.shippingAddress && (
-              <div className="text-sm p-3 bg-warning/60 rounded-xl border border-warning/50 flex items-start gap-2 text-foreground">
+              <div className="text-sm p-3 bg-warning/10 rounded-xl border border-warning/50 flex items-start gap-2 text-foreground">
                 <MapPin size={16} className="text-warning mt-0.5 shrink-0" />
                 <div>
                   <span className="font-semibold block text-xs text-warning">عنوان التسليم:</span>

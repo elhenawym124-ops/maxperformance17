@@ -22,19 +22,19 @@ export function InvoiceDetailModalFooter({
       <div className="flex items-center gap-2">
         <button
           onClick={onPdf}
-          className="px-3 py-1.5 border border-primary text-primary bg-primary/10 hover:bg-primary/20 dark:border-primary dark:text-primary dark:bg-primary/30 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+          className="px-3 py-1.5 border border-primary text-primary bg-primary/10 hover:bg-primary/20 dark:border-primary dark:text-primary dark:bg-primary/15 rounded-lg text-xs font-semibold flex items-center gap-1.5"
         >
           <FileText className="w-3.5 h-3.5" /> فاتورة PDF
         </button>
         <button
           onClick={onPaymentLink}
-          className="px-3 py-1.5 border border-primary text-primary bg-primary/10 hover:bg-primary/20 dark:border-primary dark:text-primary dark:bg-primary/30 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+          className="px-3 py-1.5 border border-primary text-primary bg-primary/10 hover:bg-primary/20 dark:border-primary dark:text-primary dark:bg-primary/15 rounded-lg text-xs font-semibold flex items-center gap-1.5"
         >
           <Link2 className="w-3.5 h-3.5" /> رابط دفع
         </button>
         <button
           onClick={() => shareInvoiceWhatsApp(invoice)}
-          className="px-3 py-1.5 border border-success text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/30 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+          className="px-3 py-1.5 border border-success text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/15 rounded-lg text-xs font-semibold flex items-center gap-1.5"
         >
           <MessageCircle className="w-3.5 h-3.5" /> إرسال واتساب
         </button>

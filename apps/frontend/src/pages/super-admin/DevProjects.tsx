@@ -57,11 +57,11 @@ const statusConfig: Record<
   },
   ACTIVE: {
     label: "نشط",
-    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
   },
   ON_HOLD: {
     label: "معلق",
-    badgeClass: "bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    badgeClass: "bg-amber-50 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
   },
   COMPLETED: {
     label: "مكتمل",
@@ -69,7 +69,7 @@ const statusConfig: Record<
   },
   CANCELLED: {
     label: "ملغي",
-    badgeClass: "bg-rose-50 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+    badgeClass: "bg-rose-50 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive",
   },
 };
 
@@ -365,7 +365,7 @@ const DevProjects: React.FC = () => {
                           e.stopPropagation();
                           handleDelete(project.id);
                         }}
-                        className="p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 transition-colors"
+                        className="p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 transition-colors"
                         title="حذف المشروع"
                       >
                         <Trash2 className="size-3.5" />

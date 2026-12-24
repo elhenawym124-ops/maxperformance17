@@ -111,7 +111,7 @@ export const CompanyInboxProfileSection: React.FC<CompanyInboxProfileSectionProp
           <ChatBubbleLeftRightIcon className="h-6 w-6 text-primary me-2" />
           طبيعة واجهة صندوق المحادثات ونشاط الشركة
         </h2>
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary dark:text-primary">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
           تحكم فوري ودقيق
         </span>
       </div>

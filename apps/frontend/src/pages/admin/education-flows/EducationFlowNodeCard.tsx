@@ -91,7 +91,7 @@ export const EducationFlowNodeCard: React.FC<EducationFlowNodeCardProps> = ({
       return (
         <span
           title="يمكن إرسال نص حر وأزرار لأن النافذة التفاعلية للعميل مفتوحة"
-          className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/60 dark:text-success border border-success dark:border-success font-medium"
+          className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success font-medium"
         >
           24h نافذة مفتوحة
         </span>
@@ -101,7 +101,7 @@ export const EducationFlowNodeCard: React.FC<EducationFlowNodeCardProps> = ({
       return (
         <span
           title={`قالب معتمد من Meta: ${templateName || 'UTILITY'}`}
-          className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/60 dark:text-primary border border-primary dark:border-primary font-medium"
+          className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary font-medium"
         >
           قالب معتمد خارج 24h
         </span>
@@ -111,7 +111,7 @@ export const EducationFlowNodeCard: React.FC<EducationFlowNodeCardProps> = ({
       return (
         <span
           title="Message Tag: CONFIRMED_EVENT_UPDATE لتذكيرات الفعاليات والحصص"
-          className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/60 dark:text-primary border border-primary dark:border-primary font-medium"
+          className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary font-medium"
         >
           Message Tag
         </span>
@@ -121,7 +121,7 @@ export const EducationFlowNodeCard: React.FC<EducationFlowNodeCardProps> = ({
       return (
         <span
           title="إشعار ويب مجاني على بوابة ولي الأمر"
-          className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/60 dark:text-primary border border-primary dark:border-primary font-medium"
+          className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary font-medium"
         >
           مجاني (Web Push)
         </span>

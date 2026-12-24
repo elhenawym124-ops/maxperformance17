@@ -89,9 +89,9 @@ export default function PriceQuoteTab() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive dark:hover:bg-destructive/50 rounded">×</button>
+          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded">×</button>
         </div>
       )}
 
@@ -149,7 +149,7 @@ export default function PriceQuoteTab() {
                   <span className="whitespace-nowrap text-sm">{formatPrice(it.price, t("radiology.currency"))}</span>
                   <button
                     onClick={() => removeItem(it.examTypeId)}
-                    className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg"
+                    className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg"
                     title={t("radiology.priceQuote.remove")}
                   >
                     <Trash2 className="w-4 h-4" />

@@ -54,7 +54,7 @@ export const Step2CustomerListCriteria: React.FC<Step2CustomerListCriteriaProps>
       </div>
 
       {formData.sourceType === "STORE_CUSTOMERS" && (
-        <div className="p-4 bg-primary/60 border border-primary rounded-xl space-y-2">
+        <div className="p-4 bg-primary/10 border border-primary rounded-xl space-y-2">
           <div className="flex items-center gap-2 text-primary font-semibold text-sm">
             <CheckCircleIcon className="w-5 h-5 text-primary" />
             <span>المزامنة التلقائية مع قاعدة بيانات متجرك</span>

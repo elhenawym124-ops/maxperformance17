@@ -216,11 +216,11 @@ const ShippingReport: React.FC = () => {
       return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
     const statusLower = status.toLowerCase();
     if (statusLower === "delivered")
-      return "bg-green-100 text-success dark:bg-success/30 dark:text-success";
+      return "bg-green-100 text-success dark:bg-success/15 dark:text-success";
     if (statusLower === "cancelled" || statusLower === "returned")
-      return "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive";
+      return "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive";
     if (statusLower === "in_transit" || statusLower === "out_for_delivery")
-      return "bg-blue-100 text-primary dark:bg-primary/30 dark:text-primary";
+      return "bg-blue-100 text-primary dark:bg-primary/15 dark:text-primary";
     return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
   };
 
@@ -341,7 +341,7 @@ const ShippingReport: React.FC = () => {
           {statistics && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-                <div className="rounded-lg border-l-4 border-primary bg-primary/10 p-4 dark:bg-primary/30">
+                <div className="rounded-lg border-l-4 border-primary bg-primary/10 p-4 dark:bg-primary/15">
                   <div className="text-sm font-medium text-foreground">
                     إجمالي الطلبات (مع tracking)
                   </div>
@@ -349,7 +349,7 @@ const ShippingReport: React.FC = () => {
                     {statistics.totalOrders}
                   </div>
                 </div>
-                <div className="rounded-lg border-l-4 border-success bg-success/10 p-4 dark:bg-success/30">
+                <div className="rounded-lg border-l-4 border-success bg-success/10 p-4 dark:bg-success/15">
                   <div className="text-sm font-medium text-foreground">
                     إجمالي السعر الفعلي
                   </div>
@@ -368,9 +368,9 @@ const ShippingReport: React.FC = () => {
                 <div
                   className={`p-4 rounded-lg border-l-4 ${
                     statistics.totalDifference > 0
-                      ? "bg-red-50 border-destructive dark:bg-destructive/30"
+                      ? "bg-red-50 border-destructive dark:bg-destructive/15"
                       : statistics.totalDifference < 0
-                        ? "bg-green-50 border-success dark:bg-success/30"
+                        ? "bg-green-50 border-success dark:bg-success/15"
                         : "bg-muted/30 border-border dark:bg-muted"
                   }`}
                 >
@@ -392,7 +392,7 @@ const ShippingReport: React.FC = () => {
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div className="rounded-lg border-r-4 border-primary bg-primary/10 p-4 dark:bg-primary/30">
+                <div className="rounded-lg border-r-4 border-primary bg-primary/10 p-4 dark:bg-primary/15">
                   <div className="text-sm font-medium text-foreground">
                     متوسط السعر الفعلي
                   </div>
@@ -403,7 +403,7 @@ const ShippingReport: React.FC = () => {
                     إجمالي {statistics.ordersWithCost} طلب بسعر فعلي
                   </div>
                 </div>
-                <div className="rounded-lg border-r-4 border-warning bg-warning/10 p-4 dark:bg-warning/30">
+                <div className="rounded-lg border-r-4 border-warning bg-warning/10 p-4 dark:bg-warning/15">
                   <div className="text-sm font-medium text-foreground">
                     متوسط سعر العميل
                   </div>

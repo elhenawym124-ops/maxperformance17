@@ -24,10 +24,10 @@ export function InspectorFinancialOverview({
         <span
           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
             isPaidFull
-              ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
+              ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
               : isPartial
-              ? "bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning"
-              : "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive"
+              ? "bg-warning/15 text-warning-foreground dark:bg-warning/15 dark:text-warning"
+              : "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
           }`}
         >
           {isPaidFull

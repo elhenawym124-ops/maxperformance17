@@ -185,7 +185,7 @@ export const ShippingWalletPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-3.5 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
+        <div className="p-3.5 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
           {error}
         </div>
       )}
@@ -338,8 +338,8 @@ export const ShippingWalletPage: React.FC = () => {
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             isDeposit
-                              ? 'bg-success/10 text-success dark:bg-success/60 dark:text-success'
-                              : 'bg-destructive/10 text-destructive dark:bg-destructive/60 dark:text-destructive'
+                              ? 'bg-success/10 text-success dark:bg-success/15 dark:text-success'
+                              : 'bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive'
                           }`}
                         >
                           {isDeposit ? <ArrowDownLeft className="w-2.5 h-2.5" /> : <ArrowUpRight className="w-2.5 h-2.5" />}
@@ -418,7 +418,7 @@ export const ShippingWalletPage: React.FC = () => {
             </div>
 
             {adjustError && (
-              <div className="p-3 bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive rounded-lg text-xs">
+              <div className="p-3 bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive rounded-lg text-xs">
                 {adjustError}
               </div>
             )}
@@ -432,7 +432,7 @@ export const ShippingWalletPage: React.FC = () => {
                     onClick={() => setAdjustType('DEPOSIT')}
                     className={`py-2 rounded-lg font-semibold border ${
                       adjustType === 'DEPOSIT'
-                        ? 'border-success bg-success/10 text-success dark:bg-success/50 dark:text-success'
+                        ? 'border-success bg-success/10 text-success dark:bg-success/15 dark:text-success'
                         : 'border-border dark:border-border'
                     }`}
                   >
@@ -443,7 +443,7 @@ export const ShippingWalletPage: React.FC = () => {
                     onClick={() => setAdjustType('WITHDRAW')}
                     className={`py-2 rounded-lg font-semibold border ${
                       adjustType === 'WITHDRAW'
-                        ? 'border-destructive bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive'
+                        ? 'border-destructive bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive'
                         : 'border-border dark:border-border'
                     }`}
                   >

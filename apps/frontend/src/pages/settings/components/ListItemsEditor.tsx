@@ -216,7 +216,7 @@ const ListItemsEditor: React.FC<ListItemsEditorProps> = ({
             {items.length < maxItems && (
                 <button
                     onClick={handleAddItem}
-                    className="w-full py-2 flex items-center justify-center gap-2 text-sm font-medium text-primary bg-primary/10 border border-primary rounded-md hover:bg-primary transition-colors"
+                    className="w-full py-2 flex items-center justify-center gap-2 text-sm font-medium text-primary bg-primary/10 border border-primary rounded-md hover:bg-primary/20 transition-colors"
                 >
                     <span>إضافة عنصر جديد</span>
                 </button>

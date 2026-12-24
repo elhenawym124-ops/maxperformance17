@@ -143,8 +143,8 @@ export function WorkTypesTable({
                       <span
                         className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                           w.pricingMode === "PER_UNIT"
-                            ? "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary"
-                            : "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary"
+                            ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
+                            : "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
                         }`}
                       >
                         {w.pricingMode === "PER_UNIT"
@@ -206,7 +206,7 @@ export function WorkTypesTable({
                         onClick={() => onToggleActive(w)}
                         className={`text-xs px-2 py-0.5 rounded-full border ${
                           w.isActive
-                            ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                            ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success dark:border-success"
                             : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
                         }`}
                       >
@@ -219,14 +219,14 @@ export function WorkTypesTable({
                       <div className="flex gap-1">
                         <button
                           onClick={() => onStagesModal(w)}
-                          className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+                          className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
                           title="قالب مراحل الإنتاج ومواصفات SLA"
                         >
                           <Workflow className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => onEdit(w)}
-                          className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+                          className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
                           title={t("dentalLab.common.edit")}
                         >
                           <Pencil className="w-4 h-4" />
@@ -234,7 +234,7 @@ export function WorkTypesTable({
                         <button
                           onClick={() => onRemove(w)}
                           disabled={removingId !== null}
-                          className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg disabled:opacity-40"
+                          className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg disabled:opacity-40"
                           title={t("dentalLab.common.delete")}
                         >
                           <Trash2 className="w-4 h-4" />

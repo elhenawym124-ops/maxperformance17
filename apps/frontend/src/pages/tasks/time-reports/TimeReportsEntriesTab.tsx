@@ -76,7 +76,7 @@ export const TimeReportsEntriesTab: React.FC<TimeReportsEntriesTabProps> = ({
                 {entry.endTime && ` - ${formatTime(entry.endTime)}`}
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 text-sm font-medium bg-primary dark:bg-primary/60 text-primary dark:text-primary rounded tabular-nums">
+                <span className="px-2 py-1 text-sm font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded tabular-nums">
                   {formatDuration(entry.duration || 0)}
                 </span>
               </td>

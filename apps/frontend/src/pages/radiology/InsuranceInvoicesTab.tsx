@@ -53,8 +53,8 @@ interface InvoiceListResponse {
 
 const INVOICE_STATUS: Record<string, { label: string; color: string }> = {
   OPEN: { label: "radiology.insuranceInvoices.open", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
-  PARTIAL: { label: "radiology.insuranceInvoices.partial", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  PAID: { label: "radiology.insuranceInvoices.paidFull", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  PARTIAL: { label: "radiology.insuranceInvoices.partial", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  PAID: { label: "radiology.insuranceInvoices.paidFull", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
 };
 
 const fmtMoney = (n?: number, currency = "") => `${Number(n ?? 0).toFixed(2)} ${currency}`;
@@ -247,7 +247,7 @@ export default function InsuranceInvoicesTab() {
                     <td className="py-3 px-4">{fmtDate(inv.createdAt)}</td>
                     <td className="py-3 px-4">
                       {inv.status !== "PAID" ? (
-                        <button onClick={() => openPayment(inv)} className="flex items-center gap-1 px-2 py-1 text-xs bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary rounded-lg hover:bg-primary">
+                        <button onClick={() => openPayment(inv)} className="flex items-center gap-1 px-2 py-1 text-xs bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary rounded-lg hover:bg-primary/20">
                           <Banknote className="w-3.5 h-3.5" />{t("radiology.insuranceInvoices.recordPayment")}
                         </button>
                       ) : (

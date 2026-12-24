@@ -117,13 +117,13 @@ export default function DentalCaseHeader({
         {renderBadge(PRIORITY_CONFIG, c.priority)}
 
         {c.isTryIn && (
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground border border-warning dark:bg-warning/50 dark:text-warning">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground border border-warning dark:bg-warning/15 dark:text-warning">
             في بروفة ({c.tryInStage})
           </span>
         )}
 
         {isOverdue && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive border border-destructive dark:border-destructive animate-pulse tabular-nums">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive animate-pulse tabular-nums">
             <AlertTriangle className="w-3.5 h-3.5" />
             متأخر {daysOverdue} يوم
           </span>
@@ -153,7 +153,7 @@ export default function DentalCaseHeader({
         <button
           onClick={openWarrantyCertificate}
           disabled={warrantyLoading}
-          className="flex items-center gap-2 px-3 sm:px-4 py-2 border border-success dark:border-success bg-success/10 dark:bg-success/20 text-success dark:text-success rounded-lg text-sm hover:bg-success/20 dark:hover:bg-success/40 disabled:opacity-50"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 border border-success dark:border-success bg-success/10 dark:bg-success/20 text-success dark:text-success rounded-lg text-sm hover:bg-success/20 dark:hover:bg-success/25 disabled:opacity-50"
           title="طباعة شهادة ضمان المريض مع تفاصيل الخامة والـ Lot Number"
         >
           {warrantyLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <BadgeCheck className="w-4 h-4 text-success dark:text-success" />}
@@ -163,7 +163,7 @@ export default function DentalCaseHeader({
         {!c.isTryIn && c.status !== "DELIVERED" && c.status !== "CLOSED" && !c.isDeleted && (
           <button
             onClick={onOpenTryInSend}
-            className="flex items-center gap-2 px-3 sm:px-4 py-2 border border-warning dark:border-warning bg-warning/15 dark:bg-warning/20 text-warning-foreground dark:text-warning rounded-lg text-sm hover:bg-warning/20 dark:hover:bg-warning/40"
+            className="flex items-center gap-2 px-3 sm:px-4 py-2 border border-warning dark:border-warning bg-warning/15 dark:bg-warning/20 text-warning-foreground dark:text-warning rounded-lg text-sm hover:bg-warning/20 dark:hover:bg-warning/25"
             title="إرسال الحالة للعيادة لإجراء بروفة"
           >
             <RotateCcw className="w-4 h-4 text-warning dark:text-warning" />
@@ -192,7 +192,7 @@ export default function DentalCaseHeader({
         {!c.isDeleted && (
           <button
             onClick={onOpenEdit}
-            className="flex items-center gap-2 px-3.5 py-2 border border-primary dark:border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary rounded-lg text-sm font-semibold hover:bg-primary/20 dark:hover:bg-primary/60 shadow-sm transition-colors"
+            className="flex items-center gap-2 px-3.5 py-2 border border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-lg text-sm font-semibold hover:bg-primary/20 dark:hover:bg-primary/25 shadow-sm transition-colors"
           >
             <Pencil className="w-4 h-4" />
             تعديل الحالة بالكامل
@@ -203,7 +203,7 @@ export default function DentalCaseHeader({
           <button
             type="button"
             onClick={onOpenOutsource}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 border border-warning dark:border-warning bg-warning/15 dark:bg-warning/30 text-warning-foreground dark:text-warning rounded-lg text-sm font-semibold hover:bg-warning/20 dark:hover:bg-warning/50 shadow-sm transition"
+            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 border border-warning dark:border-warning bg-warning/15 dark:bg-warning/15 text-warning-foreground dark:text-warning rounded-lg text-sm font-semibold hover:bg-warning/20 dark:hover:bg-warning/25 shadow-sm transition"
             title="إرسال الحالة لجهة خارجية (ميلنج، صب، ليزر...)"
           >
             <ExternalLink className="w-4 h-4 text-warning dark:text-warning" />
@@ -238,7 +238,7 @@ export default function DentalCaseHeader({
           <button
             onClick={onTrash}
             disabled={caseBusy}
-            className="flex items-center gap-1.5 px-3 py-2 border border-destructive dark:border-destructive/60 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg text-sm disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-2 border border-destructive dark:border-destructive/60 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg text-sm disabled:opacity-50"
             title="نقل الحالة إلى سلة المهملات"
           >
             <Trash2 className="w-4 h-4" />

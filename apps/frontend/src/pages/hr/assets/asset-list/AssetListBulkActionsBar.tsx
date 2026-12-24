@@ -43,7 +43,7 @@ export const AssetListBulkActionsBar: React.FC<
             {/* Counter */}
             <div className="flex items-center gap-3 border-l border-white/10 ps-5">
               <div className="p-2 bg-primary/30 rounded-lg">
-                <CheckIcon className="h-5 w-5 text-primary" />
+                <CheckIcon className="h-5 w-5 text-white" />
               </div>
               <span className="font-bold text-sm whitespace-nowrap">
                 <span className="font-mono tabular-nums">

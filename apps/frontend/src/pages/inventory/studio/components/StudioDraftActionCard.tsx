@@ -22,7 +22,7 @@ export const StudioDraftActionCard: React.FC<StudioDraftActionCardProps> = ({
   onDismissDraft,
 }) => {
   return (
-    <div className="p-4 rounded-xl border-2 border-primary bg-primary/40 dark:bg-primary/30 shadow-xs space-y-3 animate-in fade-in duration-200">
+    <div className="p-4 rounded-xl border-2 border-primary bg-primary/10 dark:bg-primary/15 shadow-xs space-y-3 animate-in fade-in duration-200">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="p-1 rounded-lg bg-primary text-white">
@@ -32,7 +32,7 @@ export const StudioDraftActionCard: React.FC<StudioDraftActionCardProps> = ({
             {draft.title || "مسودة توصية من وكيل المخزون"}
           </h4>
         </div>
-        <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/80 dark:bg-primary text-primary dark:text-primary font-bold">
+        <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold">
           بانتظار الاعتماد
         </span>
       </div>
@@ -51,7 +51,7 @@ export const StudioDraftActionCard: React.FC<StudioDraftActionCardProps> = ({
             {draft.currentValue !== undefined ? draft.currentValue : currentPriceFallback}
           </span>
         </div>
-        <div className="p-2 rounded-xl bg-success/10 dark:bg-success/50 border border-success dark:border-success">
+        <div className="p-2 rounded-xl bg-success/10 dark:bg-success/15 border border-success dark:border-success">
           <span className="text-[10px] text-success dark:text-success block mb-0.5 font-bold">
             القيمة المقترحة
           </span>
@@ -63,14 +63,14 @@ export const StudioDraftActionCard: React.FC<StudioDraftActionCardProps> = ({
 
       {/* Success / Error Banners */}
       {actionSuccessMessage && (
-        <div className="p-2.5 rounded-xl bg-success text-success dark:bg-success/80 dark:text-success text-xs font-bold flex items-center gap-1.5">
+        <div className="p-2.5 rounded-xl bg-success/10 text-success dark:bg-success/15 dark:text-success text-xs font-bold flex items-center gap-1.5">
           <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
           <span>{actionSuccessMessage}</span>
         </div>
       )}
 
       {actionErrorMessage && (
-        <div className="p-2.5 rounded-xl bg-destructive text-destructive dark:bg-destructive/80 dark:text-destructive text-xs font-bold flex items-center gap-1.5">
+        <div className="p-2.5 rounded-xl bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive text-xs font-bold flex items-center gap-1.5">
           <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
           <span>{actionErrorMessage}</span>
         </div>

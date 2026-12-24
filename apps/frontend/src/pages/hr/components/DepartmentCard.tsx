@@ -132,7 +132,7 @@ const DepartmentCard: React.FC<DepartmentCardProps> = ({
                 </DropdownMenuItem>
                 {canManage && (
                   <DropdownMenuItem
-                    className="text-destructive focus:text-destructive focus:bg-destructive/10 dark:focus:bg-destructive/30"
+                    className="text-destructive focus:text-destructive focus:bg-destructive/10 dark:focus:bg-destructive/20"
                     onClick={(e) => {
                       e.stopPropagation();
                       onDelete(department);

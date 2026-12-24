@@ -63,7 +63,7 @@ export const DentalInvoicesDoctorSelector: React.FC<DentalInvoicesDoctorSelector
           <button
             type="button"
             onClick={() => onOpenStatement(activeDoctor)}
-            className="px-3 py-1.5 bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary border border-primary dark:border-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/20 transition-colors"
+            className="px-3 py-1.5 bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/20 transition-colors"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>كشف حساب الطبيب</span>
@@ -71,7 +71,7 @@ export const DentalInvoicesDoctorSelector: React.FC<DentalInvoicesDoctorSelector
           <button
             type="button"
             onClick={() => onOpenSettlement(activeDoctor.id)}
-            className="px-3 py-1.5 bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary border border-primary dark:border-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/20 transition-colors"
+            className="px-3 py-1.5 bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/20 transition-colors"
           >
             <CalendarClock className="w-3.5 h-3.5" />
             <span>تقفيل الشهر</span>
@@ -79,7 +79,7 @@ export const DentalInvoicesDoctorSelector: React.FC<DentalInvoicesDoctorSelector
           <button
             type="button"
             onClick={() => onBulkPayment(activeDoctor)}
-            className="px-3 py-1.5 bg-success/10 text-success dark:bg-success/30 dark:text-success border border-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20 transition-colors"
+            className="px-3 py-1.5 bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20 transition-colors"
           >
             <Banknote className="w-3.5 h-3.5" />
             <span>تحصيل دفعة</span>
@@ -95,7 +95,7 @@ export const DentalInvoicesDoctorSelector: React.FC<DentalInvoicesDoctorSelector
                   cases: activeDoctorStats?.invoicesCount,
                 })
               }
-              className="px-3 py-1.5 bg-success/10 text-success dark:bg-success/30 dark:text-success border border-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20 transition-colors"
+              className="px-3 py-1.5 bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20 transition-colors"
               title="مراسلة الطبيب عبر واتساب"
             >
               <MessageCircle className="w-3.5 h-3.5" />

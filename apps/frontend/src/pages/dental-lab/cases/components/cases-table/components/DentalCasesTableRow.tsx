@@ -102,7 +102,7 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
       </td>
       <td className="py-2 px-3 whitespace-nowrap">
         {dentalCase.workTypeName ? (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary/60 dark:border-primary/40">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary/60 dark:border-primary/40">
             <Layers className="w-3 h-3 text-primary shrink-0" />
             <span className="truncate max-w-[120px]">{dentalCase.workTypeName}</span>
           </span>
@@ -125,7 +125,7 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
               {dentalCase.assignments[0]?.technician?.name || dentalCase.assignments[0]?.technicianId}
             </span>
             {dentalCase.assignments.length > 1 && (
-              <span className="text-[10px] px-1 rounded bg-primary/10 dark:bg-primary/40 text-primary font-bold font-mono">
+              <span className="text-[10px] px-1 rounded bg-primary/10 dark:bg-primary/15 text-primary font-bold font-mono">
                 +{dentalCase.assignments.length - 1}
               </span>
             )}
@@ -139,7 +139,7 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
           {statusBadge(CASE_STATUS_MAP, dentalCase.status)}
           {isOverdue && (
             <span
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive dark:bg-destructive/50 dark:text-destructive border border-destructive dark:border-destructive animate-pulse font-mono"
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive animate-pulse font-mono"
               title={`متأخر ${daysOverdue} يوم`}
             >
               <AlertTriangle className="w-2.5 h-2.5" />

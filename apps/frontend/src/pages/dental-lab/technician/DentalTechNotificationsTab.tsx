@@ -51,7 +51,7 @@ export const DentalTechNotificationsTab: React.FC<DentalTechNotificationsTabProp
               {safeOverdue.map((c) => (
                 <div
                   key={c.id}
-                  className="p-3 rounded-xl border border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/30 flex items-center justify-between gap-3 text-xs"
+                  className="p-3 rounded-xl border border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/15 flex items-center justify-between gap-3 text-xs"
                 >
                   <div>
                     <div className="flex items-center gap-2">

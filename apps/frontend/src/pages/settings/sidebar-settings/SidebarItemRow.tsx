@@ -113,7 +113,7 @@ export function SidebarItemRow({
             onClick={() => onToggleRoleExpand(itemKey)}
             className={`rounded-lg p-1.5 transition ${
               isRolesExpanded || itemRoles.length > 0
-                ? "text-primary hover:bg-primary/10 dark:hover:bg-primary/40"
+                ? "text-primary hover:bg-primary/10 dark:hover:bg-primary/20"
                 : "text-muted-foreground hover:bg-muted dark:hover:bg-muted"
             }`}
             title={t("sidebar.sidebarRolePermissions")}
@@ -132,7 +132,7 @@ export function SidebarItemRow({
             transition={{ duration: 0.15 }}
             className="overflow-hidden"
           >
-            <div className="mb-2 mt-3 me-9 rounded-xl border border-primary bg-primary/50 p-3 dark:border-primary/30 dark:bg-primary/20">
+            <div className="mb-2 mt-3 me-9 rounded-xl border border-primary bg-primary/10 p-3 dark:border-primary/30 dark:bg-primary/20">
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-xs font-semibold text-primary dark:text-primary">
                   {t("sidebar.sidebarRoleFor", {

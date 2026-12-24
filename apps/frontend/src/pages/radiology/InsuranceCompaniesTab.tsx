@@ -110,13 +110,13 @@ export default function InsuranceCompaniesTab() {
                   <td className="py-3 px-4" dir="ltr">{c.phone1 || "…"}</td>
                   <td className="py-3 px-4">{t("radiology.insuranceCompanies.priceCountValue", { count: priceCounts[c.id] ?? 0 })}</td>
                   <td className="py-3 px-4">
-                    <span className={`px-2 py-0.5 rounded-full text-xs ${c.isActive === false ? "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" : "bg-success text-success dark:bg-success/40 dark:text-success"}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${c.isActive === false ? "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" : "bg-success/10 text-success dark:bg-success/15 dark:text-success"}`}>
                       {c.isActive === false ? t("radiology.insuranceCompanies.inactive") : t("radiology.insuranceCompanies.active")}
                     </span>
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
-                      <button onClick={() => { setModal(c); setName(c.name); setPhone(c.phone1 || ""); }} className="px-2 py-1 text-xs bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary rounded-lg">{t("radiology.insuranceCompanies.edit")}</button>
+                      <button onClick={() => { setModal(c); setName(c.name); setPhone(c.phone1 || ""); }} className="px-2 py-1 text-xs bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary rounded-lg">{t("radiology.insuranceCompanies.edit")}</button>
                       <button onClick={() => toggle(c)} className="px-2 py-1 text-xs bg-muted text-foreground dark:bg-muted dark:text-muted-foreground rounded-lg">{c.isActive === false ? t("radiology.insuranceCompanies.activate") : t("radiology.insuranceCompanies.deactivate")}</button>
                     </div>
                   </td>

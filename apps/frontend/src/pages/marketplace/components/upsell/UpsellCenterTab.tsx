@@ -150,7 +150,7 @@ export const UpsellCenterTab: React.FC<UpsellCenterTabProps> = ({
                   <div
                     className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                       isActive
-                        ? "bg-card text-primary dark:bg-primary/60 dark:text-primary"
+                        ? "bg-card text-primary dark:bg-primary/15 dark:text-primary"
                         : "bg-card text-foreground dark:bg-muted dark:text-muted-foreground"
                     }`}
                   >
@@ -162,7 +162,7 @@ export const UpsellCenterTab: React.FC<UpsellCenterTabProps> = ({
                       <span
                         className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${
                           isActive
-                            ? "bg-info/10 text-primary dark:bg-primary/50 dark:text-primary"
+                            ? "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary"
                             : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                         }`}
                       >

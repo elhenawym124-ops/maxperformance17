@@ -444,7 +444,7 @@ export const WhatsAppSessionsTab: React.FC<WhatsAppSessionsTabProps> = ({
                         <DropdownMenuItem
                           variant="destructive"
                           onClick={() => onDeleteSession(session)}
-                          className="flex cursor-pointer items-center gap-2 rounded-xl py-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/30 sm:text-sm"
+                          className="flex cursor-pointer items-center gap-2 rounded-xl py-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20 sm:text-sm"
                         >
                           <Trash2 className="size-4" />
                           <span>{t("whatsappSettings.delete")}</span>

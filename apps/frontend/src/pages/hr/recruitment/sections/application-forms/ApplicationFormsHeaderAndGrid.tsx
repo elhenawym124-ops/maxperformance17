@@ -118,7 +118,7 @@ export const ApplicationFormsHeaderAndGrid: React.FC<
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-medium ${
                     form.isActive
-                      ? "bg-success text-success dark:bg-success/30 dark:text-success"
+                      ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                       : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                   }`}
                 >
@@ -183,21 +183,21 @@ export const ApplicationFormsHeaderAndGrid: React.FC<
               <div className="flex items-center gap-2 pt-4 border-t border-border dark:border-border">
                 <button
                   onClick={() => onEditForm(form)}
-                  className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-primary/10 dark:bg-primary/20 text-primary rounded-lg hover:bg-primary dark:hover:bg-primary/30 transition-all text-sm"
+                  className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-primary/10 dark:bg-primary/20 text-primary rounded-lg hover:bg-primary/20 dark:hover:bg-primary/25 transition-all text-sm"
                 >
                   <PencilIcon className="w-4 h-4" />
                   تعديل
                 </button>
                 <button
                   onClick={() => onViewResponses(form)}
-                  className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-primary/10 dark:bg-primary/20 text-primary rounded-lg hover:bg-primary dark:hover:bg-primary/30 transition-all text-sm"
+                  className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-primary/10 dark:bg-primary/20 text-primary rounded-lg hover:bg-primary/20 dark:hover:bg-primary/25 transition-all text-sm"
                 >
                   <ClipboardDocumentListIcon className="w-4 h-4" />
                   الردود
                 </button>
                 <button
                   onClick={() => onDeleteForm(form.id)}
-                  className="p-2 bg-destructive/10 dark:bg-destructive/20 text-destructive rounded-lg hover:bg-destructive dark:hover:bg-destructive/30 transition-all"
+                  className="p-2 bg-destructive/10 dark:bg-destructive/20 text-destructive rounded-lg hover:bg-destructive/20 dark:hover:bg-destructive/25 transition-all"
                   title="حذف"
                 >
                   <TrashIcon className="w-4 h-4" />

@@ -175,7 +175,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
   if (createdOrderResult) {
     return (
       <div dir="rtl" className="max-w-2xl mx-auto my-8 p-8 bg-white rounded-xl shadow-sm border border-border text-center space-y-6">
-        <div className="w-16 h-16 rounded-full bg-success text-success flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 rounded-full bg-success/10 text-success flex items-center justify-center mx-auto">
           <CheckCircle size={36} />
         </div>
 
@@ -200,7 +200,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
               {createdOrderResult.total.toLocaleString('ar-EG')} ج.م
             </span>
           </div>
-          <div className="text-xs text-primary bg-primary/70 p-2.5 rounded-lg mt-3">
+          <div className="text-xs text-primary bg-primary/10 p-2.5 rounded-lg mt-3">
             ℹ️ <strong>ملاحظة مالية:</strong> لم يتم تعديل رصيدك المالي حالياً، وسيتم إضافة الفاتورة لرصيدك عند مراجعة وتأكيد الطلب من قِبل الشركة.
           </div>
         </div>
@@ -488,7 +488,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
                         onClick={() => addToCart(item)}
                         className={`px-2.5 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
                           inCart
-                            ? 'bg-emerald-50 text-success hover:bg-success'
+                            ? 'bg-emerald-50 text-success hover:bg-success/20'
                             : 'bg-indigo-600 text-white hover:bg-primary'
                         }`}
                       >

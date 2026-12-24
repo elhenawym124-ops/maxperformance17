@@ -84,7 +84,7 @@ export function QuickOrderStepDoctor({
           </div>
 
           {selectedDoctor.creditExceeded && (
-            <div className="mt-3 p-2.5 rounded-lg bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-xs text-destructive dark:text-destructive flex items-center justify-between gap-2">
+            <div className="mt-3 p-2.5 rounded-lg bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-xs text-destructive dark:text-destructive flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
                 <span>

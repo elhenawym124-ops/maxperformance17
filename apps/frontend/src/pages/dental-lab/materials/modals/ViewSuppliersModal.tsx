@@ -51,7 +51,7 @@ export function ViewSuppliersModal({
                   <div className="font-bold text-foreground flex items-center gap-2">
                     <span>{s.name}</span>
                     {s.city && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/60 text-primary dark:text-primary flex items-center gap-1 font-normal">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary flex items-center gap-1 font-normal">
                         <MapPin className="w-3 h-3" />
                         {s.city}
                       </span>

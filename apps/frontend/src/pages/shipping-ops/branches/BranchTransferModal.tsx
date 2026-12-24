@@ -100,7 +100,7 @@ export const BranchTransferModal: React.FC<BranchTransferModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border dark:border-border">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-primary/10 dark:bg-primary/50 rounded-xl text-primary">
+            <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-xl text-primary">
               <ArrowLeftRight className="w-5 h-5" />
             </div>
             <div>
@@ -125,7 +125,7 @@ export const BranchTransferModal: React.FC<BranchTransferModalProps> = ({
         {/* Manifest Result View */}
         {resultManifest ? (
           <div className="p-6 space-y-4">
-            <div className="p-4 bg-success/10 dark:bg-success/30 border border-success dark:border-success rounded-xl text-success dark:text-success space-y-2">
+            <div className="p-4 bg-success/10 dark:bg-success/15 border border-success dark:border-success rounded-xl text-success dark:text-success space-y-2">
               <div className="flex items-center gap-2 font-bold text-sm">
                 <CheckCircle2 className="w-5 h-5 text-success" />
                 <span>{isEn ? 'Transfer Manifest Created' : 'تم إصدار مانيفست التحويل بنجاح'}</span>
@@ -140,7 +140,7 @@ export const BranchTransferModal: React.FC<BranchTransferModalProps> = ({
 
             {/* If any failed */}
             {resultManifest.failed && resultManifest.failed.length > 0 && (
-              <div className="p-3 bg-warning/10 dark:bg-warning/30 border border-warning dark:border-warning rounded-xl text-xs text-warning dark:text-warning space-y-2">
+              <div className="p-3 bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning rounded-xl text-xs text-warning dark:text-warning space-y-2">
                 <div className="flex items-center gap-1.5 font-bold">
                   <AlertCircle className="w-4 h-4 text-warning" />
                   <span>شحنات تعذر تحويلها ({resultManifest.failed.length}):</span>
@@ -196,7 +196,7 @@ export const BranchTransferModal: React.FC<BranchTransferModalProps> = ({
             </div>
 
             {/* Selected Count */}
-            <div className="p-3 bg-primary/60 dark:bg-primary/30 border border-primary dark:border-primary rounded-xl flex items-center justify-between text-xs text-primary dark:text-primary">
+            <div className="p-3 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary rounded-xl flex items-center justify-between text-xs text-primary dark:text-primary">
               <span>عدد الشحنات المحددة للتحويل:</span>
               <span className="font-bold font-mono text-sm">{selectedShipmentIds.length}</span>
             </div>

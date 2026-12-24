@@ -77,7 +77,7 @@ export const CompanyPolicyTable: React.FC<CompanyPolicyTableProps> = ({
                   >
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-3">
-                        <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg group-hover:bg-primary transition-colors">
+                        <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg group-hover:bg-primary/20 transition-colors">
                           <FileText className="h-4 w-4 text-primary" />
                         </div>
                         <span className="line-clamp-1">{policy.title}</span>

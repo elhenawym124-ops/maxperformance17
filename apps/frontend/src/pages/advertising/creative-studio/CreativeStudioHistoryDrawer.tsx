@@ -131,7 +131,7 @@ export const CreativeStudioHistoryDrawer: React.FC<CreativeStudioHistoryDrawerPr
             <div>
               <h2 className="text-sm font-bold text-foreground dark:text-white flex items-center gap-2">
                 سجل الصور والتصاميم
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary dark:bg-primary text-primary dark:text-primary tabular-nums">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary tabular-nums">
                   {images.length} صورة
                 </span>
               </h2>
@@ -292,7 +292,7 @@ export const CreativeStudioHistoryDrawer: React.FC<CreativeStudioHistoryDrawerPr
                             type="button"
                             onClick={(e) => handleDelete(img.filename, e)}
                             disabled={deletingFilename === img.filename}
-                            className="p-1.5 text-muted-foreground hover:text-destructive dark:hover:text-destructive rounded-lg hover:bg-destructive/10 dark:hover:bg-destructive/30 transition cursor-pointer"
+                            className="p-1.5 text-muted-foreground hover:text-destructive dark:hover:text-destructive rounded-lg hover:bg-destructive/10 dark:hover:bg-destructive/20 transition cursor-pointer"
                             title="حذف من السجل"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

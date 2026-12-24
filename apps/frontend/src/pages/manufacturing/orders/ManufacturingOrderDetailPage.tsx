@@ -181,7 +181,7 @@ export const ManufacturingOrderDetailPage: React.FC = () => {
               <button
                 onClick={handleCopyClientPortalLink}
                 title="نسخ رابط متابعة العميل"
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/60 transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary/15 dark:text-primary dark:hover:bg-primary/25 border border-primary dark:border-primary/60 transition"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>لينك متابعة العميل</span>

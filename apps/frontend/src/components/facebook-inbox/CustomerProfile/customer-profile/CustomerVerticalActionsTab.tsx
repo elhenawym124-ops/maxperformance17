@@ -89,7 +89,7 @@ export const CustomerVerticalActionsTab: React.FC<CustomerVerticalActionsTabProp
             <button
               type="button"
               onClick={onPrimaryAction}
-              className="px-2 py-1.5 rounded-md text-[11px] font-medium bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border border-warning/60 hover:bg-warning transition-colors text-center cursor-pointer active:scale-[0.98]"
+              className="px-2 py-1.5 rounded-md text-[11px] font-medium bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning/60 hover:bg-warning/20 transition-colors text-center cursor-pointer active:scale-[0.98]"
               title="تسجيل حجز ديمو داي الجمعة 4:00م"
             >
               ديمو الجمعة (4:00م)
@@ -97,7 +97,7 @@ export const CustomerVerticalActionsTab: React.FC<CustomerVerticalActionsTabProp
             <button
               type="button"
               onClick={onPrimaryAction}
-              className="px-2 py-1.5 rounded-md text-[11px] font-medium bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border border-warning/60 hover:bg-warning transition-colors text-center cursor-pointer active:scale-[0.98]"
+              className="px-2 py-1.5 rounded-md text-[11px] font-medium bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning/60 hover:bg-warning/20 transition-colors text-center cursor-pointer active:scale-[0.98]"
               title="تسجيل حجز ديمو داي السبت 11:00ص"
             >
               ديمو السبت (11:00ص)

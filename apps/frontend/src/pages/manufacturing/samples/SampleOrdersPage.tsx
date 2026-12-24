@@ -414,7 +414,7 @@ export const SampleOrdersPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={(e) => handleQuickToggleReceipt(e, s.id, s.sampleReceived)}
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground hover:bg-success/10 hover:text-success dark:hover:bg-success/40 dark:hover:text-success transition-colors"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground hover:bg-success/10 hover:text-success dark:hover:bg-success/20 dark:hover:text-success transition-colors"
                                 title="اضغط لتأكيد استلام العينة"
                               >
                                 <span>استلام؟</span>
@@ -489,7 +489,7 @@ export const SampleOrdersPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setEditingSample(s)}
-                            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
+                            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary/15 dark:text-primary dark:hover:bg-primary/25 border border-primary dark:border-primary/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
                             title="تعديل أمر العينة"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -498,7 +498,7 @@ export const SampleOrdersPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenDeleteDialog(s)}
-                            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-destructive/10 text-destructive hover:bg-destructive dark:bg-destructive/40 dark:text-destructive dark:hover:bg-destructive/50 border border-destructive dark:border-destructive/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
+                            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/15 dark:text-destructive dark:hover:bg-destructive/25 border border-destructive dark:border-destructive/60 transition-all flex items-center gap-1 active:scale-95 shadow-2xs"
                             title="حذف أمر العينة"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

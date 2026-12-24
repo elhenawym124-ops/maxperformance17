@@ -41,7 +41,7 @@ export const CustomerDetailsStats: React.FC<CustomerDetailsStatsProps> = ({
     <div className="rounded-xl border border-border dark:border-border bg-white dark:bg-muted px-4 sm:px-5 py-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-x-6 gap-y-3">
       {/* Delivery Reliability */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="h-8 w-8 rounded-full bg-success/10 dark:bg-success/40 flex items-center justify-center text-success dark:text-success shrink-0">
+        <div className="h-8 w-8 rounded-full bg-success/10 dark:bg-success/15 flex items-center justify-center text-success dark:text-success shrink-0">
           <CheckCircleIcon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
@@ -61,7 +61,7 @@ export const CustomerDetailsStats: React.FC<CustomerDetailsStatsProps> = ({
 
       {/* Orders count */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="h-8 w-8 rounded-full bg-primary/10 dark:bg-primary/40 flex items-center justify-center text-primary shrink-0">
+        <div className="h-8 w-8 rounded-full bg-primary/10 dark:bg-primary/15 flex items-center justify-center text-primary shrink-0">
           <ShoppingBagIcon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
@@ -76,7 +76,7 @@ export const CustomerDetailsStats: React.FC<CustomerDetailsStatsProps> = ({
 
       {/* Conversations count */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="h-8 w-8 rounded-full bg-success/10 dark:bg-success/40 flex items-center justify-center text-success dark:text-success shrink-0">
+        <div className="h-8 w-8 rounded-full bg-success/10 dark:bg-success/15 flex items-center justify-center text-success dark:text-success shrink-0">
           <ChatBubbleLeftRightIcon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
@@ -91,7 +91,7 @@ export const CustomerDetailsStats: React.FC<CustomerDetailsStatsProps> = ({
 
       {/* Total spent */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="h-8 w-8 rounded-full bg-warning/10 dark:bg-warning/40 flex items-center justify-center text-warning dark:text-warning shrink-0">
+        <div className="h-8 w-8 rounded-full bg-warning/10 dark:bg-warning/15 flex items-center justify-center text-warning dark:text-warning shrink-0">
           <CurrencyDollarIcon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
@@ -106,7 +106,7 @@ export const CustomerDetailsStats: React.FC<CustomerDetailsStatsProps> = ({
 
       {/* Average order */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="h-8 w-8 rounded-full bg-primary/10 dark:bg-primary/40 flex items-center justify-center text-primary dark:text-primary shrink-0">
+        <div className="h-8 w-8 rounded-full bg-primary/10 dark:bg-primary/15 flex items-center justify-center text-primary dark:text-primary shrink-0">
           <ChartBarIcon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
@@ -121,7 +121,7 @@ export const CustomerDetailsStats: React.FC<CustomerDetailsStatsProps> = ({
 
       {/* Loyalty points */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="h-8 w-8 rounded-full bg-warning/10 dark:bg-warning/40 flex items-center justify-center text-warning dark:text-warning shrink-0">
+        <div className="h-8 w-8 rounded-full bg-warning/10 dark:bg-warning/15 flex items-center justify-center text-warning dark:text-warning shrink-0">
           <StarIcon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
@@ -136,7 +136,7 @@ export const CustomerDetailsStats: React.FC<CustomerDetailsStatsProps> = ({
 
       {/* Cashback & wallet */}
       <div className="flex items-center gap-2.5 min-w-0 col-span-2 sm:col-span-1">
-        <div className="h-8 w-8 rounded-full bg-success/10 dark:bg-success/40 flex items-center justify-center text-success dark:text-success shrink-0">
+        <div className="h-8 w-8 rounded-full bg-success/10 dark:bg-success/15 flex items-center justify-center text-success dark:text-success shrink-0">
           <BanknotesIcon className="h-4 w-4" />
         </div>
         <div className="min-w-0">

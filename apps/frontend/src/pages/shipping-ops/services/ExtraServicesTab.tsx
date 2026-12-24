@@ -194,7 +194,7 @@ export const ExtraServicesTab: React.FC<ExtraServicesTabProps> = ({ authHeaders,
                       {formatServiceAmount(svc.pricingMode, svc.amount)}
                     </td>
                     <td className="p-2.5">
-                      <span className="px-2 py-0.5 rounded text-[11px] bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary border border-primary dark:border-primary">
+                      <span className="px-2 py-0.5 rounded text-[11px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
                         {svc.appliesTo === 'SHIPMENT'
                           ? isEn ? 'Shipment' : 'الشحنة'
                           : isEn ? 'Order' : 'الطلب'}
@@ -204,7 +204,7 @@ export const ExtraServicesTab: React.FC<ExtraServicesTabProps> = ({ authHeaders,
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
                           svc.isActive
-                            ? 'bg-success/10 dark:bg-success/30 text-success dark:text-success border-success dark:border-success'
+                            ? 'bg-success/10 dark:bg-success/15 text-success dark:text-success border-success dark:border-success'
                             : 'bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border'
                         }`}
                       >

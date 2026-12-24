@@ -130,7 +130,7 @@ export const CommercialFactoryTemplate: React.FC<ProcurementTemplateProps> = ({
             <FileText className="size-4" />
             <span>{docTitle}</span>
           </div>
-          <div className="text-[10px] text-destructive font-normal">
+          <div className="text-[10px] text-white/90 font-normal">
             مستند معتمد من نظام إدارة المشتريات والمخزون
           </div>
         </div>

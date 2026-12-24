@@ -77,7 +77,7 @@ export const PayrollPaymentModal: React.FC<PayrollPaymentModalProps> = ({
                     <p className="text-foreground dark:text-white font-bold text-lg">البنك الوطني</p>
                     <p className="text-muted-foreground text-sm">حساب نشط - جاري</p>
                   </div>
-                  <div className="h-16 w-16 rounded-xl bg-primary dark:bg-primary/20 flex justify-center items-center shadow-sm">
+                  <div className="h-16 w-16 rounded-xl bg-primary/10 dark:bg-primary/20 flex justify-center items-center shadow-sm">
                     <span className="text-primary dark:text-primary font-bold tracking-tight text-4xl italic">B</span>
                   </div>
                 </div>
@@ -107,7 +107,7 @@ export const PayrollPaymentModal: React.FC<PayrollPaymentModalProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 className="border border-border dark:border-border rounded-xl p-8 bg-muted dark:bg-muted flex flex-col items-center justify-center text-center space-y-4"
               >
-                <div className="h-20 w-20 bg-success dark:bg-success/20 text-success rounded-full flex items-center justify-center">
+                <div className="h-20 w-20 bg-success/10 dark:bg-success/20 text-success rounded-full flex items-center justify-center">
                   <Wallet className="h-10 w-10" />
                 </div>
                 <div>

@@ -132,7 +132,7 @@ export const MerchantOperationsTable: React.FC<MerchantOperationsTableProps> = (
                     {formatPrice(row.expectedAmount)}
                   </p>
                 </div>
-                <div className="rounded-lg bg-success/10 px-2 py-1.5 dark:bg-success/40">
+                <div className="rounded-lg bg-success/10 px-2 py-1.5 dark:bg-success/15">
                   <p className="text-success dark:text-success text-[10px]">
                     {t("merchant.table.due")}
                   </p>

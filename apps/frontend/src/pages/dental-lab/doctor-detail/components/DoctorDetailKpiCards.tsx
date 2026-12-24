@@ -56,7 +56,7 @@ export function DoctorDetailKpiCards({
               حد الائتمان: {doctor.creditLimit ? `${fmtMoney(doctor.creditLimit)} ج.م` : "غير محدد"}
             </span>
             {doctor.creditExceeded && (
-              <span className="text-destructive dark:text-destructive font-bold bg-destructive/10 dark:bg-destructive/40 px-1.5 py-0.5 rounded">
+              <span className="text-destructive dark:text-destructive font-bold bg-destructive/10 dark:bg-destructive/15 px-1.5 py-0.5 rounded">
                 تجاوز الحد!
               </span>
             )}

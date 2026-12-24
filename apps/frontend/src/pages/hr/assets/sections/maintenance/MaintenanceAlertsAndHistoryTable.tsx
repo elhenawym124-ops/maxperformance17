@@ -39,7 +39,7 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
               alerts.expiringWarranties.map((alert, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between p-3 bg-destructive/30 dark:bg-destructive/5 rounded-xl border border-destructive dark:border-destructive/10 transition-all hover:scale-[1.01]"
+                  className="flex items-center justify-between p-3 bg-destructive/10 dark:bg-destructive/5 rounded-xl border border-destructive dark:border-destructive/10 transition-all hover:scale-[1.01]"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center text-destructive">
@@ -87,7 +87,7 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
               alerts.upcomingMaintenance.map((alert, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between p-3 bg-warning/30 dark:bg-warning/5 rounded-xl border border-warning dark:border-warning/10 transition-all hover:scale-[1.01]"
+                  className="flex items-center justify-between p-3 bg-warning/10 dark:bg-warning/5 rounded-xl border border-warning dark:border-warning/10 transition-all hover:scale-[1.01]"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center text-warning">
@@ -180,9 +180,9 @@ export const MaintenanceAlertsAndHistoryTable: React.FC<
                     <span
                       className={`px-3 py-1 rounded-lg text-[10px] font-black border ${
                         rec.status === "COMPLETED"
-                          ? "bg-success text-success border-success"
+                          ? "bg-success/10 text-success border-success"
                           : rec.status === "SCHEDULED"
-                            ? "bg-primary text-primary border-primary"
+                            ? "bg-primary/10 text-primary border-primary"
                             : "bg-muted text-foreground border-border"
                       }`}
                     >

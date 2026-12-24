@@ -66,7 +66,7 @@ export const MyDashboardQuickActionsColumn: React.FC<
             className="w-full justify-start h-14 rounded-xl bg-white dark:bg-muted border-border hover:border-primary/50 hover:bg-primary/5 shadow-sm transition-all group"
             onClick={() => onNavigate("/my-attendance")}
           >
-            <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-xl ms-3 group-hover:bg-primary group-hover:scale-110 transition-all">
+            <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-xl ms-3 group-hover:bg-primary/20 group-hover:scale-110 transition-all">
               <Clock className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1 text-right">
@@ -84,12 +84,12 @@ export const MyDashboardQuickActionsColumn: React.FC<
 
           <Button
             variant="outline"
-            className="w-full justify-start h-14 rounded-xl bg-white dark:bg-muted border-border hover:border-success/50 hover:bg-success/50 shadow-sm transition-all group"
+            className="w-full justify-start h-14 rounded-xl bg-white dark:bg-muted border-border hover:border-success/50 hover:bg-success/20 shadow-sm transition-all group"
             onClick={() =>
               onNavigate("/my-leaves", { state: { createNew: true } })
             }
           >
-            <div className="p-2 bg-success/10 dark:bg-success/20 rounded-xl ms-3 group-hover:bg-success group-hover:scale-110 transition-all">
+            <div className="p-2 bg-success/10 dark:bg-success/20 rounded-xl ms-3 group-hover:bg-success/20 group-hover:scale-110 transition-all">
               <Calendar className="h-5 w-5 text-success" />
             </div>
             <div className="flex-1 text-right">
@@ -105,12 +105,12 @@ export const MyDashboardQuickActionsColumn: React.FC<
 
           <Button
             variant="outline"
-            className="w-full justify-start h-14 rounded-xl bg-white dark:bg-muted border-border hover:border-warning/50 hover:bg-warning/50 shadow-sm transition-all group"
+            className="w-full justify-start h-14 rounded-xl bg-white dark:bg-muted border-border hover:border-warning/50 hover:bg-warning/20 shadow-sm transition-all group"
             onClick={() =>
               onNavigate("/my-permissions", { state: { createNew: true } })
             }
           >
-            <div className="p-2 bg-warning/10 dark:bg-warning/20 rounded-xl ms-3 group-hover:bg-warning group-hover:scale-110 transition-all">
+            <div className="p-2 bg-warning/10 dark:bg-warning/20 rounded-xl ms-3 group-hover:bg-warning/20 group-hover:scale-110 transition-all">
               <FileText className="h-5 w-5 text-warning" />
             </div>
             <div className="flex-1 text-right">
@@ -126,12 +126,12 @@ export const MyDashboardQuickActionsColumn: React.FC<
 
           <Button
             variant="outline"
-            className="w-full justify-start h-14 rounded-xl bg-white dark:bg-muted border-border hover:border-primary/50 hover:bg-primary/50 shadow-sm transition-all group"
+            className="w-full justify-start h-14 rounded-xl bg-white dark:bg-muted border-border hover:border-primary/50 hover:bg-primary/20 shadow-sm transition-all group"
             onClick={() =>
               onNavigate("/my-advances", { state: { createNew: true } })
             }
           >
-            <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-xl ms-3 group-hover:bg-primary group-hover:scale-110 transition-all">
+            <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-xl ms-3 group-hover:bg-primary/20 group-hover:scale-110 transition-all">
               <DollarSign className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1 text-right">
@@ -153,7 +153,7 @@ export const MyDashboardQuickActionsColumn: React.FC<
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-bold flex items-center justify-between">
               <span>{t("employee.dashboard.pendingRequests")}</span>
-              <Badge className="bg-yellow-100 text-warning hover:bg-warning border-none rounded-full font-mono tabular-nums">
+              <Badge className="bg-yellow-100 text-warning hover:bg-warning/20 border-none rounded-full font-mono tabular-nums">
                 {pendingRequestsCount}
               </Badge>
             </CardTitle>

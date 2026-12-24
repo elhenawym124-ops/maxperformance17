@@ -45,7 +45,7 @@ export const ConversionToolSidebar: React.FC<ConversionToolSidebarProps> = ({
     <aside className="space-y-4 lg:sticky lg:top-6">
       {/* Tool Identity Card */}
       <div className="space-y-3 rounded-xl border border-border bg-white p-5 dark:border-border dark:bg-muted">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary dark:text-primary">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
           <Icon className="h-5 w-5" />
         </span>
         <div className="space-y-1.5">
@@ -102,7 +102,7 @@ export const ConversionToolSidebar: React.FC<ConversionToolSidebarProps> = ({
         ) : null}
 
         {tool.key === "freeShippingBar" ? (
-          <div className="rounded-lg bg-success/70 p-3 text-[11px] leading-5 text-success dark:bg-success/40 dark:text-success">
+          <div className="rounded-lg bg-success/10 p-3 text-[11px] leading-5 text-success dark:bg-success/15 dark:text-success">
             <span className="font-bold">ملاحظة التزامن: </span>
             الحد المالي وحالة التفعيل هنا متزامنة تلقائيًا مع صفحة{" "}
             <Link
@@ -118,12 +118,12 @@ export const ConversionToolSidebar: React.FC<ConversionToolSidebarProps> = ({
 
       {/* Bought Together Special Upsell Helper */}
       {tool.key === "boughtTogether" ? (
-        <div className="space-y-3 rounded-xl border border-warning/90 bg-warning/80 p-4 text-xs text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning">
+        <div className="space-y-3 rounded-xl border border-warning/90 bg-warning/10 p-4 text-xs text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning">
           <div className="flex items-center gap-2 font-black text-warning dark:text-warning">
             <Sparkles className="h-4 w-4 text-warning dark:text-warning" />
             <span>كيف يتم ربط وتحديد منتجات الباقة (Bought Together)؟</span>
           </div>
-          <p className="text-[11px] leading-5 text-warning/90 dark:text-warning/90">
+          <p className="text-[11px] leading-5 text-warning dark:text-warning">
             تعرض هذه الأداة في المتجر باقة ترويجية جاهزة للمنتج مع خيارات تحديد القطع وزر إضافة الباقة دفعة واحدة. المنتجات المعروضة داخل الباقة يتم تحديدها من خلال <strong>ربط المنتجات التكميلية (Cross-sell / Related)</strong> لكل صنف في الكتالوج.
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -146,7 +146,7 @@ export const ConversionToolSidebar: React.FC<ConversionToolSidebarProps> = ({
 
       {/* Tool Actions */}
       {tool.actions?.length ? (
-        <div className="space-y-3 rounded-xl border border-primary bg-primary/60 p-4 dark:border-primary/50 dark:bg-primary/30">
+        <div className="space-y-3 rounded-xl border border-primary bg-primary/10 p-4 dark:border-primary/50 dark:bg-primary/15">
           {tool.actions.map((action) => (
             <div key={action.to} className="space-y-2">
               <div className="flex items-start justify-between gap-3">
@@ -155,7 +155,7 @@ export const ConversionToolSidebar: React.FC<ConversionToolSidebarProps> = ({
                     {action.label}
                   </h4>
                   {action.description ? (
-                    <p className="text-[11px] leading-5 text-primary/80 dark:text-primary/80">
+                    <p className="text-[11px] leading-5 text-primary dark:text-primary">
                       {action.description}
                     </p>
                   ) : null}

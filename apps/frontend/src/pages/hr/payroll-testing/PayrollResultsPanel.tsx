@@ -211,7 +211,7 @@ export const PayrollResultsPanel: React.FC<PayrollResultsPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center bg-primary/10 dark:bg-primary/30 p-2 rounded-lg">
+                <div className="flex justify-between items-center bg-primary/10 dark:bg-primary/15 p-2 rounded-lg">
                   <div className="font-bold text-primary dark:text-primary">
                     صافي الراتب
                   </div>
@@ -323,7 +323,7 @@ export const PayrollResultsPanel: React.FC<PayrollResultsPanelProps> = ({
           ) : (
             <div className="p-4 text-center">
               <div className="py-8 px-4 flex flex-col items-center justify-center">
-                <div className="h-16 w-16 bg-primary/10 dark:bg-primary/30 rounded-full flex items-center justify-center mb-4">
+                <div className="h-16 w-16 bg-primary/10 dark:bg-primary/15 rounded-full flex items-center justify-center mb-4">
                   <Calculator className="h-8 w-8 text-primary" />
                 </div>
                 <h3 className="text-lg font-medium mb-2">

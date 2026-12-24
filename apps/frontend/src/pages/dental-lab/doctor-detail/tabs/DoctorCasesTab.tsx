@@ -177,7 +177,7 @@ export function DoctorCasesTab({
                       <td className="py-3 px-3.5 text-center">
                         <Link
                           to={`/dental-lab/cases/${c.id}`}
-                          className="inline-flex items-center justify-center p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg transition-colors"
+                          className="inline-flex items-center justify-center p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition-colors"
                           title="فتح تفاصيل الحالة"
                         >
                           <Eye className="w-4 h-4" />

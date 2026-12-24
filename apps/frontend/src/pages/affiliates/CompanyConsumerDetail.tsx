@@ -259,7 +259,7 @@ const CompanyConsumerDetail: React.FC = () => {
                     {provider?.logo ? (
                         <img src={provider.logo} alt={provider.name} className="w-16 h-16 rounded-xl object-cover" />
                     ) : (
-                        <div className="w-16 h-16 rounded-xl bg-primary dark:bg-primary/40 flex items-center justify-center">
+                        <div className="w-16 h-16 rounded-xl bg-primary/10 dark:bg-primary/15 flex items-center justify-center">
                             <BuildingStorefrontIcon className="w-8 h-8 text-primary" />
                         </div>
                     )}

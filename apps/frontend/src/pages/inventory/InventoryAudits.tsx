@@ -201,11 +201,11 @@ const InventoryAudits: React.FC = () => {
                       </td>
                       <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
                         {a.isApproved ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-success text-success dark:bg-success/30 dark:text-success">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-success/10 text-success dark:bg-success/15 dark:text-success">
                             <CheckCircle2 className="h-3 w-3" /> معتمد
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-warning text-warning dark:bg-warning/30 dark:text-warning">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">
                             <Clock className="h-3 w-3" /> بانتظار الموافقة
                           </span>
                         )}

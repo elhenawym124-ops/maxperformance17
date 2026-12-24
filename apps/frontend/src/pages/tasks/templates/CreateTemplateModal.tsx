@@ -266,7 +266,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                   {newTemplate.tags.map((tag, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center px-2 py-1 bg-primary dark:bg-primary/50 text-primary dark:text-primary rounded text-sm"
+                      className="inline-flex items-center px-2 py-1 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded text-sm"
                     >
                       {tag}
                       <button

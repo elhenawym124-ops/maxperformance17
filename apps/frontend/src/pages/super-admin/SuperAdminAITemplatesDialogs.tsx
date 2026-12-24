@@ -161,14 +161,14 @@ export const ROLES = [
 ];
 
 export const toneColors: Record<string, string> = {
-  empathetic: "text-pink-600 bg-primary/10 dark:bg-primary/40 dark:text-primary",
-  persuasive: "text-amber-600 bg-warning/10 dark:bg-warning/40 dark:text-warning",
-  professional: "text-blue-600 bg-primary/10 dark:bg-primary/40 dark:text-primary",
+  empathetic: "text-pink-600 bg-primary/10 dark:bg-primary/15 dark:text-primary",
+  persuasive: "text-amber-600 bg-warning/10 dark:bg-warning/15 dark:text-warning",
+  professional: "text-blue-600 bg-primary/10 dark:bg-primary/15 dark:text-primary",
   analytical: "text-slate-600 bg-muted dark:bg-muted dark:text-muted-foreground",
-  creative: "text-violet-600 bg-primary/10 dark:bg-primary/40 dark:text-primary",
-  strategic: "text-indigo-600 bg-primary/10 dark:bg-primary/40 dark:text-primary",
-  friendly: "text-green-600 bg-success/10 dark:bg-success/40 dark:text-success",
-  helpful: "text-teal-600 bg-success/10 dark:bg-success/40 dark:text-success",
+  creative: "text-violet-600 bg-primary/10 dark:bg-primary/15 dark:text-primary",
+  strategic: "text-indigo-600 bg-primary/10 dark:bg-primary/15 dark:text-primary",
+  friendly: "text-green-600 bg-success/10 dark:bg-success/15 dark:text-success",
+  helpful: "text-teal-600 bg-success/10 dark:bg-success/15 dark:text-success",
 };
 
 export interface FormInputProps extends React.ComponentProps<typeof Input> {

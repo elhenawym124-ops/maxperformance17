@@ -102,7 +102,7 @@ export const AssetRequestsContentPanels: React.FC<
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-primary/10 dark:bg-primary/30 rounded-lg">
+                        <div className="p-1.5 bg-primary/10 dark:bg-primary/15 rounded-lg">
                           <ComputerDesktopIcon className="h-4 w-4 text-primary" />
                         </div>
                         <span className="font-bold text-foreground">
@@ -138,7 +138,7 @@ export const AssetRequestsContentPanels: React.FC<
         <h3 className="text-lg font-bold text-foreground">
           إدارة طلبات الموظفين
         </h3>
-        <span className="px-3 py-1 bg-warning text-warning rounded-full text-xs font-bold">
+        <span className="px-3 py-1 bg-warning/10 text-warning rounded-full text-xs font-bold">
           <span className="font-mono tabular-nums">{pendingCount}</span> طلب
           بانتظار القرار
         </span>
@@ -219,7 +219,7 @@ export const AssetRequestsContentPanels: React.FC<
               className="rounded-xl border border-border/70 bg-card p-5 shadow-xs"
             >
               <div className="flex justify-between items-center mb-4">
-                <span className="px-3 py-1 bg-primary text-primary text-[10px] font-bold rounded-full">
+                <span className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-bold rounded-full">
                   معتمد - بانتظار التسليم
                 </span>
                 <span className="text-[10px] text-muted-foreground font-mono tabular-nums">

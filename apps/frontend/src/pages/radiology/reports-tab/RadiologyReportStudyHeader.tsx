@@ -47,12 +47,12 @@ export const RadiologyReportStudyHeader: React.FC<RadiologyReportStudyHeaderProp
               ) : null;
             })}
             {study.emergency ? (
-              <span className="px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive">
+              <span className="px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">
                 {t("radiology.studies.emergency")}
               </span>
             ) : null}
             {study.withContrast ? (
-              <span className="px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap bg-primary text-primary dark:bg-primary/40 dark:text-primary">
+              <span className="px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 {t("radiology.reception.withContrast")}
               </span>
             ) : null}
@@ -60,7 +60,7 @@ export const RadiologyReportStudyHeader: React.FC<RadiologyReportStudyHeaderProp
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap ${
                   study.billingType === "INSURANCE"
-                    ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+                    ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
                     : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >

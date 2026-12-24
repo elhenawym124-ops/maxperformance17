@@ -51,7 +51,7 @@ export const CampaignPreviewCard: React.FC<CampaignPreviewCardProps> = ({
             (formData.message.includes("{customerName}") ||
               formData.message.includes("{firstName}") ||
               formData.message.includes("{lastName}")) && (
-              <div className="mt-2 p-2 bg-primary/10 dark:bg-primary/30 rounded text-xs text-primary dark:text-primary">
+              <div className="mt-2 p-2 bg-primary/10 dark:bg-primary/15 rounded text-xs text-primary dark:text-primary">
                 ℹ️ المعاينة تعرض مثال مع بيانات وهمية. سيتم استبدال المتغيرات
                 بالبيانات الحقيقية عند الإرسال.
               </div>

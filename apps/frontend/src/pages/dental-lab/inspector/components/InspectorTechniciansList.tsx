@@ -34,7 +34,7 @@ export function InspectorTechniciansList({
               className="flex items-center justify-between p-2 rounded-lg bg-muted dark:bg-muted border border-border dark:border-border"
             >
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/50 text-primary dark:text-primary font-bold flex items-center justify-center text-[10px]">
+                <span className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold flex items-center justify-center text-[10px]">
                   <User className="w-3.5 h-3.5" />
                 </span>
                 <div>

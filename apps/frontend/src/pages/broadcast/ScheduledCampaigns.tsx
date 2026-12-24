@@ -169,11 +169,11 @@ const ScheduledCampaigns: React.FC = () => {
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case "high":
-        return "text-destructive bg-destructive";
+        return "text-destructive bg-destructive/10";
       case "medium":
-        return "text-warning bg-warning";
+        return "text-warning bg-warning/10";
       case "low":
-        return "text-success bg-success";
+        return "text-success bg-success/10";
       default:
         return "text-muted-foreground bg-muted";
     }
@@ -184,9 +184,9 @@ const ScheduledCampaigns: React.FC = () => {
       case "scheduled":
         return "text-info bg-info/10";
       case "paused":
-        return "text-warning bg-warning";
+        return "text-warning bg-warning/10";
       case "cancelled":
-        return "text-destructive bg-destructive";
+        return "text-destructive bg-destructive/10";
       default:
         return "text-muted-foreground bg-muted";
     }

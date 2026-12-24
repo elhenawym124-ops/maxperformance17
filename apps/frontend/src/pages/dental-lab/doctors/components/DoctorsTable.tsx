@@ -148,7 +148,7 @@ export function DoctorsTable({
                       </span>
                       {d.doctors && d.doctors.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                          <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-medium border border-primary dark:border-primary">
+                          <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-medium border border-primary dark:border-primary">
                             <Users className="w-3 h-3" /> {d.doctors.length} أطباء
                             بالعيادة
                           </span>
@@ -185,11 +185,11 @@ export function DoctorsTable({
                   </td>
                   <td className="py-3 px-3">
                     {d.creditExceeded ? (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive dark:border-destructive">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive">
                         {t("dentalLab.doctors.ledger.creditExceeded")}
                       </span>
                     ) : (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success dark:border-success">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success">
                         {t("dentalLab.doctors.ledger.creditOk")}
                       </span>
                     )}
@@ -199,7 +199,7 @@ export function DoctorsTable({
                       onClick={() => onToggleActive(d)}
                       className={`text-xs px-2 py-0.5 rounded-full border ${
                         d.isActive
-                          ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                          ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success dark:border-success"
                           : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border"
                       }`}
                     >
@@ -221,21 +221,21 @@ export function DoctorsTable({
                         <>
                           <button
                             onClick={() => onEdit(d)}
-                            className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+                            className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
                             title={t("dentalLab.common.edit")}
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => onBulkPayment(d)}
-                            className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded-lg"
+                            className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded-lg"
                             title="تحصيل دفعة على الحساب"
                           >
                             <Banknote className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => onPricing(d)}
-                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
                             title={t("dentalLab.doctors.pricing.title")}
                           >
                             <BadgePercent className="w-4 h-4" />
@@ -243,7 +243,7 @@ export function DoctorsTable({
                           <button
                             onClick={() => onRemove(d)}
                             disabled={removingId !== null}
-                            className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg disabled:opacity-40"
+                            className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg disabled:opacity-40"
                             title="أرشفة / حذف الطبيب"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -254,14 +254,14 @@ export function DoctorsTable({
                           <button
                             onClick={() => onRestore(d)}
                             disabled={removingId !== null}
-                            className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded-lg disabled:opacity-40"
+                            className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded-lg disabled:opacity-40"
                             title="استعادة إلى القائمة النشطة"
                           >
                             <RotateCcw className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => onPricing(d)}
-                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
                             title={t("dentalLab.doctors.pricing.title")}
                           >
                             <BadgePercent className="w-4 h-4" />
@@ -269,7 +269,7 @@ export function DoctorsTable({
                           <button
                             onClick={() => onPermanentDelete(d)}
                             disabled={removingId !== null}
-                            className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg disabled:opacity-40"
+                            className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg disabled:opacity-40"
                             title="حذف نهائي من قاعدة البيانات"
                           >
                             <Trash2 className="w-4 h-4" />

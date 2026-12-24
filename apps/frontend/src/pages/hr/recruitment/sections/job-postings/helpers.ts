@@ -28,15 +28,15 @@ export const getJobStatusBadge = (
       text: "مسودة",
     },
     ACTIVE: {
-      bg: "bg-success text-success border-success",
+      bg: "bg-success/10 text-success border-success",
       text: "نشط",
     },
     CLOSED: {
-      bg: "bg-destructive text-destructive border-destructive",
+      bg: "bg-destructive/10 text-destructive border-destructive",
       text: "مغلق",
     },
     ON_HOLD: {
-      bg: "bg-warning text-warning border-warning",
+      bg: "bg-warning/10 text-warning border-warning",
       text: "معلق",
     },
   };

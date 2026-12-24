@@ -15,7 +15,7 @@ export function InspectorTechnicalSpecs({
           <Layers className="w-3.5 h-3.5 text-primary" />
           <span>مواصفات التركيبة / الشغل</span>
         </span>
-        <span className="font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 px-2 py-0.5 rounded-md text-[11px]">
+        <span className="font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 px-2 py-0.5 rounded-md text-[11px]">
           {caseData.workTypeName || "نوع الشغل غير محدد"}
         </span>
       </div>

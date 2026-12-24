@@ -52,7 +52,7 @@ export const DentalCasesFilterModeTabs: React.FC<DentalCasesFilterModeTabsProps>
           className={`flex items-center gap-1 px-3 py-1 rounded-lg transition-all ${
             viewMode === "OVERDUE"
               ? "bg-destructive text-white shadow-2xs"
-              : "text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40"
+              : "text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
           }`}
         >
           <AlertTriangle className="w-3 h-3" />

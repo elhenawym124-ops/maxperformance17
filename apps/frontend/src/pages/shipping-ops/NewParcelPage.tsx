@@ -186,7 +186,7 @@ export const NewParcelPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowImportModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-success bg-success/10 hover:bg-success dark:text-success dark:bg-success/40 border border-success dark:border-success rounded-lg shadow-sm transition active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-success bg-success/10 hover:bg-success/20 dark:text-success dark:bg-success/15 border border-success dark:border-success rounded-lg shadow-sm transition active:scale-95 cursor-pointer"
             title={isEn ? 'Import Orders & Shipments from Excel' : 'استيراد أوردرات وشحنات كاملة من ملف إكسيل'}
           >
             <FileSpreadsheet className="w-4 h-4" />
@@ -203,7 +203,7 @@ export const NewParcelPage: React.FC = () => {
       </div>
 
       {formError && (
-        <div className="flex items-center gap-2 p-4 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
+        <div className="flex items-center gap-2 p-4 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{formError}</span>
         </div>
@@ -500,12 +500,12 @@ export const NewParcelPage: React.FC = () => {
                 اختر المحافظة لعرض التكلفة التقديرية لحظياً
               </div>
             ) : quoteError ? (
-              <div className="p-3 bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning text-warning dark:text-warning rounded-lg text-xs">
+              <div className="p-3 bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning text-warning dark:text-warning rounded-lg text-xs">
                 {quoteError}
               </div>
             ) : quote ? (
               <div className="space-y-3">
-                <div className="bg-primary/60 dark:bg-primary/30 p-3.5 rounded-lg border border-primary dark:border-primary/40">
+                <div className="bg-primary/10 dark:bg-primary/15 p-3.5 rounded-lg border border-primary dark:border-primary/40">
                   <div className="text-xs text-primary dark:text-primary font-medium mb-1">
                     {t('shippingOps.form.quoteTotal', 'تكلفة الشحن المقدرة')}
                   </div>
@@ -516,7 +516,7 @@ export const NewParcelPage: React.FC = () => {
 
                 <div className="space-y-2 text-xs divide-y divide-border dark:divide-border">
                 {quote.isOverage && (
-                  <div className="p-2.5 bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning text-warning dark:text-warning rounded-lg text-xs flex items-center gap-1.5 font-medium">
+                  <div className="p-2.5 bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning text-warning dark:text-warning rounded-lg text-xs flex items-center gap-1.5 font-medium">
                     <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
                     <span>تجاوز الحد الشهري للباقة (+{quote.overage || 1} زائدة) - احتسبت بسعر Overage</span>
                   </div>
@@ -528,7 +528,7 @@ export const NewParcelPage: React.FC = () => {
                       {quote.packageName ? (
                         <span className="inline-flex items-center gap-1 text-primary dark:text-primary">
                           <span>باقة: {quote.packageName}</span>
-                          <span className="text-[10px] px-1.5 py-0.5 bg-primary dark:bg-primary/60 rounded">
+                          <span className="text-[10px] px-1.5 py-0.5 bg-primary/10 dark:bg-primary/15 rounded">
                             {quote.priceSource === 'PACKAGE_CITY' ? 'مدينة' : 'محافظة'}
                           </span>
                         </span>

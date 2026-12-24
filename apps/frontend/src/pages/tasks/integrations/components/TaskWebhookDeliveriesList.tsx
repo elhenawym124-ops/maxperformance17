@@ -89,7 +89,7 @@ export const TaskWebhookDeliveriesList: React.FC<TaskWebhookDeliveriesListProps>
                   className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                     delivery.success
                       ? 'border border-secondary/20 bg-secondary/10 text-secondary'
-                      : 'bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive'
+                      : 'bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive'
                   }`}
                 >
                   {delivery.success ? 'ناجح' : 'فشل'}
@@ -116,7 +116,7 @@ export const TaskWebhookDeliveriesList: React.FC<TaskWebhookDeliveriesListProps>
             </summary>
 
             {delivery.errorMessage && (
-              <div className="mt-4 rounded-xl border border-destructive bg-destructive/10 p-3 text-sm text-destructive dark:border-destructive/40 dark:bg-destructive/30 dark:text-destructive">
+              <div className="mt-4 rounded-xl border border-destructive bg-destructive/10 p-3 text-sm text-destructive dark:border-destructive/40 dark:bg-destructive/15 dark:text-destructive">
                 {delivery.errorMessage}
               </div>
             )}

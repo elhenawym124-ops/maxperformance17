@@ -46,7 +46,7 @@ export const OverviewPipelineFlow: React.FC<OverviewPipelineFlowProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           <Link
             to="/analytics/orders/fulfillment-velocity"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary dark:text-primary hover:underline bg-primary/10 dark:bg-primary/40 px-2 py-1 rounded-md"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary dark:text-primary hover:underline bg-primary/10 dark:bg-primary/15 px-2 py-1 rounded-md"
           >
             <span>سرعة الإنجاز وشحن اليوم</span>
             <ArrowRightIcon className="h-3 w-3 rotate-180" />

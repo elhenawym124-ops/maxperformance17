@@ -353,7 +353,7 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
               {/* Download Template */}
               <button
                 onClick={downloadTemplate}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg hover:bg-primary dark:hover:bg-primary/40 transition-colors"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-lg hover:bg-primary/20 dark:hover:bg-primary/25 transition-colors"
               >
                 <ArrowDownTrayIcon className="h-4 w-4" />
                 {t("customers.import.downloadTemplate")}

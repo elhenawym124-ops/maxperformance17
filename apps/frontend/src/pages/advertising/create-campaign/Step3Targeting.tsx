@@ -156,7 +156,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
               onClick={() => handleGenderToggle(gender.value)}
               className={`flex-1 py-3 px-4 rounded-lg border-2 transition-colors ${
                 formData.targetingGenders.includes(gender.value)
-                  ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
+                  ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                   : "border-border dark:border-border hover:border-border bg-card text-foreground"
               }`}
             >
@@ -184,7 +184,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
               onClick={() => handleLocationToggle(location.value)}
               className={`py-2 px-3 rounded-lg border text-sm transition-colors ${
                 formData.targetingLocations.includes(location.value)
-                  ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
+                  ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                   : "border-border dark:border-border hover:border-border bg-card text-foreground"
               }`}
             >

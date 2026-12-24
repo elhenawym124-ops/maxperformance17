@@ -413,7 +413,7 @@ const SidebarSettings: React.FC = () => {
               <div className="flex items-center justify-between pb-4 border-b border-border dark:border-border mb-4">
                 <div>
                   <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-primary dark:bg-primary/50 text-primary text-xs flex items-center justify-center font-bold">
+                    <span className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/15 text-primary text-xs flex items-center justify-center font-bold">
                       1
                     </span>
                     ترتيب عناصر القائمة الجانبية
@@ -434,7 +434,7 @@ const SidebarSettings: React.FC = () => {
                     onDrop={() => handleDrop(index)}
                     className={`flex items-center justify-between p-3 rounded-lg border transition-all ${
                       draggedIndex === index
-                        ? "border-primary bg-primary/50 dark:bg-primary/20 opacity-60"
+                        ? "border-primary bg-primary/10 dark:bg-primary/20 opacity-60"
                         : "border-border dark:border-border bg-muted dark:bg-muted hover:bg-muted dark:hover:bg-muted"
                     }`}
                   >
@@ -452,7 +452,7 @@ const SidebarSettings: React.FC = () => {
                         <div className="text-sm font-semibold text-foreground flex items-center gap-2">
                           {item.labelAr || item.defaultLabelAr}
                           {item.locked && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-warning dark:bg-warning/40 text-warning dark:text-warning">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning">
                               <Lock className="w-3 h-3" />
                               مثبت
                             </span>
@@ -461,7 +461,7 @@ const SidebarSettings: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setActiveSubTab("education")}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-primary/10 dark:bg-primary/50 text-primary border border-primary dark:border-primary/60 hover:bg-primary transition-colors"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-primary/10 dark:bg-primary/15 text-primary border border-primary dark:border-primary/60 hover:bg-primary/20 transition-colors"
                             >
                               <Sliders className="w-3 h-3" />
                               تخصيص أسماء السكاشن (المعلمين، الطلاب...)
@@ -504,7 +504,7 @@ const SidebarSettings: React.FC = () => {
               <div className="flex items-center justify-between pb-4 border-b border-border dark:border-border mb-4">
                 <div>
                   <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-primary dark:bg-primary/50 text-primary text-xs flex items-center justify-center font-bold">
+                    <span className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/15 text-primary text-xs flex items-center justify-center font-bold">
                       2
                     </span>
                     إخفاء وإظهار عناصر القائمة
@@ -513,7 +513,7 @@ const SidebarSettings: React.FC = () => {
                     حدد العناصر التي تظهر للمستخدمين. العناصر المحمية مؤمنة تلقائياً
                   </p>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
                   {visibleItemsCount} من {items.length} ظاهر
                 </span>
               </div>
@@ -544,7 +544,7 @@ const SidebarSettings: React.FC = () => {
 
                     <div>
                       {item.locked ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-warning dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning rounded-md">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-warning dark:text-warning bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning rounded-md">
                           <Lock className="w-3.5 h-3.5" />
                           محمي
                         </span>
@@ -554,7 +554,7 @@ const SidebarSettings: React.FC = () => {
                           onClick={() => toggleVisibility(item.key)}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                             item.visible
-                              ? "bg-success/10 dark:bg-success/40 text-success dark:text-success border border-success dark:border-success hover:bg-success"
+                              ? "bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success dark:border-success hover:bg-success/20"
                               : "bg-muted text-foreground dark:text-muted-foreground border border-border hover:bg-muted"
                           }`}
                         >
@@ -582,7 +582,7 @@ const SidebarSettings: React.FC = () => {
               <div className="flex items-center justify-between pb-4 border-b border-border dark:border-border mb-4">
                 <div>
                   <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-primary dark:bg-primary/50 text-primary text-xs flex items-center justify-center font-bold">
+                    <span className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/15 text-primary text-xs flex items-center justify-center font-bold">
                       3
                     </span>
                     تخصيص الأسماء والمسميات

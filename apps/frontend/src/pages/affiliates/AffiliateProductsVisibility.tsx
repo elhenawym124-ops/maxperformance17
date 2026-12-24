@@ -355,8 +355,8 @@ const AffiliateProductsVisibility: React.FC = () => {
           <div
             className={`rounded-xl border p-4 shadow-md backdrop-blur-sm flex items-center justify-between flex-wrap gap-3 ${
               isDark
-                ? "bg-primary/30 border-primary/50"
-                : "bg-primary/80 border-primary"
+                ? "bg-primary/15 border-primary/50"
+                : "bg-primary/10 border-primary"
             }`}
           >
             <span className={`text-sm font-medium ${isDark ? "text-primary" : "text-primary"}`}>
@@ -454,7 +454,7 @@ const AffiliateProductsVisibility: React.FC = () => {
                           selectedIds.has(product.id)
                             ? isDark
                               ? "bg-primary/20"
-                              : "bg-primary/50"
+                              : "bg-primary/10"
                             : ""
                         }`}
                       >
@@ -487,7 +487,7 @@ const AffiliateProductsVisibility: React.FC = () => {
                             disabled={isSaving}
                             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                               product.allowAffiliateMarkup
-                                ? "bg-success text-success dark:bg-success/50 dark:text-success"
+                                ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                                 : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"
                             }`}
                           >
@@ -524,7 +524,7 @@ const AffiliateProductsVisibility: React.FC = () => {
                               disabled={isSaving}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
                                 isDark
-                                  ? "border-primary/50 text-primary hover:bg-primary/30"
+                                  ? "border-primary/50 text-primary hover:bg-primary/20"
                                   : "border-primary text-primary hover:bg-primary/10"
                               }`}
                             >

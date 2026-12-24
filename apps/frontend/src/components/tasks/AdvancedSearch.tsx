@@ -262,7 +262,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
             <AdjustmentsHorizontalIcon className="h-6 w-6 text-primary ms-2" />
             <h2 className="text-xl font-bold text-foreground">البحث المتقدم</h2>
             {getActiveFiltersCount() > 0 && (
-              <span className="me-2 px-2 py-1 text-xs bg-primary text-primary rounded-full">
+              <span className="me-2 px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
                 {getActiveFiltersCount()} فلتر نشط
               </span>
             )}
@@ -683,7 +683,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                 {filters.tags.map((tag, index) => (
                   <span
                     key={index}
-                    className="inline-flex items-center px-2 py-1 bg-primary text-primary rounded text-sm"
+                    className="inline-flex items-center px-2 py-1 bg-primary/10 text-primary rounded text-sm"
                   >
                     {tag}
                     <button

@@ -242,7 +242,7 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
                   disabled={isAdded}
                   className={`p-3 rounded-lg border-2 transition-all text-center ${
                     isAdded
-                      ? "border-success bg-success/10 dark:bg-success/30 dark:border-success cursor-default"
+                      ? "border-success bg-success/10 dark:bg-success/15 dark:border-success cursor-default"
                       : "border-dashed border-border hover:border-primary dark:hover:border-primary hover:bg-primary/10 dark:hover:bg-primary/20"
                   }`}
                 >
@@ -459,7 +459,7 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
                         {attr.values.map((val, i) => (
                           <span
                             key={i}
-                            className="px-2 py-0.5 bg-primary dark:bg-primary/40 text-primary dark:text-primary rounded text-xs"
+                            className="px-2 py-0.5 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded text-xs"
                           >
                             {val}
                           </span>

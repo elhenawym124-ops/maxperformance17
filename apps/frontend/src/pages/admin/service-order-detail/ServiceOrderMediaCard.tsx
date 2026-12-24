@@ -112,7 +112,7 @@ export const ServiceOrderMediaCard: React.FC<ServiceOrderMediaCardProps> = ({
                 {audioFiles.map((file, i) => (
                   <div
                     key={i}
-                    className="p-3 bg-primary/50 dark:bg-primary/20 rounded-xl border border-primary dark:border-primary/40 space-y-2"
+                    className="p-3 bg-primary/10 dark:bg-primary/20 rounded-xl border border-primary dark:border-primary/40 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -159,7 +159,7 @@ export const ServiceOrderMediaCard: React.FC<ServiceOrderMediaCardProps> = ({
                 {videoFiles.map((file, i) => (
                   <div
                     key={i}
-                    className="p-2.5 bg-destructive/50 dark:bg-destructive/20 rounded-xl border border-destructive dark:border-destructive/40 space-y-2"
+                    className="p-2.5 bg-destructive/10 dark:bg-destructive/20 rounded-xl border border-destructive dark:border-destructive/40 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-foreground dark:text-muted-foreground truncate">

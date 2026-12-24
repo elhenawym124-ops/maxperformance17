@@ -115,7 +115,7 @@ export const AttendanceRegularizationDialog: React.FC<AttendanceRegularizationDi
       <DialogContent className="max-w-lg text-right" dir="rtl">
         <DialogHeader>
           <div className="flex items-center gap-2 mb-1">
-            <div className="p-2 rounded-xl bg-primary dark:bg-primary/30 text-primary dark:text-primary">
+            <div className="p-2 rounded-xl bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
               <FileCheck className="h-5 w-5" />
             </div>
             <div>
@@ -131,7 +131,7 @@ export const AttendanceRegularizationDialog: React.FC<AttendanceRegularizationDi
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           {errorMessage && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-xs text-destructive dark:text-destructive">
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-xs text-destructive dark:text-destructive">
               <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
               <span>{errorMessage}</span>
             </div>

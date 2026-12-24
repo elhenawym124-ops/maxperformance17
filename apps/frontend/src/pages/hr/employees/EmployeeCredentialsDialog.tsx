@@ -87,7 +87,7 @@ export const EmployeeCredentialsDialog: React.FC<EmployeeCredentialsDialogProps>
                 <Input
                   readOnly
                   value={state.temporaryPassword}
-                  className="font-mono text-sm font-semibold text-primary bg-primary/10 dark:bg-primary/40 border-primary dark:border-primary"
+                  className="font-mono text-sm font-semibold text-primary bg-primary/10 dark:bg-primary/15 border-primary dark:border-primary"
                 />
                 <Button
                   variant="outline"
@@ -131,7 +131,7 @@ export const EmployeeCredentialsDialog: React.FC<EmployeeCredentialsDialogProps>
             </div>
           )}
 
-          <div className="rounded-lg border border-primary bg-primary/60 p-3 text-xs text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary flex items-start gap-2">
+          <div className="rounded-lg border border-primary bg-primary/10 p-3 text-xs text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary flex items-start gap-2">
             <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
             <span>
               تم ربط حساب المستخدم بالسجل الوظيفي تلقائياً، وأصبح بإمكانه استخدام تطبيق الحضور والانصراف والصلاحيات الممنوحة له فوراً.

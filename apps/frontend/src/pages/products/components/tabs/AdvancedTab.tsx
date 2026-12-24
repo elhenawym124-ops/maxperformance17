@@ -649,7 +649,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = ({
               <button
                 type="button"
                 onClick={addCustomField}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-primary dark:border-primary text-xs font-semibold text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-primary dark:border-primary text-xs font-semibold text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 transition"
               >
                 + إضافة حقل إضافي آخر
               </button>

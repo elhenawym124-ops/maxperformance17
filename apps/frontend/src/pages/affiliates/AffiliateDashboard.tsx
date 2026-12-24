@@ -273,10 +273,10 @@ const AffiliateDashboard: React.FC = () => {
         className={`min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
       >
         <div
-          className={`w-full ${isDark ? "bg-warning/30 border-warning" : "bg-warning/10 border-warning"} rounded-xl border p-5 text-center shadow-sm sm:p-6`}
+          className={`w-full ${isDark ? "bg-warning/15 border-warning" : "bg-warning/10 border-warning"} rounded-xl border p-5 text-center shadow-sm sm:p-6`}
         >
           <h2
-            className={`text-xl font-semibold ${isDark ? "text-warning/60" : "text-warning"} mb-2`}
+            className={`text-xl font-semibold ${isDark ? "text-warning" : "text-warning"} mb-2`}
           >
             لم يتم تسجيلك كمسوق بعد
           </h2>
@@ -320,10 +320,10 @@ const AffiliateDashboard: React.FC = () => {
           className={`w-full ${
             isSuspended
               ? isDark
-                ? "bg-destructive/30 border-destructive"
+                ? "bg-destructive/15 border-destructive"
                 : "bg-destructive/10 border-destructive"
               : isDark
-                ? "bg-warning/30 border-warning"
+                ? "bg-warning/15 border-warning"
                 : "bg-warning/10 border-warning"
           } rounded-xl border p-5 text-center shadow-sm sm:p-6`}
         >
@@ -331,10 +331,10 @@ const AffiliateDashboard: React.FC = () => {
             className={`text-xl font-semibold ${
               isSuspended
                 ? isDark
-                  ? "text-destructive/60"
+                  ? "text-destructive"
                   : "text-destructive"
                 : isDark
-                  ? "text-warning/60"
+                  ? "text-warning"
                   : "text-warning"
             } mb-2`}
           >
@@ -358,10 +358,10 @@ const AffiliateDashboard: React.FC = () => {
               className={`mt-4 rounded-xl border px-4 py-3 text-sm ${
                 affiliate.identityDocumentStatus === "REJECTED"
                   ? isDark
-                    ? "border-destructive bg-destructive/30 text-destructive"
+                    ? "border-destructive bg-destructive/15 text-destructive"
                     : "border-destructive/20 bg-destructive/10 text-destructive"
                   : isDark
-                    ? "border-warning bg-warning/30 text-warning"
+                    ? "border-warning bg-warning/15 text-warning"
                     : "border-warning/20 bg-warning/10 text-warning"
               }`}
             >
@@ -746,14 +746,14 @@ const AffiliateDashboard: React.FC = () => {
                           className={`px-2 py-1 text-xs rounded-full ${
                             commission.status === "PAID"
                               ? isDark
-                                ? "bg-success/50 text-success"
+                                ? "bg-success/15 text-success"
                                 : "bg-success/10 text-success"
                               : commission.status === "CONFIRMED"
                                 ? isDark
                                   ? "bg-info/15 text-primary"
                                   : "bg-info/10 text-primary"
                                 : isDark
-                                  ? "bg-warning/50 text-warning"
+                                  ? "bg-warning/15 text-warning"
                                   : "bg-warning/10 text-warning"
                           }`}
                         >

@@ -249,7 +249,7 @@ export function RemakesAnalysisView() {
                           {r.case?.workType?.name || r.case?.workTypeName || "…"}
                         </td>
                         <td className={tdCls}>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive">
                             {categoryLabels[r.rootCauseCategory || ""] ||
                               r.rootCauseCategory ||
                               "غير محدد"}

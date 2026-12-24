@@ -71,7 +71,7 @@ export function QuickOrderStepWorkType({
                   className={[
                     "p-2.5 rounded-lg border text-right transition flex items-center justify-between text-xs",
                     checked
-                      ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold shadow-sm"
+                      ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold shadow-sm"
                       : "border-border dark:border-border hover:border-primary bg-card text-foreground",
                   ].join(" ")}
                 >
@@ -118,7 +118,7 @@ export function QuickOrderStepWorkType({
             دليل ألوان الأسنان (VITA / Bleach)
           </label>
           {(shade || customShade) && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning font-mono">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground dark:bg-warning/15 dark:text-warning font-mono">
               اللون المختار: {customShade || shade}
             </span>
           )}
@@ -156,7 +156,7 @@ export function QuickOrderStepWorkType({
                 "px-2 py-1 rounded text-[11px] font-mono font-bold transition",
                 shade === s && !customShade
                   ? "bg-primary text-white shadow-sm ring-1 ring-primary"
-                  : "bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary/20 dark:hover:bg-primary/40",
+                  : "bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary hover:bg-primary/20 dark:hover:bg-primary/25",
               ].join(" ")}
             >
               {s}
@@ -192,7 +192,7 @@ export function QuickOrderStepWorkType({
                 className={[
                   "p-2 rounded-lg text-start text-xs font-medium border transition flex items-center gap-1.5",
                   impressionType === imp.id
-                    ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold"
+                    ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold"
                     : "border-border dark:border-border hover:bg-muted/50 text-foreground",
                 ].join(" ")}
               >
@@ -215,7 +215,7 @@ export function QuickOrderStepWorkType({
                 className={[
                   "p-2 rounded-lg text-start text-xs font-medium border transition flex flex-col",
                   caseIntent === intent.id
-                    ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary font-bold"
+                    ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold"
                     : "border-border dark:border-border hover:bg-muted/50 text-foreground",
                 ].join(" ")}
               >

@@ -242,13 +242,13 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
       <div className="p-3 border-b border-border dark:border-border bg-muted dark:bg-muted flex-shrink-0 space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-primary/10 dark:bg-primary/60 border border-primary/80 dark:border-primary flex items-center justify-center text-primary">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 dark:bg-primary/15 border border-primary/80 dark:border-primary flex items-center justify-center text-primary">
               <Layers className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-xs font-bold text-foreground dark:text-white flex items-center gap-1.5">
                 <span>مكتبة المشاهد والتبديل (Scene Swap)</span>
-                <span className="text-[10px] bg-primary dark:bg-primary/80 text-primary dark:text-primary font-mono px-1.5 py-0.2 rounded-full">
+                <span className="text-[10px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-mono px-1.5 py-0.2 rounded-full">
                   2026 Engine
                 </span>
               </h3>
@@ -261,7 +261,7 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
           <button
             type="button"
             onClick={() => setShowUploadModal(true)}
-            className="px-2.5 py-1.5 text-xs font-bold rounded-lg border border-primary dark:border-primary bg-primary/10 hover:bg-primary dark:bg-primary/60 text-primary dark:text-primary transition flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1.5 text-xs font-bold rounded-lg border border-primary dark:border-primary bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 text-primary dark:text-primary transition flex items-center gap-1 cursor-pointer"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             <span>رفع مشهد خاص</span>
@@ -414,7 +414,7 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
                       <button
                         type="button"
                         onClick={() => handleApplySwap(scene, true)}
-                        className="py-1.5 px-2.5 rounded-lg text-xs font-bold bg-primary/10 hover:bg-primary dark:bg-primary/60 dark:hover:bg-primary/60 text-primary dark:text-primary border border-primary dark:border-primary transition flex items-center gap-1 cursor-pointer"
+                        className="py-1.5 px-2.5 rounded-lg text-xs font-bold bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 dark:hover:bg-primary/25 text-primary dark:text-primary border border-primary dark:border-primary transition flex items-center gap-1 cursor-pointer"
                         title="تطبيق المشهد وبدء التوليد فوراً"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-primary" />

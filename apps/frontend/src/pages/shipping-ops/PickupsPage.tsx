@@ -443,7 +443,7 @@ export const PickupsPage: React.FC = () => {
                         <div className="inline-flex items-center gap-1">
                           <button
                             onClick={() => setSelectedPickup(p)}
-                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                             title="عرض التفاصيل"
                           >
                             <Eye className="w-4 h-4" />
@@ -457,7 +457,7 @@ export const PickupsPage: React.FC = () => {
                                   setScheduleDate(p.scheduledDate.slice(0, 10));
                                   setScheduleSlot(p.timeSlot || '10:00 - 14:00');
                                 }}
-                                className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                                className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                                 title="جدولة"
                               >
                                 <Calendar className="w-4 h-4" />
@@ -467,7 +467,7 @@ export const PickupsPage: React.FC = () => {
                                   setAssigningPickup(p);
                                   setSelectedCourierId(p.assignedCourierId || '');
                                 }}
-                                className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                                className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                                 title="إسناد مندوب"
                               >
                                 <UserCheck className="w-4 h-4" />
@@ -481,7 +481,7 @@ export const PickupsPage: React.FC = () => {
                                 setCompletingPickup(p);
                                 setActualParcelsCount(p.expectedParcels || 1);
                               }}
-                              className="p-1.5 text-success hover:bg-success/10 dark:hover:bg-success/40 rounded-lg transition font-medium"
+                              className="p-1.5 text-success hover:bg-success/10 dark:hover:bg-success/20 rounded-lg transition font-medium"
                               title="تأكيد الاكتمال"
                             >
                               <PackageCheck className="w-4 h-4" />
@@ -491,7 +491,7 @@ export const PickupsPage: React.FC = () => {
                           {!isFinished && (
                             <button
                               onClick={() => handleCancelPickup(p.id)}
-                              className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition"
+                              className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition"
                               title="إلغاء الطلب"
                             >
                               <XCircle className="w-4 h-4" />
@@ -982,7 +982,7 @@ export const PickupsPage: React.FC = () => {
                 )}
 
                 {selectedPickup.notes && (
-                  <div className="p-3 bg-warning/60 dark:bg-warning/20 border border-warning dark:border-warning rounded-lg text-warning dark:text-warning">
+                  <div className="p-3 bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning rounded-lg text-warning dark:text-warning">
                     <span className="font-bold block mb-1">ملاحظات:</span>
                     {selectedPickup.notes}
                   </div>

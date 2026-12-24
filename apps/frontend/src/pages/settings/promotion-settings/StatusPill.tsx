@@ -20,8 +20,8 @@ export function StatusPill({
         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
         active
           ? warn
-            ? "bg-warning text-warning dark:bg-warning/60 dark:text-warning"
-            : "bg-success text-success dark:bg-success/60 dark:text-success"
+            ? "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
+            : "bg-success/10 text-success dark:bg-success/15 dark:text-success"
           : "/80/80bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
       )}
     >

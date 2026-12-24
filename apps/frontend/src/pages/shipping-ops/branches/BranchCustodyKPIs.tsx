@@ -44,7 +44,7 @@ export const BranchCustodyKPIs: React.FC<BranchCustodyKPIsProps> = ({ summary })
             {summary.aging48hCount}
           </span>
           {summary.aging48hCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning dark:bg-warning text-warning dark:text-warning">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning">
               Aging Alert
             </span>
           )}

@@ -58,7 +58,7 @@ export function OrderConfirmationEligibleUsersCard({
       </div>
 
       {!distributionEnabled && (
-        <div className="rounded-lg border border-warning bg-warning/10 px-3 py-2 text-xs text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning">
+        <div className="rounded-lg border border-warning bg-warning/10 px-3 py-2 text-xs text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning">
           التوزيع التلقائي غير مفعل حالياً. يمكنك تجهيز القائمة الآن، لكنها لن تُستخدم إلا بعد تفعيل التوزيع.
         </div>
       )}
@@ -118,7 +118,7 @@ export function OrderConfirmationEligibleUsersCard({
             <button
               type="button"
               onClick={onRemoveHiddenEligibleUsers}
-              className="rounded-lg bg-warning px-3 py-1.5 text-xs text-warning transition hover:bg-warning"
+              className="rounded-lg bg-warning/10 px-3 py-1.5 text-xs text-warning transition hover:bg-warning/20"
             >
               إزالة {hiddenEligibleUserIdsCount} اختيار غير ظاهر
             </button>

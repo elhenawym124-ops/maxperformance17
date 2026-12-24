@@ -23,7 +23,7 @@ export const WarningsStatsGrid: React.FC<WarningsStatsGridProps> = ({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <Card className="bg-gradient-to-br from-primary to-white dark:from-primary/20 dark:to-card border-none shadow-sm hover:shadow-md transition-all">
+      <Card className="bg-gradient-to-br from-primary/10 to-white dark:from-primary/20 dark:to-card border-none shadow-sm hover:shadow-md transition-all">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-primary dark:text-primary">
             إجمالي الإنذارات
@@ -34,11 +34,11 @@ export const WarningsStatsGrid: React.FC<WarningsStatsGridProps> = ({
           <div className="text-2xl font-bold font-mono tabular-nums text-primary dark:text-primary">
             {stats.total}
           </div>
-          <p className="text-xs text-primary/80 mt-1">سجل كامل للمخالفات</p>
+          <p className="text-xs text-primary mt-1">سجل كامل للمخالفات</p>
         </CardContent>
       </Card>
 
-      <Card className="bg-gradient-to-br from-warning to-white dark:from-warning/20 dark:to-card border-none shadow-sm hover:shadow-md transition-all">
+      <Card className="bg-gradient-to-br from-warning/10 to-white dark:from-warning/20 dark:to-card border-none shadow-sm hover:shadow-md transition-all">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-warning dark:text-warning">
             قيد الانتظار
@@ -49,13 +49,13 @@ export const WarningsStatsGrid: React.FC<WarningsStatsGridProps> = ({
           <div className="text-2xl font-bold font-mono tabular-nums text-warning dark:text-warning">
             {pendingCount}
           </div>
-          <p className="text-xs text-warning/80 mt-1">
+          <p className="text-xs text-warning mt-1">
             بانتظار توقيع الموظف
           </p>
         </CardContent>
       </Card>
 
-      <Card className="bg-gradient-to-br from-success to-white dark:from-success/20 dark:to-card border-none shadow-sm hover:shadow-md transition-all">
+      <Card className="bg-gradient-to-br from-success/10 to-white dark:from-success/20 dark:to-card border-none shadow-sm hover:shadow-md transition-all">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-success dark:text-success">
             مكتملة الإجراءات
@@ -66,11 +66,11 @@ export const WarningsStatsGrid: React.FC<WarningsStatsGridProps> = ({
           <div className="text-2xl font-bold font-mono tabular-nums text-success dark:text-success">
             {stats.acknowledged}
           </div>
-          <p className="text-xs text-success/80 mt-1">تم الاعتراف بها</p>
+          <p className="text-xs text-success mt-1">تم الاعتراف بها</p>
         </CardContent>
       </Card>
 
-      <Card className="bg-gradient-to-br from-destructive to-white dark:from-destructive/20 dark:to-card border-none shadow-sm hover:shadow-md transition-all">
+      <Card className="bg-gradient-to-br from-destructive/10 to-white dark:from-destructive/20 dark:to-card border-none shadow-sm hover:shadow-md transition-all">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-destructive dark:text-destructive">
             مخالفات جسيمة
@@ -81,7 +81,7 @@ export const WarningsStatsGrid: React.FC<WarningsStatsGridProps> = ({
           <div className="text-2xl font-bold font-mono tabular-nums text-destructive dark:text-destructive">
             {severeCount}
           </div>
-          <p className="text-xs text-destructive/80 mt-1">تتطلب انتباه فوري</p>
+          <p className="text-xs text-destructive mt-1">تتطلب انتباه فوري</p>
         </CardContent>
       </Card>
     </div>

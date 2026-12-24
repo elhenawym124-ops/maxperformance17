@@ -191,7 +191,7 @@ export const Step1Campaign: React.FC<Step1CampaignProps> = ({
                   onClick={() => handleChange("splitTestVariable", v.value)}
                   className={`p-2 rounded-lg border text-xs font-medium text-center transition-all ${
                     (formData.splitTestVariable || "CREATIVE") === v.value
-                      ? "border-primary bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary font-bold"
+                      ? "border-primary bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary font-bold"
                       : "border-border bg-white hover:border-border text-foreground dark:border-border dark:bg-muted dark:hover:border-border dark:text-muted-foreground"
                   }`}
                 >

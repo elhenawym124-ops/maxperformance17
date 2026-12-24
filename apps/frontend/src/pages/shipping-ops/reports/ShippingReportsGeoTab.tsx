@@ -139,10 +139,10 @@ export const ShippingReportsGeoTab: React.FC<Props> = ({ data, loading }) => {
                     <td className="py-2.5 px-4 text-center tabular-nums">
                       <span className={`inline-flex px-1.5 py-0.5 rounded text-[11px] font-bold ${
                         rowRate >= 80
-                          ? 'bg-success/10 text-success dark:bg-success/40 dark:text-success'
+                          ? 'bg-success/10 text-success dark:bg-success/15 dark:text-success'
                           : rowRate >= 60
-                          ? 'bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary'
-                          : 'bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive'
+                          ? 'bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary'
+                          : 'bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive'
                       }`}>
                         {rowRate}%
                       </span>

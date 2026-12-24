@@ -185,7 +185,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                         rel="noopener noreferrer"
                         title="مراسلة سريعة عبر واتساب"
                         aria-label="مراسلة سريعة عبر واتساب"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent hover:border-success/30 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/40 transition-all duration-150 active:scale-[0.94]"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent hover:border-success/30 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 transition-all duration-150 active:scale-[0.94]"
                       >
                         <ChatBubbleLeftRightIcon className="h-4 w-4" />
                       </a>

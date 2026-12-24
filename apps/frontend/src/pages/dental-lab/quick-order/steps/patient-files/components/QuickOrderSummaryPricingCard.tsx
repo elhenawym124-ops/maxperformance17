@@ -33,7 +33,7 @@ export function QuickOrderSummaryPricingCard({
   const netTotal = Math.max(0, (Number(priceSnapshot) || 0) - (Number(discount) || 0));
 
   return (
-    <div className="rounded-xl border border-primary dark:border-primary bg-primary/10 dark:bg-primary/30 p-3.5 space-y-2 text-xs">
+    <div className="rounded-xl border border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 p-3.5 space-y-2 text-xs">
       <div className="font-bold text-primary dark:text-primary flex items-center justify-between border-b border-primary/60 dark:border-primary/60 pb-1.5">
         <span>ملخص أمر الشغل النهائي</span>
         <span className="font-mono text-success dark:text-success font-bold text-sm tabular-nums">

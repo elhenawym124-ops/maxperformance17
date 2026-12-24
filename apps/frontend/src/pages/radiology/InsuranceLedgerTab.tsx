@@ -19,8 +19,8 @@ interface LedgerEntry {
 interface SummaryRow { insuranceCompanyId: string; name?: string; total: number; paid: number; remaining: number; }
 
 const ENTRY_TYPE: Record<string, { label: string; color: string }> = {
-  PAYMENT: { label: "radiology.insuranceLedger.payment", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
-  ADJUSTMENT: { label: "radiology.insuranceLedger.adjustment", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
+  PAYMENT: { label: "radiology.insuranceLedger.payment", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
+  ADJUSTMENT: { label: "radiology.insuranceLedger.adjustment", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
 };
 
 const fmtMoney = (n?: number, currency = "") => `${Number(n ?? 0).toFixed(2)} ${currency}`;
@@ -175,10 +175,10 @@ export default function InsuranceLedgerTab() {
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">{t("radiology.insuranceLedger.typeLabel")}</label>
                 <div className="flex gap-3">
-                  <button onClick={() => setModal({ ...modal, type: "PAYMENT" })} className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm ${modal.type === "PAYMENT" ? "bg-success/10 border-success text-success dark:bg-success/30" : "border-border"}`}>
+                  <button onClick={() => setModal({ ...modal, type: "PAYMENT" })} className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm ${modal.type === "PAYMENT" ? "bg-success/10 border-success text-success dark:bg-success/15" : "border-border"}`}>
                     <ArrowDownToLine className="w-4 h-4" />{t("radiology.insuranceLedger.payment")}
                   </button>
-                  <button onClick={() => setModal({ ...modal, type: "ADJUSTMENT" })} className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm ${modal.type === "ADJUSTMENT" ? "bg-warning/10 border-warning text-warning dark:bg-warning/30" : "border-border"}`}>
+                  <button onClick={() => setModal({ ...modal, type: "ADJUSTMENT" })} className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm ${modal.type === "ADJUSTMENT" ? "bg-warning/10 border-warning text-warning dark:bg-warning/15" : "border-border"}`}>
                     <ArrowUpFromLine className="w-4 h-4" />{t("radiology.insuranceLedger.adjustment")}
                   </button>
                 </div>

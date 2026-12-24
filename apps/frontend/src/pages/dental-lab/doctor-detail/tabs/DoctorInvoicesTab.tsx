@@ -125,7 +125,7 @@ export function DoctorInvoicesTab({
                           {(inv.remaining || 0) > 0 && (
                             <button
                               onClick={() => onPayInvoice(inv)}
-                              className="p-1.5 text-success hover:bg-success/10 dark:hover:bg-success/30 rounded-lg transition-colors"
+                              className="p-1.5 text-success hover:bg-success/10 dark:hover:bg-success/20 rounded-lg transition-colors"
                               title="سداد الفاتورة"
                               aria-label="سداد الفاتورة"
                             >
@@ -134,7 +134,7 @@ export function DoctorInvoicesTab({
                           )}
                           <button
                             onClick={() => onDownloadPdf(inv.id, inv.invoiceNumber)}
-                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg transition-colors"
+                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition-colors"
                             title="تحميل فاتورة PDF"
                             aria-label="تحميل فاتورة PDF"
                           >
@@ -142,7 +142,7 @@ export function DoctorInvoicesTab({
                           </button>
                           <button
                             onClick={() => onCopyPaymentLink(inv.id)}
-                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg transition-colors"
+                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition-colors"
                             title="نسخ رابط الدفع الإلكتروني"
                             aria-label="نسخ رابط الدفع الإلكتروني"
                           >

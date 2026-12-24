@@ -110,7 +110,7 @@ export const ShiftDetailsStatsGrid: React.FC<ShiftDetailsStatsGridProps> = ({
               </label>
               <div className="mt-2">
                 {shift.isActive ? (
-                  <Badge className="bg-success text-success">نشط</Badge>
+                  <Badge className="bg-success/10 text-success">نشط</Badge>
                 ) : (
                   <Badge variant="outline">غير نشط</Badge>
                 )}

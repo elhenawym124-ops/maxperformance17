@@ -390,11 +390,11 @@ const SuperAdminAppExplanations: React.FC = () => {
                     <td className="px-4 py-3">
                       {exp.videoUrl ? (
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive dark:border-destructive">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive">
                             <Video className="size-3" /> فيديو
                           </span>
                           {exp.videoUrlMobile && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary border border-primary dark:border-primary">
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary">
                               <Smartphone className="size-2.5" /> 9:16
                             </span>
                           )}
@@ -412,7 +412,7 @@ const SuperAdminAppExplanations: React.FC = () => {
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
                           exp.isActive
-                            ? "bg-emerald-50 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                            ? "bg-emerald-50 text-success dark:bg-success/15 dark:text-success border-success dark:border-success"
                             : "bg-muted text-muted-foreground border-border"
                         }`}
                       >

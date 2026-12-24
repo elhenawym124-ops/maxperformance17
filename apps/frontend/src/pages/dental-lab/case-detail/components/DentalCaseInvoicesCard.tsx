@@ -89,7 +89,7 @@ export default function DentalCaseInvoicesCard({
                 {inv.remaining > 0 && (
                   <button
                     onClick={() => onAddPayment(inv)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 border border-success text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/30 dark:hover:bg-success/50 rounded-lg text-xs font-semibold shadow-sm transition"
+                    className="flex items-center gap-1.5 px-3 py-1.5 border border-success text-success bg-success/10 hover:bg-success/20 dark:border-success dark:text-success dark:bg-success/15 dark:hover:bg-success/25 rounded-lg text-xs font-semibold shadow-sm transition"
                   >
                     <Banknote className="w-3.5 h-3.5" />
                     {t("dentalLab.detail.addPayment")}

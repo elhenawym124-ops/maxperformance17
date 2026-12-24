@@ -53,7 +53,7 @@ export const WhatsAppGreetingEditor: React.FC<WhatsAppGreetingEditorProps> = ({
   };
 
   return (
-    <div className="p-4 bg-success/70 dark:bg-success/20 border border-success dark:border-success/40 rounded-xl space-y-4">
+    <div className="p-4 bg-success/10 dark:bg-success/20 border border-success dark:border-success/40 rounded-xl space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -73,7 +73,7 @@ export const WhatsAppGreetingEditor: React.FC<WhatsAppGreetingEditorProps> = ({
             </p>
           </div>
         </div>
-        <span className="text-[10px] font-bold px-2 py-0.5 bg-success dark:bg-success/60 text-success dark:text-success rounded-full border border-success dark:border-success/50">
+        <span className="text-[10px] font-bold px-2 py-0.5 bg-success/10 dark:bg-success/15 text-success dark:text-success rounded-full border border-success dark:border-success/50">
           Click-to-WhatsApp
         </span>
       </div>
@@ -135,7 +135,7 @@ export const WhatsAppGreetingEditor: React.FC<WhatsAppGreetingEditorProps> = ({
             <button
               type="button"
               onClick={() => handleRemoveFaq(index)}
-              className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg transition-colors"
+              className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition-colors"
               title={isEn ? "Remove this question" : "حذف هذا السؤال"}
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -148,7 +148,7 @@ export const WhatsAppGreetingEditor: React.FC<WhatsAppGreetingEditorProps> = ({
             <button
               type="button"
               onClick={() => handleAddFaq()}
-              className="w-full py-2 border border-dashed border-success dark:border-success hover:border-success dark:hover:border-success bg-success/40 dark:bg-success/30 hover:bg-success/70 dark:hover:bg-success/50 rounded-lg text-success dark:text-success text-xs font-medium flex items-center justify-center gap-1 transition-colors"
+              className="w-full py-2 border border-dashed border-success dark:border-success hover:border-success dark:hover:border-success bg-success/10 dark:bg-success/15 hover:bg-success/25 dark:hover:bg-success/25 rounded-lg text-success dark:text-success text-xs font-medium flex items-center justify-center gap-1 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               {isEn ? "+ Add one-click suggested question" : "+ إضافة سؤال مقترح بنقرة واحدة"}
@@ -164,7 +164,7 @@ export const WhatsAppGreetingEditor: React.FC<WhatsAppGreetingEditorProps> = ({
                   key={idx}
                   type="button"
                   onClick={() => handleAddFaq(s)}
-                  className="text-[10px] px-2 py-0.5 bg-card border border-success dark:border-success/50 text-success dark:text-success rounded hover:bg-success dark:hover:bg-success/50 transition-colors"
+                  className="text-[10px] px-2 py-0.5 bg-card border border-success dark:border-success/50 text-success dark:text-success rounded hover:bg-success/20 dark:hover:bg-success/20 transition-colors"
                 >
                   + {s}
                 </button>

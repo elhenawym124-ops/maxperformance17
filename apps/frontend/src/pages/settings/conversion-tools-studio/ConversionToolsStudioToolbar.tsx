@@ -97,7 +97,7 @@ export function ConversionToolsStudioToolbar({
               onClick={() => onStatusFilterChange("active")}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all ${
                 statusFilter === "active"
-                  ? "bg-success/10 text-success dark:bg-success/60 dark:text-success"
+                  ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                   : "text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white"
               }`}
             >

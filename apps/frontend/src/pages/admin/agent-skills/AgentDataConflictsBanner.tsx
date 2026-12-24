@@ -80,7 +80,7 @@ export const AgentDataConflictsBanner: React.FC<ConflictsBannerProps> = ({
   };
 
   return (
-    <div className="mb-6 rounded-xl border border-warning bg-warning/70 p-4 shadow-sm transition-all dark:border-warning/60 dark:bg-warning/20">
+    <div className="mb-6 rounded-xl border border-warning bg-warning/10 p-4 shadow-sm transition-all dark:border-warning/60 dark:bg-warning/20">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-warning/10 text-warning dark:text-warning">
@@ -90,7 +90,7 @@ export const AgentDataConflictsBanner: React.FC<ConflictsBannerProps> = ({
             <h3 className="text-sm font-semibold text-warning dark:text-warning">
               تعارضات بيانات الوكيل ({openConflicts.length})
             </h3>
-            <p className="text-xs text-warning/80 dark:text-warning/80">
+            <p className="text-xs text-warning dark:text-warning/80">
               اكتشف النظام أرقاماً في التعليمات/المهارات تخالف البيانات الحيّة. الأداة تكسب في الرد، ويرجى حسم التعارض أدناه.
             </p>
           </div>
@@ -98,7 +98,7 @@ export const AgentDataConflictsBanner: React.FC<ConflictsBannerProps> = ({
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="rounded-lg p-1.5 text-warning hover:bg-warning/50 dark:text-warning dark:hover:bg-warning/40"
+          className="rounded-lg p-1.5 text-warning hover:bg-warning/20 dark:text-warning dark:hover:bg-warning/20"
           aria-label="Toggle conflicts"
         >
           {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -114,7 +114,7 @@ export const AgentDataConflictsBanner: React.FC<ConflictsBannerProps> = ({
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-warning px-2 py-0.5 text-xs font-semibold text-warning dark:bg-warning/50 dark:text-warning">
+                  <span className="rounded bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning dark:bg-warning/15 dark:text-warning">
                     {CONFLICT_KEY_LABELS[c.conflictKey] || c.conflictKey}
                   </span>
                   <span className="text-xs text-muted-foreground dark:text-muted-foreground">

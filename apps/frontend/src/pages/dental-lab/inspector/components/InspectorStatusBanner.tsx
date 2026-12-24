@@ -25,7 +25,7 @@ export function InspectorStatusBanner({ caseData }: InspectorStatusBannerProps) 
 
   const statusMeta = CASE_STATUS_MAP[caseData.status] ?? {
     label: caseData.status,
-    color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary",
+    color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
   };
 
   return (
@@ -42,7 +42,7 @@ export function InspectorStatusBanner({ caseData }: InspectorStatusBannerProps) 
       </div>
 
       {isOverdue ? (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive dark:border-destructive animate-pulse">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive animate-pulse">
           <AlertTriangle className="w-3.5 h-3.5" />
           <span>متأخر {daysOverdue} يوم</span>
         </span>

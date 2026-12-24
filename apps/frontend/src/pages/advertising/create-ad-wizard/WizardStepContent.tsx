@@ -86,7 +86,7 @@ export const WizardStepContent: React.FC<WizardStepContentProps> = ({
       {currentStep === 1 && (
         <ErrorBoundary
           fallback={
-            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/50 dark:bg-warning/20 text-center space-y-3">
+            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 text-center space-y-3">
               <AlertCircle className="w-10 h-10 text-warning mx-auto" />
               <h3 className="font-semibold text-foreground">
                 {isEn
@@ -108,7 +108,7 @@ export const WizardStepContent: React.FC<WizardStepContentProps> = ({
       {currentStep === 2 && (
         <ErrorBoundary
           fallback={
-            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/50 dark:bg-warning/20 text-center space-y-3">
+            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 text-center space-y-3">
               <AlertCircle className="w-10 h-10 text-warning mx-auto" />
               <h3 className="font-semibold text-foreground">
                 {isEn
@@ -151,7 +151,7 @@ export const WizardStepContent: React.FC<WizardStepContentProps> = ({
       {currentStep === 3 && (
         <ErrorBoundary
           fallback={
-            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/50 dark:bg-warning/20 text-center space-y-3">
+            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 text-center space-y-3">
               <AlertCircle className="w-10 h-10 text-warning mx-auto" />
               <h3 className="font-semibold text-foreground">
                 {isEn
@@ -198,7 +198,7 @@ export const WizardStepContent: React.FC<WizardStepContentProps> = ({
       {currentStep === 4 && (
         <ErrorBoundary
           fallback={
-            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/50 dark:bg-warning/20 text-center space-y-3">
+            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 text-center space-y-3">
               <AlertCircle className="w-10 h-10 text-warning mx-auto" />
               <h3 className="font-semibold text-foreground">
                 {isEn
@@ -220,7 +220,7 @@ export const WizardStepContent: React.FC<WizardStepContentProps> = ({
       {currentStep === 5 && (
         <ErrorBoundary
           fallback={
-            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/50 dark:bg-warning/20 text-center space-y-3">
+            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 text-center space-y-3">
               <AlertCircle className="w-10 h-10 text-warning mx-auto" />
               <h3 className="font-semibold text-foreground">
                 {isEn
@@ -254,7 +254,7 @@ export const WizardStepContent: React.FC<WizardStepContentProps> = ({
       {currentStep === 6 && (
         <ErrorBoundary
           fallback={
-            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/50 dark:bg-warning/20 text-center space-y-3">
+            <div className="p-6 rounded-xl border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 text-center space-y-3">
               <AlertCircle className="w-10 h-10 text-warning mx-auto" />
               <h3 className="font-semibold text-foreground">
                 {isEn

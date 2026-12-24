@@ -59,7 +59,7 @@ export const CreativePhysicsTab: React.FC<CreativePhysicsTabProps> = ({
               }
               className={`p-2.5 rounded-xl border text-right transition cursor-pointer ${
                 transform.shadowType === s.id
-                  ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary ring-1 ring-primary"
+                  ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary ring-1 ring-primary"
                   : "border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground"
               }`}
             >

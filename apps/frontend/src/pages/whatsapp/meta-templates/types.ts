@@ -71,7 +71,7 @@ export const CATEGORY_STYLE: Record<
     icon: Shield,
     gradient: "from-primary to-primary dark:from-primary dark:to-primary",
     badge:
-      "border-primary/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary",
+      "border-primary/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/15 dark:text-primary",
     sectionBg:
       "bg-gradient-to-b from-primary/50 to-transparent dark:from-primary/20",
   },
@@ -79,7 +79,7 @@ export const CATEGORY_STYLE: Record<
     icon: Megaphone,
     gradient: "from-destructive to-primary dark:from-destructive dark:to-primary",
     badge:
-      "border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive",
+      "border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/15 dark:text-destructive",
     sectionBg:
       "bg-gradient-to-b from-destructive/50 to-transparent dark:from-destructive/20",
   },
@@ -87,7 +87,7 @@ export const CATEGORY_STYLE: Record<
     icon: Wrench,
     gradient: "from-primary to-info dark:from-primary dark:to-info",
     badge:
-      "border-info/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary",
+      "border-info/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/15 dark:text-primary",
     sectionBg:
       "bg-gradient-to-b from-primary/50 to-transparent dark:from-primary/20",
   },

@@ -20,7 +20,7 @@ export const AttendanceAutoCloseBanner: React.FC<AttendanceAutoCloseBannerProps>
   setPagination,
 }) => {
   return (
-    <Card className="border-warning bg-gradient-to-l from-warning via-white to-white dark:from-warning/20 dark:via-gray-800 dark:to-gray-800 dark:border-warning/30">
+    <Card className="border-warning bg-gradient-to-l from-warning/10 via-white to-white dark:from-warning/20 dark:via-gray-800 dark:to-gray-800 dark:border-warning/30">
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-warning" />

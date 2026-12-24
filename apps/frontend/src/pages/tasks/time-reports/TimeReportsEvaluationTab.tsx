@@ -149,8 +149,8 @@ export const TimeReportsEvaluationTab: React.FC<TimeReportsEvaluationTabProps> =
                         <span
                           className={`px-1.5 py-0.5 rounded font-semibold ${
                             isOver
-                              ? "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive"
-                              : "bg-success/10 text-success dark:bg-success/40 dark:text-success"
+                              ? "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
+                              : "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                           }`}
                         >
                           {task.diffHours > 0
@@ -182,7 +182,7 @@ export const TimeReportsEvaluationTab: React.FC<TimeReportsEvaluationTabProps> =
                       <span
                         className={`px-2 py-0.5 rounded font-bold tabular-nums ${
                           task.reworkMinutes > 0
-                            ? "bg-warning text-warning dark:bg-warning/50 dark:text-warning"
+                            ? "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
                             : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                         }`}
                       >

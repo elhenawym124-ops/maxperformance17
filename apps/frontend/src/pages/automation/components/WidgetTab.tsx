@@ -77,7 +77,7 @@ const WidgetTab: React.FC = () => {
       <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="p-3 rounded-full bg-primary dark:bg-primary">
+            <div className="p-3 rounded-full bg-primary/10 dark:bg-primary/15">
               <DocumentDuplicateIcon className="h-6 w-6 text-primary" />
             </div>
             <div>

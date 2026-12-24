@@ -39,19 +39,19 @@ export const CourierShipmentCard: React.FC<CourierShipmentCardProps> = ({
               {orderNum}
             </span>
             {isDelivered && (
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:bg-success/60 dark:text-success border border-success">
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success">
                 <CheckCircleIcon className="w-3 h-3" />
                 تم التسليم
               </span>
             )}
             {isReturned && (
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-destructive/10 text-destructive dark:bg-destructive/60 dark:text-destructive border border-destructive">
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive">
                 <XCircleIcon className="w-3 h-3" />
                 تعذر / مرتجع
               </span>
             )}
             {!isDelivered && !isReturned && (
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:bg-primary/60 dark:text-primary border border-primary">
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary">
                 <ClockIcon className="w-3 h-3" />
                 قيد التوصيل
               </span>

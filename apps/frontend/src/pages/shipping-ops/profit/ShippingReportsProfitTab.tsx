@@ -177,7 +177,7 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
 
       {/* Uncovered Warning Alert */}
       {uncoveredCount > 0 && (
-        <div className="p-3 sm:p-4 rounded-xl border border-warning dark:border-warning/80 bg-warning/80 dark:bg-warning/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="p-3 sm:p-4 rounded-xl border border-warning dark:border-warning/80 bg-warning/10 dark:bg-warning/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5 text-warning dark:text-warning">
             <AlertTriangle className="w-4 h-4 shrink-0 text-warning dark:text-warning" />
             <div>
@@ -235,7 +235,7 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
       </div>
 
       {error && (
-        <div className="p-3 rounded-lg bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs">
+        <div className="p-3 rounded-lg bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs">
           {error}
         </div>
       )}
@@ -285,10 +285,10 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
                     <td className="py-2.5 px-4 text-center tabular-nums">
                       <span className={`inline-block px-2 py-0.5 rounded-full font-semibold text-[11px] ${
                         row.marginPct >= 20
-                          ? 'bg-success dark:bg-success/60 text-success dark:text-success'
+                          ? 'bg-success/10 dark:bg-success/15 text-success dark:text-success'
                           : row.marginPct >= 0
-                          ? 'bg-primary dark:bg-primary/60 text-primary dark:text-primary'
-                          : 'bg-destructive dark:bg-destructive/60 text-destructive dark:text-destructive'
+                          ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary'
+                          : 'bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive'
                       }`}>
                         {row.marginPct}%
                       </span>
@@ -308,10 +308,10 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
                   <td className="py-3 px-4 text-center tabular-nums">
                     <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] ${
                       totals.marginPct >= 20
-                        ? 'bg-success dark:bg-success text-success dark:text-success'
+                        ? 'bg-success/10 dark:bg-success/15 text-success dark:text-success'
                         : totals.marginPct >= 0
-                        ? 'bg-primary dark:bg-primary text-primary dark:text-primary'
-                        : 'bg-destructive dark:bg-destructive text-destructive dark:text-destructive'
+                        ? 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary'
+                        : 'bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive'
                     }`}>
                       {totals.marginPct}%
                     </span>

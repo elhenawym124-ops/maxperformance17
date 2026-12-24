@@ -36,7 +36,7 @@ export const DepartmentEmployeePicker: React.FC<DepartmentEmployeePickerProps> =
         {selectedEmployees.length > 0 && (
           <Badge
             variant="default"
-            className="bg-primary text-primary font-mono tabular-nums"
+            className="bg-primary/10 text-primary font-mono tabular-nums"
           >
             {selectedEmployees.length} موظف محدد
           </Badge>

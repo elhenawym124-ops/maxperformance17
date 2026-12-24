@@ -244,7 +244,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
               className={`flex-1 py-3 px-4 border-2 rounded-xl font-medium transition-all ${
                 (formData.genders.length === 0 && gender.value === "") ||
                 (formData.genders.includes(gender.value) && gender.value !== "")
-                  ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+                  ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                   : "border-border dark:border-border hover:border-border bg-card text-foreground"
               }`}
             >
@@ -479,7 +479,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
       {/* Advanced Targeting Options */}
       {showAdvancedTargeting && (
         <div className="space-y-6 bg-muted dark:bg-muted p-4 rounded-xl border border-border dark:border-border">
-          <p className="rounded-lg border border-primary dark:border-primary/40 bg-primary/10 dark:bg-primary/30 px-3 py-2 text-xs font-medium leading-5 text-primary dark:text-primary">
+          <p className="rounded-lg border border-primary dark:border-primary/40 bg-primary/10 dark:bg-primary/15 px-3 py-2 text-xs font-medium leading-5 text-primary dark:text-primary">
             {isEn
               ? "Interests from Meta search, custom/lookalike audiences, exclusions, languages, devices, and relationship status are sent."
               : "يتم إرسال الاهتمامات من بحث Meta، الجماهير المخصصة/المشابهة، الاستبعادات، اللغات، الأجهزة، والحالة الاجتماعية فقط."}
@@ -543,13 +543,13 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                 {selectedInterests.map((interest) => (
                   <span
                     key={interest.id}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary dark:bg-primary/60 text-primary dark:text-primary rounded-full text-sm"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-full text-sm"
                   >
                     {interest.name}
                     <button
                       type="button"
                       onClick={() => removeInterest(interest.id)}
-                      className="p-0.5 hover:bg-primary dark:hover:bg-primary/60 rounded-full"
+                      className="p-0.5 hover:bg-primary/20 dark:hover:bg-primary/20 rounded-full"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -654,7 +654,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                   onClick={() => toggleLanguage(lang.id)}
                   className={`px-4 py-2 rounded-lg border transition-colors ${
                     selectedLanguages.includes(lang.id)
-                      ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+                      ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                       : "border-border dark:border-border hover:border-border bg-card text-foreground"
                   }`}
                 >
@@ -678,7 +678,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                   onClick={() => toggleDevice(platform.value)}
                   className={`flex-1 py-3 px-4 rounded-lg border-2 transition-colors ${
                     selectedDevices.includes(platform.value)
-                      ? "border-success bg-success/10 dark:bg-success/40 text-success dark:text-success"
+                      ? "border-success bg-success/10 dark:bg-success/15 text-success dark:text-success"
                       : "border-border dark:border-border hover:border-border bg-card text-foreground"
                   }`}
                 >
@@ -850,7 +850,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                   )}
                 </div>
                 {excludedAudiences.length > 0 && (
-                  <div className="bg-destructive/10 dark:bg-destructive/30 border border-destructive dark:border-destructive/50 rounded-lg p-3">
+                  <div className="bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/50 rounded-lg p-3">
                     <p className="text-sm text-destructive dark:text-destructive">
                       {isEn
                         ? `✓ ${excludedAudiences.length} audience(s) will be excluded from this ad`

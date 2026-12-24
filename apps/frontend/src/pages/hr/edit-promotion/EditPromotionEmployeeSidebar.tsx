@@ -67,7 +67,7 @@ export const EditPromotionEmployeeSidebar: React.FC<
               <div className="bg-muted p-4 rounded-xl flex items-center gap-4 mt-4 border border-border">
                 <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
                   <AvatarImage src={selectedEmployee.avatar} />
-                  <AvatarFallback className="bg-primary text-primary text-xl font-bold">
+                  <AvatarFallback className="bg-primary/10 text-primary text-xl font-bold">
                     {selectedEmployee.firstName?.[0]}
                     {selectedEmployee.lastName?.[0]}
                   </AvatarFallback>
@@ -90,7 +90,7 @@ export const EditPromotionEmployeeSidebar: React.FC<
       </Card>
 
       {increaseStats && (
-        <Card className="bg-gradient-to-br from-success to-success border-success">
+        <Card className="bg-gradient-to-br from-success/10 to-success/10 border-success">
           <CardContent className="p-6">
             <h3 className="text-success font-semibold mb-2 flex items-center gap-2">
               <DollarSign className="h-5 w-5" />

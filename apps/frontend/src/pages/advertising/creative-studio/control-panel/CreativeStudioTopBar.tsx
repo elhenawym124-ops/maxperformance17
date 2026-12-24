@@ -38,7 +38,7 @@ export const CreativeStudioTopBar: React.FC<CreativeStudioTopBarProps> = ({
           {isGenerating ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <Wand2 className="w-3.5 h-3.5 text-primary" />
+            <Wand2 className="w-3.5 h-3.5" />
           )}
           <span>
             {isGenerating
@@ -74,7 +74,7 @@ export const CreativeStudioTopBar: React.FC<CreativeStudioTopBarProps> = ({
         <button
           type="button"
           onClick={onOpenModelModal}
-          className="h-7 px-2 text-[11px] font-bold rounded-lg border border-primary dark:border-primary bg-primary/50 dark:bg-primary/40 text-primary dark:text-primary hover:bg-primary transition flex items-center gap-1 cursor-pointer"
+          className="h-7 px-2 text-[11px] font-bold rounded-lg border border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary hover:bg-primary/25 transition flex items-center gap-1 cursor-pointer"
           title="فتح معرض نماذج الذكاء الاصطناعي والمواصفات"
         >
           <Cpu className="w-3 h-3" />

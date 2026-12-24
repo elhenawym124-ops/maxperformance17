@@ -222,7 +222,7 @@ const ConversationsSimple: React.FC = () => {
                       "ar-EG",
                     )}
                   </span>
-                  <span className="text-xs bg-primary text-primary px-2 py-1 rounded">
+                  <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
                     {conversation.messageCount} رسالة
                   </span>
                 </div>

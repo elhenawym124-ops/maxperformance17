@@ -84,7 +84,7 @@ export function TelegramUserbotsTab({
         className={`rounded-xl border p-4 ${
           derivedTheme === "dark"
             ? "border-success/60 bg-success/20 text-success"
-            : "border-success bg-success/60 text-success"
+            : "border-success bg-success/10 text-success"
         }`}
       >
         <p className="text-xs leading-relaxed">
@@ -142,8 +142,8 @@ export function TelegramUserbotsTab({
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                   derivedTheme === "dark"
-                    ? "bg-success/50 text-success"
-                    : "bg-success text-success"
+                    ? "bg-success/15 text-success"
+                    : "bg-success/10 text-success"
                 }`}
               >
                 <UserIcon className="h-5 w-5" />
@@ -161,11 +161,11 @@ export function TelegramUserbotsTab({
                     API ID: {userbot.apiId ? `***${userbot.apiId.slice(-4)}` : "Not set"}
                   </span>
                   {userbot.sessionString ? (
-                    <span className="rounded-full bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success dark:bg-success/40 dark:text-success">
+                    <span className="rounded-full bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success dark:bg-success/15 dark:text-success">
                       Connected
                     </span>
                   ) : (
-                    <span className="rounded-full bg-warning/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-warning dark:bg-warning/40 dark:text-warning">
+                    <span className="rounded-full bg-warning/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-warning dark:bg-warning/15 dark:text-warning">
                       Not Connected
                     </span>
                   )}
@@ -206,7 +206,7 @@ export function TelegramUserbotsTab({
                 type="button"
                 onClick={() => onDeleteUserbot(userbot.id)}
                 disabled={isLoading}
-                className="rounded-xl border border-border px-3.5 py-1.5 text-xs font-semibold text-destructive transition hover:border-destructive hover:bg-destructive/10 dark:border-border dark:text-destructive dark:hover:bg-destructive/30"
+                className="rounded-xl border border-border px-3.5 py-1.5 text-xs font-semibold text-destructive transition hover:border-destructive hover:bg-destructive/10 dark:border-border dark:text-destructive dark:hover:bg-destructive/20"
               >
                 Delete
               </button>

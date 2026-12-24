@@ -95,7 +95,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
             onClick={() => handleChange("placementType", "AUTOMATIC")}
             className={`p-4 border-2 rounded-xl text-center transition-all ${
               formData.placementType === "AUTOMATIC"
-                ? "border-primary bg-primary/10 dark:bg-primary/40 shadow-xs"
+                ? "border-primary bg-primary/10 dark:bg-primary/15 shadow-xs"
                 : "border-border dark:border-border hover:border-border bg-card"
             }`}
           >
@@ -132,7 +132,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
             }}
             className={`p-4 border-2 rounded-xl text-center transition-all ${
               formData.placementType === "MANUAL"
-                ? "border-primary bg-primary/10 dark:bg-primary/40 shadow-xs"
+                ? "border-primary bg-primary/10 dark:bg-primary/15 shadow-xs"
                 : "border-border dark:border-border hover:border-border bg-card"
             }`}
           >
@@ -164,7 +164,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 onClick={() => handleDeviceModeChange("all")}
                 className={`py-2.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                   currentDeviceMode === "all"
-                    ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
+                    ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-xs"
                     : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
                 }`}
               >
@@ -176,7 +176,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 onClick={() => handleDeviceModeChange("mobile")}
                 className={`py-2.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                   currentDeviceMode === "mobile"
-                    ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
+                    ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-xs"
                     : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
                 }`}
               >
@@ -188,7 +188,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                 onClick={() => handleDeviceModeChange("desktop")}
                 className={`py-2.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                   currentDeviceMode === "desktop"
-                    ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary shadow-xs"
+                    ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shadow-xs"
                     : "border-border dark:border-border bg-card hover:border-border text-muted-foreground"
                 }`}
               >

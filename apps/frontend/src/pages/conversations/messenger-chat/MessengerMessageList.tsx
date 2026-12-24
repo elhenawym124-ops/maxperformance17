@@ -85,7 +85,7 @@ export const MessengerMessageList: React.FC<MessengerMessageListProps> = ({
                 {message.content && message.content.length > 500 && (
                   <button
                     onClick={() => onToggleMessageExpansion(message.id)}
-                    className="text-xs text-primary hover:text-primary mt-1 block font-medium"
+                    className={`text-xs mt-1 block font-medium ${message.isFromCustomer ? "text-primary" : "text-white/90 hover:text-white"}`}
                   >
                     {expandedMessages.has(message.id) ? "إخفاء" : "عرض المزيد"}
                   </button>

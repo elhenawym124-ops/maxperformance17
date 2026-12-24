@@ -39,13 +39,13 @@ export const ServiceOrderFinanceCard: React.FC<ServiceOrderFinanceCardProps> = (
             {order.payment?.totalAmount || 0} ج.م
           </span>
         </div>
-        <div className="flex justify-between items-center p-2 rounded-xl bg-success/50 dark:bg-success/20 text-success dark:text-success">
+        <div className="flex justify-between items-center p-2 rounded-xl bg-success/10 dark:bg-success/20 text-success dark:text-success">
           <span>المدفوع (عربون/تحصيل):</span>
           <span className="font-bold tabular-nums">
             {order.payment?.paidAmount || 0} ج.م
           </span>
         </div>
-        <div className="flex justify-between items-center p-2 rounded-xl bg-destructive/50 dark:bg-destructive/20 text-destructive dark:text-destructive">
+        <div className="flex justify-between items-center p-2 rounded-xl bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive">
           <span>المبلغ المتبقي:</span>
           <span className="font-bold tabular-nums">
             {order.payment?.remainingAmount || 0} ج.م
@@ -58,7 +58,7 @@ export const ServiceOrderFinanceCard: React.FC<ServiceOrderFinanceCardProps> = (
         <button
           type="button"
           onClick={onOpenInvoiceModal}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 bg-primary/10 hover:bg-primary dark:bg-primary/40 dark:hover:bg-primary/50 text-primary dark:text-primary text-xs font-bold rounded-xl transition-colors"
+          className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 dark:hover:bg-primary/25 text-primary dark:text-primary text-xs font-bold rounded-xl transition-colors"
         >
           <Receipt className="w-3.5 h-3.5" />
           <span>عرض الفاتورة</span>
@@ -67,7 +67,7 @@ export const ServiceOrderFinanceCard: React.FC<ServiceOrderFinanceCardProps> = (
         <button
           type="button"
           onClick={onSendInvoiceWhatsApp}
-          className="flex items-center justify-center p-2 bg-success/10 hover:bg-success dark:bg-success/40 text-success dark:text-success rounded-xl transition-colors"
+          className="flex items-center justify-center p-2 bg-success/10 hover:bg-success/20 dark:bg-success/15 text-success dark:text-success rounded-xl transition-colors"
           title="إرسال الفاتورة عبر واتساب"
         >
           <Send className="w-3.5 h-3.5" />

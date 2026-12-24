@@ -21,7 +21,7 @@ export const ShiftsStatsGrid: React.FC<ShiftsStatsGridProps> = ({ stats }) => {
               {stats.total}
             </p>
           </div>
-          <div className="p-3 bg-primary/10 dark:bg-primary/30 rounded-xl text-primary group-hover:scale-110 transition-transform">
+          <div className="p-3 bg-primary/10 dark:bg-primary/15 rounded-xl text-primary group-hover:scale-110 transition-transform">
             <Clock className="h-5 w-5" />
           </div>
         </CardContent>
@@ -38,7 +38,7 @@ export const ShiftsStatsGrid: React.FC<ShiftsStatsGridProps> = ({ stats }) => {
               {stats.active}
             </p>
           </div>
-          <div className="p-3 bg-success/10 dark:bg-success/30 rounded-xl text-success group-hover:scale-110 transition-transform">
+          <div className="p-3 bg-success/10 dark:bg-success/15 rounded-xl text-success group-hover:scale-110 transition-transform">
             <TrendingUp className="h-5 w-5" />
           </div>
         </CardContent>
@@ -72,7 +72,7 @@ export const ShiftsStatsGrid: React.FC<ShiftsStatsGridProps> = ({ stats }) => {
               {stats.totalAssignments}
             </p>
           </div>
-          <div className="p-3 bg-primary/10 dark:bg-primary/30 rounded-xl text-primary group-hover:scale-110 transition-transform">
+          <div className="p-3 bg-primary/10 dark:bg-primary/15 rounded-xl text-primary group-hover:scale-110 transition-transform">
             <Users className="h-5 w-5" />
           </div>
         </CardContent>

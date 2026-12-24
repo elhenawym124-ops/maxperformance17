@@ -84,7 +84,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
                       {c.documentsStatus === 'VERIFIED' ? (
                         <span
                           title="مستندات معتمدة وموثقة بالكامل"
-                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success"
+                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success"
                         >
                           <CheckBadgeIcon className="w-3.5 h-3.5" />
                           موثق
@@ -92,7 +92,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
                       ) : c.documentsStatus === 'PENDING_REVIEW' ? (
                         <span
                           title="مستندات مرفوعة قيد المراجعة"
-                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border border-warning"
+                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning"
                         >
                           <ClockIcon className="w-3.5 h-3.5" />
                           قيد الفحص
@@ -100,7 +100,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
                       ) : (
                         <span
                           title="أوراق ناقصة (يلزم بطاقة + وصل أمانة)"
-                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive"
+                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive"
                         >
                           <ExclamationCircleIcon className="w-3.5 h-3.5" />
                           أوراق ناقصة
@@ -125,7 +125,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
                   </td>
                   <td className="py-3.5 px-4">
                     {c.status === 'ON_DUTY' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success dark:border-success">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success">
                         <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
                         في الميدان
                       </span>
@@ -134,7 +134,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
                         متاح بالمقر
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">
                         خارج الدوام
                       </span>
                     )}
@@ -174,7 +174,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
                         <button
                           onClick={() => onOpenDocuments(c)}
                           title="إدارة مستندات وتوثيق المندوب"
-                          className="p-1.5 text-primary hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                          className="p-1.5 text-primary hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                         >
                           <DocumentTextIcon className="w-4 h-4" />
                         </button>
@@ -196,7 +196,7 @@ export const CourierTable: React.FC<CourierTableProps> = ({
                       <button
                         onClick={() => onDelete(c.id, c.name)}
                         title="حذف المندوب"
-                        className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition"
+                        className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition"
                       >
                         <TrashIcon className="w-4 h-4" />
                       </button>

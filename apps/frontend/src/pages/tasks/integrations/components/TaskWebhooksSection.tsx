@@ -313,7 +313,7 @@ export const TaskWebhooksSection: React.FC<TaskWebhooksSectionProps> = ({
                       {eventName}
                     </span>
                   ))}
-                  <span className="rounded-full bg-destructive px-3 py-1 text-xs font-semibold text-destructive dark:bg-destructive/40 dark:text-destructive font-mono tabular-nums">
+                  <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive dark:bg-destructive/15 dark:text-destructive font-mono tabular-nums">
                     failures: {webhook.failureCount}
                   </span>
                 </div>

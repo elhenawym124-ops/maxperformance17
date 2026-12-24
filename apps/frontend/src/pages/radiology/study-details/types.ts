@@ -73,19 +73,19 @@ export interface StudyDetailsData {
 export const HISTORY_DIMENSION_META: Record<string, { label: string; color: string }> = {
   ORDER: {
     label: "radiology.historyDimension.ORDER",
-    color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary",
+    color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
   },
   PREP: {
     label: "radiology.historyDimension.PREP",
-    color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary",
+    color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
   },
   REPORT: {
     label: "radiology.historyDimension.REPORT",
-    color: "bg-success text-success dark:bg-success/40 dark:text-success",
+    color: "bg-success/10 text-success dark:bg-success/15 dark:text-success",
   },
   PAYMENT: {
     label: "radiology.historyDimension.PAYMENT",
-    color: "bg-success text-success dark:bg-success/40 dark:text-success",
+    color: "bg-success/10 text-success dark:bg-success/15 dark:text-success",
   },
 };
 

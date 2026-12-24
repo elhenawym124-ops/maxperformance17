@@ -627,7 +627,7 @@ const MediaBuyingReports: React.FC = () => {
             </div>
 
             {error ? (
-              <div className="flex gap-2 rounded-xl border border-destructive bg-destructive/10 p-4 text-sm font-bold text-destructive dark:border-destructive/60 dark:bg-destructive/40 dark:text-destructive">
+              <div className="flex gap-2 rounded-xl border border-destructive bg-destructive/10 p-4 text-sm font-bold text-destructive dark:border-destructive/60 dark:bg-destructive/15 dark:text-destructive">
                 <AlertTriangle className="mt-0.5 h-5 w-5 flex-none" />
                 <span>{error}</span>
               </div>
@@ -720,7 +720,7 @@ const MediaBuyingReports: React.FC = () => {
                 )}
 
                 {statusHasV25Error ? (
-                  <div className="mt-4 rounded-lg border border-warning bg-warning/10 p-3 text-sm font-bold text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning">
+                  <div className="mt-4 rounded-lg border border-warning bg-warning/10 p-3 text-sm font-bold text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning">
                     <p>Meta async error fields</p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-3">
                       <span>code: {activeStatus?.errorCode || "-"}</span>

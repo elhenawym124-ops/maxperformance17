@@ -81,10 +81,10 @@ const requestStatusLabel = (status: string): string => {
 const requestStatusClass = (status: string): string => {
   const s = String(status || "").toLowerCase();
   if (s === "approved")
-    return "bg-success text-success dark:bg-success/30 dark:text-success";
+    return "bg-success/10 text-success dark:bg-success/15 dark:text-success";
   if (s === "rejected")
-    return "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive";
-  return "bg-warning text-warning dark:bg-warning/30 dark:text-warning";
+    return "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive";
+  return "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning";
 };
 
 export default function ApprovalsTab({ startDate, endDate, mode }: MovementFilterProps) {
@@ -223,7 +223,7 @@ export default function ApprovalsTab({ startDate, endDate, mode }: MovementFilte
                     key={r.id}
                     className={`border-b border-border transition-colors last:border-0 dark:border-border ${
                       isPending
-                        ? "bg-warning/60 dark:bg-warning/10"
+                        ? "bg-warning/10 dark:bg-warning/10"
                         : "hover:hover:bg-muted dark:hover:bg-muted"
                     }`}
                   >

@@ -70,7 +70,7 @@ export const DentalCasesTableRowActions: React.FC<DentalCasesTableRowActionsProp
       <button
         type="button"
         onClick={() => onInspectCase(dentalCase)}
-        className="p-1.5 hover:bg-primary/10 dark:hover:bg-primary/40 text-primary dark:text-primary rounded-lg transition-colors"
+        className="p-1.5 hover:bg-primary/10 dark:hover:bg-primary/20 text-primary dark:text-primary rounded-lg transition-colors"
         title="معاينة سريعة منبثقة (درج فحص)"
         aria-label="معاينة فحص"
       >
@@ -81,7 +81,7 @@ export const DentalCasesTableRowActions: React.FC<DentalCasesTableRowActionsProp
         <button
           type="button"
           onClick={() => onAdvanceCase(dentalCase)}
-          className="p-1.5 hover:bg-success/10 dark:hover:bg-success/40 text-success dark:text-success rounded-lg transition-colors"
+          className="p-1.5 hover:bg-success/10 dark:hover:bg-success/20 text-success dark:text-success rounded-lg transition-colors"
           title={`نقل إلى: ${CASE_STATUS_MAP[next]?.label || next}`}
           aria-label="ترقية المرحلة"
         >
@@ -113,7 +113,7 @@ export const DentalCasesTableRowActions: React.FC<DentalCasesTableRowActionsProp
         type="button"
         onClick={() => onTrashCase(dentalCase)}
         disabled={isBusy}
-        className="p-1.5 hover:bg-destructive/10 dark:hover:bg-destructive/40 text-destructive rounded-lg transition-colors disabled:opacity-50"
+        className="p-1.5 hover:bg-destructive/10 dark:hover:bg-destructive/20 text-destructive rounded-lg transition-colors disabled:opacity-50"
         title="نقل إلى سلة المهملات"
         aria-label="نقل للمهملات"
       >

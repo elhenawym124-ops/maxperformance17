@@ -171,44 +171,44 @@ export interface RadiologyStudy {
 
 export const RadiologyStatusMap: Record<string, { label: string; color: string }> = {
   PENDING_IMAGING: { label: "radiology.studyStatus.PENDING_IMAGING", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
-  IMAGED: { label: "radiology.studyStatus.IMAGED", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  PENDING_REPORT: { label: "radiology.studyStatus.PENDING_REPORT", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  REPORTED: { label: "radiology.studyStatus.REPORTED", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  DELIVERED: { label: "radiology.studyStatus.DELIVERED", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  IMAGED: { label: "radiology.studyStatus.IMAGED", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  PENDING_REPORT: { label: "radiology.studyStatus.PENDING_REPORT", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  REPORTED: { label: "radiology.studyStatus.REPORTED", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  DELIVERED: { label: "radiology.studyStatus.DELIVERED", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
 };
 
 export const RadiologyReportStatusMap: Record<string, { label: string; color: string }> = {
-  DRAFT: { label: "radiology.reportStatus.DRAFT", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  REVIEWED: { label: "radiology.reportStatus.REVIEWED", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  SIGNED: { label: "radiology.reportStatus.SIGNED", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
-  DELIVERED: { label: "radiology.reportStatus.DELIVERED", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  DRAFT: { label: "radiology.reportStatus.DRAFT", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  REVIEWED: { label: "radiology.reportStatus.REVIEWED", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  SIGNED: { label: "radiology.reportStatus.SIGNED", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
+  DELIVERED: { label: "radiology.reportStatus.DELIVERED", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
 };
 
 export const RadiologySubmissionStatusMap: Record<string, { label: string; color: string }> = {
   NOT_SUBMITTED: { label: "radiology.submissionStatus.NOT_SUBMITTED", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
-  SUBMITTED: { label: "radiology.submissionStatus.SUBMITTED", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  REPORT_READY: { label: "radiology.submissionStatus.REPORT_READY", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  SUBMITTED: { label: "radiology.submissionStatus.SUBMITTED", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  REPORT_READY: { label: "radiology.submissionStatus.REPORT_READY", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
 };
 
 export const RadiologyOrderStatusMap: Record<string, { label: string; color: string }> = {
   PENDING:    { label: "radiology.orderStatus.PENDING",    color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
-  CHECKED_IN: { label: "radiology.orderStatus.CHECKED_IN", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  IN_PROGRESS:{ label: "radiology.orderStatus.IN_PROGRESS",color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  COMPLETED:  { label: "radiology.orderStatus.COMPLETED",  color: "bg-success text-success dark:bg-success/40 dark:text-success" },
-  CANCELLED:  { label: "radiology.orderStatus.CANCELLED",  color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  CHECKED_IN: { label: "radiology.orderStatus.CHECKED_IN", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  IN_PROGRESS:{ label: "radiology.orderStatus.IN_PROGRESS",color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  COMPLETED:  { label: "radiology.orderStatus.COMPLETED",  color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
+  CANCELLED:  { label: "radiology.orderStatus.CANCELLED",  color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
 };
 
 export const RadiologyPaymentStatusMap: Record<string, { label: string; color: string }> = {
-  UNPAID:   { label: "radiology.paymentStatus.UNPAID",   color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  PARTIAL:  { label: "radiology.paymentStatus.PARTIAL",  color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  PAID:     { label: "radiology.paymentStatus.PAID",     color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  UNPAID:   { label: "radiology.paymentStatus.UNPAID",   color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
+  PARTIAL:  { label: "radiology.paymentStatus.PARTIAL",  color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  PAID:     { label: "radiology.paymentStatus.PAID",     color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
   REFUNDED: { label: "radiology.paymentStatus.REFUNDED", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
 };
 
 export const RADIOLOGY_CRITICAL_META: Record<string, { label: string; color: string; level: number }> = {
-  CAT1: { label: "radiology.critical.CAT1", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive", level: 1 },
-  CAT2: { label: "radiology.critical.CAT2", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning", level: 2 },
-  CAT3: { label: "radiology.critical.CAT3", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning", level: 3 },
+  CAT1: { label: "radiology.critical.CAT1", color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive", level: 1 },
+  CAT2: { label: "radiology.critical.CAT2", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning", level: 2 },
+  CAT3: { label: "radiology.critical.CAT3", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning", level: 3 },
   NONE: { label: "radiology.critical.NONE", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground", level: 0 },
 };
 
@@ -225,13 +225,13 @@ export interface RadiologyPatientFlag {
 }
 
 export const DEFAULT_RADIOLOGY_PATIENT_FLAGS: RadiologyPatientFlag[] = [
-  { value: "pregnancy", label: "حمل", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  { value: "contrast_allergy", label: "حساسية تباين", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  { value: "renal", label: "قصور كلوي", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  { value: "bleeding", label: "سيولة", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  { value: "diabetic", label: "سكر", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  { value: "claustrophobia", label: "خوف من الأماكن المغلقة", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  { value: "pacemaker", label: "منظم ضربات القلب", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  { value: "pregnancy", label: "حمل", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  { value: "contrast_allergy", label: "حساسية تباين", color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
+  { value: "renal", label: "قصور كلوي", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  { value: "bleeding", label: "سيولة", color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
+  { value: "diabetic", label: "سكر", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  { value: "claustrophobia", label: "خوف من الأماكن المغلقة", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  { value: "pacemaker", label: "منظم ضربات القلب", color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
 ];
 
 let riskFlagsCache: RadiologyPatientFlag[] | null = null;
@@ -372,9 +372,9 @@ export const derivePrimaryStage = (study: { status?: string }): RadiologyStage =
 
 export const RADIOLOGY_STAGE_META: Record<RadiologyStage, { label: string; color: string }> = {
   RECEPTION: { label: "radiology.stage.RECEPTION", color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
-  IMAGING: { label: "radiology.stage.IMAGING", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  REPORT: { label: "radiology.stage.REPORT", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  DELIVERED: { label: "radiology.stage.DELIVERED", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  IMAGING: { label: "radiology.stage.IMAGING", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  REPORT: { label: "radiology.stage.REPORT", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  DELIVERED: { label: "radiology.stage.DELIVERED", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
 };
 
 export const STAGE_ORDER: RadiologyStage[] = ["RECEPTION", "IMAGING", "REPORT", "DELIVERED"];

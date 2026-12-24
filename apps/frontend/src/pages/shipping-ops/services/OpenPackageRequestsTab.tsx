@@ -117,21 +117,21 @@ export const OpenPackageRequestsTab: React.FC<OpenPackageRequestsTabProps> = ({
     switch (status) {
       case 'PENDING':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-warning/10 dark:bg-warning/30 text-warning dark:text-warning border border-warning dark:border-warning">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning dark:border-warning">
             <Clock className="w-3 h-3 text-warning" />
             {isEn ? 'Pending Review' : 'قيد المراجعة'}
           </span>
         );
       case 'APPROVED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-success/10 dark:bg-success/30 text-success dark:text-success border border-success dark:border-success">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success dark:border-success">
             <CheckCircle2 className="w-3 h-3 text-success" />
             {isEn ? 'Approved' : 'تمت الموافقة'}
           </span>
         );
       case 'REJECTED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive">
             <XCircle className="w-3 h-3 text-destructive" />
             {isEn ? 'Rejected' : 'مرفوض'}
           </span>

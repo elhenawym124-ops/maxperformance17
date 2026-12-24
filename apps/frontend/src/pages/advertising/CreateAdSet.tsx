@@ -407,7 +407,7 @@ const CreateAdSet: React.FC = () => {
                     isCurrent
                       ? "bg-info text-info-foreground shadow-xs"
                       : isCompleted
-                        ? "bg-success/10 text-success dark:bg-success/40 dark:text-success hover:bg-success"
+                        ? "bg-success/10 text-success dark:bg-success/15 dark:text-success hover:bg-success/20"
                         : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
                   }`}
                 >

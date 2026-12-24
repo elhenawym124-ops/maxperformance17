@@ -32,7 +32,7 @@ export const DrawerHeader: React.FC<DrawerHeaderProps> = ({
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/60 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 dark:bg-primary/15 dark:text-primary dark:hover:bg-primary/25 border border-primary dark:border-primary/60 transition-colors"
             title="تعديل أمر العينة"
           >
             <Pencil className="w-3.5 h-3.5" />
@@ -43,7 +43,7 @@ export const DrawerHeader: React.FC<DrawerHeaderProps> = ({
           <button
             type="button"
             onClick={onDelete}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-destructive/10 text-destructive hover:bg-destructive dark:bg-destructive/40 dark:text-destructive dark:hover:bg-destructive/50 border border-destructive dark:border-destructive/60 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/15 dark:text-destructive dark:hover:bg-destructive/25 border border-destructive dark:border-destructive/60 transition-colors"
             title="حذف أمر العينة"
           >
             <Trash2 className="w-3.5 h-3.5" />

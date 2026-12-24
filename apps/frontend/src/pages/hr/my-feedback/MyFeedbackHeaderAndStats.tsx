@@ -41,7 +41,7 @@ export const MyFeedbackHeaderAndStats: React.FC<
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="bg-gradient-to-br from-primary to-white dark:from-primary/20 dark:to-background border-primary dark:border-primary/30 overflow-hidden relative">
+        <Card className="bg-gradient-to-br from-primary/10 to-white dark:from-primary/20 dark:to-background border-primary dark:border-primary/30 overflow-hidden relative">
           <div className="absolute top-0 right-0 p-3 opacity-10">
             <Inbox className="h-16 w-16" />
           </div>
@@ -60,7 +60,7 @@ export const MyFeedbackHeaderAndStats: React.FC<
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-primary to-white dark:from-primary/20 dark:to-background border-primary dark:border-primary/30 overflow-hidden relative">
+        <Card className="bg-gradient-to-br from-primary/10 to-white dark:from-primary/20 dark:to-background border-primary dark:border-primary/30 overflow-hidden relative">
           <div className="absolute top-0 right-0 p-3 opacity-10">
             <SendIcon className="h-16 w-16" />
           </div>
@@ -79,7 +79,7 @@ export const MyFeedbackHeaderAndStats: React.FC<
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-warning to-white dark:from-warning/20 dark:to-background border-warning dark:border-warning/30 overflow-hidden relative">
+        <Card className="bg-gradient-to-br from-warning/10 to-white dark:from-warning/20 dark:to-background border-warning dark:border-warning/30 overflow-hidden relative">
           <div className="absolute top-0 right-0 p-3 opacity-10">
             <Star className="h-16 w-16" />
           </div>

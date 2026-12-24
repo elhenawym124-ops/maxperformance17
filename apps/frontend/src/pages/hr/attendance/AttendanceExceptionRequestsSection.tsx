@@ -129,14 +129,14 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
 
   return (
     <>
-      <Card className="border-primary bg-gradient-to-l from-primary/70 via-white to-white dark:from-primary/20 dark:via-gray-800 dark:to-gray-800 dark:border-primary/40 shadow-sm">
+      <Card className="border-primary bg-gradient-to-l from-primary/10 via-white to-white dark:from-primary/20 dark:via-gray-800 dark:to-gray-800 dark:border-primary/40 shadow-sm">
         <CardHeader className="pb-3 flex flex-row items-center justify-between">
           <div className="space-y-1">
             <CardTitle className="text-base flex items-center gap-2">
               <ShieldAlert className="h-5 w-5 text-primary" />
               <span>طلبات استثناء البصمة</span>
               {requests.length > 0 && (
-                <Badge variant="secondary" className="bg-warning text-warning dark:bg-warning/40 dark:text-warning font-mono">
+                <Badge variant="secondary" className="bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning font-mono">
                   {requests.length} معلق
                 </Badge>
               )}
@@ -251,7 +251,7 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
                               size="sm"
                               variant="outline"
                               onClick={() => handleOpenDecisionDialog(req, "APPROVED")}
-                              className="h-7 px-2.5 bg-success/10 text-success hover:bg-success hover:text-success border-success dark:bg-success/30 dark:text-success dark:border-success text-xs"
+                              className="h-7 px-2.5 bg-success/10 text-success hover:bg-success/20 hover:text-success border-success dark:bg-success/15 dark:text-success dark:border-success text-xs"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5 ms-1" />
                               قبول
@@ -260,7 +260,7 @@ export const AttendanceExceptionRequestsSection: React.FC<AttendanceExceptionReq
                               size="sm"
                               variant="outline"
                               onClick={() => handleOpenDecisionDialog(req, "REJECTED")}
-                              className="h-7 px-2.5 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive border-destructive dark:bg-destructive/30 dark:text-destructive dark:border-destructive text-xs"
+                              className="h-7 px-2.5 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive text-xs"
                             >
                               <XCircle className="h-3.5 w-3.5 ms-1" />
                               رفض

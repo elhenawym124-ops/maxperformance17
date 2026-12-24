@@ -46,13 +46,13 @@ function SkeletonCard() {
 const bundleThemes: Record<string, { gradient: string; badge: string; icon: typeof MessageSquare; priceClass: string }> = {
   "ai-inbox-bundle": {
     gradient: "from-success to-success",
-    badge: "bg-success text-success",
+    badge: "bg-white/20 text-white",
     icon: Bot,
     priceClass: "text-success",
   },
   "messaging-bundle": {
     gradient: "from-primary to-primary",
-    badge: "bg-primary text-primary",
+    badge: "bg-white/20 text-white",
     icon: MessageSquare,
     priceClass: "text-primary",
   },
@@ -116,7 +116,7 @@ export default function Bundles() {
 
         {error && !loading && (
           <div className="text-center py-16">
-            <div className="bg-destructive dark:bg-destructive/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="bg-destructive/10 dark:bg-destructive/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
               <Package size={40} className="text-destructive" />
             </div>
             <h3 className="text-xl font-semibold text-foreground mb-2">{t("billing.bundles.errorTitle")}</h3>

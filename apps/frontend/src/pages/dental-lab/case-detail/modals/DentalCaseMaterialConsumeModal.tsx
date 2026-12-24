@@ -78,7 +78,7 @@ export function DentalCaseMaterialConsumeModal({
                 const stocks = mat?.stocks || [];
                 if (stocks.length === 0) {
                   return (
-                    <div className="p-2.5 rounded-lg bg-warning/10 dark:bg-warning/30 border border-warning text-warning-foreground dark:text-warning text-xs">
+                    <div className="p-2.5 rounded-lg bg-warning/10 dark:bg-warning/15 border border-warning text-warning-foreground dark:text-warning text-xs">
                       لا توجد شحنات مسجلة برقم تشغيلة لهذه الخامة. سيتم الصرف
                       مباشرة من الرصيد العام.
                     </div>

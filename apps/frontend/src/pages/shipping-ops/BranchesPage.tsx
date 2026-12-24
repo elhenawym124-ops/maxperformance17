@@ -277,7 +277,7 @@ export const BranchesPage: React.FC = () => {
                     </td>
                     <td className="px-4 py-3">
                       {b.isActive ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success border border-success dark:bg-success/40 dark:text-success dark:border-success">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success border border-success dark:bg-success/15 dark:text-success dark:border-success">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>نشط</span>
                         </span>
@@ -292,14 +292,14 @@ export const BranchesPage: React.FC = () => {
                       <div className="inline-flex items-center gap-1">
                         <button
                           onClick={() => handleOpenEdit(b)}
-                          className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                          className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                           title="تعديل"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(b.id)}
-                          className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition"
+                          className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition"
                           title="حذف"
                         >
                           <Trash2 className="w-4 h-4" />

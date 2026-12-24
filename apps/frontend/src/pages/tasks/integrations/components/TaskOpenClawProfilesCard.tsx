@@ -124,7 +124,7 @@ export const TaskOpenClawProfilesCard: React.FC<
                   type="button"
                   onClick={() => onDeleteProfile(profile)}
                   disabled={deletingOpenClawProfileId === profile.id}
-                  className="rounded-lg border border-destructive px-3 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-destructive dark:text-destructive dark:hover:bg-destructive/40"
+                  className="rounded-lg border border-destructive px-3 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-destructive dark:text-destructive dark:hover:bg-destructive/20"
                 >
                   {deletingOpenClawProfileId === profile.id
                     ? 'جارٍ الحذف...'

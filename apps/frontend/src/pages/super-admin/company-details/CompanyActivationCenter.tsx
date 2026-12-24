@@ -55,7 +55,7 @@ function AppItemRow({
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-bold text-foreground">{app.name}</p>
             {app.isInstalled ? (
-              <Badge variant="outline" className="rounded-full border-success bg-success/10 px-2 py-0.5 text-[11px] font-bold text-success dark:border-success/70 dark:bg-success/40 dark:text-success">مفعل</Badge>
+              <Badge variant="outline" className="rounded-full border-success bg-success/10 px-2 py-0.5 text-[11px] font-bold text-success dark:border-success/70 dark:bg-success/15 dark:text-success">مفعل</Badge>
             ) : null}
             {app.pricingModel ? (
               <Badge variant="outline" className={`rounded-full px-2 py-0.5 text-[11px] ${pricingMeta.className}`}>
@@ -89,14 +89,14 @@ function BundleItemRow({ bundle, onSubscribe, action }: { bundle: ActivationItem
   return (
     <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between border-b border-border/30 last:border-b-0">
       <div className="flex items-start gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning text-warning dark:bg-warning/40 dark:text-warning">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">
           <Layers className="size-4" />
         </div>
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-bold text-foreground">{bundle.name}</p>
             {bundle.isComplete ? (
-              <Badge variant="outline" className="rounded-full border-success bg-success/10 px-2 py-0.5 text-[11px] font-bold text-success dark:border-success/70 dark:bg-success/40 dark:text-success">مكتملة</Badge>
+              <Badge variant="outline" className="rounded-full border-success bg-success/10 px-2 py-0.5 text-[11px] font-bold text-success dark:border-success/70 dark:bg-success/15 dark:text-success">مكتملة</Badge>
             ) : null}
             <Badge variant="outline" className="rounded-full border-border/50 bg-muted/30 px-2 py-0.5 text-[11px] font-mono">
               {formatNumber(bundle.installedCount ?? 0)}/{formatNumber(bundle.totalApps ?? 0)} أداة
@@ -388,7 +388,7 @@ export function CompanyActivationCenter({
               ) : null}
             </div>
 
-            <div className="flex items-start gap-2 rounded-xl bg-warning/10 p-3 text-xs text-warning dark:bg-warning/30 dark:text-warning border border-warning dark:border-warning/60">
+            <div className="flex items-start gap-2 rounded-xl bg-warning/10 p-3 text-xs text-warning dark:bg-warning/15 dark:text-warning border border-warning dark:border-warning/60">
               <AlertTriangle className="size-4 shrink-0 mt-0.5 text-warning" />
               <p>
                 سيتم تفعيل هذه الأدوات تلقائيًا للشركة، وستبدأ دورات الفوترة بحسب الشروط الخاصة بكل أداة.

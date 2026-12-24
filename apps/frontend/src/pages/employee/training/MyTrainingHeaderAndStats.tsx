@@ -71,7 +71,7 @@ export const MyTrainingHeaderAndStats: React.FC<
             )}
           </div>
 
-          <div className="flex items-center gap-2 p-1 bg-primary/50 rounded-xl border border-primary overflow-x-auto no-scrollbar w-full sm:w-auto">
+          <div className="flex items-center gap-2 p-1 bg-primary/10 rounded-xl border border-primary overflow-x-auto no-scrollbar w-full sm:w-auto">
             {["ALL", "PLANNED", "ONGOING", "COMPLETED"].map((status) => (
               <button
                 key={status}
@@ -93,7 +93,7 @@ export const MyTrainingHeaderAndStats: React.FC<
             variant="ghost"
             size="icon"
             onClick={onRefresh}
-            className="text-primary hover:bg-primary rounded-xl shrink-0"
+            className="text-primary hover:bg-primary/20 rounded-xl shrink-0"
             disabled={loading}
             aria-label="تحديث البيانات"
           >

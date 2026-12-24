@@ -55,7 +55,7 @@ export const DentalInvoicesTopHeader: React.FC<DentalInvoicesTopHeaderProps> = (
         <button
           type="button"
           onClick={onExportExcel}
-          className="flex items-center gap-1.5 px-3 py-2 border border-success dark:border-success text-success dark:text-success bg-success/10 dark:bg-success/20 rounded-lg text-xs sm:text-sm font-medium hover:bg-success/20 dark:hover:bg-success/40 transition-colors shadow-sm"
+          className="flex items-center gap-1.5 px-3 py-2 border border-success dark:border-success text-success dark:text-success bg-success/10 dark:bg-success/20 rounded-lg text-xs sm:text-sm font-medium hover:bg-success/20 dark:hover:bg-success/25 transition-colors shadow-sm"
           title="تصدير الفواتير المعروضة إلى Excel"
         >
           <Download className="w-4 h-4" />

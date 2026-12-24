@@ -190,7 +190,7 @@ export const RewardsListTable: React.FC<RewardsListTableProps> = ({
                         <button
                           onClick={() => onDeleteClick(record)}
                           disabled={deleting}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-destructive bg-destructive/10 text-destructive transition-colors hover:border-destructive hover:bg-destructive hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-destructive bg-destructive/10 text-destructive transition-colors hover:border-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground"
                           title={t("rewards.delete.tooltip")}
                           aria-label={`${t("rewards.delete.tooltip")} ${record.rewardType?.nameAr || record.rewardName}`}
                         >

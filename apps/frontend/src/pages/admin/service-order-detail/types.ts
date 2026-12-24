@@ -5,22 +5,22 @@ export type { ServiceMediaFile };
 export const STATUS_MAP: Record<string, { label: string; color: string; badge: string }> = {
   NEW: {
     label: "جديد",
-    color: "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    color: "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary",
     badge: "bg-primary",
   },
   IN_PROGRESS: {
     label: "قيد التنفيذ",
-    color: "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    color: "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
     badge: "bg-warning",
   },
   COMPLETED: {
     label: "مكتمل",
-    color: "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    color: "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
     badge: "bg-success",
   },
   CANCELLED: {
     label: "ملغي",
-    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive",
     badge: "bg-destructive",
   },
 };
@@ -28,17 +28,17 @@ export const STATUS_MAP: Record<string, { label: string; color: string; badge: s
 export const PAYMENT_STATUS_MAP: Record<string, { label: string; color: string; badge: string }> = {
   UNPAID: {
     label: "غير مدفوع",
-    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive",
     badge: "bg-destructive",
   },
   PARTIALLY_PAID: {
     label: "مدفوع جزئياً (عربون)",
-    color: "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    color: "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
     badge: "bg-warning",
   },
   PAID: {
     label: "مدفوع بالكامل",
-    color: "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    color: "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
     badge: "bg-success",
   },
   REFUNDED: {

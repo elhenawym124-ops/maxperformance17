@@ -9,7 +9,7 @@ export interface BostaDirectShipmentCardProps {
 export const BostaDirectShipmentCard: React.FC<BostaDirectShipmentCardProps> = React.memo(
   ({ loading, onBostaDirectShipment }) => {
     return (
-      <div className="p-3.5 rounded-lg border border-warning dark:border-warning/60 bg-warning/30 dark:bg-warning/20 space-y-3">
+      <div className="p-3.5 rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 space-y-3">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-warning dark:text-warning">
             إرسال فوري إلى شركة بوستا (Bosta)

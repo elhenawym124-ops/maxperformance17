@@ -34,12 +34,12 @@ export const ReturnSettlementSummaryBar: React.FC<ReturnSettlementSummaryBarProp
                 {request.order.codDepositAmount} {orderCurrency}
               </span>
               {request.order.codDepositRefunded ? (
-                <span className="inline-flex items-center gap-1 text-success dark:text-success font-semibold text-xs bg-success/10 dark:bg-success/40 px-2 py-0.5 rounded border border-success dark:border-success">
+                <span className="inline-flex items-center gap-1 text-success dark:text-success font-semibold text-xs bg-success/10 dark:bg-success/15 px-2 py-0.5 rounded border border-success dark:border-success">
                   <CheckCircle2 size={12} />
                   مستردة
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-destructive dark:text-destructive font-semibold text-xs bg-destructive/10 dark:bg-destructive/40 px-2 py-0.5 rounded border border-destructive dark:border-destructive">
+                <span className="inline-flex items-center gap-1 text-destructive dark:text-destructive font-semibold text-xs bg-destructive/10 dark:bg-destructive/15 px-2 py-0.5 rounded border border-destructive dark:border-destructive">
                   <XCircle size={12} />
                   لم تسترد
                 </span>

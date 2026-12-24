@@ -168,14 +168,14 @@ export const ShippingIntegrationsTab: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs flex items-center gap-2">
+        <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 bg-success/10 dark:bg-success/40 border border-success dark:border-success text-success dark:text-success rounded-xl text-xs flex items-center gap-2">
+        <div className="p-3 bg-success/10 dark:bg-success/15 border border-success dark:border-success text-success dark:text-success rounded-xl text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -204,8 +204,8 @@ export const ShippingIntegrationsTab: React.FC = () => {
                     <div
                       className={`p-2 rounded-lg font-bold text-xs ${
                         isWoo
-                          ? 'bg-primary text-primary dark:bg-primary/60 dark:text-primary'
-                          : 'bg-success text-success dark:bg-success/60 dark:text-success'
+                          ? 'bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary'
+                          : 'bg-success/10 text-success dark:bg-success/15 dark:text-success'
                       }`}
                     >
                       <ShoppingBag className="w-4 h-4" />
@@ -215,7 +215,7 @@ export const ShippingIntegrationsTab: React.FC = () => {
                       <span
                         className={`me-2 px-2 py-0.2 rounded-full text-[10px] font-semibold ${
                           item.isActive
-                            ? 'bg-success/10 text-success dark:bg-success dark:text-success'
+                            ? 'bg-success/10 text-success dark:bg-success/15 dark:text-success'
                             : 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground'
                         }`}
                       >
@@ -229,7 +229,7 @@ export const ShippingIntegrationsTab: React.FC = () => {
                       onClick={() => handleToggle(item)}
                       className={`p-1.5 rounded-lg border text-xs transition ${
                         item.isActive
-                          ? 'border-success text-success hover:bg-success/10 dark:hover:bg-success/40'
+                          ? 'border-success text-success hover:bg-success/10 dark:hover:bg-success/20'
                           : 'border-border text-muted-foreground hover:bg-muted'
                       }`}
                       title={item.isActive ? 'تعطيل' : 'تفعيل'}
@@ -301,7 +301,7 @@ export const ShippingIntegrationsTab: React.FC = () => {
                   <button
                     onClick={() => handleTest(item.id)}
                     disabled={testingId === item.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary rounded-lg hover:bg-primary transition active:scale-95 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary rounded-lg hover:bg-primary/20 transition active:scale-95 disabled:opacity-50"
                   >
                     <Radio className={`w-3.5 h-3.5 ${testingId === item.id ? 'animate-pulse' : ''}`} />
                     <span>{testingId === item.id ? (isEn ? 'Testing...' : 'جاري الاختبار...') : (isEn ? 'Test Connection' : 'اختبار الاتصال')}</span>
@@ -338,7 +338,7 @@ export const ShippingIntegrationsTab: React.FC = () => {
                     onClick={() => setFormData({ ...formData, platform: 'WOOCOMMERCE' })}
                     className={`p-2.5 border rounded-lg text-xs font-bold text-center transition ${
                       formData.platform === 'WOOCOMMERCE'
-                        ? 'border-primary bg-primary/10 dark:bg-primary/40 text-primary ring-1 ring-primary'
+                        ? 'border-primary bg-primary/10 dark:bg-primary/15 text-primary ring-1 ring-primary'
                         : 'border-border dark:border-border'
                     }`}
                   >
@@ -349,7 +349,7 @@ export const ShippingIntegrationsTab: React.FC = () => {
                     onClick={() => setFormData({ ...formData, platform: 'SHOPIFY' })}
                     className={`p-2.5 border rounded-lg text-xs font-bold text-center transition ${
                       formData.platform === 'SHOPIFY'
-                        ? 'border-success bg-success/10 dark:bg-success/40 text-success ring-1 ring-success'
+                        ? 'border-success bg-success/10 dark:bg-success/15 text-success ring-1 ring-success'
                         : 'border-border dark:border-border'
                     }`}
                   >

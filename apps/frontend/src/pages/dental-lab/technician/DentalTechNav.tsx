@@ -30,7 +30,7 @@ export const DentalTechNav: React.FC<DentalTechNavProps> = ({
         <ListChecks className="w-4 h-4" />
         <span>طاولتي وحالاتي</span>
         {activeCasesCount > 0 && (
-          <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-primary/10 dark:bg-primary/50 text-primary dark:text-primary">
+          <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
             {activeCasesCount}
           </span>
         )}
@@ -74,7 +74,7 @@ export const DentalTechNav: React.FC<DentalTechNavProps> = ({
         <Bell className="w-4 h-4" />
         <span>التنبيهات</span>
         {overdueCasesCount > 0 && (
-          <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-destructive/10 dark:bg-destructive/50 text-destructive dark:text-destructive flex items-center gap-0.5">
+          <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive flex items-center gap-0.5">
             <AlertTriangle className="w-3 h-3 text-destructive" />
             {overdueCasesCount}
           </span>

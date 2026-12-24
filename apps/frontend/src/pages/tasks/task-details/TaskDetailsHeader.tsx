@@ -230,7 +230,7 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 justify-center rounded-xl text-sm sm:h-10 text-warning border-warning hover:bg-warning/10 dark:hover:bg-warning/30"
+                    className="h-11 justify-center rounded-xl text-sm sm:h-10 text-warning border-warning hover:bg-warning/10 dark:hover:bg-warning/20"
                     onClick={() => void onUpdateTask({ status: "IN_PROGRESS" })}
                     title="طلب تعديلات على المهمة"
                   >
@@ -239,7 +239,7 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
                   </Button>
                 </>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-warning text-warning dark:bg-warning/30 dark:text-warning">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">
                   بانتظار الاعتماد
                 </span>
               )

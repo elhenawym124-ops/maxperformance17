@@ -54,7 +54,7 @@ export default function DentalCaseAlertBanners({
   return (
     <>
       {isOverdue && (
-        <div className="mb-6 p-4 rounded-xl border border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/40 flex flex-wrap items-center justify-between gap-4 animate-in fade-in duration-200">
+        <div className="mb-6 p-4 rounded-xl border border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/15 flex flex-wrap items-center justify-between gap-4 animate-in fade-in duration-200">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-destructive text-white flex items-center justify-center shrink-0 shadow-sm">
               <AlertTriangle className="w-5 h-5 animate-pulse" />
@@ -77,7 +77,7 @@ export default function DentalCaseAlertBanners({
               type="button"
               onClick={() => handleSnoozeOverdue(1)}
               disabled={snoozing}
-              className="px-2.5 py-1.5 rounded-lg bg-card border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs font-bold hover:bg-destructive/20 dark:hover:bg-destructive/50 shadow-sm disabled:opacity-50 transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-card border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs font-bold hover:bg-destructive/20 dark:hover:bg-destructive/20 shadow-sm disabled:opacity-50 transition-colors"
               title="تأجيل تنبيه التأخير وتمديد الموعد ليوم إضافي"
             >
               تأجيل +1 يوم
@@ -86,7 +86,7 @@ export default function DentalCaseAlertBanners({
               type="button"
               onClick={() => handleSnoozeOverdue(3)}
               disabled={snoozing}
-              className="px-2.5 py-1.5 rounded-lg bg-card border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs font-bold hover:bg-destructive/20 dark:hover:bg-destructive/50 shadow-sm disabled:opacity-50 transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-card border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs font-bold hover:bg-destructive/20 dark:hover:bg-destructive/20 shadow-sm disabled:opacity-50 transition-colors"
               title="تأجيل تنبيه التأخير وتمديد الموعد لـ 3 أيام"
             >
               تأجيل +3 أيام
@@ -95,7 +95,7 @@ export default function DentalCaseAlertBanners({
               type="button"
               onClick={() => handleSnoozeOverdue(7)}
               disabled={snoozing}
-              className="px-2.5 py-1.5 rounded-lg bg-card border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs font-bold hover:bg-destructive/20 dark:hover:bg-destructive/50 shadow-sm disabled:opacity-50 transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-card border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs font-bold hover:bg-destructive/20 dark:hover:bg-destructive/20 shadow-sm disabled:opacity-50 transition-colors"
               title="تأجيل تنبيه التأخير وتمديد الموعد لأسبوع كامل"
             >
               تأجيل +أسبوع
@@ -105,7 +105,7 @@ export default function DentalCaseAlertBanners({
       )}
 
       {c.status === "OUTSOURCED" && (
-        <div className="mb-6 p-4 rounded-xl border border-warning dark:border-warning bg-warning/10 dark:bg-warning/40 flex flex-wrap items-center justify-between gap-4 animate-in fade-in duration-200">
+        <div className="mb-6 p-4 rounded-xl border border-warning dark:border-warning bg-warning/10 dark:bg-warning/15 flex flex-wrap items-center justify-between gap-4 animate-in fade-in duration-200">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-warning text-white flex items-center justify-center shrink-0 shadow-sm">
               <ExternalLink className="w-5 h-5" />
@@ -178,7 +178,7 @@ export default function DentalCaseAlertBanners({
       )}
 
       {c.isTryIn && (
-        <div className="mb-6 p-4 rounded-xl bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning flex flex-wrap items-center justify-between gap-4">
+        <div className="mb-6 p-4 rounded-xl bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="p-2 rounded-lg bg-warning text-white font-bold text-sm">بروفة</span>
             <div>
@@ -206,10 +206,10 @@ export default function DentalCaseAlertBanners({
         <div
           className={`mb-6 p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4 ${
             isApproved
-              ? "bg-success/10 dark:bg-success/30 border-success dark:border-success text-success dark:text-success"
+              ? "bg-success/10 dark:bg-success/15 border-success dark:border-success text-success dark:text-success"
               : isChanges
-              ? "bg-warning/10 dark:bg-warning/30 border-warning dark:border-warning text-warning-foreground dark:text-warning"
-              : "bg-primary/10 dark:bg-primary/30 border-primary dark:border-primary text-primary dark:text-primary"
+              ? "bg-warning/10 dark:bg-warning/15 border-warning dark:border-warning text-warning-foreground dark:text-warning"
+              : "bg-primary/10 dark:bg-primary/15 border-primary dark:border-primary text-primary dark:text-primary"
           }`}
         >
           <div className="flex items-center gap-3">

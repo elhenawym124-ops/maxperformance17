@@ -296,12 +296,12 @@ const WorkReportSubmissionPage: React.FC = () => {
                 {context.form.isActive ? (
                   <SectionBadge
                     label="مفعل"
-                    tone="border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success"
+                    tone="border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/15 dark:text-success"
                   />
                 ) : (
                   <SectionBadge
                     label="غير مفعل"
-                    tone="border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
+                    tone="border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning"
                   />
                 )}
               </div>
@@ -337,7 +337,7 @@ const WorkReportSubmissionPage: React.FC = () => {
         </div>
 
         {context.existingSubmission ? (
-          <div className="mb-6 rounded-xl border border-success bg-success/10 p-4 text-sm text-success dark:border-success/60 dark:bg-success/30 dark:text-success">
+          <div className="mb-6 rounded-xl border border-success bg-success/10 p-4 text-sm text-success dark:border-success/60 dark:bg-success/15 dark:text-success">
             <div className="flex items-center gap-2 font-medium">
               <CheckCircle2 className="h-4 w-4" />
               يوجد إرسال محفوظ لهذه الفترة
@@ -399,7 +399,7 @@ const WorkReportSubmissionPage: React.FC = () => {
                       {field.isRequired ? (
                         <SectionBadge
                           label="مطلوب"
-                          tone="border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/30 dark:text-destructive"
+                          tone="border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/15 dark:text-destructive"
                         />
                       ) : null}
                     </div>

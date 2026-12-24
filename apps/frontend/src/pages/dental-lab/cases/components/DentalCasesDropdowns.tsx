@@ -263,7 +263,7 @@ export function DentalCasesDropdowns({
         <button
           type="button"
           onClick={clearAllFilters}
-          className="text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 font-bold text-xs flex items-center gap-1 px-2.5 py-1 rounded-lg border border-destructive dark:border-destructive transition-colors me-auto"
+          className="text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 font-bold text-xs flex items-center gap-1 px-2.5 py-1 rounded-lg border border-destructive dark:border-destructive transition-colors me-auto"
           title="إلغاء كل الفلاتر وإعادة ضبط الجدول"
         >
           <FilterX className="w-3.5 h-3.5" />

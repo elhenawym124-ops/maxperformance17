@@ -45,7 +45,7 @@ export const EditPromotionMovementSection: React.FC<
 
       {/* Arrow */}
       <div className="md:col-span-1 flex justify-center py-4 md:py-0">
-        <div className="bg-primary p-2 rounded-full text-primary">
+        <div className="bg-primary/10 p-2 rounded-full text-primary">
           <ArrowLeft className="h-6 w-6" />
         </div>
       </div>
@@ -61,7 +61,7 @@ export const EditPromotionMovementSection: React.FC<
               required: "المنصب الجديد مطلوب",
             })}
             placeholder="اسم المنصب الجديد"
-            className="bg-primary/50 border-primary focus-visible:ring-blue-400 font-medium text-primary"
+            className="bg-primary/10 border-primary focus-visible:ring-blue-400 font-medium text-primary"
           />
           {errors.toPositionName && (
             <p className="text-xs text-destructive">
@@ -79,7 +79,7 @@ export const EditPromotionMovementSection: React.FC<
               type="number"
               {...register("toSalary", { valueAsNumber: true })}
               placeholder="0.00"
-              className="pe-9 bg-primary/50 border-primary text-primary font-bold font-mono tabular-nums"
+              className="pe-9 bg-primary/10 border-primary text-primary font-bold font-mono tabular-nums"
             />
           </div>
         </div>

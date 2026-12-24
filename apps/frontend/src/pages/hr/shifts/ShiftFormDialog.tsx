@@ -94,7 +94,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
                       <div className="flex items-center gap-2 mt-2">
                         <Badge
                           variant="outline"
-                          className="text-[9px] font-black border-none bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary px-1.5 py-0 font-mono tabular-nums"
+                          className="text-[9px] font-black border-none bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary px-1.5 py-0 font-mono tabular-nums"
                         >
                           {template.startTime} - {template.endTime}
                         </Badge>
@@ -288,7 +288,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
           </div>
 
           {formErrors["time"] && (
-            <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-xl">
+            <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-xl">
               <p className="text-xs text-destructive dark:text-destructive font-black flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{formErrors["time"]}</span>

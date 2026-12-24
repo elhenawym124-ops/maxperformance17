@@ -38,7 +38,7 @@ export const VariantsTabHeader: React.FC<VariantsTabHeaderProps> = ({
           <button
             type="button"
             onClick={onOpenColorModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/40 hover:bg-success dark:hover:bg-success/40 border border-success dark:border-success/60 rounded-lg transition-colors shadow-sm active:scale-[0.98]"
+            className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/15 hover:bg-success/20 dark:hover:bg-success/25 border border-success dark:border-success/60 rounded-lg transition-colors shadow-sm active:scale-[0.98]"
             title="تعيين ورفع الصور لكل لون وتطبيقها على كافة مقاساته دفعة واحدة"
           >
             <PhotoIcon className="h-3.5 w-3.5" />
@@ -51,7 +51,7 @@ export const VariantsTabHeader: React.FC<VariantsTabHeaderProps> = ({
             <button
               type="button"
               onClick={onSyncPricing}
-              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 hover:bg-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/50 rounded-lg transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 border border-primary dark:border-primary/50 rounded-lg transition-colors shadow-sm"
               title="تطبيق سعر وسعر شراء المنتج الأساسي على جميع المتغيرات"
             >
               <ArrowPathIcon className="h-3.5 w-3.5" />
@@ -63,7 +63,7 @@ export const VariantsTabHeader: React.FC<VariantsTabHeaderProps> = ({
       <button
         type="button"
         onClick={() => setShowVariants(!showVariants)}
-        className="px-3 py-1 text-sm bg-primary dark:bg-primary/30 text-primary dark:text-primary rounded-md hover:bg-primary dark:hover:bg-primary/50"
+        className="px-3 py-1 text-sm bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-md hover:bg-primary/20 dark:hover:bg-primary/25"
       >
         {showVariants ? "إخفاء" : "إظهار"}
       </button>

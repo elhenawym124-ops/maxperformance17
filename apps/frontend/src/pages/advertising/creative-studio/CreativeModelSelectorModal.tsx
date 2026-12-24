@@ -66,14 +66,14 @@ export const CreativeModelSelectorModal: React.FC<CreativeModelSelectorModalProp
                 }}
                 className={`group relative p-4 rounded-xl border text-right transition cursor-pointer flex flex-col gap-2 ${
                   isSelected
-                    ? "border-primary bg-primary/40 dark:bg-primary/20 ring-1 ring-primary"
+                    ? "border-primary bg-primary/10 dark:bg-primary/20 ring-1 ring-primary"
                     : "border-border dark:border-border hover:border-border dark:hover:border-border bg-white dark:bg-muted hover:bg-muted dark:hover:bg-muted"
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {isSelected ? (
-                      <span className="flex items-center gap-1 text-xs font-bold text-primary bg-primary dark:bg-primary px-2.5 py-0.5 rounded-full">
+                      <span className="flex items-center gap-1 text-xs font-bold text-primary bg-primary/10 dark:bg-primary/15 px-2.5 py-0.5 rounded-full">
                         <Check className="w-3.5 h-3.5" />
                         النموذج النشط حالياً
                       </span>

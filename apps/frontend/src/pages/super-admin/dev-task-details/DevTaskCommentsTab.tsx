@@ -50,7 +50,7 @@ export const DevTaskCommentsTab: React.FC<DevTaskCommentsTabProps> = ({
                   className="w-10 h-10 rounded-full ring-2 ring-border dark:ring-border"
                 />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-primary dark:bg-primary/30 text-primary flex items-center justify-center font-bold text-sm">
+                <div className="w-10 h-10 rounded-full bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center font-bold text-sm">
                   {comment.authorName?.charAt(0) || "U"}
                 </div>
               )}

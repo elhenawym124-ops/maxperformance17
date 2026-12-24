@@ -62,7 +62,7 @@ export const UpsellHubEditRelationsModal: React.FC<
         <div className="flex items-center justify-between border-b border-border p-4 sm:p-5 dark:border-border">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary dark:bg-primary/50 dark:text-primary">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 <Link2 className="h-4 w-4" />
               </span>
               <h3 className="text-base font-black text-foreground">
@@ -107,7 +107,7 @@ export const UpsellHubEditRelationsModal: React.FC<
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     isActive
-                      ? "bg-info/10 text-primary dark:bg-primary/50 dark:text-primary"
+                      ? "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary"
                       : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                   }`}
                 >
@@ -121,10 +121,10 @@ export const UpsellHubEditRelationsModal: React.FC<
         {/* Modal Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {/* Active Tab Explanation Banner */}
-          <div className="rounded-xl border border-primary bg-primary/50 p-3 text-xs leading-5 text-primary dark:border-primary/30 dark:bg-primary/30 dark:text-primary">
+          <div className="rounded-xl border border-primary bg-primary/10 p-3 text-xs leading-5 text-primary dark:border-primary/30 dark:bg-primary/15 dark:text-primary">
             <div className="flex items-center justify-between font-bold">
               <span>{currentTabMeta.subtitle}</span>
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-black text-primary dark:bg-primary dark:text-primary">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-black text-primary dark:bg-primary/15 dark:text-primary">
                 {currentTabMeta.placementBadge}
               </span>
             </div>
@@ -199,7 +199,7 @@ export const UpsellHubEditRelationsModal: React.FC<
                         <button
                           type="button"
                           onClick={() => handleRemoveRelation(id)}
-                          className="me-1 rounded-lg p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 cursor-pointer"
+                          className="me-1 rounded-lg p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 cursor-pointer"
                           title="إزالة"
                           aria-label="إزالة"
                         >
@@ -258,7 +258,7 @@ export const UpsellHubEditRelationsModal: React.FC<
                     <button
                       type="button"
                       onClick={() => handleAddRelation(candidate.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary/20 dark:bg-primary/15 dark:text-primary cursor-pointer"
                     >
                       <Plus className="h-3 w-3" />
                       إضافة

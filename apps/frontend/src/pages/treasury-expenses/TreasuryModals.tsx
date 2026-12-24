@@ -81,7 +81,7 @@ export function DepositCapitalModal({ isOpen, onClose, onSuccess, accounts }: De
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {error && (
-            <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
+            <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -275,7 +275,7 @@ export function TransferModal({ isOpen, onClose, onSuccess, accounts }: Transfer
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {error && (
-            <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
+            <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -447,7 +447,7 @@ export function CreateAccountModal({ isOpen, onClose, onSuccess }: CreateAccount
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {error && (
-            <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive">
+            <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive">
               {error}
             </div>
           )}
@@ -623,7 +623,7 @@ export function EditAccountModal({ isOpen, onClose, onSuccess, account }: EditAc
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {error && (
-            <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive">
+            <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/60 rounded-xl text-xs text-destructive dark:text-destructive">
               {error}
             </div>
           )}

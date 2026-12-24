@@ -314,13 +314,13 @@ const CheckoutColumn: React.FC<CheckoutColumnProps> = ({
         />
 
         {customer.wholesaleCustomer && (
-          <div className="rounded-xl border border-primary/80 bg-primary/60 p-3 text-xs dark:border-primary/60 dark:bg-primary/20">
+          <div className="rounded-xl border border-primary/80 bg-primary/10 p-3 text-xs dark:border-primary/60 dark:bg-primary/20">
             <div className="flex items-center justify-between mb-2">
               <span className="font-bold text-primary dark:text-primary flex items-center gap-1.5">
                 <span>🏷️</span>
                 <span>عميل جملة معتمد</span>
               </span>
-              <span className="text-[10px] bg-primary dark:bg-primary/50 text-primary dark:text-primary font-mono px-2 py-0.5 rounded-full">
+              <span className="text-[10px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-mono px-2 py-0.5 rounded-full">
                 طلب موزع
               </span>
             </div>

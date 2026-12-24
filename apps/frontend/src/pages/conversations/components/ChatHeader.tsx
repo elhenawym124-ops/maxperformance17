@@ -22,7 +22,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4 space-x-reverse">
           <div className="relative">
-            <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary rounded-xl flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 bg-gradient-to-br from-primary/10 to-primary/10 rounded-xl flex items-center justify-center shadow-lg">
               <UserCircleIcon className="h-8 w-8 text-primary" />
             </div>
             {conversation.isOnline && (

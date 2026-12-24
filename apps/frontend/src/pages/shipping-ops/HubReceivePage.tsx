@@ -283,7 +283,7 @@ export const HubReceivePage: React.FC = () => {
 
         {/* Live Scan Confirmation Banner */}
         {lastReceived && (
-          <div className="p-4 bg-success/10 dark:bg-success/40 border border-success dark:border-success rounded-xl space-y-3 animate-in fade-in">
+          <div className="p-4 bg-success/10 dark:bg-success/15 border border-success dark:border-success rounded-xl space-y-3 animate-in fade-in">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-success text-white rounded-lg">
@@ -294,7 +294,7 @@ export const HubReceivePage: React.FC = () => {
                     <span className="font-mono font-bold text-base text-success dark:text-success">
                       {lastReceived.trackingNumber}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-success text-success border border-success">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success border border-success">
                       تم الاستلام في الهاَب
                     </span>
                   </div>
@@ -307,7 +307,7 @@ export const HubReceivePage: React.FC = () => {
               {/* Price adjustment chip */}
               <div className="flex items-center gap-3">
                 {lastAdjustment !== null && lastAdjustment !== 0 && (
-                  <div className="px-3 py-1.5 bg-warning dark:bg-warning/40 border border-warning dark:border-warning text-warning dark:text-warning rounded-lg text-xs font-bold flex items-center gap-1.5">
+                  <div className="px-3 py-1.5 bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning text-warning dark:text-warning rounded-lg text-xs font-bold flex items-center gap-1.5">
                     <TrendingUp className="w-4 h-4" />
                     <span>تعديل السعر: {lastAdjustment > 0 ? `+${lastAdjustment}` : lastAdjustment} ج.م</span>
                   </div>
@@ -387,7 +387,7 @@ export const HubReceivePage: React.FC = () => {
                     <td className="px-4 py-3 text-center">
                       <button
                         onClick={() => printShipmentLabel(item.id, item.trackingNumber)}
-                        className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                        className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                         title="طباعة البوليصة"
                       >
                         <Printer className="w-4 h-4" />

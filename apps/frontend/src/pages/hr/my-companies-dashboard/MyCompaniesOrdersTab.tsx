@@ -27,16 +27,16 @@ interface MyCompaniesOrdersTabProps {
 }
 
 const ORDER_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  PENDING: { label: "قيد الانتظار", color: "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning" },
-  CONFIRMED: { label: "مؤكد", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
-  PROCESSING: { label: "جاري التجهيز", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
-  PREPARING: { label: "جاري التجهيز", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
+  PENDING: { label: "قيد الانتظار", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  CONFIRMED: { label: "مؤكد", color: "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  PROCESSING: { label: "جاري التجهيز", color: "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  PREPARING: { label: "جاري التجهيز", color: "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary" },
   READY: { label: "جاهز للشحن", color: "bg-info/10 text-info dark:bg-info/15 dark:text-info" },
   READY_TO_SHIP: { label: "جاهز للشحن", color: "bg-info/10 text-info dark:bg-info/15 dark:text-info" },
-  SHIPPED: { label: "تم الشحن", color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary" },
-  DELIVERED: { label: "تم التوصيل", color: "bg-success/10 text-success dark:bg-success/40 dark:text-success" },
-  CANCELLED: { label: "ملغي", color: "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  RETURNED: { label: "مرتجع", color: "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  SHIPPED: { label: "تم الشحن", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  DELIVERED: { label: "تم التوصيل", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
+  CANCELLED: { label: "ملغي", color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
+  RETURNED: { label: "مرتجع", color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
 };
 
 export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ companies }) => {
@@ -478,7 +478,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                         <div className="flex items-center gap-1.5">
                           <span>{order.orderNumber}</span>
                           {order.isGuest && (
-                            <span className="px-1.5 py-0.5 text-[10px] font-sans font-medium rounded bg-warning text-warning dark:bg-warning/40 dark:text-warning">
+                            <span className="px-1.5 py-0.5 text-[10px] font-sans font-medium rounded bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">
                               ضيف
                             </span>
                           )}
@@ -487,7 +487,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
 
                       {/* الشركة كشارة */}
                       <td className="py-3 px-3 sm:px-4">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary border border-primary dark:border-primary">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary">
                           <BuildingOfficeIcon className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate max-w-[130px]">{order.companyName}</span>
                         </span>
@@ -545,7 +545,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               disabled={!perms.canChangeStatus || order.isGuest}
                               className={`p-1.5 rounded-md transition-colors ${
                                 perms.canChangeStatus && !order.isGuest
-                                  ? "text-info hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/30"
+                                  ? "text-info hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/20"
                                   : "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
                               }`}
                               title={
@@ -580,7 +580,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               disabled={!perms.canCancel || order.status === "CANCELLED" || order.isGuest}
                               className={`p-1.5 rounded-md transition-colors ${
                                 perms.canCancel && order.status !== "CANCELLED" && !order.isGuest
-                                  ? "text-destructive hover:bg-destructive/10 dark:text-destructive dark:hover:bg-destructive/30"
+                                  ? "text-destructive hover:bg-destructive/10 dark:text-destructive dark:hover:bg-destructive/20"
                                   : "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
                               }`}
                               title={

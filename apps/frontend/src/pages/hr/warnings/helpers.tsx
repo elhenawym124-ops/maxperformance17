@@ -14,13 +14,13 @@ export const getTypeLabel = (type: string): string => {
 export const getTypeColor = (type: string): string => {
   const colorMap: Record<string, string> = {
     VERBAL:
-      "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     WRITTEN:
-      "bg-warning text-warning dark:bg-warning/30 dark:text-warning",
+      "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
     FINAL:
-      "bg-warning text-warning dark:bg-warning/30 dark:text-warning",
+      "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
     TERMINATION:
-      "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive",
+      "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive",
   };
   return colorMap[type] || "bg-muted text-foreground";
 };
@@ -30,9 +30,9 @@ export const getSeverityBadge = (severity: string): React.ReactNode => {
     minor:
       "bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground",
     moderate:
-      "bg-warning text-warning border-warning dark:bg-warning/20 dark:text-warning",
+      "bg-warning/10 text-warning border-warning dark:bg-warning/20 dark:text-warning",
     severe:
-      "bg-destructive text-destructive border-destructive dark:bg-destructive/20 dark:text-destructive",
+      "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/20 dark:text-destructive",
   };
   const labels: Record<string, string> = {
     minor: "مخالفة بسيطة",

@@ -55,13 +55,13 @@ interface FlagForm {
 }
 
 const FLAG_COLOR_OPTIONS: { name: string; value: string }[] = [
-  { name: "radiology.settings.colorRed", value: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
-  { name: "radiology.settings.colorOrange", value: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  { name: "radiology.settings.colorAmber", value: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  { name: "radiology.settings.colorPink", value: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  { name: "radiology.settings.colorPurple", value: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  { name: "radiology.settings.colorBlue", value: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  { name: "radiology.settings.colorGreen", value: "bg-success text-success dark:bg-success/40 dark:text-success" },
+  { name: "radiology.settings.colorRed", value: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
+  { name: "radiology.settings.colorOrange", value: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  { name: "radiology.settings.colorAmber", value: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  { name: "radiology.settings.colorPink", value: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  { name: "radiology.settings.colorPurple", value: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  { name: "radiology.settings.colorBlue", value: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  { name: "radiology.settings.colorGreen", value: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
   { name: "radiology.settings.colorGray", value: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground" },
 ];
 
@@ -476,8 +476,8 @@ export default function SettingsTab() {
                     <span className="text-xs font-mono text-muted-foreground truncate" dir="ltr">{f.value}</span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <button onClick={() => setFlagModal({ index: i, value: f.value, label: f.label, color: f.color })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
-                    <button onClick={() => removeFlag(f)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => setFlagModal({ index: i, value: f.value, label: f.label, color: f.color })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
+                    <button onClick={() => removeFlag(f)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
               ))}
@@ -535,8 +535,8 @@ export default function SettingsTab() {
               <div className="flex items-center justify-between mb-2">
                 <h3 className="font-bold">{tmpl.name}</h3>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={() => setModal({ id: tmpl.id, name: tmpl.name, body: tmpl.body })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
-                  <button onClick={() => remove(tmpl)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => setModal({ id: tmpl.id, name: tmpl.name, body: tmpl.body })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
+                  <button onClick={() => remove(tmpl)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
                 </div>
               </div>
               <p className="text-sm text-muted-foreground whitespace-pre-line line-clamp-4">{tmpl.body}</p>
@@ -579,8 +579,8 @@ export default function SettingsTab() {
                     {!tag.isActive && <span className="text-xs px-2 py-0.5 bg-muted text-muted-foreground dark:text-muted-foreground rounded-full">{t("radiology.settings.inactive")}</span>}
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <button onClick={() => setTagModal({ id: tag.id, name: tag.name })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
-                    <button onClick={() => removeTag(tag)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => setTagModal({ id: tag.id, name: tag.name })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
+                    <button onClick={() => removeTag(tag)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
               </div>

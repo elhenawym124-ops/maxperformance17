@@ -45,7 +45,7 @@ export const ProductSelect: React.FC<ProductSelectProps> = ({
   allProducts,
   isLoading,
   placeholder = "ابحث وأضف منتجاً...",
-  badgeColorClass = "bg-primary dark:bg-primary/40 text-primary dark:text-primary",
+  badgeColorClass = "bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary",
 }) => {
   const [search, setSearch] = useState("");
 
@@ -134,7 +134,7 @@ export const ProductSelect: React.FC<ProductSelectProps> = ({
                       </div>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary dark:bg-primary/30 dark:text-primary">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary dark:bg-primary/15 dark:text-primary">
                       <PlusIcon className="h-3.5 w-3.5" />
                       إضافة
                     </span>

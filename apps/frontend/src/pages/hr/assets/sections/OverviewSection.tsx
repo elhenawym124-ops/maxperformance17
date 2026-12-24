@@ -143,7 +143,7 @@ const OverviewSection: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <motion.div 
           whileHover={{ y: -5 }}
-          className="bg-gradient-to-br from-primary to-primary dark:from-primary/10 dark:to-primary/10 rounded-[2.5rem] p-8 border border-primary/50 dark:border-primary/50 flex flex-col justify-between group shadow-sm hover:shadow-xl transition-all"
+          className="bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/10 dark:to-primary/10 rounded-[2.5rem] p-8 border border-primary/50 dark:border-primary/50 flex flex-col justify-between group shadow-sm hover:shadow-xl transition-all"
         >
           <div>
             <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mb-6 shadow-lg shadow-primary/20">
@@ -152,7 +152,7 @@ const OverviewSection: React.FC = () => {
             <h3 className="text-2xl font-black text-primary dark:text-primary mb-4">
               إدارة المخزون
             </h3>
-            <p className="text-primary/80 dark:text-primary text-lg leading-relaxed mb-8 font-medium">
+            <p className="text-primary dark:text-primary text-lg leading-relaxed mb-8 font-medium">
               استكشف الأصول المتاحة، الموزعة، والتي تحتاج لصيانة في نظرة واحدة
               سريعة.
             </p>
@@ -167,7 +167,7 @@ const OverviewSection: React.FC = () => {
  
         <motion.div 
           whileHover={{ y: -5 }}
-          className="bg-gradient-to-br from-success to-success dark:from-success/10 dark:to-success/10 rounded-[2.5rem] p-8 border border-success/50 dark:border-success/50 flex flex-col justify-between group shadow-sm hover:shadow-xl transition-all"
+          className="bg-gradient-to-br from-success/10 to-success/10 dark:from-success/10 dark:to-success/10 rounded-[2.5rem] p-8 border border-success/50 dark:border-success/50 flex flex-col justify-between group shadow-sm hover:shadow-xl transition-all"
         >
           <div>
             <div className="w-12 h-12 bg-success rounded-xl flex items-center justify-center mb-6 shadow-lg shadow-success/20">
@@ -176,7 +176,7 @@ const OverviewSection: React.FC = () => {
             <h3 className="text-2xl font-black text-success dark:text-success mb-4">
               صيانة العهد
             </h3>
-            <p className="text-success/80 dark:text-success text-lg leading-relaxed mb-8 font-medium">
+            <p className="text-success dark:text-success text-lg leading-relaxed mb-8 font-medium">
               تابع طلبات الموظفين وتاريخ صيانة الأصول لضمان استمرارية العمل دون
               انقطاع.
             </p>

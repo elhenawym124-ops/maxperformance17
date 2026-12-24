@@ -331,12 +331,12 @@ export const OwnerTodayAttendanceSection: React.FC<
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {record.status === "LATE" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-warning dark:bg-warning/30 text-warning dark:text-warning rounded-full text-xs font-medium font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning rounded-full text-xs font-medium font-mono tabular-nums">
                           <ExclamationCircleIcon className="w-3.5 h-3.5" />
                           متأخر {record.lateMinutes} دقيقة
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-success dark:bg-success/30 text-success dark:text-success rounded-full text-xs font-medium">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-success/10 dark:bg-success/15 text-success dark:text-success rounded-full text-xs font-medium">
                           <CheckCircleIcon className="w-3.5 h-3.5" />
                           في الوقت
                         </span>

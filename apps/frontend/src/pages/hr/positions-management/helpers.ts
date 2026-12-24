@@ -2,10 +2,10 @@ export const getLevelBadge = (
   level: number,
 ): { color: string; label: string } => {
   const colors = [
-    "bg-primary text-primary",
-    "bg-success text-success",
-    "bg-primary text-primary",
-    "bg-warning text-warning",
+    "bg-primary/10 text-primary",
+    "bg-success/10 text-success",
+    "bg-primary/10 text-primary",
+    "bg-warning/10 text-warning",
   ];
   const labels = ["مبتدئ", "متوسط", "خبير", "إداري"];
   return {

@@ -173,7 +173,7 @@ const LateAbsenceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-destructive text-sm">حالات التأخير</p>
+                      <p className="text-white/90 text-sm">حالات التأخير</p>
                       <h3 className="text-3xl font-bold mt-1">
                         {report.totalLateArrivals}
                       </h3>

@@ -139,10 +139,10 @@ export const getObjectiveLabel = (objective: string): string => {
 
 export const getStatusBadge = (status: string): string => {
   const badges: Record<string, string> = {
-    ACTIVE: "bg-success text-success",
-    PAUSED: "bg-warning text-warning",
+    ACTIVE: "bg-success/10 text-success",
+    PAUSED: "bg-warning/10 text-warning",
     ARCHIVED: "bg-muted text-foreground",
-    DELETED: "bg-destructive text-destructive",
+    DELETED: "bg-destructive/10 text-destructive",
   };
   return badges[status] || "bg-muted text-foreground";
 };

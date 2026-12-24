@@ -52,7 +52,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                         {items.map((item) => (
                             <div
                                 key={`${item.productId}-${item.variantId || 'default'}`}
-                                className={`flex gap-3 p-3 bg-card border rounded-lg group transition-colors ${item.quantity > item.stock ? 'border-destructive dark:border-destructive bg-destructive/50 dark:bg-destructive/20' : 'border-border dark:border-border hover:border-primary dark:hover:border-primary'}`}
+                                className={`flex gap-3 p-3 bg-card border rounded-lg group transition-colors ${item.quantity > item.stock ? 'border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/20' : 'border-border dark:border-border hover:border-primary dark:hover:border-primary'}`}
                             >
                                 {/* Image */}
                                 <div className="w-16 h-16 bg-muted rounded-md overflow-hidden flex-shrink-0">
@@ -72,7 +72,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                                 <div className="flex items-center gap-1.5 flex-shrink-0">
                                                     {item.isWholesalePrice && (
                                                         <span
-                                                            className="inline-flex items-center rounded-full bg-primary dark:bg-primary/40 border border-primary dark:border-primary px-1.5 py-0.5 text-[9px] font-bold text-primary dark:text-primary"
+                                                            className="inline-flex items-center rounded-full bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary px-1.5 py-0.5 text-[9px] font-bold text-primary dark:text-primary"
                                                             title={item.wholesalePriceListName || 'سعر جملة'}
                                                         >
                                                             سعر جملة
@@ -188,7 +188,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                                                     price: item.originalPrice + markup
                                                                 }, item.variantId);
                                                             }}
-                                                            className="w-full text-xs border-primary dark:border-primary rounded-md focus:ring-primary focus:border-primary pe-2 ps-8 font-bold bg-primary/50 dark:bg-primary/10 text-primary dark:text-primary"
+                                                            className="w-full text-xs border-primary dark:border-primary rounded-md focus:ring-primary focus:border-primary pe-2 ps-8 font-bold bg-primary/10 dark:bg-primary/10 text-primary dark:text-primary"
                                                             placeholder="0"
                                                         />
                                                         <span className="absolute left-2 top-1 text-[10px] text-primary dark:text-primary">{t('manualOrder.k_75')}</span>
@@ -204,7 +204,7 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                         )}
 
                                         {!isAffiliate && item.isWholesalePrice && ['OWNER', 'ADMIN', 'COMPANY_ADMIN', 'SUPER_ADMIN'].includes(user?.role || '') && (
-                                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center justify-between bg-primary/50 dark:bg-primary/20 px-2 py-1 rounded border border-primary dark:border-primary/40">
+                                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center justify-between bg-primary/10 dark:bg-primary/20 px-2 py-1 rounded border border-primary dark:border-primary/40">
                                                 <span>السعر العادي: {item.regularPrice || item.originalPrice} {t('manualOrder.k_75')}</span>
                                                 <button
                                                     type="button"

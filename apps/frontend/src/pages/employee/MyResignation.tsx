@@ -148,13 +148,13 @@ const MyResignation = () => {
         const getStatusBadge = (status: string) => {
         switch (status) {
             case "PENDING":
-                return <Badge className="bg-yellow-100 text-warning hover:bg-warning border-none px-3 py-1 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {t("employee.resignation.pendingStatus")}</Badge>;
+                return <Badge className="bg-yellow-100 text-warning hover:bg-warning/20 border-none px-3 py-1 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {t("employee.resignation.pendingStatus")}</Badge>;
             case "APPROVED":
-                return <Badge className="bg-green-100 text-success hover:bg-success border-none px-3 py-1 flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> {t("employee.resignation.approvedStatus")}</Badge>;
+                return <Badge className="bg-green-100 text-success hover:bg-success/20 border-none px-3 py-1 flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> {t("employee.resignation.approvedStatus")}</Badge>;
             case "REJECTED":
-                return <Badge className="bg-red-100 text-destructive hover:bg-destructive border-none px-3 py-1 flex items-center gap-1.5"><XCircle className="w-3.5 h-3.5" /> {t("employee.resignation.rejectedStatus")}</Badge>;
+                return <Badge className="bg-red-100 text-destructive hover:bg-destructive/20 border-none px-3 py-1 flex items-center gap-1.5"><XCircle className="w-3.5 h-3.5" /> {t("employee.resignation.rejectedStatus")}</Badge>;
             case "SETTLED":
-                return <Badge className="bg-blue-100 text-primary hover:bg-primary border-none px-3 py-1 flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> {t("employee.resignation.settledStatus")}</Badge>;
+                return <Badge className="bg-blue-100 text-primary hover:bg-primary/20 border-none px-3 py-1 flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> {t("employee.resignation.settledStatus")}</Badge>;
             default:
                 return <Badge variant="outline">{status}</Badge>;
         }
@@ -263,7 +263,7 @@ const MyResignation = () => {
                                     </div>
 
                                     {/* Policy Info */}
-                                    <div className="bg-gradient-to-br from-primary to-primary border border-primary rounded-xl p-6 flex items-start gap-4 shadow-sm">
+                                    <div className="bg-gradient-to-br from-primary/10 to-primary/10 border border-primary rounded-xl p-6 flex items-start gap-4 shadow-sm">
                                         <div className="bg-white p-2.5 rounded-xl shadow-sm border border-primary">
                                             <Info className="h-6 w-6 text-primary" />
                                         </div>
@@ -398,7 +398,7 @@ const MyResignation = () => {
                                                         </div>
                                                     )}
                                                     {req.exitInterview && (
-                                                        <div className="mt-4 p-3 bg-primary/50 border border-primary rounded-xl">
+                                                        <div className="mt-4 p-3 bg-primary/10 border border-primary rounded-xl">
                                                             <span className="font-bold text-primary block mb-1 underline decoration-primary">{t("employee.resignation.exitInterviewNotes")}</span>
                                                             <p className="text-indigo-900/80 leading-relaxed font-medium">{req.exitInterview}</p>
                                                         </div>

@@ -176,7 +176,7 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
             disabled={killSwitching}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all active:scale-[0.97] cursor-pointer ${
               incident.isolated
-                ? 'bg-rose-50 border-destructive text-destructive dark:bg-destructive dark:border-destructive dark:text-destructive'
+                ? 'bg-rose-50 border-destructive text-destructive dark:bg-destructive/15 dark:border-destructive dark:text-destructive'
                 : 'border-slate-200 dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted'
             }`}
           >
@@ -186,7 +186,7 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
         </div>
 
         {notifySuccess && (
-          <div className="p-2 rounded-lg bg-success/10 dark:bg-success/60 border border-success dark:border-success text-success dark:text-success text-[11px] leading-relaxed">
+          <div className="p-2 rounded-lg bg-success/10 dark:bg-success/15 border border-success dark:border-success text-success dark:text-success text-[11px] leading-relaxed">
             {notifySuccess}
           </div>
         )}
@@ -195,8 +195,8 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
           <div
             className={`p-2.5 rounded-lg border text-xs space-y-1 ${
               retestResult.passed
-                ? 'bg-emerald-50 dark:bg-success/60 border-success text-success dark:text-success'
-                : 'bg-rose-50 dark:bg-destructive/60 border-destructive text-destructive dark:text-destructive'
+                ? 'bg-emerald-50 dark:bg-success/15 border-success text-success dark:text-success'
+                : 'bg-rose-50 dark:bg-destructive/15 border-destructive text-destructive dark:text-destructive'
             }`}
           >
             <div className="flex items-center justify-between font-bold">
@@ -229,7 +229,7 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
             <AlertCircle className="h-3.5 w-3.5" />
             <span>رسالة الخطأ المرتجعة (Root Cause Error)</span>
           </div>
-          <div className="p-3 rounded-xl border border-destructive/80 dark:border-destructive/60 bg-destructive/50 dark:bg-destructive/30 text-destructive dark:text-destructive font-mono text-[11px] leading-relaxed break-all">
+          <div className="p-3 rounded-xl border border-destructive/80 dark:border-destructive/60 bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive font-mono text-[11px] leading-relaxed break-all">
             {incident.errorMessage || 'Unknown system error'}
           </div>
         </div>

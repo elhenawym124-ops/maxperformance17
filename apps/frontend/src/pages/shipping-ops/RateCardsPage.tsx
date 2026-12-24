@@ -229,7 +229,7 @@ export const RateCardsPage: React.FC = () => {
       ) : (
         <>
       {error && (
-        <div className="p-4 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
+        <div className="p-4 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
           {error}
         </div>
       )}
@@ -335,7 +335,7 @@ export const RateCardsPage: React.FC = () => {
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
                         rc.isActive
-                          ? 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success'
+                          ? 'bg-success/10 text-success border-success dark:bg-success/15 dark:text-success'
                           : 'bg-muted text-foreground border-border dark:bg-muted dark:text-muted-foreground'
                       }`}>
                         {rc.isActive ? 'مفعلة' : 'معطلة'}
@@ -345,7 +345,7 @@ export const RateCardsPage: React.FC = () => {
                       <div className="inline-flex items-center gap-1">
                         <button
                           onClick={() => handleOpenEdit(rc)}
-                          className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                          className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                           title="تعديل"
                         >
                           <Pencil className="w-4 h-4" />
@@ -353,7 +353,7 @@ export const RateCardsPage: React.FC = () => {
                         <button
                           onClick={() => handleDelete(rc.id)}
                           disabled={deletingId === rc.id}
-                          className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition disabled:opacity-50"
+                          className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition disabled:opacity-50"
                           title="حذف"
                         >
                           <Trash2 className="w-4 h-4" />

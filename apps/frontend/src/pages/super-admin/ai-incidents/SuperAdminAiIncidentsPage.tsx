@@ -114,7 +114,7 @@ export default function SuperAdminAiIncidentsPage() {
       {/* 2026 SaaS Telemetry Bar (Single Surface Command Header) */}
       <header className="flex flex-wrap items-center justify-between px-5 py-3 border-b border-border dark:border-border bg-white/95 dark:bg-muted backdrop-blur-md z-20">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-destructive/10 dark:bg-destructive/50 border border-destructive/80 dark:border-destructive/40 text-destructive dark:text-destructive shadow-2xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-destructive/10 dark:bg-destructive/15 border border-destructive/80 dark:border-destructive/40 text-destructive dark:text-destructive shadow-2xs">
             <ShieldAlert className="h-4.5 w-4.5" />
           </div>
           <div>

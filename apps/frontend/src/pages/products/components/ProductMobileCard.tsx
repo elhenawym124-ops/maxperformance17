@@ -134,7 +134,7 @@ export const ProductMobileCard: React.FC<ProductMobileCardProps> = ({
             type="button"
             onClick={() => onWorkflowAction(product, "approve")}
             disabled={isWorkflowBusy}
-            className={`${btnSize} text-success hover:bg-success/10 dark:hover:bg-success/40`}
+            className={`${btnSize} text-success hover:bg-success/10 dark:hover:bg-success/20`}
             title={isEn ? "Approve" : "اعتماد"}
             aria-label={isEn ? "Approve" : "اعتماد"}
           >
@@ -160,7 +160,7 @@ export const ProductMobileCard: React.FC<ProductMobileCardProps> = ({
           type="button"
           onClick={() => onWorkflowAction(product, "publish")}
           disabled={isWorkflowBusy}
-          className={`${btnSize} text-success hover:bg-success/10 dark:hover:bg-success/40`}
+          className={`${btnSize} text-success hover:bg-success/10 dark:hover:bg-success/20`}
           title={isEn ? "Publish" : "نشر"}
           aria-label={isEn ? "Publish" : "نشر"}
         >
@@ -175,7 +175,7 @@ export const ProductMobileCard: React.FC<ProductMobileCardProps> = ({
           type="button"
           onClick={() => onWorkflowAction(product, "unpublish")}
           disabled={isWorkflowBusy}
-          className={`${btnSize} text-warning hover:bg-warning/10 dark:hover:bg-warning/40`}
+          className={`${btnSize} text-warning hover:bg-warning/10 dark:hover:bg-warning/20`}
           title={isEn ? "Unpublish" : "إلغاء النشر"}
           aria-label={isEn ? "Unpublish" : "إلغاء النشر"}
         >
@@ -246,7 +246,7 @@ export const ProductMobileCard: React.FC<ProductMobileCardProps> = ({
               {product.sku || (isEn ? "No SKU" : "بدون SKU")}
             </span>
             {isVariableProduct && (
-              <span className="rounded px-1.5 py-0.2 text-[9px] font-semibold bg-primary text-primary dark:bg-primary/40 dark:text-primary">
+              <span className="rounded px-1.5 py-0.2 text-[9px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 {product.variantsCount} {isEn ? (product.variantsCount === 1 ? "variant" : "variants") : "متغير"}
               </span>
             )}
@@ -262,7 +262,7 @@ export const ProductMobileCard: React.FC<ProductMobileCardProps> = ({
               </Link>
             )}
             {product.isHidden && (
-              <span className="inline-flex items-center rounded px-1.5 py-0.2 text-[9px] font-semibold bg-warning text-warning dark:bg-warning/40 dark:text-warning">
+              <span className="inline-flex items-center rounded px-1.5 py-0.2 text-[9px] font-semibold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">
                 <EyeSlashIcon className={`h-2.5 w-2.5 ${isEn ? "me-0.5" : "ms-0.5"}`} />
                 {isEn ? "Hidden" : "مخفي"}
               </span>

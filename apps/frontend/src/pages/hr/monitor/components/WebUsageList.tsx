@@ -69,12 +69,12 @@ export const WebUsageList: React.FC<WebUsageListProps> = ({
           }}
           className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition active:scale-95 ${
             currentCat === 'productive'
-              ? 'bg-success/10 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success hover:bg-success dark:hover:bg-success/25'
+              ? 'bg-success/10 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success hover:bg-success/20 dark:hover:bg-success/25'
               : currentCat === 'unproductive'
-              ? 'bg-destructive/10 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive hover:bg-destructive dark:hover:bg-destructive/25'
+              ? 'bg-destructive/10 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/25'
               : currentCat === 'neutral'
               ? 'bg-muted text-foreground border border-border/50 dark:border-transparent dark:bg-muted dark:text-muted-foreground hover:bg-muted/80 dark:hover:bg-muted'
-              : 'bg-success/10 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success hover:bg-success dark:hover:bg-success/25'
+              : 'bg-success/10 text-success border border-success dark:border-transparent dark:bg-success/15 dark:text-success hover:bg-success/20 dark:hover:bg-success/25'
           }`}
           title="انقر لتعديل تصنيف هذا الموقع"
         >

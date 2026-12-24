@@ -13,13 +13,13 @@ export const SettlementHeader: React.FC<SettlementHeaderProps> = ({
   return (
     <div className="flex flex-wrap items-center justify-between pb-3 border-b dark:border-border mb-3 gap-2">
       <div className="flex items-center gap-2.5">
-        <div className="p-2 bg-primary/10 dark:bg-primary/40 text-primary rounded-xl">
+        <div className="p-2 bg-primary/10 dark:bg-primary/15 text-primary rounded-xl">
           <CalendarClock className="w-5 h-5" />
         </div>
         <div>
           <h3 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
             <span>تقفيل المستحقات الشهرية وتجميد الأرصدة</span>
-            <span className="text-xs font-normal text-primary bg-primary/10 dark:bg-primary/50 px-2 py-0.5 rounded-md border border-primary dark:border-primary font-mono tabular-nums">
+            <span className="text-xs font-normal text-primary bg-primary/10 dark:bg-primary/15 px-2 py-0.5 rounded-md border border-primary dark:border-primary font-mono tabular-nums">
               {period}
             </span>
           </h3>

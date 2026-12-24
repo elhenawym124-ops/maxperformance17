@@ -67,7 +67,7 @@ export function SidebarLayoutPicker({
               onClick={() => onSelectLayout(isSelected ? null : opt.id)}
               className={`relative rounded-xl border p-3 text-right transition-all duration-150 ${
                 isSelected
-                  ? "border-primary bg-primary/70 shadow-xs dark:border-primary dark:bg-primary/40"
+                  ? "border-primary bg-primary/10 shadow-xs dark:border-primary dark:bg-primary/15"
                   : "border-border bg-white hover:border-border dark:border-border dark:bg-muted dark:hover:border-border"
               }`}
             >

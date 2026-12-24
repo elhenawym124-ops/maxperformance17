@@ -1,11 +1,11 @@
 import { EmployeeFormData } from "./types";
 
 export const statusColors: Record<string, string> = {
-  ACTIVE: "bg-success text-success",
-  ON_LEAVE: "bg-warning text-warning",
-  SUSPENDED: "bg-destructive text-destructive",
+  ACTIVE: "bg-success/10 text-success",
+  ON_LEAVE: "bg-warning/10 text-warning",
+  SUSPENDED: "bg-destructive/10 text-destructive",
   TERMINATED: "bg-muted text-foreground",
-  RESIGNED: "bg-warning text-warning",
+  RESIGNED: "bg-warning/10 text-warning",
 };
 
 export const contractKeys: Record<string, string> = {

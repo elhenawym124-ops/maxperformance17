@@ -104,7 +104,7 @@ export default function TreasuryExpensesPage() {
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono tabular-nums ${
               totalLiquidity < 0
                 ? "bg-destructive/10 text-destructive border-destructive/20"
-                : "bg-emerald-50 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                : "bg-emerald-50 text-success dark:bg-success/15 dark:text-success border-success dark:border-success"
             }`}
           >
             <span

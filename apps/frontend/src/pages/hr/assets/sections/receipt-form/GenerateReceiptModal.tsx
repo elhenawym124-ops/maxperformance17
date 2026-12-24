@@ -38,7 +38,7 @@ export const GenerateReceiptModal: React.FC<GenerateReceiptModalProps> = ({
       <div className="bg-card rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-card border-b border-border dark:border-border p-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary dark:bg-primary/30 rounded-lg">
+            <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-lg">
               <UserGroupIcon className="h-6 w-6 text-primary" />
             </div>
             <div>

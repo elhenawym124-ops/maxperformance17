@@ -105,7 +105,7 @@ export const CampaignFormFields: React.FC<CampaignFormFieldsProps> = ({
         />
 
         {/* Variables Buttons */}
-        <div className="mt-2 p-3 bg-primary/10 dark:bg-primary/30 rounded-md border border-primary dark:border-primary">
+        <div className="mt-2 p-3 bg-primary/10 dark:bg-primary/15 rounded-md border border-primary dark:border-primary">
           <p className="text-xs font-medium text-primary dark:text-primary mb-2">
             إدراج متغيرات:
           </p>
@@ -113,7 +113,7 @@ export const CampaignFormFields: React.FC<CampaignFormFieldsProps> = ({
             <button
               type="button"
               onClick={() => onInsertVariable("{customerName}")}
-              className="inline-flex items-center px-2.5 py-1 border border-primary dark:border-primary text-xs font-medium rounded text-primary dark:text-primary bg-card hover:bg-primary dark:hover:bg-primary transition-colors"
+              className="inline-flex items-center px-2.5 py-1 border border-primary dark:border-primary text-xs font-medium rounded text-primary dark:text-primary bg-card hover:bg-primary/20 dark:hover:bg-primary/20 transition-colors"
               title="إدراج اسم العميل الكامل"
             >
               <span className="ms-1">👤</span>
@@ -122,7 +122,7 @@ export const CampaignFormFields: React.FC<CampaignFormFieldsProps> = ({
             <button
               type="button"
               onClick={() => onInsertVariable("{firstName}")}
-              className="inline-flex items-center px-2.5 py-1 border border-primary dark:border-primary text-xs font-medium rounded text-primary dark:text-primary bg-card hover:bg-primary dark:hover:bg-primary transition-colors"
+              className="inline-flex items-center px-2.5 py-1 border border-primary dark:border-primary text-xs font-medium rounded text-primary dark:text-primary bg-card hover:bg-primary/20 dark:hover:bg-primary/20 transition-colors"
               title="إدراج الاسم الأول"
             >
               <span className="ms-1">✨</span>
@@ -131,7 +131,7 @@ export const CampaignFormFields: React.FC<CampaignFormFieldsProps> = ({
             <button
               type="button"
               onClick={() => onInsertVariable("{lastName}")}
-              className="inline-flex items-center px-2.5 py-1 border border-primary dark:border-primary text-xs font-medium rounded text-primary dark:text-primary bg-card hover:bg-primary dark:hover:bg-primary transition-colors"
+              className="inline-flex items-center px-2.5 py-1 border border-primary dark:border-primary text-xs font-medium rounded text-primary dark:text-primary bg-card hover:bg-primary/20 dark:hover:bg-primary/20 transition-colors"
               title="إدراج الاسم الأخير"
             >
               <span className="ms-1">✨</span>

@@ -166,7 +166,7 @@ export function AddStatusModal({
                   onClick={() => setNewStatus({ ...newStatus, icon })}
                   className={`p-2 rounded-xl border transition-colors ${
                     newStatus.icon === icon
-                      ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
+                      ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                       : "border-border text-muted-foreground hover:bg-muted/50"
                   }`}
                 >

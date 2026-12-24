@@ -14,21 +14,21 @@ export const TRAINING_STATUS_OPTIONS: TrainingStatusOption[] = [
   {
     value: "PLANNED",
     label: "مخطط",
-    color: "bg-primary text-primary border-primary",
+    color: "bg-primary/10 text-primary border-primary",
   },
   {
     value: "ONGOING",
     label: "قيد التنفيذ",
-    color: "bg-warning text-warning border-warning",
+    color: "bg-warning/10 text-warning border-warning",
   },
   {
     value: "COMPLETED",
     label: "مكتمل",
-    color: "bg-success text-success border-success",
+    color: "bg-success/10 text-success border-success",
   },
   {
     value: "CANCELLED",
     label: "ملغي",
-    color: "bg-destructive text-destructive border-destructive",
+    color: "bg-destructive/10 text-destructive border-destructive",
   },
 ];

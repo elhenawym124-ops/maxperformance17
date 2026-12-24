@@ -133,7 +133,7 @@ export const PlacementMediaCustomizer: React.FC<
             </div>
           )}
 
-          <div className="flex items-center gap-2 text-[11px] text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary/40 p-2 rounded-md">
+          <div className="flex items-center gap-2 text-[11px] text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/40 p-2 rounded-md">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>
               {isEn

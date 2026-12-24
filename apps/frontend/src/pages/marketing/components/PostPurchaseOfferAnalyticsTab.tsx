@@ -152,7 +152,7 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 p-3 text-xs text-destructive bg-destructive/10 dark:bg-destructive/30 border border-destructive dark:border-destructive rounded-xl">
+        <div className="flex items-center gap-2 p-3 text-xs text-destructive bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-xl">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>

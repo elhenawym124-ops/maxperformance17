@@ -667,7 +667,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
       {/* Campaigns Listing */}
       {campaigns.length === 0 ? (
         <div className="flex flex-col items-center gap-3 p-4 sm:p-12 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary shadow-xs">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary shadow-xs">
             <Megaphone className="h-6 w-6" />
           </div>
           <h3 className="text-base font-bold text-foreground dark:text-white">

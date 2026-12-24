@@ -40,21 +40,21 @@ export const ShippingReportsSummaryTab: React.FC<Props> = ({ data, loading }) =>
       value: formatNumber(totals.delivered),
       icon: CheckCircle2,
       color: 'text-success dark:text-success',
-      bg: 'bg-success/10 dark:bg-success/40',
+      bg: 'bg-success/10 dark:bg-success/15',
     },
     {
       title: 'الشحنات المرتجعة',
       value: formatNumber(totals.returned),
       icon: RotateCcw,
       color: 'text-destructive dark:text-destructive',
-      bg: 'bg-destructive/10 dark:bg-destructive/40',
+      bg: 'bg-destructive/10 dark:bg-destructive/15',
     },
     {
       title: 'نسبة المرتجع (RTO)',
       value: `${totals.rtoRate}%`,
       icon: AlertTriangle,
       color: 'text-warning dark:text-warning',
-      bg: 'bg-warning/10 dark:bg-warning/40',
+      bg: 'bg-warning/10 dark:bg-warning/15',
       sub: 'مرتجعة ÷ (مسلّمة + مرتجعة)',
     },
     {
@@ -62,7 +62,7 @@ export const ShippingReportsSummaryTab: React.FC<Props> = ({ data, loading }) =>
       value: `${totals.firstAttemptSuccessRate}%`,
       icon: Target,
       color: 'text-primary dark:text-primary',
-      bg: 'bg-primary/10 dark:bg-primary/40',
+      bg: 'bg-primary/10 dark:bg-primary/15',
       sub: 'تسليم بدون أي فشل سابق',
     },
     {
@@ -70,7 +70,7 @@ export const ShippingReportsSummaryTab: React.FC<Props> = ({ data, loading }) =>
       value: `${totals.avgDeliveryHours} س`,
       icon: Clock,
       color: 'text-primary dark:text-primary',
-      bg: 'bg-primary/10 dark:bg-primary/40',
+      bg: 'bg-primary/10 dark:bg-primary/15',
       sub: 'من الإنشاء إلى التسليم',
     },
   ];

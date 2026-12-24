@@ -139,8 +139,8 @@ export const InventoryStockAlertsTable: React.FC<InventoryStockAlertsTableProps>
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${
                         item.status === 'out'
-                          ? 'bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive'
-                          : 'bg-warning text-warning dark:bg-warning/30 dark:text-warning'
+                          ? 'bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive'
+                          : 'bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning'
                       }`}
                     >
                       {item.status === 'out' ? 'مخزون نافذ بالكامل' : 'دون الحد الأدنى'}

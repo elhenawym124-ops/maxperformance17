@@ -332,7 +332,7 @@ const BudgetAlertsPanel: React.FC<BudgetAlertsPanelProps> = ({
             type="button"
             onClick={handleRunBudgetAlertsNow}
             disabled={checkingBudgetAlerts}
-            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary/10 px-2.5 text-[11px] font-black text-primary hover:bg-primary disabled:opacity-60 dark:border-primary/60 dark:bg-primary/40 dark:text-primary"
+            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary/10 px-2.5 text-[11px] font-black text-primary hover:bg-primary/20 disabled:opacity-60 dark:border-primary/60 dark:bg-primary/15 dark:text-primary"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${checkingBudgetAlerts ? "animate-spin" : ""}`}
@@ -509,13 +509,13 @@ const BudgetAlertsPanel: React.FC<BudgetAlertsPanelProps> = ({
                         className={[
                           "rounded-full px-2 py-0.5 text-[11px] font-black",
                           rule.isEnabled
-                            ? "bg-emerald-50 text-success dark:bg-success/35 dark:text-success"
+                            ? "bg-emerald-50 text-success dark:bg-success/15 dark:text-success"
                             : "bg-slate-100 text-muted-foreground dark:bg-muted dark:text-muted-foreground",
                         ].join(" ")}
                       >
                         {rule.isEnabled ? (isEn ? "Active" : "مفعل") : (isEn ? "Paused" : "متوقف")}
                       </span>
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-black text-primary dark:bg-primary/40 dark:text-primary">
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-black text-primary dark:bg-primary/15 dark:text-primary">
                         {getBudgetAlertMetricLabel(rule.metric, isEn)}
                       </span>
                     </div>
@@ -537,7 +537,7 @@ const BudgetAlertsPanel: React.FC<BudgetAlertsPanelProps> = ({
                       type="button"
                       onClick={() => handleTestBudgetAlert(rule.id)}
                       disabled={testingBudgetAlertId === rule.id}
-                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-primary px-2 text-[11px] font-black text-primary hover:bg-primary/10 disabled:opacity-60 dark:border-primary/60 dark:text-primary dark:hover:bg-primary/30"
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-primary px-2 text-[11px] font-black text-primary hover:bg-primary/10 disabled:opacity-60 dark:border-primary/60 dark:text-primary dark:hover:bg-primary/20"
                     >
                       <Send className="h-3.5 w-3.5" />
                       {isEn ? "Test" : "اختبار"}
@@ -552,7 +552,7 @@ const BudgetAlertsPanel: React.FC<BudgetAlertsPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDeleteBudgetAlert(rule.id)}
-                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-destructive px-2 text-[11px] font-black text-destructive hover:bg-destructive/10 dark:border-destructive/60 dark:text-destructive dark:hover:bg-destructive/30"
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-destructive px-2 text-[11px] font-black text-destructive hover:bg-destructive/10 dark:border-destructive/60 dark:text-destructive dark:hover:bg-destructive/20"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       {isEn ? "Delete" : "حذف"}

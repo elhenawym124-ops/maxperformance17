@@ -61,7 +61,7 @@ export const InternationalAcksModal: React.FC<Props> = ({ isOpen, onClose, onAck
         {/* Header */}
         <div className="p-4 border-b border-border dark:border-border flex items-center justify-between bg-muted dark:bg-muted">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-primary/10 dark:bg-primary/60 text-primary dark:text-primary">
+            <div className="p-2 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
               <Globe2 className="w-5 h-5" />
             </div>
             <div>
@@ -126,7 +126,7 @@ export const InternationalAcksModal: React.FC<Props> = ({ isOpen, onClose, onAck
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary text-primary dark:bg-primary/60 dark:text-primary">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                         {ack.shipment?.destinationCountry || 'دولي'}
                       </span>
                       <span className="tabular-nums font-bold text-success dark:text-success">

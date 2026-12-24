@@ -187,7 +187,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
                     className={`w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 ${
                       selectedConversation?.id === conversation.id
                         ? "bg-white/20 backdrop-blur-sm"
-                        : "bg-gradient-to-br from-primary to-primary"
+                        : "bg-gradient-to-br from-primary/10 to-primary/10"
                     }`}
                   >
                     <UserCircleIcon
@@ -216,7 +216,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
                     >
                       {conversation.customerName}
                       {conversation.pageName && (
-                        <span className="text-xs text-primary font-medium bg-primary/10 px-1.5 py-0.5 rounded me-2">
+                        <span className={`text-xs font-medium px-1.5 py-0.5 rounded me-2 ${selectedConversation?.id === conversation.id ? "text-white bg-white/20" : "text-primary bg-primary/10"}`}>
                           {conversation.pageName}
                         </span>
                       )}

@@ -24,7 +24,7 @@ export const SourceBadge: React.FC<SourceBadgeProps> = ({ source }) => {
   if (source.key === "wa") {
     return (
       <span
-        className={`${base} bg-success text-success dark:bg-success/40 dark:text-success`}
+        className={`${base} bg-success/10 text-success dark:bg-success/15 dark:text-success`}
         title={normalizeDigits(source.desc)}
       >
         <Smartphone className="h-3 w-3" />

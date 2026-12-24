@@ -64,11 +64,11 @@ export const getStatusText = (status: number): string => {
 export const getStatusColor = (status: number): string => {
   switch (status) {
     case 0:
-      return "bg-warning text-warning dark:bg-warning/30 dark:text-warning";
+      return "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning";
     case 1:
-      return "bg-primary text-primary dark:bg-primary/30 dark:text-primary";
+      return "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary";
     case 2:
-      return "bg-success text-success dark:bg-success/30 dark:text-success";
+      return "bg-success/10 text-success dark:bg-success/15 dark:text-success";
     default:
       return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
   }

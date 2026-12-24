@@ -185,7 +185,7 @@ export const CourierRunPage: React.FC = () => {
                   {run.runNumber}
                 </span>
                 {run.otpRequired && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning text-[10px] rounded border border-warning">
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning text-[10px] rounded border border-warning">
                     <ShieldCheckIcon className="w-3 h-3" />
                     كود OTP مطلوب
                   </span>
@@ -199,7 +199,7 @@ export const CourierRunPage: React.FC = () => {
 
           <div className="flex items-center gap-1">
             {pending.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning text-warning font-mono">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning/10 text-warning font-mono">
                 {pending.length} لم تُرسل
               </span>
             )}

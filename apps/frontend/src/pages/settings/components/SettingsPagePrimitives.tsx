@@ -49,8 +49,8 @@ export function SettingsStatusAlert({
       className={cn(
         "border px-4 py-3",
         message.type === "success"
-          ? "border-success bg-success/90 text-success dark:border-success/80 dark:bg-success/40 dark:text-success"
-          : "border-destructive bg-destructive/90 text-destructive dark:border-destructive/80 dark:bg-destructive/40 dark:text-destructive",
+          ? "border-success bg-success/10 text-success dark:border-success/80 dark:bg-success/15 dark:text-success"
+          : "border-destructive bg-destructive/10 text-destructive dark:border-destructive/80 dark:bg-destructive/15 dark:text-destructive",
       )}
     >
       <div className="flex items-start gap-3">

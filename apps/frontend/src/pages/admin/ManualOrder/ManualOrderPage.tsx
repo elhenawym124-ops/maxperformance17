@@ -435,7 +435,7 @@ const ManualOrderPage = () => {
       dir={isEn ? "ltr" : "rtl"}
     >
       {access?.subscription === "EXPIRED" ? (
-        <div className="mb-2.5 shrink-0 rounded-xl border border-warning/80 bg-warning/80 px-3.5 py-2.5 text-xs text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning shadow-2xs">
+        <div className="mb-2.5 shrink-0 rounded-xl border border-warning/80 bg-warning/10 px-3.5 py-2.5 text-xs text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning shadow-2xs">
           {isEn ? (
             <>
               Your Manual Orders subscription has expired. You can still create new orders, but if your wallet balance is zero, they will be <b className="font-semibold">held (hidden)</b> on the orders page until you renew.

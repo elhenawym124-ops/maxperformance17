@@ -33,7 +33,7 @@ export const ServiceOrderPaymentModal: React.FC<ServiceOrderPaymentModalProps> =
       >
         <div className="flex items-center justify-between pb-3 border-b border-border dark:border-border">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-success text-success flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center">
               <CreditCard className="w-4 h-4" />
             </div>
             <h3 className="text-base font-bold text-foreground">

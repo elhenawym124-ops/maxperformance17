@@ -48,7 +48,7 @@ export const LoyaltyAutoDiscountSection: React.FC<LoyaltyAutoDiscountSectionProp
   ];
 
   return (
-    <div className="rounded-xl border border-warning bg-warning/50 p-5 dark:border-warning dark:bg-warning/10">
+    <div className="rounded-xl border border-warning bg-warning/10 p-5 dark:border-warning dark:bg-warning/10">
       <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-foreground">
         <BadgePercent className="h-5 w-5 text-warning" />
         نظام الخصم التلقائي (كوبونات بعد البيع)
@@ -76,7 +76,7 @@ export const LoyaltyAutoDiscountSection: React.FC<LoyaltyAutoDiscountSectionProp
         ))}
       </div>
       {Number(systemAnalytics.preActivationCustomers || 0) > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-warning bg-warning/40 p-3 dark:border-warning dark:bg-warning/20">
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-warning bg-warning/10 p-3 dark:border-warning dark:bg-warning/20">
           <p className="flex flex-1 items-center gap-1.5 text-xs text-warning dark:text-warning">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span className="font-mono tabular-nums">{fmt(systemAnalytics.preActivationCustomers)}</span> عميل عندهم أوردرات اتسلمت قبل

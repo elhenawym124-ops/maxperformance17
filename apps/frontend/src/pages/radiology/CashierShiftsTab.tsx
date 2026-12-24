@@ -164,7 +164,7 @@ export default function CashierShiftsTab() {
                   <tr key={s.id} className="border-b dark:border-border hover:bg-muted/50">
                     <td className="py-3 px-4 font-medium">{s.cashierName}</td>
                     <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-full text-xs ${s.status === "OPEN" ? "bg-success text-success dark:bg-success/40 dark:text-success" : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-xs ${s.status === "OPEN" ? "bg-success/10 text-success dark:bg-success/15 dark:text-success" : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
                         {s.status === "OPEN" ? t("radiology.cashierShifts.open") : t("radiology.cashierShifts.closed")}
                       </span>
                     </td>

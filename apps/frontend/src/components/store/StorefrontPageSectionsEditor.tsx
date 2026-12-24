@@ -392,11 +392,11 @@ const getIssueTone = (
 
 const getIssueContainerClassName = (tone: "error" | "warning" | null): string => {
   if (tone === "error") {
-    return "border-red-300 bg-destructive/80 dark:border-destructive dark:bg-destructive/20";
+    return "border-red-300 bg-destructive/10 dark:border-destructive dark:bg-destructive/20";
   }
 
   if (tone === "warning") {
-    return "border-amber-300 bg-warning/80 dark:border-warning dark:bg-warning/20";
+    return "border-amber-300 bg-warning/10 dark:border-warning dark:bg-warning/20";
   }
 
   return "border-gray-200 bg-muted dark:border-border dark:bg-muted";
@@ -416,8 +416,8 @@ const ValidationIssueList: React.FC<{
           key={`${issue.fieldKey}-${issue.itemIndex ?? "section"}-${index}`}
           className={`rounded-lg border px-3 py-2 text-xs leading-6 ${
             issue.severity === "error"
-              ? "border-red-200 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive"
-              : "border-amber-200 bg-warning/10 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning"
+              ? "border-red-200 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/15 dark:text-destructive"
+              : "border-amber-200 bg-warning/10 text-warning dark:border-warning dark:bg-warning/15 dark:text-warning"
           }`}
         >
           {issue.message}
@@ -460,12 +460,12 @@ const ValidationSummaryCard: React.FC<{
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-semibold">
           {errorCount > 0 ? (
-            <span className="rounded-full border border-destructive bg-destructive/10 px-3 py-1 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive">
+            <span className="rounded-full border border-destructive bg-destructive/10 px-3 py-1 text-destructive dark:border-destructive dark:bg-destructive/15 dark:text-destructive">
               {errorCount} Errors
             </span>
           ) : null}
           {warningCount > 0 ? (
-            <span className="rounded-full border border-warning bg-warning/10 px-3 py-1 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning">
+            <span className="rounded-full border border-warning bg-warning/10 px-3 py-1 text-warning dark:border-warning dark:bg-warning/15 dark:text-warning">
               {warningCount} Warnings
             </span>
           ) : null}
@@ -535,7 +535,7 @@ const PageMapCard: React.FC<{
             </span>
           ) : null}
           {card.isCustomized ? (
-            <span className="rounded-full border border-primary bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary dark:border-primary dark:bg-primary/30 dark:text-primary">
+            <span className="rounded-full border border-primary bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary dark:border-primary dark:bg-primary/15 dark:text-primary">
               مخصصة
             </span>
           ) : (
@@ -547,8 +547,8 @@ const PageMapCard: React.FC<{
             <span
               className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
                 card.errorCount > 0
-                  ? "border border-destructive bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive"
-                  : "border border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning"
+                  ? "border border-destructive bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/15 dark:text-destructive"
+                  : "border border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/15 dark:text-warning"
               }`}
             >
               {card.errorCount > 0
@@ -572,7 +572,7 @@ const PageMapCard: React.FC<{
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
-        <span className="rounded-full border border-success bg-success/10 px-2.5 py-1 text-success dark:border-success dark:bg-success/30 dark:text-success">
+        <span className="rounded-full border border-success bg-success/10 px-2.5 py-1 text-success dark:border-success dark:bg-success/15 dark:text-success">
           {card.currentCount} أقسام ظاهرة
         </span>
         {card.hiddenCount > 0 ? (
@@ -1178,7 +1178,7 @@ const StructuredItemActions: React.FC<{
       type="button"
       aria-label={`نسخ ${itemLabel} ${index + 1}`}
       onClick={onDuplicate}
-      className="rounded-md border border-primary px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30"
+      className="rounded-md border border-primary px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20"
     >
       نسخ
     </button>
@@ -1212,7 +1212,7 @@ const StructuredItemActions: React.FC<{
       type="button"
       aria-label={`حذف ${itemLabel} ${index + 1}`}
       onClick={onDelete}
-      className="rounded-md border border-destructive px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 dark:border-destructive dark:text-destructive dark:hover:bg-destructive/30"
+      className="rounded-md border border-destructive px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 dark:border-destructive dark:text-destructive dark:hover:bg-destructive/20"
     >
       حذف
     </button>
@@ -1227,11 +1227,11 @@ type QuickFixAction = {
 
 const QUICK_FIX_CLASSNAMES: Record<NonNullable<QuickFixAction["tone"]>, string> = {
   neutral:
-    "border-indigo-200 text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30",
+    "border-indigo-200 text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20",
   warning:
-    "border-amber-200 text-warning hover:bg-warning/10 dark:border-warning dark:text-warning dark:hover:bg-warning/30",
+    "border-amber-200 text-warning hover:bg-warning/10 dark:border-warning dark:text-warning dark:hover:bg-warning/20",
   danger:
-    "border-red-200 text-destructive hover:bg-destructive/10 dark:border-destructive dark:text-destructive dark:hover:bg-destructive/30",
+    "border-red-200 text-destructive hover:bg-destructive/10 dark:border-destructive dark:text-destructive dark:hover:bg-destructive/20",
 };
 
 const QuickFixActions: React.FC<{
@@ -1393,7 +1393,7 @@ const LookbookCardsEditor: React.FC<{
                     type="button"
                     aria-label={`تعبئة البطاقة ${index + 1} من التصنيف`}
                     onClick={() => handleAutofillFromCategory(index)}
-                    className="rounded-md border border-warning px-3 py-1.5 text-xs font-semibold text-warning hover:bg-warning/10 dark:border-warning dark:text-warning dark:hover:bg-warning/30"
+                    className="rounded-md border border-warning px-3 py-1.5 text-xs font-semibold text-warning hover:bg-warning/10 dark:border-warning dark:text-warning dark:hover:bg-warning/20"
                   >
                     تعبئة تلقائية
                   </button>
@@ -1518,7 +1518,7 @@ const LookbookCardsEditor: React.FC<{
                       type="button"
                       aria-label={`اختيار صورة البطاقة ${index + 1}`}
                       onClick={() => setImagePickerCardIndex(index)}
-                      className="rounded-md border border-primary px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30"
+                      className="rounded-md border border-primary px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20"
                     >
                       اختيار من الحافظة
                     </button>
@@ -1571,7 +1571,7 @@ const LookbookCardsEditor: React.FC<{
             },
           ])
         }
-        className="rounded-md border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30"
+        className="rounded-md border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20"
       >
         + إضافة بطاقة Lookbook
       </button>
@@ -1836,7 +1836,7 @@ const SizeGuideRowsEditor: React.FC<{
             { target: "default", eu: "", uk: "", us: "", cm: "" },
           ])
         }
-        className="rounded-md border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30"
+        className="rounded-md border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20"
       >
         + إضافة صف مقاس
       </button>
@@ -2001,7 +2001,7 @@ const SizeGuideOverridesEditor: React.FC<{
                     type="button"
                     aria-label={`تعبئة تخصيص ${index + 1} تلقائيًا`}
                     onClick={() => applyAutofill(index)}
-                    className="rounded-md border border-warning px-3 py-1.5 text-xs font-semibold text-warning hover:bg-warning/10 dark:border-warning dark:text-warning dark:hover:bg-warning/30"
+                    className="rounded-md border border-warning px-3 py-1.5 text-xs font-semibold text-warning hover:bg-warning/10 dark:border-warning dark:text-warning dark:hover:bg-warning/20"
                   >
                     تعبئة تلقائية
                   </button>
@@ -2106,7 +2106,7 @@ const SizeGuideOverridesEditor: React.FC<{
             { target: "default", title: "", subtitle: "", note: "" },
           ])
         }
-        className="rounded-md border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30"
+        className="rounded-md border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20"
       >
         + إضافة تخصيص عنوان
       </button>
@@ -2237,12 +2237,12 @@ const SortableSection: React.FC<SortableSectionProps> = ({
             {validationIssues.length > 0 ? (
               <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold">
                 {validationIssues.some((issue) => issue.severity === "error") ? (
-                  <span className="rounded-full border border-destructive bg-destructive/10 px-2.5 py-1 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive">
+                  <span className="rounded-full border border-destructive bg-destructive/10 px-2.5 py-1 text-destructive dark:border-destructive dark:bg-destructive/15 dark:text-destructive">
                     أخطاء: {validationIssues.filter((issue) => issue.severity === "error").length}
                   </span>
                 ) : null}
                 {validationIssues.some((issue) => issue.severity === "warning") ? (
-                  <span className="rounded-full border border-warning bg-warning/10 px-2.5 py-1 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning">
+                  <span className="rounded-full border border-warning bg-warning/10 px-2.5 py-1 text-warning dark:border-warning dark:bg-warning/15 dark:text-warning">
                     تحذيرات: {validationIssues.filter((issue) => issue.severity === "warning").length}
                   </span>
                 ) : null}
@@ -3077,7 +3077,7 @@ export const StorefrontPageSectionsEditor: React.FC<
                   </div>
 
                   <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                    <span className="rounded-full border border-primary bg-primary/10 px-3 py-1 text-primary dark:border-primary dark:bg-primary/30 dark:text-primary">
+                    <span className="rounded-full border border-primary bg-primary/10 px-3 py-1 text-primary dark:border-primary dark:bg-primary/15 dark:text-primary">
                       {selectedPageCard.currentCount} أقسام ظاهرة
                     </span>
                     {selectedPageCard.hiddenCount > 0 ? (
@@ -3089,8 +3089,8 @@ export const StorefrontPageSectionsEditor: React.FC<
                       <span
                         className={`rounded-full px-3 py-1 ${
                           selectedPageCard.errorCount > 0
-                            ? "border border-destructive bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/30 dark:text-destructive"
-                            : "border border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning"
+                            ? "border border-destructive bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/15 dark:text-destructive"
+                            : "border border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/15 dark:text-warning"
                         }`}
                       >
                         {selectedPageCard.issueCount} ملاحظات
@@ -3232,7 +3232,7 @@ export const StorefrontPageSectionsEditor: React.FC<
                   ? "bg-indigo-600 text-white"
                   : isCorePage
                     ? "bg-gray-100 text-foreground hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
-                    : "bg-indigo-50 text-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/40"
+                    : "bg-indigo-50 text-primary hover:bg-primary/20 dark:bg-primary/15 dark:text-primary dark:hover:bg-primary/25"
               }`}
             >
               <span className="inline-flex items-center gap-2">
@@ -3245,8 +3245,8 @@ export const StorefrontPageSectionsEditor: React.FC<
                       selectedPage === card.pageKey
                         ? "bg-white/20 text-white"
                         : card.errorCount > 0
-                          ? "bg-red-50 text-destructive dark:bg-destructive/30 dark:text-destructive"
-                          : "bg-amber-50 text-warning dark:bg-warning/30 dark:text-warning"
+                          ? "bg-red-50 text-destructive dark:bg-destructive/15 dark:text-destructive"
+                          : "bg-amber-50 text-warning dark:bg-warning/15 dark:text-warning"
                     }`}
                   >
                     {card.issueCount}
@@ -3295,7 +3295,7 @@ export const StorefrontPageSectionsEditor: React.FC<
       </div>
 
       {selectedPage === "pdp" && availablePdpShortcuts.length > 0 ? (
-        <div className="mt-5 rounded-xl border border-primary bg-primary/70 p-4 dark:border-primary/60 dark:bg-primary/20">
+        <div className="mt-5 rounded-xl border border-primary bg-primary/10 p-4 dark:border-primary/60 dark:bg-primary/20">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h5 className="text-sm font-semibold text-foreground">
@@ -3321,8 +3321,8 @@ export const StorefrontPageSectionsEditor: React.FC<
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                         isPdpCheckoutVisible
-                          ? "border border-success bg-success/10 text-success dark:border-success dark:bg-success/30 dark:text-success"
-                          : "border border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/30 dark:text-warning"
+                          ? "border border-success bg-success/10 text-success dark:border-success dark:bg-success/15 dark:text-success"
+                          : "border border-warning bg-warning/10 text-warning dark:border-warning dark:bg-warning/15 dark:text-warning"
                       }`}
                     >
                       {isPdpCheckoutVisible ? "ظاهر الآن" : "غير ظاهر حاليًا"}
@@ -3344,8 +3344,8 @@ export const StorefrontPageSectionsEditor: React.FC<
                     }
                     className={`rounded-md border px-3 py-2 text-xs font-semibold ${
                       isPdpCheckoutVisible
-                        ? "border-amber-200 text-warning hover:bg-warning/10 dark:border-warning dark:text-warning dark:hover:bg-warning/30"
-                        : "border-indigo-200 text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30"
+                        ? "border-amber-200 text-warning hover:bg-warning/10 dark:border-warning dark:text-warning dark:hover:bg-warning/20"
+                        : "border-indigo-200 text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20"
                     }`}
                   >
                     {isPdpCheckoutVisible ? "إخفاء الشيك أوت" : "إظهار الشيك أوت"}
@@ -3376,7 +3376,7 @@ export const StorefrontPageSectionsEditor: React.FC<
                   onClick={() => handleFocusSectionShortcut(shortcut.type)}
                   className={`rounded-xl border px-4 py-3 text-right transition-colors ${
                     isActiveShortcut
-                      ? "border-indigo-500 bg-white text-primary shadow-sm dark:border-primary dark:bg-primary/40 dark:text-primary"
+                      ? "border-indigo-500 bg-white text-primary shadow-sm dark:border-primary dark:bg-primary/15 dark:text-primary"
                       : "border-transparent bg-white/80 text-foreground hover:border-primary hover:bg-white dark:bg-muted dark:text-muted-foreground dark:hover:border-primary"
                   }`}
                 >

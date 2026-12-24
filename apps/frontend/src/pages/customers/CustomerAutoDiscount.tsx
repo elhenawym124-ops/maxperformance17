@@ -10,7 +10,7 @@ const CustomerAutoDiscount: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-lg bg-warning dark:bg-warning/40 flex items-center justify-center text-warning dark:text-warning">
+        <div className="h-10 w-10 rounded-lg bg-warning/10 dark:bg-warning/15 flex items-center justify-center text-warning dark:text-warning">
           <BadgePercent className="h-5 w-5" />
         </div>
         <div>

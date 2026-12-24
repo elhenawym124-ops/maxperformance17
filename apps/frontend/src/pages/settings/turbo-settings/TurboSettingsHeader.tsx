@@ -46,7 +46,7 @@ export const TurboSettingsHeader: React.FC<TurboSettingsHeaderProps> = ({
         </div>
         <button
           onClick={onNavigateStatusMapping}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary text-primary dark:text-primary rounded-lg hover:bg-primary dark:hover:bg-primary/40 font-medium text-sm transition-colors shadow-sm"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary text-primary dark:text-primary rounded-lg hover:bg-primary/20 dark:hover:bg-primary/25 font-medium text-sm transition-colors shadow-sm"
         >
           <ArrowsRightLeftIcon className="h-4 w-4" />
           <span>ربط حالات Turbo بالنظام</span>

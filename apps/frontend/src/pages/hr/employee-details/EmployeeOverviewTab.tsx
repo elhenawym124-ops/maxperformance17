@@ -238,11 +238,11 @@ export const EmployeeOverviewTab: React.FC<EmployeeOverviewTabProps> = ({
                 حالة الخصم التلقائي
               </p>
               {employee.enableAutoDeduction !== false ? (
-                <Badge className="bg-success text-success border-success">
+                <Badge className="bg-success/10 text-success border-success">
                   مفعل
                 </Badge>
               ) : (
-                <Badge className="bg-destructive text-destructive border-destructive">
+                <Badge className="bg-destructive/10 text-destructive border-destructive">
                   مستثنى (Whitelisted)
                 </Badge>
               )}

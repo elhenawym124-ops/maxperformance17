@@ -23,7 +23,7 @@ export function TechnicianModalHeader({ isEditing, error, onClose }: TechnicianM
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive rounded-lg text-sm border border-destructive dark:border-destructive">
+        <div className="mb-4 p-3 bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive rounded-lg text-sm border border-destructive dark:border-destructive">
           {error}
         </div>
       )}

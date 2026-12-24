@@ -60,7 +60,7 @@ export const TicketConversationCard: React.FC<TicketConversationCardProps> = ({
                         </span>
                       )
                     ) : (
-                      <span className="text-xs px-2 py-1 rounded bg-primary text-primary font-medium">
+                      <span className="text-xs px-2 py-1 rounded bg-white/15 text-white font-medium">
                         خدمة العملاء
                       </span>
                     )}
@@ -76,7 +76,7 @@ export const TicketConversationCard: React.FC<TicketConversationCardProps> = ({
                     className={`text-xs mt-2 font-mono tabular-nums ${
                       isClient
                         ? "text-muted-foreground"
-                        : "text-primary"
+                        : "text-white/90"
                     }`}
                   >
                     {formatDate(message.created_at)}

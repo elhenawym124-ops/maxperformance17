@@ -1,15 +1,15 @@
 export const ASSET_STATUS_STYLES: Record<string, string> = {
   AVAILABLE:
-    "bg-success text-success dark:bg-success/40 dark:text-success border border-success dark:border-success/50",
+    "bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success/50",
   IN_USE:
-    "bg-primary text-primary dark:bg-primary/40 dark:text-primary border border-primary dark:border-primary/50",
+    "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary/50",
   MAINTENANCE:
-    "bg-warning text-warning dark:bg-warning/40 dark:text-warning border border-warning dark:border-warning/50",
+    "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning dark:border-warning/50",
   RETIRED:
     "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border border-border",
-  LOST: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive dark:border-destructive/50",
+  LOST: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive/50",
   RESERVED:
-    "bg-primary text-primary dark:bg-primary/40 dark:text-primary border border-primary dark:border-primary/50",
+    "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary/50",
 };
 
 export const ASSET_STATUS_LABELS: Record<string, string> = {

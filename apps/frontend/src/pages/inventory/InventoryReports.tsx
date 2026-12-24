@@ -205,15 +205,15 @@ const InventoryReports: React.FC = () => {
                     <td className="py-2.5 px-3.5 text-center font-mono font-bold text-primary">{formatPrice(p.totalValue)}</td>
                     <td className="py-2.5 px-3.5 text-center">
                       {p.status === "healthy" ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-success text-success dark:bg-success/30 dark:text-success">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-success/10 text-success dark:bg-success/15 dark:text-success">
                           <CheckCircle2 className="h-3 w-3" /> رصيد متوفر
                         </span>
                       ) : p.status === "low" ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-warning text-warning dark:bg-warning/30 dark:text-warning">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">
                           <AlertTriangle className="h-3 w-3" /> دون الحد الأدنى
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">
                           <MinusCircle className="h-3 w-3" /> نافذ من المخزن
                         </span>
                       )}

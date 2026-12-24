@@ -52,7 +52,7 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({
         </div>
 
         <div className="space-y-3.5">
-          <div className="bg-primary/10 dark:bg-primary/30 p-3 rounded-xl text-xs text-primary dark:text-primary border border-primary dark:border-primary">
+          <div className="bg-primary/10 dark:bg-primary/15 p-3 rounded-xl text-xs text-primary dark:text-primary border border-primary dark:border-primary">
             سيتم نقل الكمية المحددة من مستودع المصدر إلى مستودع الوجهة بشكل مباشر.
           </div>
 

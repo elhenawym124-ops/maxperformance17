@@ -276,13 +276,13 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
                             c.status === "ACTIVE"
-                              ? "bg-success/10 text-success border-success/80 dark:bg-success/30 dark:border-success/50 dark:text-success"
+                              ? "bg-success/10 text-success border-success/80 dark:bg-success/15 dark:border-success/50 dark:text-success"
                               : c.status === "VIP"
-                              ? "bg-primary/10 text-primary border-primary/80 dark:bg-primary/30 dark:border-primary/50 dark:text-primary"
+                              ? "bg-primary/10 text-primary border-primary/80 dark:bg-primary/15 dark:border-primary/50 dark:text-primary"
                               : c.status === "LEAD"
-                              ? "bg-primary/10 text-primary border-primary/80 dark:bg-primary/30 dark:border-primary/50 dark:text-primary"
+                              ? "bg-primary/10 text-primary border-primary/80 dark:bg-primary/15 dark:border-primary/50 dark:text-primary"
                               : c.status === "BLOCKED"
-                              ? "bg-destructive/10 text-destructive border-destructive/80 dark:bg-destructive/30 dark:border-destructive/50 dark:text-destructive"
+                              ? "bg-destructive/10 text-destructive border-destructive/80 dark:bg-destructive/15 dark:border-destructive/50 dark:text-destructive"
                               : "bg-muted text-foreground border-border dark:bg-muted dark:border-border dark:text-muted-foreground"
                           }`}
                         >
@@ -356,7 +356,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
               {selectedCustomer.tags.map((t) => (
                 <span
                   key={t}
-                  className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
+                  className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                 >
                   {t}
                 </span>

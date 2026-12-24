@@ -45,7 +45,7 @@ export const CreativePageSelector: React.FC<CreativePageSelectorProps> = ({
       </label>
 
       {facebookPagesMeta?.primaryWarning && (
-        <div className="mb-3 rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/40 p-3 text-sm text-warning dark:text-warning">
+        <div className="mb-3 rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/15 p-3 text-sm text-warning dark:text-warning">
           {facebookPagesMeta.primaryWarning}
         </div>
       )}
@@ -97,7 +97,7 @@ export const CreativePageSelector: React.FC<CreativePageSelectorProps> = ({
           )}
         </select>
       ) : (
-        <div className="bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/60 rounded-lg p-3">
+        <div className="bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/60 rounded-lg p-3">
           <p className="text-sm text-warning dark:text-warning mb-2">
             {isEn ? "⚠️ No pages available. You can enter the page ID manually:" : "⚠️ لا توجد صفحات متاحة. يمكنك إدخال معرف الصفحة يدوياً:"}
           </p>
@@ -113,13 +113,13 @@ export const CreativePageSelector: React.FC<CreativePageSelectorProps> = ({
 
       {facebookPagesMeta?.counts && (
         <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
-          <div className="rounded-lg border border-success dark:border-success/60 bg-success/10 dark:bg-success/40 px-3 py-2 text-xs text-success dark:text-success">
+          <div className="rounded-lg border border-success dark:border-success/60 bg-success/10 dark:bg-success/15 px-3 py-2 text-xs text-success dark:text-success">
             {isEn ? "Ready Pages: " : "صفحات الشركة الجاهزة: "}{facebookPagesMeta.counts.ready}
           </div>
-          <div className="rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/40 px-3 py-2 text-xs text-warning dark:text-warning">
+          <div className="rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/15 px-3 py-2 text-xs text-warning dark:text-warning">
             {isEn ? "Unlinked Meta Pages: " : "صفحات Meta غير المربوطة: "}{facebookPagesMeta.counts.accessibleButNotConnected}
           </div>
-          <div className="rounded-lg border border-destructive dark:border-destructive/60 bg-destructive/10 dark:bg-destructive/40 px-3 py-2 text-xs text-destructive dark:text-destructive">
+          <div className="rounded-lg border border-destructive dark:border-destructive/60 bg-destructive/10 dark:bg-destructive/15 px-3 py-2 text-xs text-destructive dark:text-destructive">
             {isEn ? "Unavailable Pages: " : "صفحات الشركة غير المتاحة: "}{facebookPagesMeta.counts.connectedButNotAccessible}
           </div>
         </div>
@@ -127,7 +127,7 @@ export const CreativePageSelector: React.FC<CreativePageSelectorProps> = ({
 
       {selectedFacebookPage &&
         selectedFacebookPage.isConnectedToCompany === false && (
-          <div className="mt-3 rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/40 p-3 text-sm text-warning dark:text-warning">
+          <div className="mt-3 rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/15 p-3 text-sm text-warning dark:text-warning">
             {isEn
               ? "The ad will be published under an available page from the current Meta account, but it is not linked to this company in Max P."
               : "سيتم إنشاء الإعلان باسم صفحة متاحة من حساب Meta الحالي لكنها غير مربوطة بهذه الشركة داخل Max P."}

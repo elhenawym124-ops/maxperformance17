@@ -18,7 +18,7 @@ export const RatingHealthReportCard: React.FC<RatingHealthReportCardProps> = ({
     <div className="bg-white dark:bg-muted rounded-xl shadow-xs border border-border dark:border-border overflow-hidden">
       <div className="p-5 border-b border-border dark:border-border flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-success/10 dark:bg-success/40 text-success dark:text-success">
+          <div className="p-2 rounded-lg bg-success/10 dark:bg-success/15 text-success dark:text-success">
             <Activity className="h-5 w-5" />
           </div>
           <div>
@@ -32,7 +32,7 @@ export const RatingHealthReportCard: React.FC<RatingHealthReportCardProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/80 dark:bg-success/40 dark:text-success dark:border-success/60">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/80 dark:bg-success/15 dark:text-success dark:border-success/60">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>نظام تلقائي 100%</span>
           </span>

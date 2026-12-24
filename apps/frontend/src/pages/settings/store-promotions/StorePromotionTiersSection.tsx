@@ -37,7 +37,7 @@ export const StorePromotionTiersSection: React.FC<StorePromotionTiersSectionProp
       icon={ShoppingCart}
       title={t("storePromotionSettings.discountTiers")}
       description={t("storePromotionSettings.discountTiersDesc")}
-      accentClassName="bg-success/10 text-success ring-success/70 dark:bg-success/40 dark:text-success dark:ring-success/30"
+      accentClassName="bg-success/10 text-success ring-success/70 dark:bg-success/15 dark:text-success dark:ring-success/30"
     >
       <div className="space-y-4">
         <div className="rounded-xl border border-info/80 bg-info/10 p-4 text-info dark:border-info/60 dark:bg-info/15 dark:text-info text-sm leading-relaxed flex items-start gap-3">
@@ -57,7 +57,7 @@ export const StorePromotionTiersSection: React.FC<StorePromotionTiersSectionProp
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="inline-flex size-6 items-center justify-center rounded-md bg-success text-xs font-mono font-bold text-success dark:bg-success/80 dark:text-success ring-1 ring-inset ring-success/30 tabular-nums">
+                <span className="inline-flex size-6 items-center justify-center rounded-md bg-success/10 text-xs font-mono font-bold text-success dark:bg-success/15 dark:text-success ring-1 ring-inset ring-success/30 tabular-nums">
                   {index + 1}
                 </span>
                 <span className="text-sm font-bold text-foreground dark:text-muted-foreground">
@@ -68,7 +68,7 @@ export const StorePromotionTiersSection: React.FC<StorePromotionTiersSectionProp
                 variant="ghost"
                 size="icon"
                 onClick={() => onRemoveTier(tier.id)}
-                className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive dark:text-destructive dark:hover:bg-destructive/50"
+                className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive dark:text-destructive dark:hover:bg-destructive/20"
                 aria-label="حذف المستوى"
               >
                 <Trash2 className="h-4 w-4" />

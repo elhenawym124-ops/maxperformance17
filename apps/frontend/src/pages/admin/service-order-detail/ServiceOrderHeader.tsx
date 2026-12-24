@@ -88,7 +88,7 @@ export const ServiceOrderHeader: React.FC<ServiceOrderHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenInvoice}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 hover:bg-primary rounded-xl transition-colors shadow-xs"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 rounded-xl transition-colors shadow-xs"
           title="عرض وطباعة الفاتورة"
         >
           <Receipt className="w-4 h-4" />
@@ -98,7 +98,7 @@ export const ServiceOrderHeader: React.FC<ServiceOrderHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenWhatsApp}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/40 hover:bg-success rounded-xl transition-colors shadow-xs"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/15 hover:bg-success/20 rounded-xl transition-colors shadow-xs"
           title="مراسلة واتساب من النظام"
         >
           <MessageCircle className="w-4 h-4" />
@@ -108,7 +108,7 @@ export const ServiceOrderHeader: React.FC<ServiceOrderHeaderProps> = ({
         <button
           type="button"
           onClick={onDelete}
-          className="p-2 text-destructive hover:text-destructive bg-destructive/10 hover:bg-destructive dark:bg-destructive/40 dark:text-destructive rounded-xl transition-colors shadow-xs"
+          className="p-2 text-destructive hover:text-destructive bg-destructive/10 hover:bg-destructive/20 dark:bg-destructive/15 dark:text-destructive rounded-xl transition-colors shadow-xs"
           title="حذف الطلب"
         >
           <Trash2 className="w-4 h-4" />

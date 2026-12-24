@@ -255,7 +255,7 @@ const FacebookAdsAccountContextPanel: React.FC<
               <span className="rounded-full bg-muted px-3 py-1 text-foreground dark:bg-muted dark:text-muted-foreground">
                 Business: {selectedBusinessName}
               </span>
-              <span className="rounded-full bg-primary/10 px-3 py-1 text-primary dark:bg-primary/50 dark:text-primary">
+              <span className="rounded-full bg-primary/10 px-3 py-1 text-primary dark:bg-primary/15 dark:text-primary">
                 Ad Account: {selectedAdAccountId}
               </span>
               {selectedBusinessId && (

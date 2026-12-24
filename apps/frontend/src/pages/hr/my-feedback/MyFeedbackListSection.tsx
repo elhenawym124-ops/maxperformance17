@@ -44,7 +44,7 @@ export const renderFeedbackStatusBadge = (status: string, t: TFunction) => {
       return (
         <Badge
           variant="secondary"
-          className="bg-success text-success hover:bg-success border-none"
+          className="bg-success/10 text-success hover:bg-success/20 border-none"
         >
           {t("employee.feedback.statusNew")}
         </Badge>
@@ -53,7 +53,7 @@ export const renderFeedbackStatusBadge = (status: string, t: TFunction) => {
       return (
         <Badge
           variant="secondary"
-          className="bg-primary text-primary hover:bg-primary border-none"
+          className="bg-primary/10 text-primary hover:bg-primary/20 border-none"
         >
           {t("employee.feedback.statusReplied")}
         </Badge>

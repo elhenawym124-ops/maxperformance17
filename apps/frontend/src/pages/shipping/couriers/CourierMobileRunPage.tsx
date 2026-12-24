@@ -47,7 +47,7 @@ const CourierMobileRunPage: React.FC = () => {
       <div className="min-h-screen bg-muted dark:bg-muted flex items-center justify-center p-4 text-foreground dark:text-muted-foreground" dir="rtl">
         <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-sm w-full p-6 shadow-xl space-y-4">
           <div className="flex flex-col items-center text-center space-y-2">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 dark:bg-primary/60 text-primary flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center">
               <KeyIcon className="w-6 h-6" />
             </div>
             <h3 className="font-bold text-base text-foreground dark:text-muted-foreground">
@@ -59,7 +59,7 @@ const CourierMobileRunPage: React.FC = () => {
           </div>
 
           {pinError && (
-            <div className="p-3 rounded-xl bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs flex items-center gap-2">
               <ExclamationCircleIcon className="w-4 h-4 flex-shrink-0" />
               <span>{pinError}</span>
             </div>

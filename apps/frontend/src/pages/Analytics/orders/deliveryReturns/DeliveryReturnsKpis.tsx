@@ -82,7 +82,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
               </b>
             </span>
 
-            <span className="inline-flex items-center gap-1 font-medium text-success dark:text-success bg-success/10 dark:bg-success/40 px-2.5 py-1 rounded-lg border border-success/60 dark:border-success/40">
+            <span className="inline-flex items-center gap-1 font-medium text-success dark:text-success bg-success/10 dark:bg-success/15 px-2.5 py-1 rounded-lg border border-success/60 dark:border-success/40">
               <Truck className="h-3.5 w-3.5" />
               {t("deliveryReturnsReport.totalShipped")}:
               <b className="font-mono font-bold tabular-nums me-1">
@@ -101,7 +101,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
             <span className="text-xs font-medium text-muted-foreground">
               {t("deliveryReturnsReport.deliveredOrders")}
             </span>
-            <div className="p-1.5 rounded-lg bg-success/10 dark:bg-success/30 text-success dark:text-success shrink-0">
+            <div className="p-1.5 rounded-lg bg-success/10 dark:bg-success/15 text-success dark:text-success shrink-0">
               <CheckCircle className="h-4 w-4" />
             </div>
           </div>
@@ -119,7 +119,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
                 {t("deliveryReturnsReport.closedDeliveryRateBadge")}:
               </span>
               <span
-                className="font-mono font-bold text-success dark:text-success tabular-nums bg-success/10 dark:bg-success/40 px-1.5 py-0.5 rounded border border-success/50 dark:border-success/40"
+                className="font-mono font-bold text-success dark:text-success tabular-nums bg-success/10 dark:bg-success/15 px-1.5 py-0.5 rounded border border-success/50 dark:border-success/40"
                 title={`${t("deliveryReturnsReport.closedDeliveryRateHint")} (${deliveredCount} ÷ ${closedOrders})`}
               >
                 {closedDeliveryRate}% {t("deliveryReturnsReport.fromClosed")}
@@ -134,7 +134,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
             <span className="text-xs font-medium text-muted-foreground">
               {t("deliveryReturnsReport.returnedOrders")}
             </span>
-            <div className="p-1.5 rounded-lg bg-warning/10 dark:bg-warning/30 text-warning dark:text-warning shrink-0">
+            <div className="p-1.5 rounded-lg bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning shrink-0">
               <Undo2 className="h-4 w-4" />
             </div>
           </div>
@@ -152,7 +152,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
                 {t("deliveryReturnsReport.closedReturnRateBadge")}:
               </span>
               <span
-                className="font-mono font-bold text-warning dark:text-warning tabular-nums bg-warning/10 dark:bg-warning/40 px-1.5 py-0.5 rounded border border-warning/50 dark:border-warning/40"
+                className="font-mono font-bold text-warning dark:text-warning tabular-nums bg-warning/10 dark:bg-warning/15 px-1.5 py-0.5 rounded border border-warning/50 dark:border-warning/40"
                 title={`${t("deliveryReturnsReport.closedReturnRateHint")} (${returnedCount} ÷ ${closedOrders})`}
               >
                 {closedReturnRate}% {t("deliveryReturnsReport.fromClosed")}
@@ -167,7 +167,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
             <span className="text-xs font-medium text-muted-foreground">
               {t("deliveryReturnsReport.inTransitOrders")}
             </span>
-            <div className="p-1.5 rounded-lg bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary shrink-0">
+            <div className="p-1.5 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary shrink-0">
               <Truck className="h-4 w-4" />
             </div>
           </div>
@@ -184,7 +184,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
               <span className="text-muted-foreground/80">
                 {t("deliveryReturnsReport.inTransitHint")}:
               </span>
-              <span className="font-mono font-medium text-primary dark:text-primary text-[10px] bg-primary/10 dark:bg-primary/40 px-1.5 py-0.5 rounded border border-primary/50 dark:border-primary/40">
+              <span className="font-mono font-medium text-primary dark:text-primary text-[10px] bg-primary/10 dark:bg-primary/15 px-1.5 py-0.5 rounded border border-primary/50 dark:border-primary/40">
                 {t("deliveryReturnsReport.activeInTransitBadge")}
               </span>
             </div>
@@ -197,7 +197,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
             <span className="text-xs font-medium text-muted-foreground">
               {t("deliveryReturnsReport.codDeliveredRevenue")}
             </span>
-            <div className="p-1.5 rounded-lg bg-success/10 dark:bg-success/30 text-success dark:text-success shrink-0">
+            <div className="p-1.5 rounded-lg bg-success/10 dark:bg-success/15 text-success dark:text-success shrink-0">
               <Banknote className="h-4 w-4" />
             </div>
           </div>
@@ -217,7 +217,7 @@ export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
             <span className="text-xs font-medium text-muted-foreground">
               {t("deliveryReturnsReport.lostShippingCost")}
             </span>
-            <div className="p-1.5 rounded-lg bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive shrink-0">
+            <div className="p-1.5 rounded-lg bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive shrink-0">
               <ArrowDownRight className="h-4 w-4" />
             </div>
           </div>

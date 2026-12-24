@@ -92,13 +92,13 @@ export const OrderConfirmationVoiceCard: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border dark:border-border pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-primary/10 dark:bg-primary/30 text-primary rounded-lg">
+          <div className="p-2 bg-primary/10 dark:bg-primary/15 text-primary rounded-lg">
             <PhoneCall className="w-5 h-5" />
           </div>
           <div>
             <h3 className="font-semibold text-foreground flex items-center gap-2 text-base">
               إيجنت اتصالات وتأكيد الأوردرات (صوت الذكاء الاصطناعي)
-              <span className="text-[10px] bg-primary dark:bg-primary text-primary dark:text-primary px-2 py-0.5 rounded-full font-mono">
+              <span className="text-[10px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary px-2 py-0.5 rounded-full font-mono">
                 AI Agent T23
               </span>
             </h3>
@@ -128,7 +128,7 @@ export const OrderConfirmationVoiceCard: React.FC = () => {
 
       {/* Simulation banner */}
       {settings.provider === "SIMULATION" && (
-        <div className="bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning rounded-lg p-3 text-xs text-warning dark:text-warning flex items-start gap-2.5">
+        <div className="bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning rounded-lg p-3 text-xs text-warning dark:text-warning flex items-start gap-2.5">
           <AlertCircle className="w-4 h-4 text-warning dark:text-warning shrink-0 mt-0.5" />
           <div>
             <span className="font-semibold">وضع المحاكاة الآمن (SIMULATION):</span> لن يتم إجراء أي مكالمات تليفونية
@@ -139,7 +139,7 @@ export const OrderConfirmationVoiceCard: React.FC = () => {
       )}
 
       {error && (
-        <div className="bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-lg p-3 text-xs text-destructive dark:text-destructive">
+        <div className="bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-lg p-3 text-xs text-destructive dark:text-destructive">
           {error}
         </div>
       )}

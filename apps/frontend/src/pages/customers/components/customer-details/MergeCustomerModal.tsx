@@ -91,7 +91,7 @@ export const MergeCustomerModal: React.FC<MergeCustomerModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-warning dark:bg-warning/40 rounded-xl text-warning dark:text-warning">
+            <div className="p-2 bg-warning/10 dark:bg-warning/15 rounded-xl text-warning dark:text-warning">
               <GitMerge className="h-5 w-5" />
             </div>
             <div>
@@ -131,7 +131,7 @@ export const MergeCustomerModal: React.FC<MergeCustomerModalProps> = ({
         {/* Results / confirm state */}
         <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
           {selectedSource ? (
-            <div className="rounded-xl border border-warning dark:border-warning bg-warning/10 dark:bg-warning/30 p-3 space-y-3">
+            <div className="rounded-xl border border-warning dark:border-warning bg-warning/10 dark:bg-warning/15 p-3 space-y-3">
               <div className="flex items-start gap-2 text-xs text-warning dark:text-warning">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <p>
@@ -201,7 +201,7 @@ export const MergeCustomerModal: React.FC<MergeCustomerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedSource(c)}
-                    className="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-warning dark:text-warning bg-warning dark:bg-warning/40 border border-warning dark:border-warning hover:bg-warning dark:hover:bg-warning/60 transition-all active:scale-[0.97]"
+                    className="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-warning dark:text-warning bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning hover:bg-warning/20 dark:hover:bg-warning/25 transition-all active:scale-[0.97]"
                   >
                     دمج
                   </button>

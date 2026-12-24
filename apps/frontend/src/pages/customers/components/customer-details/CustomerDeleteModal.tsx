@@ -29,7 +29,7 @@ export const CustomerDeleteModal: React.FC<CustomerDeleteModalProps> = ({
     <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
       <div className="bg-white dark:bg-muted rounded-xl p-6 max-w-md w-full shadow-2xl border border-border dark:border-border">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-destructive dark:bg-destructive/40 rounded-xl text-destructive dark:text-destructive">
+          <div className="p-2 bg-destructive/10 dark:bg-destructive/15 rounded-xl text-destructive dark:text-destructive">
             <ExclamationTriangleIcon className="h-5 w-5" />
           </div>
           <h3 className="text-base sm:text-lg font-bold text-foreground dark:text-white">

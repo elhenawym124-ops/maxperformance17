@@ -133,7 +133,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
   const totalMissing = summary?.totalMissingPunches || 0;
 
   return (
-    <Card className="border-warning dark:border-warning/40 shadow-sm bg-gradient-to-br from-warning/40 via-white to-warning/20 dark:from-warning/20 dark:via-gray-900 dark:to-gray-900">
+    <Card className="border-warning dark:border-warning/40 shadow-sm bg-gradient-to-br from-warning/10 via-white to-warning/20 dark:from-warning/20 dark:via-gray-900 dark:to-gray-900">
       <CardHeader className="pb-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -150,7 +150,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
                     {totalMissing} محاولة غير مقيدة
                   </Badge>
                 ) : (
-                  <Badge variant="outline" className="bg-success/10 text-success border-success dark:bg-success/40 dark:text-success">
+                  <Badge variant="outline" className="bg-success/10 text-success border-success dark:bg-success/15 dark:text-success">
                     <CheckCircle2 className="h-3.5 w-3.5 ms-1" /> جميع البصمات مطابقة
                   </Badge>
                 )}
@@ -167,7 +167,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
               size="sm"
               onClick={triggerDailyCheck}
               disabled={checkingDaily}
-              className="text-warning dark:text-warning border-warning hover:bg-warning/50"
+              className="text-warning dark:text-warning border-warning hover:bg-warning/20"
             >
               <Send className={`h-4 w-4 ms-1.5 ${checkingDaily ? "animate-spin" : ""}`} />
               فحص اليوم وإرسال تنبيه
@@ -188,7 +188,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
       <CardContent className="space-y-4">
         {/* ملخص الموظفين المتأثرين */}
         {summary && summary.byEmployee.length > 0 && (
-          <div className="p-3 rounded-lg bg-warning/40 dark:bg-warning/30 border border-warning dark:border-warning/50">
+          <div className="p-3 rounded-lg bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/50">
             <div className="text-xs font-semibold text-warning dark:text-warning mb-2 flex items-center gap-1.5">
               <User className="h-4 w-4" /> الموظفون الذين لديهم بصمات مفقودة:
             </div>

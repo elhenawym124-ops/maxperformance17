@@ -243,7 +243,7 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
                 </div>
                 <button
                   onClick={() => removeDependency(dep.id)}
-                  className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive rounded"
+                  className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/20 rounded"
                 >
                   <XMarkIcon className="h-4 w-4" />
                 </button>
@@ -280,7 +280,7 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
                 </div>
                 <button
                   onClick={() => removeDependency(dep.id)}
-                  className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive rounded"
+                  className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/20 rounded"
                 >
                   <XMarkIcon className="h-4 w-4" />
                 </button>

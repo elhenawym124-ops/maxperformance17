@@ -84,7 +84,7 @@ export const MyAttendanceClockAndActionsCard: React.FC<
 }) => {
   return (
     <>
-      <Card className="bg-gradient-to-r from-primary to-primary dark:from-primary/20 dark:to-primary/20 border-primary dark:border-primary">
+      <Card className="bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 border-primary dark:border-primary">
         <CardContent className="p-3.5 sm:p-6 md:p-8">
           <div className="text-center space-y-4">
             <div className="flex items-center justify-center">
@@ -185,7 +185,7 @@ export const MyAttendanceClockAndActionsCard: React.FC<
                 )}
 
                 {!todayAttendance.checkOut && todayAttendance.checkIn && (
-                  <div className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-primary/80 dark:bg-primary/40 border border-primary/70 dark:border-primary/75 px-3 py-2 text-xs text-primary dark:text-primary font-medium">
+                  <div className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-primary/10 dark:bg-primary/15 border border-primary/70 dark:border-primary/75 px-3 py-2 text-xs text-primary dark:text-primary font-medium">
                     <Laptop className="h-4 w-4 shrink-0 text-primary dark:text-primary" />
                     <span>
                       {t(
@@ -240,7 +240,7 @@ export const MyAttendanceClockAndActionsCard: React.FC<
 
             {/* بنر طابور البصمات المعلقة (Queue & Retry) */}
             {queuedPunches.length > 0 && (
-              <div className="mt-4 p-4 rounded-xl border border-warning bg-warning/10 dark:bg-warning/40 dark:border-warning text-warning dark:text-warning text-right space-y-2">
+              <div className="mt-4 p-4 rounded-xl border border-warning bg-warning/10 dark:bg-warning/15 dark:border-warning text-warning dark:text-warning text-right space-y-2">
                 <div className="flex items-center justify-between">
                   <Badge className="bg-amber-200 text-warning font-bold">بصمات معلقة ({queuedPunches.length})</Badge>
                   <div className="flex items-center gap-1.5 text-xs text-warning dark:text-warning">
@@ -393,7 +393,7 @@ export const MyAttendanceClockAndActionsCard: React.FC<
                 variant="outline"
                 size="sm"
                 onClick={() => onOpenRegularize?.()}
-                className="gap-2 text-xs font-semibold border-primary dark:border-primary text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/40"
+                className="gap-2 text-xs font-semibold border-primary dark:border-primary text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20"
               >
                 <FileCheck className="h-4 w-4 text-primary" />
                 طلب بصمة معتمدة (اعتماد يدوي للمالك)
@@ -409,19 +409,19 @@ export const MyAttendanceClockAndActionsCard: React.FC<
       </Card>
 
       {todayGoals.length > 0 && (
-        <Card className="border-indigo-200 bg-primary/60 dark:border-primary dark:bg-primary/10">
+        <Card className="border-indigo-200 bg-primary/10 dark:border-primary dark:bg-primary/10">
           <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-primary dark:text-primary">
                 <Target className="h-5 w-5" />
                 {t("employee.attendance.dailyGoals")}
               </CardTitle>
-              <p className="text-sm text-primary/80 dark:text-primary/80">
+              <p className="text-sm text-primary dark:text-primary/80">
                 {t("employee.attendance.dailyGoalsDesc")}
               </p>
             </div>
             {canCheckOut ? (
-              <Badge className="bg-indigo-100 text-primary dark:bg-primary/40 dark:text-primary">
+              <Badge className="bg-indigo-100 text-primary dark:bg-primary/15 dark:text-primary">
                 {t("employee.attendance.reviewBeforeCheckout")}
               </Badge>
             ) : null}

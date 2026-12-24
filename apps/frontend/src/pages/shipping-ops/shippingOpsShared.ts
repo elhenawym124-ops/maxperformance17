@@ -13,17 +13,17 @@ export const STATUS_CONFIGS: Record<string, StatusConfig> = {
   PENDING: {
     labelAr: 'قيد الانتظار',
     labelEn: 'Pending',
-    badgeClass: 'bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning',
+    badgeClass: 'bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning',
   },
   CONFIRMED: {
     labelAr: 'تم التأكيد',
     labelEn: 'Confirmed',
-    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary',
   },
   ASSIGNED: {
     labelAr: 'مسندة للمندوب / قيد التنفيذ',
     labelEn: 'Assigned to Courier',
-    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary',
   },
   PICKED_UP: {
     labelAr: 'مسلمة للمندوب',
@@ -33,12 +33,12 @@ export const STATUS_CONFIGS: Record<string, StatusConfig> = {
   RECEIVED_AT_HUB: {
     labelAr: 'تم الاستلام في الهاَب',
     labelEn: 'Received at Hub',
-    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success',
+    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success',
   },
   IN_TRANSIT: {
     labelAr: 'قيد النقل',
     labelEn: 'In Transit',
-    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary',
   },
   OUT_FOR_DELIVERY: {
     labelAr: 'خرجت للتوصيل',
@@ -48,47 +48,47 @@ export const STATUS_CONFIGS: Record<string, StatusConfig> = {
   POSTPONED: {
     labelAr: 'مؤجلة مع المندوب',
     labelEn: 'Postponed with Courier',
-    badgeClass: 'bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning',
+    badgeClass: 'bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning',
   },
   DELIVERED: {
     labelAr: 'تم التسليم بنجاح',
     labelEn: 'Delivered',
-    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success',
+    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success',
   },
   PARTIALLY_DELIVERED: {
     labelAr: 'تسليم جزئي',
     labelEn: 'Partially Delivered',
-    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success',
+    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success',
   },
   REMITTED: {
     labelAr: 'تم التوريد',
     labelEn: 'Remitted / Settled',
-    badgeClass: 'bg-success text-success border-success dark:bg-success/60 dark:text-success dark:border-success',
+    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success',
   },
   FAILED: {
     labelAr: 'تعذر التسليم / معلقة',
     labelEn: 'Delivery Failed',
-    badgeClass: 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive',
+    badgeClass: 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive',
   },
   FAILED_ATTEMPT: {
     labelAr: 'محاولة فاشلة',
     labelEn: 'Failed Attempt',
-    badgeClass: 'bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning',
+    badgeClass: 'bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning',
   },
   RETURNED_AT_COMPANY: {
     labelAr: 'مرتجعات في الشركة',
     labelEn: 'Returned at Company Hub',
-    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary',
   },
   RETURNED_RECEIVED: {
     labelAr: 'مرتجعات وصلتني',
     labelEn: 'Returns Received by Merchant',
-    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary',
   },
   RETURNED_DAMAGED: {
     labelAr: 'مرتجعات معدومة',
     labelEn: 'Damaged / Write-off',
-    badgeClass: 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive',
+    badgeClass: 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive',
   },
   RETURNED_LOST: {
     labelAr: 'مرتجعات مفقودة',
@@ -103,7 +103,7 @@ export const STATUS_CONFIGS: Record<string, StatusConfig> = {
   RETURNED: {
     labelAr: 'مرتجع',
     labelEn: 'Returned',
-    badgeClass: 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive',
+    badgeClass: 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive',
   },
   CLOSED: {
     labelAr: 'مغلقة',
@@ -121,22 +121,22 @@ export const PICKUP_STATUS_CONFIGS: Record<string, StatusConfig> = {
   REQUESTED: {
     labelAr: 'مطلوب',
     labelEn: 'Requested',
-    badgeClass: 'bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning',
+    badgeClass: 'bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning',
   },
   SCHEDULED: {
     labelAr: 'مجدول',
     labelEn: 'Scheduled',
-    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary',
   },
   ASSIGNED: {
     labelAr: 'تم الإسناد للمندوب',
     labelEn: 'Assigned',
-    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary',
   },
   COMPLETED: {
     labelAr: 'مكتمل',
     labelEn: 'Completed',
-    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success',
+    badgeClass: 'bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success',
   },
   CANCELLED: {
     labelAr: 'ملغي',

@@ -97,11 +97,11 @@ export default function DentalWorkTypesTab() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
           <span>{error}</span>
           <button
             onClick={() => setError(null)}
-            className="p-1 hover:bg-destructive dark:hover:bg-destructive/50 rounded"
+            className="p-1 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded"
           >
             <XMarkIcon className="w-4 h-4" />
           </button>

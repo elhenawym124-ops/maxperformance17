@@ -6,11 +6,11 @@ export const getStatusLabel = (
   const statusMap: Record<string, { label: string; color: string }> = {
     PENDING: {
       label: "قيد المراجعة",
-      color: "bg-warning text-warning",
+      color: "bg-warning/10 text-warning",
     },
-    APPROVED: { label: "موافق عليها", color: "bg-success text-success" },
-    REJECTED: { label: "مرفوضة", color: "bg-destructive text-destructive" },
-    COMPLETED: { label: "مكتملة", color: "bg-primary text-primary" },
+    APPROVED: { label: "موافق عليها", color: "bg-success/10 text-success" },
+    REJECTED: { label: "مرفوضة", color: "bg-destructive/10 text-destructive" },
+    COMPLETED: { label: "مكتملة", color: "bg-primary/10 text-primary" },
   };
   return (
     statusMap[status] || { label: status, color: "bg-muted text-foreground" }

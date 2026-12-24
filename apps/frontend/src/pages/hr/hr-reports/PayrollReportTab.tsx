@@ -51,7 +51,7 @@ export const PayrollReportTab: React.FC<PayrollReportTabProps> = ({
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-success text-sm font-medium">
+                      <p className="text-white/90 text-sm font-medium">
                         إجمالي الرواتب الصافية
                       </p>
                       <h3 className="text-2xl font-bold mt-2 font-mono tabular-nums">

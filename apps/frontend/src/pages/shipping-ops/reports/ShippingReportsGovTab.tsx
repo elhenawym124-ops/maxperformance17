@@ -87,10 +87,10 @@ export const ShippingReportsGovTab: React.FC<Props> = ({ data, loading }) => {
                   <td className="py-2.5 px-4 text-center tabular-nums">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
                       row.successRate >= 80
-                        ? 'bg-success/10 text-success dark:bg-success/40 dark:text-success'
+                        ? 'bg-success/10 text-success dark:bg-success/15 dark:text-success'
                         : row.successRate >= 60
-                        ? 'bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning'
-                        : 'bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive'
+                        ? 'bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning'
+                        : 'bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive'
                     }`}>
                       {row.successRate}%
                     </span>

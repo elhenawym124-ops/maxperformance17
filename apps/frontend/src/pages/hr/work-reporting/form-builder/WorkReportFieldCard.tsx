@@ -65,7 +65,7 @@ export const WorkReportFieldCard: React.FC<WorkReportFieldCardProps> = ({
               {!field.isVisible ? (
                 <BuilderBadge
                   label="مخفي"
-                  tone="border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
+                  tone="border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning"
                 />
               ) : null}
             </div>
@@ -108,7 +108,7 @@ export const WorkReportFieldCard: React.FC<WorkReportFieldCardProps> = ({
             type="button"
             onClick={() => onRemoveField(index)}
             aria-label="حذف الحقل"
-            className="rounded-xl border border-destructive p-2 text-destructive transition hover:border-destructive hover:bg-destructive/10 dark:border-destructive/60 dark:text-destructive dark:hover:bg-destructive/30"
+            className="rounded-xl border border-destructive p-2 text-destructive transition hover:border-destructive hover:bg-destructive/10 dark:border-destructive/60 dark:text-destructive dark:hover:bg-destructive/20"
             title="حذف الحقل"
           >
             <Trash2 className="h-4 w-4" />

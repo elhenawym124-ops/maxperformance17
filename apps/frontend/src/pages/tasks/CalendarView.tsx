@@ -374,7 +374,7 @@ const CalendarView: React.FC = () => {
             </button>
             <button
               onClick={goToToday}
-              className="px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+              className="px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
             >
               اليوم
             </button>
@@ -558,11 +558,11 @@ const CalendarView: React.FC = () => {
                       <span
                         className={`px-2 py-1 text-xs rounded-full ${
                           task.status === "completed"
-                            ? "bg-success text-success"
+                            ? "bg-success/10 text-success"
                             : task.status === "in_progress"
-                              ? "bg-primary text-primary"
+                              ? "bg-primary/10 text-primary"
                               : task.status === "pending"
-                                ? "bg-warning text-warning"
+                                ? "bg-warning/10 text-warning"
                                 : "bg-muted text-foreground"
                         }`}
                       >
@@ -627,7 +627,7 @@ const CalendarView: React.FC = () => {
                 }
               </p>
             </div>
-            <div className="h-10 w-10 bg-success rounded-full flex items-center justify-center">
+            <div className="h-10 w-10 bg-success/10 rounded-full flex items-center justify-center">
               <span className="text-success text-lg">✓</span>
             </div>
           </div>

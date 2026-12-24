@@ -80,7 +80,7 @@ export const ApplicationFormResponsesModal: React.FC<
                     onClick={() => onResponseFilterChange("all")}
                     className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
                       responseFilter === "all"
-                        ? "bg-primary text-primary dark:bg-primary/30 dark:text-primary"
+                        ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
                         : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                     }`}
                   >
@@ -94,7 +94,7 @@ export const ApplicationFormResponsesModal: React.FC<
                     onClick={() => onResponseFilterChange("contacted")}
                     className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
                       responseFilter === "contacted"
-                        ? "bg-success text-success dark:bg-success/30 dark:text-success"
+                        ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                         : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                     }`}
                   >
@@ -108,7 +108,7 @@ export const ApplicationFormResponsesModal: React.FC<
                     onClick={() => onResponseFilterChange("notContacted")}
                     className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
                       responseFilter === "notContacted"
-                        ? "bg-warning text-warning dark:bg-warning/30 dark:text-warning"
+                        ? "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
                         : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                     }`}
                   >
@@ -184,8 +184,8 @@ export const ApplicationFormResponsesModal: React.FC<
                             <span
                               className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
                                 response.isContacted
-                                  ? "bg-success text-success dark:bg-success/30 dark:text-success"
-                                  : "bg-warning text-warning dark:bg-warning/30 dark:text-warning"
+                                  ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
+                                  : "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
                               }`}
                             >
                               {response.isContacted ? (
@@ -251,7 +251,7 @@ export const ApplicationFormResponsesModal: React.FC<
                                 !responseCanJoinPipeline ||
                                 convertingResponseId === response.id
                               }
-                              className="px-3 py-2 rounded-lg transition-all text-sm flex items-center gap-1 bg-primary text-primary hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="px-3 py-2 rounded-lg transition-all text-sm flex items-center gap-1 bg-primary/10 text-primary hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
                               title={
                                 responseCanJoinPipeline
                                   ? "إضافة الرد إلى مسار التوظيف"
@@ -276,8 +276,8 @@ export const ApplicationFormResponsesModal: React.FC<
                             disabled={updatingResponseId === response.id}
                             className={`px-3 py-2 rounded-lg transition-all text-sm flex items-center gap-1 ${
                               response.isContacted
-                                ? "bg-warning text-warning hover:bg-warning/10 dark:text-warning dark:hover:bg-warning/50"
-                                : "bg-success text-success hover:bg-success/10 dark:text-success dark:hover:bg-success/50"
+                                ? "bg-warning/10 text-warning hover:bg-warning/10 dark:text-warning dark:hover:bg-warning/20"
+                                : "bg-success/10 text-success hover:bg-success/10 dark:text-success dark:hover:bg-success/20"
                             } disabled:opacity-60 disabled:cursor-not-allowed`}
                             title={
                               response.isContacted
@@ -298,14 +298,14 @@ export const ApplicationFormResponsesModal: React.FC<
                           </button>
                           <button
                             onClick={() => onViewResponseDetail(response)}
-                            className="p-2 bg-primary/10 text-primary rounded-lg hover:bg-primary dark:hover:bg-primary/50"
+                            className="p-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 dark:hover:bg-primary/20"
                             title="عرض التفاصيل"
                           >
                             <EyeIcon className="w-5 h-5" />
                           </button>
                           <button
                             onClick={() => onDeleteResponse(response.id)}
-                            className="p-2 bg-destructive/10 text-destructive rounded-lg hover:bg-destructive dark:hover:bg-destructive/50"
+                            className="p-2 bg-destructive/10 text-destructive rounded-lg hover:bg-destructive/20 dark:hover:bg-destructive/20"
                             title="حذف"
                           >
                             <TrashIcon className="w-5 h-5" />

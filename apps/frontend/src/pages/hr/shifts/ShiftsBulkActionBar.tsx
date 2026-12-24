@@ -16,7 +16,7 @@ export const ShiftsBulkActionBar: React.FC<ShiftsBulkActionBarProps> = ({
   if (selectedCount === 0) return null;
 
   return (
-    <div className="bg-primary/10 dark:bg-primary border border-primary dark:border-primary rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in slide-in-from-top-2">
+    <div className="bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in slide-in-from-top-2">
       <div className="flex items-center gap-2">
         <CheckSquare className="h-5 w-5 text-primary dark:text-primary shrink-0" />
         <span className="font-semibold text-primary dark:text-primary text-sm">
@@ -27,7 +27,7 @@ export const ShiftsBulkActionBar: React.FC<ShiftsBulkActionBarProps> = ({
         <Button
           size="sm"
           variant="outline"
-          className="bg-card hover:bg-destructive/10 dark:hover:bg-destructive text-destructive dark:text-destructive border-destructive dark:border-destructive text-xs font-bold"
+          className="bg-card hover:bg-destructive/10 dark:hover:bg-destructive/20 text-destructive dark:text-destructive border-destructive dark:border-destructive text-xs font-bold"
           onClick={onDeleteSelected}
         >
           <Trash2 className="h-3.5 w-3.5 ms-1.5" />

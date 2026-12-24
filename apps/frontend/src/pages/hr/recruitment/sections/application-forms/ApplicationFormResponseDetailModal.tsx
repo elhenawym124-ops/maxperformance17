@@ -57,7 +57,7 @@ export const ApplicationFormResponseDetailModal: React.FC<
               تفاصيل الرد
             </h2>
 
-            <div className="p-4 bg-gradient-to-r from-primary to-primary dark:from-primary/20 dark:to-primary/20 rounded-xl mb-6">
+            <div className="p-4 bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 rounded-xl mb-6">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 bg-gradient-to-br from-primary to-primary rounded-full flex items-center justify-center text-white text-xl font-bold">
                   {selectedResponse.respondentName.charAt(0)}
@@ -78,8 +78,8 @@ export const ApplicationFormResponseDetailModal: React.FC<
                     <span
                       className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium ${
                         selectedResponse.isContacted
-                          ? "bg-success text-success dark:bg-success/30 dark:text-success"
-                          : "bg-warning text-warning dark:bg-warning/30 dark:text-warning"
+                          ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
+                          : "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
                       }`}
                     >
                       {selectedResponse.isContacted ? (
@@ -141,7 +141,7 @@ export const ApplicationFormResponseDetailModal: React.FC<
                         !selectedResponseCanJoinPipeline ||
                         convertingResponseId === selectedResponse.id
                       }
-                      className="px-4 py-2 rounded-lg transition-all text-sm font-medium flex items-center gap-2 bg-primary text-primary hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 rounded-lg transition-all text-sm font-medium flex items-center gap-2 bg-primary/10 text-primary hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <UserGroupIcon className="w-4 h-4" />
                       {convertingResponseId === selectedResponse.id
@@ -161,8 +161,8 @@ export const ApplicationFormResponseDetailModal: React.FC<
                     disabled={updatingResponseId === selectedResponse.id}
                     className={`px-4 py-2 rounded-lg transition-all text-sm font-medium flex items-center gap-2 ${
                       selectedResponse.isContacted
-                        ? "bg-warning text-warning hover:bg-warning/10 dark:text-warning dark:hover:bg-warning/50"
-                        : "bg-success text-success hover:bg-success/10 dark:text-success dark:hover:bg-success/50"
+                        ? "bg-warning/10 text-warning hover:bg-warning/10 dark:text-warning dark:hover:bg-warning/20"
+                        : "bg-success/10 text-success hover:bg-success/10 dark:text-success dark:hover:bg-success/20"
                     } disabled:opacity-60 disabled:cursor-not-allowed`}
                   >
                     {selectedResponse.isContacted ? (

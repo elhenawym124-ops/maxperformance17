@@ -23,7 +23,7 @@ export const OrderItemVariantBadges: React.FC<OrderItemVariantBadgesProps> = ({
   if (isEditing) {
     return (
       <div className="flex items-center gap-2 flex-wrap mt-2">
-        <div className="flex items-center gap-1.5 bg-primary/80 dark:bg-primary/20 px-2 py-1 rounded-lg border border-primary dark:border-primary">
+        <div className="flex items-center gap-1.5 bg-primary/10 dark:bg-primary/20 px-2 py-1 rounded-lg border border-primary dark:border-primary">
           <span className="text-xs font-semibold text-primary dark:text-primary">اللون:</span>
           <input
             type="text"
@@ -33,7 +33,7 @@ export const OrderItemVariantBadges: React.FC<OrderItemVariantBadgesProps> = ({
             className="w-24 sm:w-28 px-1.5 py-0.5 text-xs font-semibold bg-card text-foreground border border-primary dark:border-primary rounded focus:ring-1 focus:ring-primary focus:outline-none"
           />
         </div>
-        <div className="flex items-center gap-1.5 bg-primary/80 dark:bg-primary/20 px-2 py-1 rounded-lg border border-primary dark:border-primary">
+        <div className="flex items-center gap-1.5 bg-primary/10 dark:bg-primary/20 px-2 py-1 rounded-lg border border-primary dark:border-primary">
           <span className="text-xs font-semibold text-primary dark:text-primary">المقاس:</span>
           <input
             type="text"

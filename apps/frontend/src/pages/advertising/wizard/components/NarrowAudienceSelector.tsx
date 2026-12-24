@@ -75,7 +75,7 @@ export const NarrowAudienceSelector: React.FC<NarrowAudienceSelectorProps> = ({
   };
 
   return (
-    <div className="p-4 bg-primary/40 dark:bg-primary/20 border border-primary/80 dark:border-primary/40 rounded-xl space-y-3">
+    <div className="p-4 bg-primary/10 dark:bg-primary/20 border border-primary/80 dark:border-primary/40 rounded-xl space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-primary" />
@@ -136,8 +136,8 @@ export const NarrowAudienceSelector: React.FC<NarrowAudienceSelectorProps> = ({
                   onClick={() => handleSelect(preset)}
                   className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 ${
                     isSelected
-                      ? "bg-primary/50 dark:bg-primary/30 border-primary dark:border-primary/40 text-primary dark:text-primary cursor-not-allowed"
-                      : "bg-card border-primary dark:border-primary/50 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30"
+                      ? "bg-primary/10 dark:bg-primary/15 border-primary dark:border-primary/40 text-primary dark:text-primary cursor-not-allowed"
+                      : "bg-card border-primary dark:border-primary/50 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20"
                   }`}
                 >
                   {isSelected ? "✓" : "+"} {preset.name}
@@ -196,13 +196,13 @@ export const NarrowAudienceSelector: React.FC<NarrowAudienceSelectorProps> = ({
               {narrowInterests.map((interest) => (
                 <span
                   key={interest.id}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary dark:bg-primary/60 text-primary dark:text-primary rounded-full text-xs font-semibold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-full text-xs font-semibold"
                 >
                   <span>{interest.name}</span>
                   <button
                     type="button"
                     onClick={() => onRemoveNarrowInterest(interest.id)}
-                    className="p-0.5 hover:bg-primary dark:hover:bg-primary/60 rounded-full transition-colors"
+                    className="p-0.5 hover:bg-primary/20 dark:hover:bg-primary/20 rounded-full transition-colors"
                     title={isEn ? "Remove this condition" : "حذف هذا الشرط"}
                   >
                     <X className="w-3 h-3" />

@@ -139,7 +139,7 @@ export const QuickAddCategoryWarehouseSection: React.FC<QuickAddCategoryWarehous
               onClick={() => setIsQuickAddingCategory(true)}
               title="إضافة قسم جديد فوراً"
               aria-label="إضافة قسم جديد"
-              className="inline-flex items-center gap-1 px-3 py-2 bg-primary/10 hover:bg-primary dark:bg-primary/40 dark:hover:bg-primary/50 text-primary dark:text-primary border border-primary dark:border-primary/40 rounded-xl text-xs font-bold transition-all transform active:scale-95 shrink-0"
+              className="inline-flex items-center gap-1 px-3 py-2 bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 dark:hover:bg-primary/25 text-primary dark:text-primary border border-primary dark:border-primary/40 rounded-xl text-xs font-bold transition-all transform active:scale-95 shrink-0"
             >
               <PlusIcon className="w-4 h-4" />
               <span className="hidden sm:inline">قسم جديد</span>

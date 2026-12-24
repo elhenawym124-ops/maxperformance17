@@ -185,7 +185,7 @@ export const AdSetTargetingStep: React.FC<AdSetTargetingStepProps> = ({
   return (
     <div className="space-y-6">
       {/* Advantage+ Audience vs Original Audiences Mode */}
-      <div className="p-4 rounded-xl border-2 transition-all bg-gradient-to-r from-primary/70 via-primary/50 to-white dark:from-primary/20 dark:via-primary/20 dark:to-gray-800 border-primary dark:border-primary/60">
+      <div className="p-4 rounded-xl border-2 transition-all bg-gradient-to-r from-primary/10 via-primary/10 to-white dark:from-primary/20 dark:via-primary/20 dark:to-gray-800 border-primary dark:border-primary/60">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -193,7 +193,7 @@ export const AdSetTargetingStep: React.FC<AdSetTargetingStepProps> = ({
               <span className="font-bold text-sm text-foreground">
                 جمهور Advantage+ الذكي (Meta Advantage+ Audience)
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary dark:bg-primary/60 text-primary dark:text-primary font-bold">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold">
                 الأحدث والأفضل
               </span>
             </div>

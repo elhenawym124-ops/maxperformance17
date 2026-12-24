@@ -62,28 +62,28 @@ export const STAGE_ASSIGNEE_ROLES: {
     label: "فني رئيسي (Primary)",
     shortLabel: "رئيسي",
     badgeCls:
-      "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary",
+      "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary",
   },
   {
     id: "ASSISTANT",
     label: "مساعد (Assistant)",
     shortLabel: "مساعد",
     badgeCls:
-      "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary",
+      "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary",
   },
   {
     id: "QC",
     label: "مراجعة وفحص جودة (QC)",
     shortLabel: "فحص جودة",
     badgeCls:
-      "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success dark:border-success",
+      "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success dark:border-success",
   },
   {
     id: "FINISHER",
     label: "تشطيب وتلميع (Finisher)",
     shortLabel: "تشطيب",
     badgeCls:
-      "bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning border-warning dark:border-warning",
+      "bg-warning/15 text-warning-foreground dark:bg-warning/15 dark:text-warning border-warning dark:border-warning",
   },
   {
     id: "OTHER",

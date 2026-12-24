@@ -160,7 +160,7 @@ export default function RoomsTab() {
           </button>
           <DoorOpen className="w-4 h-4 text-primary shrink-0" />
           <span className="font-medium flex-1 min-w-[140px]">{r.name}</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
             {t("radiology.rooms.capacityPerHour", { count: r.capacityPerHour })}
           </span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground whitespace-nowrap">
@@ -173,14 +173,14 @@ export default function RoomsTab() {
           </span>
           <span>
             {r.isActive ? (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-success text-success dark:bg-success/40 dark:text-success">{t("radiology.rooms.active")}</span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success">{t("radiology.rooms.active")}</span>
             ) : (
               <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">{t("radiology.rooms.inactive")}</span>
             )}
           </span>
           <div className="flex items-center gap-1.5">
-            <button onClick={() => setModal({ id: r.id, name: r.name, capacityPerHour: String(r.capacityPerHour), deviceIds: (r.devices || []).map(d => d.id), doctorIds: (r.doctors || []).map(d => d.id), isActive: r.isActive })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={String(t("radiology.edit"))}><Pencil className="w-4 h-4" /></button>
-            <button onClick={() => remove(r)} disabled={removingId !== null} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded disabled:opacity-40" title={String(t("radiology.delete"))}><Trash2 className="w-4 h-4" /></button>
+            <button onClick={() => setModal({ id: r.id, name: r.name, capacityPerHour: String(r.capacityPerHour), deviceIds: (r.devices || []).map(d => d.id), doctorIds: (r.doctors || []).map(d => d.id), isActive: r.isActive })} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={String(t("radiology.edit"))}><Pencil className="w-4 h-4" /></button>
+            <button onClick={() => remove(r)} disabled={removingId !== null} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded disabled:opacity-40" title={String(t("radiology.delete"))}><Trash2 className="w-4 h-4" /></button>
           </div>
         </div>
         {expanded && (
@@ -247,9 +247,9 @@ export default function RoomsTab() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive dark:hover:bg-destructive/50 rounded"><XMarkIcon className="w-4 h-4" /></button>
+          <button onClick={() => setError(null)} className="p-1 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded"><XMarkIcon className="w-4 h-4" /></button>
         </div>
       )}
 

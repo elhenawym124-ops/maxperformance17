@@ -142,7 +142,7 @@ const ConversionRateAnalytics: React.FC = () => {
         <>
           {/* Direct checkout callout if store bypasses cart */}
           {isDirectOrderStore && (
-            <div className="flex items-start gap-3 rounded-xl border border-warning/80 bg-warning/70 p-4 text-xs sm:text-sm text-warning dark:border-warning/50 dark:bg-warning/20 dark:text-warning">
+            <div className="flex items-start gap-3 rounded-xl border border-warning/80 bg-warning/10 p-4 text-xs sm:text-sm text-warning dark:border-warning/50 dark:bg-warning/20 dark:text-warning">
               <InformationCircleIcon className="size-5 shrink-0 text-warning dark:text-warning mt-0.5" />
               <div>
                 <span className="font-bold">ملاحظة مسار الطلب المباشر:</span>{" "}

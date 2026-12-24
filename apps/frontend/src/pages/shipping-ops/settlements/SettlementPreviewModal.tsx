@@ -221,7 +221,7 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
                     </span>
                   </div>
                 )}
-                <div className="col-span-2 sm:col-span-1 bg-success/10 dark:bg-success/30 p-2.5 rounded-lg border border-success dark:border-success">
+                <div className="col-span-2 sm:col-span-1 bg-success/10 dark:bg-success/15 p-2.5 rounded-lg border border-success dark:border-success">
                   <span className="text-[11px] text-success dark:text-success font-medium block">
                     صافي التوريد
                   </span>

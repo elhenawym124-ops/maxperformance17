@@ -251,7 +251,7 @@ export const SchemaAppSettingsTab: React.FC<SchemaAppSettingsTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Schema Header Card */}
-      <div className="rounded-xl border border-primary bg-primary/60 p-5 dark:border-primary/40 dark:bg-primary/20">
+      <div className="rounded-xl border border-primary bg-primary/10 p-5 dark:border-primary/40 dark:bg-primary/20">
         <div className="flex items-start gap-3">
           <Sliders className="mt-0.5 text-primary dark:text-primary shrink-0" size={20} />
           <div>

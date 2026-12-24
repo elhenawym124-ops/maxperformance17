@@ -30,7 +30,7 @@ export const UserReplyForm: React.FC<UserReplyFormProps> = ({
       </h3>
 
       {error && (
-        <div className="bg-red-50 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-lg p-3 mb-3 flex items-center">
+        <div className="bg-red-50 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-lg p-3 mb-3 flex items-center">
           <AlertCircle className="w-5 h-5 text-destructive ms-3" />
           <span className="text-destructive dark:text-destructive text-sm">{error}</span>
         </div>

@@ -43,7 +43,7 @@ export default function UpsellManualManager({ active }: UpsellManualManagerProps
       <div className="rounded-[28px] border border-border bg-white p-6 shadow-sm dark:border-border dark:bg-muted">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-primary dark:bg-primary/30 dark:text-primary">
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-primary dark:bg-primary/15 dark:text-primary">
               <Link2 size={14} />
               Manual Links
             </div>
@@ -127,7 +127,7 @@ export default function UpsellManualManager({ active }: UpsellManualManagerProps
           />
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-primary bg-primary/80 px-5 py-4 dark:border-primary/40 dark:bg-primary/20">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-primary bg-primary/10 px-5 py-4 dark:border-primary/40 dark:bg-primary/20">
           <div className="text-sm leading-7 text-primary dark:text-primary">
             <span className="font-bold">مهم:</span> الحفظ هنا يحدّث
             {" `relatedProducts` و`crossSellProducts` و`upsellProducts` "}

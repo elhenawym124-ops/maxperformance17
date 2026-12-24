@@ -218,21 +218,21 @@ export const UpsellHubCatalogTable: React.FC<UpsellHubCatalogTableProps> = ({
                 <div className="flex items-center justify-between gap-3 sm:justify-end">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {upsellCount > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-1 text-[11px] font-black text-success dark:bg-success/40 dark:text-success">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-1 text-[11px] font-black text-success dark:bg-success/15 dark:text-success">
                         <TrendingUp className="h-3 w-3" />
                         <span className="tabular-nums">{upsellCount}</span> ترقية
                       </span>
                     ) : null}
 
                     {crossSellCount > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-black text-primary dark:bg-primary/40 dark:text-primary">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-black text-primary dark:bg-primary/15 dark:text-primary">
                         <ShoppingCart className="h-3 w-3" />
                         <span className="tabular-nums">{crossSellCount}</span> مكملات
                       </span>
                     ) : null}
 
                     {relatedCount > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-black text-primary dark:bg-primary/40 dark:text-primary">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-black text-primary dark:bg-primary/15 dark:text-primary">
                         <Tag className="h-3 w-3" />
                         <span className="tabular-nums">{relatedCount}</span> مشابه
                       </span>

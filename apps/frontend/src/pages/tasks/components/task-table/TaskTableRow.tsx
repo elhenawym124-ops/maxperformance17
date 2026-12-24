@@ -233,7 +233,7 @@ export const TaskTableRow: React.FC<TaskTableRowProps> = ({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-8 rounded-full px-2.5 text-xs text-warning border-warning hover:bg-warning/10 dark:hover:bg-warning/30"
+                  className="h-8 rounded-full px-2.5 text-xs text-warning border-warning hover:bg-warning/10 dark:hover:bg-warning/20"
                   onClick={() => onOpenApprovalGate(task)}
                   title="طلب تعديلات على المهمة"
                 >

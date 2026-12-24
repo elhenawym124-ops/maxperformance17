@@ -210,7 +210,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
           </h3>
         </div>
 
-        <div className="p-3 bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/60 rounded-xl text-xs text-warning dark:text-warning space-y-1">
+        <div className="p-3 bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/60 rounded-xl text-xs text-warning dark:text-warning space-y-1">
           <div className="font-bold flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>{isEn ? 'Save Now - Visible Once Only' : 'تنبيه أمني: انسخ كلمة المرور الآن!'}</span>
@@ -368,7 +368,7 @@ export const ClientSummaryModal: React.FC<ClientSummaryModalProps> = ({
               </div>
             </div>
 
-            <div className="bg-warning/10 dark:bg-warning/30 p-3 rounded-xl border border-warning dark:border-warning flex justify-between items-center">
+            <div className="bg-warning/10 dark:bg-warning/15 p-3 rounded-xl border border-warning dark:border-warning flex justify-between items-center">
               <span className="text-xs text-warning dark:text-warning font-medium">
                 {isEn ? 'Estimated Pending COD' : 'إجمالي COD المعلق المستحق'}
               </span>

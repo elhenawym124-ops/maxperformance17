@@ -141,7 +141,7 @@ export default function DentalCaseAssignStageModal({
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-bold text-foreground uppercase tracking-wide flex items-center gap-1.5">
               <span>الفنيون المسندون للمرحلة</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary font-bold tabular-nums">
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary font-bold tabular-nums">
                 {assignees.length}
               </span>
             </h4>
@@ -187,7 +187,7 @@ export default function DentalCaseAssignStageModal({
                       type="button"
                       onClick={() => handleRemoveAssignee(asg.technicianId, techName)}
                       disabled={isRemoving || saving}
-                      className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition disabled:opacity-50 flex items-center gap-1 text-xs"
+                      className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition disabled:opacity-50 flex items-center gap-1 text-xs"
                       title="إزالة الفني من المرحلة"
                     >
                       {isRemoving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}

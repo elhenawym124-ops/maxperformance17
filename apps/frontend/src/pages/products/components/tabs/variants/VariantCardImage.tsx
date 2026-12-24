@@ -100,14 +100,14 @@ export const VariantCardImage: React.FC<VariantCardImageProps> = ({
                   <button
                     type="button"
                     onClick={() => updateVariant(idx, "image", availImg)}
-                    className="inline-flex items-center gap-1 text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary/60 rounded px-2 py-0.5 hover:bg-primary"
+                    className="inline-flex items-center gap-1 text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/60 rounded px-2 py-0.5 hover:bg-primary/20"
                   >
                     استخدام لهذا المقاس
                   </button>
                   <button
                     type="button"
                     onClick={() => applyImageToGroup(group, availImg)}
-                    className="inline-flex items-center gap-1 text-xs text-success dark:text-success bg-success/10 dark:bg-success/40 border border-success dark:border-success/60 rounded px-2.5 py-0.5 hover:bg-success font-semibold"
+                    className="inline-flex items-center gap-1 text-xs text-success dark:text-success bg-success/10 dark:bg-success/15 border border-success dark:border-success/60 rounded px-2.5 py-0.5 hover:bg-success/20 font-semibold"
                   >
                     ⚡ تطبيق على كل مقاسات "{group.name}" ({group.items.length})
                   </button>
@@ -126,7 +126,7 @@ export const VariantCardImage: React.FC<VariantCardImageProps> = ({
                       });
                       setTimeout(() => setCopiedGroupToast(null), 3500);
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 hover:bg-primary dark:hover:bg-primary/60 border border-primary dark:border-primary/60 rounded-md px-2.5 py-1.5 transition-colors shadow-sm active:scale-[0.98]"
+                    className="inline-flex items-center gap-1.5 text-xs text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 border border-primary dark:border-primary/60 rounded-md px-2.5 py-1.5 transition-colors shadow-sm active:scale-[0.98]"
                     title={`نسخ هذه الصورة إلى جميع مقاسات ${group.name}`}
                   >
                     <PhotoIcon className="h-3.5 w-3.5" />

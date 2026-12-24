@@ -281,7 +281,7 @@ export default function TreasuryCapitalTab({
             <button
               onClick={() => setIsTransferOpen(true)}
               disabled={accounts.length < 2}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary/60 hover:bg-primary dark:hover:bg-primary/40 rounded-xl transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/60 hover:bg-primary/20 dark:hover:bg-primary/25 rounded-xl transition-colors disabled:opacity-50"
             >
               <ArrowRightLeft className="w-3.5 h-3.5" />
               <span>تحويل بين الخزائن</span>
@@ -353,7 +353,7 @@ export default function TreasuryCapitalTab({
                         setIsExpenseModalOpen(true);
                       }}
                       title="تسجيل صرف نفقة من هذه الخزينة"
-                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/40 hover:bg-destructive dark:hover:bg-destructive/40 rounded-lg transition-colors border border-destructive/60 dark:border-destructive/40"
+                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/15 hover:bg-destructive/20 dark:hover:bg-destructive/25 rounded-lg transition-colors border border-destructive/60 dark:border-destructive/40"
                     >
                       <Receipt className="w-3 h-3" />
                       <span>صرف</span>
@@ -387,7 +387,7 @@ export default function TreasuryCapitalTab({
                       {formatMoney(acc.balance, acc.currency)}
                     </span>
                     {isNegative && (
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-destructive text-destructive dark:bg-destructive/60 dark:text-destructive">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">
                         سالب / مكشوف
                       </span>
                     )}
@@ -603,12 +603,12 @@ export default function TreasuryCapitalTab({
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium ${
                               tx.type === "DEPOSIT" || tx.type === "COLLECTION"
-                                ? "bg-emerald-100 text-success dark:bg-success/60 dark:text-success"
+                                ? "bg-emerald-100 text-success dark:bg-success/15 dark:text-success"
                                 : tx.type === "EXPENSE" || tx.type === "COLLECTION_REVERSAL"
-                                ? "bg-red-100 text-destructive dark:bg-destructive/60 dark:text-destructive"
+                                ? "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive"
                                 : tx.type === "TRANSFER_IN"
-                                ? "bg-blue-100 text-primary dark:bg-primary/60 dark:text-primary"
-                                : "bg-amber-100 text-warning dark:bg-warning/60 dark:text-warning"
+                                ? "bg-blue-100 text-primary dark:bg-primary/15 dark:text-primary"
+                                : "bg-amber-100 text-warning dark:bg-warning/15 dark:text-warning"
                             }`}
                           >
                             {tx.type === "DEPOSIT"

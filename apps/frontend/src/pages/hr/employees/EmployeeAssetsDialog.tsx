@@ -30,7 +30,7 @@ export const EmployeeAssetsDialog: React.FC<EmployeeAssetsDialogProps> = ({
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : assetsDialog.error ? (
-          <div className="p-4 bg-destructive text-destructive rounded-lg">
+          <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
             {assetsDialog.error}
           </div>
         ) : assetsDialog.assets.length === 0 ? (
@@ -52,7 +52,7 @@ export const EmployeeAssetsDialog: React.FC<EmployeeAssetsDialogProps> = ({
                     الحالة: {asset.status}
                   </div>
                 </div>
-                <Badge className="bg-primary text-primary">
+                <Badge className="bg-primary/10 text-primary">
                   {asset.status === "IN_USE"
                     ? "مسلّمة"
                     : asset.status || "متاحة"}

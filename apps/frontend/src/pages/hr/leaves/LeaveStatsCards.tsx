@@ -22,11 +22,11 @@ export const LeaveStatsCards: React.FC<LeaveStatsCardsProps> = ({
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
-      <Card className="bg-gradient-to-br from-warning to-warning text-white rounded-xl sm:rounded-xl">
+      <Card className="bg-gradient-to-br from-warning to-warning text-warning-foreground rounded-xl sm:rounded-xl">
         <CardContent className="p-3.5 sm:p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-warning text-xs sm:text-sm">{t("employee.leaves.pending")}</p>
+              <p className="text-warning-foreground text-xs sm:text-sm">{t("employee.leaves.pending")}</p>
               <h3 className="text-xl sm:text-3xl font-bold mt-1 font-mono tabular-nums">{pendingCount}</h3>
             </div>
             <Clock className="h-6 w-6 sm:h-10 sm:w-10 opacity-80" />

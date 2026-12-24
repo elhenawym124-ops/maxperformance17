@@ -181,7 +181,7 @@ export const SessionList: React.FC<SessionListProps> = ({
               onDoubleClick={() => handleDoubleClick(session)}
               className={`p-2.5 rounded-lg cursor-pointer transition-all duration-150 relative group ${
                 isActive
-                  ? "bg-primary/10 dark:bg-primary/40 border border-primary dark:border-primary/50"
+                  ? "bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/50"
                   : "hover:hover:bg-muted dark:hover:bg-muted border border-transparent"
               }`}
             >

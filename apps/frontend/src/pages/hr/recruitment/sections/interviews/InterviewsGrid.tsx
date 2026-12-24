@@ -68,7 +68,7 @@ export const InterviewsGrid: React.FC<InterviewsGridProps> = ({
                 {/* Header */}
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-white dark:from-primary/50 dark:to-gray-800 flex items-center justify-center shadow-inner border border-white/50 dark:border-border">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/10 to-white dark:from-primary/15 dark:to-gray-800 flex items-center justify-center shadow-inner border border-white/50 dark:border-border">
                       <UserIcon className="w-6 h-6 text-primary" />
                     </div>
                     <div>
@@ -155,14 +155,14 @@ export const InterviewsGrid: React.FC<InterviewsGridProps> = ({
                   <div className="grid grid-cols-2 gap-3 mt-6 pt-4 border-t border-border dark:border-border">
                     <button
                       onClick={() => onUpdateStatus(interview.id, "COMPLETED")}
-                      className="flex items-center justify-center gap-1 py-2 rounded-lg bg-success/10 dark:bg-success/20 text-success dark:text-success hover:bg-success dark:hover:bg-success/30 transition-colors text-sm font-bold"
+                      className="flex items-center justify-center gap-1 py-2 rounded-lg bg-success/10 dark:bg-success/20 text-success dark:text-success hover:bg-success/20 dark:hover:bg-success/25 transition-colors text-sm font-bold"
                     >
                       <CheckCircleIcon className="w-4 h-4" />
                       تمت
                     </button>
                     <button
                       onClick={() => onUpdateStatus(interview.id, "CANCELLED")}
-                      className="flex items-center justify-center gap-1 py-2 rounded-lg bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive hover:bg-destructive dark:hover:bg-destructive/30 transition-colors text-sm font-bold"
+                      className="flex items-center justify-center gap-1 py-2 rounded-lg bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/25 transition-colors text-sm font-bold"
                     >
                       <XCircleIcon className="w-4 h-4" />
                       إلغاء
@@ -181,7 +181,7 @@ export const InterviewsGrid: React.FC<InterviewsGridProps> = ({
           animate={{ opacity: 1 }}
           className="flex flex-col items-center justify-center py-24 text-center relative z-10"
         >
-          <div className="w-32 h-32 bg-gradient-to-br from-primary to-primary dark:from-gray-800 dark:to-gray-700 rounded-full flex items-center justify-center mb-6 shadow-inner">
+          <div className="w-32 h-32 bg-gradient-to-br from-primary/10 to-primary/10 dark:from-gray-800 dark:to-gray-700 rounded-full flex items-center justify-center mb-6 shadow-inner">
             <CalendarDaysIcon className="w-16 h-16 text-primary dark:text-foreground" />
           </div>
           <h3 className="text-2xl font-bold text-foreground dark:text-white mb-2">

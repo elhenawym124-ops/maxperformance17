@@ -59,7 +59,7 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
               ))}
             </div>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-warning/10 dark:bg-warning/40 text-warning flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-warning/10 dark:bg-warning/15 text-warning flex items-center justify-center">
             <Star className="w-5 h-5 fill-warning text-warning" />
           </div>
         </div>
@@ -73,7 +73,7 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
             </div>
             <span className="text-xs text-muted-foreground mt-1 block">مشاركة مباشرة من المستلمين</span>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-primary/10 dark:bg-primary/40 text-primary flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center">
             <MessageSquare className="w-5 h-5" />
           </div>
         </div>
@@ -87,7 +87,7 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
             </div>
             <span className="text-xs text-muted-foreground mt-1 block">{formatNumber(positiveCount)} تقييم إيجابي</span>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-success/10 dark:bg-success/40 text-success flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-success/10 dark:bg-success/15 text-success flex items-center justify-center">
             <ThumbsUp className="w-5 h-5" />
           </div>
         </div>
@@ -166,8 +166,8 @@ export const ShippingReportsFeedbackTab: React.FC<Props> = ({ data, loading }) =
                     <td className="py-2 px-3">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold ${
                         w.rating <= 2
-                          ? 'bg-destructive text-destructive dark:bg-destructive/60 dark:text-destructive'
-                          : 'bg-warning text-warning dark:bg-warning/60 dark:text-warning'
+                          ? 'bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive'
+                          : 'bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning'
                       }`}>
                         <span>{w.rating}</span>
                         <Star className="w-3 h-3 fill-current" />

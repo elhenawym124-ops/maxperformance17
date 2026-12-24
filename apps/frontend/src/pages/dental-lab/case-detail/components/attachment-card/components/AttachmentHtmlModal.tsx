@@ -40,7 +40,7 @@ export function AttachmentHtmlModal({
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="px-2.5 py-1 text-xs bg-success/10 hover:bg-success/20 text-success dark:bg-success/30 dark:text-success dark:hover:bg-success/50 rounded font-medium flex items-center gap-1"
+              className="px-2.5 py-1 text-xs bg-success/10 hover:bg-success/20 text-success dark:bg-success/15 dark:text-success dark:hover:bg-success/25 rounded font-medium flex items-center gap-1"
             >
               <span>فتح في نافذة كاملة</span>
               <ExternalLink className="w-3.5 h-3.5" />

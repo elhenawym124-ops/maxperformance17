@@ -124,11 +124,11 @@ export function TelegramBotsTab({
                 <div className="flex items-center gap-2 pt-0.5 text-xs text-muted-foreground">
                   <span className="font-mono tabular-nums">@{bot.username || "unknown_bot"}</span>
                   {bot.running ? (
-                    <span className="rounded-full bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success dark:bg-success/40 dark:text-success">
+                    <span className="rounded-full bg-success/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-success dark:bg-success/15 dark:text-success">
                       Running
                     </span>
                   ) : (
-                    <span className="rounded-full bg-destructive/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-destructive dark:bg-destructive/40 dark:text-destructive">
+                    <span className="rounded-full bg-destructive/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-destructive dark:bg-destructive/15 dark:text-destructive">
                       Stopped
                     </span>
                   )}
@@ -139,7 +139,7 @@ export function TelegramBotsTab({
               type="button"
               onClick={() => onDisconnect(bot.id)}
               disabled={isLoading}
-              className="rounded-xl border border-border px-3.5 py-1.5 text-xs font-semibold text-destructive transition hover:border-destructive hover:bg-destructive/10 dark:border-border dark:text-destructive dark:hover:bg-destructive/30"
+              className="rounded-xl border border-border px-3.5 py-1.5 text-xs font-semibold text-destructive transition hover:border-destructive hover:bg-destructive/10 dark:border-border dark:text-destructive dark:hover:bg-destructive/20"
             >
               Disconnect
             </button>

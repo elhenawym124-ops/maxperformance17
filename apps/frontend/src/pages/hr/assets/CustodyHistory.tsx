@@ -167,7 +167,7 @@ const CustodyHistory: React.FC = () => {
                         {record.asset.name}
                       </h4>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-black text-primary bg-primary/10 dark:bg-primary/30 px-3 py-1 rounded-full border border-primary dark:border-primary">
+                        <span className="text-xs font-black text-primary bg-primary/10 dark:bg-primary/15 px-3 py-1 rounded-full border border-primary dark:border-primary">
                           {record.asset.code}
                         </span>
                         <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">

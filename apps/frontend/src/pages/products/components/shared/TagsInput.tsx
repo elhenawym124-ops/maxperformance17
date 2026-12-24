@@ -34,13 +34,13 @@ export const TagsInput: React.FC<TagsInputProps> = ({
         {tags && Array.isArray(tags) && tags.map((tag, index) => (
           <span
             key={index}
-            className="inline-flex items-center ps-3 pe-2 py-1 rounded-full text-sm font-medium bg-primary dark:bg-primary/40 text-primary dark:text-primary"
+            className="inline-flex items-center ps-3 pe-2 py-1 rounded-full text-sm font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
           >
             {tag}
             <button
               type="button"
               onClick={() => onRemoveTag(tag)}
-              className="me-1 flex-shrink-0 ms-1 h-4 w-4 rounded-full inline-flex items-center justify-center text-primary dark:text-primary hover:bg-primary dark:hover:bg-primary hover:text-primary dark:hover:text-primary focus:outline-none focus:bg-primary dark:focus:bg-primary focus:text-white"
+              className="me-1 flex-shrink-0 ms-1 h-4 w-4 rounded-full inline-flex items-center justify-center text-primary dark:text-primary hover:bg-primary/20 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-primary focus:outline-none focus:bg-primary dark:focus:bg-primary/20 focus:text-white"
             >
               <XMarkIcon className="h-3 w-3" />
             </button>

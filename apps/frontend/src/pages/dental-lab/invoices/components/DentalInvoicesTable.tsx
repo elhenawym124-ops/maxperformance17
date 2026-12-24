@@ -40,11 +40,11 @@ export function DentalInvoicesTable({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+        <div className="flex items-center justify-between bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
           <span>{error}</span>
           <button
             onClick={onClearError}
-            className="p-1 hover:bg-destructive dark:hover:bg-destructive/50 rounded"
+            className="p-1 hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded"
             aria-label="إغلاق التنبيه"
           >
             <XMarkIcon className="w-4 h-4" />
@@ -125,7 +125,7 @@ export function DentalInvoicesTable({
                         if (isConsolidated) {
                           return (
                             <div className="flex flex-col gap-0.5">
-                              <span className="inline-flex items-center gap-1 font-bold text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 px-2 py-0.5 rounded text-xs w-fit">
+                              <span className="inline-flex items-center gap-1 font-bold text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 px-2 py-0.5 rounded text-xs w-fit">
                                 <Sparkles className="w-3 h-3 text-primary" />
                                 فاتورة مجمعة ({casesCount} حالة)
                               </span>
@@ -192,7 +192,7 @@ export function DentalInvoicesTable({
                               );
                             }
                           }}
-                          className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+                          className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
                           title={t("dentalLab.invoices.pdf")}
                           aria-label={t("dentalLab.invoices.pdf")}
                         >
@@ -200,7 +200,7 @@ export function DentalInvoicesTable({
                         </button>
                         <button
                           onClick={() => shareInvoiceWhatsApp(inv)}
-                          className="p-1.5 text-success hover:bg-success/10 dark:hover:bg-success/30 rounded-lg"
+                          className="p-1.5 text-success hover:bg-success/10 dark:hover:bg-success/20 rounded-lg"
                           title="إرسال الفاتورة عبر واتساب"
                           aria-label="إرسال الفاتورة عبر واتساب"
                         >
@@ -221,7 +221,7 @@ export function DentalInvoicesTable({
                               );
                             }
                           }}
-                          className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+                          className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
                           title={t("dentalLab.invoices.paymentLink")}
                           aria-label={t("dentalLab.invoices.paymentLink")}
                         >
@@ -240,7 +240,7 @@ export function DentalInvoicesTable({
                         {inv.status !== "VOID" && inv.status !== "PAID" && (
                           <button
                             onClick={() => onVoidClick(inv)}
-                            className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition-colors"
+                            className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition-colors"
                             title="إلغاء الفاتورة (Void)"
                             aria-label="إلغاء الفاتورة"
                           >

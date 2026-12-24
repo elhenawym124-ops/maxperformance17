@@ -30,10 +30,10 @@ export const CampaignRecommendations: React.FC<
                 key={index}
                 className={`p-4 rounded-lg flex items-start gap-3 ${
                   rec.type === "warning"
-                    ? "bg-red-50 dark:bg-destructive border business-border-danger-soft"
+                    ? "bg-red-50 dark:bg-destructive/15 border business-border-danger-soft"
                     : rec.type === "success"
-                      ? "bg-emerald-50 dark:bg-success border business-border-success-soft"
-                      : "bg-blue-50 dark:bg-primary border border-primary dark:border-primary"
+                      ? "bg-emerald-50 dark:bg-success/15 border business-border-success-soft"
+                      : "bg-blue-50 dark:bg-primary/15 border border-primary dark:border-primary"
                 }`}
               >
                 {rec.type === "warning" ? (

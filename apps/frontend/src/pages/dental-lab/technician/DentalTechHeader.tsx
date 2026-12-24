@@ -37,7 +37,7 @@ export const DentalTechHeader: React.FC<DentalTechHeaderProps> = ({
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border dark:border-border">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary flex items-center justify-center font-bold">
             <Stethoscope className="w-5 h-5" />
           </div>
           <div>
@@ -45,7 +45,7 @@ export const DentalTechHeader: React.FC<DentalTechHeaderProps> = ({
               <h1 className="text-lg sm:text-xl font-bold text-foreground">
                 {technicianName ? `محطة عمل: ${technicianName}` : "محطة عمل الفني"}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 <Sparkles className="w-3 h-3" />
                 {roleLabel}
               </span>
@@ -59,7 +59,7 @@ export const DentalTechHeader: React.FC<DentalTechHeaderProps> = ({
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <button
             onClick={onOpenKiosk}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/50 text-primary dark:text-primary border border-primary dark:border-primary transition shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/20 text-primary dark:text-primary border border-primary dark:border-primary transition shadow-xs"
           >
             <ScanLine className="w-4 h-4 text-primary dark:text-primary" />
             <span>ماسح الباركود</span>

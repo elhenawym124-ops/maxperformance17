@@ -139,7 +139,7 @@ export const RewardEmployeeAndTypeSection: React.FC<
                     dir="rtl"
                   >
                     <div className="flex-1">
-                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary rounded-full text-[10px] font-bold uppercase tracking-wider mb-4">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-full text-[10px] font-bold uppercase tracking-wider mb-4">
                         <Sparkles className="w-3 h-3" />
                         نظام ذكي متكامل
                       </div>

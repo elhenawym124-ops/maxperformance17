@@ -169,7 +169,7 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
               title={String(t("inbox.priorityFilter", "تصفية بالأولوية"))}
               className={`${iconBtnBase} ${
                 isPriorityOnly
-                  ? "border-amber-300 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/50 dark:text-warning"
+                  ? "border-amber-300 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning"
                   : "border-border/60 bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40"
               }`}
             >

@@ -62,7 +62,7 @@ function MethodCard({ selected, onClick, icon: Icon, title, description, accent 
       className={cn(
         "relative cursor-pointer rounded-xl border-2 p-4 transition-all duration-300 hover:scale-[1.01] active:scale-[0.99]",
         selected
-          ? cn("shadow-lg", accent === "green" ? "border-emerald-400 bg-success/80 dark:bg-success/30" : "border-amber-400 bg-warning/80 dark:bg-warning/30")
+          ? cn("shadow-lg", accent === "green" ? "border-emerald-400 bg-success/10 dark:bg-success/15" : "border-amber-400 bg-warning/10 dark:bg-warning/15")
           : "border-gray-200 dark:border-border bg-white/50 dark:bg-muted hover:border-border hover:shadow-md"
       )}
     >
@@ -74,7 +74,7 @@ function MethodCard({ selected, onClick, icon: Icon, title, description, accent 
         </div>
       )}
       <div className="flex items-center gap-3 mb-2">
-        <div className={cn("p-2 rounded-lg", selected ? (accent === "green" ? "bg-emerald-100 dark:bg-success/50" : "bg-amber-100 dark:bg-warning/50") : "bg-gray-100 dark:bg-muted")}>
+        <div className={cn("p-2 rounded-lg", selected ? (accent === "green" ? "bg-emerald-100 dark:bg-success/15" : "bg-amber-100 dark:bg-warning/15") : "bg-gray-100 dark:bg-muted")}>
           <Icon className={cn("w-5 h-5", selected ? (accent === "green" ? "text-emerald-600 dark:text-success" : "text-amber-600 dark:text-warning") : "text-gray-500")} />
         </div>
         <span className={cn("font-semibold text-sm", selected ? "text-foreground" : "text-foreground")}>{title}</span>
@@ -294,7 +294,7 @@ const PostSettings = () => {
                                     const newMessages = postSettings.commentMessages.filter((_, i) => i !== index);
                                     setPostSettings((prev) => ({ ...prev, commentMessages: newMessages }));
                                   }}
-                                  className="shrink-0 mt-1 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30"
+                                  className="shrink-0 mt-1 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </Button>

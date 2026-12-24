@@ -30,7 +30,7 @@ export const TimeReportsUsersTab: React.FC<TimeReportsUsersTabProps> = ({
         >
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center">
-              <span className="w-8 h-8 bg-primary dark:bg-primary/60 text-primary rounded-full flex items-center justify-center font-bold ms-3 tabular-nums">
+              <span className="w-8 h-8 bg-primary/10 dark:bg-primary/15 text-primary rounded-full flex items-center justify-center font-bold ms-3 tabular-nums">
                 {index + 1}
               </span>
               <span className="font-medium text-foreground">

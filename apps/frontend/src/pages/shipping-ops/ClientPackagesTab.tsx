@@ -274,11 +274,11 @@ export const ClientPackagesTab: React.FC<ClientPackagesTabProps> = ({ merchants,
                     </td>
                     <td className="px-4 py-3 text-center">
                       {pkg.pricingMode === 'PACKAGE_FLAT' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary dark:bg-primary/40 dark:text-primary">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary dark:bg-primary/15 dark:text-primary">
                           {isEn ? 'Monthly Flat' : 'ثابت شهري'}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary dark:bg-primary/40 dark:text-primary">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary dark:bg-primary/15 dark:text-primary">
                           {isEn ? 'Per Shipment' : 'لكل شحنة'}
                         </span>
                       )}

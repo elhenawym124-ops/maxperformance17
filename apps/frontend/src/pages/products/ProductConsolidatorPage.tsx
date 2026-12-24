@@ -44,7 +44,7 @@ export const ProductConsolidatorPage: React.FC = () => {
           <div className="flex items-start justify-between mb-6">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 bg-primary dark:bg-primary/30 text-primary dark:text-primary text-xs font-medium px-3 py-1 rounded-full">
+                <span className="inline-flex items-center gap-1.5 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary text-xs font-medium px-3 py-1 rounded-full">
                   أداة دمج المنتجات
                 </span>
               </div>

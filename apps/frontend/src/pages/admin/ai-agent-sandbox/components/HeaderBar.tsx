@@ -169,7 +169,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               size="icon"
               variant="ghost"
               onClick={onNewSession}
-              className="size-7 rounded-lg text-primary hover:bg-primary/10 dark:hover:bg-primary/40 cursor-pointer active:scale-95"
+              className="size-7 rounded-lg text-primary hover:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer active:scale-95"
               title="جلسة جديدة"
             >
               <Plus className="size-3.5" />
@@ -287,7 +287,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             size="icon"
             variant="ghost"
             onClick={onAgentProfile}
-            className="size-8 hover:bg-primary/10 dark:hover:bg-primary/30"
+            className="size-8 hover:bg-primary/10 dark:hover:bg-primary/20"
             title="Open agent profile"
           >
             <Sparkles className="size-4 text-primary" />

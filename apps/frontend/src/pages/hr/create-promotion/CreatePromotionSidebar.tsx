@@ -80,7 +80,7 @@ export const CreatePromotionSidebar: React.FC<CreatePromotionSidebarProps> = ({
               <div className="bg-muted p-4 rounded-xl flex items-center gap-4 mt-4 border border-border transition-all duration-300 animate-in fade-in slide-in-from-top-2">
                 <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
                   <AvatarImage src={selectedEmployee.avatar} />
-                  <AvatarFallback className="bg-success text-success text-xl font-bold">
+                  <AvatarFallback className="bg-success/10 text-success text-xl font-bold">
                     {selectedEmployee.firstName?.[0]}
                     {selectedEmployee.lastName?.[0]}
                   </AvatarFallback>
@@ -103,7 +103,7 @@ export const CreatePromotionSidebar: React.FC<CreatePromotionSidebarProps> = ({
       </Card>
 
       {increaseStats && (
-        <Card className="bg-gradient-to-br from-success to-success border-success shadow-sm">
+        <Card className="bg-gradient-to-br from-success/10 to-success/10 border-success shadow-sm">
           <CardContent className="p-6">
             <h3 className="text-success font-semibold mb-2 flex items-center gap-2">
               <DollarSign className="h-5 w-5" />

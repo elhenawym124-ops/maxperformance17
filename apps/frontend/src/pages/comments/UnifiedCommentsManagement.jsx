@@ -264,7 +264,7 @@ const UnifiedCommentsManagement = () => {
   if (activePostId) {
     return (
       <>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-primary dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-4 md:p-8">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-primary/10 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-4 md:p-8">
         <div className="w-full">
           {/* Header */}
           <div className="mb-8 animate-fade-in">
@@ -291,7 +291,7 @@ const UnifiedCommentsManagement = () => {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <button
                 onClick={handleBackToPosts}
-                className="group flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-slate-100 to-slate-200 dark:from-gray-700 dark:to-gray-600 rounded-xl hover:from-blue-50 hover:to-primary dark:hover:from-blue-900/30 dark:hover:to-primary/30 transition-all duration-300 shadow-md hover:shadow-lg font-semibold text-foreground dark:text-muted-foreground"
+                className="group flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-slate-100 to-slate-200 dark:from-gray-700 dark:to-gray-600 rounded-xl hover:from-blue-50 hover:to-primary dark:hover:from-blue-900/30 dark:hover:to-primary/10 transition-all duration-300 shadow-md hover:shadow-lg font-semibold text-foreground dark:text-muted-foreground"
               >
                 <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform duration-300" />
                 العودة إلى المنشورات
@@ -387,7 +387,7 @@ const UnifiedCommentsManagement = () => {
               <div className="p-16 text-center">
                 <div className="relative inline-block mb-6">
                   <div className="absolute inset-0 bg-blue-200 rounded-full blur-2xl opacity-20"></div>
-                  <div className="relative bg-gradient-to-br from-blue-50 to-primary dark:from-blue-900/20 dark:to-primary/20 p-6 rounded-xl border-2 border-dashed border-blue-200 dark:border-blue-700">
+                  <div className="relative bg-gradient-to-br from-blue-50 to-primary/10 dark:from-blue-900/20 dark:to-primary/20 p-6 rounded-xl border-2 border-dashed border-blue-200 dark:border-blue-700">
                     <MessageSquare className="w-20 h-20 text-blue-400 mx-auto" />
                   </div>
                 </div>
@@ -428,7 +428,7 @@ const UnifiedCommentsManagement = () => {
                   {comments.map((comment, index) => (
                     <div
                       key={comment.id}
-                      className="p-6 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-primary/30 dark:hover:bg-muted transition-all duration-300 border-r-4 border-transparent hover:border-blue-500 animate-fade-in"
+                      className="p-6 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-primary/10 dark:hover:bg-muted transition-all duration-300 border-r-4 border-transparent hover:border-blue-500 animate-fade-in"
                       style={{ animationDelay: `${Math.min(index, 20) * 0.05}s` }}
                     >
                       <div className="flex justify-between">
@@ -460,12 +460,12 @@ const UnifiedCommentsManagement = () => {
                         </div>
                         <div>
                           {comment.respondedAt ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-success text-success">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-success/10 text-success">
                               <CheckCircle className="w-3 h-3" />
                               تم الرد
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-warning text-warning">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-warning/10 text-warning">
                               <Clock className="w-3 h-3" />
                               قيد الانتظار
                             </span>
@@ -481,7 +481,7 @@ const UnifiedCommentsManagement = () => {
                         </div>
 
                         {comment.response && (
-                          <div className="mt-4 bg-gradient-to-br from-blue-50 to-primary dark:from-blue-900/20 dark:to-primary/20 p-5 rounded-xl border-2 border-blue-200 dark:border-blue-700 shadow-md">
+                          <div className="mt-4 bg-gradient-to-br from-blue-50 to-primary/10 dark:from-blue-900/20 dark:to-primary/20 p-5 rounded-xl border-2 border-blue-200 dark:border-blue-700 shadow-md">
                             <div className="flex items-start gap-2 mb-2">
                               <Sparkles className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
                               <div className="flex-1">
@@ -580,7 +580,7 @@ const UnifiedCommentsManagement = () => {
 
   // Default view: Show posts list
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-primary dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-4 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-primary/10 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-4 md:p-8">
       <div className="w-full">
         {/* Header */}
         <div className="mb-8 animate-fade-in">
@@ -604,7 +604,7 @@ const UnifiedCommentsManagement = () => {
 
             {/* Quick Stats */}
             <div className="flex gap-4">
-              <div className="bg-gradient-to-br from-blue-50 to-primary dark:from-blue-900/20 dark:to-primary/20 rounded-xl p-4 border border-blue-100 dark:border-blue-800 shadow-lg">
+              <div className="bg-gradient-to-br from-blue-50 to-primary/10 dark:from-blue-900/20 dark:to-primary/20 rounded-xl p-4 border border-blue-100 dark:border-blue-800 shadow-lg">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-blue-600 rounded-lg">
                     <BarChart3 className="w-5 h-5 text-white" />
@@ -741,7 +741,7 @@ const UnifiedCommentsManagement = () => {
                           <div className="flex flex-col items-center justify-center">
                             <div className="relative inline-block mb-6">
                               <div className="absolute inset-0 bg-blue-200 rounded-full blur-2xl opacity-20"></div>
-                              <div className="relative bg-gradient-to-br from-blue-50 to-primary dark:from-blue-900/20 dark:to-primary/20 p-8 rounded-xl border-2 border-dashed border-blue-200 dark:border-blue-700">
+                              <div className="relative bg-gradient-to-br from-blue-50 to-primary/10 dark:from-blue-900/20 dark:to-primary/20 p-8 rounded-xl border-2 border-dashed border-blue-200 dark:border-blue-700">
                                 <MessageSquare className="w-24 h-24 text-blue-400" />
                               </div>
                             </div>
@@ -795,11 +795,11 @@ const UnifiedCommentsManagement = () => {
                                 {post.totalComments}
                               </span>
                               <div className="flex gap-1">
-                                <span className="px-2 py-1 bg-success text-success text-xs font-bold rounded-full flex items-center gap-1">
+                                <span className="px-2 py-1 bg-success/10 text-success text-xs font-bold rounded-full flex items-center gap-1">
                                   <CheckCircle className="w-3 h-3" />
                                   {post.respondedComments}
                                 </span>
-                                <span className="px-2 py-1 bg-warning text-warning text-xs font-bold rounded-full flex items-center gap-1">
+                                <span className="px-2 py-1 bg-warning/10 text-warning text-xs font-bold rounded-full flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
                                   {post.pendingComments}
                                 </span>

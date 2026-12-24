@@ -21,7 +21,7 @@ export const HRUnsavedDialog: React.FC<HRUnsavedDialogProps> = ({
     <div className="fixed inset-0 bg-black/50 dark:bg-black/70 z-50 flex items-center justify-center p-4">
       <div className="bg-card rounded-xl shadow-xl max-w-md w-full p-6 animate-in fade-in zoom-in-95">
         <div className="flex items-start gap-4">
-          <div className="flex-shrink-0 w-10 h-10 bg-warning dark:bg-warning/30 rounded-full flex items-center justify-center">
+          <div className="flex-shrink-0 w-10 h-10 bg-warning/10 dark:bg-warning/15 rounded-full flex items-center justify-center">
             <AlertCircle className="h-5 w-5 text-warning dark:text-warning" />
           </div>
           <div className="flex-1">

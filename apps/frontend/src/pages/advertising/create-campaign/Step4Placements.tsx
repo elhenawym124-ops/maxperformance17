@@ -85,7 +85,7 @@ export const Step4Placements: React.FC<Step4PlacementsProps> = ({
                           onClick={() => handlePlacementToggle(placement.value)}
                           className={`py-2 px-4 rounded-lg border text-sm transition-colors ${
                             formData.placements.includes(placement.value)
-                              ? "border-primary bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
+                              ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                               : "border-border dark:border-border hover:border-border text-foreground"
                           }`}
                         >

@@ -27,7 +27,7 @@ export const StudioQuickStrategyTriggers: React.FC<StudioQuickStrategyTriggersPr
               `افحص هامش الربح لمنتج "${productName}" وقارنه بالتكلفة ${cost} ج.م واقترح أفضل تسعير.`
             )
           }
-          className="p-2.5 rounded-xl border border-border dark:border-border bg-white dark:bg-muted hover:border-primary hover:bg-primary/30 dark:hover:bg-primary/20 active:scale-[0.98] transition text-right cursor-pointer group"
+          className="p-2.5 rounded-xl border border-border dark:border-border bg-white dark:bg-muted hover:border-primary hover:bg-primary/20 dark:hover:bg-primary/20 active:scale-[0.98] transition text-right cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-bold text-foreground dark:text-white group-hover:text-primary dark:group-hover:text-primary">
@@ -47,7 +47,7 @@ export const StudioQuickStrategyTriggers: React.FC<StudioQuickStrategyTriggersPr
               `تحقق من حركة مبيعات ورصيد منتج "${productName}" (${stock} قطعة) وتوقع معدل الاستهلاك.`
             )
           }
-          className="p-2.5 rounded-xl border border-border dark:border-border bg-white dark:bg-muted hover:border-primary hover:bg-primary/30 dark:hover:bg-primary/20 active:scale-[0.98] transition text-right cursor-pointer group"
+          className="p-2.5 rounded-xl border border-border dark:border-border bg-white dark:bg-muted hover:border-primary hover:bg-primary/20 dark:hover:bg-primary/20 active:scale-[0.98] transition text-right cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-bold text-foreground dark:text-white group-hover:text-primary dark:group-hover:text-primary">

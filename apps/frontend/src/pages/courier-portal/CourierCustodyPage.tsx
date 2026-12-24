@@ -97,7 +97,7 @@ export const CourierCustodyPage: React.FC = () => {
         {/* Total Cash in Custody Hero Card */}
         <div className="bg-gradient-to-br from-primary to-primary text-white rounded-xl p-4 shadow-md space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-primary">
+            <span className="text-xs font-semibold text-white/90">
               المبلغ الواجب توريده للخزينة الآن
             </span>
             <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
@@ -109,17 +109,17 @@ export const CourierCustodyPage: React.FC = () => {
             <span className="text-3xl font-extrabold font-mono tabular-nums tracking-tight">
               {difference.toLocaleString()}
             </span>
-            <span className="text-sm font-semibold text-primary">جنيه مصري</span>
+            <span className="text-sm font-semibold text-white/90">جنيه مصري</span>
           </div>
 
-          <div className="pt-2 border-t border-white/15 flex items-center justify-between text-xs text-primary">
+          <div className="pt-2 border-t border-white/15 flex items-center justify-between text-xs text-white/90">
             <span>مطلوب تحصيله: <strong className="font-mono text-white">{expected.toLocaleString()}</strong> ج.م</span>
             <span>المحصل: <strong className="font-mono text-white">{collected.toLocaleString()}</strong> ج.م</span>
           </div>
         </div>
 
         {/* Remittance Instructions Banner */}
-        <div className="bg-amber-50 dark:bg-warning/40 border border-warning dark:border-warning rounded-xl p-3 flex items-start gap-2.5 text-xs text-warning dark:text-warning">
+        <div className="bg-amber-50 dark:bg-warning/15 border border-warning dark:border-warning rounded-xl p-3 flex items-start gap-2.5 text-xs text-warning dark:text-warning">
           <ExclamationTriangleIcon className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <p className="font-bold">تعليمات التوريد اليومي:</p>
@@ -158,12 +158,12 @@ export const CourierCustodyPage: React.FC = () => {
                           {r.runNumber}
                         </span>
                         {isSettled ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:bg-success/60 dark:text-success border border-success">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success">
                             <CheckBadgeIcon className="w-3.5 h-3.5" />
                             تم التوريد للخزينة
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:bg-primary/60 dark:text-primary border border-primary">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary">
                             <DocumentCheckIcon className="w-3.5 h-3.5" />
                             بانتظار التوريد
                           </span>

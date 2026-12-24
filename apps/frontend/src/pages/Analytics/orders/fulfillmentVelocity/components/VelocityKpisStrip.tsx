@@ -26,8 +26,8 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
             <div
               className={`flex h-7 w-7 items-center justify-center rounded-lg ${
                 isPrepMilestone
-                  ? "bg-warning/10 text-warning dark:bg-warning/50 dark:text-warning"
-                  : "bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary"
+                  ? "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
+                  : "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
               }`}
             >
               {isPrepMilestone ? <Package className="h-4 w-4" /> : <Truck className="h-4 w-4" />}
@@ -53,7 +53,7 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
         <div className="relative overflow-hidden rounded-xl border border-border bg-white p-4 shadow-xs dark:border-border dark:bg-muted">
           <div className="flex items-center justify-between text-xs font-medium text-muted-foreground dark:text-muted-foreground">
             <span>{isPrepMilestone ? "تجهيز فوري (نفس اليوم)" : "شحن فوري (نفس اليوم)"}</span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success dark:bg-success/50 dark:text-success">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success dark:bg-success/15 dark:text-success">
               <Zap className="h-4 w-4" />
             </div>
           </div>
@@ -77,7 +77,7 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
         <div className="relative overflow-hidden rounded-xl border border-border bg-white p-4 shadow-xs dark:border-border dark:bg-muted">
           <div className="flex items-center justify-between text-xs font-medium text-muted-foreground dark:text-muted-foreground">
             <span>{isPrepMilestone ? "متوسط سرعة التجهيز" : "متوسط دورة الشحن"}</span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
               <Clock className="h-4 w-4" />
             </div>
           </div>
@@ -101,7 +101,7 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
         <div className="relative overflow-hidden rounded-xl border border-border bg-white p-4 shadow-xs dark:border-border dark:bg-muted">
           <div className="flex items-center justify-between text-xs font-medium text-muted-foreground dark:text-muted-foreground">
             <span>{isPrepMilestone ? "ميزان التجهيز (وارد vs مجهّز)" : "ميزان الشحن (وارد vs مشحون)"}</span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
               <ArrowDownUp className="h-4 w-4" />
             </div>
           </div>
@@ -112,8 +112,8 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
             <span
               className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
                 isBacklogDraining
-                  ? "bg-success/10 text-success dark:bg-success/60 dark:text-success"
-                  : "bg-destructive/10 text-destructive dark:bg-destructive/60 dark:text-destructive"
+                  ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
+                  : "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
               }`}
             >
               {isBacklogDraining ? `+${kpis.netBacklogDelta} تصفية` : `${kpis.netBacklogDelta} تراكم`}
@@ -129,7 +129,7 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
       </div>
 
       {/* Carrier Handoff Staging Buffer Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-warning/70 bg-gradient-to-l from-warning/70 via-white to-warning/40 px-4 py-2.5 text-xs dark:border-warning/40 dark:bg-muted dark:from-warning/20 dark:via-slate-900 dark:to-slate-900">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-warning/70 bg-gradient-to-l from-warning/10 via-white to-warning/10 px-4 py-2.5 text-xs dark:border-warning/40 dark:bg-muted dark:from-warning/20 dark:via-slate-900 dark:to-slate-900">
         <div className="flex items-center gap-2.5">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning dark:bg-warning/10 dark:text-warning">
             <Boxes className="h-4 w-4" />

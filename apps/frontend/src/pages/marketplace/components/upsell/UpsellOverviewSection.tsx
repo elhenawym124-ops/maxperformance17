@@ -47,7 +47,7 @@ export const UpsellOverviewSection: React.FC<UpsellOverviewSectionProps> = ({
               <h2 className="max-w-2xl text-3xl font-black tracking-tight text-white">
                 شاشة تشغيل يومية لإدارة أماكن الـ upsell بدل قائمة إعدادات طويلة
               </h2>
-              <p className="max-w-3xl text-sm leading-8 text-primary/90">
+              <p className="max-w-3xl text-sm leading-8 text-white/90">
                 ابدأ من المكان الذي تريد تحسينه: صفحة المنتج، السلة، أو صفحة الشكر. فعّل
                 المكان، اضبط النصوص الأساسية، ثم راقب المشاهدات والتحويل من نفس الصفحة.
               </p>
@@ -76,7 +76,7 @@ export const UpsellOverviewSection: React.FC<UpsellOverviewSectionProps> = ({
               ].map((step) => (
                 <div
                   key={step}
-                  className="rounded-xl border border-white/15 bg-white/10 p-4 text-sm leading-7 text-primary/90 backdrop-blur"
+                  className="rounded-xl border border-white/15 bg-white/10 p-4 text-sm leading-7 text-white/90 backdrop-blur"
                 >
                   {step}
                 </div>

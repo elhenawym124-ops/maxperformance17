@@ -78,7 +78,7 @@ export const UtmBuilderModal: React.FC<UtmBuilderModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border dark:border-border bg-muted dark:bg-muted">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-primary dark:bg-primary/60 text-primary dark:text-primary rounded-lg">
+            <div className="p-2 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-lg">
               <Link2 className="w-4 h-4" />
             </div>
             <div>
@@ -115,7 +115,7 @@ export const UtmBuilderModal: React.FC<UtmBuilderModalProps> = ({
                   key={idx}
                   type="button"
                   onClick={() => setParams(preset.value)}
-                  className={`w-full p-2.5 rounded-xl border border-border dark:border-border hover:border-primary dark:hover:border-primary hover:bg-primary/40 dark:hover:bg-primary/30 ${isEn ? "text-left" : "text-right"} transition-all flex items-start justify-between group`}
+                  className={`w-full p-2.5 rounded-xl border border-border dark:border-border hover:border-primary dark:hover:border-primary hover:bg-primary/20 dark:hover:bg-primary/20 ${isEn ? "text-left" : "text-right"} transition-all flex items-start justify-between group`}
                 >
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:text-primary dark:group-hover:text-primary">

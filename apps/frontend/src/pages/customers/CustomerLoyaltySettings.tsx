@@ -43,7 +43,7 @@ const CustomerLoyaltySettings: React.FC = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-primary dark:bg-primary/40 flex items-center justify-center text-primary">
+          <div className="h-10 w-10 rounded-lg bg-primary/10 dark:bg-primary/15 flex items-center justify-center text-primary">
             <Settings2 className="h-5 w-5" />
           </div>
           <div>

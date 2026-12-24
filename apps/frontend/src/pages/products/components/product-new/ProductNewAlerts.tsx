@@ -117,7 +117,7 @@ export const ProductNewAlerts: React.FC<ProductNewAlertsProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyConvertLink}
-                    className="inline-flex items-center gap-1 rounded-md border border-success dark:border-success px-2 py-1 text-xs font-medium text-success dark:text-success hover:bg-success dark:hover:bg-success/30 transition-colors"
+                    className="inline-flex items-center gap-1 rounded-md border border-success dark:border-success px-2 py-1 text-xs font-medium text-success dark:text-success hover:bg-success/20 dark:hover:bg-success/20 transition-colors"
                   >
                     {linkCopied ? (
                       <CheckCircleIcon className="h-3.5 w-3.5" />

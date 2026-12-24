@@ -193,7 +193,7 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border dark:border-border bg-muted dark:bg-muted">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 dark:bg-primary/40 border border-primary/60 dark:border-primary/60 flex items-center justify-center text-primary">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/60 dark:border-primary/60 flex items-center justify-center text-primary">
               <PhotoIcon className="w-5 h-5" />
             </div>
             <div>
@@ -235,7 +235,7 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
                 ))}
               </select>
             ) : (
-              <span className="font-semibold text-primary bg-primary/10 dark:bg-primary/30 px-2 py-0.5 rounded">
+              <span className="font-semibold text-primary bg-primary/10 dark:bg-primary/15 px-2 py-0.5 rounded">
                 {availableAttrs[0]?.name || "اللون"}
               </span>
             )}
@@ -249,7 +249,7 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
 
         {/* Toast Alert */}
         {successToast && (
-          <div className="mx-5 mt-3 px-3.5 py-2 bg-success/10 dark:bg-success/40 border border-success dark:border-success text-success dark:text-success text-xs rounded-lg flex items-center gap-2 animate-fade-in">
+          <div className="mx-5 mt-3 px-3.5 py-2 bg-success/10 dark:bg-success/15 border border-success dark:border-success text-success dark:text-success text-xs rounded-lg flex items-center gap-2 animate-fade-in">
             <CheckIcon className="w-4 h-4 flex-shrink-0 text-success" />
             <span>{successToast}</span>
           </div>
@@ -257,7 +257,7 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
 
         {/* Saved Attributes Quick Sync Banner */}
         {syncableSavedGroups.length > 0 && (
-          <div className="mx-5 mt-3 p-3 bg-primary/80 dark:bg-primary/40 border border-primary dark:border-primary/60 rounded-xl flex items-center justify-between flex-wrap gap-2 text-xs animate-fade-in">
+          <div className="mx-5 mt-3 p-3 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/60 rounded-xl flex items-center justify-between flex-wrap gap-2 text-xs animate-fade-in">
             <div className="flex items-center gap-2">
               <span className="text-primary dark:text-primary font-semibold">
                 ✨ تم العثور على {syncableSavedGroups.length} صور ألوان محفوظة مسبقاً في خصائص المنتج!
@@ -317,11 +317,11 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
 
                     <div className="text-xs">
                       {group.imagesCount === group.items.length && hasImage ? (
-                        <span className="text-success dark:text-success bg-success/10 dark:bg-success/40 border border-success dark:border-success/50 px-2 py-0.5 rounded-md font-medium">
+                        <span className="text-success dark:text-success bg-success/10 dark:bg-success/15 border border-success dark:border-success/50 px-2 py-0.5 rounded-md font-medium">
                           ✓ مطبقة على كل المقاسات ({group.items.length})
                         </span>
                       ) : group.imagesCount > 0 ? (
-                        <span className="text-warning dark:text-warning bg-warning/10 dark:bg-warning/40 border border-warning dark:border-warning/50 px-2 py-0.5 rounded-md font-medium tabular-nums">
+                        <span className="text-warning dark:text-warning bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/50 px-2 py-0.5 rounded-md font-medium tabular-nums">
                           مطبقة على {group.imagesCount} من {group.items.length}
                         </span>
                       ) : (
@@ -422,7 +422,7 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
                                 const img = group.currentImage || group.savedAttributeImage;
                                 if (img) handleApplyImageToGroup(group, img);
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/40 border border-success dark:border-success/60 rounded-lg hover:bg-success dark:hover:bg-success/40 transition active:scale-[0.98]"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/15 border border-success dark:border-success/60 rounded-lg hover:bg-success/20 dark:hover:bg-success/25 transition active:scale-[0.98]"
                             >
                               ⚡ تطبيق هذه الصورة على كافة مقاسات "{group.name}" ({group.items.length} مقاسات)
                             </button>

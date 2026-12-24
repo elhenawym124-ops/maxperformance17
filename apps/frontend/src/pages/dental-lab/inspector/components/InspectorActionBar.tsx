@@ -131,7 +131,7 @@ export function InspectorActionBar({
         type="button"
         onClick={() => onTrash(caseData)}
         disabled={isBusy}
-        className="p-1.5 bg-white dark:bg-muted hover:bg-destructive/10 dark:hover:bg-destructive/40 border border-border dark:border-border text-destructive rounded-xl transition-colors shadow-2xs disabled:opacity-50"
+        className="p-1.5 bg-white dark:bg-muted hover:bg-destructive/10 dark:hover:bg-destructive/20 border border-border dark:border-border text-destructive rounded-xl transition-colors shadow-2xs disabled:opacity-50"
         title="نقل لسلة المهملات"
       >
         <Trash2 className="w-3.5 h-3.5" />

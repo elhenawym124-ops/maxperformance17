@@ -1,13 +1,13 @@
 export const getPriorityColor = (priority: string) => {
   switch (priority?.toLowerCase()) {
     case "urgent":
-      return "bg-destructive dark:bg-destructive/50 text-destructive dark:text-destructive";
+      return "bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive";
     case "high":
-      return "bg-warning dark:bg-warning/50 text-warning dark:text-warning";
+      return "bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning";
     case "medium":
-      return "bg-warning dark:bg-warning/50 text-warning dark:text-warning";
+      return "bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning";
     case "low":
-      return "bg-success dark:bg-success/50 text-success dark:text-success";
+      return "bg-success/10 dark:bg-success/15 text-success dark:text-success";
     default:
       return "bg-muted text-foreground dark:text-muted-foreground";
   }

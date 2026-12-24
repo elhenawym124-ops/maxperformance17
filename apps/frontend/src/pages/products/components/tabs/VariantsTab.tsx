@@ -181,7 +181,7 @@ export const VariantsTab: React.FC<VariantsTabProps> = ({
         )}
 
         {copiedGroupToast?.idx === -1 && (
-          <div className="mb-4 p-3 bg-success/10 dark:bg-success/40 border border-success dark:border-success text-success dark:text-success text-xs rounded-xl flex items-center justify-between animate-fade-in shadow-sm">
+          <div className="mb-4 p-3 bg-success/10 dark:bg-success/15 border border-success dark:border-success text-success dark:text-success text-xs rounded-xl flex items-center justify-between animate-fade-in shadow-sm">
             <span className="font-semibold">{copiedGroupToast.message}</span>
             <button
               type="button"

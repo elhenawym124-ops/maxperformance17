@@ -39,7 +39,7 @@ export function SidebarToolbar({
           onClick={() => onViewModeChange("categories")}
           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
             viewMode === "categories"
-              ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+              ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
               : "text-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
           }`}
         >
@@ -51,7 +51,7 @@ export function SidebarToolbar({
           onClick={() => onViewModeChange("flat")}
           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
             viewMode === "flat"
-              ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+              ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
               : "text-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
           }`}
         >

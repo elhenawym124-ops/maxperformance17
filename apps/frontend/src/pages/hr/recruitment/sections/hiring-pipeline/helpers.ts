@@ -29,13 +29,13 @@ export const normalizeStageApplicant = (applicant: any): StageApplicant => ({
 
 export const getPipelineStageColorClasses = (color: string): string => {
   const colors: Record<string, string> = {
-    blue: "bg-primary border-primary text-primary",
-    amber: "bg-warning border-warning text-warning",
-    purple: "bg-primary border-primary text-primary",
-    indigo: "bg-primary border-primary text-primary",
-    green: "bg-success border-success text-success",
-    emerald: "bg-success border-success text-success",
-    red: "bg-destructive border-destructive text-destructive",
+    blue: "bg-primary/10 border-primary text-primary",
+    amber: "bg-warning/10 border-warning text-warning",
+    purple: "bg-primary/10 border-primary text-primary",
+    indigo: "bg-primary/10 border-primary text-primary",
+    green: "bg-success/10 border-success text-success",
+    emerald: "bg-success/10 border-success text-success",
+    red: "bg-destructive/10 border-destructive text-destructive",
   };
 
   return colors[color] || colors.blue;

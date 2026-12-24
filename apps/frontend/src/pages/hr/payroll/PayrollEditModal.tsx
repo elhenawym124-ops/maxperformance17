@@ -86,7 +86,7 @@ export const PayrollEditModal: React.FC<PayrollEditModalProps> = ({
               )}
             </div>
 
-            <div className="space-y-4 border p-4 rounded-lg bg-success/50">
+            <div className="space-y-4 border p-4 rounded-lg bg-success/10">
               <div className="flex justify-between items-center">
                 <Label className="text-success">تفاصيل البدلات</Label>
                 <span className="font-bold text-success tabular-nums">
@@ -145,7 +145,7 @@ export const PayrollEditModal: React.FC<PayrollEditModalProps> = ({
               </div>
             </div>
 
-            <div className="space-y-4 border p-4 rounded-lg bg-destructive/50">
+            <div className="space-y-4 border p-4 rounded-lg bg-destructive/10">
               <div className="flex justify-between items-center">
                 <Label className="text-destructive">تفاصيل الخصومات</Label>
                 <span className="font-bold text-destructive tabular-nums">

@@ -48,7 +48,7 @@ export const CampaignRemainingMetrics: React.FC<
         </p>
       </div>
 
-      <div className="bg-blue-50 dark:bg-primary p-5 rounded-xl border border-primary dark:border-primary">
+      <div className="bg-blue-50 dark:bg-primary/15 p-5 rounded-xl border border-primary dark:border-primary">
         <p className="text-xs text-primary dark:text-primary font-bold mb-1">
           المتوقع عند اكتمال الإرسال
         </p>

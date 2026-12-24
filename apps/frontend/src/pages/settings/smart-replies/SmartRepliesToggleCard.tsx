@@ -24,7 +24,7 @@ export function SmartRepliesToggleCard({
     <div
       className={`rounded-xl shadow-xs border p-4 sm:p-5 transition-all duration-200 ${
         enabled
-          ? "bg-success/40 dark:bg-success/20 border-success dark:border-success/60 shadow-success/5"
+          ? "bg-success/10 dark:bg-success/20 border-success dark:border-success/60 shadow-success/5"
           : "bg-card border-border dark:border-border"
       }`}
     >
@@ -33,7 +33,7 @@ export function SmartRepliesToggleCard({
           <div
             className={`p-2 sm:p-2.5 rounded-xl shrink-0 transition-colors ${
               enabled
-                ? "bg-success text-success dark:bg-success/60 dark:text-success"
+                ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                 : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"
             }`}
           >
@@ -57,7 +57,7 @@ export function SmartRepliesToggleCard({
           <span
             className={`text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 sm:py-1 rounded-full flex items-center gap-1.5 transition-colors ${
               enabled
-                ? "bg-success text-success dark:bg-success/60 dark:text-success border border-success dark:border-success"
+                ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success"
                 : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border border-border"
             }`}
           >

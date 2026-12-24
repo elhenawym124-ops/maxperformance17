@@ -42,14 +42,14 @@ export const ServiceOrderCustomerCard: React.FC<ServiceOrderCustomerCardProps> =
         </div>
 
         {/* Detected WhatsApp Session Indicator */}
-        <div className="p-2.5 rounded-xl bg-success/70 dark:bg-success/30 border border-success dark:border-success/40 text-[11px] space-y-1">
+        <div className="p-2.5 rounded-xl bg-success/10 dark:bg-success/15 border border-success dark:border-success/40 text-[11px] space-y-1">
           <div className="flex items-center justify-between text-success dark:text-success font-bold">
             <span className="flex items-center gap-1">
               <MessageCircle className="w-3.5 h-3.5" />
               جلسة الواتساب المتصلة:
             </span>
             {waDetection?.isPreviousChat ? (
-              <span className="px-1.5 py-0.5 bg-success/60 dark:bg-success/60 text-success dark:text-success rounded text-[10px]">
+              <span className="px-1.5 py-0.5 bg-success/10 dark:bg-success/15 text-success dark:text-success rounded text-[10px]">
                 محادثة سابقة للعميل
               </span>
             ) : (

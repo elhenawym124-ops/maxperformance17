@@ -34,7 +34,7 @@ export const StatementScreenHeader: React.FC<StatementScreenHeaderProps> = ({
   return (
     <div className="flex flex-wrap items-center justify-between pb-3 border-b dark:border-border mb-4 gap-3 print:hidden">
       <div className="flex items-center gap-2.5">
-        <div className="p-2 bg-primary/10 dark:bg-primary/40 text-primary rounded-xl">
+        <div className="p-2 bg-primary/10 dark:bg-primary/15 text-primary rounded-xl">
           <FileSpreadsheet className="w-5 h-5" />
         </div>
         <div>
@@ -51,7 +51,7 @@ export const StatementScreenHeader: React.FC<StatementScreenHeaderProps> = ({
         <button
           type="button"
           onClick={onShareWhatsApp}
-          className="px-3 py-1.5 bg-success/10 text-success border border-success dark:bg-success/30 dark:text-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20"
+          className="px-3 py-1.5 bg-success/10 text-success border border-success dark:bg-success/15 dark:text-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20"
           title="إرسال كشف الحساب عبر الواتساب"
         >
           <MessageCircle className="w-4 h-4 text-success" />
@@ -60,7 +60,7 @@ export const StatementScreenHeader: React.FC<StatementScreenHeaderProps> = ({
         <button
           type="button"
           onClick={onExportExcel}
-          className="px-3 py-1.5 bg-success/10 text-success border border-success dark:bg-success/30 dark:text-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20"
+          className="px-3 py-1.5 bg-success/10 text-success border border-success dark:bg-success/15 dark:text-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20"
           title="تصدير كشف الحساب كملف Excel (.xlsx)"
         >
           <FileSpreadsheet className="w-4 h-4 text-success" />
@@ -70,7 +70,7 @@ export const StatementScreenHeader: React.FC<StatementScreenHeaderProps> = ({
           type="button"
           onClick={onDownloadPdf}
           disabled={downloadingPdf}
-          className="px-3 py-1.5 bg-primary/10 text-primary border border-primary dark:bg-primary/30 dark:text-primary dark:border-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/20 disabled:opacity-50"
+          className="px-3 py-1.5 bg-primary/10 text-primary border border-primary dark:bg-primary/15 dark:text-primary dark:border-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/20 disabled:opacity-50"
           title="تنزيل كشف الحساب كملف PDF رسمي عالي الدقة"
         >
           {downloadingPdf ? (

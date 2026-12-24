@@ -110,7 +110,7 @@ export function QuickOrderFilesDropzone({
                       e.stopPropagation();
                       removeFile(idx);
                     }}
-                    className="p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded"
+                    className="p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded"
                     aria-label="حذف الملف"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

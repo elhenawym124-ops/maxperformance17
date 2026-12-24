@@ -54,7 +54,7 @@ export const TierCard: React.FC<TierCardProps> = ({ tier, onEdit, onDelete }) =>
       {/* 📍 بادج النطاق الجغرافي والشروط */}
       <div className="flex items-center justify-between gap-2 mb-4">
         {tier.targetGovernorates && tier.targetGovernorates.length > 0 ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-md bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary border border-primary dark:border-primary">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-md bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary dark:border-primary">
             <MapPin className="w-3 h-3 text-primary" />
             {tier.targetGovernorates.join("، ")}
           </span>
@@ -65,7 +65,7 @@ export const TierCard: React.FC<TierCardProps> = ({ tier, onEdit, onDelete }) =>
           </span>
         )}
         {tier.conditions && (tier.conditions.minOrders || tier.conditions.minSpent) ? (
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-warning/10 text-warning border border-warning dark:bg-warning/30 dark:text-warning dark:border-warning">
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-warning/10 text-warning border border-warning dark:bg-warning/15 dark:text-warning dark:border-warning">
             شرط مركب
           </span>
         ) : null}
@@ -114,7 +114,7 @@ export const TierCard: React.FC<TierCardProps> = ({ tier, onEdit, onDelete }) =>
       </div>
 
       {tier.conditions && (tier.conditions.minOrders || tier.conditions.minSpent) ? (
-        <div className="mb-4 p-2.5 bg-warning/60 dark:bg-warning/30 border border-warning/80 dark:border-warning/40 rounded-lg text-xs space-y-1 text-warning dark:text-warning">
+        <div className="mb-4 p-2.5 bg-warning/10 dark:bg-warning/15 border border-warning/80 dark:border-warning/40 rounded-lg text-xs space-y-1 text-warning dark:text-warning">
           <span className="font-bold flex items-center gap-1">
             <SlidersHorizontal className="w-3.5 h-3.5 text-warning" />
             شروط إضافية للتأهل:
@@ -139,13 +139,13 @@ export const TierCard: React.FC<TierCardProps> = ({ tier, onEdit, onDelete }) =>
         {Number(tier.discountPercent) > 0 || tier.freeShipping || (tier.benefits && tier.benefits.length > 0) ? (
           <div className="space-y-1.5">
             {Number(tier.discountPercent) > 0 && (
-              <div className="flex items-center gap-2 text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/40 px-2.5 py-1.5 rounded-lg border border-success/80 dark:border-success/40">
+              <div className="flex items-center gap-2 text-xs font-semibold text-success dark:text-success bg-success/10 dark:bg-success/15 px-2.5 py-1.5 rounded-lg border border-success/80 dark:border-success/40">
                 <Zap className="w-3.5 h-3.5 text-success dark:text-success flex-shrink-0" />
                 <span>خصم <span className="tabular-nums">{tier.discountPercent}</span>% على الطلبات</span>
               </div>
             )}
             {tier.freeShipping && (
-              <div className="flex items-center gap-2 text-xs font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 px-2.5 py-1.5 rounded-lg border border-primary/80 dark:border-primary/40">
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 px-2.5 py-1.5 rounded-lg border border-primary/80 dark:border-primary/40">
                 <Truck className="w-3.5 h-3.5 text-primary dark:text-primary flex-shrink-0" />
                 <span>شحن مجاني على كافة الطلبات</span>
               </div>

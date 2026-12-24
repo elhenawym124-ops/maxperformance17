@@ -52,10 +52,10 @@ const GENDER_LABEL: Record<string, string> = { male: "radiology.gender.male", fe
 const STATUS_LABEL: Record<string, string> = { ACTIVE: "radiology.patients.active", INACTIVE: "radiology.patients.inactive", REVIEW: "radiology.patients.underReview" };
 
 const statusColor = (status?: string, isActive?: boolean): string => {
-  if (status === "ACTIVE" || isActive) return "bg-success text-success dark:bg-success/40 dark:text-success";
+  if (status === "ACTIVE" || isActive) return "bg-success/10 text-success dark:bg-success/15 dark:text-success";
   if (status === "INACTIVE" || isActive === false) return "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground";
-  if (status === "REVIEW") return "bg-warning text-warning dark:bg-warning/40 dark:text-warning";
-  return "bg-success text-success dark:bg-success/40 dark:text-success";
+  if (status === "REVIEW") return "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning";
+  return "bg-success/10 text-success dark:bg-success/15 dark:text-success";
 };
 
 export default function RadiologyPatientsTab() {
@@ -276,10 +276,10 @@ export default function RadiologyPatientsTab() {
                       <button onClick={() => viewRecord(p)} className="text-xs px-2 py-1 border rounded-lg hover:bg-primary/10 dark:hover:bg-muted flex items-center gap-1">
                         <FileText className="w-3.5 h-3.5" />{t("radiology.patients.studies")}
                       </button>
-                      <button onClick={() => openEdit(p)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
-                      <button onClick={() => { setMergeTargetId(""); setMergeSource(p); }} className="p-1.5 text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/30 rounded" title={t("radiology.patients.merge")}><GitMerge className="w-4 h-4" /></button>
-                      <button onClick={() => toggle(p)} className={`p-1.5 rounded ${p.isActive ? "text-muted-foreground hover:bg-muted" : "text-success hover:bg-success/10 dark:hover:bg-success/30"}`} title={p.isActive ? t("radiology.patients.deactivate") : t("radiology.patients.activate")}><Check className="w-4 h-4" /></button>
-                      <button onClick={() => remove(p)} disabled={deletingId === p.id} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={() => openEdit(p)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
+                      <button onClick={() => { setMergeTargetId(""); setMergeSource(p); }} className="p-1.5 text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/20 rounded" title={t("radiology.patients.merge")}><GitMerge className="w-4 h-4" /></button>
+                      <button onClick={() => toggle(p)} className={`p-1.5 rounded ${p.isActive ? "text-muted-foreground hover:bg-muted" : "text-success hover:bg-success/10 dark:hover:bg-success/20"}`} title={p.isActive ? t("radiology.patients.deactivate") : t("radiology.patients.activate")}><Check className="w-4 h-4" /></button>
+                      <button onClick={() => remove(p)} disabled={deletingId === p.id} className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -328,7 +328,7 @@ export default function RadiologyPatientsTab() {
                         <span className="text-sm font-bold text-foreground">
                           {v.appointmentId ? t("radiology.patientTimeline.visitNumber", { n: recordVisits.length - idx }) : t("radiology.patientTimeline.singleVisit")}
                         </span>
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-primary text-primary dark:bg-primary/40 dark:text-primary whitespace-nowrap">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary whitespace-nowrap">
                           {t("radiology.patientTimeline.studyCount", { count: v.studies.length })}
                         </span>
                         {v.bookingNo ? (

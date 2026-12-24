@@ -149,7 +149,7 @@ export const ComplianceReportsTab: React.FC = () => {
             type="button"
             onClick={handleFlagLegacy}
             disabled={legacyFlagLoading}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-warning dark:border-warning bg-warning/10 dark:bg-warning/30 text-warning dark:text-warning hover:bg-warning transition flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-warning dark:border-warning bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning hover:bg-warning/20 transition flex items-center gap-1.5"
             title="وسم الـ 80 مهمة القديمة في IN_REVIEW كـ «بدون دليل»"
           >
             <FlagIcon className="size-3.5" />
@@ -298,7 +298,7 @@ export const ComplianceReportsTab: React.FC = () => {
                     key={m.userId}
                     onClick={() => setSelectedMember(m)}
                     className={`hover:bg-zinc-50/80 dark:hover:bg-muted cursor-pointer transition ${
-                      isShorouk ? "bg-warning/30 dark:bg-warning/10" : ""
+                      isShorouk ? "bg-warning/10 dark:bg-warning/10" : ""
                     }`}
                   >
                     <td className="py-3 px-4 font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2">
@@ -306,7 +306,7 @@ export const ComplianceReportsTab: React.FC = () => {
                       <div>
                         <span>{m.userName}</span>
                         {isShorouk && (
-                          <span className="me-1.5 px-1.5 py-0.5 rounded text-[10px] bg-warning text-warning font-bold">
+                          <span className="me-1.5 px-1.5 py-0.5 rounded text-[10px] bg-warning/10 text-warning font-bold">
                             مرصود
                           </span>
                         )}
@@ -318,10 +318,10 @@ export const ComplianceReportsTab: React.FC = () => {
                     <td className="py-3 px-3 text-center">
                       <span className={`px-2 py-0.5 rounded-full font-bold tabular-nums text-[11px] ${
                         m.deliveriesWithoutEvidenceRate > 50
-                          ? "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive"
+                          ? "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
                           : m.deliveriesWithoutEvidenceRate > 20
-                          ? "bg-warning text-warning dark:bg-warning/40 dark:text-warning"
-                          : "bg-success text-success dark:bg-success/40 dark:text-success"
+                          ? "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
+                          : "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                       }`}>
                         {m.deliveriesWithoutEvidenceRate}% ({m.deliveriesWithoutEvidence})
                       </span>
@@ -334,7 +334,7 @@ export const ComplianceReportsTab: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-center">
                       {m.blockedReviewCount > 0 ? (
-                        <span className="px-2 py-0.5 rounded-full bg-destructive text-destructive font-bold text-[11px]">
+                        <span className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive font-bold text-[11px]">
                           {m.blockedReviewCount}
                         </span>
                       ) : (

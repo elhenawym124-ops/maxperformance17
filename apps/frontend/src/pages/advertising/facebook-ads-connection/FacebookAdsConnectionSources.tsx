@@ -70,7 +70,7 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                 className="flex flex-col gap-3 p-4 transition-colors hover:bg-muted sm:flex-row sm:items-center sm:justify-between dark:hover:bg-muted"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/60 dark:text-primary">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                     <Users className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
@@ -108,11 +108,11 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                   </span>
                   {remoteSource?.checked ? (
                     remoteSource.ok ? (
-                      <span className="rounded-md bg-success/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-success dark:bg-success/40 dark:text-success">
+                      <span className="rounded-md bg-success/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-success dark:bg-success/15 dark:text-success">
                         {remoteSource.accountsCount ?? 0} {t.fromMeta}
                       </span>
                     ) : (
-                      <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive dark:bg-destructive/40 dark:text-destructive">
+                      <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive dark:bg-destructive/15 dark:text-destructive">
                         {safeStr(remoteSource.error) || t.testFailed}
                       </span>
                     )
@@ -124,8 +124,8 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                     className={[
                       "inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold tracking-wide",
                       isConnected
-                        ? "border border-success/70 bg-success/10 text-success dark:border-success/60 dark:bg-success/40 dark:text-success"
-                        : "border border-warning/70 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning",
+                        ? "border border-success/70 bg-success/10 text-success dark:border-success/60 dark:bg-success/15 dark:text-success"
+                        : "border border-warning/70 bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning",
                     ].join(" ")}
                   >
                     {isConnected ? (
@@ -179,7 +179,7 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                       type="button"
                       onClick={() => onStartDisconnect(source.id)}
                       disabled={!isConnected || disconnecting}
-                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-destructive bg-white px-2.5 text-xs font-semibold text-destructive transition hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 disabled:cursor-not-allowed disabled:opacity-40 dark:border-destructive/60 dark:bg-muted dark:text-destructive dark:hover:bg-destructive/40"
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-destructive bg-white px-2.5 text-xs font-semibold text-destructive transition hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 disabled:cursor-not-allowed disabled:opacity-40 dark:border-destructive/60 dark:bg-muted dark:text-destructive dark:hover:bg-destructive/20"
                     >
                       <Unplug className="h-3 w-3" />
                       {t.disconnect}

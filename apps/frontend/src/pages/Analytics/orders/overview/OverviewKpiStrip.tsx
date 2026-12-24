@@ -41,7 +41,7 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
         <div>
           <div className="flex items-center justify-between gap-1 text-muted-foreground">
             <span className="text-xs font-medium">إجمالي الطلبات</span>
-            <div className="rounded-lg bg-primary/10 dark:bg-primary/40 p-1.5 text-primary dark:text-primary">
+            <div className="rounded-lg bg-primary/10 dark:bg-primary/15 p-1.5 text-primary dark:text-primary">
               <ShoppingCartIcon className="h-4 w-4" />
             </div>
           </div>
@@ -87,7 +87,7 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
         <div>
           <div className="flex items-center justify-between gap-1 text-muted-foreground">
             <span className="text-xs font-medium">معدل التسليم الصافي</span>
-            <div className="rounded-lg bg-success/10 dark:bg-success/40 p-1.5 text-success dark:text-success">
+            <div className="rounded-lg bg-success/10 dark:bg-success/15 p-1.5 text-success dark:text-success">
               <CheckCircleIcon className="h-4 w-4" />
             </div>
           </div>
@@ -120,7 +120,7 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
         <div>
           <div className="flex items-center justify-between gap-1 text-muted-foreground">
             <span className="text-xs font-medium">إجمالي الإيرادات</span>
-            <div className="rounded-lg bg-primary/10 dark:bg-primary/40 p-1.5 text-primary dark:text-primary">
+            <div className="rounded-lg bg-primary/10 dark:bg-primary/15 p-1.5 text-primary dark:text-primary">
               <CurrencyDollarIcon className="h-4 w-4" />
             </div>
           </div>
@@ -166,7 +166,7 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
         <div>
           <div className="flex items-center justify-between gap-1 text-muted-foreground">
             <span className="text-xs font-medium">متوسط قيمة الطلب</span>
-            <div className="rounded-lg bg-warning/10 dark:bg-warning/40 p-1.5 text-warning dark:text-warning">
+            <div className="rounded-lg bg-warning/10 dark:bg-warning/15 p-1.5 text-warning dark:text-warning">
               <ArrowTrendingUpIcon className="h-4 w-4" />
             </div>
           </div>
@@ -187,7 +187,7 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
         <div>
           <div className="flex items-center justify-between gap-1 text-muted-foreground">
             <span className="text-xs font-medium">الطلبات متعددة القطع</span>
-            <div className="rounded-lg bg-primary/10 dark:bg-primary/40 p-1.5 text-primary">
+            <div className="rounded-lg bg-primary/10 dark:bg-primary/15 p-1.5 text-primary">
               <RectangleStackIcon className="h-4 w-4" />
             </div>
           </div>
@@ -195,7 +195,7 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
               {arNum(stats.multiPieceOrders)}
             </span>
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary tabular-nums">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary tabular-nums">
               {arNum(stats.multiPiecePercentage || 0)}٪
             </span>
           </div>
@@ -216,7 +216,7 @@ export const OverviewKpiStrip: React.FC<OverviewKpiStripProps> = ({
         <div>
           <div className="flex items-center justify-between gap-1 text-muted-foreground">
             <span className="text-xs font-medium">الإلغاء والمرتجع</span>
-            <div className="rounded-lg bg-destructive/10 dark:bg-destructive/40 p-1.5 text-destructive dark:text-destructive">
+            <div className="rounded-lg bg-destructive/10 dark:bg-destructive/15 p-1.5 text-destructive dark:text-destructive">
               <ExclamationCircleIcon className="h-4 w-4" />
             </div>
           </div>

@@ -123,7 +123,7 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
           type="button"
           onClick={onStartVoiceRecording}
           disabled={isBusy || uploadingFile || disabled}
-          className="business-chip-button relative z-10 flex h-[38px] w-[38px] sm:h-[40px] sm:w-[40px] flex-shrink-0 items-center justify-center rounded-xl transition-transform active:scale-95 shadow-sm text-primary hover:text-primary-foreground hover:bg-primary disabled:opacity-50"
+          className="business-chip-button relative z-10 flex h-[38px] w-[38px] sm:h-[40px] sm:w-[40px] flex-shrink-0 items-center justify-center rounded-xl transition-transform active:scale-95 shadow-sm text-primary hover:bg-primary/20 disabled:opacity-50"
           style={{
             background:
               "color-mix(in srgb, var(--color-primary, #3b82f6) 12%, transparent)",

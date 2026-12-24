@@ -35,7 +35,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
               ? "border-info/60 bg-primary/20"
               : "border-border bg-muted"
             : settings.isActive
-              ? "border-info/20 bg-primary/50"
+              ? "border-info/20 bg-primary/10"
               : "border-border/70 bg-muted"
         }`}
       >
@@ -50,7 +50,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
                 حالة نظام المسوقين (تسجيل المسوقين)
               </h3>
               {settings.isActive ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success text-success dark:bg-success/80 dark:text-success border border-success dark:border-success">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success">
                   <span className="w-2 h-2 rounded-full bg-success" />
                   مفعل (يستقبل تسجيلات)
                 </span>
@@ -118,7 +118,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
               ? "border-success/60 bg-success/20"
               : "border-border bg-muted"
             : settings.autoApproveAffiliates
-              ? "border-success/20 bg-success/50"
+              ? "border-success/20 bg-success/10"
               : "border-border/70 bg-muted"
         }`}
       >
@@ -133,12 +133,12 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
                 الموافقة التلقائية على المسوقين الجدد
               </h3>
               {settings.autoApproveAffiliates ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success text-success dark:bg-success/80 dark:text-success border border-success dark:border-success">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success">
                   <CheckCircleIcon className="w-4 h-4 text-success dark:text-success" />
                   مفعلة تلقائياً (تفعيل فوري)
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning text-warning dark:bg-warning/80 dark:text-warning border border-warning dark:border-warning">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning dark:border-warning">
                   يتطلب موافقة يدوية من الإدارة
                 </span>
               )}

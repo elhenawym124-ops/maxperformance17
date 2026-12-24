@@ -216,7 +216,7 @@ export const OrderChangeRequestsTab: React.FC<OrderChangeRequestsTabProps> = ({
                       )}
                     </td>
                     <td className="p-2.5">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary border border-primary dark:border-primary">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
                         {req.type === 'ADDRESS' ? (isEn ? 'Address' : 'عنوان') : req.type === 'AMOUNT' ? (isEn ? 'COD Amount' : 'مبلغ COD') : (isEn ? 'Recipient' : 'مستلم')}
                       </span>
                     </td>

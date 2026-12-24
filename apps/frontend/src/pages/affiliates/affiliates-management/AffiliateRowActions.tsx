@@ -47,7 +47,7 @@ export const AffiliateRowActions: React.FC<AffiliateRowActionsProps> = ({
             className={`rounded-lg border px-3 py-1.5 text-center text-xs font-semibold transition ${
               isDark
                 ? "border-info/30 bg-primary/10 text-primary hover:bg-primary/20"
-                : "border-info/20 bg-primary/10 text-primary hover:bg-primary"
+                : "border-info/20 bg-primary/10 text-primary hover:bg-primary/20"
             }`}
           >
             فتح الملف

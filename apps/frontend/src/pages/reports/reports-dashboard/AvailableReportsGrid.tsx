@@ -54,17 +54,17 @@ export const AvailableReportsGrid: React.FC<AvailableReportsGridProps> = ({
   const getReportTypeColor = (type: string) => {
     switch (type) {
       case "sales":
-        return "bg-green-100 dark:bg-success/30 text-success dark:text-success";
+        return "bg-green-100 dark:bg-success/15 text-success dark:text-success";
       case "customers":
-        return "bg-blue-100 dark:bg-primary/30 text-primary dark:text-primary";
+        return "bg-blue-100 dark:bg-primary/15 text-primary dark:text-primary";
       case "conversations":
-        return "bg-purple-100 dark:bg-primary/30 text-primary dark:text-primary";
+        return "bg-purple-100 dark:bg-primary/15 text-primary dark:text-primary";
       case "products":
-        return "bg-orange-100 dark:bg-warning/30 text-warning dark:text-warning";
+        return "bg-orange-100 dark:bg-warning/15 text-warning dark:text-warning";
       case "performance":
-        return "bg-indigo-100 dark:bg-primary/30 text-primary dark:text-primary";
+        return "bg-indigo-100 dark:bg-primary/15 text-primary dark:text-primary";
       case "moderators":
-        return "bg-pink-100 dark:bg-primary/30 text-primary dark:text-primary";
+        return "bg-pink-100 dark:bg-primary/15 text-primary dark:text-primary";
       default:
         return "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground";
     }

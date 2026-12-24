@@ -199,7 +199,7 @@ export const PresentationsTab: React.FC<PresentationsTabProps> = ({
     return (
       <div className="bg-card shadow rounded-xl p-3.5 sm:p-6 animate-fade-in">
         <div className="text-center py-12">
-          <div className="mx-auto w-12 h-12 rounded-full bg-primary dark:bg-primary/30 flex items-center justify-center text-primary dark:text-primary mb-4">
+          <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 dark:bg-primary/15 flex items-center justify-center text-primary dark:text-primary mb-4">
             <LinkIcon className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-foreground mb-2">
@@ -224,7 +224,7 @@ export const PresentationsTab: React.FC<PresentationsTabProps> = ({
       <div className="bg-card shadow rounded-xl p-3.5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary dark:bg-primary/30 rounded-lg text-primary dark:text-primary">
+            <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-lg text-primary dark:text-primary">
               <PhotoIcon className="h-6 w-6" />
             </div>
             <div>
@@ -297,13 +297,13 @@ export const PresentationsTab: React.FC<PresentationsTabProps> = ({
                           openPresentationPage(pres);
                         }}
                         title="فتح صفحة العرض في المتجر"
-                        className="inline-flex items-center gap-1 rounded-md border border-primary bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary dark:hover:bg-primary/30"
+                        className="inline-flex items-center gap-1 rounded-md border border-primary bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20 dark:border-primary/40 dark:bg-primary/20 dark:text-primary dark:hover:bg-primary/25"
                       >
                         <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
                         فتح الصفحة
                       </button>
                       {presEdit.isActive ?? pres.isActive ? (
-                        <span className="text-xs bg-success dark:bg-success/30 text-success dark:text-success px-2 py-0.5 rounded-full">
+                        <span className="text-xs bg-success/10 dark:bg-success/15 text-success dark:text-success px-2 py-0.5 rounded-full">
                           نشط
                         </span>
                       ) : (

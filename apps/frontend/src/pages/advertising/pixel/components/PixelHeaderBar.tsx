@@ -54,7 +54,7 @@ export const PixelHeaderBar: React.FC<PixelHeaderBarProps> = ({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                 isPixelActive
-                  ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success/60 dark:border-success/60"
+                  ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success/60 dark:border-success/60"
                   : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground border-border dark:border-border"
               }`}
             >
@@ -70,8 +70,8 @@ export const PixelHeaderBar: React.FC<PixelHeaderBarProps> = ({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                 isCapiActive
-                  ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success/60 dark:border-success/60"
-                  : "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border-warning/60 dark:border-warning/60"
+                  ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success/60 dark:border-success/60"
+                  : "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border-warning/60 dark:border-warning/60"
               }`}
             >
               <span

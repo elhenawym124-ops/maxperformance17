@@ -68,7 +68,7 @@ export const BranchCustodyTable: React.FC<BranchCustodyTableProps> = ({
                 <tr
                   key={s.id}
                   className={`hover:bg-muted/30/60 dark:hover:bg-muted transition cursor-pointer ${
-                    isSelected ? 'bg-primary/40 dark:bg-primary/20' : ''
+                    isSelected ? 'bg-primary/10 dark:bg-primary/20' : ''
                   }`}
                   onClick={() => onToggleSelect(s.id)}
                 >
@@ -89,7 +89,7 @@ export const BranchCustodyTable: React.FC<BranchCustodyTableProps> = ({
                     <div className="font-bold text-foreground dark:text-muted-foreground flex items-center gap-1.5">
                       <span>{s.trackingNumber}</span>
                       {isAging && (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-warning dark:bg-warning text-warning dark:text-warning font-sans font-medium">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning font-sans font-medium">
                           &gt;48h
                         </span>
                       )}

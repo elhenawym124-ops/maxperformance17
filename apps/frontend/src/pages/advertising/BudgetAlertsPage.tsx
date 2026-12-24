@@ -328,7 +328,7 @@ export const BudgetAlertsPage: React.FC = () => {
         <FacebookAdsModuleNav selectedAdAccountId={selectedAdAccountId} />
 
         {/* Executive Header Banner */}
-        <section className="rounded-xl border border-success/20 bg-gradient-to-r from-success/10 via-white to-white p-3.5 shadow-sm dark:border-success/30 dark:from-success/40 dark:via-slate-900 dark:to-slate-900 sm:p-5">
+        <section className="rounded-xl border border-success/20 bg-gradient-to-r from-success/10 via-white to-white p-3.5 shadow-sm dark:border-success/30 dark:from-success/15 dark:via-slate-900 dark:to-slate-900 sm:p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-3.5">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-success text-white shadow-md shadow-success/25">
@@ -336,7 +336,7 @@ export const BudgetAlertsPage: React.FC = () => {
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-success px-2.5 py-0.5 text-[11px] font-black text-success dark:bg-success/60 dark:text-success">
+                  <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-[11px] font-black text-success dark:bg-success/15 dark:text-success">
                     WhatsApp Cloud Gateway
                   </span>
                   <span className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold text-foreground dark:bg-muted dark:text-muted-foreground">
@@ -392,7 +392,7 @@ export const BudgetAlertsPage: React.FC = () => {
           <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm dark:border-border dark:bg-muted sm:p-4">
             <div className="flex items-center justify-between text-xs font-bold text-muted-foreground dark:text-muted-foreground">
               <span>{isEn ? "Available Account Balance" : "رصيد الحساب المتاح"}</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success dark:bg-success/40 dark:text-success">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success dark:bg-success/15 dark:text-success">
                 <Zap className="h-4 w-4" />
               </div>
             </div>
@@ -409,7 +409,7 @@ export const BudgetAlertsPage: React.FC = () => {
           <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm dark:border-border dark:bg-muted sm:p-4">
             <div className="flex items-center justify-between text-xs font-bold text-muted-foreground dark:text-muted-foreground">
               <span>{isEn ? "Remaining Spend Cap" : "المتبقي من حد الإنفاق"}</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 <ShieldAlert className="h-4 w-4" />
               </div>
             </div>
@@ -426,7 +426,7 @@ export const BudgetAlertsPage: React.FC = () => {
           <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm dark:border-border dark:bg-muted sm:p-4">
             <div className="flex items-center justify-between text-xs font-bold text-muted-foreground dark:text-muted-foreground">
               <span>{isEn ? "Active Alert Rules" : "قواعد التنبيه النشطة"}</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 <BellRing className="h-4 w-4" />
               </div>
             </div>
@@ -441,7 +441,7 @@ export const BudgetAlertsPage: React.FC = () => {
           <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm dark:border-border dark:bg-muted sm:p-4">
             <div className="flex items-center justify-between text-xs font-bold text-muted-foreground dark:text-muted-foreground">
               <span>{isEn ? "Total Messages Sent" : "إجمالي الرسائل المرسلة"}</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning">
                 <Send className="h-4 w-4" />
               </div>
             </div>
@@ -493,7 +493,7 @@ export const BudgetAlertsPage: React.FC = () => {
                       }
                       className={`rounded-xl border px-2.5 py-2 text-center text-xs font-black transition ${
                         form.scope === opt.value
-                          ? "border-success bg-success/10 text-success dark:border-success dark:bg-success/40 dark:text-success"
+                          ? "border-success bg-success/10 text-success dark:border-success dark:bg-success/15 dark:text-success"
                           : "border-border bg-muted text-foreground hover:border-border dark:border-border dark:bg-muted dark:text-muted-foreground"
                       }`}
                     >
@@ -692,13 +692,13 @@ export const BudgetAlertsPage: React.FC = () => {
                               <span
                                 className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
                                   rule.isEnabled
-                                    ? "bg-success text-success dark:bg-success/60 dark:text-success"
+                                    ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                                     : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                                 }`}
                               >
                                 {rule.isEnabled ? (isEn ? "Active & Enabled" : "نشط ومفعل") : (isEn ? "Disabled" : "معطل")}
                               </span>
-                              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary dark:bg-primary/60 dark:text-primary">
+                              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary dark:bg-primary/15 dark:text-primary">
                                 {isCampaign ? (isEn ? "Campaign" : "حملة") : (isEn ? "Ad Account" : "حساب إعلاني")}
                               </span>
                               <h3 className="truncate text-xs font-black text-foreground dark:text-muted-foreground sm:text-sm">
@@ -736,7 +736,7 @@ export const BudgetAlertsPage: React.FC = () => {
                               type="button"
                               onClick={() => handleTestRule(rule.id)}
                               disabled={testingAlertId === rule.id}
-                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-success bg-success/10 px-2 text-[11px] font-bold text-success transition hover:bg-success disabled:opacity-50 dark:border-success dark:bg-success/40 dark:text-success"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-success bg-success/10 px-2 text-[11px] font-bold text-success transition hover:bg-success/20 disabled:opacity-50 dark:border-success dark:bg-success/15 dark:text-success"
                               title={isEn ? "Send instant test message on WhatsApp" : "إرسال رسالة اختبارية فورية على واتساب"}
                             >
                               <Send className="h-3 w-3" />
@@ -754,7 +754,7 @@ export const BudgetAlertsPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteRule(rule.id)}
-                              className="inline-flex h-8 items-center rounded-lg border border-destructive bg-destructive/10 p-2 text-destructive transition hover:bg-destructive dark:border-destructive/40 dark:bg-destructive/30 dark:text-destructive"
+                              className="inline-flex h-8 items-center rounded-lg border border-destructive bg-destructive/10 p-2 text-destructive transition hover:bg-destructive/20 dark:border-destructive/40 dark:bg-destructive/15 dark:text-destructive"
                               title={isEn ? "Delete Rule" : "حذف القاعدة"}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -796,8 +796,8 @@ export const BudgetAlertsPage: React.FC = () => {
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
                               isSuccess
-                                ? "bg-success text-success dark:bg-success/50 dark:text-success"
-                                : "bg-destructive text-destructive dark:bg-destructive/50 dark:text-destructive"
+                                ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
+                                : "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
                             }`}
                           >
                             {isSuccess ? (isEn ? "Sent" : "تم الإرسال") : log.status}

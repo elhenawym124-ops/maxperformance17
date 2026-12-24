@@ -44,7 +44,7 @@ export const AdDaypartingScheduler: React.FC<AdDaypartingSchedulerProps> = ({
 
   if (!isLifetimeBudget) {
     return (
-      <div className="p-3 bg-warning/60 dark:bg-warning/20 border border-warning/80 dark:border-warning/40 rounded-xl flex items-center justify-between text-xs text-warning dark:text-warning" dir={isEn ? "ltr" : "rtl"}>
+      <div className="p-3 bg-warning/10 dark:bg-warning/20 border border-warning/80 dark:border-warning/40 rounded-xl flex items-center justify-between text-xs text-warning dark:text-warning" dir={isEn ? "ltr" : "rtl"}>
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-warning dark:text-warning shrink-0" />
           <span>
@@ -59,7 +59,7 @@ export const AdDaypartingScheduler: React.FC<AdDaypartingSchedulerProps> = ({
   }
 
   return (
-    <div className="p-4 bg-primary/50 dark:bg-primary/20 border border-primary/80 dark:border-primary/40 rounded-xl space-y-4" dir={isEn ? "ltr" : "rtl"}>
+    <div className="p-4 bg-primary/10 dark:bg-primary/20 border border-primary/80 dark:border-primary/40 rounded-xl space-y-4" dir={isEn ? "ltr" : "rtl"}>
       {/* Header with toggle */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -103,7 +103,7 @@ export const AdDaypartingScheduler: React.FC<AdDaypartingSchedulerProps> = ({
                   className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors ${
                     isActive
                       ? "bg-primary text-white border-primary shadow-xs"
-                      : "bg-card border-primary dark:border-primary/50 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30"
+                      : "bg-card border-primary dark:border-primary/50 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20"
                   }`}
                 >
                   {p.label}
@@ -203,7 +203,7 @@ export const AdDaypartingScheduler: React.FC<AdDaypartingSchedulerProps> = ({
             </div>
           </div>
 
-          <div className="text-[11px] text-primary dark:text-primary bg-primary/60 dark:bg-primary/40 p-2.5 rounded-lg">
+          <div className="text-[11px] text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 p-2.5 rounded-lg">
             {isEn ? (
               <>
                 ✓ The ad will run only on selected days from <strong>{startHour}:00</strong> to <strong>{endHour}:00</strong> based on the viewer&apos;s local timezone.

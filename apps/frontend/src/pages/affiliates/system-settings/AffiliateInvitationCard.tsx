@@ -55,7 +55,7 @@ export const AffiliateInvitationCard: React.FC<AffiliateInvitationCardProps> = (
       </h3>
 
       {!company.slug ? (
-        <div className="text-sm p-3 rounded bg-warning text-warning border border-warning">
+        <div className="text-sm p-3 rounded bg-warning/10 text-warning border border-warning">
           ⚠️ برجاء إعداد "رابط الشركة" (Slug) في إعدادات الشركة لتمكين رابط
           الدعوة.
         </div>

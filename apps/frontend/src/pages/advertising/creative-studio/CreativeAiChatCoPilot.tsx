@@ -301,13 +301,13 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
       {/* Header Bar */}
       <div className="px-3.5 py-2.5 bg-muted dark:bg-muted border-b border-border dark:border-border flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary/10 dark:bg-primary/60 border border-primary/80 dark:border-primary flex items-center justify-center text-primary">
+          <div className="w-7 h-7 rounded-lg bg-primary/10 dark:bg-primary/15 border border-primary/80 dark:border-primary flex items-center justify-center text-primary">
             <Bot className="w-4 h-4" />
           </div>
           <div>
             <h4 className="text-xs font-bold text-foreground dark:text-white flex items-center gap-1.5">
               <span>محادثة المخرج الإبداعي (Creative Co-Pilot)</span>
-              <span className="text-[10px] bg-success dark:bg-success/60 text-success dark:text-success font-mono px-1.5 py-0.2 rounded-full">
+              <span className="text-[10px] bg-success/10 dark:bg-success/15 text-success dark:text-success font-mono px-1.5 py-0.2 rounded-full">
                 Live AI
               </span>
             </h4>
@@ -370,7 +370,7 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
 
                 {/* Generative UI Card for Prompts */}
                 {msg.suggestedPrompt && (
-                  <div className="rounded-xl border border-primary/80 dark:border-primary/60 bg-gradient-to-br from-primary/70 to-slate-50 dark:from-primary/40 dark:to-slate-900/60 p-3 space-y-2.5 shadow-2xs animate-in fade-in duration-300">
+                  <div className="rounded-xl border border-primary/80 dark:border-primary/60 bg-gradient-to-br from-primary/10 to-slate-50 dark:from-primary/15 dark:to-slate-900/60 p-3 space-y-2.5 shadow-2xs animate-in fade-in duration-300">
                     <div className="flex items-center justify-between border-b border-primary/80 dark:border-primary/40 pb-2">
                       <div className="flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-primary" />
@@ -408,7 +408,7 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
                           onApplyPrompt(msg.suggestedPrompt!);
                           toast.success("تم تطبيق البرومبت في الكانفاس");
                         }}
-                        className="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold border border-primary dark:border-primary bg-white dark:bg-muted text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 transition flex items-center justify-center gap-1 cursor-pointer"
+                        className="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold border border-primary dark:border-primary bg-white dark:bg-muted text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 transition flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <Wand2 className="w-3 h-3" />
                         <span>تطبيق في الكانفاس</span>
@@ -471,7 +471,7 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
                   onClick={() => handleSelectSlashCommand(cmd, false)}
                   className={`w-full text-right px-2.5 py-2 rounded-lg flex items-center justify-between transition cursor-pointer ${
                     isSelected
-                      ? "bg-primary/10 dark:bg-primary/70 text-primary dark:text-primary"
+                      ? "bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                       : "hover:hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground"
                   }`}
                 >

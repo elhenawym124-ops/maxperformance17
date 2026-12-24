@@ -81,7 +81,7 @@ export const QuickOrderModalFooter: React.FC<QuickOrderModalFooterProps> = ({
               type="button"
               onClick={() => submitOrder(true)}
               disabled={isBusy || !isPatientNameValid}
-              className="px-4 py-2 border border-success dark:border-success bg-success/10 dark:bg-success/40 text-success dark:text-success rounded-lg text-sm font-bold hover:bg-success/20 dark:hover:bg-success/60 disabled:opacity-50 flex items-center gap-1.5 shadow-sm transition-colors"
+              className="px-4 py-2 border border-success dark:border-success bg-success/10 dark:bg-success/15 text-success dark:text-success rounded-lg text-sm font-bold hover:bg-success/20 dark:hover:bg-success/25 disabled:opacity-50 flex items-center gap-1.5 shadow-sm transition-colors"
               title="حفظ أمر الشغل وفتح كارت الباركود فوراً للطباعة"
             >
               {submittingAndPrint ? (

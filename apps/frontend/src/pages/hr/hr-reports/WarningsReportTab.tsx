@@ -37,11 +37,11 @@ export const WarningsReportTab: React.FC<WarningsReportTabProps> = ({
         warningReport && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card className="bg-gradient-to-br from-warning to-warning text-white">
+              <Card className="bg-gradient-to-br from-warning to-warning text-warning-foreground">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-warning text-sm">
+                      <p className="text-warning-foreground text-sm">
                         إجمالي الإنذارات
                       </p>
                       <h3 className="text-3xl font-bold mt-1 font-mono tabular-nums">

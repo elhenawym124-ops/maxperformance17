@@ -64,7 +64,7 @@ export const PayrollSimulatorEmployeeList: React.FC<
               >
                 <Avatar className="h-10 w-10 border-2 border-white/20">
                   <AvatarImage src={emp.avatar} />
-                  <AvatarFallback className="bg-primary/15 text-primary">
+                  <AvatarFallback className={selectedEmployee?.id === emp.id ? "bg-white/20 text-primary-foreground" : "bg-primary/15 text-primary"}>
                     {emp.firstName?.[0]}
                   </AvatarFallback>
                 </Avatar>

@@ -63,14 +63,14 @@ const WhyAssetsSection: React.FC = () => {
   ];
 
   const colorClasses: Record<string, string> = {
-    blue: "bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary",
+    blue: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     indigo:
-      "bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     green:
-      "bg-success/10 text-success dark:bg-success/30 dark:text-success",
+      "bg-success/10 text-success dark:bg-success/15 dark:text-success",
     orange:
-      "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning",
-    red: "bg-destructive/10 text-destructive dark:bg-destructive/30 dark:text-destructive",
+      "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
+    red: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive",
   };
 
   return (

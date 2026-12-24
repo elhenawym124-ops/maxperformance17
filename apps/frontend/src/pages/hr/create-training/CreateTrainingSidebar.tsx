@@ -144,7 +144,7 @@ export const CreateTrainingSidebar: React.FC<CreateTrainingSidebarProps> = ({
             <Lightbulb className="h-6 w-6 text-warning" />
           </div>
           <h3 className="text-xl font-black">نصيحة التدريب</h3>
-          <p className="text-primary text-sm leading-relaxed font-medium">
+          <p className="text-white/90 text-sm leading-relaxed font-medium">
             احرص على رفع شهادة التدريب في قسم المستندات بعد انتهاء البرنامج
             لتوثيق السجل المهني للموظف.
           </p>

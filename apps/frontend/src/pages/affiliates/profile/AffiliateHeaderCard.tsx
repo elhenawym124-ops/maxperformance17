@@ -80,7 +80,7 @@ export const AffiliateHeaderCard: React.FC<AffiliateHeaderCardProps> = ({
             <button
               onClick={() => handleUpdate?.("ACTIVE")}
               disabled={saving || affiliate.status === "ACTIVE"}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-success bg-success/10 px-3 text-sm font-semibold text-success transition hover:bg-success disabled:opacity-50 dark:border-success/20 dark:bg-success/10 dark:text-success cursor-pointer"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-success bg-success/10 px-3 text-sm font-semibold text-success transition hover:bg-success/20 disabled:opacity-50 dark:border-success/20 dark:bg-success/10 dark:text-success cursor-pointer"
             >
               <CheckCircleIcon className="h-4 w-4" />
               تفعيل
@@ -88,7 +88,7 @@ export const AffiliateHeaderCard: React.FC<AffiliateHeaderCardProps> = ({
             <button
               onClick={() => handleUpdate?.("SUSPENDED")}
               disabled={saving || affiliate.status === "SUSPENDED"}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-destructive bg-destructive/10 px-3 text-sm font-semibold text-destructive transition hover:bg-destructive disabled:opacity-50 dark:border-destructive/20 dark:bg-destructive/10 dark:text-destructive cursor-pointer"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-destructive bg-destructive/10 px-3 text-sm font-semibold text-destructive transition hover:bg-destructive/20 disabled:opacity-50 dark:border-destructive/20 dark:bg-destructive/10 dark:text-destructive cursor-pointer"
             >
               <XCircleIcon className="h-4 w-4" />
               إيقاف
@@ -96,7 +96,7 @@ export const AffiliateHeaderCard: React.FC<AffiliateHeaderCardProps> = ({
             <button
               onClick={() => handleUpdate?.("PENDING")}
               disabled={saving || affiliate.status === "PENDING"}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-warning bg-warning/10 px-3 text-sm font-semibold text-warning transition hover:bg-warning disabled:opacity-50 dark:border-warning/20 dark:bg-warning/10 dark:text-warning cursor-pointer"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-warning bg-warning/10 px-3 text-sm font-semibold text-warning transition hover:bg-warning/20 disabled:opacity-50 dark:border-warning/20 dark:bg-warning/10 dark:text-warning cursor-pointer"
             >
               <AdjustmentsHorizontalIcon className="h-4 w-4" />
               مراجعة

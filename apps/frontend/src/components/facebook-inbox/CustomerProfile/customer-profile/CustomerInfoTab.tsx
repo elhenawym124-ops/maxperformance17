@@ -216,7 +216,7 @@ export const CustomerInfoTab: React.FC<CustomerInfoTabProps> = ({
           </h4>
           <div className="flex items-center gap-2 flex-wrap text-xs">
             {customer?.customerRating && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-bold bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning border border-warning dark:border-warning">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-bold bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning dark:border-warning">
                 <Star size={13} className="text-amber-500 fill-warning" />
                 <span>{customer.customerRating}</span>
               </span>
@@ -228,7 +228,7 @@ export const CustomerInfoTab: React.FC<CustomerInfoTabProps> = ({
               </span>
             )}
             {customer?.deliveryRate != null && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium bg-success/10 dark:bg-success/40 text-success dark:text-success border border-success dark:border-success font-mono tabular-nums">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success dark:border-success font-mono tabular-nums">
                 <Award size={13} className="text-emerald-600" />
                 <span>{customer.deliveryRate}% نسبة التسليم</span>
               </span>

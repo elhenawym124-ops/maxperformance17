@@ -130,8 +130,8 @@ const WorkReportFormPreview: React.FC = () => {
                   label={form.isActive ? "مفعل" : "غير مفعل"}
                   tone={
                     form.isActive
-                      ? "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/30 dark:text-success"
-                      : "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/30 dark:text-warning"
+                      ? "border-success bg-success/10 text-success dark:border-success/60 dark:bg-success/15 dark:text-success"
+                      : "border-warning bg-warning/10 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning"
                   }
                 />
                 <PreviewBadge label={context.period.cadence} />
@@ -235,7 +235,7 @@ const WorkReportFormPreview: React.FC = () => {
                           {field.isRequired ? (
                             <PreviewBadge
                               label="مطلوب"
-                              tone="border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/30 dark:text-destructive"
+                              tone="border-destructive bg-destructive/10 text-destructive dark:border-destructive/60 dark:bg-destructive/15 dark:text-destructive"
                             />
                           ) : null}
                         </div>

@@ -127,7 +127,7 @@ const PointsSettingsPage: React.FC = () => {
       <div className="bg-card rounded-xl border border-border dark:border-border shadow-sm overflow-hidden">
         <div className="p-6 border-b border-border dark:border-border bg-muted dark:bg-muted">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary dark:bg-primary/30 rounded-lg text-primary dark:text-primary">
+            <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-lg text-primary dark:text-primary">
               <Coins className="w-5 h-5" />
             </div>
             <div>

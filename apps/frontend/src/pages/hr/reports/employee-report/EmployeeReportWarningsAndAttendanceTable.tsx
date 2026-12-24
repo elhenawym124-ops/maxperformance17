@@ -21,7 +21,7 @@ export const EmployeeReportWarningsAndAttendanceTable: React.FC<
     <>
       {report.warnings?.total > 0 && (
         <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm overflow-hidden">
-          <CardHeader className="border-b dark:border-border bg-destructive/50 dark:bg-destructive/20">
+          <CardHeader className="border-b dark:border-border bg-destructive/10 dark:bg-destructive/20">
             <CardTitle className="text-destructive dark:text-destructive flex items-center gap-2">
               <AlertCircle className="h-5 w-5" />
               الإنذارات والتحذيرات التأديبية
@@ -32,7 +32,7 @@ export const EmployeeReportWarningsAndAttendanceTable: React.FC<
               {report.warnings?.recent?.map((warning) => (
                 <div
                   key={warning.id}
-                  className="p-4 hover:bg-destructive/30 dark:hover:bg-destructive/10 transition-colors"
+                  className="p-4 hover:bg-destructive/20 dark:hover:bg-destructive/10 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>

@@ -73,7 +73,7 @@ export const PermissionMobileCard: React.FC<PermissionMobileCardProps> = ({
           {t(`employee.permissions.${typeConfig.labelKey}`)}
         </span>
         {request.isUrgent && (
-          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive">
+          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">
             {t("employee.permissions.urgent")}
           </span>
         )}
@@ -98,7 +98,7 @@ export const PermissionMobileCard: React.FC<PermissionMobileCardProps> = ({
           <span className="font-bold font-mono tabular-nums">{request.endTime}</span>
         </div>
         <div className="flex items-center gap-1">
-          <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary rounded font-bold font-mono tabular-nums">
+          <span className="px-2 py-0.5 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded font-bold font-mono tabular-nums">
             {request.totalHours}
           </span>
           <span className="text-[11px] text-muted-foreground">{t("employee.permissions.hour")}</span>

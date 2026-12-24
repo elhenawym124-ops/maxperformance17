@@ -37,7 +37,7 @@ export const TicketInfoCard: React.FC<TicketInfoCardProps> = ({
 
         <div className="flex items-center gap-3">
           {/* Rating Component */}
-          <div className="flex items-center gap-1 bg-warning/80 dark:bg-warning/30 border border-warning dark:border-warning/60 rounded-xl px-2.5 py-1">
+          <div className="flex items-center gap-1 bg-warning/10 dark:bg-warning/15 border border-warning dark:border-warning/60 rounded-xl px-2.5 py-1">
             <span className="text-xs font-semibold text-warning dark:text-warning ms-1">
               {currentRating ? (
                 <>

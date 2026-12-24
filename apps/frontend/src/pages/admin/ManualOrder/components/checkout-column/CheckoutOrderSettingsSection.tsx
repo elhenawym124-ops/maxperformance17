@@ -122,7 +122,7 @@ export const CheckoutOrderSettingsSection: React.FC<CheckoutOrderSettingsSection
         {isExchangeOrReturn && (
           <div className="col-span-2 space-y-2">
             {phoneDigitsCount < 9 ? (
-              <div className="p-2.5 rounded-lg border border-warning dark:border-warning/40 bg-warning/70 dark:bg-warning/20 text-xs text-warning dark:text-warning flex items-center gap-2">
+              <div className="p-2.5 rounded-lg border border-warning dark:border-warning/40 bg-warning/10 dark:bg-warning/20 text-xs text-warning dark:text-warning flex items-center gap-2">
                 <ExclamationTriangleIcon className="w-4 h-4 text-warning shrink-0" />
                 <span>
                   يرجى إدخال رقم هاتف العميل أولاً للتحقق من وجود طلبات سابقة
@@ -130,7 +130,7 @@ export const CheckoutOrderSettingsSection: React.FC<CheckoutOrderSettingsSection
                 </span>
               </div>
             ) : previousOrderMissing ? (
-              <div className="p-3 rounded-lg border border-destructive dark:border-destructive/50 bg-destructive/80 dark:bg-destructive/30 text-xs text-destructive dark:text-destructive space-y-1">
+              <div className="p-3 rounded-lg border border-destructive dark:border-destructive/50 bg-destructive/10 dark:bg-destructive/15 text-xs text-destructive dark:text-destructive space-y-1">
                 <div className="font-semibold flex items-center gap-1.5">
                   <ExclamationTriangleIcon className="w-4 h-4 text-destructive shrink-0" />
                   <span>
@@ -146,7 +146,7 @@ export const CheckoutOrderSettingsSection: React.FC<CheckoutOrderSettingsSection
                 </p>
               </div>
             ) : eligiblePreviousOrders.length > 0 ? (
-              <div className="p-3 rounded-lg border border-primary dark:border-primary/40 bg-primary/50 dark:bg-primary/20 space-y-2">
+              <div className="p-3 rounded-lg border border-primary dark:border-primary/40 bg-primary/10 dark:bg-primary/20 space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-primary dark:text-primary">
                     الطلب السابق المرتبط بال

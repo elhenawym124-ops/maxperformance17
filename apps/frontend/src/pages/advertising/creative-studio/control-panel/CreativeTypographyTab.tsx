@@ -97,7 +97,7 @@ export const CreativeTypographyTab: React.FC<CreativeTypographyTabProps> = ({
             onClick={() => onUpdateBrandKit({ isLocked: !brandKit.isLocked })}
             className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition flex items-center gap-1 cursor-pointer ${
               brandKit.isLocked
-                ? "bg-success text-success dark:bg-success dark:text-success"
+                ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                 : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
             }`}
           >
@@ -218,7 +218,7 @@ export const CreativeTypographyTab: React.FC<CreativeTypographyTabProps> = ({
             }
             className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${
               overlay.logo?.show
-                ? "bg-primary text-primary dark:bg-primary dark:text-primary"
+                ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
                 : "bg-muted text-muted-foreground"
             }`}
           >
@@ -284,7 +284,7 @@ export const CreativeTypographyTab: React.FC<CreativeTypographyTabProps> = ({
                     },
                   })
                 }
-                className="w-full py-1 px-2 rounded-lg border border-primary dark:border-primary/80 bg-primary/70 dark:bg-primary/40 text-primary dark:text-primary text-[11px] font-bold hover:bg-primary transition flex items-center justify-center gap-1 cursor-pointer"
+                className="w-full py-1 px-2 rounded-lg border border-primary dark:border-primary/80 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary text-[11px] font-bold hover:bg-primary/25 transition flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3 h-3 text-primary" />
                 <span>استخدام لوجو المتجر الافتراضي</span>

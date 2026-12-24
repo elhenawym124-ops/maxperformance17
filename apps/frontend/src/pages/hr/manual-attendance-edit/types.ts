@@ -48,10 +48,10 @@ export interface StatusOption {
 }
 
 export const statusOptions: StatusOption[] = [
-  { value: "PRESENT", label: "حاضر", color: "bg-success text-success" },
-  { value: "LATE", label: "متأخر", color: "bg-warning text-warning" },
-  { value: "ABSENT", label: "غائب", color: "bg-destructive text-destructive" },
-  { value: "HALF_DAY", label: "نصف يوم", color: "bg-primary text-primary" },
-  { value: "ON_LEAVE", label: "إجازة", color: "bg-primary text-primary" },
-  { value: "REMOTE", label: "عن بُعد", color: "bg-primary text-primary" },
+  { value: "PRESENT", label: "حاضر", color: "bg-success/10 text-success" },
+  { value: "LATE", label: "متأخر", color: "bg-warning/10 text-warning" },
+  { value: "ABSENT", label: "غائب", color: "bg-destructive/10 text-destructive" },
+  { value: "HALF_DAY", label: "نصف يوم", color: "bg-primary/10 text-primary" },
+  { value: "ON_LEAVE", label: "إجازة", color: "bg-primary/10 text-primary" },
+  { value: "REMOTE", label: "عن بُعد", color: "bg-primary/10 text-primary" },
 ];

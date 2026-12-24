@@ -213,13 +213,13 @@ const DynamicCreativeOptimization: React.FC = () => {
       <div className="bg-gradient-to-r from-primary to-primary rounded-xl p-6 text-white">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-primary">إجمالي التركيبات الممكنة</p>
+            <p className="text-white/90">إجمالي التركيبات الممكنة</p>
             <p className="text-4xl font-bold mt-1">{getTotalCombinations()}</p>
-            <p className="text-primary text-sm mt-2">
+            <p className="text-white/90 text-sm mt-2">
               سيتم اختبارها تلقائياً لتحقيق أفضل أداء
             </p>
           </div>
-          <BarChart3 className="w-16 h-16 text-primary" />
+          <BarChart3 className="w-16 h-16 text-white" />
         </div>
       </div>
 

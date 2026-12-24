@@ -30,12 +30,12 @@ export const StudyPatientExamCard: React.FC<StudyPatientExamCardProps> = ({
         action={
           <div className="flex items-center gap-1.5 flex-wrap">
             {study.emergency ? (
-              <span className="px-2 py-0.5 rounded-full text-xs bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive">
+              <span className="px-2 py-0.5 rounded-full text-xs bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">
                 {t("radiology.studies.emergency")}
               </span>
             ) : null}
             {study.withContrast ? (
-              <span className="px-2 py-0.5 rounded-full text-xs bg-primary text-primary dark:bg-primary/40 dark:text-primary">
+              <span className="px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 {t("radiology.reception.withContrast")}
               </span>
             ) : null}
@@ -107,7 +107,7 @@ export const StudyPatientExamCard: React.FC<StudyPatientExamCardProps> = ({
         {study.isExternalReferral ? (
           <Row label={t("radiology.details.externalReferral")}>
             <span className="flex items-center gap-2 flex-wrap justify-end">
-              <span className="px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap bg-primary text-primary dark:bg-primary/40 dark:text-primary">
+              <span className="px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
                 {t("radiology.details.externalReferralBadge")}
               </span>
               {study.externalPartnerName || "…"}
@@ -122,7 +122,7 @@ export const StudyPatientExamCard: React.FC<StudyPatientExamCardProps> = ({
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap ${
                     billingType === "INSURANCE"
-                      ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary"
+                      ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"
                       : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                   }`}
                 >

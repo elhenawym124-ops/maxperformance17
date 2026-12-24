@@ -11,9 +11,9 @@ interface RadiologyInvoice {
 }
 
 const STATUS: Record<string, { label: string; color: string }> = {
-  UNPAID: { label: "radiology.invoices.unpaid", color: "bg-destructive text-destructive" },
-  PARTIAL: { label: "radiology.invoices.partial", color: "bg-warning text-warning" },
-  PAID: { label: "radiology.invoices.paidLabel", color: "bg-success text-success" },
+  UNPAID: { label: "radiology.invoices.unpaid", color: "bg-destructive/10 text-destructive" },
+  PARTIAL: { label: "radiology.invoices.partial", color: "bg-warning/10 text-warning" },
+  PAID: { label: "radiology.invoices.paidLabel", color: "bg-success/10 text-success" },
   REFUNDED: { label: "radiology.invoices.refunded", color: "bg-muted text-foreground" },
 };
 

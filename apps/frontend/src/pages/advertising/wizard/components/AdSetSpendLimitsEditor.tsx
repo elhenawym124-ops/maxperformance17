@@ -115,7 +115,7 @@ export const AdSetSpendLimitsEditor: React.FC<AdSetSpendLimitsEditorProps> = ({
             </div>
           </div>
 
-          <div className="p-2.5 bg-primary/10 dark:bg-primary/30 border border-primary/60 dark:border-primary/50 rounded-lg flex items-start gap-2 text-[11px] text-primary dark:text-primary">
+          <div className="p-2.5 bg-primary/10 dark:bg-primary/15 border border-primary/60 dark:border-primary/50 rounded-lg flex items-start gap-2 text-[11px] text-primary dark:text-primary">
             <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary dark:text-primary" />
             <span>
               {isEn

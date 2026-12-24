@@ -65,7 +65,7 @@ export const RadiologyReportCriticalSection: React.FC<RadiologyReportCriticalSec
             type="button"
             onClick={() => void saveCritical()}
             disabled={savingCritical || !critChanged}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border font-medium border-destructive text-destructive bg-destructive/10 hover:bg-destructive dark:border-destructive dark:text-destructive dark:bg-destructive/30 dark:hover:bg-destructive/50 disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border font-medium border-destructive text-destructive bg-destructive/10 hover:bg-destructive/20 dark:border-destructive dark:text-destructive dark:bg-destructive/15 dark:hover:bg-destructive/25 disabled:opacity-50 cursor-pointer"
           >
             {savingCritical ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -103,7 +103,7 @@ export const RadiologyReportCriticalSection: React.FC<RadiologyReportCriticalSec
                 type="button"
                 onClick={() => void acknowledgeCritical()}
                 disabled={acknowledging}
-                className="mt-1 flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border font-medium border-primary text-primary bg-primary/10 hover:bg-primary dark:border-primary dark:text-primary dark:bg-primary/30 dark:hover:bg-primary/50 disabled:opacity-50 cursor-pointer"
+                className="mt-1 flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border font-medium border-primary text-primary bg-primary/10 hover:bg-primary/20 dark:border-primary dark:text-primary dark:bg-primary/15 dark:hover:bg-primary/25 disabled:opacity-50 cursor-pointer"
               >
                 {acknowledging ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

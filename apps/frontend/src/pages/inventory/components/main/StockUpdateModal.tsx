@@ -197,7 +197,7 @@ export const StockUpdateModal: React.FC<StockUpdateModalProps> = ({
           </div>
 
           <div>
-            <label className="flex items-center cursor-pointer bg-primary/10 dark:bg-primary/30 p-2.5 rounded-lg border border-primary dark:border-primary">
+            <label className="flex items-center cursor-pointer bg-primary/10 dark:bg-primary/15 p-2.5 rounded-lg border border-primary dark:border-primary">
               <input
                 type="checkbox"
                 checked={!stockUpdate.isApproved}

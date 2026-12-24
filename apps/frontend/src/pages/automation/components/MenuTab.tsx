@@ -94,7 +94,7 @@ const MenuTab: React.FC = () => {
   return (
     <div className="space-y-6 max-w-2xl">
       {!menu.hasPageConnected && (
-        <div className="rounded-xl border border-warning dark:border-warning bg-warning/10 dark:bg-warning/30 p-4 text-sm text-warning dark:text-warning">
+        <div className="rounded-xl border border-warning dark:border-warning bg-warning/10 dark:bg-warning/15 p-4 text-sm text-warning dark:text-warning">
           {t("botStudio.menuNoPage")}
         </div>
       )}
@@ -107,7 +107,7 @@ const MenuTab: React.FC = () => {
       <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="p-3 rounded-full bg-primary dark:bg-primary">
+            <div className="p-3 rounded-full bg-primary/10 dark:bg-primary/15">
               <Bars3Icon className="h-6 w-6 text-primary" />
             </div>
             <div>

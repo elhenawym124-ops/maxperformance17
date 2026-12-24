@@ -387,7 +387,7 @@ export default function StudiesTab() {
         <td className="py-3 px-4 font-medium" dir="ltr">{s.studyNumber || s.id.slice(0, 8)}</td>
         <td className="py-3 px-4 font-medium">
           {s.patientName}
-          {s.emergency ? <span className="me-2 px-2 py-0.5 rounded-full text-xs bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive">{t("radiology.studies.emergency")}</span> : null}
+          {s.emergency ? <span className="me-2 px-2 py-0.5 rounded-full text-xs bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">{t("radiology.studies.emergency")}</span> : null}
           {parsePatientFlags(s.patientFlags).map(f => {
             const meta = flagMeta(f);
             return meta ? <span key={f} className={`me-1.5 px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap inline-block align-middle ${meta.color}`}>{meta.label}</span> : null;
@@ -406,10 +406,10 @@ export default function StudiesTab() {
               {radiologists.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
             {s.assignedRadiologistName ? (
-              <span className="px-2 py-0.5 rounded-full text-xs whitespace-nowrap bg-success text-success dark:bg-success/40 dark:text-success">{s.assignedRadiologistName}</span>
+              <span className="px-2 py-0.5 rounded-full text-xs whitespace-nowrap bg-success/10 text-success dark:bg-success/15 dark:text-success">{s.assignedRadiologistName}</span>
             ) : null}
             {s.radiologistLocation ? (
-              <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${s.radiologistLocation === "ON_SITE" ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary" : "bg-primary text-primary dark:bg-primary/40 dark:text-primary"}`}>
+              <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${s.radiologistLocation === "ON_SITE" ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" : "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"}`}>
                 {s.radiologistLocation === "ON_SITE" ? t("radiology.studies.onSite") : t("radiology.studies.offSite")}
               </span>
             ) : null}
@@ -426,7 +426,7 @@ export default function StudiesTab() {
         <td className="py-3 px-4 text-muted-foreground/80 whitespace-nowrap">{fmtDate(s.createdAt)}</td>
         <td className="py-3 px-4">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <button onClick={() => navigate(`/radiology/study/${s.id}`)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.details.viewDetails") as string}><Info className="w-4 h-4" /></button>
+            <button onClick={() => navigate(`/radiology/study/${s.id}`)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.details.viewDetails") as string}><Info className="w-4 h-4" /></button>
             <button onClick={() => navigate(`/radiology/study/${s.id}`)} className="p-1.5 text-info dark:text-info hover:bg-info/10 dark:hover:bg-info/20 rounded" title={t("radiology.studies.openReport") as string}><FileText className="w-4 h-4" /></button>
             <input
               ref={el => { fileInputs.current[s.id] = el; }}
@@ -436,17 +436,17 @@ export default function StudiesTab() {
               className="hidden"
               onChange={e => { uploadImages(s.id, e.target.files); e.target.value = ""; }}
             />
-            <button onClick={() => fileInputs.current[s.id]?.click()} disabled={uploadingId === s.id} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded disabled:opacity-40" title={t("radiology.studies.uploadImages") as string}>{uploadingId === s.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}</button>
-            <button onClick={() => setViewerStudyId(s.id)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.studies.viewImages") as string}><FolderOpen className="w-4 h-4" /></button>
-            <button onClick={() => setReportStudyId(s.id)} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded" title={t("radiology.studies.enterReport") as string}><FileText className="w-4 h-4" /></button>
+            <button onClick={() => fileInputs.current[s.id]?.click()} disabled={uploadingId === s.id} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded disabled:opacity-40" title={t("radiology.studies.uploadImages") as string}>{uploadingId === s.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}</button>
+            <button onClick={() => setViewerStudyId(s.id)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.studies.viewImages") as string}><FolderOpen className="w-4 h-4" /></button>
+            <button onClick={() => setReportStudyId(s.id)} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded" title={t("radiology.studies.enterReport") as string}><FileText className="w-4 h-4" /></button>
             <button onClick={() => printLabel(s.id)} className="p-1.5 text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted rounded" title={t("radiology.studies.printLabel") as string}><Printer className="w-4 h-4" /></button>
-            <button onClick={() => openPayment(s.id)} className="p-1.5 text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/30 rounded" title={t("radiology.studies.payment") as string}><Banknote className="w-4 h-4" /></button>
-            <button onClick={() => duplicateStudy(s)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.studies.duplicate") as string}><Copy className="w-4 h-4" /></button>
+            <button onClick={() => openPayment(s.id)} className="p-1.5 text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/20 rounded" title={t("radiology.studies.payment") as string}><Banknote className="w-4 h-4" /></button>
+            <button onClick={() => duplicateStudy(s)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.studies.duplicate") as string}><Copy className="w-4 h-4" /></button>
             {s.rologyStudyLink ? (
-              <a href={s.rologyStudyLink} target="_blank" rel="noreferrer" className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.studies.openInRology") as string}><ExternalLink className="w-4 h-4" /></a>
+              <a href={s.rologyStudyLink} target="_blank" rel="noreferrer" className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.studies.openInRology") as string}><ExternalLink className="w-4 h-4" /></a>
             ) : null}
-            <button onClick={() => toggleExpand(s)} className={`px-2 py-1 text-xs rounded border font-medium ${expanded.has(s.id) ? "bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary" : "text-muted-foreground hover:bg-muted/50"}`} title={t("radiology.studies.trackRology") as string}>Rology</button>
-            <button onClick={() => advanceStatus(s)} disabled={advancingId === s.id || !STUDY_STATUS[s.status]} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded disabled:opacity-40" title={t("radiology.studies.advanceStatus") as string}>{advancingId === s.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpCircle className="w-4 h-4" />}</button>
+            <button onClick={() => toggleExpand(s)} className={`px-2 py-1 text-xs rounded border font-medium ${expanded.has(s.id) ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" : "text-muted-foreground hover:bg-muted/50"}`} title={t("radiology.studies.trackRology") as string}>Rology</button>
+            <button onClick={() => advanceStatus(s)} disabled={advancingId === s.id || !STUDY_STATUS[s.status]} className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded disabled:opacity-40" title={t("radiology.studies.advanceStatus") as string}>{advancingId === s.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpCircle className="w-4 h-4" />}</button>
           </div>
         </td>
       </tr>
@@ -593,7 +593,7 @@ export default function StudiesTab() {
                                     <span dir="ltr">{parent.bookingNo ? String(parent.bookingNo).padStart(4, "0") : parent.studyNumber || parent.id.slice(0, 8)}</span>
                                   </button>
                                   <span className="font-medium">{parent.patientName}</span>
-                                  <span className="px-2 py-0.5 rounded-full text-xs bg-primary text-primary dark:bg-primary/40 dark:text-primary whitespace-nowrap">
+                                  <span className="px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary whitespace-nowrap">
                                     {t("radiology.order.examProgress", { done: items.filter(i => i.status === "DELIVERED").length, total: items.length })}
                                   </span>
                                   <span className="text-xs text-muted-foreground/80">
@@ -662,7 +662,7 @@ export default function StudiesTab() {
               <button onClick={() => setPayModal(null)} className="p-1 hover:bg-muted rounded-lg dark:text-muted-foreground"><XMarkIcon className="w-5 h-5" /></button>
             </div>
             <div className="flex items-center gap-2 mb-4">
-              <span className={`px-2 py-0.5 rounded-full text-xs ${payModal.billingType === "INSURANCE" ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary" : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+              <span className={`px-2 py-0.5 rounded-full text-xs ${payModal.billingType === "INSURANCE" ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"}`}>
                 {payModal.billingType === "INSURANCE" ? t("radiology.studies.billingToEntity") : t("radiology.studies.directPatientPayment")}
               </span>
             </div>
@@ -671,11 +671,11 @@ export default function StudiesTab() {
                 <p className="text-xs text-muted-foreground">{t("radiology.total")}</p>
                 <p className="text-lg font-bold">{payModal.total.toFixed(0)} {t("radiology.currency")}</p>
               </div>
-              <div className="bg-success/10 dark:bg-success/30 rounded-lg p-3 text-center">
+              <div className="bg-success/10 dark:bg-success/15 rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">{t("radiology.paid")}</p>
                 <p className="text-lg font-bold text-success">{payModal.paidAmount.toFixed(0)} {t("radiology.currency")}</p>
               </div>
-              <div className="bg-destructive/10 dark:bg-destructive/30 rounded-lg p-3 text-center">
+              <div className="bg-destructive/10 dark:bg-destructive/15 rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">{t("radiology.remaining")}</p>
                 <p className="text-lg font-bold text-destructive">{payModal.remaining.toFixed(0)} {t("radiology.currency")}</p>
               </div>

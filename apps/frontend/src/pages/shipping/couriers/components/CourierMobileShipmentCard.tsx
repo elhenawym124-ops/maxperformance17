@@ -45,7 +45,7 @@ export const CourierMobileShipmentCard: React.FC<CourierMobileShipmentCardProps>
             <button
               onClick={() => onViewWaybill(s)}
               title="عرض تفاصيل البوليصة"
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 rounded border border-primary dark:border-primary hover:bg-primary transition"
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 rounded border border-primary dark:border-primary hover:bg-primary/20 transition"
             >
               <DocumentTextIcon className="w-3 h-3" />
               بوليصة

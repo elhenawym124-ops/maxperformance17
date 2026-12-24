@@ -271,7 +271,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                       if (!pl) return null;
                       return (
                         <span
-                          className="me-1.5 inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary"
+                          className="me-1.5 inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                           title={t("radiology.schedule.payer") as string}
                         >
                           <Banknote className="w-3 h-3" />
@@ -311,7 +311,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                               : `/radiology/appointment/${a.id}`,
                           )
                         }
-                        className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded"
+                        className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded"
                         title={t("radiology.details.viewDetails") as string}
                         aria-label={t("radiology.details.viewDetails") as string}
                       >
@@ -375,7 +375,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                             notes: a.notes || "",
                           })
                         }
-                        className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded"
+                        className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded"
                         title={t("radiology.schedule.edit") as string}
                         aria-label={t("radiology.schedule.edit") as string}
                       >
@@ -384,7 +384,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                       {a.status !== "CANCELLED" && a.status !== "DONE" ? (
                         <button
                           onClick={() => onConvert(a)}
-                          className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded"
+                          className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded"
                           title={
                             t("radiology.schedule.convertToStudy") as string
                           }
@@ -398,7 +398,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                       {STATUS_CHAIN[a.status] ? (
                         <button
                           onClick={() => onAdvance(a)}
-                          className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 rounded"
+                          className="p-1.5 text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 rounded"
                           title={
                             t("radiology.schedule.advanceStatus") as string
                           }
@@ -412,7 +412,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                       {isManagerUser ? (
                         <button
                           onClick={() => onRemove(a)}
-                          className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded"
+                          className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded"
                           title={t("radiology.schedule.delete") as string}
                           aria-label={t("radiology.schedule.delete") as string}
                         >

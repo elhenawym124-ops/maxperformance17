@@ -96,7 +96,7 @@ export const PagePostsSelector: React.FC<PagePostsSelectorProps> = ({
             {isEn ? "Available Page Posts for Promotion" : "منشورات الصفحة المتاحة للترويج"}
           </span>
           {posts.length > 0 && (
-            <span className="text-xs bg-primary dark:bg-primary/60 text-primary dark:text-primary px-2 py-0.5 rounded-full font-medium">
+            <span className="text-xs bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary px-2 py-0.5 rounded-full font-medium">
               {posts.length} {isEn ? (posts.length === 1 ? "post" : "posts") : "منشور"}
             </span>
           )}
@@ -127,7 +127,7 @@ export const PagePostsSelector: React.FC<PagePostsSelectorProps> = ({
 
       {/* Manual Post ID input */}
       {showManualInput && (
-        <div className="p-3 bg-primary/50 dark:bg-primary/30 border border-primary dark:border-primary/60 rounded-xl space-y-2">
+        <div className="p-3 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/60 rounded-xl space-y-2">
           <label className="block text-xs font-medium text-primary dark:text-primary">
             {isEn ? "Page Post ID manually" : "معرّف المنشور (Post ID) يدويًا"}
           </label>
@@ -179,7 +179,7 @@ export const PagePostsSelector: React.FC<PagePostsSelectorProps> = ({
 
       {/* Error Message */}
       {fetchError && (
-        <div className="p-3 bg-destructive/10 dark:bg-destructive/30 border border-destructive dark:border-destructive/50 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
+        <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive/50 rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{fetchError}</span>
         </div>
@@ -212,7 +212,7 @@ export const PagePostsSelector: React.FC<PagePostsSelectorProps> = ({
                 onClick={() => onSelectPost(post)}
                 className={`p-3 rounded-xl border-2 cursor-pointer transition-all flex gap-3 items-start ${
                   isSelected
-                    ? "border-primary bg-primary/60 dark:bg-primary/40 shadow-sm"
+                    ? "border-primary bg-primary/10 dark:bg-primary/15 shadow-sm"
                     : "border-border dark:border-border hover:border-border bg-card"
                 }`}
               >
@@ -255,7 +255,7 @@ export const PagePostsSelector: React.FC<PagePostsSelectorProps> = ({
                       </span>
                     )}
                     {post.sharesCount ? (
-                      <span className="flex items-center gap-1 text-success dark:text-success bg-success/10 dark:bg-success/40 border border-success dark:border-success/40 px-1.5 py-0.5 rounded">
+                      <span className="flex items-center gap-1 text-success dark:text-success bg-success/10 dark:bg-success/15 border border-success dark:border-success/40 px-1.5 py-0.5 rounded">
                         <Share2 className="w-3 h-3" />
                         {post.sharesCount} {isEn ? (post.sharesCount === 1 ? "share" : "shares") : "مشاركة"}
                       </span>

@@ -59,7 +59,7 @@ export function SmartReplyTemplateCardEdit({
       {/* Edit Header */}
       <div className="flex items-center justify-between pb-3 border-b border-primary dark:border-primary/50">
         <div className="flex items-center gap-2">
-          <span className="p-1.5 bg-primary dark:bg-primary/60 text-primary rounded-lg shrink-0">
+          <span className="p-1.5 bg-primary/10 dark:bg-primary/15 text-primary rounded-lg shrink-0">
             {isCreatingNew ? (
               <PlusIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             ) : (
@@ -73,7 +73,7 @@ export function SmartReplyTemplateCardEdit({
           </h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-md bg-warning text-warning dark:bg-warning/60 dark:text-warning border border-warning dark:border-warning">
+          <span className="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-md bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning dark:border-warning">
             {isCreatingNew ? "قالب جديد" : "جاري التعديل"}
           </span>
           <button
@@ -155,7 +155,7 @@ export function SmartReplyTemplateCardEdit({
             template.keywords.map((kw, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-primary dark:bg-primary/60 text-primary dark:text-primary rounded-lg text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-lg text-xs font-semibold"
               >
                 <span>{kw}</span>
                 <button
@@ -233,7 +233,7 @@ export function SmartReplyTemplateCardEdit({
                     <button
                       type="button"
                       onClick={() => onRemoveResponse(idx)}
-                      className="text-destructive hover:text-destructive p-1 rounded-md hover:bg-destructive/10 dark:hover:bg-destructive/40 inline-flex items-center gap-1 transition-colors"
+                      className="text-destructive hover:text-destructive p-1 rounded-md hover:bg-destructive/10 dark:hover:bg-destructive/20 inline-flex items-center gap-1 transition-colors"
                       title="حذف هذا الرد البديل"
                     >
                       <TrashIcon className="h-3.5 w-3.5" />

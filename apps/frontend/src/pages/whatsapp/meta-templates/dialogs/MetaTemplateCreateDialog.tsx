@@ -228,7 +228,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
             <div className="space-y-2">
               <Label>رأس الرسالة (اختياري)</Label>
               {form.category === "AUTHENTICATION" ? (
-                <div className="rounded-xl border border-primary bg-primary/70 p-3 text-xs text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary">
+                <div className="rounded-xl border border-primary bg-primary/10 p-3 text-xs text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary">
                   قوالب المصادقة الأمنيّة (AUTHENTICATION) تتبع معيار Meta
                   الموحد: لا تدعم رأس الرسالة المخصص.
                 </div>
@@ -318,7 +318,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
           <div className="space-y-4 animate-[fadeIn_0.25s_ease-out]">
             {form.category === "AUTHENTICATION" ? (
               <div className="space-y-4">
-                <div className="rounded-xl border border-primary bg-primary/80 p-4 text-xs text-primary dark:border-primary dark:bg-primary/30 dark:text-primary">
+                <div className="rounded-xl border border-primary bg-primary/10 p-4 text-xs text-primary dark:border-primary dark:bg-primary/15 dark:text-primary">
                   <p className="font-semibold text-sm flex items-center gap-1.5 mb-1.5">
                     <Shield className="size-4" /> مواصفات قوالب التحقق
                     والمصادقة (Meta Standard OTP):
@@ -521,7 +521,7 @@ export const MetaTemplateCreateDialog: React.FC<MetaTemplateCreateDialogProps> =
               </div>
             </div>
 
-            <div className="rounded-xl border border-warning bg-warning/10 p-3 dark:border-warning dark:bg-warning/30">
+            <div className="rounded-xl border border-warning bg-warning/10 p-3 dark:border-warning dark:bg-warning/15">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Shield className="size-4 text-warning dark:text-warning" />

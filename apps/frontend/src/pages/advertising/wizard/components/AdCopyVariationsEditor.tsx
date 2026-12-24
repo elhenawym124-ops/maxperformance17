@@ -192,7 +192,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
         {textVariations.map((variation, index) => (
           <div
             key={variation.id}
-            className="p-3 bg-primary/50 dark:bg-primary/30 border border-primary/70 dark:border-primary/60 rounded-xl space-y-2 relative group"
+            className="p-3 bg-primary/10 dark:bg-primary/15 border border-primary/70 dark:border-primary/60 rounded-xl space-y-2 relative group"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-primary dark:text-primary">
@@ -207,7 +207,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => handleRemoveTextVariation(variation.id)}
-                  className="p-1 text-destructive hover:bg-destructive dark:hover:bg-destructive/40 rounded-lg transition-colors"
+                  className="p-1 text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded-lg transition-colors"
                   title={isEn ? "Delete this text" : "حذف هذا النص"}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -235,7 +235,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
           <button
             type="button"
             onClick={() => handleAddTextVariation()}
-            className="w-full py-2.5 border border-dashed border-primary dark:border-primary hover:border-primary bg-primary/30 dark:bg-primary/20 hover:bg-primary/10 dark:hover:bg-primary/40 rounded-xl text-primary dark:text-primary text-xs font-medium flex items-center justify-center gap-1.5 transition-all"
+            className="w-full py-2.5 border border-dashed border-primary dark:border-primary hover:border-primary bg-primary/10 dark:bg-primary/20 hover:bg-primary/10 dark:hover:bg-primary/25 rounded-xl text-primary dark:text-primary text-xs font-medium flex items-center justify-center gap-1.5 transition-all"
           >
             <Plus className="w-4 h-4" />
             {isEn
@@ -295,7 +295,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
                   handleAddHeadlineVariation(h);
                 }
               }}
-              className="text-[11px] px-2.5 py-1 bg-primary/10 dark:bg-primary/40 hover:bg-primary dark:hover:bg-primary/40 text-primary dark:text-primary rounded-lg transition-colors"
+              className="text-[11px] px-2.5 py-1 bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 text-primary dark:text-primary rounded-lg transition-colors"
             >
               + {h}
             </button>
@@ -306,7 +306,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
         {headlineVariations.map((variation, index) => (
           <div
             key={variation.id}
-            className="p-3 bg-primary/40 dark:bg-primary/30 border border-primary/70 dark:border-primary/60 rounded-xl space-y-1.5"
+            className="p-3 bg-primary/10 dark:bg-primary/15 border border-primary/70 dark:border-primary/60 rounded-xl space-y-1.5"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-primary dark:text-primary">
@@ -319,7 +319,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => handleRemoveHeadlineVariation(variation.id)}
-                  className="p-1 text-destructive hover:bg-destructive dark:hover:bg-destructive/40 rounded-lg transition-colors"
+                  className="p-1 text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/20 rounded-lg transition-colors"
                   title={isEn ? "Delete this headline" : "حذف هذا العنوان"}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
           <button
             type="button"
             onClick={() => handleAddHeadlineVariation()}
-            className="w-full py-2.5 border border-dashed border-primary dark:border-primary hover:border-primary bg-primary/30 dark:bg-primary/20 hover:bg-primary/10 dark:hover:bg-primary/40 rounded-xl text-primary dark:text-primary text-xs font-medium flex items-center justify-center gap-1.5 transition-all"
+            className="w-full py-2.5 border border-dashed border-primary dark:border-primary hover:border-primary bg-primary/10 dark:bg-primary/20 hover:bg-primary/10 dark:hover:bg-primary/25 rounded-xl text-primary dark:text-primary text-xs font-medium flex items-center justify-center gap-1.5 transition-all"
           >
             <Plus className="w-4 h-4" />
             {isEn

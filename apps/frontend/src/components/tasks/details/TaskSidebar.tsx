@@ -219,7 +219,7 @@ const TaskSidebar: React.FC<TaskSidebarProps> = ({
                             className="w-8 h-8 rounded-full ring-2 ring-primary dark:ring-border"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-primary dark:bg-primary/50 text-primary flex items-center justify-center font-bold text-sm">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center font-bold text-sm">
                             {task.assigneeName.charAt(0)}
                           </div>
                         )}
@@ -294,7 +294,7 @@ const TaskSidebar: React.FC<TaskSidebarProps> = ({
                         className="w-10 h-10 rounded-full ring-2 ring-primary dark:ring-border"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-primary dark:bg-primary/50 text-primary flex items-center justify-center font-bold text-base">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 dark:bg-primary/15 text-primary flex items-center justify-center font-bold text-base">
                         {task.assigneeName.charAt(0)}
                       </div>
                     )}
@@ -476,7 +476,7 @@ const TaskSidebar: React.FC<TaskSidebarProps> = ({
 
       {/* XP Earned - Show only if task is completed and has XP */}
       {task.status === "DONE" && taskXpEarned && (
-        <div className="bg-gradient-to-br from-warning to-warning dark:from-warning/20 dark:to-warning/20 rounded-xl border-2 border-warning dark:border-warning p-5 shadow-sm">
+        <div className="bg-gradient-to-br from-warning/10 to-warning/10 dark:from-warning/20 dark:to-warning/20 rounded-xl border-2 border-warning dark:border-warning p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-bold text-warning dark:text-warning uppercase tracking-wider flex items-center gap-2">
               <SparklesIcon className="w-4 h-4" /> نقاط الخبرة

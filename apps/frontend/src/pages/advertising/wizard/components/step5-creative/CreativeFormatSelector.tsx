@@ -26,7 +26,7 @@ export const CreativeFormatSelector: React.FC<CreativeFormatSelectorProps> = ({
           onClick={() => handleChange("creativeType", "SINGLE_IMAGE")}
           className={`p-4 border-2 rounded-xl text-center transition-all ${
             formData.creativeType === "SINGLE_IMAGE"
-              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+              ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
               : "border-border dark:border-border hover:border-border text-foreground bg-card"
           }`}
         >
@@ -41,7 +41,7 @@ export const CreativeFormatSelector: React.FC<CreativeFormatSelectorProps> = ({
           onClick={() => handleChange("creativeType", "SINGLE_VIDEO")}
           className={`p-4 border-2 rounded-xl text-center transition-all ${
             formData.creativeType === "SINGLE_VIDEO"
-              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+              ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
               : "border-border dark:border-border hover:border-border text-foreground bg-card"
           }`}
         >
@@ -76,7 +76,7 @@ export const CreativeFormatSelector: React.FC<CreativeFormatSelectorProps> = ({
           }}
           className={`p-4 border-2 rounded-xl text-center transition-all ${
             formData.creativeType === "CAROUSEL"
-              ? "border-primary bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary"
+              ? "border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
               : "border-border dark:border-border hover:border-border text-foreground bg-card"
           }`}
         >

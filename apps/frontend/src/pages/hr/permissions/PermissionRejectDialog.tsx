@@ -33,7 +33,7 @@ export const PermissionRejectDialog: React.FC<PermissionRejectDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] sm:max-w-[400px] rounded-xl bg-white dark:bg-muted p-4 sm:p-6">
         <DialogHeader className="text-right">
-          <div className="mx-auto bg-destructive dark:bg-destructive/20 p-2.5 sm:p-3 rounded-full w-fit mb-3 sm:mb-4">
+          <div className="mx-auto bg-destructive/10 dark:bg-destructive/20 p-2.5 sm:p-3 rounded-full w-fit mb-3 sm:mb-4">
             <AlertCircle className="h-6 w-6 sm:h-8 sm:w-8 text-destructive dark:text-destructive" />
           </div>
           <DialogTitle className="text-center font-bold text-lg sm:text-xl">

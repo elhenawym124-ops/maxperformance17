@@ -56,12 +56,12 @@ export default function DentalCaseMaterialsCard({
                     {usage.material?.name || "مادة خام"}
                   </span>
                   {usage.material?.category && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary border border-primary dark:border-primary font-semibold">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary font-semibold">
                       {usage.material.category}
                     </span>
                   )}
                   {usage.material?.shade && (
-                    <span className="px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/30 text-warning-foreground dark:text-warning font-mono text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/15 text-warning-foreground dark:text-warning font-mono text-[10px]">
                       {usage.material.shade}
                     </span>
                   )}
@@ -101,7 +101,7 @@ export default function DentalCaseMaterialsCard({
                   type="button"
                   onClick={() => onDeleteUsage(usage.id)}
                   disabled={materialBusy}
-                  className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition disabled:opacity-50"
+                  className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition disabled:opacity-50"
                   title="إلغاء الاستهلاك واسترجاع الرصيد للمخزن"
                 >
                   <Trash2 className="w-4 h-4" />

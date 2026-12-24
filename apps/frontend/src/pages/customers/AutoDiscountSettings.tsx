@@ -143,7 +143,7 @@ const AutoDiscountSettings: React.FC<AutoDiscountSettingsProps> = ({ onSaved }) 
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <div className="h-10 w-10 rounded-lg bg-warning dark:bg-warning/40 flex items-center justify-center text-warning dark:text-warning">
+        <div className="h-10 w-10 rounded-lg bg-warning/10 dark:bg-warning/15 flex items-center justify-center text-warning dark:text-warning">
           <Zap className="h-5 w-5" />
         </div>
         <div>
@@ -216,7 +216,7 @@ const AutoDiscountSettings: React.FC<AutoDiscountSettingsProps> = ({ onSaved }) 
                 className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                   isActivated
                     ? "bg-warning text-white hover:bg-warning"
-                    : "bg-warning dark:bg-warning/40 text-warning dark:text-warning hover:bg-warning dark:hover:bg-warning/60"
+                    : "bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning hover:bg-warning/20 dark:hover:bg-warning/25"
                 } disabled:opacity-50`}
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : isActivated ? <CheckCircle className="h-4 w-4" /> : <Zap className="h-4 w-4" />}

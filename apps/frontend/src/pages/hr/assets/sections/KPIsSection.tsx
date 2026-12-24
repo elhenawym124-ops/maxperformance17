@@ -50,14 +50,14 @@ const KPIsSection: React.FC = () => {
   ];
 
   const colorClasses: Record<string, string> = {
-    red: "bg-destructive/10 text-destructive dark:bg-destructive/30 dark:text-destructive",
+    red: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive",
     orange:
-      "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning",
-    blue: "bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
+    blue: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     purple:
-      "bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     green:
-      "bg-success/10 text-success dark:bg-success/30 dark:text-success",
+      "bg-success/10 text-success dark:bg-success/15 dark:text-success",
   };
 
   return (

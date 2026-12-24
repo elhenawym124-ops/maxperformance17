@@ -27,7 +27,7 @@ export function DentalInvoiceSettlementVoucherModal({
         {/* Actions header */}
         <div className="flex items-center justify-between pb-3 border-b dark:border-border mb-4 print:hidden">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-primary/10 dark:bg-primary/40 text-primary rounded-lg">
+            <div className="p-1.5 bg-primary/10 dark:bg-primary/15 text-primary rounded-lg">
               <FileCheck className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-foreground">
@@ -89,9 +89,9 @@ export function DentalInvoiceSettlementVoucherModal({
               <span
                 className={`inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-bold ${
                   settlement.status === "CLOSED"
-                    ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
+                    ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
                     : settlement.status === "REOPENED"
-                    ? "bg-warning/15 text-warning-foreground dark:bg-warning/40 dark:text-warning"
+                    ? "bg-warning/15 text-warning-foreground dark:bg-warning/15 dark:text-warning"
                     : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
@@ -151,7 +151,7 @@ export function DentalInvoiceSettlementVoucherModal({
                     </td>
                   </tr>
                 )}
-                <tr className="bg-primary/10 dark:bg-primary/40 font-black text-sm">
+                <tr className="bg-primary/10 dark:bg-primary/15 font-black text-sm">
                   <td className="py-3 px-3 text-primary dark:text-primary">
                     (=) صافي الرصيد الختامي المستحق والمرحل للشهر القادم
                   </td>
@@ -179,7 +179,7 @@ export function DentalInvoiceSettlementVoucherModal({
             </p>
           )}
           {settlement.reopenedReason && (
-            <p className="text-[11px] text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/30 p-2 rounded border border-warning dark:border-warning">
+            <p className="text-[11px] text-warning-foreground dark:text-warning bg-warning/10 dark:bg-warning/15 p-2 rounded border border-warning dark:border-warning">
               <strong>تنبيه تدقيق:</strong> أُعيد فتح هذا الشهر للسبب التالي: {settlement.reopenedReason} بتاريخ{" "}
               {fmtDateTime(settlement.reopenedAt)}
             </p>

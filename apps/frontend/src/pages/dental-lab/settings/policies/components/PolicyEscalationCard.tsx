@@ -29,7 +29,7 @@ export function PolicyEscalationCard({
           size="sm"
           onClick={onRunEscalation}
           disabled={runningEscalation}
-          className="text-xs gap-1.5 text-destructive border-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40"
+          className="text-xs gap-1.5 text-destructive border-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
         >
           {runningEscalation ? (
             <RefreshCw className="size-3 animate-spin" />

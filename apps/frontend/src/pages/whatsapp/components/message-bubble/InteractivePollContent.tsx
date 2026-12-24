@@ -89,7 +89,7 @@ export const InteractivePollContent: React.FC<InteractivePollContentProps> = ({
     } catch {}
 
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-warning dark:border-warning/30 dark:bg-warning/30 dark:text-warning">
+      <div className="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-warning dark:border-warning/30 dark:bg-warning/15 dark:text-warning">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning/20 text-warning dark:text-warning">
           <PhoneOff className="size-4" />
         </div>
@@ -99,12 +99,12 @@ export const InteractivePollContent: React.FC<InteractivePollContentProps> = ({
               درع المكالمات • مكالمة واردة تم رفضها تلقائياً
             </span>
             {callData.isVideo ? (
-              <span className="rounded bg-warning/60 px-1 py-0.5 text-[10px] font-medium text-warning dark:bg-warning/60 dark:text-warning">
+              <span className="rounded bg-warning/10 px-1 py-0.5 text-[10px] font-medium text-warning dark:bg-warning/15 dark:text-warning">
                 فيديو
               </span>
             ) : null}
           </div>
-          <p className="mt-0.5 text-[11px] text-warning/90 dark:text-warning/80">
+          <p className="mt-0.5 text-[11px] text-warning/90 dark:text-warning">
             {callData.autoReplied ? "تم إرسال رسالة التوضيح التلقائية للعميل بنجاح" : "تم رفض المكالمة لمنع الإزعاج"}
           </p>
         </div>

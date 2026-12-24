@@ -24,22 +24,22 @@ import { MediaUploadZone, ServiceMediaFile } from "../../components/services/Med
 const STATUS_MAP: Record<string, { label: string; color: string; badge: string }> = {
   NEW: {
     label: "جديد",
-    color: "bg-primary/10 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    color: "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary",
     badge: "bg-primary"
   },
   IN_PROGRESS: {
     label: "قيد التنفيذ",
-    color: "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    color: "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
     badge: "bg-warning"
   },
   COMPLETED: {
     label: "مكتمل",
-    color: "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    color: "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
     badge: "bg-success"
   },
   CANCELLED: {
     label: "ملغي",
-    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive",
+    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive",
     badge: "bg-destructive"
   },
 };
@@ -47,17 +47,17 @@ const STATUS_MAP: Record<string, { label: string; color: string; badge: string }
 const PAYMENT_STATUS_MAP: Record<string, { label: string; color: string; badge: string }> = {
   UNPAID: {
     label: "غير مدفوع",
-    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive",
+    color: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive",
     badge: "bg-destructive"
   },
   PARTIALLY_PAID: {
     label: "عربون / جزئي",
-    color: "bg-warning/10 text-warning border-warning dark:bg-warning/40 dark:text-warning",
+    color: "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning",
     badge: "bg-warning"
   },
   PAID: {
     label: "مدفوع بالكامل",
-    color: "bg-success/10 text-success border-success dark:bg-success/40 dark:text-success",
+    color: "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success",
     badge: "bg-success"
   },
   REFUNDED: {
@@ -405,7 +405,7 @@ export default function ServiceOrdersPage() {
           onClick={() => setStatusFilter("NEW")}
           className={`p-3 rounded-xl border cursor-pointer transition-all ${
             statusFilter === "NEW"
-              ? "bg-primary/70 border-primary dark:bg-primary/40 dark:border-primary shadow-xs"
+              ? "bg-primary/10 border-primary dark:bg-primary/15 dark:border-primary shadow-xs"
               : "bg-card border-border dark:border-border hover:border-border"
           }`}
         >
@@ -419,7 +419,7 @@ export default function ServiceOrdersPage() {
           onClick={() => setStatusFilter("IN_PROGRESS")}
           className={`p-3 rounded-xl border cursor-pointer transition-all ${
             statusFilter === "IN_PROGRESS"
-              ? "bg-warning/70 border-warning dark:bg-warning/40 dark:border-warning shadow-xs"
+              ? "bg-warning/10 border-warning dark:bg-warning/15 dark:border-warning shadow-xs"
               : "bg-card border-border dark:border-border hover:border-border"
           }`}
         >
@@ -433,7 +433,7 @@ export default function ServiceOrdersPage() {
           onClick={() => setStatusFilter("COMPLETED")}
           className={`p-3 rounded-xl border cursor-pointer transition-all ${
             statusFilter === "COMPLETED"
-              ? "bg-success/70 border-success dark:bg-success/40 dark:border-success shadow-xs"
+              ? "bg-success/10 border-success dark:bg-success/15 dark:border-success shadow-xs"
               : "bg-card border-border dark:border-border hover:border-border"
           }`}
         >
@@ -447,7 +447,7 @@ export default function ServiceOrdersPage() {
           onClick={() => setPaymentFilter(paymentFilter === "UNPAID" ? "ALL" : "UNPAID")}
           className={`p-3 rounded-xl border cursor-pointer transition-all ${
             paymentFilter === "UNPAID"
-              ? "bg-destructive/70 border-destructive dark:bg-destructive/40 dark:border-destructive shadow-xs"
+              ? "bg-destructive/10 border-destructive dark:bg-destructive/15 dark:border-destructive shadow-xs"
               : "bg-card border-border dark:border-border hover:border-border"
           }`}
         >
@@ -594,19 +594,19 @@ export default function ServiceOrdersPage() {
                       <div className="flex items-center gap-2 mt-2 text-[11px] text-muted-foreground flex-wrap">
                         <span>{new Date(o.createdAt).toLocaleDateString("ar-EG")}</span>
                         {audioCount > 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary dark:bg-primary/40 rounded-md font-medium">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary dark:bg-primary/15 rounded-md font-medium">
                             <Music className="w-3 h-3" />
                             {audioCount} صوت
                           </span>
                         )}
                         {videoCount > 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-destructive/10 text-destructive dark:bg-destructive/40 rounded-md font-medium">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-destructive/10 text-destructive dark:bg-destructive/15 rounded-md font-medium">
                             <Video className="w-3 h-3" />
                             {videoCount} فيديو
                           </span>
                         )}
                         {imageCount > 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary dark:bg-primary/40 rounded-md font-medium">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary dark:bg-primary/15 rounded-md font-medium">
                             {imageCount} صور
                           </span>
                         )}
@@ -629,7 +629,7 @@ export default function ServiceOrdersPage() {
                       type="button"
                       onClick={(e) => openWhatsAppChat(o, e)}
                       title="محادثة واتساب سريعة"
-                      className="flex items-center gap-1 px-2.5 py-1.5 bg-success/10 text-success hover:bg-success dark:bg-success/40 rounded-xl text-xs font-semibold"
+                      className="flex items-center gap-1 px-2.5 py-1.5 bg-success/10 text-success hover:bg-success/20 dark:bg-success/15 rounded-xl text-xs font-semibold"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>واتساب</span>

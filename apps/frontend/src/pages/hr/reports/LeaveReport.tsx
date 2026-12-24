@@ -156,7 +156,7 @@ const LeaveReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-primary text-sm">إجمالي الطلبات</p>
+                      <p className="text-white/90 text-sm">إجمالي الطلبات</p>
                       <h3 className="text-3xl font-bold mt-1">
                         {report.totalRequests}
                       </h3>

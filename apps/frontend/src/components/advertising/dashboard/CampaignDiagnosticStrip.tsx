@@ -45,10 +45,10 @@ export default function CampaignDiagnosticStrip({
           className={[
             "rounded-lg px-2 py-1 text-[10px] font-black",
             item.tone === "good"
-              ? "bg-emerald-50 text-success dark:bg-success/35 dark:text-success"
+              ? "bg-emerald-50 text-success dark:bg-success/15 dark:text-success"
               : item.tone === "bad"
-                ? "bg-red-50 text-destructive dark:bg-destructive/35 dark:text-destructive"
-                : "bg-amber-50 text-warning dark:bg-warning/35 dark:text-warning",
+                ? "bg-red-50 text-destructive dark:bg-destructive/15 dark:text-destructive"
+                : "bg-amber-50 text-warning dark:bg-warning/15 dark:text-warning",
           ].join(" ")}
         >
           {item.label}: {item.value}

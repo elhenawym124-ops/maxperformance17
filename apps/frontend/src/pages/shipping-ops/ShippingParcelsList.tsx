@@ -214,7 +214,7 @@ export const ShippingParcelsList: React.FC = () => {
                     <button
             type="button"
             onClick={() => setShowIntlModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-primary bg-primary/10 hover:bg-primary dark:text-primary dark:bg-primary/40 dark:hover:bg-primary/60 border border-primary dark:border-primary rounded-lg shadow-xs transition active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-primary bg-primary/10 hover:bg-primary/20 dark:text-primary dark:bg-primary/15 dark:hover:bg-primary/25 border border-primary dark:border-primary rounded-lg shadow-xs transition active:scale-95 cursor-pointer"
             title="مراجعة الإقرارات الجمركية للشحنات الدولية"
           >
             <Globe2 className="w-4 h-4" />
@@ -223,7 +223,7 @@ export const ShippingParcelsList: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowImportModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-success bg-success/10 hover:bg-success dark:text-success dark:bg-success/40 dark:hover:bg-success/60 border border-success dark:border-success rounded-lg shadow-sm transition active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-success bg-success/10 hover:bg-success/20 dark:text-success dark:bg-success/15 dark:hover:bg-success/25 border border-success dark:border-success rounded-lg shadow-sm transition active:scale-95 cursor-pointer"
             title={isEn ? 'Import Orders & Shipments from Excel' : 'استيراد أوردرات وشحنات كاملة من ملف إكسيل'}
           >
             <FileSpreadsheet className="w-4 h-4" />
@@ -240,7 +240,7 @@ export const ShippingParcelsList: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-4 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
+        <div className="p-4 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs sm:text-sm">
           {error}
         </div>
       )}
@@ -401,7 +401,7 @@ export const ShippingParcelsList: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition cursor-pointer ${
                 needsRtoReview
-                  ? 'bg-warning text-warning border-warning dark:bg-warning dark:text-warning dark:border-warning'
+                  ? 'bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning'
                   : 'bg-muted text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border'
               }`}
             >
@@ -416,7 +416,7 @@ export const ShippingParcelsList: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition cursor-pointer ${
                 isInternational
-                  ? 'bg-primary text-primary border-primary dark:bg-primary dark:text-primary dark:border-primary'
+                  ? 'bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary'
                   : 'bg-muted text-foreground border-border hover:bg-muted dark:bg-muted dark:text-muted-foreground dark:border-border'
               }`}
             >
@@ -439,7 +439,7 @@ export const ShippingParcelsList: React.FC = () => {
 
       {/* Batch Print Floating/Inline Action Bar (SHIP-W17) */}
       {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-primary/90 dark:bg-primary/60 border border-primary dark:border-primary rounded-xl shadow-sm text-xs sm:text-sm animate-in fade-in duration-150">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary rounded-xl shadow-sm text-xs sm:text-sm animate-in fade-in duration-150">
           <div className="flex items-center gap-2">
             <span className="font-bold text-primary dark:text-primary">
               {isEn ? `Selected ${selectedIds.length} shipments` : `تم تحديد ${selectedIds.length} شحنة`}
@@ -546,7 +546,7 @@ export const ShippingParcelsList: React.FC = () => {
                   const isCancelable = ['PENDING', 'ASSIGNED', 'INCOMPLETE'].includes(s.status);
 
                   return (
-                    <tr key={s.id} className={`hover:bg-muted/30/70 dark:hover:bg-muted transition ${selectedIds.includes(s.id) ? 'bg-primary/40 dark:bg-primary/20' : ''}`}>
+                    <tr key={s.id} className={`hover:bg-muted/30/70 dark:hover:bg-muted transition ${selectedIds.includes(s.id) ? 'bg-primary/10 dark:bg-primary/20' : ''}`}>
                       <td className="w-10 px-3 py-3 text-center">
                         <input
                           type="checkbox"
@@ -564,10 +564,10 @@ export const ShippingParcelsList: React.FC = () => {
                             <span
                               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                                 s.intlAckStatus === 'APPROVED'
-                                  ? 'bg-success/10 text-success border-success dark:bg-success/60 dark:text-success'
+                                  ? 'bg-success/10 text-success border-success dark:bg-success/15 dark:text-success'
                                   : s.intlAckStatus === 'REJECTED'
-                                  ? 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/60 dark:text-destructive'
-                                  : 'bg-warning/10 text-warning border-warning dark:bg-warning/60 dark:text-warning animate-pulse'
+                                  ? 'bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive'
+                                  : 'bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning animate-pulse'
                               }`}
                               title={`شحنة دولية: ${s.destinationCountry || ''} (${s.intlAckStatus || 'معلق'})`}
                             >
@@ -578,7 +578,7 @@ export const ShippingParcelsList: React.FC = () => {
 
                           <button
                             onClick={() => printShipmentLabel(s.id, s.trackingNumber)}
-                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                             title={isEn ? 'Print Waybill (A6)' : 'طباعة البوليصة'}
                           >
                             <Printer className="w-4 h-4" />
@@ -617,7 +617,7 @@ export const ShippingParcelsList: React.FC = () => {
                             {badge.label}
                           </span>
                           {Boolean((s as any).isStale) && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-destructive text-destructive dark:bg-destructive/60 dark:text-destructive border border-destructive dark:border-destructive animate-pulse">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive animate-pulse">
                               {isEn ? 'Stale (>11d)' : 'متأخرة (تجاوزت المهلة)'}
                             </span>
                           )}
@@ -649,14 +649,14 @@ export const ShippingParcelsList: React.FC = () => {
                         <div className="inline-flex items-center gap-1">
                           <Link
                             to={`/shipping-ops/parcels/${s.id}`}
-                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                             title={String(t('shippingOps.list.viewDetails', 'عرض التفاصيل'))}
                           >
                             <Eye className="w-4 h-4" />
                           </Link>
                           <button
                             onClick={() => printShipmentLabel(s.id, s.trackingNumber)}
-                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition"
+                            className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition"
                             title={isEn ? 'Print Waybill (A6)' : 'طباعة البوليصة'}
                           >
                             <Printer className="w-4 h-4" />
@@ -667,7 +667,7 @@ export const ShippingParcelsList: React.FC = () => {
                                 setCancellingShipment(s);
                                 setCancelReason('');
                               }}
-                              className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition"
+                              className="p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition"
                               title={String(t('shippingOps.list.cancelShipment', 'إلغاء الشحنة'))}
                             >
                               <XCircle className="w-4 h-4" />

@@ -37,11 +37,11 @@ export function SmartReplyTemplateCardView({
                 {template.name || "قالب رد تلقائي"}
               </h3>
               <SmartReplyChannelBadges channels={template.channels} />
-              <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold font-mono tabular-nums bg-primary/10 dark:bg-primary/60 text-primary dark:text-primary border border-primary/80 dark:border-primary/60">
+              <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold font-mono tabular-nums bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary/80 dark:border-primary/60">
                 {template.keywords.length} كلمات
               </span>
               {template.responses.length > 1 && (
-                <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold font-mono tabular-nums bg-success/10 dark:bg-success/60 text-success dark:text-success border border-success/80 dark:border-success/60">
+                <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold font-mono tabular-nums bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success/80 dark:border-success/60">
                   {template.responses.length} بدائل
                 </span>
               )}
@@ -52,7 +52,7 @@ export function SmartReplyTemplateCardView({
               <button
                 type="button"
                 onClick={() => onEdit(template)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 dark:bg-primary/60 active:scale-95 border border-primary dark:border-primary/80 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 dark:bg-primary/15 active:scale-95 border border-primary dark:border-primary/80 rounded-lg transition-colors cursor-pointer"
                 title="تعديل القالب"
               >
                 <PencilIcon className="h-3.5 w-3.5" />
@@ -62,7 +62,7 @@ export function SmartReplyTemplateCardView({
                 <button
                   type="button"
                   onClick={() => onDelete(template.id)}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/40 active:scale-95 border border-destructive dark:border-destructive/70 rounded-lg transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/15 active:scale-95 border border-destructive dark:border-destructive/70 rounded-lg transition-colors cursor-pointer"
                   title="حذف القالب"
                 >
                   <TrashIcon className="h-3.5 w-3.5" />
@@ -151,7 +151,7 @@ export function SmartReplyTemplateCardView({
           <button
             type="button"
             onClick={() => onEdit(template)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-primary bg-primary/10 dark:bg-primary/60 hover:bg-primary dark:hover:bg-primary/80 border border-primary dark:border-primary/80 rounded-xl transition-colors shadow-xs cursor-pointer active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 border border-primary dark:border-primary/80 rounded-xl transition-colors shadow-xs cursor-pointer active:scale-95"
             title="تعديل القالب والردود والكلمات المفتاحية"
           >
             <PencilIcon className="h-4 w-4" />
@@ -162,7 +162,7 @@ export function SmartReplyTemplateCardView({
             <button
               type="button"
               onClick={() => onDelete(template.id)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/40 hover:bg-destructive dark:hover:bg-destructive/60 border border-destructive dark:border-destructive/70 rounded-xl transition-colors cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/15 hover:bg-destructive/20 dark:hover:bg-destructive/25 border border-destructive dark:border-destructive/70 rounded-xl transition-colors cursor-pointer active:scale-95"
               title="حذف القالب"
             >
               <TrashIcon className="h-4 w-4" />

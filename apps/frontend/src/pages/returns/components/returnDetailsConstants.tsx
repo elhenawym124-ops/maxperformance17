@@ -23,7 +23,7 @@ export const ACTION_CONFIG: Record<
     label: 'مراجعة واعتماد المرتجع',
     icon: CheckCircle2,
     badgeClass:
-      'bg-emerald-50 text-success dark:bg-success/40 dark:text-success border-success dark:border-success/40',
+      'bg-emerald-50 text-success dark:bg-success/15 dark:text-success border-success dark:border-success/40',
     borderClass: 'border-emerald-500 dark:border-success',
     dotClass: 'bg-emerald-500 dark:border-success',
   },
@@ -31,7 +31,7 @@ export const ACTION_CONFIG: Record<
     label: 'إنشاء طلب إرجاع تلقائي',
     icon: Bot,
     badgeClass:
-      'bg-blue-50 text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary/40',
+      'bg-blue-50 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary/40',
     borderClass: 'border-blue-500 dark:border-primary',
     dotClass: 'bg-blue-500 dark:bg-primary',
   },
@@ -39,7 +39,7 @@ export const ACTION_CONFIG: Record<
     label: 'تسجيل محاولة تواصل',
     icon: Phone,
     badgeClass:
-      'bg-purple-50 text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary/40',
+      'bg-purple-50 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary/40',
     borderClass: 'border-purple-500 dark:border-primary',
     dotClass: 'bg-purple-500 dark:bg-primary',
   },
@@ -47,7 +47,7 @@ export const ACTION_CONFIG: Record<
     label: 'تغيير حالة المرتجع',
     icon: ArrowRightLeft,
     badgeClass:
-      'bg-amber-50 text-warning dark:bg-warning/40 dark:text-warning border-warning dark:border-warning/40',
+      'bg-amber-50 text-warning dark:bg-warning/15 dark:text-warning border-warning dark:border-warning/40',
     borderClass: 'border-amber-500 dark:border-warning',
     dotClass: 'bg-amber-500 dark:bg-warning',
   },
@@ -63,7 +63,7 @@ export const ACTION_CONFIG: Record<
     label: 'تعديل بيانات المرتجع',
     icon: Edit3,
     badgeClass:
-      'bg-indigo-50 text-primary dark:bg-primary/40 dark:text-primary border-primary dark:border-primary/40',
+      'bg-indigo-50 text-primary dark:bg-primary/15 dark:text-primary border-primary dark:border-primary/40',
     borderClass: 'border-indigo-500 dark:border-primary',
     dotClass: 'bg-indigo-500 dark:bg-primary',
   },
@@ -82,21 +82,21 @@ export const renderRoleBadge = (role?: string) => {
   const upper = role.toUpperCase();
   if (upper === 'OWNER') {
     return (
-      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning dark:bg-warning/40 dark:text-warning dark:border-warning/40">
+      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning dark:bg-warning/15 dark:text-warning dark:border-warning/40">
         مالك الحساب
       </span>
     );
   }
   if (upper === 'ADMIN') {
     return (
-      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary dark:bg-primary/40 dark:text-primary dark:border-primary/40">
+      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary dark:bg-primary/15 dark:text-primary dark:border-primary/40">
         مدير
       </span>
     );
   }
   if (upper === 'MODERATOR') {
     return (
-      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary dark:bg-primary/40 dark:text-primary dark:border-primary/40">
+      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary dark:bg-primary/15 dark:text-primary dark:border-primary/40">
         مشرف
       </span>
     );

@@ -136,7 +136,7 @@ export const AdDetailsHeader: React.FC<AdDetailsHeaderProps> = ({
           <button
             onClick={onPreview}
             disabled={previewLoading || !details.ad.facebookAdId}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-primary bg-primary/10 px-3 text-sm font-bold text-primary hover:bg-primary disabled:opacity-50 transition-colors"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-primary bg-primary/10 px-3 text-sm font-bold text-primary hover:bg-primary/20 disabled:opacity-50 transition-colors"
           >
             <EyeIcon className="h-4 w-4" />
             {isEn ? "Preview" : "معاينة"}

@@ -32,7 +32,7 @@ export const TrainingReportTab: React.FC<TrainingReportTabProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Card className="bg-gradient-to-br from-primary to-primary text-white">
                 <CardContent className="p-6">
-                  <p className="text-primary text-sm">معدل الإنجاز</p>
+                  <p className="text-white/90 text-sm">معدل الإنجاز</p>
                   <h3 className="text-3xl font-bold mt-1 font-mono tabular-nums">
                     {trainingReport.completionRate}%
                   </h3>

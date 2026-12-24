@@ -36,7 +36,7 @@ export const DevTaskSubtaskModal: React.FC<DevTaskSubtaskModalProps> = ({
       <div className="bg-card rounded-xl w-full max-w-lg shadow-2xl transform transition-all">
         <div className="flex items-center justify-between p-6 border-b border-border dark:border-border">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary/10 dark:bg-primary/30 rounded-lg">
+            <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-lg">
               <ClipboardDocumentListIcon className="h-6 w-6 text-primary" />
             </div>
             <div>

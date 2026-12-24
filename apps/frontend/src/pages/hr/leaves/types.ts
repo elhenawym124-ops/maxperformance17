@@ -46,32 +46,32 @@ export const leaveTypeConfig: Record<string, LeaveTypeOption> = {
   ANNUAL: {
     labelKey: "employee.leaves.annual",
     icon: Palmtree,
-    color: "bg-success text-success",
+    color: "bg-success/10 text-success",
   },
-  SICK: { labelKey: "employee.leaves.sick", icon: Stethoscope, color: "bg-destructive text-destructive" },
+  SICK: { labelKey: "employee.leaves.sick", icon: Stethoscope, color: "bg-destructive/10 text-destructive" },
   UNPAID: {
     labelKey: "employee.leaves.withoutPay",
     icon: Calendar,
     color: "bg-muted text-foreground",
   },
-  MATERNITY: { labelKey: "employee.leaves.maternity", icon: Baby, color: "bg-primary text-primary" },
-  PATERNITY: { labelKey: "employee.leaves.paternity", icon: Baby, color: "bg-primary text-primary" },
+  MATERNITY: { labelKey: "employee.leaves.maternity", icon: Baby, color: "bg-primary/10 text-primary" },
+  PATERNITY: { labelKey: "employee.leaves.paternity", icon: Baby, color: "bg-primary/10 text-primary" },
   BEREAVEMENT: {
     labelKey: "employee.leaves.funeral",
     icon: Heart,
-    color: "bg-primary text-primary",
+    color: "bg-primary/10 text-primary",
   },
-  MARRIAGE: { labelKey: "employee.leaves.marriage", icon: Heart, color: "bg-destructive text-destructive" },
-  HAJJ: { labelKey: "employee.leaves.hajj", icon: Calendar, color: "bg-warning text-warning" },
+  MARRIAGE: { labelKey: "employee.leaves.marriage", icon: Heart, color: "bg-destructive/10 text-destructive" },
+  HAJJ: { labelKey: "employee.leaves.hajj", icon: Calendar, color: "bg-warning/10 text-warning" },
   STUDY: {
     labelKey: "employee.leaves.study",
     icon: GraduationCap,
-    color: "bg-primary text-primary",
+    color: "bg-primary/10 text-primary",
   },
   EMERGENCY: {
     labelKey: "employee.leaves.emergency",
     icon: AlertTriangle,
-    color: "bg-warning text-warning",
+    color: "bg-warning/10 text-warning",
   },
   OTHER: {
     labelKey: "employee.leaves.other",
@@ -81,9 +81,9 @@ export const leaveTypeConfig: Record<string, LeaveTypeOption> = {
 };
 
 export const statusConfig: Record<string, { labelKey: string; color: string }> = {
-  PENDING: { labelKey: "employee.leaves.pendingStatus", color: "bg-warning text-warning" },
-  APPROVED: { labelKey: "employee.leaves.approvedStatus", color: "bg-success text-success" },
-  REJECTED: { labelKey: "employee.leaves.rejectedStatus", color: "bg-destructive text-destructive" },
+  PENDING: { labelKey: "employee.leaves.pendingStatus", color: "bg-warning/10 text-warning" },
+  APPROVED: { labelKey: "employee.leaves.approvedStatus", color: "bg-success/10 text-success" },
+  REJECTED: { labelKey: "employee.leaves.rejectedStatus", color: "bg-destructive/10 text-destructive" },
   CANCELLED: { labelKey: "employee.leaves.cancelledStatus", color: "bg-muted text-foreground" },
 };
 

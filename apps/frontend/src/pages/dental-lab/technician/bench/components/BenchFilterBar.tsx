@@ -53,7 +53,7 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
             filterPriority === "OVERDUE"
               ? "bg-destructive text-white"
               : overdueCount > 0
-              ? "bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive border border-destructive dark:border-destructive hover:bg-destructive/20"
+              ? "bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive hover:bg-destructive/20"
               : "bg-muted dark:bg-muted text-muted-foreground"
           }`}
         >
@@ -72,7 +72,7 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
               : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
           }`}
         >
-          <Flame className="w-3.5 h-3.5 text-warning" />
+          <Flame className={`w-3.5 h-3.5 ${filterPriority === "URGENT" ? "" : "text-warning"}`} />
           <span>المستعجل والطارئ</span>
         </button>
 
@@ -85,7 +85,7 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
               : "bg-muted dark:bg-muted text-muted-foreground hover:bg-muted"
           }`}
         >
-          <Box className="w-3.5 h-3.5 text-primary" />
+          <Box className={`w-3.5 h-3.5 ${filterPriority === "SCAN" ? "" : "text-primary"}`} />
           <span>تحتوي ملفات 3D</span>
         </button>
       </div>

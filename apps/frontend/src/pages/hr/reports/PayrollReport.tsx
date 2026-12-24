@@ -159,7 +159,7 @@ const PayrollReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-success text-sm">إجمالي الرواتب</p>
+                      <p className="text-white/90 text-sm">إجمالي الرواتب</p>
                       <h3 className="text-2xl font-bold mt-1">
                         {formatCurrency(report.totalPayroll)}
                       </h3>

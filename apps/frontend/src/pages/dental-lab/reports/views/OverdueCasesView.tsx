@@ -84,7 +84,7 @@ export function OverdueCasesView() {
                     {fmtDate(r.dueDate)}
                   </td>
                   <td className={tdCls}>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive font-mono tabular-nums">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive font-mono tabular-nums">
                       {r.daysOverdue ?? 0} {t("dentalLab.reports.dayUnit")}
                     </span>
                   </td>

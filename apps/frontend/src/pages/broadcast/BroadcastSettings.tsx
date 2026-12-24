@@ -261,7 +261,7 @@ const BroadcastSettings: React.FC = () => {
                     onClick={() => setActiveSection(section.id as any)}
                     className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md ${
                       activeSection === section.id
-                        ? "bg-indigo-100 text-primary dark:bg-primary dark:text-primary"
+                        ? "bg-indigo-100 text-primary dark:bg-primary/15 dark:text-primary"
                         : "text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
                     }`}
                   >
@@ -619,7 +619,7 @@ const BroadcastSettings: React.FC = () => {
                         {settings.blockedWords.map((word, index) => (
                           <span
                             key={index}
-                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-destructive text-destructive"
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-destructive/10 text-destructive"
                           >
                             {word}
                             <button

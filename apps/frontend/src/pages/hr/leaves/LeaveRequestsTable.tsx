@@ -145,8 +145,8 @@ export const LeaveRequestsTable: React.FC<LeaveRequestsTableProps> = ({
                         <Badge
                           className={`${
                             request.type !== "UNPAID"
-                              ? "bg-success text-success"
-                              : "bg-destructive text-destructive"
+                              ? "bg-success/10 text-success"
+                              : "bg-destructive/10 text-destructive"
                           }`}
                         >
                           {request.type !== "UNPAID"

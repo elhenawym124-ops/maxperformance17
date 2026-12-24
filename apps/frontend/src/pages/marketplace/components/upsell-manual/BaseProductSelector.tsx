@@ -147,7 +147,7 @@ export function BaseProductSelector({
               <button
                 type="button"
                 onClick={resetSelectedProduct}
-                className="inline-flex items-center gap-2 rounded-full border border-transparent bg-white/70 px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-white dark:bg-primary/40 dark:text-primary dark:hover:bg-primary/60"
+                className="inline-flex items-center gap-2 rounded-full border border-transparent bg-white/70 px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-white dark:bg-primary/15 dark:text-primary dark:hover:bg-primary/25"
               >
                 <X size={16} />
                 تغيير المنتج

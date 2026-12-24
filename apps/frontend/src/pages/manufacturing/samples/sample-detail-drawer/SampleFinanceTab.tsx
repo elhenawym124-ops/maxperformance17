@@ -46,7 +46,7 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
     <div className="space-y-4 text-xs">
       {/* Overdue Alert Banner if overdue */}
       {sample.isOverdue && (
-        <div className="p-3.5 rounded-xl bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive flex items-start gap-2.5">
+        <div className="p-3.5 rounded-xl bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive flex items-start gap-2.5">
           <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
           <div>
             <p className="font-bold text-xs">
@@ -211,7 +211,7 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
             </div>
           </div>
 
-          <div className="p-2.5 rounded-lg bg-primary/50 dark:bg-primary/20 border border-primary/50 dark:border-primary/50">
+          <div className="p-2.5 rounded-lg bg-primary/10 dark:bg-primary/20 border border-primary/50 dark:border-primary/50">
             <div className="text-[10px] text-primary dark:text-primary mb-0.5">
               العربون المطلوب
             </div>
@@ -221,7 +221,7 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
             </div>
           </div>
 
-          <div className="p-2.5 rounded-lg bg-success/50 dark:bg-success/20 border border-success/50 dark:border-success/50">
+          <div className="p-2.5 rounded-lg bg-success/10 dark:bg-success/20 border border-success/50 dark:border-success/50">
             <div className="text-[10px] text-success dark:text-success mb-0.5">
               المدفوع الفعلي
             </div>
@@ -231,7 +231,7 @@ export const SampleFinanceTab: React.FC<SampleFinanceTabProps> = ({
             </div>
           </div>
 
-          <div className="p-2.5 rounded-lg bg-warning/50 dark:bg-warning/20 border border-warning/50 dark:border-warning/50">
+          <div className="p-2.5 rounded-lg bg-warning/10 dark:bg-warning/20 border border-warning/50 dark:border-warning/50">
             <div className="text-[10px] text-warning dark:text-warning mb-0.5">
               المتبقي
             </div>

@@ -220,14 +220,14 @@ export const ShippingEmployeesTab: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs flex items-center gap-2">
+        <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 bg-success/10 dark:bg-success/40 border border-success dark:border-success text-success dark:text-success rounded-xl text-xs flex items-center gap-2">
+        <div className="p-3 bg-success/10 dark:bg-success/15 border border-success dark:border-success text-success dark:text-success rounded-xl text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -267,7 +267,7 @@ export const ShippingEmployeesTab: React.FC = () => {
                           {emp.photoUrl ? (
                             <img src={emp.photoUrl} alt={emp.fullName} className="w-8 h-8 rounded-full object-cover border border-border" />
                           ) : (
-                            <div className="w-8 h-8 rounded-full bg-primary dark:bg-primary text-primary dark:text-primary flex items-center justify-center font-bold text-xs">
+                            <div className="w-8 h-8 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary flex items-center justify-center font-bold text-xs">
                               {emp.fullName.slice(0, 2)}
                             </div>
                           )}
@@ -285,7 +285,7 @@ export const ShippingEmployeesTab: React.FC = () => {
                       </td>
                       <td className="px-4 py-3">
                         {emp.userId ? (
-                          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-success/10 dark:bg-success/50 text-success dark:text-success border border-success dark:border-success">
+                          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success dark:border-success">
                             <UserCheck className="w-3 h-3" />
                             <span>{linkedUser?.name || linkedUser?.email || 'مربوط'}</span>
                             <button
@@ -313,7 +313,7 @@ export const ShippingEmployeesTab: React.FC = () => {
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
                             emp.isActive
-                              ? 'bg-success text-success dark:bg-success/60 dark:text-success'
+                              ? 'bg-success/10 text-success dark:bg-success/15 dark:text-success'
                               : 'bg-muted text-foreground dark:bg-muted dark:text-muted-foreground'
                           }`}
                         >

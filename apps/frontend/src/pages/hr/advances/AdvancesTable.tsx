@@ -167,13 +167,13 @@ export const AdvancesTable: React.FC<AdvancesTableProps> = ({
                             {formatCurrency(remaining)}
                           </span>
                           {paid ? (
-                            <Badge className="bg-success text-success dark:bg-success dark:text-success border-none text-[10px] font-bold">
+                            <Badge className="bg-success/10 text-success dark:bg-success/15 dark:text-success border-none text-[10px] font-bold">
                               مسدد
                             </Badge>
                           ) : (
                             <Badge
                               variant="outline"
-                              className="text-warning dark:text-warning border-warning dark:border-warning bg-warning/10 dark:bg-warning/40 text-[10px] font-bold"
+                              className="text-warning dark:text-warning border-warning dark:border-warning bg-warning/10 dark:bg-warning/15 text-[10px] font-bold"
                             >
                               غير مسدد
                             </Badge>

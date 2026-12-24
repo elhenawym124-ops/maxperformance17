@@ -120,7 +120,7 @@ export const ShiftsGridView: React.FC<ShiftsGridViewProps> = ({
                 </span>
                 <Badge
                   variant="secondary"
-                  className="bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary border-none font-black text-xs px-2.5 py-0.5 rounded-lg font-mono tabular-nums"
+                  className="bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border-none font-black text-xs px-2.5 py-0.5 rounded-lg font-mono tabular-nums"
                 >
                   {calculateWorkHours(
                     shift.startTime,
@@ -135,7 +135,7 @@ export const ShiftsGridView: React.FC<ShiftsGridViewProps> = ({
                 <span className="text-[10px] font-bold text-muted-foreground/80 uppercase tracking-wider">
                   الموظفين
                 </span>
-                <div className="flex items-center gap-1.5 font-black text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 px-2.5 py-0.5 rounded-lg border-none font-mono tabular-nums">
+                <div className="flex items-center gap-1.5 font-black text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 px-2.5 py-0.5 rounded-lg border-none font-mono tabular-nums">
                   <Users className="h-3.5 w-3.5" />
                   <span className="text-xs">
                     {shift._count?.shiftAssignments || 0}
@@ -150,7 +150,7 @@ export const ShiftsGridView: React.FC<ShiftsGridViewProps> = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="rounded-xl h-8 px-3 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 hover:text-primary dark:hover:text-primary font-bold text-xs"
+                  className="rounded-xl h-8 px-3 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-primary font-bold text-xs"
                   onClick={(e) => {
                     e.stopPropagation();
                     onNavigateDetails(shift.id);

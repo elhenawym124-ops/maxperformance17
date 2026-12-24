@@ -196,7 +196,7 @@ export function FreeShippingSection({
       </div>
 
       {/* Sync with Free Shipping Bar Notice */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/80 bg-success/70 p-3.5 text-xs text-success dark:border-success/30 dark:bg-success/40 dark:text-success">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/80 bg-success/10 p-3.5 text-xs text-success dark:border-success/30 dark:bg-success/15 dark:text-success">
         <div className="flex items-center gap-2">
           <span
             className={cn(

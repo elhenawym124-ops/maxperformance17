@@ -260,7 +260,7 @@ export const CourierBarcodeScannerModal: React.FC<CourierBarcodeScannerModalProp
       {/* Manual Input Footer */}
       <div className="w-full max-w-md bg-muted border border-border rounded-xl p-4 shadow-xl space-y-3">
         {!supportsBarcodeDetector && (
-          <p className="text-center text-[10px] text-warning bg-warning/40 border border-warning/40 rounded-lg p-1.5">
+          <p className="text-center text-[10px] text-warning bg-warning/10 border border-warning/40 rounded-lg p-1.5">
             المسح الآلي غير مدعوم في هذا المتصفح، يرجى كتابة الرقم يدوياً بالأسفل.
           </p>
         )}

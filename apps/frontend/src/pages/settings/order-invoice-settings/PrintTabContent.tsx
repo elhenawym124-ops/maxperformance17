@@ -126,7 +126,7 @@ export function PrintTabContent({
         icon={Palette}
         title={t("orderInvoiceSettings.k_27")}
         description={t("orderInvoiceSettings.k_28")}
-        accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary"
+        accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/15 dark:text-primary"
         surfaceClassName="bg-white/90 dark:bg-muted"
       >
         <div className="grid gap-4 md:grid-cols-2">

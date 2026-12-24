@@ -133,7 +133,7 @@ export const CustomerDetailsHeader: React.FC<CustomerDetailsHeaderProps> = ({
           {customer.phone && (
             <button
               onClick={onStartWhatsApp}
-              className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 border border-success dark:border-success rounded-lg text-xs sm:text-sm font-medium text-success dark:text-success bg-white dark:bg-success/20 hover:bg-success/10 dark:hover:bg-success/30 transition-all duration-150 active:scale-[0.97]"
+              className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 border border-success dark:border-success rounded-lg text-xs sm:text-sm font-medium text-success dark:text-success bg-white dark:bg-success/20 hover:bg-success/10 dark:hover:bg-success/25 transition-all duration-150 active:scale-[0.97]"
             >
               <ChatBubbleLeftRightIcon className="h-4 w-4 ms-1.5" />
               WhatsApp
@@ -185,7 +185,7 @@ export const CustomerDetailsHeader: React.FC<CustomerDetailsHeaderProps> = ({
               <button
                 onClick={onUnblock}
                 disabled={isUnblocking}
-                className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 border border-destructive dark:border-destructive rounded-lg text-xs sm:text-sm font-medium text-destructive dark:text-destructive bg-white dark:bg-destructive/20 hover:bg-destructive/10 dark:hover:bg-destructive/30 disabled:opacity-50 transition-all duration-150 active:scale-[0.97]"
+                className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 border border-destructive dark:border-destructive rounded-lg text-xs sm:text-sm font-medium text-destructive dark:text-destructive bg-white dark:bg-destructive/20 hover:bg-destructive/10 dark:hover:bg-destructive/25 disabled:opacity-50 transition-all duration-150 active:scale-[0.97]"
               >
                 <CheckCircleIcon className="h-4 w-4 ms-1.5" />
                 {isUnblocking ? "جاري فك الحظر..." : "فك الحظر"}
@@ -193,7 +193,7 @@ export const CustomerDetailsHeader: React.FC<CustomerDetailsHeaderProps> = ({
             ) : (
               <button
                 onClick={onOpenBlockModal}
-                className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 border border-destructive dark:border-destructive rounded-lg text-xs sm:text-sm font-medium text-destructive dark:text-destructive bg-white dark:bg-destructive/20 hover:bg-destructive/10 dark:hover:bg-destructive/30 transition-all duration-150 active:scale-[0.97]"
+                className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 border border-destructive dark:border-destructive rounded-lg text-xs sm:text-sm font-medium text-destructive dark:text-destructive bg-white dark:bg-destructive/20 hover:bg-destructive/10 dark:hover:bg-destructive/25 transition-all duration-150 active:scale-[0.97]"
               >
                 <NoSymbolIcon className="h-4 w-4 ms-1.5" />
                 حظر العميل
@@ -236,7 +236,7 @@ export const CustomerDetailsHeader: React.FC<CustomerDetailsHeaderProps> = ({
           {/* Delete Button */}
           <button
             onClick={onOpenDeleteModal}
-            className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 border border-destructive dark:border-destructive rounded-lg text-xs sm:text-sm font-medium text-destructive dark:text-destructive bg-white dark:bg-destructive/20 hover:bg-destructive/10 dark:hover:bg-destructive/30 transition-all duration-150 active:scale-[0.97]"
+            className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 border border-destructive dark:border-destructive rounded-lg text-xs sm:text-sm font-medium text-destructive dark:text-destructive bg-white dark:bg-destructive/20 hover:bg-destructive/10 dark:hover:bg-destructive/25 transition-all duration-150 active:scale-[0.97]"
           >
             <TrashIcon className="h-4 w-4 ms-1.5" />
             {t("common.delete")}

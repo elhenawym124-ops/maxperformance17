@@ -23,7 +23,7 @@ export function PromotionResetCard({ onReset }: PromotionResetCardProps) {
 
   return (
     <div className="flex flex-col gap-4 rounded-[24px] border border-border bg-white/80 p-5 shadow-xs sm:flex-row sm:items-center dark:border-border dark:bg-muted">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/70 dark:bg-destructive/40 dark:text-destructive dark:ring-destructive/30">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/70 dark:bg-destructive/15 dark:text-destructive dark:ring-destructive/30">
         <RotateCcw className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
@@ -38,7 +38,7 @@ export function PromotionResetCard({ onReset }: PromotionResetCardProps) {
         <AlertDialogTrigger
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "rounded-xl border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/60 dark:text-destructive dark:hover:bg-destructive/50",
+            "rounded-xl border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/60 dark:text-destructive dark:hover:bg-destructive/20",
           )}
         >
           <RotateCcw className="size-4" />

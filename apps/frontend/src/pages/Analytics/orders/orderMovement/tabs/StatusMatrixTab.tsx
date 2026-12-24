@@ -49,31 +49,31 @@ interface MatrixData {
 const KIND_META: { [K in MatrixKind]: { label: string; cell: string; dot: string; color: string } } = {
   invalid: {
     label: "غير مسموح",
-    cell: "bg-destructive/10 text-destructive border-destructive hover:bg-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive/60 dark:hover:bg-destructive/30",
+    cell: "bg-destructive/10 text-destructive border-destructive hover:bg-destructive/20 dark:bg-destructive/15 dark:text-destructive dark:border-destructive/60 dark:hover:bg-destructive/25",
     dot: "bg-destructive",
     color: "var(--color-destructive)",
   },
   backward: {
     label: "تراجع",
-    cell: "bg-warning/10 text-warning border-warning hover:bg-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/30",
+    cell: "bg-warning/10 text-warning border-warning hover:bg-warning/20 dark:bg-warning/15 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/25",
     dot: "bg-warning",
     color: "var(--color-warning)",
   },
   skip: {
     label: "قفزة",
-    cell: "bg-warning/10 text-warning border-warning hover:bg-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/30",
+    cell: "bg-warning/10 text-warning border-warning hover:bg-warning/20 dark:bg-warning/15 dark:text-warning dark:border-warning/60 dark:hover:bg-warning/25",
     dot: "bg-warning",
     color: "var(--color-warning)",
   },
   forward: {
     label: "تقدم",
-    cell: "bg-success/10 text-success border-success hover:bg-success dark:bg-success/40 dark:text-success dark:border-success/60 dark:hover:bg-success/30",
+    cell: "bg-success/10 text-success border-success hover:bg-success/20 dark:bg-success/15 dark:text-success dark:border-success/60 dark:hover:bg-success/25",
     dot: "bg-success",
     color: "var(--color-success)",
   },
   start: {
     label: "بداية",
-    cell: "bg-primary/10 text-primary border-primary hover:bg-primary dark:bg-primary/40 dark:text-primary dark:border-primary/60 dark:hover:bg-primary/30",
+    cell: "bg-primary/10 text-primary border-primary hover:bg-primary/20 dark:bg-primary/15 dark:text-primary dark:border-primary/60 dark:hover:bg-primary/25",
     dot: "bg-primary",
     color: "var(--color-info)",
   },
@@ -108,7 +108,7 @@ const chartDataFor = (data: MatrixData) =>
 
 function StartBadge() {
   return (
-    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary px-2.5 py-1 text-xs font-medium text-primary dark:bg-primary/40 dark:text-primary">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary dark:bg-primary/15 dark:text-primary">
       بداية
     </span>
   );
@@ -206,7 +206,7 @@ export default function StatusMatrixTab({ startDate, endDate, mode, onSwitchToVe
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/60 dark:border-primary/50 bg-primary/60 dark:bg-primary/20 px-4 py-3 text-xs text-primary dark:text-primary">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/60 dark:border-primary/50 bg-primary/10 dark:bg-primary/20 px-4 py-3 text-xs text-primary dark:text-primary">
         <Info className="h-4 w-4 shrink-0" />
         <span>
           تعرض المصفوفة الانتقالات من حالة إلى أخرى ({modeLabel(mode)}) - الأخضر تقدم، البرتقالي تراجع، الكهرماني قفزة،
@@ -214,7 +214,7 @@ export default function StatusMatrixTab({ startDate, endDate, mode, onSwitchToVe
         </span>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-primary/80 dark:border-primary/60 bg-gradient-to-r from-primary/90 via-primary/60 to-white dark:from-primary/40 dark:via-primary/30 dark:to-slate-900 p-3.5 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-primary/80 dark:border-primary/60 bg-gradient-to-r from-primary/10 via-primary/10 to-white dark:from-primary/15 dark:via-primary/15 dark:to-slate-900 p-3.5 shadow-xs">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
             <Zap className="h-4 w-4" />
@@ -223,7 +223,7 @@ export default function StatusMatrixTab({ startDate, endDate, mode, onSwitchToVe
             <div className="text-xs font-bold text-primary dark:text-primary">
               تريد معرفة عدد الأوردرات التي تم شحنها وتوزيعها بحسب تاريخ ورود كل طلب (Order Vintage)؟
             </div>
-            <div className="text-[11px] text-primary/80 dark:text-primary/80">
+            <div className="text-[11px] text-primary dark:text-primary">
               شاهد كم أوردر خرج شحن اليوم، وكم منها من نفس اليوم، أمس، قبل يومين، أو متأخر، مع إمكانية تصدير وفحص الطلبات.
             </div>
           </div>

@@ -392,7 +392,7 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
               }
               className={`h-8 px-2 text-xs font-bold rounded-lg border transition flex items-center gap-1 cursor-pointer ${
                 overlay.showProductLayer !== false
-                  ? "bg-primary/10 dark:bg-primary/50 border-primary dark:border-primary text-primary dark:text-primary"
+                  ? "bg-primary/10 dark:bg-primary/15 border-primary dark:border-primary text-primary dark:text-primary"
                   : "bg-white dark:bg-muted border-border dark:border-border text-muted-foreground"
               }`}
               title="إظهار أو إخفاء مجسم المنتج المفرغ فوق خلفية الذكاء الاصطناعي"
@@ -467,7 +467,7 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
             size="sm"
             onClick={handleDownloadSnapshot}
             disabled={isExporting}
-            className="h-8 text-xs gap-1.5 rounded-lg border-border dark:border-border text-primary font-bold hover:bg-primary/10 dark:hover:bg-primary/40 cursor-pointer"
+            className="h-8 text-xs gap-1.5 rounded-lg border-border dark:border-border text-primary font-bold hover:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
             title="تصدير تصميم متكامل بدقة 2K (الخلفية + المنتج + اللوجو + الظلال + النصوص)"
           >
             {isExporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}

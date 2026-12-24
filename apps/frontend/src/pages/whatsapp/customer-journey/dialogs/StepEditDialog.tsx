@@ -284,7 +284,7 @@ export const StepEditDialog: React.FC<StepEditDialogProps> = ({
                 <button
                   type="button"
                   onClick={onOpenMetaModal}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-success bg-success/10 px-3 py-1 text-xs font-semibold text-success transition hover:bg-success dark:border-success dark:bg-success/40 dark:text-success"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-success bg-success/10 px-3 py-1 text-xs font-semibold text-success transition hover:bg-success/20 dark:border-success dark:bg-success/15 dark:text-success"
                 >
                   <BookOpen className="size-3.5" />
                   قوالب ميتا

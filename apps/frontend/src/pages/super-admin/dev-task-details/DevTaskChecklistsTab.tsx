@@ -127,7 +127,7 @@ export const DevTaskChecklistsTab: React.FC<DevTaskChecklistsTabProps> = ({
                       onConfirm: () => handleDeleteChecklistItem(item.id),
                     })
                   }
-                  className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded transition-opacity"
+                  className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded transition-opacity"
                 >
                   <TrashIcon className="h-4 w-4" />
                 </button>
@@ -153,7 +153,7 @@ export const DevTaskChecklistsTab: React.FC<DevTaskChecklistsTabProps> = ({
             <button
               type="button"
               onClick={() => handleAddItem(checklist.id)}
-              className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg transition-colors"
+              className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition-colors"
             >
               <PlusIcon className="h-5 w-5" />
             </button>

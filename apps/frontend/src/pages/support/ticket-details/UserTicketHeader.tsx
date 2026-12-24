@@ -65,7 +65,7 @@ export const UserTicketHeader: React.FC<UserTicketHeaderProps> = ({
         </div>
 
         {ticket.status === "closed" && ticket.resolvedAt && (
-          <div className="bg-green-50 dark:bg-success/40 border border-success dark:border-success rounded-lg p-4 mb-4">
+          <div className="bg-green-50 dark:bg-success/15 border border-success dark:border-success rounded-lg p-4 mb-4">
             <div className="flex items-center">
               <CheckCircle className="w-5 h-5 text-success ms-2" />
               <span className="text-green-800 dark:text-success">

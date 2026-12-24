@@ -60,7 +60,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-border dark:border-border pb-3">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-primary/10 dark:bg-primary/50 text-primary">
+            <div className="p-2 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary">
               <KeyIcon className="h-5 w-5" />
             </div>
             <div>
@@ -127,7 +127,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
                       <span
                         className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
                           p.key === "MAXP_NETWORK"
-                            ? "bg-indigo-100 text-primary dark:bg-primary/60 dark:text-primary"
+                            ? "bg-indigo-100 text-primary dark:bg-primary/15 dark:text-primary"
                             : "bg-muted text-muted-foreground"
                         }`}
                       >

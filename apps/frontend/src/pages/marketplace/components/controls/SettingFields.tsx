@@ -93,7 +93,7 @@ export const InsightCard = ({
   <div className="rounded-xl border border-border dark:border-border bg-card p-5">
     <div className="mb-3 flex items-center justify-between gap-3">
       <div className="text-sm font-semibold text-muted-foreground">{label}</div>
-      <div className="rounded-xl bg-primary/10 p-2 text-primary dark:bg-primary/30 dark:text-primary">
+      <div className="rounded-xl bg-primary/10 p-2 text-primary dark:bg-primary/15 dark:text-primary">
         {icon}
       </div>
     </div>
@@ -116,7 +116,7 @@ export const QuickLinkCard = ({
   onClick: () => void;
 }) => (
   <div className="rounded-xl border border-border bg-white p-5 dark:border-border dark:bg-muted">
-    <div className="mb-4 inline-flex rounded-xl bg-primary/10 p-3 text-primary dark:bg-primary/30 dark:text-primary">
+    <div className="mb-4 inline-flex rounded-xl bg-primary/10 p-3 text-primary dark:bg-primary/15 dark:text-primary">
       {icon}
     </div>
     <h3 className="text-lg font-bold text-foreground">{title}</h3>
@@ -144,7 +144,7 @@ export const StatusPill = ({
   <span
     className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
       active
-        ? "bg-success text-success dark:bg-success/30 dark:text-success"
+        ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
         : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
     }`}
   >
@@ -188,7 +188,7 @@ export const PlacementCard = ({
   <section className="rounded-[28px] border border-border bg-white p-6 shadow-sm dark:border-border dark:bg-muted">
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div className="flex items-start gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
           {icon}
         </div>
         <div className="space-y-2">
@@ -216,9 +216,9 @@ export const PreviewPill = ({
   tone?: "blue" | "green" | "amber" | "neutral";
 }) => {
   const toneClassMap = {
-    blue: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary",
-    green: "bg-success text-success dark:bg-success/30 dark:text-success",
-    amber: "bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning",
+    blue: "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary",
+    green: "bg-success/10 text-success dark:bg-success/15 dark:text-success",
+    amber: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
     neutral: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
   };
 
@@ -244,7 +244,7 @@ export const PlacementPreview = ({
   badge?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="rounded-[28px] border border-border bg-gradient-to-br from-slate-50 via-white to-primary/70 p-5 shadow-sm dark:border-border dark:bg-gradient-to-br dark:from-gray-900 dark:via-gray-900 dark:to-primary/20">
+  <div className="rounded-[28px] border border-border bg-gradient-to-br from-slate-50 via-white to-primary/10 p-5 shadow-sm dark:border-border dark:bg-gradient-to-br dark:from-gray-900 dark:via-gray-900 dark:to-primary/20">
     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div>
         <div className="text-xs font-semibold text-primary dark:text-primary">

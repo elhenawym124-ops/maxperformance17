@@ -129,7 +129,7 @@ export const DisplayTab: React.FC<DisplayTabProps> = ({
     <div className="space-y-6 animate-fade-in">
       <div className="bg-card shadow rounded-xl p-3.5 sm:p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-primary dark:bg-primary/30 rounded-lg text-primary">
+          <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-lg text-primary">
             <EyeIcon className="h-6 w-6" />
           </div>
           <div>

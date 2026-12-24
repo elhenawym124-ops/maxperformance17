@@ -29,7 +29,7 @@ export const VariantCardHeader: React.FC<VariantCardHeaderProps> = ({
         <div
           className={`flex items-center justify-center w-8 h-8 rounded-md text-sm font-semibold transition-colors tabular-nums ${
             isExpanded
-              ? "bg-primary dark:bg-primary/50 text-primary dark:text-primary"
+              ? "bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
               : "bg-muted dark:bg-muted text-foreground"
           }`}
         >
@@ -123,7 +123,7 @@ export const VariantCardHeader: React.FC<VariantCardHeaderProps> = ({
         <div
           className={`p-1.5 rounded-full transition-colors ${
             isExpanded
-              ? "bg-primary/10 dark:bg-primary/30 text-primary"
+              ? "bg-primary/10 dark:bg-primary/15 text-primary"
               : "bg-transparent text-muted-foreground group-hover:text-foreground dark:group-hover:text-muted-foreground"
           }`}
         >

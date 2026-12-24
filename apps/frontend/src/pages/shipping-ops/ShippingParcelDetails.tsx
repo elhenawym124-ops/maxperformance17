@@ -125,7 +125,7 @@ export const ShippingParcelDetails: React.FC = () => {
   if (error || !shipment) {
     return (
       <div className="p-6 w-full max-w-[1800px] mx-auto space-y-4">
-        <div className="p-4 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-sm">
+        <div className="p-4 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive rounded-xl text-sm">
           {error || 'الشحنة غير موجودة'}
         </div>
         <Link
@@ -169,14 +169,14 @@ export const ShippingParcelDetails: React.FC = () => {
               {badge.label}
             </span>
             {shipment.remittedAt && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success border border-success dark:bg-success/40 dark:text-success dark:border-success">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success border border-success dark:bg-success/15 dark:text-success dark:border-success">
                 {isEn ? `Remitted: ${formatDate(shipment.remittedAt)}` : `تم التوريد: ${formatDate(shipment.remittedAt)}`}
               </span>
             )}
             {shipment.parentShipmentId && (
               <Link
                 to={`/shipping-ops/parcels/${shipment.parentShipmentId}`}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary hover:underline dark:bg-primary/40 dark:text-primary dark:border-primary"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary hover:underline dark:bg-primary/15 dark:text-primary dark:border-primary"
               >
                 <span>{isEn ? 'Reshipped from previous' : 'معاد إرسالها من الشحنة السابقة'}</span>
               </Link>
@@ -421,7 +421,7 @@ export const ShippingParcelDetails: React.FC = () => {
 
         {/* Failure Reasons & Delivery Attempts Card (SHIP-W3) */}
         {(Boolean(shipment.failureReasonCode) || Boolean(shipment.attemptCount && shipment.attemptCount > 0) || shipment.status === 'FAILED') && (
-          <div className="bg-warning/70 dark:bg-warning/20 border border-warning dark:border-warning/80 rounded-xl p-4 sm:p-5 space-y-3 md:col-span-2">
+          <div className="bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning/80 rounded-xl p-4 sm:p-5 space-y-3 md:col-span-2">
             <div className="flex items-center justify-between border-b border-warning dark:border-warning/60 pb-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-warning dark:text-warning">
                 <AlertTriangle className="w-4 h-4 text-warning" />

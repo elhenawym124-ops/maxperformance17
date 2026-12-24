@@ -64,7 +64,7 @@ export const CustomerPointsActionPanel: React.FC<CustomerPointsActionPanelProps>
             <button
               type="button"
               onClick={onOpenHistory}
-              className="text-xs flex items-center gap-1 font-normal text-primary bg-primary/10 dark:bg-primary/30 px-2 py-1.5 rounded hover:bg-primary transition cursor-pointer"
+              className="text-xs flex items-center gap-1 font-normal text-primary bg-primary/10 dark:bg-primary/15 px-2 py-1.5 rounded hover:bg-primary/20 transition cursor-pointer"
             >
               <History className="h-3.5 w-3.5" /> سجل الحركات
             </button>

@@ -89,11 +89,11 @@ export const WorkspaceWhatsAppMessages: React.FC<WorkspaceWhatsAppMessagesProps>
               <p className="whitespace-pre-wrap select-text">{msg.content}</p>
               <div
                 className={`mt-1.5 flex items-center justify-end gap-1 text-[10px] font-mono tabular-nums ${
-                  isMine ? 'text-success/85' : 'text-muted-foreground'
+                  isMine ? 'text-white/90' : 'text-muted-foreground'
                 }`}
               >
                 <span dir="ltr">{dateStr}</span>
-                {isMine && <CheckCircle2 size={11} className="inline text-success" />}
+                {isMine && <CheckCircle2 size={11} className="inline" />}
               </div>
             </div>
           </div>

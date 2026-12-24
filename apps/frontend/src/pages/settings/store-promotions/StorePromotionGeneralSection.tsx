@@ -24,7 +24,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         icon={Gift}
         title={t("storePromotionSettings.enablePromo")}
         description={t("storePromotionSettings.enablePromoDesc")}
-        accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/40 dark:text-warning dark:ring-warning/30"
+        accentClassName="bg-warning/10 text-warning ring-warning/70 dark:bg-warning/15 dark:text-warning dark:ring-warning/30"
       >
         <div className="flex items-center justify-between">
           <div className="space-y-1">
@@ -46,7 +46,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         icon={ShoppingCart}
         title={t("storePromotionSettings.disableOtherDiscounts")}
         description={t("storePromotionSettings.disableOtherDiscountsDesc")}
-        accentClassName="bg-destructive/10 text-destructive ring-destructive/70 dark:bg-destructive/40 dark:text-destructive dark:ring-destructive/30"
+        accentClassName="bg-destructive/10 text-destructive ring-destructive/70 dark:bg-destructive/15 dark:text-destructive dark:ring-destructive/30"
       >
         <div className="flex items-center justify-between">
           <div className="space-y-1">
@@ -64,7 +64,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         </div>
 
         {promotion.disableOtherDiscounts && (
-          <div className="mt-3 rounded-lg border border-warning/80 bg-warning/80 p-3 text-warning dark:border-warning/60 dark:bg-warning/40 dark:text-warning text-xs sm:text-sm flex items-start gap-2.5">
+          <div className="mt-3 rounded-lg border border-warning/80 bg-warning/10 p-3 text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning text-xs sm:text-sm flex items-start gap-2.5">
             <AlertCircle className="h-4 w-4 text-warning dark:text-warning shrink-0 mt-0.5" />
             <p>{t("storePromotionSettings.disableOtherDiscountsAlert")}</p>
           </div>
@@ -89,7 +89,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         icon={Calendar}
         title={t("storePromotionSettings.promoDate")}
         description={t("storePromotionSettings.promoDateDesc")}
-        accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/40 dark:text-primary dark:ring-primary/30"
+        accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/15 dark:text-primary dark:ring-primary/30"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">

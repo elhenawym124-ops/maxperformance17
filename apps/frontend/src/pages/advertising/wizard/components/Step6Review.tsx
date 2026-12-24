@@ -106,7 +106,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
   return (
     <div className="space-y-6">
       {errors && Object.keys(errors).length > 0 && (
-        <div className="rounded-xl border border-destructive dark:border-destructive/60 bg-destructive/10 dark:bg-destructive/40 p-5 space-y-2">
+        <div className="rounded-xl border border-destructive dark:border-destructive/60 bg-destructive/10 dark:bg-destructive/15 p-5 space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-destructive dark:text-destructive">
             <AlertCircle className="w-5 h-5 text-destructive dark:text-destructive shrink-0" />
             <span>
@@ -125,7 +125,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
 
       {createdFullAd && (
         <div
-          className="rounded-xl border border-success dark:border-success/60 bg-success/10 dark:bg-success/40 p-5"
+          className="rounded-xl border border-success dark:border-success/60 bg-success/10 dark:bg-success/15 p-5"
           data-testid="full-ad-created-panel"
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -158,7 +158,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
                     `/advertising/facebook-ads?adAccountId=${createdFullAd.adAccountId}`,
                   )
                 }
-                className="rounded-xl border border-success dark:border-success bg-card px-4 py-2 text-sm font-semibold text-success dark:text-success hover:bg-success dark:hover:bg-success/40"
+                className="rounded-xl border border-success dark:border-success bg-card px-4 py-2 text-sm font-semibold text-success dark:text-success hover:bg-success/20 dark:hover:bg-success/20"
               >
                 {isEn ? "Back to Ads Dashboard" : "رجوع للوحة الإعلانات"}
               </button>
@@ -197,7 +197,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
               ].map(([label, value]) => (
                 <div
                   key={label}
-                  className="rounded-xl border border-success dark:border-success/60 bg-success/60 dark:bg-success/40 px-4 py-3"
+                  className="rounded-xl border border-success dark:border-success/60 bg-success/10 dark:bg-success/15 px-4 py-3"
                 >
                   <div className="text-xs font-semibold uppercase text-success dark:text-success">
                     {label}
@@ -355,7 +355,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             </span>
           </div>
           {selectedFacebookPage?.isConnectedToCompany === false && (
-            <div className="rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/40 px-4 py-3 text-sm text-warning dark:text-warning">
+            <div className="rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/15 px-4 py-3 text-sm text-warning dark:text-warning">
               {isEn
                 ? "The ad will be published under an available page from the current Meta account, but it is not linked to this company in Max P."
                 : "الإعلان سيُنشر باسم صفحة متاحة من حساب Meta الحالي لكنها غير مربوطة بهذه الشركة داخل Max P."}
@@ -408,7 +408,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             onClick={() => handleChange("status", "PAUSED")}
             className={`p-4 border-2 rounded-xl text-center transition-all ${
               formData.status === "PAUSED"
-                ? "border-warning bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning"
+                ? "border-warning bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning"
                 : "border-border dark:border-border hover:border-border text-foreground bg-card"
             }`}
           >
@@ -422,7 +422,7 @@ export const Step6Review: React.FC<Step6ReviewProps> = ({
             onClick={() => handleChange("status", "ACTIVE")}
             className={`p-4 border-2 rounded-xl text-center transition-all ${
               formData.status === "ACTIVE"
-                ? "border-success bg-success/10 dark:bg-success/40 text-success dark:text-success"
+                ? "border-success bg-success/10 dark:bg-success/15 text-success dark:text-success"
                 : "border-border dark:border-border hover:border-border text-foreground bg-card"
             }`}
           >

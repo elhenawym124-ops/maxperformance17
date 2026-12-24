@@ -18,7 +18,7 @@ export const BenchOverdueAlert: React.FC<BenchOverdueAlertProps> = ({
   }
 
   return (
-    <div className="p-3 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-xl flex items-center justify-between gap-3 text-xs text-destructive dark:text-destructive shadow-xs">
+    <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-xl flex items-center justify-between gap-3 text-xs text-destructive dark:text-destructive shadow-xs">
       <div className="flex items-center gap-2">
         <AlertTriangle className="w-4 h-4 text-destructive shrink-0 animate-bounce" />
         <span>

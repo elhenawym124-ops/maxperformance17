@@ -131,7 +131,7 @@ export const CampaignAdvancedFinancialAnalysis: React.FC<
           تحليل نقطة التعادل
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-4 bg-primary/10 dark:bg-primary rounded-xl">
+          <div className="p-4 bg-primary/10 dark:bg-primary/15 rounded-xl">
             <p className="text-sm text-primary dark:text-primary mb-2">
               وحدات التعادل المطلوبة
             </p>
@@ -142,7 +142,7 @@ export const CampaignAdvancedFinancialAnalysis: React.FC<
               منتج/خدمة
             </p>
           </div>
-          <div className="p-4 bg-success/10 dark:bg-success rounded-xl">
+          <div className="p-4 bg-success/10 dark:bg-success/15 rounded-xl">
             <p className="text-sm text-success dark:text-success mb-2">
               إيرادات التعادل
             </p>

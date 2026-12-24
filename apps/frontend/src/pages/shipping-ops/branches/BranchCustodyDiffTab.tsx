@@ -85,7 +85,7 @@ export const BranchCustodyDiffTab: React.FC = () => {
       {/* Filters Bar */}
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="p-2 bg-primary/10 dark:bg-primary/40 rounded-xl text-primary">
+          <div className="p-2 bg-primary/10 dark:bg-primary/15 rounded-xl text-primary">
             <GitCompare className="w-5 h-5" />
           </div>
           <div>
@@ -166,7 +166,7 @@ export const BranchCustodyDiffTab: React.FC = () => {
 
       {/* Discrepancies Alert Banner if any */}
       {totals && totals.totalDiscrepancies > 0 && (
-        <div className="p-3 bg-destructive/10 dark:bg-destructive/30 border border-destructive dark:border-destructive rounded-xl flex items-center gap-2 text-xs text-destructive dark:text-destructive">
+        <div className="p-3 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-xl flex items-center gap-2 text-xs text-destructive dark:text-destructive">
           <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
           <span>تم رصد {totals.totalDiscrepancies} شحنة بها تعارض بين حالتها النهائية ووجودها في عهدة الفرع (يرجى مراجعة الجدول أدناه).</span>
         </div>
@@ -215,13 +215,13 @@ export const BranchCustodyDiffTab: React.FC = () => {
                   </td>
                   <td className="px-4 py-3">
                     {row.discrepancies.length === 0 ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success dark:border-success">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success">
                         <CheckCircle2 className="w-3 h-3" />
                         <span>مطابق بنسبة 100%</span>
                       </span>
                     ) : (
                       <div className="space-y-1">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive border border-destructive dark:border-destructive">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive dark:border-destructive">
                           <AlertTriangle className="w-3 h-3" />
                           <span>{row.discrepancies.length} فرق مرصود</span>
                         </span>

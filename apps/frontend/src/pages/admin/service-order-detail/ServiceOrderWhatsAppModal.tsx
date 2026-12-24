@@ -42,7 +42,7 @@ export const ServiceOrderWhatsAppModal: React.FC<ServiceOrderWhatsAppModalProps>
       >
         <div className="flex items-center justify-between pb-3 border-b border-border dark:border-border">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-success text-success flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-success/10 text-success flex items-center justify-center">
               <MessageCircle className="w-4 h-4" />
             </div>
             <h3 className="text-base font-bold text-foreground">
@@ -104,14 +104,14 @@ export const ServiceOrderWhatsAppModal: React.FC<ServiceOrderWhatsAppModalProps>
             <button
               type="button"
               onClick={() => applyTemplate("INVOICE")}
-              className="px-2.5 py-1 text-[11px] rounded-lg bg-primary/10 text-primary dark:bg-primary/40 hover:bg-primary font-medium"
+              className="px-2.5 py-1 text-[11px] rounded-lg bg-primary/10 text-primary dark:bg-primary/15 hover:bg-primary/20 font-medium"
             >
               إشعار الفاتورة والحساب
             </button>
             <button
               type="button"
               onClick={() => applyTemplate("DELIVERY")}
-              className="px-2.5 py-1 text-[11px] rounded-lg bg-success/10 text-success dark:bg-success/40 hover:bg-success font-medium"
+              className="px-2.5 py-1 text-[11px] rounded-lg bg-success/10 text-success dark:bg-success/15 hover:bg-success/20 font-medium"
             >
               جاهزية التسليم
             </button>

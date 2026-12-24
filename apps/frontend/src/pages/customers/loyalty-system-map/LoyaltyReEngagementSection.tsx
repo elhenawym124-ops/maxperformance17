@@ -83,8 +83,8 @@ export const LoyaltyReEngagementSection: React.FC<LoyaltyReEngagementSectionProp
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                     line.trend.up === line.trend.goodWhenUp
-                      ? "bg-success/10 text-success dark:bg-success/40 dark:text-success"
-                      : "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning"
+                      ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
+                      : "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
                   }`}
                   title={line.trend.text}
                 >

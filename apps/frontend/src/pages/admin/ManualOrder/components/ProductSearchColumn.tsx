@@ -534,7 +534,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                 <div className="p-3">
                   <div className="flex items-start gap-1.5 mb-1">
                     {product.isActive === false && (
-                      <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-warning dark:bg-warning/40 text-warning dark:text-warning border border-warning dark:border-warning">
+                      <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning dark:border-warning">
                         {t('manualOrder.inactiveBadge', 'غير نشط')}
                       </span>
                     )}
@@ -564,7 +564,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                           </div>
                           {wsInfo && (
                             <span
-                              className="inline-flex items-center rounded-full bg-primary dark:bg-primary/40 border border-primary dark:border-primary px-1.5 py-0.5 text-[9px] font-bold text-primary dark:text-primary w-fit mt-0.5"
+                              className="inline-flex items-center rounded-full bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary px-1.5 py-0.5 text-[9px] font-bold text-primary dark:text-primary w-fit mt-0.5"
                               title={wsInfo.priceListName || 'سعر جملة'}
                             >
                               سعر جملة
@@ -575,7 +575,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                     })()}
 
                     <button
-                      className="p-1.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded-full hover:bg-primary dark:hover:bg-primary hover:text-white transition-colors"
+                      className="p-1.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded-full hover:bg-primary dark:hover:bg-primary/25 hover:text-white transition-colors"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleProductClick(product);
@@ -605,7 +605,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                   {selectedProduct.name}
                 </h3>
                 {selectedProduct.isActive === false && (
-                  <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-warning dark:bg-warning/50 text-warning dark:text-warning border border-warning dark:border-warning">
+                  <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning dark:border-warning">
                     {t('manualOrder.inactiveBadge', 'غير نشط')}
                   </span>
                 )}
@@ -698,7 +698,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                                   )}
                                   {wsInfo && (
                                     <span
-                                      className="inline-flex items-center rounded-full bg-primary dark:bg-primary/40 border border-primary dark:border-primary px-1.5 py-0.5 text-[9px] font-bold text-primary dark:text-primary"
+                                      className="inline-flex items-center rounded-full bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary px-1.5 py-0.5 text-[9px] font-bold text-primary dark:text-primary"
                                       title={wsInfo.priceListName || 'سعر جملة'}
                                     >
                                       سعر جملة
@@ -793,7 +793,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
                               </div>
                               {wsInfo && (
                                 <span
-                                  className="inline-flex items-center rounded-full bg-primary dark:bg-primary/40 border border-primary dark:border-primary px-1.5 py-0.5 text-[8px] font-bold text-primary dark:text-primary mt-0.5"
+                                  className="inline-flex items-center rounded-full bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary px-1.5 py-0.5 text-[8px] font-bold text-primary dark:text-primary mt-0.5"
                                   title={wsInfo.priceListName || 'سعر جملة'}
                                 >
                                   سعر جملة

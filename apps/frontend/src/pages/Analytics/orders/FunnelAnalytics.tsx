@@ -246,7 +246,7 @@ const FunnelAnalytics: React.FC = () => {
 
           {/* Supporting Signals Note */}
           {typeof stats?.supportingSignals?.addToCarts === "number" && (
-            <div className="rounded-xl border border-warning/80 bg-warning/70 p-4 text-xs sm:text-sm text-warning dark:border-warning/50 dark:bg-warning/20 dark:text-warning">
+            <div className="rounded-xl border border-warning/80 bg-warning/10 p-4 text-xs sm:text-sm text-warning dark:border-warning/50 dark:bg-warning/20 dark:text-warning">
               <div className="flex items-center justify-between font-semibold">
                 <span>{t("funnelAnalytics.supportingSignalTitle")}</span>
                 <span>
@@ -254,7 +254,7 @@ const FunnelAnalytics: React.FC = () => {
                   {stats.supportingSignals.addToCarts.toLocaleString()}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] sm:text-xs text-warning/90 dark:text-warning">
+              <p className="mt-1 text-[11px] sm:text-xs text-warning dark:text-warning">
                 {t("funnelAnalytics.directOrderNote")}
               </p>
             </div>
@@ -389,13 +389,13 @@ const FunnelAnalytics: React.FC = () => {
 
             {/* Biggest Drop-Off Insight */}
             {stats?.biggestDropOff && stats.biggestDropOff.dropRate > 0 && (
-              <div className="mt-6 flex items-start gap-3 rounded-xl border border-destructive/80 bg-destructive/70 p-4 text-xs sm:text-sm text-destructive dark:border-destructive/50 dark:bg-destructive/20 dark:text-destructive">
+              <div className="mt-6 flex items-start gap-3 rounded-xl border border-destructive/80 bg-destructive/10 p-4 text-xs sm:text-sm text-destructive dark:border-destructive/50 dark:bg-destructive/20 dark:text-destructive">
                 <ExclamationTriangleIcon className="size-5 shrink-0 text-destructive dark:text-destructive mt-0.5" />
                 <div>
                   <h4 className="font-bold">
                     {t("funnelAnalytics.biggestDropOff")}
                   </h4>
-                  <p className="mt-1 text-xs text-destructive/90 dark:text-destructive">
+                  <p className="mt-1 text-xs text-destructive dark:text-destructive">
                     {t("funnelAnalytics.from")}{" "}
                     <span className="font-bold">{stats.biggestDropOff.from}</span>{" "}
                     {t("funnelAnalytics.to")}{" "}

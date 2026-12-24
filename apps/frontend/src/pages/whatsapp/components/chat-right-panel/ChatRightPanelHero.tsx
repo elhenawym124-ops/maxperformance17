@@ -138,7 +138,7 @@ export const ChatRightPanelHero: React.FC<ChatRightPanelHeroProps> = ({
               variant="outline"
               size="sm"
               onClick={onOpenServiceOrder}
-              className="h-7 gap-1 px-2.5 text-[11px] font-semibold border-primary text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30"
+              className="h-7 gap-1 px-2.5 text-[11px] font-semibold border-primary text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20"
             >
               <Wrench className="size-3.5 text-primary dark:text-primary" />
               <span>طلب خدمة</span>

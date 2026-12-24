@@ -330,7 +330,7 @@ export default function SuperAdminAIImageGeneratorSettings() {
                     <button
                       onClick={() => toggleCompany(company.id, !company.enabled)}
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                        company.enabled ? "bg-emerald-50 text-success dark:bg-success/40 dark:text-success border-success dark:border-success"
+                        company.enabled ? "bg-emerald-50 text-success dark:bg-success/15 dark:text-success border-success dark:border-success"
                           : "bg-destructive/10 text-destructive border-destructive/20"
                       }`}
                     >

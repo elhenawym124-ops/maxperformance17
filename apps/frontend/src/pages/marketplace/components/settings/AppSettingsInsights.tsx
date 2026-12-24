@@ -162,7 +162,7 @@ export const AppSettingsInsights: React.FC<AppSettingsInsightsProps> = ({
                           {review.products?.name || review.product?.name || "Product review"}
                         </div>
                       </div>
-                      <span className="rounded-full bg-warning px-3 py-1 text-xs font-semibold tabular-nums font-mono text-warning dark:bg-warning/30 dark:text-warning">
+                      <span className="rounded-full bg-warning/10 px-3 py-1 text-xs font-semibold tabular-nums font-mono text-warning dark:bg-warning/15 dark:text-warning">
                         {review.rating}/5
                       </span>
                     </div>

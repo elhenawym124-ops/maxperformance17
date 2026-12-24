@@ -3,9 +3,9 @@ import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
 
 export const ChatEmptyState: React.FC = () => {
   return (
-    <div className="flex-1 h-full max-h-full flex items-center justify-center bg-gradient-to-br from-gray-50 to-primary overflow-hidden">
+    <div className="flex-1 h-full max-h-full flex items-center justify-center bg-gradient-to-br from-gray-50 to-primary/10 overflow-hidden">
       <div className="text-center p-12">
-        <div className="w-24 h-24 bg-gradient-to-br from-primary to-primary rounded-xl flex items-center justify-center mx-auto mb-8 shadow-xl">
+        <div className="w-24 h-24 bg-gradient-to-br from-primary/10 to-primary/10 rounded-xl flex items-center justify-center mx-auto mb-8 shadow-xl">
           <ChatBubbleLeftRightIcon className="h-12 w-12 text-primary" />
         </div>
         <h3 className="text-2xl font-bold text-foreground mb-4">

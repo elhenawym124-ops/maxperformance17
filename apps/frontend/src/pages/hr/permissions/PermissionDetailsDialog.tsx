@@ -125,7 +125,7 @@ export const PermissionDetailsDialog: React.FC<PermissionDetailsDialogProps> = (
             </div>
           </div>
 
-          <div className="bg-primary/50 dark:bg-primary/10 p-3.5 sm:p-5 rounded-xl border border-primary dark:border-primary/30">
+          <div className="bg-primary/10 dark:bg-primary/10 p-3.5 sm:p-5 rounded-xl border border-primary dark:border-primary/30">
             <div className="flex items-center justify-between mb-3 sm:mb-4">
               <Timer className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               <p className="font-bold text-xs sm:text-sm text-primary dark:text-primary">

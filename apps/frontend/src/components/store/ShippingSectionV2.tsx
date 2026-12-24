@@ -356,7 +356,7 @@ export const ShippingSectionV2: React.FC<ShippingSectionV2Props> = ({
 
       {/* Analytics Panel */}
       {showAnalytics && (
-        <div className="mb-6 p-6 bg-gradient-to-br from-primary to-primary dark:from-primary/20 dark:to-primary/20 border border-primary dark:border-primary rounded-lg">
+        <div className="mb-6 p-6 bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 border border-primary dark:border-primary rounded-lg">
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
             <ChartBarIcon className="h-5 w-5 text-primary" />
             {t("storeShipping.coverageAnalysis")}
@@ -418,14 +418,14 @@ export const ShippingSectionV2: React.FC<ShippingSectionV2Props> = ({
                             return gov ? (
                               <span
                                 key={id}
-                                className="px-2 py-1 bg-warning dark:bg-warning/40 text-warning dark:text-warning text-xs rounded"
+                                className="px-2 py-1 bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning text-xs rounded"
                               >
                                 {gov.nameAr}
                               </span>
                             ) : null;
                           })}
                           {analytics.duplicates.length > 5 && (
-                            <span className="px-2 py-1 bg-warning dark:bg-warning/60 text-warning dark:text-warning text-xs rounded font-medium">
+                            <span className="px-2 py-1 bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning text-xs rounded font-medium">
                               +{analytics.duplicates.length - 5}
                             </span>
                           )}
@@ -447,13 +447,13 @@ export const ShippingSectionV2: React.FC<ShippingSectionV2Props> = ({
                           {analytics.uncoveredGovs.slice(0, 8).map((gov) => (
                             <span
                               key={gov.id}
-                              className="px-2 py-1 bg-destructive dark:bg-destructive/40 text-destructive dark:text-destructive text-xs rounded"
+                              className="px-2 py-1 bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive text-xs rounded"
                             >
                               {gov.nameAr}
                             </span>
                           ))}
                           {analytics.uncoveredGovs.length > 8 && (
-                            <span className="px-2 py-1 bg-destructive dark:bg-destructive/60 text-destructive dark:text-destructive text-xs rounded font-medium">
+                            <span className="px-2 py-1 bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive text-xs rounded font-medium">
                               +{analytics.uncoveredGovs.length - 8}
                             </span>
                           )}
@@ -579,19 +579,19 @@ export const ShippingSectionV2: React.FC<ShippingSectionV2Props> = ({
                       </div>
                       <span
                         className={`px-2.5 py-1 text-xs font-medium rounded-full ${zone.isActive
-                          ? "bg-green-100 dark:bg-success/30 text-success dark:text-success"
-                          : "bg-red-100 dark:bg-destructive/30 text-destructive dark:text-destructive"
+                          ? "bg-green-100 dark:bg-success/15 text-success dark:text-success"
+                          : "bg-red-100 dark:bg-destructive/15 text-destructive dark:text-destructive"
                           }`}
                       >
                         {zone.isActive ? t("storeShipping.active") : t("storeShipping.inactive")}
                       </span>
                       {zone.pricingType === "tiered" && (
-                        <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-primary dark:bg-primary/30 text-primary dark:text-primary">
+                        <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
                           {t("storeShipping.tieredPricing")}
                         </span>
                       )}
                       {zone.freeShippingThreshold && (
-                        <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-warning dark:bg-warning/30 text-warning dark:text-warning">
+                        <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning">
                           {t("storeShipping.freeShippingTag")} {zone.freeShippingThreshold} ج.م
                         </span>
                       )}
@@ -671,7 +671,7 @@ export const ShippingSectionV2: React.FC<ShippingSectionV2Props> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     onClick={() => handleOpenMethods(zone)}
-                    className="px-3 py-2 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded-md hover:bg-primary dark:hover:bg-primary/40 flex items-center justify-center transition-colors gap-1"
+                    className="px-3 py-2 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded-md hover:bg-primary/20 dark:hover:bg-primary/25 flex items-center justify-center transition-colors gap-1"
                   >
                     <TruckIcon className="h-4 w-4" />
                     {t("storeShipping.shippingMethodsTitle")}
@@ -685,7 +685,7 @@ export const ShippingSectionV2: React.FC<ShippingSectionV2Props> = ({
                   </button>
                   <button
                     onClick={() => onDelete(zone.id)}
-                    className="px-3 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive rounded-md hover:bg-destructive dark:hover:bg-destructive/30 flex items-center justify-center transition-colors gap-1"
+                    className="px-3 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive rounded-md hover:bg-destructive/20 dark:hover:bg-destructive/25 flex items-center justify-center transition-colors gap-1"
                   >
                     <TrashIcon className="h-4 w-4" />
                     {t("storeShipping.delete")}

@@ -133,7 +133,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = memo(
       <div className="flex flex-col w-full mb-4 relative">
         {isOrderConfirmation && (
           <div className="flex items-center justify-center my-2 w-full">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-success/10 dark:bg-success/70 text-success dark:text-success border border-success dark:border-success shadow-2xs">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success dark:border-success shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
               <span>
                 تم إنشاء طلب {orderNum ? `#${orderNum}` : ""} من هذه المحادثة
@@ -325,7 +325,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = memo(
 
             {/* عرض سبب الفشل وزر إعادة المحاولة للرسائل الفاشلة */}
             {!isCustomer && (deliveryStatus === "FAILED" || message.status === "error") && (
-              <div className="mt-2 pt-2 border-t border-destructive/30 text-xs flex flex-col gap-1.5 bg-destructive/30 -mx-2 px-2 pb-1 rounded-b-xl">
+              <div className="mt-2 pt-2 border-t border-destructive/30 text-xs flex flex-col gap-1.5 bg-destructive/10 -mx-2 px-2 pb-1 rounded-b-xl">
                 <div className="flex items-center gap-1 text-destructive text-[11px] font-medium leading-tight">
                   <span>⚠️</span>
                   <span>{failureReason || "فشل إرسال الرسالة إلى فيسبوك"}</span>

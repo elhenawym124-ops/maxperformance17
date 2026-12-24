@@ -62,7 +62,7 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
         <button
           type="button"
           onClick={onOpenProductPicker}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg text-primary dark:text-primary bg-primary/10 dark:bg-primary/40 hover:bg-primary dark:hover:bg-primary/50 transition-colors border border-primary dark:border-primary"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 transition-colors border border-primary dark:border-primary"
         >
           <ShoppingBag className="w-3.5 h-3.5" />
           {isEn ? "Select from Store Products" : "اختيار من منتجات المتجر"}
@@ -111,7 +111,7 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
 
           <div className="p-3 bg-card border-t border-border dark:border-border flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/50 flex items-center justify-center flex-shrink-0 text-primary dark:text-primary">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/15 flex items-center justify-center flex-shrink-0 text-primary dark:text-primary">
                 {isVideo ? (
                   <Video className="w-4 h-4" />
                 ) : (
@@ -147,7 +147,7 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
                   }
                   if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
-                className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition-colors"
+                className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition-colors"
                 title={isEn ? "Remove" : "حذف"}
                 aria-label={isEn ? "Remove" : "حذف"}
               >
@@ -165,7 +165,7 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
           onClick={() => !uploading && fileInputRef.current?.click()}
           className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer ${
             isDragging
-              ? "border-primary bg-primary/70 dark:bg-primary/40"
+              ? "border-primary bg-primary/10 dark:bg-primary/15"
               : "border-border dark:border-border hover:border-primary bg-muted dark:bg-muted"
           }`}
         >
@@ -189,7 +189,7 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
             </div>
           ) : (
             <div>
-              <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 dark:bg-primary/50 flex items-center justify-center text-primary dark:text-primary mb-3">
+              <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 dark:bg-primary/15 flex items-center justify-center text-primary dark:text-primary mb-3">
                 <UploadCloud className="w-6 h-6" />
               </div>
               <p className="text-sm font-medium text-foreground dark:text-muted-foreground mb-1">
@@ -213,7 +213,7 @@ export const CreativeMediaUploadSection: React.FC<CreativeMediaUploadSectionProp
 
       {/* Upload error banner if any */}
       {uploadError && (
-        <div className="flex items-center gap-2 p-2.5 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-lg text-xs text-destructive dark:text-destructive">
+        <div className="flex items-center gap-2 p-2.5 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-lg text-xs text-destructive dark:text-destructive">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{uploadError}</span>
         </div>

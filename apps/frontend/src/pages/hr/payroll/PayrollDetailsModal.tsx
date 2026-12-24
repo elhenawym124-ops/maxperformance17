@@ -86,11 +86,11 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                 </span>
               </div>
               {totalAttDeduct > 0 ? (
-                <Badge variant="outline" className="bg-destructive/10 dark:bg-destructive/40 border-destructive text-destructive dark:text-destructive text-xs font-semibold tabular-nums">
+                <Badge variant="outline" className="bg-destructive/10 dark:bg-destructive/15 border-destructive text-destructive dark:text-destructive text-xs font-semibold tabular-nums">
                   إجمالي خصم الحضور: -{formatCurrency(totalAttDeduct)}
                 </Badge>
               ) : (
-                <Badge variant="outline" className="bg-success/10 dark:bg-success/40 border-success text-success dark:text-success text-xs font-semibold">
+                <Badge variant="outline" className="bg-success/10 dark:bg-success/15 border-success text-success dark:text-success text-xs font-semibold">
                   لا توجد استقطاعات حضور
                 </Badge>
               )}
@@ -187,7 +187,7 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                 </div>
 
                 {Object.entries(allowancesObj).map(([name, amount], i) => (
-                  <div key={i} className="flex justify-between items-center bg-success/30 dark:bg-success/10 px-2 py-1 rounded">
+                  <div key={i} className="flex justify-between items-center bg-success/10 dark:bg-success/10 px-2 py-1 rounded">
                     <span className="text-muted-foreground text-xs">{name}</span>
                     <span className="text-xs text-success font-medium tabular-nums">+{formatCurrency(Number(amount))}</span>
                   </div>
@@ -214,7 +214,7 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
               </h4>
               <div className="space-y-2.5">
                 {payroll.fullMonthBaseSalary && Number(payroll.fullMonthBaseSalary) > Number(payroll.baseSalary) && (
-                  <div className="flex justify-between items-start bg-destructive/50 dark:bg-destructive/10 px-2 py-1 rounded border-destructive border">
+                  <div className="flex justify-between items-start bg-destructive/10 dark:bg-destructive/10 px-2 py-1 rounded border-destructive border">
                     <div className="space-y-0.5">
                       <span className="text-destructive text-xs font-bold block">فروقات عمل/تناسب</span>
                       <span className="text-[10px] text-destructive block">نقص {(payroll.workingDays || 30) - (payroll.actualWorkDays || 0)} يوم من الدورة</span>
@@ -254,7 +254,7 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
                     }
 
                     return (
-                      <div key={i} className="space-y-1 bg-destructive/30 dark:bg-destructive/10 p-2 rounded-lg border border-destructive/30">
+                      <div key={i} className="space-y-1 bg-destructive/10 dark:bg-destructive/10 p-2 rounded-lg border border-destructive/30">
                         <div className="flex justify-between items-start">
                           <div className="flex items-center gap-1.5 text-wrap max-w-[70%]">
                             <span className="text-foreground text-xs font-bold">{name}</span>

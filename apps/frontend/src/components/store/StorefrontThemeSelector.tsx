@@ -243,7 +243,7 @@ const StorefrontThemeSelector: React.FC<StorefrontThemeSelectorProps> = ({
         headerAside={
           <div className="flex flex-wrap justify-end gap-2">
             {currentTheme ? (
-              <span className="rounded-full bg-success px-3 py-1 text-xs font-semibold text-success dark:bg-success/30 dark:text-success">
+              <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success dark:bg-success/15 dark:text-success">
                 المطبق الآن: {currentTheme.name}
               </span>
             ) : null}
@@ -382,7 +382,7 @@ const StorefrontThemeSelector: React.FC<StorefrontThemeSelectorProps> = ({
                       <div className="min-w-0 space-y-3">
                         <div className="flex flex-wrap justify-end gap-2">
                           {catalogTheme.isCurrentTheme ? (
-                            <span className="rounded-full bg-success px-3 py-1 text-[0.72rem] font-semibold text-success dark:bg-success/30 dark:text-success">
+                            <span className="rounded-full bg-success/10 px-3 py-1 text-[0.72rem] font-semibold text-success dark:bg-success/15 dark:text-success">
                               مطبق الآن
                             </span>
                           ) : null}
@@ -400,7 +400,7 @@ const StorefrontThemeSelector: React.FC<StorefrontThemeSelectorProps> = ({
                           ) : null}
 
                           {catalogTheme.isFeatured ? (
-                            <span className="rounded-full bg-warning px-3 py-1 text-[0.72rem] font-semibold text-warning dark:bg-warning/30 dark:text-warning">
+                            <span className="rounded-full bg-warning/10 px-3 py-1 text-[0.72rem] font-semibold text-warning dark:bg-warning/15 dark:text-warning">
                               مميز
                             </span>
                           ) : null}
@@ -468,13 +468,13 @@ const StorefrontThemeSelector: React.FC<StorefrontThemeSelectorProps> = ({
                     </span>
 
                     {catalogTheme.requiresPurchase ? (
-                      <span className="rounded-full bg-warning px-3 py-1 text-[0.72rem] font-semibold text-warning dark:bg-warning/30 dark:text-warning">
+                      <span className="rounded-full bg-warning/10 px-3 py-1 text-[0.72rem] font-semibold text-warning dark:bg-warning/15 dark:text-warning">
                         يحتاج شراء أولًا
                       </span>
                     ) : null}
 
                     {catalogTheme.requiresActivation ? (
-                      <span className="rounded-full bg-primary px-3 py-1 text-[0.72rem] font-semibold text-primary dark:bg-primary/30 dark:text-primary">
+                      <span className="rounded-full bg-primary/10 px-3 py-1 text-[0.72rem] font-semibold text-primary dark:bg-primary/15 dark:text-primary">
                         يحتاج تفعيلًا
                       </span>
                     ) : null}

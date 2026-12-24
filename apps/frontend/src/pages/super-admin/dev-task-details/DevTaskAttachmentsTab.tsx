@@ -83,7 +83,7 @@ export const DevTaskAttachmentsTab: React.FC<DevTaskAttachmentsTabProps> = ({
                           onConfirm: () => handleDeleteAttachment(file.id),
                         })
                       }
-                      className="p-2 bg-white/90 dark:bg-muted hover:bg-destructive/10 dark:hover:bg-destructive/50 rounded-lg text-foreground hover:text-destructive shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="p-2 bg-white/90 dark:bg-muted hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg text-foreground hover:text-destructive shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       <TrashIcon className="h-5 w-5" />
                     </button>
@@ -102,7 +102,7 @@ export const DevTaskAttachmentsTab: React.FC<DevTaskAttachmentsTabProps> = ({
                 </div>
               ) : (
                 <div className="flex items-center gap-3 p-4">
-                  <div className="w-12 h-12 bg-primary/10 dark:bg-primary/30 rounded-lg flex items-center justify-center text-primary">
+                  <div className="w-12 h-12 bg-primary/10 dark:bg-primary/15 rounded-lg flex items-center justify-center text-primary">
                     <PaperClipIcon className="h-6 w-6" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -140,7 +140,7 @@ export const DevTaskAttachmentsTab: React.FC<DevTaskAttachmentsTabProps> = ({
                           onConfirm: () => handleDeleteAttachment(file.id),
                         })
                       }
-                      className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       <TrashIcon className="h-5 w-5" />
                     </button>

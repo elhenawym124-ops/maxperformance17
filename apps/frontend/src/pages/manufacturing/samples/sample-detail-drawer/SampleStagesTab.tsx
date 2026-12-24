@@ -96,7 +96,7 @@ export const SampleStagesTab: React.FC<SampleStagesTabProps> = ({
                 <button
                   onClick={() => onStageStatusChange(st, 'IN_PROGRESS')}
                   disabled={loading}
-                  className="px-2.5 py-1 rounded-lg border border-primary/30 bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary font-medium hover:bg-primary flex items-center gap-1 active:scale-95"
+                  className="px-2.5 py-1 rounded-lg border border-primary/30 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-medium hover:bg-primary/20 flex items-center gap-1 active:scale-95"
                 >
                   <Play className="w-3 h-3" />
                   <span>بدء</span>
@@ -106,7 +106,7 @@ export const SampleStagesTab: React.FC<SampleStagesTabProps> = ({
                 <button
                   onClick={() => onStageStatusChange(st, 'COMPLETED')}
                   disabled={loading}
-                  className="px-2.5 py-1 rounded-lg border border-success/30 bg-success/10 dark:bg-success/40 text-success dark:text-success font-medium hover:bg-success flex items-center gap-1 active:scale-95"
+                  className="px-2.5 py-1 rounded-lg border border-success/30 bg-success/10 dark:bg-success/15 text-success dark:text-success font-medium hover:bg-success/20 flex items-center gap-1 active:scale-95"
                 >
                   <Check className="w-3 h-3" />
                   <span>إنهاء</span>

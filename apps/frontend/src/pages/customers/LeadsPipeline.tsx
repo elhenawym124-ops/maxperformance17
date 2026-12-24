@@ -60,11 +60,11 @@ const STAGE_KEYS = new Set(STAGES.map((s) => s.key));
 const PRIORITY_STYLES: Record<string, { label: string; cls: string }> = {
   HOT: {
     label: "ساخن",
-    cls: "bg-destructive text-destructive border-destructive dark:bg-destructive/10 dark:text-destructive dark:border-destructive/20",
+    cls: "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/10 dark:text-destructive dark:border-destructive/20",
   },
   WARM: {
     label: "دافئ",
-    cls: "bg-warning text-warning border-warning dark:bg-warning/10 dark:text-warning dark:border-warning/20",
+    cls: "bg-warning/10 text-warning border-warning dark:bg-warning/10 dark:text-warning dark:border-warning/20",
   },
   COLD: {
     label: "بارد",

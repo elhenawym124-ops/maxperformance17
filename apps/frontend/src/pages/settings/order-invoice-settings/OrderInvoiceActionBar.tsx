@@ -79,7 +79,7 @@ export function OrderInvoiceActionBar({
           type="button"
           variant="outline"
           size="lg"
-          className="rounded-xl border-warning bg-warning/10 text-warning hover:bg-warning hover:text-warning dark:border-warning dark:bg-warning/40 dark:text-warning"
+          className="rounded-xl border-warning bg-warning/10 text-warning hover:bg-warning/20 hover:text-warning dark:border-warning dark:bg-warning/15 dark:text-warning"
           onClick={onResetInvoice}
           disabled={saving}
         >

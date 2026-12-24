@@ -53,7 +53,7 @@ export const BenchTable: React.FC<BenchTableProps> = ({
                     {c.workTypeName || "…"}
                   </td>
                   <td className="py-2.5 px-3">
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
                       {c.activeStageName || c.status}
                     </span>
                   </td>

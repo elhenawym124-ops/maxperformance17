@@ -107,8 +107,8 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
                 }}
                 className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 ${
                   myReaction
-                    ? "text-amber-600 bg-warning border-warning"
-                    : "text-amber-500 dark:text-warning bg-warning/10 dark:bg-warning/60 hover:bg-warning dark:hover:bg-warning/60 border-warning/80 dark:border-warning/80"
+                    ? "text-amber-600 bg-warning/20 border-warning"
+                    : "text-amber-500 dark:text-warning bg-warning/10 dark:bg-warning/15 hover:bg-warning/20 dark:hover:bg-warning/25 border-warning/80 dark:border-warning/80"
                 }`}
                 title="إضافة تفاعل"
               >
@@ -135,7 +135,7 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
                 onReply(message);
                 setShowActions(false);
               }}
-              className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 text-primary dark:text-primary bg-primary/10 dark:bg-primary/60 hover:bg-primary dark:hover:bg-primary/60 border-primary/80 dark:border-primary/80`}
+              className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 border-primary/80 dark:border-primary/80`}
               title="رد"
             >
               <Reply size={16} strokeWidth={2.4} />
@@ -148,7 +148,7 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
               className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 ${
                 isStarred
                   ? "text-white bg-warning hover:bg-warning border-warning shadow-sm"
-                  : "text-amber-500 dark:text-warning bg-warning/10 dark:bg-warning/60 hover:bg-warning dark:hover:bg-warning/60 border-warning/80 dark:border-warning/80"
+                  : "text-amber-500 dark:text-warning bg-warning/10 dark:bg-warning/15 hover:bg-warning/20 dark:hover:bg-warning/25 border-warning/80 dark:border-warning/80"
               }`}
               title={isStarred ? "إلغاء التمييز" : "تمييز الرسالة"}
             >
@@ -166,7 +166,7 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
                 onForward(message);
                 setShowActions(false);
               }}
-              className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 text-primary bg-primary/10 dark:bg-primary/60 hover:bg-primary dark:hover:bg-primary/60 border-primary/80 dark:border-primary/80`}
+              className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 border-primary/80 dark:border-primary/80`}
               title="إعادة توجيه"
             >
               <Forward size={16} strokeWidth={2.4} />
@@ -179,7 +179,7 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
                 onDelete(message.id);
                 setShowActions(false);
               }}
-              className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/60 hover:bg-destructive dark:hover:bg-destructive/60 border-destructive/80 dark:border-destructive/80`}
+              className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 text-destructive dark:text-destructive bg-destructive/10 dark:bg-destructive/15 hover:bg-destructive/20 dark:hover:bg-destructive/25 border-destructive/80 dark:border-destructive/80`}
               title="حذف الرسالة"
             >
               <Trash2 size={16} strokeWidth={2.4} />

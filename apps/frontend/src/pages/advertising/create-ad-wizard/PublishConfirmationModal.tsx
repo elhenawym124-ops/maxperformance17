@@ -240,13 +240,13 @@ export const PublishConfirmationModal: React.FC<
           </div>
 
           {formData.status === "ACTIVE" ? (
-            <div className="rounded-xl border border-destructive bg-destructive/10 dark:border-destructive/60 dark:bg-destructive/40 px-4 py-3 text-sm leading-6 text-destructive dark:text-destructive">
+            <div className="rounded-xl border border-destructive bg-destructive/10 dark:border-destructive/60 dark:bg-destructive/15 px-4 py-3 text-sm leading-6 text-destructive dark:text-destructive">
               {isEn
                 ? "Ad status is set to ACTIVE, which means spending may start immediately upon Meta approval. For a new test, PAUSED is recommended so you can review in Ads Manager first."
                 : "الإعلان مضبوط على ACTIVE، يعني ممكن يبدأ الصرف بعد موافقة Meta. الأفضل لأول تجربة إنتاج يكون PAUSED ثم يتم تفعيله من Ads Manager بعد المراجعة."}
             </div>
           ) : (
-            <div className="rounded-xl border border-success bg-success/10 dark:border-success/60 dark:bg-success/40 px-4 py-3 text-sm leading-6 text-success dark:text-success">
+            <div className="rounded-xl border border-success bg-success/10 dark:border-success/60 dark:bg-success/15 px-4 py-3 text-sm leading-6 text-success dark:text-success">
               {isEn
                 ? "Current status is PAUSED (recommended safe mode): The ad will be created without spending immediately."
                 : "الوضع الحالي PAUSED، وده الاختيار الآمن: سيتم إنشاء الإعلان بدون تشغيل الصرف مباشرة."}
@@ -254,7 +254,7 @@ export const PublishConfirmationModal: React.FC<
           )}
 
           {selectedRemoteAdAccount?.billingHealth?.isAccountUsable === false && (
-            <div className="rounded-xl border border-warning bg-warning/10 dark:border-warning/60 dark:bg-warning/40 px-4 py-3 text-sm leading-6 text-warning dark:text-warning">
+            <div className="rounded-xl border border-warning bg-warning/10 dark:border-warning/60 dark:bg-warning/15 px-4 py-3 text-sm leading-6 text-warning dark:text-warning">
               {isEn
                 ? "Meta indicates that the account might not be fully usable: "
                 : "Meta يشير أن الحساب قد لا يكون جاهزا بالكامل: "}
@@ -285,7 +285,7 @@ export const PublishConfirmationModal: React.FC<
           </label>
 
           {formData.status === "ACTIVE" && (
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-destructive bg-destructive/10 dark:border-destructive/60 dark:bg-destructive/40 px-4 py-3 text-sm leading-6 text-destructive dark:text-destructive">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-destructive bg-destructive/10 dark:border-destructive/60 dark:bg-destructive/15 px-4 py-3 text-sm leading-6 text-destructive dark:text-destructive">
               <input
                 type="checkbox"
                 name="confirmActivePublish"

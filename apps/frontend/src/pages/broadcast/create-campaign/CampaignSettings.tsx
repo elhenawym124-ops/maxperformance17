@@ -78,7 +78,7 @@ export const CampaignSettings: React.FC<CampaignSettingsProps> = ({
               {formData.tags.map((tag, index) => (
                 <span
                   key={index}
-                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary dark:bg-primary/60 text-primary dark:text-primary"
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary"
                 >
                   {tag}
                   <button

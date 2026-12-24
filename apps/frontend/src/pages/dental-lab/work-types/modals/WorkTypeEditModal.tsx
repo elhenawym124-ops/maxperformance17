@@ -54,7 +54,7 @@ export function WorkTypeEditModal({
         />
 
         {error && (
-          <div className="mx-4 sm:mx-6 mt-4 bg-destructive/10 dark:bg-destructive/30 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
+          <div className="mx-4 sm:mx-6 mt-4 bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive border border-destructive dark:border-destructive rounded-lg px-4 py-2 text-sm">
             {error}
           </div>
         )}

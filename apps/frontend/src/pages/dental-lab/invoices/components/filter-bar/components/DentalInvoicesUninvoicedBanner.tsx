@@ -16,7 +16,7 @@ export const DentalInvoicesUninvoicedBanner: React.FC<DentalInvoicesUninvoicedBa
   const { t } = useTranslation();
 
   return (
-    <div className="bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/40 dark:to-primary/40 border border-primary dark:border-primary rounded-xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/15 border border-primary dark:border-primary rounded-xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-start gap-3">
         <div className="p-2 bg-primary text-white rounded-xl shadow-sm">
           <CalendarClock className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -26,7 +26,7 @@ export const DentalInvoicesUninvoicedBanner: React.FC<DentalInvoicesUninvoicedBa
             <h4 className="font-bold text-foreground text-sm sm:text-base">
               دورة الفوترة الشهرية وتصفية الحسابات
             </h4>
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground dark:bg-warning/50 dark:text-warning font-mono tabular-nums">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-warning/15 text-warning-foreground dark:bg-warning/15 dark:text-warning font-mono tabular-nums">
               {uninvoicedSummary.totalCases} حالة معلقة
             </span>
           </div>

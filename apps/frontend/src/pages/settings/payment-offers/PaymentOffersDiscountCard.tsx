@@ -16,7 +16,7 @@ export const PaymentOffersDiscountCard: React.FC<PaymentOffersDiscountCardProps>
   update,
 }) => {
   return (
-    <div className="rounded-xl border border-success bg-success/70 p-4 dark:border-success/60 dark:bg-success/20">
+    <div className="rounded-xl border border-success bg-success/10 p-4 dark:border-success/60 dark:bg-success/20">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">

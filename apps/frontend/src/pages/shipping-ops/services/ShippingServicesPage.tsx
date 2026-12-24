@@ -47,7 +47,7 @@ export const ShippingServicesPage: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-bold text-foreground dark:text-white tracking-tight">
               {isEn ? 'Extra Services & Change Requests' : 'الخدمات الإضافية والطلبات'}
             </h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border border-primary dark:border-primary">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border border-primary dark:border-primary">
               SHIP-T3
             </span>
           </div>

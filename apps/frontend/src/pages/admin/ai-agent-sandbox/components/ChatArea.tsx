@@ -534,7 +534,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             onClick={() => fileInputRef.current?.click()}
             className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-all duration-200 ${
               isDragging
-                ? "border-primary bg-primary/50 dark:bg-primary/20 shadow-inner scale-[0.99]"
+                ? "border-primary bg-primary/10 dark:bg-primary/20 shadow-inner scale-[0.99]"
                 : "border-border dark:border-border hover:border-border dark:hover:border-border bg-white dark:bg-muted"
             }`}
           >

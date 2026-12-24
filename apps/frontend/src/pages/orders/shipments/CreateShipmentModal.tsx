@@ -201,7 +201,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                 )}
               </div>
             ) : (
-              <div className="p-3 bg-success/60 dark:bg-success/30 border border-success dark:border-success rounded-xl flex items-center justify-between text-xs">
+              <div className="p-3 bg-success/10 dark:bg-success/15 border border-success dark:border-success rounded-xl flex items-center justify-between text-xs">
                 <div>
                   <p className="font-bold text-success dark:text-success">
                     طلب #{selectedOrder.orderNumber}

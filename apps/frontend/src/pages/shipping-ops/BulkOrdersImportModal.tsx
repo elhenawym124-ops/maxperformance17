@@ -152,7 +152,7 @@ export const BulkOrdersImportModal: React.FC<BulkOrdersImportModalProps> = ({
         {/* Content Body */}
         <div className="p-6 space-y-5 overflow-y-auto flex-1 text-foreground dark:text-muted-foreground text-xs sm:text-sm">
           {/* Download Template Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-primary/70 dark:bg-primary/30 border border-primary dark:border-primary/60 rounded-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/60 rounded-xl">
             <div className="space-y-1">
               <h3 className="font-semibold text-primary dark:text-primary">
                 {isEn ? 'Download Excel Template' : 'تحميل نموذج الإكسيل الجاهز'}
@@ -166,7 +166,7 @@ export const BulkOrdersImportModal: React.FC<BulkOrdersImportModalProps> = ({
             <button
               type="button"
               onClick={downloadOrdersImportTemplate}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-primary bg-white dark:bg-muted dark:text-primary border border-primary dark:border-primary rounded-lg hover:bg-primary/10 dark:hover:bg-primary transition shrink-0 active:scale-95"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-primary bg-white dark:bg-muted dark:text-primary border border-primary dark:border-primary rounded-lg hover:bg-primary/10 dark:hover:bg-primary/20 transition shrink-0 active:scale-95"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{isEn ? 'Download .XLSX' : 'تحميل النموذج (.XLSX)'}</span>
@@ -230,11 +230,11 @@ export const BulkOrdersImportModal: React.FC<BulkOrdersImportModalProps> = ({
                   <div className="text-xs text-muted-foreground">{isEn ? 'Total Rows' : 'إجمالي الصفوف'}</div>
                   <div className="text-lg font-bold text-foreground dark:text-muted-foreground">{result.total}</div>
                 </div>
-                <div className="p-3 bg-success/10 dark:bg-success/40 rounded-xl border border-success dark:border-success">
+                <div className="p-3 bg-success/10 dark:bg-success/15 rounded-xl border border-success dark:border-success">
                   <div className="text-xs text-success dark:text-success">{isEn ? 'Successful' : 'تم الاستيراد'}</div>
                   <div className="text-lg font-bold text-success dark:text-success">{result.successful}</div>
                 </div>
-                <div className="p-3 bg-destructive/10 dark:bg-destructive/40 rounded-xl border border-destructive dark:border-destructive">
+                <div className="p-3 bg-destructive/10 dark:bg-destructive/15 rounded-xl border border-destructive dark:border-destructive">
                   <div className="text-xs text-destructive dark:text-destructive">{isEn ? 'Failed' : 'صفوف بها أخطاء'}</div>
                   <div className="text-lg font-bold text-destructive dark:text-destructive">{result.failed.length}</div>
                 </div>

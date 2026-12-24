@@ -40,7 +40,7 @@ export const QuickAddFooter: React.FC<QuickAddFooterProps> = ({
           type="button"
           onClick={() => onSubmit(true)}
           disabled={submitting}
-          className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/30 hover:bg-primary dark:hover:bg-primary/50 border border-primary dark:border-primary/60 rounded-xl transition-all shrink-0"
+          className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-primary dark:text-primary bg-primary/10 dark:bg-primary/15 hover:bg-primary/20 dark:hover:bg-primary/25 border border-primary dark:border-primary/60 rounded-xl transition-all shrink-0"
         >
           {submitting && actionType === "advance" ? "جارٍ الحفظ..." : "حفظ ومتابعة التفاصيل"}
         </button>

@@ -246,7 +246,7 @@ export const ChatRightPanelInfoTab: React.FC<ChatRightPanelInfoTabProps> = ({
               size="sm"
               onClick={onReEnroll}
               disabled={reEnrolling}
-              className="h-6 px-2 text-[10px] text-primary hover:bg-primary/10 dark:hover:bg-primary/30"
+              className="h-6 px-2 text-[10px] text-primary hover:bg-primary/10 dark:hover:bg-primary/20"
             >
               <RefreshCw className="size-3 me-1" />
               إعادة التسجيل

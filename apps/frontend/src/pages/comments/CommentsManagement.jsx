@@ -392,12 +392,12 @@ const CommentsManagement = () => {
                           </td>
                           <td className="px-6 py-4">
                             {comment.respondedAt ? (
-                              <span className="px-3 py-1.5 inline-flex items-center gap-1 text-xs leading-5 font-bold rounded-full bg-gradient-to-r from-success to-success text-success border border-success">
+                              <span className="px-3 py-1.5 inline-flex items-center gap-1 text-xs leading-5 font-bold rounded-full bg-gradient-to-r from-success/10 to-success/10 text-success border border-success">
                                 <CheckCircle className="w-3.5 h-3.5" />
                                 {t("commentsManagement.respondedLabel")}
                               </span>
                             ) : (
-                              <span className="px-3 py-1.5 inline-flex items-center gap-1 text-xs leading-5 font-bold rounded-full bg-gradient-to-r from-warning to-warning text-warning border border-warning">
+                              <span className="px-3 py-1.5 inline-flex items-center gap-1 text-xs leading-5 font-bold rounded-full bg-gradient-to-r from-warning/10 to-warning/10 text-warning border border-warning">
                                 <Clock className="w-3.5 h-3.5" />
                                 {t("commentsManagement.pendingLabel")}
                               </span>
@@ -426,7 +426,7 @@ const CommentsManagement = () => {
                               </button>
                               <button
                                 onClick={() => handleDeleteComment(comment.id)}
-                                className="p-2 text-destructive hover:bg-destructive rounded-lg transition-colors"
+                                className="p-2 text-destructive hover:bg-destructive/20 rounded-lg transition-colors"
                                 title={t("commentsManagement.delete")}
                               >
                                 <Trash2 className="w-4 h-4" />

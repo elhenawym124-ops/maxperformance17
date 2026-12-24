@@ -37,17 +37,17 @@ interface Promotion {
 const PROMOTION_STATUS = {
     PENDING: {
         labelKey: "employee.promotions.pendingStatus",
-        color: "bg-yellow-100 text-warning dark:bg-warning/30 dark:text-warning",
+        color: "bg-yellow-100 text-warning dark:bg-warning/15 dark:text-warning",
         icon: Clock,
     },
     APPROVED: {
         labelKey: "employee.promotions.approvedStatus",
-        color: "bg-green-100 text-success dark:bg-success/30 dark:text-success",
+        color: "bg-green-100 text-success dark:bg-success/15 dark:text-success",
         icon: CheckCircle,
     },
     REJECTED: {
         labelKey: "employee.promotions.rejectedStatus",
-        color: "bg-red-100 text-destructive dark:bg-destructive/30 dark:text-destructive",
+        color: "bg-red-100 text-destructive dark:bg-destructive/15 dark:text-destructive",
         icon: XCircle,
     }
 };
@@ -170,7 +170,7 @@ const MyPromotions: React.FC = () => {
                                                 <div className="flex-1 min-w-0">
                                                     <p className="text-xs text-primary dark:text-primary mb-1 uppercase tracking-wider">{t("employee.promotions.newPosition")}</p>
                                                     <div className="flex items-center">
-                                                        <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/30 flex items-center justify-center ms-2 font-bold text-primary">
+                                                        <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/15 flex items-center justify-center ms-2 font-bold text-primary">
                                                             <Award className="h-4 w-4" />
                                                         </div>
                                                         <span className="text-lg font-bold text-foreground">
@@ -286,7 +286,7 @@ const MyPromotions: React.FC = () => {
                                 </div>
 
                                 {selectedPromotion.notes && (
-                                    <div className="p-4 bg-primary/50 dark:bg-primary/10 border border-primary dark:border-primary/30 rounded-xl">
+                                    <div className="p-4 bg-primary/10 dark:bg-primary/10 border border-primary dark:border-primary/30 rounded-xl">
                                         <p className="text-xs text-primary dark:text-primary uppercase tracking-widest mb-2 font-bold">{t("employee.promotions.notes")}</p>
                                         <p className="text-foreground leading-relaxed italic">
                                             {selectedPromotion.notes}

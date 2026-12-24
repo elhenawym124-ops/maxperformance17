@@ -172,7 +172,7 @@ export const CourierLoginPage: React.FC = () => {
       <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white dark:bg-muted py-6 px-5 sm:px-8 border border-border dark:border-border rounded-xl shadow-sm">
           {errorMessage ? (
-            <div className="mb-4 p-3 rounded-xl bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs flex items-center gap-2">
+            <div className="mb-4 p-3 rounded-xl bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive text-destructive dark:text-destructive text-xs flex items-center gap-2">
               <ExclamationCircleIcon className="w-5 h-5 flex-shrink-0" />
               <span>{errorMessage}</span>
             </div>

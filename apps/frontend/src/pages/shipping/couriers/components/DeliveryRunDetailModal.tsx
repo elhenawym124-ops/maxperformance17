@@ -64,7 +64,7 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
             {onRevokeLink && (
               <button
                 onClick={() => onRevokeLink(selectedRun)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-destructive bg-destructive/10 dark:bg-destructive/50 border border-destructive dark:border-destructive rounded-lg hover:bg-destructive transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-destructive bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-lg hover:bg-destructive/20 transition"
               >
                 <NoSymbolIcon className="w-4 h-4" />
                 إلغاء الرابط
@@ -79,14 +79,14 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
             </button>
             <button
               onClick={() => onShareWhatsApp(selectedRun)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-success bg-success/10 dark:bg-success/50 border border-success dark:border-success rounded-lg hover:bg-success transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-success bg-success/10 dark:bg-success/15 border border-success dark:border-success rounded-lg hover:bg-success/20 transition"
             >
               <ChatBubbleLeftRightIcon className="w-4 h-4" />
               واتساب
             </button>
             <button
               onClick={() => onViewWaybill({ run: selectedRun })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 dark:bg-primary/50 border border-primary dark:border-primary rounded-lg hover:bg-primary transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary rounded-lg hover:bg-primary/20 transition"
             >
               <PrinterIcon className="w-4 h-4" />
               طباعة كل البوالص

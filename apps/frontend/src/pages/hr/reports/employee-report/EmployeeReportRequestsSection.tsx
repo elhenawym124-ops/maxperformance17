@@ -171,7 +171,7 @@ export const EmployeeReportRequestsSection: React.FC<
       {report.payroll?.manualDeductions &&
         report.payroll.manualDeductions.length > 0 && (
           <Card className="dark:dark:bg-muted dark:border-border border-none shadow-sm">
-            <CardHeader className="border-b dark:border-border bg-destructive/50 dark:bg-destructive/10">
+            <CardHeader className="border-b dark:border-border bg-destructive/10 dark:bg-destructive/10">
               <CardTitle className="flex items-center gap-2 text-lg text-destructive dark:text-destructive">
                 <DollarSign className="h-5 w-5" />
                 الخصومات المالية الإضافية
@@ -182,7 +182,7 @@ export const EmployeeReportRequestsSection: React.FC<
                 {report.payroll.manualDeductions.map((deduction) => (
                   <div
                     key={deduction.id}
-                    className="p-4 hover:bg-destructive/30 dark:hover:bg-destructive/10 transition-colors"
+                    className="p-4 hover:bg-destructive/20 dark:hover:bg-destructive/10 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">

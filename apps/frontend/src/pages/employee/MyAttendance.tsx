@@ -114,15 +114,15 @@ const MyAttendance: React.FC = () => {
       )}
 
       {isNotAnEmployee && (
-        <div className="rounded-xl border-2 border-warning bg-warning/10 dark:border-warning/60 dark:bg-warning/30 p-6 text-center space-y-3 shadow-sm">
-          <div className="mx-auto w-12 h-12 rounded-full bg-warning dark:bg-warning/50 flex items-center justify-center text-warning dark:text-warning">
+        <div className="rounded-xl border-2 border-warning bg-warning/10 dark:border-warning/60 dark:bg-warning/15 p-6 text-center space-y-3 shadow-sm">
+          <div className="mx-auto w-12 h-12 rounded-full bg-warning/10 dark:bg-warning/15 flex items-center justify-center text-warning dark:text-warning">
             <UserX className="h-6 w-6" />
           </div>
           <div>
             <h3 className="text-lg font-bold text-warning dark:text-warning">
               أنت غير مسجل كموظف في الشركة
             </h3>
-            <p className="text-sm text-warning dark:text-warning/90 mt-1 max-w-xl mx-auto">
+            <p className="text-sm text-warning dark:text-warning mt-1 max-w-xl mx-auto">
               حسابك الحالي مسجل في النظام بدور ({user?.role || "مستخدم"}) لكنه غير مقيد في سجل الموظفين (HR Employees).
               لذلك لا يمكن تسجيل الحضور والانصراف حتى يتم ربط ملفك الوظيفي أو اعتماد طلبك من قِبل إدارة الشركة.
             </p>

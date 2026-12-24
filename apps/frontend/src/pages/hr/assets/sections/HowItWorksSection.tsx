@@ -77,7 +77,7 @@ const HowItWorksSection: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2">
               {/* Before */}
-              <div className="p-6 bg-destructive/30 dark:bg-destructive/10 border-r border-border dark:border-border">
+              <div className="p-6 bg-destructive/10 dark:bg-destructive/10 border-r border-border dark:border-border">
                 <div className="flex items-center gap-2 mb-4 text-destructive dark:text-destructive font-bold">
                   <XCircleIcon className="h-5 w-5" />
                   <span>بدون النظام</span>
@@ -95,7 +95,7 @@ const HowItWorksSection: React.FC = () => {
                 </ul>
               </div>
               {/* After */}
-              <div className="p-6 bg-success/30 dark:bg-success/10">
+              <div className="p-6 bg-success/10 dark:bg-success/10">
                 <div className="flex items-center gap-2 mb-4 text-success dark:text-success font-bold">
                   <CheckCircleIcon className="h-5 w-5" />
                   <span>مع النظام</span>

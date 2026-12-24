@@ -214,8 +214,8 @@ export default function ExpensesTab({
               <span
                 className={`px-1 py-0.2 rounded font-mono ${
                   stats.monthOverMonthDelta > 0
-                    ? "text-destructive bg-destructive/10 dark:bg-destructive/40"
-                    : "text-success bg-success/10 dark:bg-success/40"
+                    ? "text-destructive bg-destructive/10 dark:bg-destructive/15"
+                    : "text-success bg-success/10 dark:bg-success/15"
                 }`}
               >
                 {stats.monthOverMonthDelta > 0 ? `+${stats.monthOverMonthDelta}%` : `${stats.monthOverMonthDelta}%`}
@@ -509,7 +509,7 @@ export default function ExpensesTab({
                       <div className="flex items-center gap-1.5">
                         <span>{exp.title}</span>
                         {exp.isRecurring && (
-                          <span className="text-[10px] bg-primary/10 text-primary dark:bg-primary/50 dark:text-primary px-1.5 py-0.5 rounded font-medium">
+                          <span className="text-[10px] bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary px-1.5 py-0.5 rounded font-medium">
                             دوري
                           </span>
                         )}
@@ -528,7 +528,7 @@ export default function ExpensesTab({
                         <span
                           className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
                             exp.type === "CAPEX"
-                              ? "bg-purple-100 text-primary dark:bg-primary/60 dark:text-primary"
+                              ? "bg-purple-100 text-primary dark:bg-primary/15 dark:text-primary"
                               : "bg-zinc-100 text-foreground dark:bg-muted dark:text-muted-foreground"
                           }`}
                         >
@@ -552,8 +552,8 @@ export default function ExpensesTab({
                       <span
                         className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium ${
                           exp.status === "PAID"
-                            ? "bg-emerald-100 text-success dark:bg-success/60 dark:text-success"
-                            : "bg-amber-100 text-warning dark:bg-warning/60 dark:text-warning"
+                            ? "bg-emerald-100 text-success dark:bg-success/15 dark:text-success"
+                            : "bg-amber-100 text-warning dark:bg-warning/15 dark:text-warning"
                         }`}
                       >
                         {exp.status === "PAID" ? (
@@ -581,7 +581,7 @@ export default function ExpensesTab({
                           <button
                             onClick={() => setPreviewReceiptUrl(exp.receiptUrl!)}
                             title="معاينة إيصال / فاتورة النفقة"
-                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/40 rounded-lg transition-colors"
+                            className="p-1.5 text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg transition-colors"
                           >
                             <Paperclip className="w-3.5 h-3.5" />
                           </button>
@@ -599,7 +599,7 @@ export default function ExpensesTab({
                         <button
                           onClick={() => setDeleteTarget(exp)}
                           title="حذف النفقة واسترداد الرصيد للخزينة"
-                          className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded-lg transition-colors"
+                          className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -674,7 +674,7 @@ export default function ExpensesTab({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" dir="rtl">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-sm shadow-2xl p-5 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-destructive/10 dark:bg-destructive/50 text-destructive border border-destructive dark:border-destructive/60 shrink-0">
+              <div className="p-2.5 rounded-xl bg-destructive/10 dark:bg-destructive/15 text-destructive border border-destructive dark:border-destructive/60 shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>

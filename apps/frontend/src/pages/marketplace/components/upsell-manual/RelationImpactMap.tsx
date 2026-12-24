@@ -21,7 +21,7 @@ const getRelationIcon = (type: ManagedRelationType) => {
 export function RelationImpactMap() {
   return (
     <div className="rounded-[24px] border border-border bg-white p-5 dark:border-border dark:bg-muted">
-      <div className="inline-flex items-center gap-2 rounded-full bg-warning/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-warning dark:bg-warning/30 dark:text-warning">
+      <div className="inline-flex items-center gap-2 rounded-full bg-warning/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-warning dark:bg-warning/15 dark:text-warning">
         <Sparkles size={14} />
         كيف يعمل هذا الربط؟
       </div>
@@ -60,7 +60,7 @@ export function RelationImpactMap() {
         ))}
       </div>
 
-      <div className="mt-5 rounded-xl border border-primary bg-primary/80 p-4 text-sm leading-7 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary">
+      <div className="mt-5 rounded-xl border border-primary bg-primary/10 p-4 text-sm leading-7 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary">
         زر الحفظ هنا مستقل عن زر حفظ إعدادات الـ app. أي تعديل على الربط اليدوي
         يحفظ مباشرة داخل Metadata المنتج نفسه.
       </div>

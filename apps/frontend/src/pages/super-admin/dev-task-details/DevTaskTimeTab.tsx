@@ -86,7 +86,7 @@ export const DevTaskTimeTab: React.FC<DevTaskTimeTabProps> = ({
               <button
                 type="button"
                 onClick={handleStartTimer}
-                className="flex items-center gap-2 px-6 py-2.5 bg-white text-primary hover:bg-primary/10 rounded-full font-semibold shadow-md transition-all text-sm"
+                className="flex items-center gap-2 px-6 py-2.5 bg-white text-primary hover:bg-white/90 rounded-full font-semibold shadow-md transition-all text-sm"
               >
                 <PlayIcon className="h-4 w-4" />
                 ابدأ التسجيل
@@ -111,7 +111,7 @@ export const DevTaskTimeTab: React.FC<DevTaskTimeTabProps> = ({
                 className="flex items-center justify-between p-4 bg-card border border-border dark:border-border rounded-xl hover:shadow-md transition-all group"
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 dark:bg-primary/30 flex items-center justify-center font-bold text-primary">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 dark:bg-primary/15 flex items-center justify-center font-bold text-primary">
                     {log.memberName?.charAt(0) || "U"}
                   </div>
                   <div>
@@ -146,7 +146,7 @@ export const DevTaskTimeTab: React.FC<DevTaskTimeTabProps> = ({
                           description: log.description || "",
                         })
                       }
-                      className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded-lg"
+                      className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-lg"
                     >
                       <PencilIcon className="h-4 w-4" />
                     </button>
@@ -159,7 +159,7 @@ export const DevTaskTimeTab: React.FC<DevTaskTimeTabProps> = ({
                           onConfirm: () => handleDeleteTimeLog(log.id),
                         })
                       }
-                      className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded-lg"
+                      className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded-lg"
                     >
                       <TrashIcon className="h-4 w-4" />
                     </button>

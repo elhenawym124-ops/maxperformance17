@@ -125,7 +125,7 @@ export const CustomerListsGrid: React.FC<CustomerListsGridProps> = ({
             <span className="text-sm text-muted-foreground">عميل</span>
             {!list.isDefault && list.isStale ? (
               <span
-                className="inline-flex items-center gap-1 rounded-full bg-warning px-2 py-0.5 text-[10px] font-medium text-warning dark:bg-warning/30 dark:text-warning"
+                className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning dark:bg-warning/15 dark:text-warning"
                 title="لم يتم تحديث هذا العدد منذ أكثر من 7 أيام"
               >
                 <Clock className="size-3" /> قديم

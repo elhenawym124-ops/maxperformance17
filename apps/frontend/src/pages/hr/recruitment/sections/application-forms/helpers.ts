@@ -25,18 +25,18 @@ export const getApplicantStatusLabel = (status?: string): string => {
 
 export const getApplicantStatusBadgeClasses = (status?: string): string => {
   const classes: Record<string, string> = {
-    NEW: "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
+    NEW: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     REVIEWING:
-      "bg-warning text-warning dark:bg-warning/30 dark:text-warning",
+      "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
     INTERVIEW_SCHEDULED:
-      "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     INTERVIEWED:
-      "bg-primary text-primary dark:bg-primary/30 dark:text-primary",
+      "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     OFFERED:
-      "bg-success text-success dark:bg-success/30 dark:text-success",
+      "bg-success/10 text-success dark:bg-success/15 dark:text-success",
     HIRED:
-      "bg-success text-success dark:bg-success/30 dark:text-success",
-    REJECTED: "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive",
+      "bg-success/10 text-success dark:bg-success/15 dark:text-success",
+    REJECTED: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive",
   };
 
   return (

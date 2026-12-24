@@ -304,7 +304,7 @@ export const BasicTab: React.FC<BasicTabProps> = ({
         </div>
 
         {/* Workflow Note */}
-        <div className="col-span-1 sm:col-span-2 rounded-xl border border-primary bg-primary/80 p-4 dark:border-primary/40 dark:bg-primary/20">
+        <div className="col-span-1 sm:col-span-2 rounded-xl border border-primary bg-primary/10 p-4 dark:border-primary/40 dark:bg-primary/20">
           <div className="space-y-1 text-sm">
             <p className="font-semibold text-primary dark:text-primary">
               حالة المنتج الحالية: {workflowLabel}

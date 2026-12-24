@@ -217,7 +217,7 @@ export default function MetaAppsManagement() {
             أمان مشدد: عدم تخزين أسرار التطبيقات كنصوص في قاعدة البيانات
           </p>
           <p className="text-emerald-700 dark:text-success">
-            يتم تخزين مراجع المتغيرات (<code className="bg-emerald-100 dark:bg-success px-1 py-0.5 rounded">Ref</code>) فقط ويتم سحب الأسرار لحظياً من بيئة التشغيل الآمنة أو الخزنة المشفرة (Vault). لا يتم تسجيل أي أسرار في اللوجات أو واجهات البرمجة.
+            يتم تخزين مراجع المتغيرات (<code className="bg-emerald-100 dark:bg-success/15 px-1 py-0.5 rounded">Ref</code>) فقط ويتم سحب الأسرار لحظياً من بيئة التشغيل الآمنة أو الخزنة المشفرة (Vault). لا يتم تسجيل أي أسرار في اللوجات أو واجهات البرمجة.
           </p>
         </div>
       </div>
@@ -528,8 +528,8 @@ export default function MetaAppsManagement() {
               <div
                 className={`p-3 rounded-lg border text-xs leading-relaxed ${
                   testResult.connected
-                    ? "bg-emerald-50 dark:bg-success/30 border-success dark:border-success text-success dark:text-success"
-                    : "bg-amber-50 dark:bg-warning/30 border-warning dark:border-warning text-warning dark:text-warning"
+                    ? "bg-emerald-50 dark:bg-success/15 border-success dark:border-success text-success dark:text-success"
+                    : "bg-amber-50 dark:bg-warning/15 border-warning dark:border-warning text-warning dark:text-warning"
                 }`}
               >
                 {testResult.message}

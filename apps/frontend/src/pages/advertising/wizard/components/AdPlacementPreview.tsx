@@ -89,7 +89,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
           معاينة الموضع التفاعلية
         </h4>
         {isExistingPost && (
-          <span className="text-[11px] bg-primary dark:bg-primary/60 text-primary dark:text-primary px-2 py-0.5 rounded-md font-medium">
+          <span className="text-[11px] bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary px-2 py-0.5 rounded-md font-medium">
             منشور صفحة حالي
           </span>
         )}
@@ -97,7 +97,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
 
       {/* Variation Switcher if multiple texts exist */}
       {allTexts.length > 1 && (
-        <div className="flex items-center gap-1.5 p-1.5 bg-primary/80 dark:bg-primary/40 border border-primary/70 dark:border-primary/60 rounded-xl overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1.5 bg-primary/10 dark:bg-primary/15 border border-primary/70 dark:border-primary/60 rounded-xl overflow-x-auto">
           <span className="text-[10px] text-primary dark:text-primary font-bold shrink-0">معاينة النص:</span>
           {allTexts.map((_, i) => (
             <button
@@ -107,7 +107,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
               className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-all ${
                 selectedVariationIndex === i
                   ? "bg-primary text-white shadow-xs"
-                  : "bg-card text-primary dark:text-primary hover:bg-primary dark:hover:bg-primary/40"
+                  : "bg-card text-primary dark:text-primary hover:bg-primary/20 dark:hover:bg-primary/20"
               }`}
             >
               نص {i + 1}
@@ -309,7 +309,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
             </div>
 
             {/* CTA action bar */}
-            <div className="py-1 px-2.5 bg-primary/70 dark:bg-primary/40 border border-primary dark:border-primary/50 rounded-lg flex items-center justify-between">
+            <div className="py-1 px-2.5 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/50 rounded-lg flex items-center justify-between">
               <span className="text-xs font-semibold text-primary dark:text-primary">{ctaLabel}</span>
               <ExternalLink className="w-3 h-3 text-primary dark:text-primary" />
             </div>

@@ -168,7 +168,7 @@ export const StoreKashierCredentialsCard: React.FC<StoreKashierCredentialsCardPr
           <button
             type="button"
             onClick={handleDelete}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-destructive/10 text-destructive hover:bg-destructive border border-destructive dark:bg-destructive/20 dark:text-destructive dark:border-destructive/50 dark:hover:bg-destructive/30 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-destructive/10 text-destructive hover:bg-destructive/20 border border-destructive dark:bg-destructive/20 dark:text-destructive dark:border-destructive/50 dark:hover:bg-destructive/25 transition-colors"
           >
             <TrashIcon className="w-3.5 h-3.5" />
             إزالة الإعدادات

@@ -68,7 +68,7 @@ export const ConversionToolPreviewSection: React.FC<ConversionToolPreviewSection
         </div>
         <div className="flex items-center gap-3">
           {saveIndicator}
-          <span className="flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-black text-success dark:bg-success dark:text-success">
+          <span className="flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-black text-success dark:bg-success/15 dark:text-success">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
             {t("storeConversionSettings.livePreviewBadge")}
           </span>

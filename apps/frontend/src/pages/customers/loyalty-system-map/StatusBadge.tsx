@@ -7,11 +7,11 @@ interface StatusBadgeProps {
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
   const map: Record<string, string> = {
-    scheduled: "bg-primary text-primary dark:bg-primary/40 dark:text-primary",
-    sent: "bg-success/10 text-success dark:bg-success/40 dark:text-success",
-    failed: "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive",
+    scheduled: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
+    sent: "bg-success/10 text-success dark:bg-success/15 dark:text-success",
+    failed: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive",
     inactive: "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground",
-    unknown: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary",
+    unknown: "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary",
   };
   const icons: Record<string, React.ReactNode> = {
     scheduled: <Clock className="h-3 w-3" />,

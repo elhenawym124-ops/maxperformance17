@@ -47,8 +47,8 @@ export const DiagnosticsTelemetryCard: React.FC<DiagnosticsTelemetryCardProps> =
             <span
               className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold tabular-nums border ${
                 isHealthy
-                  ? "bg-success/10 text-success dark:bg-success/40 dark:text-success border-success/60"
-                  : "bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border-warning/60"
+                  ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success/60"
+                  : "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border-warning/60"
               }`}
             >
               {score}/100
@@ -124,7 +124,7 @@ export const DiagnosticsTelemetryCard: React.FC<DiagnosticsTelemetryCardProps> =
 
         {/* CAPI Error Alert in Telemetry */}
         {diagnostics?.capi?.lastError && (
-          <div className="p-3.5 rounded-lg border border-destructive dark:border-destructive/60 bg-destructive/40 dark:bg-destructive/20 text-xs">
+          <div className="p-3.5 rounded-lg border border-destructive dark:border-destructive/60 bg-destructive/10 dark:bg-destructive/20 text-xs">
             <div className="flex items-center gap-2 font-bold text-destructive mb-1">
               <XCircleIcon className="w-4 h-4 text-destructive" />
               <span>
@@ -145,8 +145,8 @@ export const DiagnosticsTelemetryCard: React.FC<DiagnosticsTelemetryCardProps> =
           <div
             className={`p-3.5 rounded-lg border text-xs ${
               tokenPermissions.valid
-                ? "border-success dark:border-success/60 bg-success/50 dark:bg-success/20 text-success dark:text-success"
-                : "border-destructive dark:border-destructive/60 bg-destructive/50 dark:bg-destructive/20 text-destructive dark:text-destructive"
+                ? "border-success dark:border-success/60 bg-success/10 dark:bg-success/20 text-success dark:text-success"
+                : "border-destructive dark:border-destructive/60 bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive"
             }`}
           >
             <div className="flex items-center gap-2 font-bold mb-1.5">

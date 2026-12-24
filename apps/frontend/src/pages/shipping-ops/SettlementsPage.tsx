@@ -305,7 +305,7 @@ export const SettlementsPage: React.FC = () => {
                         {item.status === 'APPROVED' && (
                           <button
                             onClick={() => setPayingSettlement(item)}
-                            className="p-1.5 text-success hover:text-success rounded hover:bg-success/10 dark:hover:bg-success/30"
+                            className="p-1.5 text-success hover:text-success rounded hover:bg-success/10 dark:hover:bg-success/20"
                             title="تسجيل التوريد والصرف"
                           >
                             <DollarSign className="w-4 h-4" />

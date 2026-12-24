@@ -39,7 +39,7 @@ export const CourierSummaryCards: React.FC<CourierSummaryCardsProps> = ({ summar
           {formatPrice(summary.totalExpectedCashInField)}
         </div>
       </div>
-      <div className="p-3.5 rounded-xl border border-warning dark:border-warning/60 bg-warning/50 dark:bg-warning/20">
+      <div className="p-3.5 rounded-xl border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20">
         <div className="text-xs text-warning dark:text-warning font-medium">بانتظار التوريد للخزينة</div>
         <div className="text-sm sm:text-base font-bold mt-1 text-warning dark:text-warning tabular-nums font-mono">
           {formatPrice(summary.totalCashAwaitingRemittance)}

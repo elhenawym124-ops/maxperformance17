@@ -159,14 +159,14 @@ export const JobPostingsFilterAndGrid: React.FC<
                 <div className="flex gap-2 pt-4 border-t-2 border-border dark:border-border">
                   <button
                     onClick={() => onViewDetails(job)}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 dark:bg-primary/20 text-primary rounded-lg hover:bg-primary transition-all"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 dark:bg-primary/20 text-primary rounded-lg hover:bg-primary/20 transition-all"
                   >
                     <EyeIcon className="w-5 h-5" />
                     عرض
                   </button>
                   <button
                     onClick={() => onToggleStatus(job)}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-success/10 dark:bg-success/20 text-success rounded-lg hover:bg-success transition-all"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-success/10 dark:bg-success/20 text-success rounded-lg hover:bg-success/20 transition-all"
                   >
                     {job.status === "ACTIVE" ? (
                       <XCircleIcon className="w-5 h-5" />
@@ -178,7 +178,7 @@ export const JobPostingsFilterAndGrid: React.FC<
                   <button
                     onClick={() => onDeleteJob(job.id)}
                     aria-label="حذف الوظيفة"
-                    className="px-4 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive rounded-lg hover:bg-destructive transition-all"
+                    className="px-4 py-2 bg-destructive/10 dark:bg-destructive/20 text-destructive rounded-lg hover:bg-destructive/20 transition-all"
                   >
                     <TrashIcon className="w-5 h-5" />
                   </button>

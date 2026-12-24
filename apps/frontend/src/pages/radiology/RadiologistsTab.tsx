@@ -152,14 +152,14 @@ export default function RadiologistsTab() {
                       ) : null}
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${r.location === "ON_SITE" ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary" : "bg-primary text-primary dark:bg-primary/40 dark:text-primary"}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${r.location === "ON_SITE" ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" : "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary"}`}>
                         {t(locationLabel(r.location))}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-1.5">
-                        <button onClick={() => openEdit(r)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
-                        <button onClick={() => remove(r)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
+                        <button onClick={() => openEdit(r)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded" title={t("radiology.edit")}><Pencil className="w-4 h-4" /></button>
+                        <button onClick={() => remove(r)} className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded" title={t("radiology.delete")}><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
                   </tr>

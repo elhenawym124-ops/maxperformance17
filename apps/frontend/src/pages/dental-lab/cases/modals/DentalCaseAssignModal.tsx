@@ -111,7 +111,7 @@ export function DentalCaseAssignModal({
         <div className="mb-5">
           <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center justify-between">
             <span>الفنيون المسندون حالياً على الحالة</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary font-mono">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-mono">
               {currentAssignments.length} فني
             </span>
           </h4>
@@ -127,7 +127,7 @@ export function DentalCaseAssignModal({
                   className="flex items-center justify-between p-2.5 rounded-lg border border-border dark:border-border bg-muted dark:bg-muted text-sm"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="w-7 h-7 rounded-full bg-primary/10 dark:bg-primary/50 text-primary dark:text-primary font-bold flex items-center justify-center text-xs">
+                    <span className="w-7 h-7 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold flex items-center justify-center text-xs">
                       <User className="w-3.5 h-3.5" />
                     </span>
                     <div>
@@ -146,7 +146,7 @@ export function DentalCaseAssignModal({
                   <button
                     onClick={() => handleRemove(a.id)}
                     disabled={removingId === a.id}
-                    className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 rounded transition-colors disabled:opacity-50"
+                    className="p-1.5 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded transition-colors disabled:opacity-50"
                     title="إلغاء إسناد هذا الفني"
                     aria-label="إلغاء الإسناد"
                   >

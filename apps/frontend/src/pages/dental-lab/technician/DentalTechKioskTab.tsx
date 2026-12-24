@@ -57,7 +57,7 @@ export const DentalTechKioskTab: React.FC<DentalTechKioskTabProps> = ({
       )}
 
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-6 shadow-xs text-center space-y-4">
-        <div className="w-16 h-16 bg-primary/10 dark:bg-primary/30 text-primary rounded-xl mx-auto flex items-center justify-center">
+        <div className="w-16 h-16 bg-primary/10 dark:bg-primary/15 text-primary rounded-xl mx-auto flex items-center justify-center">
           <ScanLine className="w-8 h-8 animate-pulse" />
         </div>
         <div>
@@ -94,7 +94,7 @@ export const DentalTechKioskTab: React.FC<DentalTechKioskTabProps> = ({
         </form>
 
         {kioskResult && (
-          <div className="p-4 bg-success/10 dark:bg-success/30 border border-success dark:border-success rounded-xl text-right space-y-2 text-xs">
+          <div className="p-4 bg-success/10 dark:bg-success/15 border border-success dark:border-success rounded-xl text-right space-y-2 text-xs">
             <div className="flex items-center gap-2 text-success dark:text-success font-bold text-sm">
               <CheckCircle2 className="w-4 h-4 text-success" />
               <span>تمت العملية بنجاح!</span>

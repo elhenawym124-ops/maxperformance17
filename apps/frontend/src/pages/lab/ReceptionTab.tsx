@@ -265,7 +265,7 @@ export default function ReceptionTab() {
                     type="button"
                     onClick={() => (added ? removeTest(t.id) : addTest(t))}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-sm border-b dark:border-border last:border-b-0 text-right ${added
-                      ? "bg-blue-50 dark:bg-primary/30 text-primary dark:text-primary"
+                      ? "bg-blue-50 dark:bg-primary/15 text-primary dark:text-primary"
                       : "hover:bg-muted/50 text-foreground dark:text-muted-foreground"}`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
@@ -293,7 +293,7 @@ export default function ReceptionTab() {
                     <span className="truncate">{s.name}</span>
                     <span className="flex items-center gap-2 flex-shrink-0">
                       <span className="text-xs font-semibold whitespace-nowrap">{Number(s.price) || 0} ج.م</span>
-                      <button onClick={() => removeTest(s.testId)} className="p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 rounded" title="إزالة"><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={() => removeTest(s.testId)} className="p-1 text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded" title="إزالة"><Trash2 className="w-4 h-4" /></button>
                     </span>
                   </div>
                 ))}

@@ -13,7 +13,7 @@ export const MetaTemplateTableEmptyState: React.FC<
 > = ({ selectedSessionId, onOpenCreate, onOpenLibrary }) => {
   return (
     <div className="flex flex-col items-center gap-5 py-16 text-center">
-      <div className="flex size-20 items-center justify-center rounded-xl bg-gradient-to-br from-success to-success shadow-inner dark:from-success/40 dark:to-success/20">
+      <div className="flex size-20 items-center justify-center rounded-xl bg-gradient-to-br from-success/10 to-success/10 shadow-inner dark:from-success/15 dark:to-success/20">
         <FileText className="size-10 text-success dark:text-success" />
       </div>
       <div className="space-y-1">

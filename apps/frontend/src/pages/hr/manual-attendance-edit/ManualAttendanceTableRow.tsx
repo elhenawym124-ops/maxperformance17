@@ -52,7 +52,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
         editing
           ? "bg-primary/70 dark:bg-primary/10"
           : record.isNew
-            ? "bg-warning/70 dark:bg-warning/10"
+            ? "bg-warning/10 dark:bg-warning/10"
             : ""
       }
     >
@@ -245,7 +245,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
         ) : (
           <div className="text-xs space-y-1 font-mono tabular-nums">
             {Number(record.lateMinutes || 0) > 0 && (
-              <div className="flex items-center gap-1 text-destructive bg-destructive/10 dark:bg-destructive/30 px-1.5 py-0.5 rounded border border-destructive dark:border-destructive/40 italic">
+              <div className="flex items-center gap-1 text-destructive bg-destructive/10 dark:bg-destructive/15 px-1.5 py-0.5 rounded border border-destructive dark:border-destructive/40 italic">
                 <span>تأخير:</span>
                 <span className="font-bold">
                   {Math.floor(record.lateMinutes! / 60) > 0 &&
@@ -255,7 +255,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
               </div>
             )}
             {Number(record.earlyLeaveMinutes || 0) > 0 && (
-              <div className="flex items-center gap-1 text-warning bg-warning/10 dark:bg-warning/30 px-1.5 py-0.5 rounded border border-warning dark:border-warning/40 italic">
+              <div className="flex items-center gap-1 text-warning bg-warning/10 dark:bg-warning/15 px-1.5 py-0.5 rounded border border-warning dark:border-warning/40 italic">
                 <span>مبكر:</span>
                 <span className="font-bold">
                   {Math.floor(record.earlyLeaveMinutes! / 60) > 0 &&

@@ -107,8 +107,8 @@ export const ReturnContactHistoryTab: React.FC<ReturnContactHistoryTabProps> = (
               <div
                 className={`p-2 rounded-full ${
                   attempt.method === 'WHATSAPP'
-                    ? 'bg-green-100 dark:bg-success/30 text-success dark:text-success'
-                    : 'bg-blue-100 dark:bg-primary/30 text-primary dark:text-primary'
+                    ? 'bg-green-100 dark:bg-success/15 text-success dark:text-success'
+                    : 'bg-blue-100 dark:bg-primary/15 text-primary dark:text-primary'
                 }`}
               >
                 {attempt.method === 'WHATSAPP' ? (

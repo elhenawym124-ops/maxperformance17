@@ -239,7 +239,7 @@ export const MetaTemplateEditDialog: React.FC<MetaTemplateEditDialogProps> = ({
           </div>
         </div>
 
-        <div className="rounded-xl border border-warning bg-warning/10 p-3 dark:border-warning dark:bg-warning/30">
+        <div className="rounded-xl border border-warning bg-warning/10 p-3 dark:border-warning dark:bg-warning/15">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Shield className="size-4 text-warning dark:text-warning" />

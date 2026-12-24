@@ -31,10 +31,10 @@ interface AppointmentDetailsData {
 }
 
 const APPT_STATUS_META: Record<string, { label: string; color: string }> = {
-  SCHEDULED: { label: "radiology.appointmentStatus.SCHEDULED", color: "bg-primary text-primary dark:bg-primary/40 dark:text-primary" },
-  CHECKED_IN: { label: "radiology.appointmentStatus.CHECKED_IN", color: "bg-warning text-warning dark:bg-warning/40 dark:text-warning" },
-  DONE: { label: "radiology.appointmentStatus.DONE", color: "bg-success text-success dark:bg-success/40 dark:text-success" },
-  CANCELLED: { label: "radiology.appointmentStatus.CANCELLED", color: "bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive" },
+  SCHEDULED: { label: "radiology.appointmentStatus.SCHEDULED", color: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" },
+  CHECKED_IN: { label: "radiology.appointmentStatus.CHECKED_IN", color: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning" },
+  DONE: { label: "radiology.appointmentStatus.DONE", color: "bg-success/10 text-success dark:bg-success/15 dark:text-success" },
+  CANCELLED: { label: "radiology.appointmentStatus.CANCELLED", color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
 };
 
 const Row = ({ label, children }: { label: string; children?: React.ReactNode }) => (
@@ -165,7 +165,7 @@ export default function AppointmentDetails({ appointmentId }: { appointmentId: s
           <div className="lg:col-span-2 space-y-5">
             <Card title={t("radiology.details.patient")} icon={<User className="w-5 h-5 text-primary dark:text-primary" />}>
               <div className="flex flex-wrap gap-2 mb-3">
-                {a.emergency ? <span className="px-2 py-0.5 rounded-full text-xs bg-destructive text-destructive dark:bg-destructive/40 dark:text-destructive">{t("radiology.schedule.emergency")}</span> : null}
+                {a.emergency ? <span className="px-2 py-0.5 rounded-full text-xs bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive">{t("radiology.schedule.emergency")}</span> : null}
                 {flags.map(f => {
                   const meta = flagMeta(f);
                   return meta ? <span key={f} className={`px-2 py-0.5 rounded-full text-xs ${meta.color}`}>{meta.label}</span> : null;

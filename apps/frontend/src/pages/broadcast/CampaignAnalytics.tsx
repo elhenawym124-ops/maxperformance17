@@ -124,9 +124,9 @@ const CampaignAnalytics: React.FC = () => {
     };
 
     const threshold = thresholds[type];
-    if (rate >= threshold.excellent) return "text-success bg-success";
-    if (rate >= threshold.good) return "text-warning bg-warning";
-    return "text-destructive bg-destructive";
+    if (rate >= threshold.excellent) return "text-success bg-success/10";
+    if (rate >= threshold.good) return "text-warning bg-warning/10";
+    return "text-destructive bg-destructive/10";
   };
 
   const formatCurrency = (amount: number) => {
@@ -356,10 +356,10 @@ const CampaignAnalytics: React.FC = () => {
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         campaign.deliveryRate >= 98
-                          ? "text-green-800 bg-success"
+                          ? "text-success bg-success/10"
                           : campaign.deliveryRate >= 95
-                            ? "text-yellow-800 bg-warning"
-                            : "text-red-800 bg-destructive"
+                            ? "text-warning bg-warning/10"
+                            : "text-destructive bg-destructive/10"
                       }`}
                     >
                       {campaign.deliveryRate}%

@@ -14,13 +14,13 @@ export const InventoryStockAlertsBanner: React.FC<InventoryStockAlertsBannerProp
   const getAlertPriorityColor = (priority: string) => {
     switch (priority) {
       case "critical":
-        return "bg-destructive text-destructive border-destructive dark:bg-destructive/40 dark:text-destructive dark:border-destructive/60";
+        return "bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive dark:border-destructive/60";
       case "high":
-        return "bg-warning text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60";
+        return "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning/60";
       case "medium":
-        return "bg-warning text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning/60";
+        return "bg-warning/10 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning/60";
       default:
-        return "bg-primary text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary/60";
+        return "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary/60";
     }
   };
 

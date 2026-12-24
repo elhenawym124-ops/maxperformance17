@@ -16,7 +16,7 @@ export const TierBenefitsSection: React.FC<TierBenefitsSectionProps> = ({
   return (
     <>
       {/* ⚙️ شروط مركبة إضافية للتأهل (Compound Conditions) */}
-      <div className="p-4 bg-warning/50 dark:bg-warning/20 rounded-xl border border-warning dark:border-warning/40 space-y-3">
+      <div className="p-4 bg-warning/10 dark:bg-warning/20 rounded-xl border border-warning dark:border-warning/40 space-y-3">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4 text-warning" />
           <label className="text-sm font-bold text-foreground dark:text-muted-foreground">
@@ -75,7 +75,7 @@ export const TierBenefitsSection: React.FC<TierBenefitsSectionProps> = ({
       </div>
 
       {/* 🎁 مميزات ومكافآت المستوى المطبقة فعلياً */}
-      <div className="space-y-4 p-4 bg-primary/40 dark:bg-primary/20 rounded-xl border border-primary dark:border-primary/40">
+      <div className="space-y-4 p-4 bg-primary/10 dark:bg-primary/20 rounded-xl border border-primary dark:border-primary/40">
         <div className="flex items-center gap-2">
           <Zap className="w-4 h-4 text-primary dark:text-primary" />
           <label className="text-sm font-bold text-foreground">
@@ -138,7 +138,7 @@ export const TierBenefitsSection: React.FC<TierBenefitsSectionProps> = ({
               }}
               className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer select-none transition-all ${
                 editingTier.freeShipping
-                  ? "bg-primary/60 dark:bg-primary/40 border-primary dark:border-primary shadow-sm"
+                  ? "bg-primary/10 dark:bg-primary/15 border-primary dark:border-primary shadow-sm"
                   : "bg-white dark:bg-muted border-border dark:border-border hover:border-border"
               }`}
             >

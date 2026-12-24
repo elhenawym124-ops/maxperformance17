@@ -43,33 +43,33 @@ export const ALL_CHANNELS: ChannelConfig[] = [
     label: "واتساب (WhatsApp)",
     shortLabel: "واتساب",
     activeClass:
-      "bg-success/10 text-success border-success dark:bg-success/70 dark:text-success dark:border-success shadow-xs",
+      "bg-success/10 text-success border-success dark:bg-success/15 dark:text-success dark:border-success shadow-xs",
     inactiveClass:
       "bg-muted text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted",
     badgeClass:
-      "bg-success/10 text-success dark:bg-success/60 dark:text-success border-success/80 dark:border-success/80",
+      "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success/80 dark:border-success/80",
   },
   {
     id: "FACEBOOK",
     label: "فيسبوك ماسنجر (Messenger)",
     shortLabel: "ماسنجر",
     activeClass:
-      "bg-primary text-primary border-primary dark:bg-primary/70 dark:text-primary dark:border-primary shadow-xs",
+      "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary shadow-xs",
     inactiveClass:
       "bg-muted text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted",
     badgeClass:
-      "bg-info/10 text-primary dark:bg-primary/60 dark:text-primary border-primary/80 dark:border-primary/80",
+      "bg-info/10 text-primary dark:bg-primary/15 dark:text-primary border-primary/80 dark:border-primary/80",
   },
   {
     id: "INSTAGRAM",
     label: "إنستغرام (Instagram)",
     shortLabel: "إنستغرام",
     activeClass:
-      "bg-primary text-primary border-primary dark:bg-primary/70 dark:text-primary dark:border-primary shadow-xs",
+      "bg-primary/10 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary shadow-xs",
     inactiveClass:
       "bg-muted text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted",
     badgeClass:
-      "bg-primary/10 text-primary dark:bg-primary/60 dark:text-primary border-primary/80 dark:border-primary/80",
+      "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border-primary/80 dark:border-primary/80",
   },
   {
     id: "TIKTOK",

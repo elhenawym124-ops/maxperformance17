@@ -68,17 +68,17 @@ const availabilityConfig: Record<
 > = {
   available: {
     label: "متاح للعمل",
-    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/40 dark:text-success dark:border-success",
+    badgeClass: "bg-emerald-50 text-success border-success dark:bg-success/15 dark:text-success dark:border-success",
     dotClass: "bg-emerald-500",
   },
   busy: {
     label: "مشغول بمهام",
-    badgeClass: "bg-amber-50 text-warning border-warning dark:bg-warning/40 dark:text-warning dark:border-warning",
+    badgeClass: "bg-amber-50 text-warning border-warning dark:bg-warning/15 dark:text-warning dark:border-warning",
     dotClass: "bg-amber-500",
   },
   away: {
     label: "في استراحة / بعيد",
-    badgeClass: "bg-blue-50 text-primary border-primary dark:bg-primary/40 dark:text-primary dark:border-primary",
+    badgeClass: "bg-blue-50 text-primary border-primary dark:bg-primary/15 dark:text-primary dark:border-primary",
     dotClass: "bg-blue-500",
   },
   offline: {
@@ -412,7 +412,7 @@ const DevTeam: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDelete(member.id)}
-                      className="p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/40 transition-colors"
+                      className="p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 transition-colors"
                       title="حذف العضو"
                     >
                       <Trash2 className="size-3.5" />
@@ -444,7 +444,7 @@ const DevTeam: React.FC = () => {
                     <span>{availabilityInfo.label}</span>
                   </span>
                   {!member.isActive && (
-                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/40 dark:text-destructive">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-destructive/10 text-destructive border border-destructive dark:bg-destructive/15 dark:text-destructive">
                       غير نشط
                     </span>
                   )}

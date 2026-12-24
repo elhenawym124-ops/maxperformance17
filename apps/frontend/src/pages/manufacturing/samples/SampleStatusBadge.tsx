@@ -62,7 +62,7 @@ export const MaterialSourceBadge: React.FC<{ source: SampleMaterialSource; class
       className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${
         isCustomer
           ? 'bg-warning/10 text-warning border-warning/30'
-          : 'bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary border-primary dark:border-primary'
+          : 'bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary border-primary dark:border-primary'
       } ${className}`}
     >
       {isCustomer ? 'خامة العميل' : 'خامة من عندنا'}

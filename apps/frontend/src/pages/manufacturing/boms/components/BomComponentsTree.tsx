@@ -56,8 +56,8 @@ const TreeNode: React.FC<TreeNodeProps> = ({ node, level = 0 }) => {
               <span
                 className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                   isInclusive
-                    ? 'bg-primary text-primary dark:bg-primary/60 dark:text-primary border border-primary/60 dark:border-primary/40'
-                    : 'bg-primary text-primary dark:bg-primary/60 dark:text-primary border border-primary/60 dark:border-primary/40'
+                    ? 'bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary/60 dark:border-primary/40'
+                    : 'bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary/60 dark:border-primary/40'
                 }`}
               >
                 {isInclusive ? 'شامل' : 'إضافي'}

@@ -33,7 +33,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
       return {
         status: "نفد المخزون",
         color:
-          "text-destructive bg-destructive/10 border border-destructive/80 dark:bg-destructive/30 dark:border-destructive/50 dark:text-destructive",
+          "text-destructive bg-destructive/10 border border-destructive/80 dark:bg-destructive/15 dark:border-destructive/50 dark:text-destructive",
         dot: "bg-destructive",
       };
     }
@@ -42,7 +42,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
       return {
         status: "مخزون منخفض",
         color:
-          "text-warning bg-warning/10 border border-warning/80 dark:bg-warning/30 dark:border-warning/50 dark:text-warning",
+          "text-warning bg-warning/10 border border-warning/80 dark:bg-warning/15 dark:border-warning/50 dark:text-warning",
         dot: "bg-warning",
       };
     }
@@ -50,7 +50,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
     return {
       status: "متوفر",
       color:
-        "text-success bg-success/10 border border-success/80 dark:bg-success/30 dark:border-success/50 dark:text-success",
+        "text-success bg-success/10 border border-success/80 dark:bg-success/15 dark:border-success/50 dark:text-success",
       dot: "bg-success",
     };
   };
@@ -122,7 +122,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
                   <button
                     type="button"
                     onClick={() => onViewDetails(item)}
-                    className="p-1.5 rounded-lg text-primary hover:bg-primary/10 dark:hover:bg-primary/30 cursor-pointer"
+                    className="p-1.5 rounded-lg text-primary hover:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
                     title="تفاصيل"
                   >
                     <EyeIcon className="h-4 w-4" />
@@ -132,7 +132,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenTransfer(item)}
-                        className="p-1.5 rounded-lg text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/30 cursor-pointer"
+                        className="p-1.5 rounded-lg text-warning dark:text-warning hover:bg-warning/10 dark:hover:bg-warning/20 cursor-pointer"
                         title="نقل"
                       >
                         <ArrowPathIcon className="h-4 w-4" />
@@ -140,7 +140,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenSupply(item)}
-                        className="p-1.5 rounded-lg text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/30 cursor-pointer"
+                        className="p-1.5 rounded-lg text-success dark:text-success hover:bg-success/10 dark:hover:bg-success/20 cursor-pointer"
                         title="توريد"
                       >
                         <PlusIcon className="h-4 w-4" />
@@ -148,7 +148,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenDispense(item)}
-                        className="p-1.5 rounded-lg text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/30 cursor-pointer"
+                        className="p-1.5 rounded-lg text-destructive dark:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 cursor-pointer"
                         title="صرف"
                       >
                         <MinusIcon className="h-4 w-4" />

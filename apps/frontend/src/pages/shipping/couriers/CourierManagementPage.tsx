@@ -57,7 +57,7 @@ const CourierManagementPage: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap">
           <Link
             to="/shipping/courier-payroll"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold border border-success dark:border-success bg-success/10 dark:bg-success/40 text-success dark:text-success rounded-lg hover:bg-success dark:hover:bg-success/40 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold border border-success dark:border-success bg-success/10 dark:bg-success/15 text-success dark:text-success rounded-lg hover:bg-success/20 dark:hover:bg-success/25 transition"
           >
             <BanknotesIcon className="w-4 h-4" />
             مسير الرواتب والمكافآت

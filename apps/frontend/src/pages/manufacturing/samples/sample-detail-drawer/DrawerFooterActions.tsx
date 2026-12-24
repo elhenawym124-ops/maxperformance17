@@ -34,7 +34,7 @@ export const DrawerFooterActions: React.FC<DrawerFooterActionsProps> = ({
           <button
             onClick={onOpenRejectModal}
             disabled={loading}
-            className="px-3.5 py-2 rounded-lg border border-destructive/30 text-destructive dark:text-destructive text-xs font-semibold hover:bg-destructive/10 dark:hover:bg-destructive/40 transition-colors"
+            className="px-3.5 py-2 rounded-lg border border-destructive/30 text-destructive dark:text-destructive text-xs font-semibold hover:bg-destructive/10 dark:hover:bg-destructive/20 transition-colors"
           >
             <span>رفض</span>
           </button>

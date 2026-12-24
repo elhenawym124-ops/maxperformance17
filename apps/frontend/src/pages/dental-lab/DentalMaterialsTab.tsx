@@ -68,7 +68,7 @@ export default function DentalMaterialsTab() {
           <button
             type="button"
             onClick={() => setIsAddSupplierModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-primary/30 dark:border-primary/30 hover:bg-primary/10 dark:hover:bg-primary/30 text-primary dark:text-primary text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-primary/30 dark:border-primary/30 hover:bg-primary/10 dark:hover:bg-primary/20 text-primary dark:text-primary text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>مورد جديد</span>
@@ -86,7 +86,7 @@ export default function DentalMaterialsTab() {
       </div>
 
       {actionError && (
-        <div className="p-3.5 bg-destructive/10 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
+        <div className="p-3.5 bg-destructive/10 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-xl text-xs text-destructive dark:text-destructive flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{actionError}</span>
         </div>

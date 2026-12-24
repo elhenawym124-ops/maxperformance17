@@ -173,7 +173,7 @@ export const ProductDeliveryReturnsPage: React.FC = () => {
 
       {/* Error state */}
       {query.isError && (
-        <div className="bg-rose-50 dark:bg-destructive/40 border border-destructive dark:border-destructive rounded-xl p-4 text-xs text-destructive dark:text-destructive flex items-center gap-3">
+        <div className="bg-rose-50 dark:bg-destructive/15 border border-destructive dark:border-destructive rounded-xl p-4 text-xs text-destructive dark:text-destructive flex items-center gap-3">
           <AlertCircle className="h-5 w-5 shrink-0" />
           <div className="flex-1">
             حدث خطأ أثناء تحميل تقرير تسليم وتحصيل المنتجات.

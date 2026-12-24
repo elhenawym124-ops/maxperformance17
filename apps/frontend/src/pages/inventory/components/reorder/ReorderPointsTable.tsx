@@ -63,10 +63,10 @@ export const ReorderPointsTable: React.FC<ReorderPointsTableProps> = ({
   const { t } = useTranslation();
 
   const urgencyMeta = (urgency?: string) => {
-    if (urgency === "critical") return { label: "حرج", className: "bg-destructive text-destructive" };
-    if (urgency === "warning") return { label: "تحذير", className: "bg-warning text-warning" };
-    if (urgency === "moderate") return { label: "متوسط", className: "bg-warning text-warning" };
-    return { label: "آمن", className: "bg-success text-success" };
+    if (urgency === "critical") return { label: "حرج", className: "bg-destructive/10 text-destructive" };
+    if (urgency === "warning") return { label: "تحذير", className: "bg-warning/10 text-warning" };
+    if (urgency === "moderate") return { label: "متوسط", className: "bg-warning/10 text-warning" };
+    return { label: "آمن", className: "bg-success/10 text-success" };
   };
 
   const sortableHead = (field: string, label: string) => (
@@ -251,7 +251,7 @@ export const ReorderPointsTable: React.FC<ReorderPointsTableProps> = ({
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-col gap-1">
-                    <span className={`inline-flex items-center gap-1 w-fit rounded-full px-2 py-0.5 text-[11px] font-bold ${item.isPreOrder ? "bg-primary text-primary dark:bg-primary/40 dark:text-primary" : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"}`}>
+                    <span className={`inline-flex items-center gap-1 w-fit rounded-full px-2 py-0.5 text-[11px] font-bold ${item.isPreOrder ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary" : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"}`}>
                       {item.isPreOrder
                         ? t("reorderPoints.preOrderOn", "مفعل")
                         : t("reorderPoints.preOrderOff", "معطل")}

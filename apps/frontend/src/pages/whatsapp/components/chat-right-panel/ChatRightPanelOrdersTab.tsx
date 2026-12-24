@@ -72,7 +72,7 @@ export const ChatRightPanelOrdersTab: React.FC<ChatRightPanelOrdersTabProps> = (
 
                       {isServiceOrder && (
                         <div className="flex items-center gap-1">
-                          <span className="inline-flex items-center gap-1 rounded bg-primary dark:bg-primary/40 px-1.5 py-0.5 text-[10px] font-bold text-primary dark:text-primary">
+                          <span className="inline-flex items-center gap-1 rounded bg-primary/10 dark:bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary dark:text-primary">
                             <Wrench className="size-2.5" />
                             <span>خدمة</span>
                           </span>
@@ -153,7 +153,7 @@ export const ChatRightPanelOrdersTab: React.FC<ChatRightPanelOrdersTabProps> = (
           <Button
             variant="outline"
             size="sm"
-            className="flex-1 gap-1.5 text-xs font-semibold border-primary text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/30"
+            className="flex-1 gap-1.5 text-xs font-semibold border-primary text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/20"
             onClick={onOpenServiceOrder}
           >
             <Wrench className="size-3.5 text-primary dark:text-primary" />

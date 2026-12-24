@@ -47,11 +47,11 @@ export interface Employee {
 }
 
 export const statusLabels: Record<string, { label: string; color: string }> = {
-  ACTIVE: { label: "نشط", color: "bg-success text-success" },
-  ON_LEAVE: { label: "في إجازة", color: "bg-warning text-warning" },
-  SUSPENDED: { label: "موقوف", color: "bg-destructive text-destructive" },
+  ACTIVE: { label: "نشط", color: "bg-success/10 text-success" },
+  ON_LEAVE: { label: "في إجازة", color: "bg-warning/10 text-warning" },
+  SUSPENDED: { label: "موقوف", color: "bg-destructive/10 text-destructive" },
   TERMINATED: { label: "منتهي", color: "bg-muted text-foreground" },
-  RESIGNED: { label: "مستقيل", color: "bg-warning text-warning" },
+  RESIGNED: { label: "مستقيل", color: "bg-warning/10 text-warning" },
 };
 
 export const contractLabels: Record<string, string> = {

@@ -19,7 +19,7 @@ export const ProductDeliveryReturnsKpis: React.FC<Props> = ({ summary, onFilterC
           <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground">
             نسبة التسليم الإجمالية
           </span>
-          <div className="h-8 w-8 rounded-lg bg-success/10 dark:bg-success/40 text-success dark:text-success flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-success/10 dark:bg-success/15 text-success dark:text-success flex items-center justify-center">
             <CheckCircle2 className="h-4 w-4" />
           </div>
         </div>
@@ -43,7 +43,7 @@ export const ProductDeliveryReturnsKpis: React.FC<Props> = ({ summary, onFilterC
           <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground">
             معدل ومبالغ التحصيل (COD)
           </span>
-          <div className="h-8 w-8 rounded-lg bg-primary/10 dark:bg-primary/40 text-primary dark:text-primary flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary flex items-center justify-center">
             <DollarSign className="h-4 w-4" />
           </div>
         </div>
@@ -67,7 +67,7 @@ export const ProductDeliveryReturnsKpis: React.FC<Props> = ({ summary, onFilterC
           <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground">
             خسائر المرتجعات والشحن
           </span>
-          <div className="h-8 w-8 rounded-lg bg-destructive/10 dark:bg-destructive/40 text-destructive dark:text-destructive flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive flex items-center justify-center">
             <TrendingDown className="h-4 w-4" />
           </div>
         </div>
@@ -94,7 +94,7 @@ export const ProductDeliveryReturnsKpis: React.FC<Props> = ({ summary, onFilterC
           <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground">
             منتجات تتطلب تدخلاً عاجلاً
           </span>
-          <div className="h-8 w-8 rounded-lg bg-warning/10 dark:bg-warning/40 text-warning dark:text-warning flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning flex items-center justify-center">
             <AlertTriangle className="h-4 w-4" />
           </div>
         </div>

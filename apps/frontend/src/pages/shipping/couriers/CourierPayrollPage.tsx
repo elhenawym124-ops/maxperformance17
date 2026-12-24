@@ -131,7 +131,7 @@ const CourierPayrollPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">مسير رواتب ومكافآت المناديب</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success">
               شهري آلي
             </span>
           </div>
@@ -206,7 +206,7 @@ const CourierPayrollPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-emerald-50/60 dark:bg-success/30 border border-success dark:border-success rounded-xl p-3.5">
+        <div className="bg-emerald-50/60 dark:bg-success/15 border border-success dark:border-success rounded-xl p-3.5">
           <div className="text-xs text-success dark:text-success font-bold flex items-center gap-1">
             <BanknotesIcon className="w-3.5 h-3.5" />
             صافي المستحق الإجمالي
@@ -285,16 +285,16 @@ const CourierPayrollPage: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4">
                       {p.status === 'PAID' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/40 dark:text-success border border-success">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success">
                           <CheckCircleIcon className="w-3.5 h-3.5" />
                           تم الصرف
                         </span>
                       ) : p.status === 'APPROVED' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary border border-primary">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary">
                           معتمد
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning dark:bg-warning/40 dark:text-warning border border-warning">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning border border-warning">
                           مسودة
                         </span>
                       )}
@@ -304,7 +304,7 @@ const CourierPayrollPage: React.FC = () => {
                         {p.status === 'DRAFT' && (
                           <button
                             onClick={() => handleApprove(p)}
-                            className="px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 dark:bg-primary/40 dark:text-primary border border-primary rounded-lg hover:bg-primary transition"
+                            className="px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 dark:bg-primary/15 dark:text-primary border border-primary rounded-lg hover:bg-primary/20 transition"
                           >
                             اعتماد
                           </button>

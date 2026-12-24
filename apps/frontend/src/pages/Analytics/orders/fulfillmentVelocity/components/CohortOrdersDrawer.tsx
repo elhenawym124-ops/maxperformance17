@@ -153,19 +153,19 @@ export const CohortOrdersDrawer: React.FC<Props> = ({
                         {o.orderNumber}
                       </span>
                       {o.isGuest && (
-                        <span className="rounded bg-warning px-1.5 py-0.5 text-[10px] font-semibold text-warning dark:bg-warning/60 dark:text-warning">
+                        <span className="rounded bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning dark:bg-warning/15 dark:text-warning">
                           طلب ضيف
                         </span>
                       )}
-                      <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary dark:bg-primary/50 dark:text-primary">
+                      <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary dark:bg-primary/15 dark:text-primary">
                         {o.status}
                       </span>
                       {o.handoffStatus && (
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                             o.handoffStatus === "SHIPPED"
-                              ? "bg-success/10 text-success dark:bg-success/50 dark:text-success"
-                              : "bg-warning/10 text-warning dark:bg-warning/50 dark:text-warning"
+                              ? "bg-success/10 text-success dark:bg-success/15 dark:text-success"
+                              : "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
                           }`}
                         >
                           {o.handoffStatus === "SHIPPED" ? "استلمها الكابتن" : "بانتظار الكابتن بالمخزن"}

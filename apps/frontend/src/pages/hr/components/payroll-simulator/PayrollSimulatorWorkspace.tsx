@@ -92,7 +92,7 @@ export const PayrollSimulatorWorkspace: React.FC<
           <Button
             onClick={onRunSimulation}
             disabled={calculating}
-            className="bg-white text-primary hover:bg-primary/10 font-bold h-10 px-6 rounded-lg"
+            className="bg-white text-primary hover:bg-white/90 font-bold h-10 px-6 rounded-lg"
           >
             {calculating ? (
               <RefreshCw className="h-4 w-4 animate-spin ms-2" />

@@ -149,14 +149,14 @@ export const DocumentsGridSection: React.FC<DocumentsGridSectionProps> = ({
                 href={buildFileUrl(doc.fileUrl)}
                 download={doc.fileName}
                 aria-label="تحميل المستند"
-                className="flex items-center justify-center gap-1 px-3 py-2 text-sm bg-primary dark:bg-primary text-primary dark:text-primary rounded-lg hover:bg-primary dark:hover:bg-primary transition-colors"
+                className="flex items-center justify-center gap-1 px-3 py-2 text-sm bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-lg hover:bg-primary/20 dark:hover:bg-primary/20 transition-colors"
               >
                 <ArrowDownTrayIcon className="h-4 w-4" />
               </a>
               <button
                 onClick={() => onDelete(doc.id)}
                 aria-label="حذف المستند"
-                className="flex items-center justify-center gap-1 px-3 py-2 text-sm bg-destructive dark:bg-destructive text-destructive dark:text-destructive rounded-lg hover:bg-destructive dark:hover:bg-destructive transition-colors"
+                className="flex items-center justify-center gap-1 px-3 py-2 text-sm bg-destructive/10 dark:bg-destructive/15 text-destructive dark:text-destructive rounded-lg hover:bg-destructive/20 dark:hover:bg-destructive/20 transition-colors"
               >
                 <TrashIcon className="h-4 w-4" />
               </button>
