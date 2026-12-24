@@ -7193,6 +7193,15 @@ declare module 'react-i18next' {
           loadError: string;
           activeTab: string;
           archivedTab: string;
+          newChat: string;
+          chats: string;
+          searchChats: string;
+          noChats: string;
+          chatActions: string;
+          renameChat: string;
+          deleteChat: string;
+          expand: string;
+          collapse: string;
         };
         icon: {
           label: string;
@@ -7222,6 +7231,11 @@ declare module 'react-i18next' {
           sandbox: string;
           training: string;
           routing: string;
+          openMenu: string;
+          sideChat: string;
+          copyChatLink: string;
+          chatLinkCopied: string;
+          copyFailed: string;
         };
         channel: {
           facebook: string;
@@ -10222,6 +10236,10 @@ declare module 'react-i18next' {
         };
         markAllRead: string;
         markAllReadSuccess: string;
+        markAllReadConfirm: string;
+        company: string;
+        allCompanies: string;
+        companiesMissing: string;
         retry: string;
         noSearchResults: string;
         mode: {
@@ -15755,6 +15773,17 @@ declare module 'react-i18next' {
         incompleteExpiresInDays: string;
         incompleteConfirmTitle: string;
         incompleteConfirmContent: string;
+        incompleteConvertChoiceTitle: string;
+        incompleteConvertChoiceDesc: string;
+        incompleteEditOrder: string;
+        incompleteConvertNow: string;
+        incompleteSaveAndConvert: string;
+        incompleteEditOrderTitle: string;
+        incompleteEditOrderDesc: string;
+        incompleteEditItems: string;
+        incompleteEditRequiredFields: string;
+        incompleteEditItemsRequired: string;
+        incompleteEditInvalidItem: string;
         incompleteCall: string;
         incompleteWhatsApp: string;
         incompleteWhatsAppMessage: string;

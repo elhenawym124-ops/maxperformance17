@@ -4,6 +4,7 @@ import type {
   CustomerProfile,
   UnifiedConversation,
 } from '../types/unifiedInboxTypes';
+import { inCompany } from '../utils/companyInbox';
 import type { CustomerPanelTab } from '../types/unifiedInboxViewTypes';
 
 interface ApiResponse<T = unknown> {
@@ -23,7 +24,7 @@ export const useUnifiedInboxCustomerProfile = (
   const [noteText, setNoteText] = useState('');
   const profileAbortRef = useRef<AbortController | null>(null);
 
-  const loadCustomerProfile = useCallback(async (customerId: string) => {
+  const loadCustomerProfile = useCallback(async (customerId: string, companyId?: string) => {
     profileAbortRef.current?.abort();
     const ac = new AbortController();
     profileAbortRef.current = ac;
@@ -32,7 +33,7 @@ export const useUnifiedInboxCustomerProfile = (
       setLoadingProfile(true);
       const response = await apiClient.get<ApiResponse<CustomerProfile>>(
         `/api/v1/unified-inbox/customer/${customerId}`,
-        { signal: ac.signal },
+        { signal: ac.signal, ...inCompany(companyId) },
       );
       if (response.data?.success) {
         setCustomerProfile(response.data.data ?? null);
@@ -56,6 +57,7 @@ export const useUnifiedInboxCustomerProfile = (
         {
           notes: noteText,
         },
+        inCompany(selectedConversation),
       );
       setCustomerProfile((prev) => (prev ? { ...prev, notes: noteText } : null));
       setEditNote(false);

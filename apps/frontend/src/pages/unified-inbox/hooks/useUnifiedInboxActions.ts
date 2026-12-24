@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/services/apiClient';
 import type { UnifiedConversation } from '../types/unifiedInboxTypes';
+import { inCompany } from '../utils/companyInbox';
 
 const BACKEND_STATUS_ALIASES: Record<string, string> = {
   done: 'resolved',
@@ -59,6 +60,7 @@ export const useUnifiedInboxActions = (
         await apiClient.put(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}`,
           { status: backendStatus },
+          inCompany(selectedConversation),
         );
       } catch (error) {
         console.error('Error updating conversation status:', error);
@@ -78,6 +80,7 @@ export const useUnifiedInboxActions = (
         await apiClient.put(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}`,
           { assignedTo: userId },
+          inCompany(selectedConversation),
         );
       } catch (error) {
         console.error('Error assigning conversation:', error);
@@ -94,6 +97,7 @@ export const useUnifiedInboxActions = (
       await apiClient.put(
         `/api/v1/unified-inbox/conversations/${selectedConversation.id}`,
         { status: 'resolved' },
+        inCompany(selectedConversation),
       );
       if (onRefresh) await onRefresh();
     } catch (error) {
@@ -117,6 +121,7 @@ export const useUnifiedInboxActions = (
       await apiClient.put(
         `/api/v1/unified-inbox/conversations/${selectedConversation.id}`,
         { archived: true },
+        inCompany(selectedConversation),
       );
       setConversations((previous) =>
         previous.filter(
@@ -136,6 +141,7 @@ export const useUnifiedInboxActions = (
       await apiClient.put(
         `/api/v1/unified-inbox/customer/${selectedConversation.contactId}/block`,
         { blocked: true },
+        inCompany(selectedConversation),
       );
       setConversations((previous) =>
         previous.filter(
@@ -155,6 +161,7 @@ export const useUnifiedInboxActions = (
     try {
       await apiClient.delete(
         `/api/v1/unified-inbox/conversations/${selectedConversation.id}`,
+        inCompany(selectedConversation),
       );
       setConversations((previous) =>
         previous.filter(
@@ -175,6 +182,7 @@ export const useUnifiedInboxActions = (
       await apiClient.put(
         `/api/v1/unified-inbox/conversations/${selectedConversation.id}`,
         { aiEnabled: nextEnabled },
+        inCompany(selectedConversation),
       );
     } catch (error) {
       console.error('Error toggling AI status:', error);
@@ -192,7 +200,8 @@ export const useUnifiedInboxActions = (
 
   const handleCopyConversationLink = useCallback(() => {
     if (!selectedConversation) return;
-    const link = `${window.location.origin}/unified-inbox?c=${selectedConversation.id}`;
+    const { id, companyId } = selectedConversation;
+    const link = `${window.location.origin}/unified-inbox?c=${id}${companyId ? `&switchCompany=${companyId}` : ''}`;
     navigator.clipboard.writeText(link).catch(() => {});
   }, [selectedConversation]);
 
@@ -203,6 +212,7 @@ export const useUnifiedInboxActions = (
         await apiClient.post(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}/snooze`,
           { snoozeUntil: until.toISOString() },
+          inCompany(selectedConversation),
         );
         setConversations((previous) =>
           previous.filter(
@@ -230,12 +240,14 @@ export const useUnifiedInboxActions = (
             mediaUrl: forwardMessage.mediaUrl,
             mediaFileName: forwardMessage.mediaFileName,
           },
+          // Only conversations of the same company are offered.
+          inCompany(selectedConversation),
         );
       } catch (error) {
         console.error('Error forwarding message:', error);
       }
     },
-    [],
+    [selectedConversation],
   );
 
   return {

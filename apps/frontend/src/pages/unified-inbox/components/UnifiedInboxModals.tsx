@@ -65,6 +65,7 @@ export const UnifiedInboxModals: React.FC<UnifiedInboxModalsProps> = ({
           onLoadQuickReplies();
         }}
         onSelectText={onTextGallerySelect}
+        companyId={selectedConversation?.companyId}
       />
 
       <ImageGalleryModal
@@ -72,6 +73,7 @@ export const UnifiedInboxModals: React.FC<UnifiedInboxModalsProps> = ({
         onClose={() => setShowImageGallery(false)}
         onSelectImage={onImageGallerySelect}
         onSelectMultipleImages={onMultipleImagesSelect}
+        companyId={selectedConversation?.companyId}
       />
 
       <ForwardModal

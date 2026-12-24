@@ -19,6 +19,8 @@ interface ConversationRowProps {
   onToggleSelect: () => void;
   onToggleStar: () => void;
   onMarkUnread: () => void;
+  /** Told apart by company only while several are shown. */
+  showCompany: boolean;
 }
 
 const ConversationRowBase: React.FC<ConversationRowProps> = ({
@@ -30,6 +32,7 @@ const ConversationRowBase: React.FC<ConversationRowProps> = ({
   onToggleSelect,
   onToggleStar,
   onMarkUnread,
+  showCompany,
 }) => {
   const { t, i18n } = useTranslation() as unknown as {
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -121,6 +124,11 @@ const ConversationRowBase: React.FC<ConversationRowProps> = ({
       </div>
 
       <div className="mp-list-row__main">
+        {showCompany && conversation.companyName ? (
+          <span className="mp-list-row__company" translate="no">
+            {conversation.companyName}
+          </span>
+        ) : null}
         <div className="mp-list-row__line1">
           <span className="mp-list-row__name" translate="no">
             {name}
@@ -187,6 +195,7 @@ const arePropsEqual = (
   prev.active === next.active &&
   prev.selected === next.selected &&
   prev.selectMode === next.selectMode &&
+  prev.showCompany === next.showCompany &&
   prev.conversation.id === next.conversation.id &&
   lastMessageKey(prev.conversation) === lastMessageKey(next.conversation) &&
   prev.conversation.contactName === next.conversation.contactName &&

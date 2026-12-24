@@ -131,6 +131,8 @@ export const CustomerPanel: React.FC<CustomerPanelProps> = ({
             {!isWhatsApp ? (
               <>
                 <AssignMenu
+                  key={conversation.companyId}
+                  companyId={conversation.companyId}
                   assignee={conversation.assignedTo}
                   onAssign={onAssign}
                 />
@@ -213,11 +215,14 @@ export const CustomerPanel: React.FC<CustomerPanelProps> = ({
           <CustomerOrdersTab
             profile={profile}
             contactId={conversation.contactId}
+            companyId={conversation.companyId}
           />
         ) : activeTab === 'timeline' ? (
           <CustomerTimelineTab profile={profile} />
         ) : (
           <AgentCoachPanel
+            key={conversation.id}
+            companyId={conversation.companyId}
             conversationId={conversation.id}
             threadId={conversation.id}
             withCommand

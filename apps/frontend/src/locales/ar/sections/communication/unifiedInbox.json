@@ -227,6 +227,10 @@
   },
   "markAllRead": "تحديد الكل كمقروء",
   "markAllReadSuccess": "تم تحديد المحادثات كمقروءة",
+  "markAllReadConfirm": "تحديد رسائل كل الشركات كمقروءة؟",
+  "company": "الشركة",
+  "allCompanies": "كل الشركات",
+  "companiesMissing": "تعذر تحميل محادثات {{names}}",
   "retry": "إعادة المحاولة",
   "noSearchResults": "لا توجد نتائج مطابقة",
   "mode": {

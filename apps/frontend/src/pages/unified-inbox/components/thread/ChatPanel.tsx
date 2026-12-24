@@ -138,6 +138,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         onBack={onBack}
       />
 
+      {/* On its own line: the header cuts names short, and this one says whom the reply is from. */}
+      {conversation.companyName ? (
+        <p className="mp-chat-company" translate="no">
+          {conversation.companyName}
+        </p>
+      ) : null}
+
       <MessageThread
         messages={messages}
         loading={loadingMessages}

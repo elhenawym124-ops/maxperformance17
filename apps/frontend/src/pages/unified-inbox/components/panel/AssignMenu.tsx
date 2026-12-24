@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, Search, User, UserX } from 'lucide-react';
 import { apiClient } from '@/services/apiClient';
+import { inCompany } from '../../utils/companyInbox';
 import type { UnifiedConversation } from '../../types/unifiedInboxTypes';
 import { Avatar, usePopoverDismiss } from './panelHelpers';
 
@@ -20,12 +21,15 @@ interface AssignMenuProps {
   assignee: UnifiedConversation['assignedTo'];
   onAssign: (userId: string | null, name?: string | null) => void;
   disabled?: boolean;
+  /** Whose team to choose from; the menu is keyed by it. */
+  companyId?: string;
 }
 
 export const AssignMenu: React.FC<AssignMenuProps> = ({
   assignee,
   onAssign,
   disabled = false,
+  companyId,
 }) => {
   const { t } = useTranslation() as unknown as {
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -49,7 +53,7 @@ export const AssignMenu: React.FC<AssignMenuProps> = ({
     let cancelled = false;
     setLoading(true);
     apiClient
-      .get<CompanyUsersResponse>('/tasks/company-users')
+      .get<CompanyUsersResponse>('/tasks/company-users', inCompany(companyId))
       .then((response) => {
         if (cancelled) return;
         const rows = response.data?.success ? response.data.data ?? [] : [];
@@ -76,7 +80,7 @@ export const AssignMenu: React.FC<AssignMenuProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [companyId, open]);
 
   const visibleMembers = useMemo(() => {
     if (!members) return [];

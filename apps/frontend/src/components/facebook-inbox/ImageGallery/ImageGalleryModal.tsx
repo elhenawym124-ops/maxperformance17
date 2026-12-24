@@ -38,6 +38,8 @@ interface ImageGalleryModalProps {
   onSelectMultipleImages: (
     images: Array<{ url: string; filename: string }>,
   ) => void;
+  /** Whose saved images, when it may be another company than the open one. */
+  companyId?: string;
 }
 
 const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
@@ -45,7 +47,9 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
   onClose,
   onSelectImage,
   onSelectMultipleImages,
+  companyId,
 }) => {
+  const company = companyId ? { _companyId: companyId } : undefined;
   // States
   const [savedImages, setSavedImages] = useState<SavedImage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -59,7 +63,7 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
     try {
       setLoading(true);
       console.log("🖼️ [IMAGE-GALLERY] Loading images...");
-      const response = await apiClient.get("/user/image-gallery");
+      const response = await apiClient.get("/user/image-gallery", companyId ? { _companyId: companyId } : undefined);
       console.log("🖼️ [IMAGE-GALLERY] Response:", response.data);
       if (response.data?.images) {
         console.log(
@@ -77,7 +81,7 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [companyId]);
 
   useEffect(() => {
     if (isOpen) {
@@ -107,6 +111,7 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
           formData,
           {
             headers: { "Content-Type": "multipart/form-data" },
+            ...company,
           },
         );
 
@@ -135,7 +140,7 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
 
     try {
       setDeleting(imageId);
-      await apiClient.delete(`/user/image-gallery/${imageId}`);
+      await apiClient.delete(`/user/image-gallery/${imageId}`, company);
       setSavedImages((prev) => prev.filter((img) => img.id !== imageId));
       setSelectedImages((prev) => {
         const newSet = new Set(prev);

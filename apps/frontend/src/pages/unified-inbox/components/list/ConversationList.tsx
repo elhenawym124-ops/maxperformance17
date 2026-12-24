@@ -38,6 +38,9 @@ interface ConversationListProps {
   onClearSelection: () => void;
   onToggleStar: (id: string, pinned: boolean) => void;
   onMarkUnread: (id: string) => void;
+  showCompany: boolean;
+  /** Companies whose conversations could not be read. */
+  missing: string[];
 }
 
 export const ConversationList: React.FC<ConversationListProps> = ({
@@ -61,6 +64,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onClearSelection,
   onToggleStar,
   onMarkUnread,
+  showCompany,
+  missing,
 }) => {
   const { t } = useTranslation() as unknown as {
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -119,6 +124,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         )}
       </div>
 
+      {missing.length > 0 ? (
+        <p role="alert" className="mp-list-missing">
+          {t('unifiedInbox.companiesMissing', { names: missing.join('، ') })}
+        </p>
+      ) : null}
+
       <div
         className="mp-scroll mp-list-body"
         onScroll={onScroll}
@@ -142,6 +153,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               onToggleSelect={() => onToggleSelect(conversation.id)}
               onToggleStar={() => onToggleStar(conversation.id, conversation.isPinned)}
               onMarkUnread={() => onMarkUnread(conversation.id)}
+              showCompany={showCompany}
             />
           ))
         )}

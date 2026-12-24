@@ -32,6 +32,7 @@ interface InboxStageProps {
   onOpenImageGallery: () => void;
   onForwardMessage: (message: UnifiedMessage) => void;
   onBulkStatus: (status: 'resolved' | 'pending') => void;
+  showCompany: boolean;
 }
 
 /** Three-pane Facebook-like inbox stage: list, thread, customer properties. */
@@ -51,6 +52,7 @@ export const InboxStage: React.FC<InboxStageProps> = ({
   onOpenImageGallery,
   onForwardMessage,
   onBulkStatus,
+  showCompany,
 }) => {
   const { t } = useTranslation() as unknown as {
     t: (key: string, options?: Record<string, unknown>) => string;
@@ -82,6 +84,8 @@ export const InboxStage: React.FC<InboxStageProps> = ({
             void data.handleToggleConvStar(id, pinned)
           }
           onMarkUnread={(id) => void actions.handleMarkUnread(id)}
+          showCompany={showCompany}
+          missing={data.missing}
         />
       </section>
 

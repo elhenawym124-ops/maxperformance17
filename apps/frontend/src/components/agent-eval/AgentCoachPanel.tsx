@@ -25,6 +25,8 @@ export interface CoachTranscriptMessage {
 export interface AgentCoachPanelProps {
   /** Canonical key: the conversation id (unifies every inbox screen). */
   conversationId?: string | null;
+  /** The conversation's company, when it may be another than the open one. */
+  companyId?: string;
   /** Legacy key used for thread lookups (WhatsApp jid / order id). Defaults to conversationId. */
   threadId?: string | null;
   sessionId?: string | null;
@@ -121,6 +123,7 @@ const errorLabel = (code: string | undefined, fallback: string): string =>
 
 export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
   conversationId,
+  companyId,
   threadId,
   sessionId,
   messages,
@@ -176,7 +179,7 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
         activityLabel: isArabic ? 'تقييم من المحادثة' : 'Inbox evaluation',
         messages: transcript,
         orderContext: orderContext || {},
-      });
+      }, companyId ? { _companyId: companyId } : undefined);
       const data = response.data?.data;
       if (response.data?.success && data) {
         setReview(data);
@@ -196,7 +199,7 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
     } finally {
       setEvaluating(false);
     }
-  }, [reviewKey, conversationId, sessionId, transcript, orderContext, isArabic, pushTurn]);
+  }, [reviewKey, conversationId, companyId, sessionId, transcript, orderContext, isArabic, pushTurn]);
 
   const handleCoach = useCallback(
     async (text: string) => {
@@ -210,7 +213,7 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
         history,
         review,
         orderContext: orderContext || {},
-      });
+      }, companyId ? { _companyId: companyId } : undefined);
       const data = response.data?.data;
       if (response.data?.success && data?.reply) {
         pushTurn({ role: 'agent', text: data.reply, rule: data.proposed_rule || null });
@@ -218,7 +221,7 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
       }
       setError(errorLabel(response.data?.error, isArabic ? 'فشل إرسال التصحيح' : 'COACH_FAILED'));
     },
-    [turns, reviewKey, conversationId, sessionId, transcript, review, orderContext, isArabic, pushTurn],
+    [turns, reviewKey, conversationId, companyId, sessionId, transcript, review, orderContext, isArabic, pushTurn],
   );
 
   const handleCommand = useCallback(
@@ -226,6 +229,7 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
       const response = await apiClient.post<CommandResponse>(
         `${COMMAND_ENDPOINT}/${encodeURIComponent(String(conversationId))}/command`,
         { message: text },
+        companyId ? { _companyId: companyId } : undefined,
       );
       const data = response.data;
       if (data?.success) {
@@ -243,7 +247,7 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
       const code = data?.error || data?.status;
       setError(errorLabel(code, isArabic ? 'فشل تنفيذ الطلب' : 'COMMAND_FAILED'));
     },
-    [conversationId, isArabic, pushTurn],
+    [conversationId, companyId, isArabic, pushTurn],
   );
 
   const handleSend = useCallback(async () => {
@@ -279,7 +283,7 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
           instructions: turn.rule.instructions,
           category: turn.rule.category,
           reviewId: review?.id || null,
-        });
+        }, companyId ? { _companyId: companyId } : undefined);
         if (response.data?.success) {
           setTurns((prev) => prev.map((row) => (row.id === turn.id ? { ...row, saved: true } : row)));
           toast.success(
@@ -296,7 +300,7 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
         setSavingTurnId(null);
       }
     },
-    [reviewKey, conversationId, savingTurnId, review, isArabic],
+    [reviewKey, conversationId, companyId, savingTurnId, review, isArabic],
   );
 
   if (!reviewKey) {

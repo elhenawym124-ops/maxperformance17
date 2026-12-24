@@ -5,12 +5,14 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { apiClient } from '@/services/apiClient';
 import { useAiReplyAssist } from '@/components/ai-reply/useAiReplyAssist';
 import type {
   UnifiedConversation,
   UnifiedMessage,
 } from '../types/unifiedInboxTypes';
+import { inCompany } from '../utils/companyInbox';
 import {
   buildMessagePayloads,
   resolveUploadMediaType,
@@ -53,6 +55,10 @@ export const useUnifiedInboxComposer = (
   const [quickReplies, setQuickReplies] = useState<any[]>([]);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
   const conversationId = selectedConversation?.id ?? null;
+  const companyId = selectedConversation?.companyId;
+  /** The conversation on screen now. A slow upload, draft or send may end after the user moved on. */
+  const openIdRef = useRef(conversationId);
+  openIdRef.current = conversationId;
   const previousConversationIdRef = useRef<string | null>(conversationId);
 
   // Fix cross-conversation draft leak: drafts/replies never cross threads.
@@ -65,14 +71,18 @@ export const useUnifiedInboxComposer = (
     setSendError(null);
   }, [conversationId]);
 
+  const quickRepliesOfRef = useRef(companyId);
+  quickRepliesOfRef.current = companyId;
   const loadQuickReplies = useCallback(async () => {
     try {
       const [quickRepliesResponse, textsResponse] = await Promise.all([
         apiClient
-          .get<ApiResponse<any[]>>('/api/v1/unified-inbox/quick-replies')
+          .get<ApiResponse<any[]>>('/api/v1/unified-inbox/quick-replies', inCompany(companyId))
           .catch(() => null),
-        apiClient.get<{ texts: any[] }>('/user/text-gallery').catch(() => null),
+        apiClient.get<{ texts: any[] }>('/user/text-gallery', inCompany(companyId)).catch(() => null),
       ]);
+      // Another company's conversation was opened meanwhile: these are not its texts.
+      if (quickRepliesOfRef.current !== companyId) return;
       let combined: any[] = [];
       if (quickRepliesResponse?.data?.success) {
         combined = [...(quickRepliesResponse.data.data ?? [])];
@@ -101,14 +111,17 @@ export const useUnifiedInboxComposer = (
     } catch (error) {
       console.error('Error loading quick replies:', error);
     }
-  }, [t]);
+  }, [companyId, t]);
 
   /** Appends sent messages and clears the draft after a successful send. */
   const applySendSuccess = useCallback(
     (conversation: UnifiedConversation, text: string) => {
-      setNewMessage('');
-      setAttachments([]);
-      setReplyToMsg(null);
+      const stillOpen = openIdRef.current === conversation.id;
+      if (stillOpen) {
+        setNewMessage('');
+        setAttachments([]);
+        setReplyToMsg(null);
+      }
       const preview = text || attachments[0]?.name || '';
       setConversations((previous) =>
         previous.map((row) =>
@@ -124,7 +137,7 @@ export const useUnifiedInboxComposer = (
         ),
       );
       setSelectedConversation((previous) =>
-        previous ? { ...previous, aiEnabled: false } : previous,
+        previous?.id === conversation.id ? { ...previous, aiEnabled: false } : previous,
       );
     },
     [attachments, setConversations, setSelectedConversation],
@@ -154,6 +167,7 @@ export const useUnifiedInboxComposer = (
         const response = await apiClient.post<ApiResponse<UnifiedMessage>>(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}/messages`,
           payloads[index],
+          inCompany(selectedConversation),
         );
         if (response.data?.success && response.data.data) {
           sentMessages.push(response.data.data);
@@ -164,14 +178,17 @@ export const useUnifiedInboxComposer = (
       }
       if (sentMessages.length > 0) {
         applySendSuccess(selectedConversation, text);
-        if (onSent) onSent(sentMessages);
+        if (onSent && openIdRef.current === selectedConversation.id) onSent(sentMessages);
         setTimeout(() => scrollToBottom(), 100);
       }
     } catch (error: any) {
       console.error('Error sending message:', error);
-      setSendError(
-        error?.response?.data?.message || t('unifiedInbox.sendFailed'),
-      );
+      const problem = error?.response?.data?.message || t('unifiedInbox.sendFailed');
+      if (openIdRef.current !== selectedConversation.id) {
+        toast.error(`${selectedConversation.contactName}: ${problem}`);
+        return;
+      }
+      setSendError(problem);
       setTimeout(() => setSendError(null), 5000);
     } finally {
       setSending(false);
@@ -192,12 +209,15 @@ export const useUnifiedInboxComposer = (
    * through the inbox outbound path and lands in the thread immediately.
    */
   const aiReply = useAiReplyAssist({
-    threadId: selectedConversation?.id ?? null,
+    threadId: conversationId,
+    companyId,
     onDraft: (text) => {
+      if (openIdRef.current !== conversationId) return;
       setNewMessage(text);
       setTimeout(() => scrollToBottom(), 60);
     },
     onSent: (message) => {
+      if (openIdRef.current !== conversationId) return;
       setNewMessage('');
       setAttachments([]);
       setReplyToMsg(null);
@@ -230,8 +250,9 @@ export const useUnifiedInboxComposer = (
         const response = await apiClient.post<UploadResponse>(
           '/api/v1/upload',
           formData,
-          { headers: { 'Content-Type': 'multipart/form-data' } },
+          { headers: { 'Content-Type': 'multipart/form-data' }, ...inCompany(companyId) },
         );
+        if (openIdRef.current !== conversationId) return;
         const filePath = response.data?.filePath;
         if (!response.data?.success && !filePath) {
           setSendError(t('unifiedInbox.uploadFailed'));
@@ -252,7 +273,7 @@ export const useUnifiedInboxComposer = (
         setUploadingFile(false);
       }
     },
-    [t],
+    [companyId, conversationId, t],
   );
 
   const handleFileSelect = useCallback(

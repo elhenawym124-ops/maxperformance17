@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import '@/styles/unified-inbox-base.css';
@@ -15,6 +16,7 @@ import { InboxStage } from './components/InboxStage';
 import { InboxCommentsPane } from './components/common/InboxCommentsPane';
 import { UnifiedInboxModalsHost } from './components/UnifiedInboxModalsHost';
 
+import { useInboxCompanies } from './hooks/useInboxCompanies';
 import { useUnifiedInboxData } from './hooks/useUnifiedInboxData';
 import { useUnifiedInboxMessages } from './hooks/useUnifiedInboxMessages';
 import { useUnifiedInboxCustomerProfile } from './hooks/useUnifiedInboxCustomerProfile';
@@ -44,6 +46,8 @@ const readUrlState = () => {
   if (typeof window === 'undefined') {
     return {
       conversationId: null as string | null,
+      companyId: null as string | null,
+      order: false,
       folder: 'all' as InboxFolder,
       channel: 'all' as InboxChannel,
       mode: 'messages' as InboxMode,
@@ -55,6 +59,8 @@ const readUrlState = () => {
   const mode = params.get('mode') as InboxMode | null;
   return {
     conversationId: params.get('c'),
+    companyId: params.get('co'),
+    order: params.get('order') === '1',
     folder: folder && FOLDERS.includes(folder) ? folder : 'all',
     channel: channel && CHANNELS.includes(channel) ? channel : 'all',
     mode: mode && MODES.includes(mode) ? mode : 'messages',
@@ -70,6 +76,8 @@ export const UnifiedInbox: React.FC = () => {
     t: (key: string, options?: Record<string, unknown>) => string;
   };
   const initialUrl = useMemo(readUrlState, []);
+  const navigate = useNavigate();
+  const { mine, shown, openId, scope, setScope, feed } = useInboxCompanies();
 
   const [mode, setMode] = useState<InboxMode>(initialUrl.mode);
   const [selectedConversation, setSelectedConversation] =
@@ -82,7 +90,7 @@ export const UnifiedInbox: React.FC = () => {
 
   const modals = useUnifiedInboxModals();
 
-  const data = useUnifiedInboxData(selectedConversation, setSelectedConversation);
+  const data = useUnifiedInboxData(selectedConversation, setSelectedConversation, shown);
   const messages = useUnifiedInboxMessages(
     selectedConversation,
     data.setConversations,
@@ -97,11 +105,14 @@ export const UnifiedInbox: React.FC = () => {
   );
 
   useUnifiedInboxSocket(
+    data.conversations,
     selectedConversation,
     setSelectedConversation,
     data.setConversations,
     messages.setMessages,
     messages.scrollToBottom,
+    feed,
+    mine.length ? data.reloadQuietly : undefined,
   );
 
   const openConversation = useCallback(
@@ -112,16 +123,16 @@ export const UnifiedInbox: React.FC = () => {
       // WA threads expose the WhatsAppContact id as contactId; the profile
       // endpoint expects a Customer id until Wave-2 adds metadata.customerId.
       if (conversation.contactId && conversation.platform !== 'whatsapp') {
-        void profile.loadCustomerProfile(conversation.contactId);
+        void profile.loadCustomerProfile(conversation.contactId, conversation.companyId);
       } else {
         profile.setCustomerProfile(null);
       }
-      void data.markRead(conversation.id);
+      void data.markRead(conversation);
     },
     [data, messages, profile],
   );
 
-  // URL state sync for deep links (?c=&folder=&ch=&mode=)
+  // URL state sync for deep links (?c=&co=&folder=&ch=&mode=)
   const { folder, channel } = data;
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -134,13 +145,17 @@ export const UnifiedInbox: React.FC = () => {
     else params.delete('mode');
     if (selectedConversation) params.set('c', selectedConversation.id);
     else params.delete('c');
+    const companyId = selectedConversation?.companyId;
+    if (companyId && companyId !== openId) params.set('co', companyId);
+    else params.delete('co');
+    params.delete('order');
     const next = params.toString();
     window.history.replaceState(
       null,
       '',
       `${window.location.pathname}${next ? `?${next}` : ''}`,
     );
-  }, [folder, channel, mode, selectedConversation]);
+  }, [folder, channel, mode, openId, selectedConversation]);
 
   const hydratedRef = useRef(false);
   useEffect(() => {
@@ -150,9 +165,14 @@ export const UnifiedInbox: React.FC = () => {
     if (initialUrl.channel !== 'all') data.setChannel(initialUrl.channel);
     if (initialUrl.conversationId) {
       void data
-        .loadConversationById(initialUrl.conversationId)
+        .loadConversationById(
+          initialUrl.conversationId,
+          mine.find(({ id }) => id === (initialUrl.companyId ?? openId)),
+        )
         .then((conversation) => {
-          if (conversation) openConversation(conversation);
+          if (!conversation) return;
+          openConversation(conversation);
+          if (initialUrl.order) modals.openQuickOrder();
         });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,9 +198,18 @@ export const UnifiedInbox: React.FC = () => {
   }, [messages.newMessage]);
 
   const markAllRead = useCallback(async () => {
+    if (shown.length > 1 && !window.confirm(t('unifiedInbox.markAllReadConfirm'))) return;
     await data.markAllRead();
     toast.success(t('unifiedInbox.markAllReadSuccess'));
-  }, [data, t]);
+  }, [data, shown.length, t]);
+
+  /** An order takes its products, prices and shipping from the open company, so it is made in the customer's. */
+  const openQuickOrder = useCallback(() => {
+    const { id, companyId } = selectedConversation ?? {};
+    if (id && companyId && companyId !== openId) {
+      navigate(`/unified-inbox?c=${encodeURIComponent(id)}&order=1&switchCompany=${encodeURIComponent(companyId)}`);
+    } else modals.openQuickOrder();
+  }, [modals, navigate, openId, selectedConversation]);
 
   const nextConversation = useCallback(
     (direction: 1 | -1) => {
@@ -239,6 +268,10 @@ export const UnifiedInbox: React.FC = () => {
         <InboxTopBar
           mode={mode}
           onModeChange={setMode}
+          companies={mine}
+          company={scope}
+          onCompanyChange={setScope}
+          canCatchUp={!mine.length || scope === openId}
           loading={data.loading}
           onRefresh={data.handleRefresh}
           selectMode={data.selectMode}
@@ -273,10 +306,11 @@ export const UnifiedInbox: React.FC = () => {
             showProfilePanel={showProfilePanel}
             onToggleProfilePanel={() => setShowProfilePanel((open) => !open)}
             onCloseProfilePanel={() => setShowProfilePanel(false)}
-            onOpenQuickOrder={modals.openQuickOrder}
+            onOpenQuickOrder={openQuickOrder}
             onOpenTextGallery={modals.openTextGallery}
             onOpenImageGallery={modals.openImageGallery}
             onForwardMessage={modals.openForward}
+            showCompany={shown.length > 1}
             onBulkStatus={(status) =>
               void data.handleBulkUpdate({ status }).then(data.handleRefresh)
             }
@@ -287,7 +321,9 @@ export const UnifiedInbox: React.FC = () => {
       <UnifiedInboxModalsHost
         modals={modals}
         selectedConversation={selectedConversation}
-        conversations={data.conversations}
+        conversations={data.conversations.filter(
+          (conversation) => conversation.companyId === selectedConversation?.companyId,
+        )}
         onAppendText={(text) =>
           messages.setNewMessage((previous) => previous + text)
         }

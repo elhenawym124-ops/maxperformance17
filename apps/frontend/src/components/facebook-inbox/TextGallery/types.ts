@@ -14,6 +14,8 @@ export interface TextGalleryModalProps {
   onClose: () => void;
   onSelectText: (text: { content: string; imageUrls?: string[] }) => void;
   onInsertText?: (content: string) => void;
+  /** Whose saved texts, when it may be another company than the open one. */
+  companyId?: string;
 }
 
 export const overlayStyle: React.CSSProperties = {

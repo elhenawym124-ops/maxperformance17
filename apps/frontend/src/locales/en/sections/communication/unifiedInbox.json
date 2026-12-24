@@ -227,6 +227,10 @@
   },
   "markAllRead": "Mark all as read",
   "markAllReadSuccess": "Conversations marked as read",
+  "markAllReadConfirm": "Mark the messages of every company as read?",
+  "company": "Company",
+  "allCompanies": "All companies",
+  "companiesMissing": "Could not load the conversations of {{names}}",
   "retry": "Retry",
   "noSearchResults": "No matching results",
   "mode": {

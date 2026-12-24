@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import i18n from "../../../i18n";
-import { apiClient } from "@/services/apiClient";
+import { apiClient, type ApiRequestConfig } from "@/services/apiClient";
 import { SavedText } from "./types";
 
-export const useTextGalleryController = (isOpen: boolean) => {
+export const useTextGalleryController = (isOpen: boolean, companyId?: string) => {
+  const company: ApiRequestConfig = companyId ? { _companyId: companyId } : {};
   // States
   const [savedTexts, setSavedTexts] = useState<SavedText[]>([]);
   const [loading, setLoading] = useState(false);
@@ -28,7 +29,7 @@ export const useTextGalleryController = (isOpen: boolean) => {
   const loadTexts = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await apiClient.get("/user/text-gallery");
+      const response = await apiClient.get("/user/text-gallery", companyId ? { _companyId: companyId } : undefined);
       if (response.data?.texts) {
         // ترتيب النصوص: المثبتة أولاً، ثم الباقي حسب التاريخ (الأحدث أولاً)
         const sortedTexts = [...response.data.texts].sort((a, b) => {
@@ -46,7 +47,7 @@ export const useTextGalleryController = (isOpen: boolean) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [companyId]);
 
   useEffect(() => {
     if (isOpen) {
@@ -68,6 +69,7 @@ export const useTextGalleryController = (isOpen: boolean) => {
         formData,
         {
           headers: { "Content-Type": "multipart/form-data" },
+          ...company,
         },
       );
 
@@ -100,7 +102,7 @@ export const useTextGalleryController = (isOpen: boolean) => {
         title: newTitle.trim() || null,
         content: newContent.trim() || null,
         imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
-      });
+      }, company);
 
       await loadTexts();
       setNewTitle("");
@@ -140,7 +142,7 @@ export const useTextGalleryController = (isOpen: boolean) => {
         title: title.trim() || null,
         content: content.trim() || null,
         imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
-      });
+      }, company);
 
       await loadTexts();
       setEditingId(null);
@@ -163,7 +165,7 @@ export const useTextGalleryController = (isOpen: boolean) => {
 
     try {
       setDeleting(textId);
-      await apiClient.delete(`/user/text-gallery/${textId}`);
+      await apiClient.delete(`/user/text-gallery/${textId}`, company);
       setSavedTexts((prev) => prev.filter((t) => t.id !== textId));
     } catch (error) {
       console.error("Error deleting text:", error);
@@ -181,7 +183,7 @@ export const useTextGalleryController = (isOpen: boolean) => {
       const text = savedTexts.find((t) => t.id === textId);
       await apiClient.patch(`/user/text-gallery/${textId}/pin`, {
         isPinned: !text?.isPinned,
-      });
+      }, company);
       await loadTexts();
     } catch (error) {
       console.error("Error toggling pin:", error);

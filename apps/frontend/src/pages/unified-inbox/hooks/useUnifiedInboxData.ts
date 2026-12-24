@@ -1,125 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiClient } from '@/services/apiClient';
+import type { MyCompany } from '@/hooks/useMyCompanies';
 import type { UnifiedConversation } from '../types/unifiedInboxTypes';
-import type {
-  InboxChannel,
-  InboxCounts,
-  InboxFolder,
-} from '../types/unifiedInboxViewTypes';
-import { EMPTY_COUNTS } from '../types/unifiedInboxViewTypes';
-import {
-  INBOX_PAGE_SIZE,
-  buildInboxListParams,
-  getListHasMore,
-  normalizeInboxCounts,
-} from '../utils/unifiedInboxParams';
+import type { InboxChannel, InboxFolder } from '../types/unifiedInboxViewTypes';
+import { inCompany } from '../utils/companyInbox';
+import { useInboxList } from './useInboxList';
 
-interface InboxListResponse {
-  success?: boolean;
-  data?: UnifiedConversation[];
-  pagination?: { total?: number; page?: number; limit?: number; totalPages?: number };
-  counts?: unknown;
-}
-interface InboxCountsResponse { success?: boolean; data?: InboxCounts; }
 interface InboxConversationResponse { success?: boolean; data?: UnifiedConversation; }
 
 export const useUnifiedInboxData = (
-  _selectedConversation: UnifiedConversation | null,
+  selectedConversation: UnifiedConversation | null,
   setSelectedConversation: React.Dispatch<
     React.SetStateAction<UnifiedConversation | null>
   >,
+  /** The companies to show together; empty for someone who works in one. */
+  companies: MyCompany[],
 ) => {
-  const [conversations, setConversations] = useState<UnifiedConversation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
-  const [counts, setCounts] = useState<InboxCounts>(EMPTY_COUNTS);
   const [folder, setFolder] = useState<InboxFolder>('all');
   const [channel, setChannel] = useState<InboxChannel>('all');
   const [localSearchQuery, setLocalSearchQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectMode, setSelectMode] = useState(false);
   const [selectedConvIds, setSelectedConvIds] = useState<Set<string>>(new Set());
-  const pageRef = useRef(1);
-  const requestSeqRef = useRef(0);
-  const countsReadyRef = useRef(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const filtersRef = useRef({ folder, channel, searchQuery });
-  filtersRef.current = { folder, channel, searchQuery };
 
-  const syncSelectedRow = useCallback((rows: UnifiedConversation[]) => {
-      setSelectedConversation((previous) => {
-        if (!previous) return previous;
-        return rows.find((row) => row.id === previous.id) ?? previous;
-      });
-    },
-    [setSelectedConversation],
-  );
-
-  const refreshCounts = useCallback(async () => {
-    try {
-      const response = await apiClient.get<InboxCountsResponse>(
-        '/api/v1/unified-inbox/folders/counts',
-      );
-      if (response.data?.success && response.data.data) {
-        setCounts(normalizeInboxCounts(response.data.data));
-        countsReadyRef.current = true;
-      }
-    } catch {
-      // Keep the list `counts` fallback (merged in loadConversations).
-    }
-  }, []);
-
-  const loadConversations = useCallback(
-    async (pageNumber = 1, append = false): Promise<void> => {
-      const sequence = ++requestSeqRef.current;
-      if (append) setLoadingMore(true); else setLoading(true);
-      try {
-        const current = filtersRef.current;
-        const params = buildInboxListParams({
-          folder: current.folder,
-          channel: current.channel,
-          search: current.searchQuery,
-          page: pageNumber,
-          limit: INBOX_PAGE_SIZE,
-        });
-        const response = await apiClient.get<InboxListResponse>(
-          `/api/v1/unified-inbox/conversations?${params.toString()}`,
-        );
-        if (sequence !== requestSeqRef.current) return;
-        const payload = response.data;
-        if (!payload?.success) return;
-        const rows = payload.data ?? [];
-        setHasMore(getListHasMore(payload.pagination, pageNumber));
-        pageRef.current = pageNumber;
-        if (!countsReadyRef.current && payload.counts !== undefined) {
-          setCounts((previous) => normalizeInboxCounts(payload.counts, previous));
-        }
-        if (append) {
-          setConversations((previous) => {
-            const existing = new Set(previous.map((row) => row.id));
-            return [...previous, ...rows.filter((row) => !existing.has(row.id))];
-          });
-        } else {
-          setConversations(rows);
-          syncSelectedRow(rows);
-        }
-      } catch (error) {
-        if (sequence === requestSeqRef.current) {
-          console.error('Error loading conversations:', error);
-        }
-      } finally {
-        if (sequence === requestSeqRef.current) {
-          setLoading(false);
-          setLoadingMore(false);
-        }
-      }
-    },
-    [syncSelectedRow],
-  );
+  const {
+    conversations, setConversations, missing, loading, loadingMore, counts, hasMore,
+    targets, companyOf, loadConversations, loadMore, reloadQuietly, refreshCounts,
+  } = useInboxList({ folder, channel, searchQuery }, selectedConversation, setSelectedConversation, companies);
 
   useEffect(() => {
-    void loadConversations(1, false);
+    void loadConversations();
   }, [folder, channel, searchQuery, loadConversations]);
 
   useEffect(() => {
@@ -137,7 +48,7 @@ export const useUnifiedInboxData = (
   }, []);
 
   const handleRefresh = useCallback(() => {
-    void loadConversations(1, false);
+    void loadConversations();
     void refreshCounts();
   }, [loadConversations, refreshCounts]);
 
@@ -146,9 +57,9 @@ export const useUnifiedInboxData = (
       const element = event.currentTarget;
       if (loading || loadingMore || !hasMore) return;
       const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
-      if (remaining < 150) void loadConversations(pageRef.current + 1, true);
+      if (remaining < 150) void loadMore();
     },
-    [hasMore, loadConversations, loading, loadingMore],
+    [hasMore, loadMore, loading, loadingMore],
   );
 
   const toggleSelectConv = useCallback((id: string) => {
@@ -178,28 +89,30 @@ export const useUnifiedInboxData = (
   );
 
   const markRead = useCallback(
-    async (conversationId: string): Promise<void> => {
+    async ({ id: conversationId, companyId }: UnifiedConversation): Promise<void> => {
       patchConversation(conversationId, { unreadCount: 0 });
       try {
         await apiClient.post(
           `/api/v1/unified-inbox/conversations/${encodeURIComponent(conversationId)}/read`,
+          undefined,
+          inCompany(companyId),
         );
       } catch (error) {
         console.error('Error marking conversation as read:', error);
       }
-      await refreshCounts();
+      await refreshCounts(companyId);
     },
     [patchConversation, refreshCounts],
   );
 
   const markAllRead = useCallback(async (): Promise<void> => {
-    try {
-      await apiClient.post('/api/v1/unified-inbox/conversations/read-all', {
-        platform: channel,
-      });
-    } catch (error) {
-      console.error('Error marking all conversations as read:', error);
-    }
+    await Promise.all(
+      targets.map((id) =>
+        apiClient
+          .post('/api/v1/unified-inbox/conversations/read-all', { platform: channel }, inCompany(id))
+          .catch((error) => console.error('Error marking all conversations as read:', error)),
+      ),
+    );
     setConversations((previous) =>
       previous.map((row) =>
         row.unreadCount > 0 ? { ...row, unreadCount: 0 } : row,
@@ -208,9 +121,9 @@ export const useUnifiedInboxData = (
     setSelectedConversation((previous) =>
       previous ? { ...previous, unreadCount: 0 } : previous,
     );
-    await loadConversations(1, false);
+    await loadConversations();
     await refreshCounts();
-  }, [channel, loadConversations, refreshCounts, setSelectedConversation]);
+  }, [channel, loadConversations, refreshCounts, setSelectedConversation, targets]);
 
   const handleToggleConvStar = useCallback(
     async (convId: string, currentlyPinned: boolean): Promise<void> => {
@@ -220,14 +133,15 @@ export const useUnifiedInboxData = (
         await apiClient.put(
           `/api/v1/unified-inbox/conversations/${encodeURIComponent(convId)}`,
           { isPinned: nextPinned },
+          inCompany(companyOf(convId)),
         );
-        await refreshCounts();
+        await refreshCounts(companyOf(convId));
       } catch (error) {
         console.error('Error toggling conversation pin:', error);
         patchConversation(convId, { isPinned: currentlyPinned });
       }
     },
-    [patchConversation, refreshCounts],
+    [companyOf, patchConversation, refreshCounts],
   );
 
   const handleBulkUpdate = useCallback(
@@ -237,34 +151,40 @@ export const useUnifiedInboxData = (
       await Promise.allSettled(
         ids.map(async (id) => {
           const encodedId = encodeURIComponent(id);
+          const company = inCompany(companyOf(id));
           if (payload.status) {
             await apiClient.put(
               `/api/v1/unified-inbox/conversations/${encodedId}`,
               { status: payload.status },
+              company,
             );
           }
           if (payload.markRead) {
             await apiClient.post(
               `/api/v1/unified-inbox/conversations/${encodedId}/read`,
+              undefined,
+              company,
             );
           }
         }),
       );
-      await loadConversations(1, false);
+      await loadConversations();
       await refreshCounts();
       clearSelection();
     },
-    [clearSelection, loadConversations, refreshCounts, selectedConvIds],
+    [clearSelection, companyOf, loadConversations, refreshCounts, selectedConvIds],
   );
 
-  const loadConversationById = useCallback(async (id: string): Promise<UnifiedConversation | null> => {
+  const loadConversationById = useCallback(async (id: string, company?: MyCompany): Promise<UnifiedConversation | null> => {
       try {
         const response = await apiClient.get<InboxConversationResponse>(
           `/api/v1/unified-inbox/conversations/${encodeURIComponent(id)}`,
+          inCompany(company?.id),
         );
-        return response.data?.success && response.data.data
-          ? response.data.data
-          : null;
+        if (!response.data?.success || !response.data.data) return null;
+        return company
+          ? { ...response.data.data, companyId: company.id, companyName: company.name }
+          : response.data.data;
       } catch (error) {
         console.error('Error loading conversation:', error);
         return null;
@@ -273,26 +193,12 @@ export const useUnifiedInboxData = (
     [],
   );
 
-  const selectConversationById = useCallback(
-    async (id: string): Promise<void> => {
-      const conversation = await loadConversationById(id);
-      if (!conversation) return;
-      setSelectedConversation(conversation);
-      setConversations((previous) =>
-        previous.some((row) => row.id === conversation.id)
-          ? previous
-          : [conversation, ...previous],
-      );
-    },
-    [loadConversationById, setSelectedConversation],
-  );
-
   return {
-    conversations, setConversations, loading, loadingMore, hasMore, counts,
+    conversations, setConversations, missing, reloadQuietly, loading, loadingMore, hasMore, counts,
     refreshCounts, folder, setFolder, channel, setChannel, localSearchQuery,
     handleSearchChange, selectMode, setSelectMode, selectedConvIds,
     toggleSelectConv, clearSelection, handleConversationListScroll,
     handleRefresh, handleToggleConvStar, handleBulkUpdate, markRead, markAllRead,
-    loadConversationById, selectConversationById,
+    loadConversationById,
   };
 };

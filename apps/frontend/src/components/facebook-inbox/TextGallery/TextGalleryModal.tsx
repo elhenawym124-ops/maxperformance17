@@ -13,6 +13,7 @@ export const TextGalleryModal: React.FC<TextGalleryModalProps> = ({
   onClose,
   onSelectText,
   onInsertText,
+  companyId,
 }) => {
   const {
     savedTexts,
@@ -40,7 +41,7 @@ export const TextGalleryModal: React.FC<TextGalleryModalProps> = ({
     removeEditNewImage,
     startEditing,
     cancelEditing,
-  } = useTextGalleryController(isOpen);
+  } = useTextGalleryController(isOpen, companyId);
 
   if (!isOpen) return null;
 

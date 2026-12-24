@@ -22,6 +22,9 @@ export interface UnifiedConversation {
   lastOrderStatus?: string | null;
   totalOrders?: number;
   aiEnabled?: boolean;
+  /** The company it belongs to; set only for someone who works in several. */
+  companyId?: string;
+  companyName?: string;
 }
 
 export interface UnifiedMessage {

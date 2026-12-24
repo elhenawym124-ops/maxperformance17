@@ -12,6 +12,7 @@ import {
 interface CustomerOrdersTabProps {
   profile: CustomerProfile | null;
   contactId?: string;
+  companyId?: string;
 }
 
 interface PanelOrder {
@@ -26,7 +27,10 @@ interface PanelOrder {
 export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
   profile,
   contactId,
+  companyId,
 }) => {
+  /** Opens in the customer's company, whichever one the new tab starts in. */
+  const inItsCompany = companyId ? `switchCompany=${encodeURIComponent(companyId)}` : '';
   const { t, i18n } = useTranslation() as unknown as {
   t: (key: string, options?: Record<string, unknown>) => string;
   i18n: { language: string; dir: (lng?: string) => string };
@@ -95,7 +99,7 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
                 className="mp-panel-order-link"
                 onClick={() =>
                   window.open(
-                    `/orders/${encodeURIComponent(orderId)}`,
+                    `/orders/${encodeURIComponent(orderId)}${inItsCompany && `?${inItsCompany}`}`,
                     '_blank',
                     'noopener,noreferrer',
                   )
@@ -114,7 +118,7 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
           className="mp-panel-order-link mp-panel-order-link-all"
           onClick={() =>
             window.open(
-              `/orders?customerId=${encodeURIComponent(contactId)}`,
+              `/orders?customerId=${encodeURIComponent(contactId)}${inItsCompany && `&${inItsCompany}`}`,
               '_blank',
               'noopener,noreferrer',
             )

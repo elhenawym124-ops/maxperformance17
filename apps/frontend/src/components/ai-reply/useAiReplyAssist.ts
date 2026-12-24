@@ -13,6 +13,8 @@ interface ApiEnvelope<T> {
 export interface UseAiReplyAssistOptions {
   /** Inbox thread id: `wa_<contactId>` for WhatsApp, Conversation id otherwise. */
   threadId: string | null | undefined;
+  /** The thread's company, when it may be another than the open one. */
+  companyId?: string;
   /** Called with the generated text (fills the composer). */
   onDraft?: (text: string) => void;
   /** Called with the persisted message after a one-click send. */
@@ -29,7 +31,7 @@ const SEND_TIMEOUT_MS = 60000;
  * compose + send it in one click. Both endpoints are merchant-initiated; the
  * draft endpoint never reaches a customer.
  */
-export function useAiReplyAssist({ threadId, onDraft, onSent, onError }: UseAiReplyAssistOptions) {
+export function useAiReplyAssist({ threadId, companyId, onDraft, onSent, onError }: UseAiReplyAssistOptions) {
   const [busy, setBusy] = useState<AiReplyBusy>(null);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -52,6 +54,7 @@ export function useAiReplyAssist({ threadId, onDraft, onSent, onError }: UseAiRe
         const path = `/api/v1/unified-inbox/conversations/${encodeURIComponent(threadId)}/${kind === 'draft' ? 'ai/draft' : 'ai/send'}`;
         const response = await apiClient.post<ApiEnvelope<any>>(path, {}, {
           timeout: kind === 'draft' ? GENERATE_TIMEOUT_MS : SEND_TIMEOUT_MS,
+          ...(companyId ? { _companyId: companyId } : {}),
         });
         const payload = response.data;
         if (!payload?.success) {
@@ -71,7 +74,7 @@ export function useAiReplyAssist({ threadId, onDraft, onSent, onError }: UseAiRe
         inFlight.current = false;
       }
     },
-    [fail, onDraft, onSent, threadId],
+    [companyId, fail, onDraft, onSent, threadId],
   );
 
   const generateDraft = useCallback(() => run('draft'), [run]);

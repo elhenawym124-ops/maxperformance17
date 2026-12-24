@@ -4,6 +4,7 @@ import type {
   UnifiedConversation,
   UnifiedMessage,
 } from '../types/unifiedInboxTypes';
+import { inCompany } from '../utils/companyInbox';
 import {
   buildMessagesParams,
   getTotalPages,
@@ -37,6 +38,7 @@ export const useUnifiedInboxMessages = (
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesAbortRef = useRef<AbortController | null>(null);
+  const shownIdRef = useRef<string | null>(null);
   const pageRef = useRef(1);
   const totalPagesRef = useRef(1);
 
@@ -49,12 +51,15 @@ export const useUnifiedInboxMessages = (
       messagesAbortRef.current?.abort();
       const controller = new AbortController();
       messagesAbortRef.current = controller;
+      // Should this one fail to load, the previous customer's messages must not stand under its name.
+      if (shownIdRef.current !== conversation.id) setMessages([]);
+      shownIdRef.current = conversation.id;
       try {
         setLoadingMessages(true);
         const params = buildMessagesParams(conversation, 1);
         const response = await apiClient.get<ApiResponse<UnifiedMessage[]>>(
           `/api/v1/unified-inbox/conversations/${conversation.id}/messages?${params.toString()}`,
-          { signal: controller.signal },
+          { signal: controller.signal, ...inCompany(conversation) },
         );
         if (response.data?.success) {
           setMessages(response.data.data ?? []);
@@ -89,6 +94,7 @@ export const useUnifiedInboxMessages = (
       const params = buildMessagesParams(selectedConversation, nextPage);
       const response = await apiClient.get<ApiResponse<UnifiedMessage[]>>(
         `/api/v1/unified-inbox/conversations/${selectedConversation.id}/messages?${params.toString()}`,
+        inCompany(selectedConversation),
       );
       if (response.data?.success) {
         const older = response.data.data ?? [];
@@ -112,7 +118,11 @@ export const useUnifiedInboxMessages = (
     setConversations,
     setSelectedConversation,
     scrollToBottom,
-    (sent) => setMessages((previous) => [...previous, ...sent]),
+    // The live event of a sent message may come before its answer.
+    (sent) => setMessages((previous) => [
+      ...previous,
+      ...sent.filter((message) => !previous.some((shown) => shown.id === message.id)),
+    ]),
   );
 
   const actions = useUnifiedInboxMessageActions(

@@ -9,6 +9,7 @@ import type {
   UnifiedConversation,
   UnifiedMessage,
 } from '../types/unifiedInboxTypes';
+import { inCompany } from '../utils/companyInbox';
 
 interface ApiResponse {
   success?: boolean;
@@ -32,6 +33,7 @@ export const useUnifiedInboxMessageActions = (
         await apiClient.post<ApiResponse>(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}/messages/${msgId}/correct`,
           { correction: correctionText.trim(), sendReply: sendReply === true },
+          inCompany(selectedConversation),
         );
         setEditingMessageId(null);
         setCorrectionText('');
@@ -63,6 +65,7 @@ export const useUnifiedInboxMessageActions = (
         await apiClient.put(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}/messages/${msgId}/star`,
           { isStarred: nextStarred },
+          inCompany(selectedConversation),
         );
       } catch (error) {
         console.error('Error starring message:', error);
@@ -85,6 +88,7 @@ export const useUnifiedInboxMessageActions = (
         await apiClient.put(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}/messages/${msgId}/reaction`,
           { reaction },
+          inCompany(selectedConversation),
         );
       } catch (error) {
         console.error('Error reacting to message:', error);
@@ -99,6 +103,7 @@ export const useUnifiedInboxMessageActions = (
       try {
         await apiClient.delete(
           `/api/v1/unified-inbox/conversations/${selectedConversation.id}/messages/${msgId}`,
+          inCompany(selectedConversation),
         );
         setMessages((previous) =>
           previous.filter((message) => message.id !== msgId),

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { LiveSource } from '@/services/companyFeed';
 import { socketService } from '@/services/socketService';
 import type {
   UnifiedConversation,
@@ -14,7 +15,8 @@ const resolveConversationId = (payload: any): string | null => {
   if (!payload) return null;
   if (typeof payload === 'string') return payload;
   const id =
-    payload.id ?? payload.conversationId ?? payload.metadata?.['conversationId'];
+    // A message carries its own id next to its conversation's.
+    payload.conversationId ?? payload.id ?? payload.metadata?.['conversationId'];
   return typeof id === 'string' && id ? id : null;
 };
 const buildConversationPatch = (payload: any): Partial<UnifiedConversation> => {
@@ -100,6 +102,7 @@ const normalizeNewConversation = (
   };
 };
 export const useUnifiedInboxSocket = (
+  conversations: UnifiedConversation[],
   selectedConversation: UnifiedConversation | null,
   setSelectedConversation: React.Dispatch<
     React.SetStateAction<UnifiedConversation | null>
@@ -109,15 +112,25 @@ export const useUnifiedInboxSocket = (
   >,
   setMessages: React.Dispatch<React.SetStateAction<UnifiedMessage[]>>,
   scrollToBottom: () => void,
+  /** Carries the other companies' events too; the open company's own connection without it. */
+  feed: LiveSource | null,
+  /** A message came for a conversation that is not in the list. */
+  onUnknownConversation?: (companyId?: string) => void,
 ) => {
+  const onUnknownRef = useRef(onUnknownConversation);
+  onUnknownRef.current = onUnknownConversation;
+  const rowsRef = useRef(conversations);
+  rowsRef.current = conversations;
   const selectedConversationRef = useRef(selectedConversation);
   selectedConversationRef.current = selectedConversation;
   useEffect(() => {
-    socketService.connect();
+    if (!feed) socketService.connect();
+    const source: LiveSource = feed ?? socketService;
     const handleNewMessage = (message: any) => {
       const conversationId = resolveConversationId(message);
       const normalized = normalizeSocketMessage(message);
       if (!conversationId || !normalized) return;
+      if (!rowsRef.current.some((row) => row.id === conversationId)) onUnknownRef.current?.(message.companyId);
       const isFromCustomer = normalized.isFromCustomer;
       const isOpen = selectedConversationRef.current?.id === conversationId;
       setConversations((previous) =>
@@ -141,8 +154,13 @@ export const useUnifiedInboxSocket = (
         setTimeout(() => scrollToBottom(), 50);
       }
     };
-    socketService.onMessage(handleNewMessage);
+    source.on('new_message', handleNewMessage);
     const handleNewConversation = (payload: any) => {
+      // It may be any company's: read it from there, with its name.
+      if (feed) {
+        onUnknownRef.current?.(payload?.companyId);
+        return;
+      }
       const conversation = normalizeNewConversation(payload);
       if (!conversation) return;
       setConversations((previous) =>
@@ -151,7 +169,7 @@ export const useUnifiedInboxSocket = (
           : [conversation, ...previous],
       );
     };
-    socketService.onNewConversation(handleNewConversation);
+    source.on('conversation:new', handleNewConversation);
     const handleMessagesRead = (payload: any) => {
       const conversationId = resolveConversationId(payload);
       if (!conversationId) return;
@@ -168,7 +186,7 @@ export const useUnifiedInboxSocket = (
         }),
       );
     };
-    socketService.on('messages_read', handleMessagesRead);
+    source.on('messages_read', handleMessagesRead);
     const handleConversationUpdated = (payload: any) => {
       const conversationId = resolveConversationId(payload);
       if (!conversationId) return;
@@ -186,7 +204,7 @@ export const useUnifiedInboxSocket = (
           : previous,
       );
     };
-    socketService.on('conversation:updated', handleConversationUpdated);
+    source.on('conversation:updated', handleConversationUpdated);
     const handleConversationRead = (payload: any) => {
       const conversationId = resolveConversationId(payload);
       if (!conversationId) return;
@@ -203,11 +221,13 @@ export const useUnifiedInboxSocket = (
           : previous,
       );
     };
-    socketService.on('conversation:read', handleConversationRead);
+    source.on('conversation:read', handleConversationRead);
     const handleWhatsAppMessage = (payload: any) => {
       const sessionId = payload?.sessionId;
       const message = payload?.message;
       if (!sessionId || !message?.remoteJid) return;
+      const ofSession = rowsRef.current.filter((row) => row.metadata?.['sessionId'] === sessionId);
+      if (!ofSession.some((row) => row.metadata?.['jid'] === message.remoteJid)) onUnknownRef.current?.(ofSession[0]?.companyId);
       setConversations((previous) => {
         const match = previous.find(
           (conversation) =>
@@ -251,8 +271,8 @@ export const useUnifiedInboxSocket = (
       setMessages((previous) => appendMessage(previous, normalized));
       setTimeout(() => scrollToBottom(), 50);
     };
-    socketService.on('whatsapp:message:new', handleWhatsAppMessage);
-    socketService.on('whatsapp:message:sent', handleWhatsAppMessage);
+    source.on('whatsapp:message:new', handleWhatsAppMessage);
+    source.on('whatsapp:message:sent', handleWhatsAppMessage);
     const handleAiStatusChanged = (data: {
       conversationId: string;
       aiEnabled: boolean;
@@ -274,16 +294,16 @@ export const useUnifiedInboxSocket = (
           : previous,
       );
     };
-    socketService.on('conversation:ai_status_changed', handleAiStatusChanged);
+    source.on('conversation:ai_status_changed', handleAiStatusChanged);
     return () => {
-      socketService.off('new_message', handleNewMessage);
-      socketService.off('conversation:new', handleNewConversation);
-      socketService.off('messages_read', handleMessagesRead);
-      socketService.off('conversation:updated', handleConversationUpdated);
-      socketService.off('conversation:read', handleConversationRead);
-      socketService.off('whatsapp:message:new', handleWhatsAppMessage);
-      socketService.off('whatsapp:message:sent', handleWhatsAppMessage);
-      socketService.off('conversation:ai_status_changed', handleAiStatusChanged);
+      source.off('new_message', handleNewMessage);
+      source.off('conversation:new', handleNewConversation);
+      source.off('messages_read', handleMessagesRead);
+      source.off('conversation:updated', handleConversationUpdated);
+      source.off('conversation:read', handleConversationRead);
+      source.off('whatsapp:message:new', handleWhatsAppMessage);
+      source.off('whatsapp:message:sent', handleWhatsAppMessage);
+      source.off('conversation:ai_status_changed', handleAiStatusChanged);
     };
-  }, [scrollToBottom, setConversations, setMessages, setSelectedConversation]);
+  }, [feed, scrollToBottom, setConversations, setMessages, setSelectedConversation]);
 };
