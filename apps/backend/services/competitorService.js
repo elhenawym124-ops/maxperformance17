@@ -1086,15 +1086,15 @@ class CompetitorService {
 
     const [ads, products, features] = await Promise.all([
       getPrisma().competitorAd.findMany({
-        where: { competitorId, companyId },
+        where: { competitorId },
         orderBy: { createdAt: 'desc' },
       }),
       getPrisma().competitorProduct.findMany({
-        where: { competitorId, companyId },
+        where: { competitorId },
         orderBy: { createdAt: 'desc' },
       }),
       getPrisma().competitorFeature.findMany({
-        where: { competitorId, companyId },
+        where: { competitorId },
         orderBy: { createdAt: 'desc' },
       }),
     ]);

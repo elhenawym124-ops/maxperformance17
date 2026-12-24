@@ -5,9 +5,8 @@ describe('Competitor Export Service (Package F)', () => {
     id: 'comp-101',
     companyId: 'company-1',
     name: 'سوان كير المنافس',
-    website: 'https://competitor.example.com',
-    market: 'مستحضرات تجميل',
-    profileCompletion: 85,
+    url: 'https://competitor.example.com',
+    targetMarket: 'مستحضرات تجميل',
   };
 
   const mockReport = {
@@ -19,24 +18,20 @@ describe('Competitor Export Service (Package F)', () => {
   const mockAds = [
     {
       id: 'ad-1',
-      title: 'عرض الجمعة البيضاء كولكشن العناية',
-      platform: 'Meta',
-      status: 'ACTIVE',
-      libraryId: '123456789',
-      spend: '$100-500',
-      runTime: '14 يوم',
-      startDate: new Date('2026-11-10'),
+      headline: 'عرض الجمعة البيضاء كولكشن العناية',
+      platform: 'facebook',
+      status: 'active',
+      adId: '123456789',
+      firstSeen: new Date('2026-11-10'),
       creativeUrl: '/uploads/competitor-creatives/ad-1.svg',
     },
     {
       id: 'ad-2',
-      title: 'إعلان متوقف سيروم الوجه',
-      platform: 'Meta',
-      status: 'INACTIVE',
-      libraryId: '987654321',
-      spend: '$50',
-      runTime: '5 أيام',
-      startDate: new Date('2026-11-01'),
+      copy: 'إعلان متوقف سيروم الوجه',
+      platform: 'facebook',
+      status: 'inactive',
+      adId: '987654321',
+      firstSeen: new Date('2026-11-01'),
       creativeUrl: null,
     },
   ];
@@ -48,7 +43,7 @@ describe('Competitor Export Service (Package F)', () => {
       category: 'باقة',
       price: 499,
       currency: 'EGP',
-      metadata: { billingCycle: 'شهري' },
+      metadata: '{"cycle":"monthly"}',
       url: 'https://competitor.example.com/packages/bundle',
     },
     {
@@ -60,21 +55,19 @@ describe('Competitor Export Service (Package F)', () => {
       metadata: null,
       url: 'https://competitor.example.com/products/serum',
     },
+    { id: 'prod-3', name: 'كورس كامل', category: 'باقة', price: 750, currency: 'EGP', metadata: '{"cycle":"one_time"}', url: null },
+    { id: 'prod-4', name: 'باقة بدون مدة', category: 'باقة', price: 300, currency: 'EGP', metadata: null, url: null },
   ];
 
   const mockFeatures = [
     {
       id: 'feat-1',
-      name: 'شحن مجاني لكافة المحافظات',
-      category: 'لوجستيات',
-      isDifferentiator: true,
+      title: 'شحن مجاني لكافة المحافظات',
       description: 'توصيل مجاني لأي طلب يتجاوز 300 جنيه خلال 48 ساعة',
     },
     {
       id: 'feat-2',
-      name: 'دفع عند الاستلام وإنستاباي',
-      category: 'دفع',
-      isDifferentiator: false,
+      title: 'دفع عند الاستلام وإنستاباي',
       description: 'دعم المحافظ الإلكترونية والميزات المحلية',
     },
   ];
@@ -95,21 +88,23 @@ describe('Competitor Export Service (Package F)', () => {
     // Assert competitor info
     expect(csv).toContain('سوان كير المنافس');
     expect(csv).toContain('مستحضرات تجميل');
-    expect(csv).toContain('85%');
+    expect(csv).toContain('https://competitor.example.com');
     expect(csv).toContain('15 إعلان (3 جديد)');
 
     // Assert Ads section
     expect(csv).toContain('عرض الجمعة البيضاء كولكشن العناية');
-    expect(csv).toContain('123456789');
+    expect(csv).toContain('"facebook","نشط","123456789"');
+    expect(csv).toContain('"إعلان متوقف سيروم الوجه","facebook","متوقف"');
 
     // Assert Packages and products
-    expect(csv).toContain('باقة التوفير الشهرية');
-    expect(csv).toContain('499');
-    expect(csv).toContain('شهري');
+    // Each price says the period that was saved, and nothing when none was
+    expect(csv).toContain('"باقة التوفير الشهرية","باقة","499","EGP","شهري"');
+    expect(csv).toContain('"كورس كامل","باقة","750","EGP","دفعة واحدة"');
+    expect(csv).toContain('"باقة بدون مدة","باقة","300","EGP","—"');
 
     // Assert Features
     expect(csv).toContain('شحن مجاني لكافة المحافظات');
-    expect(csv).toContain('نعم (ميزة حصرية)');
+    expect(csv).not.toContain('undefined');
   });
 
   it('generates valid PDF buffer with Arabic text shaping', async () => {
@@ -128,6 +123,12 @@ describe('Competitor Export Service (Package F)', () => {
     expect(header).toBe('%PDF');
   });
 
+  // These tables have no companyId column: Prisma rejects the whole query when it is filtered by.
+  const byCompetitor = (rows) => jest.fn(async ({ where }) => {
+    expect(where).toEqual({ competitorId: 'comp-101' });
+    return rows;
+  });
+
   it('CompetitorService.exportCompetitorData returns correct mimeType and attachment headers', async () => {
     const mockPrisma = {
       competitor: {
@@ -137,13 +138,13 @@ describe('Competitor Export Service (Package F)', () => {
         findFirst: jest.fn().mockResolvedValue(mockReport),
       },
       competitorAd: {
-        findMany: jest.fn().mockResolvedValue(mockAds),
+        findMany: byCompetitor(mockAds),
       },
       competitorProduct: {
-        findMany: jest.fn().mockResolvedValue(mockProducts),
+        findMany: byCompetitor(mockProducts),
       },
       competitorFeature: {
-        findMany: jest.fn().mockResolvedValue(mockFeatures),
+        findMany: byCompetitor(mockFeatures),
       },
     };
 
