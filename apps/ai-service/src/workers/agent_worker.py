@@ -957,9 +957,18 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
                 "role": (db_agent.role if db_agent else role),
                 "model": payload.get("model") or (db_agent.model if db_agent else None),
                 "allowed_tools": payload.get("tools", []) or (db_agent.allowed_tools if db_agent else []),
+                "allowed_skills": (getattr(db_agent, "allowed_skills", None) if db_agent else None) or None,
             },
             session=session,
         )
+
+    if task_type == "COMPETITOR":
+        # Daily competitor sweep covers every registered competitor + discovery
+        # (11 stores + web search/read + saves) in a single run.
+        try:
+            agent.config.budget = {"maxToolCallsPerRun": 30, "maxRounds": 8}
+        except Exception:
+            pass
 
     context_instruction = ""
     if isinstance(task_context, dict):
