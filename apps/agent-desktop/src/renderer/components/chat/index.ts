@@ -1,4 +1,8 @@
-export { approvalBelongsTo, useAgentChat } from "./useAgentChat";
+export { useAgentChat } from "./useAgentChat";
+export { approvalBelongsTo, approvalOwner, toDraft } from "./approvalRows";
+export { approvalDetails, approvalToolLabel, describeApproval } from "./approvalDetails";
+export { settleDecision } from "./decide";
+export { UnifiedApprovalCard } from "./UnifiedApprovalCard";
 export type { AgentChatController, UseAgentChatOptions } from "./useAgentChat";
 export { AgentChatPanel } from "./AgentChatPanel";
 export type { AgentChatPanelProps } from "./AgentChatPanel";

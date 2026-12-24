@@ -6,14 +6,14 @@ import type { UnifiedApprovalDraft, UnifiedInstructionSnapshot } from "./types";
 
 interface ApprovalsPanelProps {
   pending: UnifiedApprovalDraft[];
-  decidingId: string | null;
+  busyIds: string[];
   currentInstructions?: UnifiedInstructionSnapshot;
   onDecide: (approval: UnifiedApprovalDraft, approved: boolean, reason?: string) => void;
   onClose: () => void;
 }
 
 /** What the open agent wants to do, beside the conversation rather than in its place. */
-export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ pending, decidingId, currentInstructions, onDecide, onClose }) => (
+export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ pending, busyIds, currentInstructions, onDecide, onClose }) => (
   <aside
     aria-label="الموافقات"
     className="flex w-[380px] shrink-0 flex-col border-s border-border/70 bg-surface max-[1180px]:absolute max-[1180px]:inset-y-0 max-[1180px]:end-0 max-[1180px]:z-20 max-[1180px]:shadow-xl max-[1180px]:shadow-foreground/10"
@@ -36,7 +36,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ pending, decidin
         <UnifiedApprovalCard
           key={approval.id}
           approval={approval}
-          busy={decidingId === approval.id}
+          busy={busyIds.includes(approval.id)}
           currentInstructions={currentInstructions}
           onDecide={onDecide}
         />

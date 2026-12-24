@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { approvalDetails, approvalToolLabel, describeApproval } from "./approvalDetails";
+import { approvalDetails, approvalToolLabel, broadcastPreview, describeApproval } from "./approvalDetails";
 import { relativeAr } from "./relativeTime";
 import type { UnifiedApprovalDraft, UnifiedInstructionSnapshot } from "./types";
 
@@ -10,13 +10,17 @@ interface UnifiedApprovalCardProps {
   approval: UnifiedApprovalDraft;
   busy: boolean;
   currentInstructions?: UnifiedInstructionSnapshot;
-  onDecide: (approval: UnifiedApprovalDraft, approved: boolean, reason?: string) => void;
+  /** Requests for exactly the same thing, decided together with this one. */
+  copies?: number;
+  /** Absent for a past decision: there is nothing left to decide. */
+  onDecide?: (approval: UnifiedApprovalDraft, approved: boolean, reason?: string) => void;
 }
 
 export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
   approval,
   busy,
   currentInstructions,
+  copies = 0,
   onDecide,
 }) => {
   const [showDiff, setShowDiff] = useState(true);
@@ -42,7 +46,8 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
       : String(args["previous_excerpt"] || "").trim();
   const rationale = String(args["rationale"] || approval.reason || "").trim();
   const asked = approval.createdAt ? relativeAr(approval.createdAt) : "";
-  const closes = approval.expiresAt ? relativeAr(approval.expiresAt) : "";
+  const closes = onDecide && approval.expiresAt ? relativeAr(approval.expiresAt) : "";
+  const decided = approval.decidedAt ? relativeAr(approval.decidedAt) : "";
   const conflictWarnings = Array.isArray(args["conflict_warnings"])
     ? (args["conflict_warnings"] as Array<{ message?: string }>).filter((w) => w && w.message)
     : [];
@@ -51,20 +56,43 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
   const title = describeApproval(approval.tool, args);
   // What the text boxes below show; anything else must appear in the list.
   const boxedKeys = isPatch ? (oldSnippet ? ["old_snippet", "new_snippet", "content"] : []) : [proposedKey];
-  const details = approvalDetails(approval.tool, args, [...boxedKeys, "rationale", "conflict_warnings", "previous_excerpt"]);
+  const preview = broadcastPreview(approval.tool, args);
+  const details = approvalDetails(approval.tool, args, [...boxedKeys, "rationale", "conflict_warnings", "previous_excerpt"]).filter(
+    (row) => !(preview?.message && row.label === "الرسالة"),
+  );
 
   return (
     <section className="space-y-3 p-4 text-foreground">
       <div>
         <h3 className="text-[15px] font-semibold leading-snug">{toolLabel}</h3>
-        {(asked || closes) && (
+        {(asked || closes || decided) && (
           <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {[asked && `طُلب ${asked}`, closes && `ينتهي ${closes}`].filter(Boolean).join("، ")}
+            {[asked && `طُلب ${asked}`, closes && `ينتهي ${closes}`, decided && `صدر القرار ${decided}`].filter(Boolean).join("، ")}
           </p>
         )}
       </div>
 
       {title !== toolLabel && <p className="break-words text-sm">{title}</p>}
+
+      {onDecide && preview?.repeats && (
+        <p className="rounded-lg bg-persimmon-tint px-3 py-2 text-sm font-medium text-persimmon-ink">
+          إرسال متكرر: يستمر كل {preview.repeats} حتى توقفه
+        </p>
+      )}
+      {onDecide && copies > 0 && (
+        <p className="rounded-lg bg-petrol-tint px-3 py-2 text-sm text-foreground">
+          {copies + 1} طلبات لنفس الشيء: يُنفَّذ مرة واحدة، ويُغلق الباقي
+        </p>
+      )}
+
+      {preview?.message && (
+        <div>
+          <p className="mb-1.5 text-[13px] text-muted-foreground">كما تصل للعميل{preview.named && "، والاسم يتغير لكل عميل"}</p>
+          <p className="w-fit max-w-full whitespace-pre-wrap break-words rounded-2xl rounded-es-md bg-petrol-tint px-3.5 py-2.5 text-sm leading-relaxed">
+            {preview.message}
+          </p>
+        </div>
+      )}
 
       {details.length > 0 && (
         <dl className="space-y-2 text-sm">
@@ -132,7 +160,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
         </div>
       )}
 
-      {showRejectInput && (
+      {onDecide && showRejectInput && (
         <input
           type="text"
           autoFocus
@@ -144,10 +172,11 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
         />
       )}
 
+      {onDecide && (
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <Button size="md" disabled={busy} onClick={() => onDecide(approval, true)}>
           {busy ? <Loader2 className="animate-spin" /> : <Check />}
-          اعتماد وتنفيذ
+          {preview?.repeats ? "اعتماد وبدء التكرار" : "اعتماد وتنفيذ"}
         </Button>
         {showRejectInput ? (
           <Button size="md" variant="destructive" disabled={busy} onClick={() => onDecide(approval, false, rejectReason)}>
@@ -159,6 +188,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
           </Button>
         )}
       </div>
+      )}
     </section>
   );
 };

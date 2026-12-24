@@ -7,7 +7,7 @@ import { AttachmentIcon } from "./AttachmentIcon";
 import { LiveToolSteps } from "./LiveToolSteps";
 import { extractQuickActions } from "./roleStarters";
 import type { UnifiedChatMessage } from "./types";
-import { APPROVAL_NOTE } from "./useAgentChat";
+import { APPROVAL_NOTE } from "./approvalRows";
 
 const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 

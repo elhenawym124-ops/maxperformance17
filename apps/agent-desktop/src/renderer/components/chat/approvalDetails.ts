@@ -170,6 +170,14 @@ function broadcastDetails(args: Args): ApprovalDetail[] {
   ].filter((row) => row.value);
 }
 
+/** A broadcast as the customer gets it, and whether approving it starts something that keeps going. */
+export function broadcastPreview(tool: string, args: Args): { message: string; named: boolean; repeats: string | null } | null {
+  if (tool !== BROADCAST_TOOL) return null;
+  const message = text(args["message"]);
+  const filled = message.replace(/\{\s*first_?name\s*\}/gi, "سارة");
+  return { message: filled, named: filled !== message, repeats: REPEATS[text(args["recurrence"]).toLowerCase()] ?? null };
+}
+
 export function approvalToolLabel(tool: string, args: Args): string {
   // One tool sends on both channels.
   return tool === BROADCAST_TOOL && isWhatsApp(args) ? "رسائل واتساب الجماعية" : getAgentToolLabel(tool);

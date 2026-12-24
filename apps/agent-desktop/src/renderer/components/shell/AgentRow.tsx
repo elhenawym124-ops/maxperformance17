@@ -10,15 +10,18 @@ export interface AgentRowProps {
   active: boolean;
   running: boolean;
   waiting: boolean;
+  unread: boolean;
   onSelect: () => void;
 }
 
 /** One agent: who it is, and what it is doing in place of its job when it is busy or needs an answer. */
-export const AgentRow: React.FC<AgentRowProps> = ({ agent, collapsed, active, running, waiting, onSelect }) => {
+export const AgentRow: React.FC<AgentRowProps> = ({ agent, collapsed, active, running, waiting, unread, onSelect }) => {
   const { name, job } = agentTitle(agent);
-  const state = running ? 'يعمل الآن' : waiting ? 'بانتظار قرارك' : null;
+  const state = running ? 'يعمل الآن' : unread ? 'رد جديد' : waiting ? 'بانتظار قرارك' : null;
   const mark = running ? (
     <Loader2 role="img" aria-label="يعمل الآن" className="size-3.5 shrink-0 animate-spin text-petrol" />
+  ) : unread ? (
+    <span role="img" aria-label="رد جديد" className="size-2 shrink-0 rounded-full bg-petrol" />
   ) : waiting ? (
     <span role="img" aria-label="بانتظار قرارك" className="size-2 shrink-0 rounded-full bg-persimmon-ink" />
   ) : null;

@@ -1,0 +1,154 @@
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle, Check, Loader2 } from 'lucide-react';
+import type { AgentRecord } from '@shared/contract';
+import { groupCases, toCases } from '@/components/approvals/cases';
+import type { ApprovalCase } from '@/components/approvals/cases';
+import { relativeAr } from '@/components/chat';
+import { ShellHeader } from '@/components/shell/ShellHeader';
+import { Button } from '@/components/ui/button';
+import type { Run } from '@/hooks/useRuns';
+import { agentTitle } from '@/lib/agentPresentation';
+import { bridge } from '@/lib/desktopTransport';
+import { cn } from '@/lib/cn';
+
+export interface TodayViewProps {
+  agents: AgentRecord[];
+  waiting: ApprovalCase[];
+  running: Run[];
+  finished: Run[];
+  onReview: (label: string) => void;
+  onOpenAgent: (agentId: string) => void;
+}
+
+const DATE = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+const FAILED = ['failed', 'blocked'];
+
+const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <section aria-label={title} className="pt-7">
+    <h2 className="mb-1 text-[13px] font-medium text-muted-foreground">{title}</h2>
+    <ul className="divide-y divide-border/60">{children}</ul>
+  </section>
+);
+
+const Item: React.FC<{ mark: React.ReactNode; title: string; note?: string; children?: React.ReactNode }> = ({ mark, title, note, children }) => (
+  <li className="flex items-center gap-3 py-3">
+    <span className="flex w-4 shrink-0 justify-center">{mark}</span>
+    <div className="min-w-0 flex-1">
+      <p className="truncate text-[15px] text-foreground">{title}</p>
+      {note && <p className="truncate text-[13px] text-muted-foreground">{note}</p>}
+    </div>
+    {children}
+  </li>
+);
+
+const Dot: React.FC<{ className: string }> = ({ className }) => <span aria-hidden="true" className={cn('size-2 rounded-full', className)} />;
+
+/** Where the day starts: what needs a decision, who is working, what came back, and what was carried out today. */
+export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, finished, onReview, onOpenAgent }) => {
+  const [done, setDone] = useState<ApprovalCase[]>([]);
+
+  // Read again whenever the queue changes: a decision just moved from it to here.
+  useEffect(() => {
+    let alive = true;
+    void bridge()
+      .approvals.list('approved')
+      .then((result) => {
+        if (!alive || !result.success) return;
+        const today = new Date().toDateString();
+        setDone(
+          result.approvals
+            .filter((row) => row.decided_at && new Date(String(row.decided_at)).toDateString() === today)
+            .flatMap((row) => toCases([row], agents)),
+        );
+      });
+    return () => {
+      alive = false;
+    };
+  }, [agents, waiting]);
+
+  const nameOf = (agentId: string) => {
+    const agent = agents.find((item) => item.id === agentId);
+    return agent ? agentTitle(agent).name : '';
+  };
+  const quiet = !waiting.length && !running.length && !finished.length && !done.length;
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+      <ShellHeader>
+        <h1 className="text-[15px] font-semibold text-foreground">اليوم</h1>
+        <p className="text-sm text-muted-foreground">{DATE.format(new Date())}</p>
+      </ShellHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-10">
+        <div className="mx-auto w-full max-w-[740px]">
+          {quiet && <p className="pt-10 text-[15px] text-muted-foreground">لا شيء بانتظارك. اختر وكيلًا من القائمة لتبدأ.</p>}
+
+          {waiting.length > 0 && (
+            <Section title="تحتاج قرارك">
+              {groupCases(waiting).map(({ label, cases }) => (
+                <Item
+                  key={label}
+                  mark={<Dot className="bg-persimmon-ink" />}
+                  title={label}
+                  note={cases.slice(0, 3).map((item) => item.subject.slice(0, 60)).join('، ')}
+                >
+                  <Button size="md" onClick={() => onReview(label)}>
+                    مراجعة <span className="tabular-nums">{cases.length}</span>
+                  </Button>
+                </Item>
+              ))}
+            </Section>
+          )}
+
+          {running.length > 0 && (
+            <Section title="يعمل الآن">
+              {running.map((run) => (
+                <Item key={run.agentId} mark={<Loader2 className="size-4 animate-spin text-petrol" />} title={nameOf(run.agentId)} note={run.asked}>
+                  <Button size="md" variant="outline" onClick={() => onOpenAgent(run.agentId)}>
+                    متابعة
+                  </Button>
+                </Item>
+              ))}
+            </Section>
+          )}
+
+          {finished.length > 0 && (
+            <Section title="ردود لم تفتحها">
+              {finished.map((run) => (
+                <Item
+                  key={run.agentId}
+                  mark={run.failed ? <AlertTriangle className="size-4 text-destructive" /> : <Dot className="bg-petrol" />}
+                  title={run.failed ? `${nameOf(run.agentId)}: لم يكتمل الرد` : nameOf(run.agentId)}
+                  note={run.asked}
+                >
+                  <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(run.at)}</span>
+                  <Button size="md" variant="outline" onClick={() => onOpenAgent(run.agentId)}>
+                    فتح
+                  </Button>
+                </Item>
+              ))}
+            </Section>
+          )}
+
+          {done.length > 0 && (
+            <Section title="اعتُمد اليوم">
+              {done.map((item) => {
+                const [draft] = item.drafts;
+                const failed = FAILED.includes(draft.status ?? '');
+                return (
+                  <Item
+                    key={draft.id}
+                    mark={failed ? <AlertTriangle className="size-4 text-destructive" /> : <Check className="size-4 text-petrol" />}
+                    title={`${item.label}: ${item.subject}`}
+                    note={failed ? 'فشل التنفيذ' : item.agent ? agentTitle(item.agent).name : undefined}
+                  >
+                    <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(draft.decidedAt || '')}</span>
+                  </Item>
+                );
+              })}
+            </Section>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

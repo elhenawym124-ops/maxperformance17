@@ -1,0 +1,68 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import type { AgentRecord, ApprovalRecord } from '@shared/contract';
+import { approvalBelongsTo, settleDecision } from '@/components/chat';
+import { bridge } from '@/lib/desktopTransport';
+import type { Grace } from '@/hooks/useGrace';
+import { toCases } from './cases';
+import type { ApprovalCase } from './cases';
+
+/** Every waiting request in the company, and the decisions taken on them outside a conversation. */
+export function useApprovalsInbox(agents: AgentRecord[], grace: Grace) {
+  const [rows, setRows] = useState<ApprovalRecord[]>([]);
+  const api = bridge();
+
+  useEffect(() => api.approvals.onChanged(({ approvals }) => approvals && setRows(approvals)), [api]);
+
+  const refresh = useCallback(async (): Promise<string[] | null> => {
+    const result = await api.approvals.list('pending');
+    if (!result.success) return null;
+    setRows(result.approvals);
+    return result.approvals.map((row) => String(row.id || row.draft_id));
+  }, [api]);
+
+  const cases = useMemo(() => toCases(rows, agents), [rows, agents]);
+  const waitingIds = useMemo(
+    () => agents.filter((agent) => rows.some((row) => approvalBelongsTo(row, agent.id))).map((agent) => agent.id),
+    [agents, rows],
+  );
+
+  const { schedule } = grace;
+  const decide = useCallback(
+    (chosen: ApprovalCase[], approved: boolean, reason?: string) => {
+      const send = (item: ApprovalCase, index: number, ok: boolean, why?: string) =>
+        settleDecision(
+          { id: item.drafts[index].id, approved: ok, reason: why, tool: item.drafts[index].tool, agentId: item.agent?.id },
+          api.approvals.decide,
+          refresh,
+        );
+      const what = chosen.length === 1 ? chosen[0].label : `${chosen.length} طلبات`;
+      schedule(
+        chosen.flatMap((item) => item.drafts.map((draft) => draft.id)),
+        `${approved ? 'سيُنفَّذ' : 'سيُرفض'} بعد 5 ثوانٍ: ${what}`,
+        async () => {
+          const problems: string[] = [];
+          let last = '';
+          for (const item of chosen) {
+            const outcome = await send(item, 0, approved, reason);
+            last = outcome.text;
+            if (outcome.kind === 'failed' || outcome.kind === 'refused') {
+              problems.push(outcome.text);
+              continue;
+            }
+            // The action ran once, or was turned down: its copies must not run after it.
+            for (let copy = 1; copy < item.drafts.length; copy += 1) {
+              await send(item, copy, false, approved ? 'طلب مكرر، ونُفّذ الطلب الأحدث' : reason);
+            }
+          }
+          if (problems.length) toast.error(problems[0], { duration: 10_000 });
+          else toast.success(chosen.length === 1 ? last : `تم رفض ${chosen.length} طلبات`);
+          await refresh();
+        },
+      );
+    },
+    [api, refresh, schedule],
+  );
+
+  return { cases, waitingIds, refresh, decide };
+}

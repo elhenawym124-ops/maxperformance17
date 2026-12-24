@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { Toaster } from 'sonner';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppState } from '@/hooks/useAppState';
 import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
 import { WorkspacePage } from './WorkspacePage';
@@ -11,17 +12,25 @@ const on = (name: string) => (callback: (payload: never) => void) => {
   return () => listeners[name].delete(callback);
 };
 const openExternal = vi.fn();
+const decide = vi.fn();
 let approvals: object[] = [];
+let decided: object[] = [];
 
 beforeEach(() => {
   localStorage.clear();
   approvals = [];
+  decided = [];
+  decide.mockReset().mockResolvedValue({ success: true, note: 'تم' });
   openExternal.mockClear();
   Element.prototype.scrollIntoView = vi.fn();
   Object.assign(window, {
     electronAPI: {
       app: { onServerReachable: on('reachable') },
-      approvals: { list: async () => ({ success: true, approvals }), onChanged: on('approvals') },
+      approvals: {
+        list: async (status: string) => ({ success: true, approvals: status === 'pending' ? approvals : decided }),
+        decide,
+        onChanged: on('approvals'),
+      },
       agents: {
         list: async () => ({ success: true, agents: ['كريم', 'ندى', 'مروان'].map((name, i) => ({ id: `a${i}`, name, role: 'SHIPPING' })) }),
         instructions: async () => ({ success: true, files: { SOUL: 'النص القديم', AGENTS: '', TOOLS: '', PERSONA: '' } }),
@@ -44,9 +53,20 @@ beforeEach(() => {
   });
 });
 
-const open = async () => {
+const start = async () => {
   const app = { user: { id: 'u', name: 'مدير' }, serverUrl: 'https://maxp.online', branding: null, version: '1' } as unknown as AppState;
-  render(<WorkspacePage app={app} paletteOpen={false} onPaletteOpenChange={() => {}} onOpenSettings={() => {}} />);
+  render(
+    <>
+      <Toaster />
+      <WorkspacePage app={app} paletteOpen={false} onPaletteOpenChange={() => {}} onOpenSettings={() => {}} />
+    </>,
+  );
+  await screen.findByText('كريم');
+};
+/** Opens the first agent's conversation, as most of these tests need. */
+const open = async () => {
+  await start();
+  fireEvent.click(screen.getByText('كريم'));
   await screen.findByLabelText('اكتب رسالة إلى كريم');
 };
 const rail = () => within(screen.getByRole('navigation'));
@@ -71,16 +91,113 @@ it('keeps an agent working while another one is open, and shows its reply on ret
   await waitFor(() => expect(rail().queryByRole('img', { name: 'يعمل الآن' })).toBeNull());
 });
 
-it('the bell moves through the agents with waiting approvals, then to the ones nobody owns', async () => {
-  approvals = ['a0', 'a2', null].map((agentId, i) => ({ id: `d${i}`, action_type: 'order_cancel', action_args: {}, agentId }));
+const cancel = (id: string, order: string, agentId: string | null = null, at = '2026-12-24T08:00:00Z') => ({
+  id,
+  action_type: 'order_cancel',
+  action_args: { order_number: order },
+  agentId,
+  created_at: at,
+});
+const row = (order: string) => screen.getByRole('button', { name: new RegExp(`الأوردر ${order}`) });
+
+describe('decisions', () => {
+  /** Real timers until the page is up, then the five seconds are the test's to spend. */
+  const openCenter = async () => {
+    await start();
+    fireEvent.click(screen.getByRole('button', { name: 'الموافقات' }));
+    await screen.findByRole('complementary', { name: 'تفاصيل الطلب' });
+    vi.useFakeTimers();
+  };
+  const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  afterEach(() => vi.useRealTimers());
+
+  it('lists every agent\'s requests, also the ones nobody owns', async () => {
+    approvals = [cancel('d1', '10', 'a0'), cancel('d2', '20')];
+    await openCenter();
+    expect(row('10')).toHaveTextContent('كريم');
+    expect(row('20')).toBeInTheDocument();
+  });
+
+  it('waits five seconds before sending, and sends nothing after an undo', async () => {
+    approvals = [cancel('d1', '10')];
+    await openCenter();
+    fireEvent.click(screen.getByRole('button', { name: 'اعتماد وتنفيذ' }));
+    await pass(4_900);
+    expect(decide).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'تراجع' }));
+    await pass(5_000);
+    expect(decide).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'اعتماد وتنفيذ' }));
+    await pass(5_100);
+    expect(decide).toHaveBeenCalledWith(expect.objectContaining({ id: 'd1', approved: true }));
+  });
+
+  it('runs a repeated request once and closes its copies', async () => {
+    approvals = [cancel('old', '10', null, '2026-12-22T08:00:00Z'), cancel('new', '10')];
+    await openCenter();
+    expect(screen.getByText(/2 طلبات لنفس الشيء/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'اعتماد وتنفيذ' }));
+    await pass(5_100);
+    expect(decide.mock.calls.map(([request]) => [request.id, request.approved])).toEqual([['new', true], ['old', false]]);
+  });
+
+  it('leaves the copies open when the request failed to run', async () => {
+    decide.mockResolvedValue({ success: true, failed: true, note: 'التنفيذ فشل' });
+    approvals = [cancel('old', '10', null, '2026-12-22T08:00:00Z'), cancel('new', '10')];
+    await openCenter();
+    fireEvent.click(screen.getByRole('button', { name: 'اعتماد وتنفيذ' }));
+    await pass(5_100);
+    expect(decide).toHaveBeenCalledOnce();
+  });
+
+  it('turns down the marked requests together', async () => {
+    approvals = [cancel('d1', '10'), cancel('d2', '20'), cancel('d3', '30')];
+    await openCenter();
+    fireEvent.click(screen.getByLabelText('تحديد الأوردر 10'));
+    fireEvent.click(screen.getByLabelText('تحديد الأوردر 30'));
+    fireEvent.click(screen.getByRole('button', { name: 'رفض المحدد' }));
+    await pass(5_100);
+    expect(decide.mock.calls.map(([request]) => [request.id, request.approved]).sort()).toEqual([['d1', false], ['d3', false]]);
+  });
+});
+
+it('asks the agent about its request in a new conversation, without sending anything', async () => {
+  approvals = [cancel('d1', '10', 'a1')];
+  await start();
+  fireEvent.click(screen.getByRole('button', { name: 'الموافقات' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'اسأل ندى قبل القرار' }));
+  expect((await screen.findByLabelText('اكتب رسالة إلى ندى')) as HTMLTextAreaElement).toBeInTheDocument();
+  await waitFor(() => expect((screen.getByLabelText('اكتب رسالة إلى ندى') as HTMLTextAreaElement).value).toContain('الأوردر 10'));
+});
+
+it('starts the day with what needs a decision and what was carried out', async () => {
+  decided = [{ ...cancel('x', '77'), status: 'failed', decided_at: new Date().toISOString() }, { ...cancel('y', '78'), status: 'completed', decided_at: '2020-01-01T00:00:00Z' }];
+  await start();
+  approvals = [cancel('d1', '10')];
+  await emit('approvals', { count: 1, approvals });
+  const needs = within(await screen.findByRole('region', { name: 'تحتاج قرارك' }));
+  expect(needs.getByText('الأوردر 10')).toBeInTheDocument();
+  const done = within(await screen.findByRole('region', { name: 'اعتُمد اليوم' }));
+  expect(done.getByText('فشل التنفيذ')).toBeInTheDocument();
+  expect(done.queryByText(/78/)).toBeNull();
+  fireEvent.click(needs.getByRole('button', { name: /مراجعة/ }));
+  expect(await screen.findByRole('complementary', { name: 'تفاصيل الطلب' })).toBeInTheDocument();
+});
+
+it('keeps a reply that came while another screen was open until it is read', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   await open();
-  const bell = () => fireEvent.click(screen.getByRole('button', { name: 'الموافقات' }));
-  bell();
-  expect(await screen.findByRole('complementary', { name: 'الموافقات' })).toBeInTheDocument();
-  bell();
-  await screen.findByLabelText('اكتب رسالة إلى مروان');
-  bell();
-  await waitFor(() => expect(openExternal).toHaveBeenCalledWith('https://maxp.online/admin/agent-approvals'));
+  fireEvent.change(screen.getByLabelText('اكتب رسالة إلى كريم'), { target: { value: 'راجع الطلبات' } });
+  fireEvent.click(screen.getByRole('button', { name: 'إرسال' }));
+  await screen.findByRole('button', { name: 'إيقاف' });
+  fireEvent.click(screen.getByRole('button', { name: 'اليوم' }));
+  expect(within(await screen.findByRole('region', { name: 'يعمل الآن' })).getByText('راجع الطلبات')).toBeInTheDocument();
+  await emit('event', { requestId: 'r1', event: { type: 'run_finished', reply: 'تم', status: 'ok' } });
+  await emit('end', { requestId: 'r1' });
+  const unread = within(await screen.findByRole('region', { name: 'ردود لم تفتحها' }));
+  fireEvent.click(unread.getByRole('button', { name: 'فتح' }));
+  await screen.findByLabelText('اكتب رسالة إلى كريم');
+  expect(rail().queryByRole('img', { name: 'رد جديد' })).toBeNull();
 });
 
 it('shows what an instruction edit would replace', async () => {

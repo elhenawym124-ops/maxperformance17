@@ -8,6 +8,8 @@ import type {
   ChatTransport,
   TurnFailure,
 } from "@shared/contract";
+import { APPROVAL_NOTE, approvalBelongsTo, toDraft } from "./approvalRows";
+import { settleDecision } from "./decide";
 import type {
   UnifiedApprovalDraft,
   UnifiedAttachment,
@@ -17,15 +19,6 @@ import type {
   UnifiedToolExecution,
 } from "./types";
 
-const SELF_EDIT_TOOLS = new Set([
-  "manage_agent_skill",
-  "update_agent_identity",
-  "update_agent_instructions",
-  "record_learned_rule",
-]);
-
-/** The server writes an approval's outcome into the history as if the agent had said it. */
-export const APPROVAL_NOTE = "[بوابة الموافقات]";
 const approvalNoteRole = (text: string): "note" | "error" => (text.includes("لكن التنفيذ فشل") ? "error" : "note");
 
 /** Unsent text and files, kept per conversation until the app closes. */
@@ -97,16 +90,6 @@ function normalizeAttachments(raw: unknown): UnifiedAttachment[] | undefined {
     });
   });
   return attachments.length ? attachments : undefined;
-}
-
-const approvalTool = (row: ApprovalRecord): string => String(row.action_type || row.toolName || "").toLowerCase();
-
-/** Whether an approval's card shows in this agent's chat. Ownerless self-edits show in every agent's. */
-export function approvalBelongsTo(row: ApprovalRecord, agentId: string): boolean {
-  const owner = String(
-    row.agentId || row.agent_id || asRecord(row.action_args).agent_id || asRecord(row.params).agent_id || "",
-  ).trim();
-  return owner ? owner === agentId : SELF_EDIT_TOOLS.has(approvalTool(row));
 }
 
 export interface UseAgentChatOptions {
@@ -285,14 +268,7 @@ export function useAgentChat({
       const rows: ApprovalRecord[] = known ?? ((await transport.listPendingApprovals()) || []);
       const forAgent: UnifiedApprovalDraft[] = rows
         .filter((row) => approvalBelongsTo(row, agentId))
-        .map((row) => ({
-          id: String(row.id || row.draft_id || ""),
-          tool: approvalTool(row),
-          args: asRecord(row.action_args || row.params),
-          reason: String(row.reasoning || "").trim(),
-          createdAt: row.created_at,
-          expiresAt: row.expiresAt ? String(row.expiresAt) : null,
-        }))
+        .map(toDraft)
         .filter((row) => row.id);
       // A row's own thread_id is not a chat session id: keep the one known here.
       setPending((prev) => forAgent.map((row) => ({ ...row, threadId: prev.find((shown) => shown.id === row.id)?.threadId })));
@@ -614,26 +590,15 @@ export function useAgentChat({
           tool: approval.tool,
           agentId,
         };
-        const res = await transport.decideApproval(request);
-        const report = (role: "note" | "error", text: string) =>
-          setMessages((prev) => [...prev, { id: uid(), role, text, at: new Date().toISOString() }]);
-        if (!res.success) {
-          // No clear answer: the list says whether the decision went through, so it is never sent twice blindly.
-          const waiting = res.uncertain ? await loadPending() : null;
-          if (!waiting) throw new Error(res.error || "تعذر تنفيذ القرار");
-          if (waiting.includes(approval.id)) throw new Error("لم يصل رد من الخادم، والطلب ما زال بانتظارك");
-          report("note", "سُجّل قرارك، لكن نتيجة التنفيذ لم تصل. راجعها قبل تكرار الطلب.");
-          return true;
-        }
-        if (res.failed) {
-          report("error", res.note || "تم الاعتماد، لكن التنفيذ فشل");
-          // The server may have put it back in the queue.
-          if (!(await loadPending())) setPending((prev) => prev.filter((item) => item.id !== approval.id));
-          return false;
-        }
-        report("note", res.note || (approved ? "تم اعتماد التعديل وتطبيقه" : "تم رفض التعديل ولم يُطبَّق"));
-        setPending((prev) => prev.filter((item) => item.id !== approval.id));
-        return true;
+        const outcome = await settleDecision(request, transport.decideApproval, () => loadPending());
+        if (outcome.kind === "refused") throw new Error(outcome.text);
+        setMessages((prev) => [
+          ...prev,
+          { id: uid(), role: outcome.kind === "failed" ? "error" : "note", text: outcome.text, at: new Date().toISOString() },
+        ]);
+        // A failed run may be back in the queue: only the server knows.
+        if (outcome.kind !== "failed" || !(await loadPending())) setPending((prev) => prev.filter((item) => item.id !== approval.id));
+        return outcome.kind !== "failed";
       } catch (err) {
         const msg = err instanceof Error ? err.message : "تعذر تنفيذ القرار";
         toast.error(msg);

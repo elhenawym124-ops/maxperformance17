@@ -48,7 +48,7 @@ export default function App() {
 
   return (
     <>
-      <Toaster position="top-center" theme={theme} />
+      <Toaster position="top-center" offset={56} theme={theme} />
 
       {app.status === 'booting' && (
         <div className="flex h-full flex-col bg-canvas">

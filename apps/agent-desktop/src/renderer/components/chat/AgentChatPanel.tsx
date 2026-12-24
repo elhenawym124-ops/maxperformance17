@@ -3,6 +3,8 @@ import { Loader2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShellHeader } from "@/components/shell/ShellHeader";
 import { initialOf } from "@/lib/agentPresentation";
+import type { Grace } from "@/hooks/useGrace";
+import { approvalToolLabel } from "./approvalDetails";
 import { ApprovalsBar, ApprovalsPanel } from "./ApprovalsPanel";
 import { getStartersForAgent } from "./roleStarters";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
@@ -15,6 +17,7 @@ export interface AgentChatPanelProps {
   agentName: string;
   agentJob: string;
   agentRole?: string;
+  grace: Grace;
   approvalsOpen: boolean;
   onApprovalsOpenChange: (open: boolean) => void;
   /** Current SOUL/AGENTS/TOOLS/PERSONA text for the Before/After diff in approval cards. */
@@ -32,6 +35,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   agentName,
   agentJob,
   agentRole,
+  grace,
   approvalsOpen,
   onApprovalsOpenChange,
   currentInstructions,
@@ -203,9 +207,13 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         {panelOpen && (
           <ApprovalsPanel
             pending={pending}
-            decidingId={decidingId}
+            busyIds={decidingId ? [...grace.ids, decidingId] : grace.ids}
             currentInstructions={currentInstructions}
-            onDecide={(item, ok, reason) => void decideApproval(item, ok, reason)}
+            onDecide={(item, ok, reason) =>
+              grace.schedule([item.id], `${ok ? "سيُنفَّذ" : "سيُرفض"} بعد 5 ثوانٍ: ${approvalToolLabel(item.tool, item.args)}`, () =>
+                decideApproval(item, ok, reason),
+              )
+            }
             onClose={() => onApprovalsOpenChange(false)}
           />
         )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { PanelRightClose, PanelRightOpen, Pin, Plus, Search, Settings, ShieldCheck } from 'lucide-react';
+import { PanelRightClose, PanelRightOpen, Pin, Plus, Search, Settings, ShieldCheck, Sun } from 'lucide-react';
 import type { AgentRecord, AuthUser, CompanyBranding } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { initialOf, resolveLogoUrl } from '@/lib/agentPresentation';
@@ -7,7 +7,10 @@ import type { PinnedChat } from '@/lib/pins';
 import { AgentRow } from './AgentRow';
 import { CompanyMark } from './CompanyMark';
 
+export type View = 'today' | 'approvals' | 'chat';
+
 export interface SidebarProps {
+  view: View;
   user: AuthUser;
   branding: CompanyBranding | null;
   serverUrl: string;
@@ -23,6 +26,8 @@ export interface SidebarProps {
   runningIds: string[];
   /** Agents with a request waiting for a decision. */
   waitingIds: string[];
+  /** Agents with a reply the user has not opened. */
+  unreadIds: string[];
   pendingApprovals: number;
   pins: PinnedChat[];
   activeSessionId: string | null;
@@ -32,6 +37,7 @@ export interface SidebarProps {
   onOpenPin: (pin: PinnedChat) => void;
   onNewSession: () => void;
   onOpenSearch: () => void;
+  onOpenToday: () => void;
   onOpenApprovals: () => void;
   onOpenSettings: () => void;
 }
@@ -43,19 +49,25 @@ const Action: React.FC<{
   icon: React.ReactNode;
   end?: React.ReactNode;
   primary?: boolean;
+  current?: boolean;
   disabled?: boolean;
   ariaLabel?: string;
-}> = ({ label, collapsed, onClick, icon, end, primary, disabled, ariaLabel }) => (
+}> = ({ label, collapsed, onClick, icon, end, primary, current, disabled, ariaLabel }) => (
   <button
     type="button"
     onClick={onClick}
     disabled={disabled}
     aria-label={ariaLabel ?? label}
     title={collapsed ? label : undefined}
+    aria-current={current ? 'page' : undefined}
     className={cn(
       'relative flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm transition-[background-color,transform] cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40',
       collapsed && 'justify-center px-0',
-      primary ? 'bg-petrol font-semibold text-on-petrol hover:bg-petrol-hover' : 'text-foreground hover:bg-petrol-tint',
+      primary
+        ? 'bg-petrol font-semibold text-on-petrol hover:bg-petrol-hover'
+        : current
+          ? 'bg-petrol-tint font-medium text-petrol'
+          : 'text-foreground hover:bg-petrol-tint/60',
     )}
   >
     {icon}
@@ -66,6 +78,7 @@ const Action: React.FC<{
 
 /** Company, new chat, search, approvals, then the agents with the open one's conversations. */
 export const Sidebar: React.FC<SidebarProps> = ({
+  view,
   user,
   branding,
   serverUrl,
@@ -78,6 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeAgentId,
   runningIds,
   waitingIds,
+  unreadIds,
   pendingApprovals,
   pins,
   activeSessionId,
@@ -86,6 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenPin,
   onNewSession,
   onOpenSearch,
+  onOpenToday,
   onOpenApprovals,
   onOpenSettings,
 }) => {
@@ -133,7 +148,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon={<Search className="size-4 shrink-0" />}
           end={!collapsed && <kbd className="font-mono text-[12px] text-muted-foreground">Ctrl K</kbd>}
         />
+        <Action label="اليوم" collapsed={collapsed} current={view === 'today'} onClick={onOpenToday} icon={<Sun className="size-4 shrink-0" />} />
         <Action
+          current={view === 'approvals'}
           label="الموافقات"
           ariaLabel={pendingApprovals > 0 ? `موافقات بانتظارك: ${pendingApprovals}` : 'الموافقات'}
           collapsed={collapsed}
@@ -163,10 +180,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={pin.id}
                 type="button"
                 onClick={() => onOpenPin(pin)}
-                aria-current={pin.id === activeSessionId ? 'true' : undefined}
+                aria-current={view === 'chat' && pin.id === activeSessionId ? 'true' : undefined}
                 className={cn(
                   'flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors cursor-pointer hover:bg-petrol-tint',
-                  pin.id === activeSessionId ? 'font-medium text-petrol' : 'text-foreground',
+                  view === 'chat' && pin.id === activeSessionId ? 'font-medium text-petrol' : 'text-foreground',
                 )}
               >
                 <Pin className="size-3.5 shrink-0 text-muted-foreground" />
@@ -192,12 +209,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <AgentRow
                   agent={agent}
                   collapsed={collapsed}
-                  active={agent.id === activeAgentId}
+                  active={view === 'chat' && agent.id === activeAgentId}
                   running={runningIds.includes(agent.id)}
+                  unread={unreadIds.includes(agent.id)}
                   waiting={waitingIds.includes(agent.id)}
                   onSelect={() => onSelectAgent(agent)}
                 />
-                {agent.id === activeAgentId && !collapsed && conversations}
+                {view === 'chat' && agent.id === activeAgentId && !collapsed && conversations}
               </li>
             ))}
           </ul>

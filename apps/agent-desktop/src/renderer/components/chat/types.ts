@@ -39,6 +39,8 @@ export interface UnifiedApprovalDraft {
   reason?: string;
   createdAt?: string | null;
   expiresAt?: string | null;
+  status?: string;
+  decidedAt?: string | null;
 }
 
 export interface UnifiedInstructionSnapshot {

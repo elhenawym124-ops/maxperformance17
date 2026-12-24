@@ -125,7 +125,9 @@ describe("what the card says before approval", () => {
     const card = show("facebook_broadcast_24h_manage", {
       ...broadcast, recurrence: "daily", recurrence_interval: 1, send_hour: 20, send_minute: 0,
     });
-    expect(card.textContent).toContain("أهلًا {firstName}، عرض النهارده");
+    expect(card.textContent).toContain("أهلًا سارة، عرض النهارده");
+    expect(card.textContent).toContain("والاسم يتغير لكل عميل");
+    expect(card.textContent).toContain("يستمر كل يوم حتى توقفه");
     expect(card.textContent).toContain("كل من راسل الصفحة خلال آخر 24 ساعة، بحد أقصى 163 في كل مرة");
     expect(card.textContent).toContain("يتكرر تلقائيًا كل يوم الساعة 20:00 بتوقيت القاهرة، إلى أن توقفه");
     expect(card.textContent).toContain("عرض المساء");
