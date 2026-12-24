@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from agent_framework import FunctionTool
@@ -710,6 +711,19 @@ def _pick_shipment_category(result: Any) -> Any:
     return pool[0].get("id")
 
 
+def _ticket_shipment_code(code: Any, ticket_id: Any) -> str:
+    """Turbo echoes the ticket number as `code` when the ticket has no shipment."""
+    text = str(code or "").strip()
+    return "" if text == str(ticket_id).strip() else text
+
+
+def _claims_ticket_number_is_shipment(message: str, ticket_id: Any) -> bool:
+    number = re.escape(str(ticket_id).strip().lstrip("#"))
+    named = rf"(?:كود|شحن[ةه]|بوليص[ةه]|الطرد)(?:(?!تذكر)[^\d\n]){{0,25}}(?<!\d){number}(?!\d)"
+    leading = rf"^\s*#?{number}\s*[—–:-]"  # house style opens a reply with the shipment code
+    return bool(re.search(f"{named}|{leading}", message))
+
+
 async def shipping_ticket_get(input_data: ShippingTicketGetInput) -> dict[str, Any]:
     """Retrieve details and messages of a specific shipping ticket."""
     company_id = input_data.company_id or ""
@@ -735,7 +749,7 @@ async def shipping_ticket_get(input_data: ShippingTicketGetInput) -> dict[str, A
         return {
             "success": True,
             "ticketId": str(ticket_id),
-            "code": str(ticket.get("code") or ""),
+            "code": _ticket_shipment_code(ticket.get("code"), ticket_id),
             "status": _carrier_label(ticket.get("status") or ticket.get("ticket_status") or ""),
             "content": str(ticket.get("content") or ""),
             "messages": messages,
@@ -783,6 +797,15 @@ async def shipping_ticket_create(input_data: ShippingTicketCreateInput) -> dict[
     company_id = input_data.company_id or ""
     if not company_id or not input_data.content:
         return _executed_result("SHIPPING_TICKET_CREATE", {"success": False, "error": "Missing company_id or content"})
+    if input_data.related_to == "shipments" and not (input_data.code or "").strip():
+        return _executed_result("SHIPPING_TICKET_CREATE", {
+            "success": False,
+            "errorCode": "MISSING_SHIPMENT_CODE",
+            "error": (
+                "الشركة مش بتقدر تتابع شكوى شحنة من غير كودها. هاتي كود الشحنة أو رقم الأوردر من "
+                "order_lookup وابعتيه في code. لو الموضوع مش عن شحنة معينة استخدمي related_to=others."
+            ),
+        })
 
     from src.tools.backend_client import get_backend_client
 
@@ -854,6 +877,15 @@ async def shipping_ticket_reply(input_data: ShippingTicketReplyInput) -> dict[st
     message = (input_data.message or "").strip()
     if not company_id or not ticket_id or not message:
         return _executed_result("SHIPPING_TICKET_REPLY", {"success": False, "error": "Missing company_id, ticket_id, or message"})
+    if _claims_ticket_number_is_shipment(message, ticket_id):
+        return _executed_result("SHIPPING_TICKET_REPLY", {
+            "success": False,
+            "errorCode": "TICKET_NUMBER_IS_NOT_SHIPMENT",
+            "error": (
+                f"{ticket_id} رقم التذكرة مش كود الشحنة. ابعتي كود الشحنة الصحيح لو موجود في رسايل "
+                "التذكرة أو طلب العميل، وإلا قولي إن المتجر هيبعته من غير ما تكتبي أي كود."
+            ),
+        })
 
     from src.pipeline.agent_scope import sign_agent_message
     from src.tools.backend_client import get_backend_client

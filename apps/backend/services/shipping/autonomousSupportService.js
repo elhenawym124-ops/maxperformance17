@@ -29,14 +29,20 @@ const MAX_TICKETS_PER_CYCLE = 10;
 const REPLY_CONCURRENCY = 3;
 const MAX_REPLIES_PER_TICKET_PER_DAY = 8; // the carrier has a bot too: never let the two chat forever
 const MAX_REPLY_ATTEMPTS = 3;
+const STALE_RUN_MS = 15 * 60 * 1000;
 
 function ledgerAttempts(row) {
   return Number(parseSettingsObject(row?.metadata).attempts) || 1;
 }
 
+/** A reply cut off by a server restart stays RUNNING forever: treat it as failed. */
+function isStaleRun(row) {
+  return row?.status === 'RUNNING' && Boolean(row.lockedAt) && Date.now() - new Date(row.lockedAt).getTime() > STALE_RUN_MS;
+}
+
 /** A FAILED reply is retried on later cycles until MAX_REPLY_ATTEMPTS. */
 function isRetryableReply(row) {
-  return row?.status === 'FAILED' && ledgerAttempts(row) < MAX_REPLY_ATTEMPTS;
+  return (row?.status === 'FAILED' || isStaleRun(row)) && ledgerAttempts(row) < MAX_REPLY_ATTEMPTS;
 }
 
 /**
@@ -190,7 +196,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
       const msgStamp = latestMsg.externalId || latestMsg.id;
       const key = `autosupport:v2:ticket:${companyId}:${ticket.id}:${msgStamp}`;
       const existing = prisma.aiRuntimeLedger?.findUnique
-        ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true, status: true, metadata: true } }).catch(() => null)
+        ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true, status: true, lockedAt: true, metadata: true } }).catch(() => null)
         : null;
       if (existing && !isRetryableReply(existing)) continue;
 
@@ -248,7 +254,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
             .slice(0, 40);
           const key = `autosupport:v2:shipconv:${companyId}:${code}:${stamp || 'u'}`;
           const existing = prisma.aiRuntimeLedger?.findUnique
-            ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true, status: true, metadata: true } }).catch(() => null)
+            ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { id: true, status: true, lockedAt: true, metadata: true } }).catch(() => null)
             : null;
           if (existing && !isRetryableReply(existing)) continue;
 
@@ -274,11 +280,11 @@ async function claimLedgerItem(prisma, companyId, item, kind) {
   try {
     const existing = await prisma.aiRuntimeLedger.findUnique({
       where: { idempotencyKey: item.ledgerKey },
-      select: { id: true, status: true, metadata: true },
+      select: { id: true, status: true, lockedAt: true, metadata: true },
     }).catch(() => null);
 
     if (existing) {
-      if (existing.status === 'RUNNING') return false;
+      if (existing.status === 'RUNNING' && !isStaleRun(existing)) return false;
       await prisma.aiRuntimeLedger.update({
         where: { id: existing.id },
         data: {
@@ -353,8 +359,13 @@ function buildShipConvMicroPrompt(conv) {
 }
 
 function buildTicketMicroPrompt(ticket) {
+  // Turbo echoes the ticket number as `code` when the ticket has no shipment.
+  const hasShipment = ticket.code && String(ticket.code) !== String(ticket.externalId);
+  const shipment = hasShipment
+    ? ` (شحنة ${ticket.code})`
+    : ' (مفيش كود شحنة مسجل؛ رقم التذكرة مش كود شحنة. لو الكود مش موجود في رسايل التذكرة أو طلب العميل، متخمنيهوش: قولي للشركة إن المتجر هيبعته، واستخدمي escalate_to_human)';
   return [
-    `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}${ticket.code ? ` (شحنة ${ticket.code})` : ''}${ticket.latestMessagePreview ? ` ("${ticket.latestMessagePreview}")` : ''}.`,
+    `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}${shipment}${ticket.latestMessagePreview ? ` ("${ticket.latestMessagePreview}")` : ''}.`,
     '1) راجعي shipping_ticket_get و customer_chat_history.',
     '2) ردّي عبر shipping_ticket_reply بالمعلومات أو التأكيدات أو الاعتراض المطلوب (بدون الموافقة على أي خصم أو تعويض مالي).',
     '3) ممنوع ترك التذكرة بدون رد: لو الشركة طلبت انتظار أو نبّهت إن التذكرة هتتقفل، ردّي بسطر متابعة واحد يفضّلها مفتوحة.',

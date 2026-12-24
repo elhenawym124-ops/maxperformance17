@@ -3,6 +3,14 @@ from __future__ import annotations
 import pytest
 
 from src.tools.backend_client import BackendAPIError
+from src.tools.definitions.shipping import (
+    ShippingTicketCreateInput,
+    ShippingTicketGetInput,
+    ShippingTicketReplyInput,
+    shipping_ticket_create,
+    shipping_ticket_get,
+    shipping_ticket_reply,
+)
 from src.tools.definitions.shipping_threads import (
     ShippingCustomerAnswerInput,
     shipping_customer_answer,
@@ -115,3 +123,70 @@ async def test_customer_answer_upstream_failure_is_reported_as_failed(monkeypatc
     assert res["found"] is False
     assert res["error"] == "upstream timeout"
     assert "تعذر" in res["answer"]
+
+
+class _TicketClient:
+    def __init__(self, ticket=None):
+        self._ticket = ticket or {}
+        self.sent: list[str] = []
+        self.created: list[dict] = []
+
+    async def get_shipping_ticket(self, company_id, ticket_id):
+        return {"success": True, "ticket": self._ticket}
+
+    async def reply_shipping_ticket(self, *, company_id, ticket_id, message):
+        self.sent.append(message)
+        return {"success": True}
+
+    async def get_shipping_ticket_categories(self, company_id):
+        return {}
+
+    async def create_shipping_ticket(self, **kwargs):
+        self.created.append(kwargs)
+        return {"success": True, "ticketId": 1}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("code", "expected"), [("3199577", ""), ("HZ6003228", "HZ6003228"), (None, "")])
+async def test_ticket_number_is_never_reported_as_shipment_code(monkeypatch, code, expected):
+    """Live ticket 3199577 (2026-12-24): Turbo echoed the ticket number as `code`."""
+    _use_client(monkeypatch, _TicketClient({"code": code, "messages": []}))
+    res = await shipping_ticket_get(ShippingTicketGetInput(ticket_id="3199577", company_id="comp_qa"))
+    assert res["code"] == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("message", "is_sent"),
+    [
+        ("صباح الخير يا فندم، كود الشحنة هو 3199577 — برجاء التأكيد", False),
+        ("كود الشحنة الصحيح هو 3199577، وبرجاء تأكيد الموعد", False),
+        ("3199577 — العميلة طلبت استلام الشحنة يوم السبت", False),
+        ("كود الشحنة HZ6003228، والتذكرة 3199577 لسه مفتوحة", True),
+        ("متابعة الشحنة في التذكرة 3199577 لسه مفتوحة", True),
+        ("المتجر هيبعت كود الشحنة، برجاء إبقاء التذكرة مفتوحة", True),
+    ],
+)
+async def test_reply_never_sends_ticket_number_as_shipment_code(monkeypatch, message, is_sent):
+    client = _TicketClient()
+    _use_client(monkeypatch, client)
+    res = await shipping_ticket_reply(ShippingTicketReplyInput(
+        ticket_id=3199577, message=message, company_id="comp_qa",
+    ))
+    assert res["result"]["success"] is is_sent
+    assert bool(client.sent) is is_sent
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("fields", "is_created"),
+    [({}, False), ({"code": " "}, False), ({"code": "HZ6003228"}, True), ({"related_to": "others"}, True)],
+)
+async def test_shipment_ticket_needs_a_code(monkeypatch, fields, is_created):
+    client = _TicketClient()
+    _use_client(monkeypatch, client)
+    res = await shipping_ticket_create(ShippingTicketCreateInput(
+        content="العميلة تطلب استلام الشحنة يوم السبت.", category_id=22, company_id="comp_qa", **fields,
+    ))
+    assert res["result"]["success"] is is_created
+    assert bool(client.created) is is_created

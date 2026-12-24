@@ -393,6 +393,48 @@ async function runTests() {
     assert.deepEqual(order.slice(8), ['return']);
   }
 
+  // 4f. Turbo echoes the ticket number as `code`: it must never reach Yasmin as a shipment code
+  {
+    const { buildTicketMicroPrompt } = autonomousSupportService;
+    assert.match(buildTicketMicroPrompt({ externalId: '3199558', code: 'HZ6003228' }), /\(شحنة HZ6003228\)/);
+    for (const code of ['3199577', null]) {
+      const prompt = buildTicketMicroPrompt({ externalId: '3199577', code });
+      assert.doesNotMatch(prompt, /شحنة 3199577/);
+      assert.match(prompt, /رقم التذكرة مش كود شحنة/);
+    }
+  }
+
+  // 4g. A reply cut off by a restart is retried; one still being written is left alone
+  for (const [ageMinutes, expectedReplies] of [[20, 1], [2, 0]]) {
+    const row = { id: 'l1', status: 'RUNNING', lockedAt: new Date(Date.now() - ageMinutes * 60 * 1000), metadata: '{"attempts":1}' };
+    const res = await autonomousSupportService.runCompanyCycle(
+      'comp_6',
+      { force: true, autoReturns: false },
+      {
+        prisma: {
+          carrierTicket: { findMany: async () => [{ id: 't_9', externalId: '3199009', status: 'OPEN' }] },
+          carrierTicketMessage: { findFirst: async () => ({ id: 'm9', externalId: 'ext9', direction: 'INBOUND', body: 'برجاء المتابعة' }) },
+          company: { findUnique: async () => null },
+          aiRuntimeLedger: {
+            findUnique: async () => row,
+            count: async () => 1,
+            create: async () => { throw Object.assign(new Error('dup'), { code: 'P2002' }); },
+            update: async ({ data }) => Object.assign(row, data),
+            updateMany: async ({ data }) => Object.assign(row, data),
+          },
+          aiNotification: { create: async () => ({}) },
+        },
+        ticketThreadService: {
+          getSettings: async () => ({ enabled: true, autoReply: true, autoReplyIntents: [] }),
+          applyReplyPolicy: ticketThreadService.applyReplyPolicy,
+        },
+        listAgents: async () => [{ id: 'agent_y', name: 'ياسمين', role: 'CUSTOMER_SUPPORT', status: 'ACTIVE' }],
+        chatWithAgent: async () => ({ success: true, tool_calls: [executedTool('shipping_ticket_reply', true)] }),
+      }
+    );
+    assert.equal(res.processed?.tickets || 0, expectedReplies);
+  }
+
   // 5. scheduleCompanyCycle debounces duplicate triggers
   {
     let calls = 0;
