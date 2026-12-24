@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -9,28 +9,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { describeApproval } from '../../../components/unified-agent-chat/describeApproval';
-import { apiClient } from '../../../services/apiClient';
 import { cn } from '../../../lib/utils';
-
-type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
-
-interface ApprovalItem {
-  id?: string;
-  draft_id?: string;
-  thread_id?: string;
-  conversationId?: string;
-  action_type?: string;
-  toolName?: string;
-  action_args?: Record<string, unknown>;
-  params?: Record<string, unknown>;
-  reasoning?: string;
-  status?: string;
-  channel?: string;
-  created_at?: string | null;
-  createdAt?: string | null;
-  expiresAt?: string | null;
-  expires_at?: string | null;
-}
+import { approvalId, approvalKey, useAgentApprovals } from './useAgentApprovals';
+import type { ApprovalItem, ApprovalStatus } from './useAgentApprovals';
 
 const STATUS_TABS: { key: ApprovalStatus; label: string }[] = [
   { key: 'pending', label: 'قيد الانتظار' },
@@ -55,57 +36,31 @@ function formatDateTime(value?: string | null): string {
 
 const AgentApprovalsInboxPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus>('pending');
-  const [items, setItems] = useState<ApprovalItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const { items, missing, loading, error, refresh, decide } = useAgentApprovals(statusFilter);
+  const [companyId, setCompanyId] = useState('');
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
 
-  const fetchApprovals = useCallback(async (status: ApprovalStatus) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiClient.get<{ approvals?: ApprovalItem[] }>(
-        `/agent-approvals?status=${encodeURIComponent(status)}`
-      );
-      setItems(Array.isArray(res.data?.approvals) ? res.data.approvals : []);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.response?.data?.error || 'تعذر تحميل قائمة الموافقات';
-      setError(msg);
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchApprovals(statusFilter);
-  }, [statusFilter, fetchApprovals]);
+  const companies = [...new Map(items.map((item) => [item.companyId ?? '', item.companyName ?? ''])).entries()];
+  // A company with nothing left leaves the filter, and the list goes back to all of them.
+  const picked = companies.some(([id]) => id === companyId) ? companyId : '';
+  const shown = picked ? items.filter((item) => item.companyId === picked) : items;
 
   const handleDecision = async (item: ApprovalItem, approved: boolean) => {
-    const id = item.draft_id || item.id;
-    if (!id) return;
-    setBusyId(id);
+    const key = approvalKey(item);
+    if (!approvalId(item)) return;
+    setBusyKey(key);
     try {
       const reason = approved
         ? 'تم الاعتماد من مركز موافقات الوكلاء'
-        : rejectReasons[id]?.trim() || 'تم الرفض من مركز موافقات الوكلاء';
-      const res = await apiClient.post<{ note?: string }>(
-        `/agent-approvals/${encodeURIComponent(id)}/${approved ? 'approve' : 'reject'}`,
-        {
-          threadId: item.thread_id || item.conversationId || null,
-          reason,
-          tool: item.action_type || item.toolName || null,
-          args: item.action_args || item.params || null,
-        }
-      );
-      toast.success(res.data?.note || (approved ? 'تم الاعتماد والتنفيذ' : 'تم رفض الإجراء'));
-      setItems((prev) => prev.filter((row) => (row.draft_id || row.id) !== id));
+        : rejectReasons[key]?.trim() || 'تم الرفض من مركز موافقات الوكلاء';
+      const note = await decide(item, approved, reason);
+      toast.success(note || (approved ? 'تم الاعتماد والتنفيذ' : 'تم رفض الإجراء'));
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.response?.data?.detail || err?.response?.data?.error || 'فشل تنفيذ القرار';
       toast.error(msg);
     } finally {
-      setBusyId(null);
+      setBusyKey(null);
     }
   };
 
@@ -126,7 +81,7 @@ const AgentApprovalsInboxPage: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => fetchApprovals(statusFilter)}
+          onClick={() => void refresh()}
           disabled={loading}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted active:scale-[0.97] text-xs font-medium transition-all disabled:opacity-50 cursor-pointer shrink-0"
         >
@@ -158,13 +113,28 @@ const AgentApprovalsInboxPage: React.FC = () => {
             </button>
           );
         })}
+        {companies.length > 1 && (
+          <select
+            aria-label="الشركة"
+            value={picked}
+            onChange={(e) => setCompanyId(e.target.value)}
+            className="ms-auto max-w-40 shrink-0 rounded-lg border border-border/70 bg-card px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
+          >
+            <option value="">كل الشركات ({items.length})</option>
+            {companies.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name} ({items.filter((item) => item.companyId === id).length})
+              </option>
+            ))}
+          </select>
+        )}
       </nav>
 
       {/* Error Alert */}
-      {error && (
+      {(error || missing.length > 0) && (
         <div className="border-b border-destructive/30 bg-destructive/10 px-3 sm:px-6 py-3 flex items-center gap-2 text-xs sm:text-sm text-destructive">
           <AlertCircle className="size-4 shrink-0" />
-          <span>{error}</span>
+          <span>{error || `تعذر تحميل طلبات ${missing.join('، ')}`}</span>
         </div>
       )}
 
@@ -174,24 +144,25 @@ const AgentApprovalsInboxPage: React.FC = () => {
           <div className="px-3 sm:px-6 py-12 text-center text-xs sm:text-sm text-muted-foreground">
             جاري تحميل الطلبات...
           </div>
-        ) : items.length === 0 ? (
+        ) : shown.length === 0 ? (
           <div className="px-3 sm:px-6 py-16 text-center space-y-2">
             <ShieldCheck className="size-8 mx-auto text-muted-foreground/60" />
             <p className="text-sm font-medium text-foreground">لا توجد طلبات في هذه الحالة</p>
           </div>
         ) : (
-          items.map((item) => {
-            const id = item.draft_id || item.id || '';
+          shown.map((item) => {
+            const key = approvalKey(item);
             const toolKey = item.action_type || item.toolName || 'action';
             const args = item.action_args || item.params || {};
             const [title, ...details] = describeApproval(toolKey, args).split('\n');
-            const isBusy = busyId === id;
+            const isBusy = busyKey === key;
             const isPending = (item.status || statusFilter).toLowerCase() === 'pending';
 
             return (
-              <section key={id} className="px-3 sm:px-6 py-4 space-y-3 hover:bg-muted/20 transition-colors">
+              <section key={key} className="px-3 sm:px-6 py-4 space-y-3 hover:bg-muted/20 transition-colors">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1 min-w-0">
+                    {item.companyName && <p className="text-xs font-medium text-primary">{item.companyName}</p>}
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-foreground">{title}</span>
                       {FAILED_STATUSES.includes((item.status || '').toLowerCase()) && (
@@ -236,9 +207,9 @@ const AgentApprovalsInboxPage: React.FC = () => {
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
                     <input
                       type="text"
-                      value={rejectReasons[id] || ''}
+                      value={rejectReasons[key] || ''}
                       onChange={(e) =>
-                        setRejectReasons((prev) => ({ ...prev, [id]: e.target.value }))
+                        setRejectReasons((prev) => ({ ...prev, [key]: e.target.value }))
                       }
                       placeholder="سبب الرفض (اختياري)"
                       disabled={isBusy}
