@@ -2,78 +2,9 @@ import React, { useState } from "react";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getAgentToolLabel } from "@/lib/agentLabels";
+import { cn } from "@/lib/cn";
+import { approvalDetails, approvalToolLabel, describeApproval } from "./approvalDetails";
 import type { UnifiedApprovalDraft, UnifiedInstructionSnapshot } from "./types";
-
-const INSTRUCTION_FILE_LABELS: Record<string, string> = {
-  SOUL: "الهوية والأسلوب (SOUL)",
-  AGENTS: "قواعد التنسيق (AGENTS)",
-  TOOLS: "دليل الأدوات (TOOLS)",
-  PERSONA: "تعليمات المتجر (PERSONA)",
-};
-
-const ARG_LABELS: Record<string, string> = {
-  name: "الاسم",
-  title: "العنوان",
-  product_name: "المنتج",
-  order_number: "الطلب",
-  new_price: "السعر الجديد",
-  price: "السعر",
-  quantity: "الكمية",
-  status: "الحالة",
-  reason: "السبب",
-  discount_value: "قيمة الخصم",
-  skill_id: "المهارة",
-  rule_title: "القاعدة",
-};
-
-function describeApproval(tool: string, args: Record<string, unknown>): string {
-  const name = String(args["name"] || args["skill_id"] || args["rule_title"] || "").trim();
-  const action = String(args["action"] || "").trim().toLowerCase();
-
-  if (tool === "manage_agent_skill") {
-    if (action === "update") return `تعديل مهارة${name ? ` «${name}»` : ""}`;
-    if (action === "delete") return `حذف مهارة${name ? ` «${name}»` : ""}`;
-    if (action === "revert") return `استرجاع نسخة سابقة${name ? ` لمهارة «${name}»` : ""}`;
-    return `إنشاء مهارة${name ? ` «${name}»` : ""}`;
-  }
-  if (tool === "update_agent_identity") {
-    return `تغيير اسم الوكيل${name ? ` إلى «${name}»` : ""}`;
-  }
-  if (tool === "update_agent_instructions") {
-    const target = String(args["target"] || "").toUpperCase();
-    const mode = String(args["mode"] || "append").toLowerCase();
-    const file = INSTRUCTION_FILE_LABELS[target] || target;
-    if (mode === "patch") {
-      const rep = args["new_snippet"] !== undefined && args["new_snippet"] !== null
-        ? String(args["new_snippet"]).trim()
-        : String(args["content"] || "").trim();
-      return `${rep ? "تعديل جزئي في" : "حذف سطور من"} ${file}`;
-    }
-    if (mode === "revert") {
-      return `استرجاع النسخة السابقة من ${file}`;
-    }
-    return `${mode === "replace" ? "استبدال" : "إضافة إلى"} ${file}`;
-  }
-  if (tool === "record_learned_rule") {
-    return `تثبيت قاعدة تشغيلية${name ? `: «${name}»` : ""}`;
-  }
-  if (tool === "report_platform_request") {
-    const reqTitle = String(args["title"] || "").trim();
-    return `رفع طلب لفريق منصة MaxP${reqTitle ? `: «${reqTitle}»` : ""}`;
-  }
-
-  const label = getAgentToolLabel(tool);
-  const details = Object.entries(ARG_LABELS)
-    .map(([key, ar]) => {
-      const val = args[key];
-      if (val === undefined || val === null || val === "") return "";
-      return `${ar}: ${String(val).slice(0, 70)}`;
-    })
-    .filter(Boolean)
-    .slice(0, 3);
-  return details.length ? `${label} — ${details.join(" · ")}` : label;
-}
 
 interface UnifiedApprovalCardProps {
   approval: UnifiedApprovalDraft;
@@ -103,7 +34,8 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
     args["new_snippet"] !== undefined && args["new_snippet"] !== null
       ? String(args["new_snippet"]).trim()
       : String(args["content"] || "").trim();
-  const proposedText = String(args["instructions"] || args["content"] || args["summary"] || "").trim();
+  const proposedKey = ["instructions", "content", "summary"].find((key) => String(args[key] || "").trim()) ?? "";
+  const proposedText = String(args[proposedKey] || "").trim();
   const previousText =
     isInstructionEdit && currentInstructions?.[targetKey]
       ? String(currentInstructions[targetKey]).trim()
@@ -113,6 +45,11 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
     ? (args["conflict_warnings"] as Array<{ message?: string }>).filter((w) => w && w.message)
     : [];
   const hasPreview = Boolean(proposedText || (isPatch && oldSnippet) || isRevert);
+  const toolLabel = approvalToolLabel(approval.tool, args);
+  const title = describeApproval(approval.tool, args);
+  // What the text boxes below show; anything else must appear in the list.
+  const boxedKeys = isPatch ? (oldSnippet ? ["old_snippet", "new_snippet", "content"] : []) : [proposedKey];
+  const details = approvalDetails(approval.tool, args, [...boxedKeys, "rationale", "conflict_warnings", "previous_excerpt"]);
 
   return (
     <div className="rounded-xl border border-warning/40 bg-warning/5 p-2.5 text-foreground">
@@ -123,7 +60,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
             <span className="text-xs font-semibold">اقتراح بانتظار الاعتماد</span>
             {approval.tool && (
               <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
-                {getAgentToolLabel(approval.tool)}
+                {toolLabel}
               </Badge>
             )}
             {hasPreview && (
@@ -138,9 +75,20 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
             )}
           </div>
 
-          <p className="break-words text-xs text-foreground/90">
-            {describeApproval(approval.tool, approval.args)}
-          </p>
+          {title !== toolLabel && <p className="break-words text-xs text-foreground/90">{title}</p>}
+
+          {details.length > 0 && (
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+              {details.map(({ label, value }) => (
+                <React.Fragment key={label + value}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className={cn("whitespace-pre-wrap break-words text-foreground", value.length > 400 && "max-h-28 overflow-y-auto")}>
+                    <bdi>{value}</bdi>
+                  </dd>
+                </React.Fragment>
+              ))}
+            </dl>
+          )}
 
           {rationale && (
             <p className="break-words text-[11px] text-muted-foreground">
@@ -163,14 +111,14 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
               <div className="rounded-md border border-destructive/25 bg-destructive/5 p-2">
                 <div className="mb-1 text-[10px] font-semibold text-destructive">− حذف / قبل التعديل</div>
                 <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-muted-foreground">
-                  {oldSnippet.slice(0, 1200)}
+                  {oldSnippet}
                 </pre>
               </div>
               {newSnippet ? (
                 <div className="rounded-md border border-success/30 bg-success/5 p-2">
                   <div className="mb-1 text-[10px] font-semibold text-success">+ البديل الجديد</div>
                   <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-foreground">
-                    {newSnippet.slice(0, 1200)}
+                    {newSnippet}
                   </pre>
                 </div>
               ) : (
@@ -187,7 +135,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
                 <div className="rounded-md border border-destructive/25 bg-destructive/5 p-2">
                   <div className="mb-1 text-[10px] font-semibold text-destructive">قبل التعديل</div>
                   <pre className="max-h-20 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-muted-foreground">
-                    {previousText.slice(0, 600)}
+                    {previousText}
                   </pre>
                 </div>
               )}
@@ -197,7 +145,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
                     {isRevert ? "النسخة التي سيتم استرجاعها" : previousText ? "المقترح الجديد" : "تفاصيل التعديل"}
                   </div>
                   <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-foreground">
-                    {proposedText.slice(0, 1200)}
+                    {proposedText}
                   </pre>
                 </div>
               )}
