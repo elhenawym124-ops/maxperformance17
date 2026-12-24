@@ -473,10 +473,6 @@ class AiCronSchedulerService {
   async listJobs(companyId) {
     if (!companyId) throw new Error('companyId is required');
 
-    // Auto-ensure default AOV & Stock Target morning report jobs exist for tenant
-    await this.ensureDefaultAovJob(companyId);
-    await this.ensureDefaultStockTargetJob(companyId);
-
     const prisma = this._getPrisma();
     if (prisma && prisma.companySkill) {
       try {
@@ -501,6 +497,7 @@ class AiCronSchedulerService {
             enabled: r.enabled,
             lastRun: meta.lastRun || null,
             lastStatus: meta.lastStatus || null,
+            lastReply: meta.lastReply || null,
             nextRun: meta.nextRun || '—',
             runCount: Number(meta.runCount || 0),
             createdAt: r.createdAt,
@@ -585,6 +582,33 @@ class AiCronSchedulerService {
     this._registerCronTask(jobData);
 
     return jobData;
+  }
+
+  /** When this process will run the job next; null when it holds no timer for it. */
+  nextRunOf(jobId) {
+    return this._activeTasks.get(jobId)?.getNextRun?.() || null;
+  }
+
+  /**
+   * Pause a job, or put it back on its timetable. False when the company has no such job.
+   */
+  async setJobEnabled(companyId, jobId, enabled) {
+    const job = (await this.listJobs(companyId)).find((item) => item.id === jobId);
+    if (!job) return false;
+
+    const { count } = await this._getPrisma().companySkill.updateMany({
+      where: { id: jobId, companyId, name: { startsWith: '[CRON] ' } },
+      data: { enabled },
+    });
+    if (!count) return false;
+
+    if (enabled) {
+      this._registerCronTask({ ...job, enabled });
+    } else {
+      this._activeTasks.get(jobId)?.stop();
+      this._activeTasks.delete(jobId);
+    }
+    return true;
   }
 
   /**
@@ -755,6 +779,9 @@ class AiCronSchedulerService {
     try {
       const timezone = job.payload?.timezone || 'Africa/Cairo';
       const task = cron.schedule(job.cronExpression, async () => {
+        // Paused or deleted through another server process: this one still holds its timer.
+        const current = (await this.listJobs(job.companyId)).find((item) => item.id === job.id);
+        if (!current?.enabled) return;
         console.log(`[AiCronScheduler] Triggering scheduled job '${job.id}' for company '${job.companyId}'`);
         await this.executeJob(job.companyId, job.id);
       }, {

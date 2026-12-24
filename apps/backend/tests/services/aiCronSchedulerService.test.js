@@ -80,7 +80,14 @@ describe('AiCronSchedulerService - Production Test Suite', () => {
   });
 
   describe('3. Multi-Tenant Lifecycle & Execution', () => {
-    test('automatically ensures default daily 9:00 AM AOV report job exists and isolates between tenants', async () => {
+    test('listing jobs creates none', async () => {
+      expect(await aiCronSchedulerService.listJobs(companyA)).toEqual([]);
+      expect(aiCronSchedulerService._activeTasks.size).toBe(0);
+    });
+
+    test('ensures a default daily 9:00 AM AOV report job on request, isolated between tenants', async () => {
+      await aiCronSchedulerService.ensureDefaultAovJob(companyA);
+      await aiCronSchedulerService.ensureDefaultAovJob(companyB);
       const listA = await aiCronSchedulerService.listJobs(companyA);
       const aovJobA = listA.find(j => j.taskType === 'AOV_SPECIALIST');
       expect(aovJobA).toBeDefined();
@@ -96,6 +103,7 @@ describe('AiCronSchedulerService - Production Test Suite', () => {
     });
 
     test('creates custom scheduled jobs alongside default AOV job', async () => {
+      await aiCronSchedulerService.ensureDefaultAovJob(companyA);
       const jobA = await aiCronSchedulerService.createJob(companyA, {
         naturalInput: 'كل يوم جمعة الساعة 10 صباحاً راجع حملات فيسبوك',
       });
@@ -132,6 +140,7 @@ describe('AiCronSchedulerService - Production Test Suite', () => {
         metrics: { aov: 450, totalRevenue: 15000 },
       });
 
+      await aiCronSchedulerService.ensureDefaultAovJob(companyA);
       const list = await aiCronSchedulerService.listJobs(companyA);
       const aovJob = list.find(j => j.taskType === 'AOV_SPECIALIST');
       expect(aovJob).toBeDefined();
@@ -155,6 +164,7 @@ describe('AiCronSchedulerService - Production Test Suite', () => {
         metrics: { monthlyTarget: 200, monthOrdersCount: 150, achievementPct: 75 },
       });
 
+      await aiCronSchedulerService.ensureDefaultStockTargetJob(companyA);
       const list = await aiCronSchedulerService.listJobs(companyA);
       const stockJob = list.find(j => j.taskType === 'STOCK_TARGET_MONITOR');
       expect(stockJob).toBeDefined();

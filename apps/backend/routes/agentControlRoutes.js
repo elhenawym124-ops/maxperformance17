@@ -672,6 +672,40 @@ router.post('/scheduler/jobs/:id/run', async (req, res) => {
   }
 });
 
+// ── What agents do on a timetable, from every scheduler ─────────────────
+
+const agentSchedulesService = require('../services/agentSchedulesService');
+
+/** Answers with what `work` returns, for the signed-in company. */
+const forCompany = (work) => async (req, res) => {
+  const companyId = getCompanyId(req);
+  if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+  try {
+    const [status, body] = await work(companyId, req);
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error(`[AgentSchedules] ${req.method} ${req.path} failed:`, error.message);
+    return res.status(500).json({ success: false, message: 'تعذر تنفيذ الطلب، أعد المحاولة' });
+  }
+};
+const SCHEDULE_SOURCES = ['agent', 'job'];
+
+router.get('/schedules', forCompany(async (companyId) => [200, { success: true, schedules: await agentSchedulesService.listSchedules(companyId) }]));
+
+router.get('/schedules/results', forCompany(async (companyId) => [200, { success: true, results: await agentSchedulesService.listResults(companyId) }]));
+
+router.patch('/schedules/:source/:id', forCompany(async (companyId, { params, body }) => {
+  if (!SCHEDULE_SOURCES.includes(params.source) || typeof body?.enabled !== 'boolean') return [400, { success: false, error: 'INVALID_REQUEST' }];
+  const done = await agentSchedulesService.setEnabled(companyId, params.source, params.id, body.enabled);
+  return done ? [200, { success: true }] : [404, { success: false, message: 'المهمة غير موجودة' }];
+}));
+
+router.post('/schedules/:source/:id/run', forCompany(async (companyId, { params }) => {
+  if (!SCHEDULE_SOURCES.includes(params.source)) return [400, { success: false, error: 'INVALID_REQUEST' }];
+  const started = await agentSchedulesService.runNow(companyId, params.source, params.id);
+  return started ? [202, { success: true }] : [409, { success: false, message: 'المهمة متوقفة أو غير موجودة' }];
+}));
+
 // ── Settings & Audit ────────────────────────────────────────────────────
 
 router.get('/settings', async (req, res) => {
