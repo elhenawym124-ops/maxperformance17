@@ -83,6 +83,28 @@ describe("TurboTicketListPanel (refactored)", () => {
     expect(baseProps.onChangeStatusFilter).toHaveBeenCalledWith("closed");
   });
 
+  it("shows the last reply so a row can be read without opening it", () => {
+    const t = ticket({ last_message: { content: "تم التواصل مع المندوب", created_at: "2026-12-02T10:00:00Z" } });
+    render(<TurboTicketListPanel {...baseProps} tickets={[t]} total={1} />);
+    expect(screen.getByText("تم التواصل مع المندوب")).toBeInTheDocument();
+  });
+
+  it("offers a retry when loading failed instead of claiming there are no tickets", () => {
+    render(<TurboTicketListPanel {...baseProps} tickets={[]} error />);
+    expect(screen.queryByText("لا توجد تذاكر مطابقة")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
+    expect(baseProps.onRefresh).toHaveBeenCalled();
+  });
+
+  it("clears every filter from the empty state", () => {
+    const onClearFilters = jest.fn();
+    render(
+      <TurboTicketListPanel {...baseProps} tickets={[]} statusFilter="closed" onClearFilters={onClearFilters} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "مسح الفلاتر" }));
+    expect(onClearFilters).toHaveBeenCalled();
+  });
+
   it("keeps the pagination footer above one page", () => {
     render(<TurboTicketListPanel {...baseProps} tickets={[ticket()]} total={40} perPage={15} />);
     expect(screen.getByText(/1 \/ 3/)).toBeInTheDocument();

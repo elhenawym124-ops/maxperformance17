@@ -3,8 +3,8 @@ import {
   MagnifyingGlassIcon,
   PlusIcon,
   ArrowPathIcon,
-  TicketIcon,
   BellIcon,
+  XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { BellAlertIcon } from "@heroicons/react/24/solid";
 import type {
@@ -45,6 +45,11 @@ const SHIPMENT_READ_TABS: { key: TurboShipmentReadFilter; label: string }[] = [
   { key: "read", label: "مقروءة" },
 ];
 
+const ICON_BUTTON =
+  "grid size-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-[0.97] disabled:opacity-50";
+const SELECT =
+  "h-9 min-w-0 rounded-lg border border-border bg-card px-2 text-xs text-foreground focus:border-primary focus:outline-hidden";
+
 export const TurboTicketsToolbar: React.FC<TurboTicketsToolbarProps> = ({
   unreadCount,
   shipmentUnreadCount = 0,
@@ -69,62 +74,46 @@ export const TurboTicketsToolbar: React.FC<TurboTicketsToolbarProps> = ({
   desktopNotificationPermission,
   onRequestNotificationPermission,
 }) => {
-  const totalUnreadBadge =
-    mode === "shipments" ? shipmentUnreadCount || unreadCount : unreadCount;
-  const chipClass = (isActive: boolean) =>
-    `flex-1 min-w-max py-1 px-2.5 rounded-md transition text-center whitespace-nowrap text-xs ${
-      isActive
-        ? "bg-card text-foreground shadow-xs font-bold"
-        : "text-muted-foreground hover:text-foreground"
-    }`;
+  const isShipments = mode === "shipments";
+  const notificationsOn = desktopNotificationPermission === "granted";
+  const notificationLabel = notificationsOn
+    ? "الإشعارات الصوتية مفعلة"
+    : "تفعيل إشعارات سطح المكتب والصوت للتذاكر";
+
+  const modeTabs: { key: TurboCockpitMode; label: string; count: number }[] = [
+    { key: "tickets", label: "محادثات الشكاوى", count: unreadCount },
+    { key: "shipments", label: "محادثات الشحنات", count: shipmentUnreadCount },
+  ];
+
+  const filterTabs = isShipments
+    ? SHIPMENT_READ_TABS.map((tab) => ({
+        ...tab,
+        active: shipmentReadFilter === tab.key,
+        onClick: () => onChangeShipmentReadFilter?.(tab.key),
+      }))
+    : statusTabs.map((tab) => ({
+        ...tab,
+        active: statusFilter === tab.key,
+        onClick: () => onChangeStatusFilter(tab.key),
+      }));
 
   return (
-    <div className="p-3 border-b border-border space-y-2 shrink-0 bg-card z-10">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-lg border border-border bg-muted text-foreground flex items-center justify-center">
-            <TicketIcon className="size-4 text-foreground" />
-          </div>
-          <h2 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-            <span>تذاكر وشات تربو</span>
-            {totalUnreadBadge > 0 ? (
-              <span className="font-mono tabular-nums px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-destructive text-white">
-                {totalUnreadBadge}
-              </span>
-            ) : (
-              <span className="size-1.5 rounded-full bg-success" />
-            )}
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-1">
+    <div className="shrink-0 border-b border-border/70 bg-card">
+      <div className="flex items-center justify-between gap-2 px-3 pt-2.5">
+        <h2 className="truncate text-base font-bold text-foreground">تذاكر وشات تربو</h2>
+        <div className="flex shrink-0 items-center gap-0.5">
           {onRequestNotificationPermission && (
             <button
               type="button"
               onClick={onRequestNotificationPermission}
-              aria-label={
-                desktopNotificationPermission === "granted"
-                  ? "الإشعارات الصوتية مفعلة"
-                  : "تفعيل إشعارات سطح المكتب والصوت للتذاكر"
-              }
-              title={
-                desktopNotificationPermission === "granted"
-                  ? "الإشعارات الصوتية مفعلة"
-                  : "تفعيل إشعارات سطح المكتب والصوت للتذاكر"
-              }
-              className={`p-1.5 rounded-lg transition relative ${
-                desktopNotificationPermission === "granted"
-                  ? "text-success hover:bg-success/10"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              }`}
+              aria-label={notificationLabel}
+              title={notificationLabel}
+              className={ICON_BUTTON}
             >
-              {desktopNotificationPermission === "granted" ? (
-                <BellAlertIcon className="size-4" />
+              {notificationsOn ? (
+                <BellAlertIcon className="size-4 text-primary" />
               ) : (
                 <BellIcon className="size-4" />
-              )}
-              {unreadCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 size-2 rounded-full bg-destructive ring-2 ring-card" />
               )}
             </button>
           )}
@@ -134,155 +123,122 @@ export const TurboTicketsToolbar: React.FC<TurboTicketsToolbarProps> = ({
             disabled={loading}
             aria-label="تحديث التذاكر"
             title="تحديث التذاكر"
-            className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition active:scale-[0.98] disabled:opacity-50"
+            className={ICON_BUTTON}
           >
-            <ArrowPathIcon className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
+            <ArrowPathIcon className={`size-4 ${loading ? "animate-spin" : ""}`} />
           </button>
           <button
             type="button"
             onClick={onOpenNewTicket}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition active:scale-[0.98] shadow-xs"
+            className="ms-1 inline-flex h-9 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97]"
           >
-            <PlusIcon className="size-3.5 stroke-[2.5]" />
+            <PlusIcon className="size-4" />
             <span>تذكرة جديدة</span>
           </button>
         </div>
       </div>
 
       {onChangeMode && (
-        <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-xs font-medium border border-border">
-          <button
-            type="button"
-            onClick={() => onChangeMode("shipments")}
-            className={`${chipClass(mode === "shipments")} flex items-center justify-center gap-1.5`}
-          >
-            <span>محادثات الشحنات</span>
-            {shipmentUnreadCount > 0 && (
-              <span className="tabular-nums px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-destructive text-white">
-                {shipmentUnreadCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeMode("tickets")}
-            className={`${chipClass(mode === "tickets")} flex items-center justify-center gap-1.5`}
-          >
-            <span>محادثات الشكاوى</span>
-            {unreadCount > 0 && (
-              <span className="tabular-nums px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-destructive text-white">
-                {unreadCount}
-              </span>
-            )}
-          </button>
+        <div role="tablist" className="mt-1 flex gap-5 border-b border-border/70 px-3">
+          {modeTabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={mode === tab.key}
+              onClick={() => onChangeMode(tab.key)}
+              className={`-mb-px inline-flex h-10 items-center gap-1.5 border-b-2 text-[13px] transition ${
+                mode === tab.key
+                  ? "border-primary font-semibold text-primary"
+                  : "border-transparent font-medium text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.count > 0 && (
+                <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-[11px] font-semibold leading-5 text-primary-foreground tabular-nums">
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       )}
+
+      <div className="flex gap-2 px-3 pt-2.5">
+        <div className="relative min-w-0 flex-1">
+          <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onChangeSearchQuery(e.target.value)}
+            placeholder={isShipments ? "بحث بكود الشحنة" : "بحث بالرقم أو الكود"}
+            aria-label={isShipments ? "بحث في محادثات الشحنات" : "بحث في التذاكر"}
+            className="h-9 w-full rounded-lg border border-border bg-card ps-8 pe-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onChangeSearchQuery("")}
+              aria-label="مسح البحث"
+              className="absolute end-1 top-1 grid size-7 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+            >
+              <XMarkIcon className="size-4" />
+            </button>
+          )}
+        </div>
+        {!isShipments && (
+          <select
+            aria-label="نوع التذكرة"
+            value={activeCategory}
+            onChange={(e) => onSelectCategory(e.target.value as TurboCategoryTab)}
+            className={`${SELECT} w-32 shrink-0`}
+          >
+            {categoryTabs.map((tab) => (
+              <option key={tab.key} value={tab.key}>
+                {tab.key === "all" ? "كل الأنواع" : tab.label}
+                {tab.count ? ` (${tab.count})` : ""}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
 
       {accounts && accounts.length > 1 && (
-        <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[11px] font-medium overflow-x-auto scrollbar-none border border-border">
-          <button
-            type="button"
-            onClick={() => onChangeAccount && onChangeAccount("all")}
-            className={chipClass(selectedAccount === "all" || !selectedAccount)}
+        <div className="px-3 pt-2">
+          <select
+            aria-label="حساب الشحن"
+            value={selectedAccount}
+            onChange={(e) => onChangeAccount?.(e.target.value)}
+            className={`${SELECT} w-full`}
           >
-            كل الحسابات ({accounts.length})
-          </button>
-          {accounts.map((acc) => {
-            const isSelected = selectedAccount === acc.id || selectedAccount === String(acc.clientCode);
-            return (
-              <button
-                key={acc.id}
-                type="button"
-                onClick={() => onChangeAccount && onChangeAccount(acc.id)}
-                className={`${chipClass(isSelected)} flex items-center justify-center gap-1`}
-              >
-                <span>{acc.name}</span>
-                {acc.clientCode && (
-                  <span className="text-[10px] opacity-60 tabular-nums">#{acc.clientCode}</span>
-                )}
-              </button>
-            );
-          })}
+            <option value="all">كل الحسابات ({accounts.length})</option>
+            {accounts.map((acc) => (
+              <option key={acc.id} value={acc.id}>
+                {acc.name}
+                {acc.clientCode ? ` #${acc.clientCode}` : ""}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 
-      {mode === "tickets" ? (
-        <>
-          <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[11px] font-medium overflow-x-auto scrollbar-none">
-            {categoryTabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => onSelectCategory(tab.key)}
-                className={`${chipClass(activeCategory === tab.key)} flex items-center justify-center gap-1 shrink-0`}
-              >
-                <span>{tab.label}</span>
-                {tab.key === "unread" && (tab.count ?? 0) > 0 && (
-                  <span className="tabular-nums px-1 py-0.2 rounded-full text-[9px] font-bold bg-destructive text-white">
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative">
-            <MagnifyingGlassIcon className="absolute end-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onChangeSearchQuery(e.target.value)}
-              placeholder="بحث برقم التذكرة، الشحنة، أو الأوردر..."
-              aria-label="بحث في التذاكر"
-              className="w-full pe-8 ps-3 py-1.5 text-xs rounded-lg border border-border bg-muted text-foreground placeholder-muted focus:outline-hidden focus:border-border transition"
-            />
-          </div>
-
-          <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[10.5px] font-medium overflow-x-auto scrollbar-none">
-            {statusTabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => onChangeStatusFilter(tab.key)}
-                className={`flex-1 min-w-max py-0.5 px-1.5 rounded transition text-center whitespace-nowrap shrink-0 ${
-                  statusFilter === tab.key
-                    ? "bg-card text-foreground shadow-xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="relative">
-            <MagnifyingGlassIcon className="absolute end-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onChangeSearchQuery(e.target.value)}
-              placeholder="بحث بكود الشحنة..."
-              aria-label="بحث في محادثات الشحنات"
-              className="w-full pe-8 ps-3 py-1.5 text-xs rounded-lg border border-border bg-muted text-foreground placeholder-muted focus:outline-hidden focus:border-border transition"
-            />
-          </div>
-
-          <div className="flex items-center gap-1 p-0.5 bg-muted rounded-lg text-[11px] font-medium overflow-x-auto scrollbar-none">
-            {SHIPMENT_READ_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => onChangeShipmentReadFilter?.(tab.key)}
-                className={chipClass(shipmentReadFilter === tab.key)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      <div className="flex gap-0.5 overflow-x-auto px-2 py-2 scrollbar-none">
+        {filterTabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            aria-pressed={tab.active}
+            onClick={tab.onClick}
+            className={`h-8 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs transition ${
+              tab.active
+                ? "bg-primary/10 font-semibold text-primary"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 };

@@ -4,6 +4,8 @@
  * Prevents Invalid Date and RangeError on Safari / WebKit engines.
  */
 
+const AR_LATIN_DIGITS = "ar-EG-u-nu-latn";
+
 export const parseSafeDate = (val?: string | number | null): Date | null => {
   if (!val) return null;
   if (typeof val === "number") {
@@ -49,7 +51,7 @@ export const parseSafeDate = (val?: string | number | null): Date | null => {
 
 export const formatSafeTime = (
   val?: string | number | null,
-  locale = "ar-EG"
+  locale = AR_LATIN_DIGITS
 ): string => {
   const d = parseSafeDate(val);
   if (!d) return "";
@@ -65,7 +67,7 @@ export const formatSafeTime = (
 
 export const formatSafeDateTime = (
   val?: string | number | null,
-  locale = "ar-EG"
+  locale = AR_LATIN_DIGITS
 ): string => {
   const d = parseSafeDate(val);
   if (!d) return "";
@@ -84,7 +86,7 @@ export const formatSafeDateTime = (
 
 export const formatSafeDate = (
   val?: string | number | null,
-  locale = "ar-EG"
+  locale = AR_LATIN_DIGITS
 ): string => {
   const d = parseSafeDate(val);
   if (!d) return "";
@@ -96,4 +98,26 @@ export const formatSafeDate = (
   } catch {
     return "";
   }
+};
+
+const daysAgo = (d: Date): number => {
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  return Math.round((startOf(new Date()) - startOf(d)) / 86_400_000);
+};
+
+/** فاصل الأيام داخل المحادثة: اليوم / أمس / التاريخ */
+export const formatDayLabel = (val?: string | number | null): string => {
+  const d = parseSafeDate(val);
+  if (!d) return "";
+  const diff = daysAgo(d);
+  if (diff === 0) return "اليوم";
+  if (diff === 1) return "أمس";
+  return formatSafeDate(val);
+};
+
+/** وقت آخر نشاط في القائمة: الساعة لو النهارده، غير كده اليوم */
+export const formatListTime = (val?: string | number | null): string => {
+  const d = parseSafeDate(val);
+  if (!d) return "";
+  return daysAgo(d) === 0 ? formatSafeTime(val) : formatDayLabel(val);
 };

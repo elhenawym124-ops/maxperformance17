@@ -29,6 +29,8 @@ interface TurboTicketListPanelProps {
   shipmentReadFilter?: TurboShipmentReadFilter;
   onChangeShipmentReadFilter?: (filter: TurboShipmentReadFilter) => void;
   loading: boolean;
+  error?: boolean;
+  onClearFilters?: () => void;
   onRefresh: () => void;
   page: number;
   total: number;
@@ -55,13 +57,6 @@ const STATUS_TABS = [
   { key: "closed", label: "مغلقة" },
 ];
 
-const EMPTY_COPY: Record<string, { title: string; hint: string }> = {
-  unread: { title: "لا توجد رسائل غير مقروءة حالياً", hint: "جميع التذاكر والمحادثات مقروءة ومحدثة." },
-  shipments: { title: "لا توجد تذاكر في شكاوى الشحنات", hint: "يمكنك فتح تذكرة جديدة لأي استفسار أو شكوى شحن." },
-  finance: { title: "لا توجد تذاكر في المعاملات المالية", hint: "يمكنك فتح تذكرة جديدة لأي استفسار أو شكوى شحن." },
-  support: { title: "لا توجد استفسارات عامة حالياً", hint: "يمكنك فتح تذكرة جديدة لأي استفسار أو شكوى شحن." },
-};
-
 export const TurboTicketListPanel: React.FC<TurboTicketListPanelProps> = ({
   tickets,
   selectedTicketId,
@@ -77,6 +72,8 @@ export const TurboTicketListPanel: React.FC<TurboTicketListPanelProps> = ({
   shipmentReadFilter = "all",
   onChangeShipmentReadFilter,
   loading,
+  error = false,
+  onClearFilters,
   onRefresh,
   page,
   total,
@@ -120,17 +117,19 @@ export const TurboTicketListPanel: React.FC<TurboTicketListPanelProps> = ({
     [tickets, activeCategory]
   );
 
-  const emptyCopy =
-    EMPTY_COPY[activeCategory] ||
-    (statusFilter === "open"
-      ? {
-          title: "لا توجد تذاكر مفتوحة حالياً",
-          hint: "تقوم خدمة عملاء الشحن بمعالجة وإغلاق التذاكر فور الرد عليها. يمكنك مراجعة تبويب «كافة الحالات» لرؤية كافة التذاكر والردود.",
-        }
-      : { title: "لا توجد تذاكر مطابقة", hint: "يمكنك فتح تذكرة جديدة لأي استفسار أو شكوى شحن." });
+  const isShipments = mode === "shipments";
+  const hasFilters = isShipments
+    ? shipmentReadFilter !== "all" || Boolean(searchQuery)
+    : statusFilter !== "all" || activeCategory !== "all" || Boolean(searchQuery);
+  const rowCount = isShipments ? shipmentConversations.length : processedTickets.length;
+  const emptyTitle = isShipments
+    ? "لا توجد محادثات شحنات مطابقة"
+    : activeCategory === "unread"
+    ? "لا توجد رسائل غير مقروءة في هذه الصفحة"
+    : "لا توجد تذاكر مطابقة";
 
   return (
-    <aside className="w-full h-full min-h-0 flex flex-col overflow-hidden bg-card border-l border-border shrink-0">
+    <aside className="w-full h-full min-h-0 flex flex-col overflow-hidden bg-card border-e border-border/70 shrink-0">
       <TurboTicketsToolbar
         unreadCount={unreadCount}
         shipmentUnreadCount={shipmentUnreadCount}
@@ -157,66 +156,44 @@ export const TurboTicketListPanel: React.FC<TurboTicketListPanelProps> = ({
       />
 
       <div
-        className="flex-1 overflow-y-auto overscroll-contain divide-y divide-border min-h-0 touch-pan-y"
-        style={{ WebkitOverflowScrolling: "touch" }}
+        aria-busy={loading}
+        className={`min-h-0 flex-1 touch-pan-y divide-y divide-border/70 overflow-y-auto overscroll-contain transition-opacity ${
+          loading && rowCount > 0 ? "opacity-60" : ""
+        }`}
       >
-        {mode === "shipments" ? (
-          loading && shipmentConversations.length === 0 ? (
-            <div className="p-8 text-center text-xs text-muted-foreground space-y-2">
-              <div className="h-5 w-5 border-2 border-border border-t-transparent animate-spin rounded-full mx-auto" />
-              <p>جاري تحميل محادثات الشحنات من تربو...</p>
+        {rowCount === 0 && loading ? (
+          Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="animate-pulse space-y-2.5 px-3 py-4">
+              <div className="h-3 w-1/3 rounded bg-muted" />
+              <div className="h-3 w-full rounded bg-muted" />
+              <div className="h-3 w-2/3 rounded bg-muted" />
             </div>
-          ) : shipmentConversations.length === 0 ? (
-            <div className="p-8 text-center text-xs text-muted-foreground space-y-2">
-              <ChatBubbleLeftEllipsisIcon className="h-8 w-8 mx-auto text-muted-foreground" />
-              <p className="font-semibold text-foreground">لا توجد محادثات شحنات مطابقة</p>
-              <p className="text-[11px] text-muted-foreground max-w-xs mx-auto leading-relaxed">
-                {shipmentReadFilter === "unread"
-                  ? "لا توجد محادثات شحنات غير مقروءة حالياً. جرّب عرض جميع الرسائل."
-                  : "ستظهر هنا محادثات وتنبيهات الشحنات القادمة من مندوبي وفروع تربو."}
-              </p>
-              {shipmentReadFilter !== "all" && onChangeShipmentReadFilter && (
-                <button
-                  type="button"
-                  onClick={() => onChangeShipmentReadFilter("all")}
-                  className="mt-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-foreground transition cursor-pointer"
-                >
-                  <span>عرض جميع الرسائل</span>
-                </button>
-              )}
-            </div>
-          ) : (
-            shipmentConversations.map((conv) => (
-              <TurboShipmentConversationRow
-                key={String(conv.code || conv.id)}
-                conversation={conv}
-                isSelected={selectedShipmentCode === conv.code}
-                onSelect={(item) => onSelectShipmentConversation?.(item)}
-              />
-            ))
-          )
-        ) : loading && tickets.length === 0 ? (
-          <div className="p-8 text-center text-xs text-muted-foreground space-y-2">
-            <div className="h-5 w-5 border-2 border-border border-t-transparent animate-spin rounded-full mx-auto" />
-            <p>جاري تحميل التذاكر من تربو...</p>
-          </div>
-        ) : processedTickets.length === 0 ? (
-          <div className="p-8 text-center text-xs text-muted-foreground space-y-2">
-            <ChatBubbleLeftEllipsisIcon className="h-8 w-8 mx-auto text-muted-foreground" />
-            <p className="font-semibold text-foreground">{emptyCopy.title}</p>
-            <p className="text-[11px] text-muted-foreground max-w-xs mx-auto leading-relaxed">
-              {emptyCopy.hint}
+          ))
+        ) : rowCount === 0 ? (
+          <div className="space-y-3 px-6 py-12 text-center">
+            <ChatBubbleLeftEllipsisIcon className="mx-auto size-8 text-muted-foreground" />
+            <p className="text-sm font-semibold text-foreground">
+              {error ? "تعذر تحميل المحادثات من تربو" : emptyTitle}
             </p>
-            {statusFilter === "open" && (
+            {(error || (hasFilters && onClearFilters)) && (
               <button
                 type="button"
-                onClick={() => onChangeStatusFilter("all")}
-                className="mt-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-foreground transition cursor-pointer"
+                onClick={error ? onRefresh : onClearFilters}
+                className="h-9 rounded-lg border border-border px-4 text-xs font-semibold text-foreground transition hover:bg-muted active:scale-[0.97]"
               >
-                <span>عرض كافة الحالات</span>
+                {error ? "إعادة المحاولة" : "مسح الفلاتر"}
               </button>
             )}
           </div>
+        ) : isShipments ? (
+          shipmentConversations.map((conv) => (
+            <TurboShipmentConversationRow
+              key={String(conv.code || conv.id)}
+              conversation={conv}
+              isSelected={selectedShipmentCode === conv.code}
+              onSelect={(item) => onSelectShipmentConversation?.(item)}
+            />
+          ))
         ) : (
           processedTickets.map((t) => (
             <TurboTicketRow
@@ -224,29 +201,31 @@ export const TurboTicketListPanel: React.FC<TurboTicketListPanelProps> = ({
               ticket={t}
               isSelected={selectedTicketId === t.id}
               onSelect={onSelectTicket}
+              showStore={(accounts?.length ?? 0) > 1}
             />
           ))
         )}
       </div>
 
       {total > perPage && (
-        <div className="p-2 border-t border-border flex items-center justify-between text-xs text-muted-foreground bg-muted shrink-0">
+        <div className="flex shrink-0 items-center justify-between border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
           <button
             type="button"
             disabled={page <= 1 || loading}
             onClick={() => onPageChange(page - 1)}
-            className="px-2 py-1 rounded border border-border hover:bg-card disabled:opacity-40 transition"
+            className="h-8 rounded-lg px-3 font-medium text-foreground transition hover:bg-muted active:scale-[0.97] disabled:opacity-40"
           >
             السابق
           </button>
-          <span className="tabular-nums text-[11px]">
-            {page} / {totalPages} ({total} {mode === "shipments" ? "محادثة" : "تذكرة"})
+          <span className="tabular-nums">
+            {page} / {totalPages}
+            {activeCategory !== "unread" && ` (${total} ${isShipments ? "محادثة" : "تذكرة"})`}
           </span>
           <button
             type="button"
             disabled={page >= totalPages || loading}
             onClick={() => onPageChange(page + 1)}
-            className="px-2 py-1 rounded border border-border hover:bg-card disabled:opacity-40 transition"
+            className="h-8 rounded-lg px-3 font-medium text-foreground transition hover:bg-muted active:scale-[0.97] disabled:opacity-40"
           >
             التالي
           </button>

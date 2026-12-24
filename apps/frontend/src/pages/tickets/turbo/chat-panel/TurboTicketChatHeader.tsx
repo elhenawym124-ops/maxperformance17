@@ -7,10 +7,10 @@ import {
   ClockIcon,
   ShoppingBagIcon,
 } from "@heroicons/react/24/outline";
-import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
-import { StarIcon as StarOutline } from "@heroicons/react/24/outline";
 import type { TurboTicketItem } from "../types";
+import { getShipmentCode, isClosed } from "../ticketFilters";
 import { getStatusBadge } from "./chatPanelUtils";
+import { TurboTicketRating } from "./TurboTicketRating";
 
 export interface TurboTicketChatHeaderProps {
   ticket: TurboTicketItem;
@@ -28,6 +28,9 @@ export interface TurboTicketChatHeaderProps {
   onRefreshTicket: () => void;
 }
 
+const TOOL =
+  "inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-[0.97] disabled:opacity-50";
+
 export const TurboTicketChatHeader: React.FC<TurboTicketChatHeaderProps> = ({
   ticket,
   loading,
@@ -43,121 +46,89 @@ export const TurboTicketChatHeader: React.FC<TurboTicketChatHeaderProps> = ({
   onOpenLogs,
   onRefreshTicket,
 }) => {
-  const statusInfo = ticket.status !== undefined ? getStatusBadge(ticket.status) : null;
-  const isShipmentCodeDifferent =
-    ticket.code && String(ticket.code).trim() !== String(ticket.id).trim();
+  const status = ticket.status !== undefined ? getStatusBadge(ticket.status) : null;
+  const shipmentCode = getShipmentCode(ticket);
+  const customerName = activeOrder?.customer?.name || ticket.matchedOrderSummary?.customerName;
+  const orderNumber = activeOrder?.orderNumber || ticket.matchedOrderSummary?.orderNumber;
+  const subtitle = [ticket.category?.name || ticket.subject || "استفسار شحن", customerName]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <header className="p-2.5 sm:p-3 px-3 sm:px-4 border-b border-border dark:border-border bg-white dark:bg-muted flex items-center justify-between gap-2.5 shrink-0 z-10">
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-card px-2 py-2 sm:px-4">
+      <div className="flex min-w-0 items-center gap-1">
         {onBackToList && (
           <button
             type="button"
             onClick={onBackToList}
-            className="md:hidden p-1.5 px-2 rounded-lg text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted transition active:scale-95 flex items-center gap-1 text-xs font-semibold shrink-0"
+            className={`${TOOL} shrink-0 md:hidden`}
+            aria-label="الرجوع لقائمة التذاكر"
             title="الرجوع لقائمة التذاكر"
           >
-            <ArrowRightIcon className="h-4 w-4" />
-            <span>رجوع</span>
+            <ArrowRightIcon className="size-5" />
           </button>
         )}
-
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-sm font-bold text-foreground dark:text-muted-foreground font-mono tabular-nums">
-              تذكرة #{ticket.id}
-            </h2>
-            {statusInfo && (
-              <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${statusInfo.className}`}
-              >
-                {statusInfo.label}
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-sm font-bold text-foreground tabular-nums">تذكرة #{ticket.id}</h2>
+            {status && (
+              <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${status.className}`}>
+                {status.label}
               </span>
             )}
-            {isShipmentCodeDifferent && (
+          </div>
+          <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+            <p className="truncate">{subtitle}</p>
+            {shipmentCode && (
               <button
                 type="button"
-                onClick={() => onCopyCode(ticket.code!)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted dark:bg-muted hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground text-xs font-mono transition"
+                onClick={() => onCopyCode(shipmentCode)}
+                className="hidden shrink-0 items-center gap-1 tabular-nums transition hover:text-foreground sm:inline-flex"
                 title="نسخ كود الشحنة"
               >
-                <span>شحنة: {ticket.code}</span>
+                <span>شحنة {shipmentCode}</span>
                 {copiedCode ? (
-                  <ClipboardDocumentCheckIcon className="h-3 w-3 text-success" />
+                  <ClipboardDocumentCheckIcon className="size-3.5 text-success" />
                 ) : (
-                  <ClipboardDocumentIcon className="h-3 w-3 text-muted-foreground" />
+                  <ClipboardDocumentIcon className="size-3.5" />
                 )}
               </button>
             )}
           </div>
-          <p className="text-xs text-muted-foreground dark:text-muted-foreground truncate max-w-sm mt-0.5">
-            {ticket.subject || ticket.description || "استفسار شحن"}
-          </p>
         </div>
       </div>
 
-      {/* Right Tools: Order Details & Rating & Logs & Refresh */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div className="flex shrink-0 items-center gap-0.5">
+        {!isClosed(ticket) && (
+          <div className="hidden items-center gap-1 text-xs text-muted-foreground xl:flex">
+            <span>تقييم</span>
+            <TurboTicketRating score={ratingScore} submitting={submittingRating} onRate={onRate} />
+          </div>
+        )}
         <button
           type="button"
           onClick={onToggleOrderSidebar}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition border ${
-            showOrderSidebar
-              ? "bg-zinc-900 text-white dark:bg-muted dark:text-foreground border-border dark:border-border shadow-xs"
-              : activeOrder || ticket.matchedOrderSummary
-              ? "border-emerald-500/30 bg-success/10 text-success dark:text-success hover:bg-success/20"
-              : "border-zinc-200 dark:border-border text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted"
-          }`}
+          aria-pressed={showOrderSidebar}
+          aria-label="تفاصيل الأوردر المرتبط"
           title="تفاصيل الأوردر المرتبط"
+          className={`${TOOL} ${showOrderSidebar ? "bg-primary/10 text-primary hover:text-primary" : ""}`}
         >
-          <ShoppingBagIcon className="h-4 w-4" />
-          <span className="hidden sm:inline">تفاصيل الأوردر</span>
-          {(activeOrder || ticket.matchedOrderSummary) && (
-            <span className="tabular-nums font-mono px-1.5 py-0.2 rounded text-[10px] bg-success text-white font-bold">
-              #{activeOrder?.orderNumber || ticket.matchedOrderSummary?.orderNumber}
-            </span>
-          )}
+          <ShoppingBagIcon className="size-4" />
+          <span className="hidden tabular-nums sm:inline">{orderNumber ? `طلب #${orderNumber}` : "الأوردر"}</span>
         </button>
-
-        {/* Rating */}
-        <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg bg-muted dark:bg-muted text-xs">
-          <span className="text-zinc-500 text-[11px] ms-1">تقييم:</span>
-          {[1, 2, 3, 4, 5].map((s) => (
-            <button
-              key={s}
-              type="button"
-              disabled={submittingRating}
-              onClick={() => onRate(s)}
-              className="text-amber-400 hover:scale-110 transition disabled:opacity-50"
-            >
-              {ratingScore && ratingScore >= s ? (
-                <StarSolid className="h-3.5 w-3.5" />
-              ) : (
-                <StarOutline className="h-3.5 w-3.5 text-muted-foreground" />
-              )}
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenLogs}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-border dark:border-border text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted transition"
-        >
-          <ClockIcon className="h-3.5 w-3.5" />
-          <span>السجل</span>
+        <button type="button" onClick={onOpenLogs} aria-label="سجل التذكرة" title="سجل التذكرة" className={TOOL}>
+          <ClockIcon className="size-4" />
+          <span className="hidden sm:inline">السجل</span>
         </button>
-
         <button
           type="button"
           onClick={onRefreshTicket}
           disabled={loading}
-          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:bg-muted dark:hover:bg-muted transition disabled:opacity-50"
+          aria-label="تحديث المحادثة"
           title="تحديث المحادثة"
+          className={TOOL}
         >
-          <ArrowPathIcon
-            className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-          />
+          <ArrowPathIcon className={`size-4 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
     </header>

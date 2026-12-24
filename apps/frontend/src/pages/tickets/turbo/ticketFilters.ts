@@ -11,6 +11,13 @@ export const getUnreadCount = (t: Partial<TurboTicketItem> | null | undefined): 
       0
   );
 
+/** كود الشحنة المرتبطة: تربو بيرجّع رقم التذكرة نفسه في code لما مفيش شحنة */
+export const getShipmentCode = (t: TurboTicketItem): string => {
+  const code = String(t.code ?? "").trim();
+  if (code && code !== String(t.id)) return code;
+  return t.category?.related_to === "shipments" ? String(t.related_value ?? "").trim() : "";
+};
+
 const SHIPMENT_CATEGORY_IDS = [2, 9, 19, 22, 23, 26, 63, 64, 65, 67, 68, 14, 40, 41, 42, 44];
 const FINANCE_CATEGORY_IDS = [49, 59, 60];
 const SUPPORT_CATEGORY_IDS = [1, 3, 4, 5, 6, 7, 8, 10, 16, 28, 29, 61, 62, 69];
@@ -56,7 +63,7 @@ const statusValue = (t: TurboTicketItem): string => {
   return String(raw ?? "").toLowerCase();
 };
 
-const isClosed = (t: TurboTicketItem) => t.is_closed === true || statusValue(t) === "closed";
+export const isClosed = (t: TurboTicketItem) => t.is_closed === true || statusValue(t) === "closed";
 
 /**
  * ترتيب ذكي: غير المقروء → المفتوح → الأحدث (Highest ID).

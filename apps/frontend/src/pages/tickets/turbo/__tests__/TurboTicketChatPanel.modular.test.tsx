@@ -108,8 +108,7 @@ describe("chatPanelUtils", () => {
 describe("TurboTicketEmptyState", () => {
   it("renders empty state correctly", () => {
     render(<TurboTicketEmptyState />);
-    expect(screen.getByText("مركز تذاكر ومحادثات الشحن")).toBeInTheDocument();
-    expect(screen.getByText("Turbo Sync Connected")).toBeInTheDocument();
+    expect(screen.getByText("اختر تذكرة لعرض المحادثة")).toBeInTheDocument();
   });
 });
 
@@ -135,6 +134,7 @@ describe("TurboTicketChatHeader", () => {
 
     expect(screen.getByText("تذكرة #9876")).toBeInTheDocument();
     expect(screen.getByText("قيد المعالجة")).toBeInTheDocument();
+    expect(screen.getByText("تأخير شحنة · أحمد محمود")).toBeInTheDocument();
     const orderBtn = screen.getByTitle("تفاصيل الأوردر المرتبط");
     fireEvent.click(orderBtn);
     expect(onToggleOrderSidebar).toHaveBeenCalled();
@@ -152,7 +152,6 @@ describe("TurboTicketInitialCard", () => {
     );
 
     expect(screen.getByText(/تذكرة بواسطة: سوان فاشون/)).toBeInTheDocument();
-    expect(screen.getByText("الفئة: تأخير شحنة")).toBeInTheDocument();
     expect(screen.getByText("الشحنة متأخرة 3 أيام والعميل يستفسر.")).toBeInTheDocument();
   });
 });
@@ -165,7 +164,6 @@ describe("TurboTicketMessageBubble", () => {
         message={msg}
         isStore={false}
         senderTitle="تربو - خدمة العملاء"
-        roleName="تربو"
         onPreviewImage={vi.fn()}
       />
     );
@@ -268,6 +266,52 @@ describe("TurboTicketChatPanel integration", () => {
       />
     );
 
-    expect(screen.getByText("مركز تذاكر ومحادثات الشحن")).toBeInTheDocument();
+    expect(screen.getByText("اختر تذكرة لعرض المحادثة")).toBeInTheDocument();
+  });
+});
+
+describe("conversation thread", () => {
+  const reply = (id: string, over: Partial<TurboMessage> = {}): TurboMessage => ({
+    id,
+    content: `رد ${id}`,
+    created_at: "2026-10-26T15:00:00Z",
+    is_client_message: 0,
+    user: { name: "عمرو" },
+    ...over,
+  });
+
+  it("names a sender once for consecutive messages", () => {
+    render(
+      <TurboTicketChatPanel
+        ticket={{ ...mockTicket, messages: [reply("a"), reply("b", { created_at: "2026-10-26T15:01:00Z" })] }}
+        loading={false}
+        onRefreshTicket={vi.fn()}
+        onOpenLogs={vi.fn()}
+      />
+    );
+    expect(screen.getByText("رد a")).toBeInTheDocument();
+    expect(screen.getByText("رد b")).toBeInTheDocument();
+    expect(screen.getAllByText("تربو - عمرو")).toHaveLength(1);
+  });
+
+  it("asks for a rating only after the ticket is closed", () => {
+    const props = { loading: false, onRefreshTicket: vi.fn(), onOpenLogs: vi.fn() };
+    const { rerender } = render(<TurboTicketChatPanel ticket={mockTicket} {...props} />);
+    expect(screen.queryByText("قيّم خدمة العملاء")).not.toBeInTheDocument();
+
+    rerender(<TurboTicketChatPanel ticket={{ ...mockTicket, status: "closed" }} {...props} />);
+    expect(screen.getByText("قيّم خدمة العملاء")).toBeInTheDocument();
+  });
+
+  it("sends on Enter and keeps Shift+Enter for a new line", () => {
+    const onSendReply = vi.fn((e: React.FormEvent) => e.preventDefault());
+    render(
+      <TurboTicketInputBar replyText="تمام" setReplyText={vi.fn()} sending={false} onSendReply={onSendReply} />
+    );
+    const input = screen.getByPlaceholderText(/اكتب ردك/);
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
+    expect(onSendReply).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onSendReply).toHaveBeenCalledTimes(1);
   });
 });

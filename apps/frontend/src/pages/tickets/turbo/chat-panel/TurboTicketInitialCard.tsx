@@ -39,23 +39,16 @@ export const TurboTicketInitialCard: React.FC<TurboTicketInitialCardProps> = ({
   const initialMediaUrls = extractMediaUrls(ticket);
 
   return (
-    <div className="p-3 sm:p-3.5 rounded-xl border border-border dark:border-border bg-white dark:bg-muted shadow-2xs">
+    <div className="rounded-xl border border-border/70 p-3 sm:p-3.5">
       <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5 flex-wrap gap-1">
         <span className="font-semibold text-foreground dark:text-muted-foreground">
           تذكرة بواسطة: {byText}
         </span>
-        <span className="tabular-nums font-mono text-[11px]">
+        <span className="tabular-nums text-[11px]">
           {ticket.created_at ? formatSafeDateTime(ticket.created_at) : ""}
         </span>
       </div>
-      {ticket.category?.name && (
-        <div className="mb-2">
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border">
-            الفئة: {ticket.category.name}
-          </span>
-        </div>
-      )}
-      <p className="text-xs text-foreground dark:text-muted-foreground leading-relaxed whitespace-pre-wrap">
+      <p className="text-[13px] text-foreground leading-relaxed whitespace-pre-wrap">
         {ticket.content || ticket.description || "لا يوجد وصف إضافي"}
       </p>
 

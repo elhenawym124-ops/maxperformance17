@@ -210,7 +210,7 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
     >
       <div className="w-full max-w-lg bg-white dark:bg-muted rounded-xl border border-border dark:border-border shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-right">
         {/* Header */}
-        <div className="p-4 border-b border-border dark:border-border flex items-center justify-between bg-muted dark:bg-muted">
+        <div className="p-4 border-b border-border dark:border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-muted dark:bg-muted text-foreground dark:text-muted-foreground">
               <TicketIcon className="h-5 w-5" />
@@ -219,9 +219,6 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
               <h3 className="font-bold text-sm text-foreground dark:text-white">
                 فتح تذكرة دعم جديدة
               </h3>
-              <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                إرسال استفسار أو شكوى مباشرة لغرفة عمليات تربو
-              </p>
             </div>
           </div>
           <button
@@ -244,7 +241,7 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
               <select
                 value={selectedCompanyId}
                 onChange={(e) => setSelectedCompanyId(e.target.value)}
-                className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white focus:outline-hidden focus:border-border"
+                className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white focus:outline-hidden focus:border-primary"
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -265,7 +262,7 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
               value={selectedCategoryId}
               onChange={(e) => setSelectedCategoryId(e.target.value)}
               disabled={loadingCategories}
-              className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white focus:outline-hidden focus:border-border"
+              className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white focus:outline-hidden focus:border-primary"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -286,7 +283,7 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
                 value={shipmentCode}
                 onChange={(e) => setShipmentCode(e.target.value)}
                 placeholder="مثال: TRB-123456"
-                className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white font-mono focus:outline-hidden focus:border-border"
+                className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white font-mono focus:outline-hidden focus:border-primary"
               />
             </div>
 
@@ -297,7 +294,7 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as any)}
-                className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white focus:outline-hidden focus:border-border"
+                className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white focus:outline-hidden focus:border-primary"
               >
                 <option value="medium">عادية / متوسطة</option>
                 <option value="low">منخفضة</option>
@@ -312,17 +309,14 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
               <label className="block text-xs font-semibold text-foreground dark:text-muted-foreground">
                 تفاصيل المشكلة أو الاستفسار *
               </label>
-              <span className="text-[10px] text-muted-foreground">
-                يدعم لصق لقطة الشاشة مباشرة (Ctrl+V)
-              </span>
             </div>
             <textarea
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               onPaste={handlePaste}
-              placeholder="اكتب كل التفاصيل والملاحظات المطلوب متابعتها، ويمكنك لصق لقطة الشاشة هنا مباشرة (Ctrl+V)..."
-              className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white focus:outline-hidden focus:border-border resize-none"
+              placeholder="اكتب تفاصيل المشكلة"
+              className="w-full text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 text-foreground dark:text-white focus:outline-hidden focus:border-primary resize-none"
             />
           </div>
 
@@ -355,7 +349,7 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setImageFile(null)}
-                  className="text-zinc-400 hover:text-destructive p-1.5 rounded-lg hover:bg-muted dark:hover:bg-muted transition"
+                  className="text-muted-foreground hover:text-destructive p-1.5 rounded-lg hover:bg-muted dark:hover:bg-muted transition"
                   title="إلغاء المرفق"
                 >
                   <XMarkIcon className="h-4 w-4" />
@@ -391,7 +385,7 @@ export const TurboNewTicketModal: React.FC<TurboNewTicketModalProps> = ({
             <button
               type="submit"
               disabled={submitting || !content.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-white text-white dark:text-foreground transition active:scale-97 disabled:opacity-40 shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition active:scale-97 disabled:opacity-40"
             >
               <PaperAirplaneIcon className="h-3.5 w-3.5 rotate-180" />
               <span>{submitting ? "جاري الإرسال..." : "إرسال التذكرة"}</span>

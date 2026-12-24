@@ -45,8 +45,3 @@ export interface MatchedOrderData {
   items?: MatchedOrderItem[];
   financials?: MatchedOrderFinancials;
 }
-
-export interface StatusBadgeInfo {
-  label: string;
-  className: string;
-}

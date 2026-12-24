@@ -1,128 +1,72 @@
 import React from "react";
-import { ClockIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/outline";
 import type { TurboTicketItem } from "./types";
-import { formatSafeDate } from "./ticketDateUtils";
+import { formatListTime } from "./ticketDateUtils";
 import { getStatusBadge } from "./getStatusBadge";
-import { getUnreadCount } from "./ticketFilters";
+import { getShipmentCode, getUnreadCount } from "./ticketFilters";
+import { TurboListRow } from "./TurboListRow";
 
 interface TurboTicketRowProps {
   ticket: TurboTicketItem;
   isSelected: boolean;
   onSelect: (ticket: TurboTicketItem) => void;
+  showStore?: boolean;
 }
 
-export const TurboTicketRow: React.FC<TurboTicketRowProps> = ({ ticket: t, isSelected, onSelect }) => {
+export const TurboTicketRow: React.FC<TurboTicketRowProps> = ({
+  ticket: t,
+  isSelected,
+  onSelect,
+  showStore = false,
+}) => {
   const badge = getStatusBadge(t.status);
-  const unreadMsgCount = getUnreadCount(t);
-
+  const unread = isSelected ? 0 : getUnreadCount(t);
   const title = t.subject || t.description || t.content || `تذكرة #${t.id}`;
-  const timeStr = t.created_at ? formatSafeDate(t.created_at) : "";
-  const creator =
-    t.creator_name ||
-    t.client_name ||
-    t.user_name ||
-    t.sender_name ||
-    (t.user?.name ? t.user.name : null);
-  const linkedOrderNumber = t.matchedOrderSummary?.orderNumber || t.matchedOrder?.orderNumber;
+  const lastMessage = t.last_message?.content || t.last_message?.message;
+  const order = t.matchedOrderSummary || t.matchedOrder;
+  const customerName = t.matchedOrderSummary?.customerName;
+  const shipmentCode = getShipmentCode(t);
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect(t)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(t);
-        }
-      }}
-      className={`p-3 text-right cursor-pointer transition relative group focus:outline-hidden ${
-        isSelected
-          ? "bg-muted"
-          : unreadMsgCount > 0
-          ? "bg-destructive/[0.04] hover:bg-destructive/[0.08]"
-          : "hover:bg-muted/60"
-      }`}
-    >
-      {/* Active / Unread Indicator Strip */}
-      {(isSelected || unreadMsgCount > 0) && (
-        <div
-          className={`absolute right-0 top-0 bottom-0 w-1 rounded-l ${
-            isSelected ? "bg-primary" : "bg-destructive"
-          }`}
-        />
-      )}
-
-      <div className="flex items-start justify-between gap-2 mb-1.5">
-        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-          <span className="font-mono text-xs font-bold text-foreground tabular-nums">#{t.id}</span>
-          {t.storeName && (
-            <span
-              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 truncate max-w-[110px]"
-              title={`المتجر: ${t.storeName}${t.clientCode ? ` (#${t.clientCode})` : ""}`}
-            >
-              {t.storeName}
-            </span>
-          )}
-          {t.code && String(t.code).trim() !== String(t.id).trim() && (
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground truncate max-w-[120px]">
-              شحنة: {t.code}
-            </span>
-          )}
-          {linkedOrderNumber && (
-            <span
-              className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-success/10 text-success border border-success/20 font-semibold truncate max-w-[130px]"
-              title={`طلب مرتبط: #${linkedOrderNumber}`}
-            >
-              <span>طلب #{linkedOrderNumber}</span>
-            </span>
-          )}
-          {unreadMsgCount > 0 && (
-            <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-destructive text-white shadow-xs tabular-nums"
-              title={`${unreadMsgCount} رسائل غير مقروءة`}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
-              {unreadMsgCount}
-            </span>
-          )}
-        </div>
-        <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium shrink-0 ${badge.className}`}>
-          {badge.label}
-        </span>
-      </div>
-
-      <div className="mb-2 space-y-0.5">
-        <p
-          className={`text-xs line-clamp-2 leading-relaxed ${
-            unreadMsgCount > 0 ? "font-bold text-foreground" : "text-muted-foreground"
-          }`}
-        >
-          {title}
-        </p>
-        {creator && (
-          <p className="text-[10px] text-muted-foreground truncate">
-            تذكرة بواسطة: <span className="text-foreground font-medium">{creator}</span>
-          </p>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <ClockIcon className="h-3 w-3" />
-          <span className="tabular-nums">{timeStr}</span>
-        </span>
-        {unreadMsgCount > 0 ? (
-          <span className="inline-flex items-center gap-1 text-destructive font-bold tabular-nums">
-            <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
-            <span>{unreadMsgCount} غير مقروء</span>
+    <TurboListRow
+      isSelected={isSelected}
+      unread={unread}
+      onSelect={() => onSelect(t)}
+      time={formatListTime(t.last_message?.created_at || t.created_at)}
+      heading={
+        <>
+          <span className="font-mono text-xs font-semibold text-foreground tabular-nums">#{t.id}</span>
+          <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${badge.className}`}>
+            {badge.label}
           </span>
-        ) : t.rate ? (
-          <span className="text-warning font-semibold tabular-nums">★ {t.rate}/5</span>
-        ) : t.messages && t.messages.length > 0 ? (
-          <span className="text-muted-foreground tabular-nums">{t.messages.length} رسالة</span>
-        ) : null}
-      </div>
-    </div>
+          {showStore && t.storeName && (
+            <span className="truncate text-[11px] text-muted-foreground">{t.storeName}</span>
+          )}
+        </>
+      }
+    >
+      <p
+        className={`line-clamp-2 text-[13px] leading-relaxed text-foreground ${
+          unread > 0 ? "font-semibold" : ""
+        }`}
+      >
+        {title}
+      </p>
+      {lastMessage && (
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground" title="آخر رسالة">
+          <ChatBubbleLeftEllipsisIcon className="size-3.5 shrink-0" />
+          <span className="truncate">{lastMessage}</span>
+        </p>
+      )}
+      {(order || shipmentCode) && (
+        <p className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+          {customerName && <span className="truncate">{customerName}</span>}
+          {order && <span className="shrink-0 tabular-nums">طلب #{order.orderNumber}</span>}
+          {!order && shipmentCode && (
+            <span className="shrink-0 tabular-nums">شحنة {shipmentCode}</span>
+          )}
+        </p>
+      )}
+    </TurboListRow>
   );
 };

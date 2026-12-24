@@ -14,7 +14,7 @@ export const getStatusBadge = (status: unknown): { label: string; className: str
   if (val === "0" || val === "open" || val === "new") {
     return {
       label: label || "جديدة",
-      className: "bg-warning/10 text-warning border border-warning/20",
+      className: "bg-warning/20 text-foreground border border-warning/40",
     };
   }
   if (val === "3" || val === "on_hold" || val === "hold" || val === "pending") {

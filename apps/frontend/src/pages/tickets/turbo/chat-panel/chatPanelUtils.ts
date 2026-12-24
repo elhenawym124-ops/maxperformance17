@@ -1,4 +1,6 @@
-import type { StatusBadgeInfo } from "./types";
+import type { MatchedOrderData } from "./types";
+
+export { getStatusBadge } from "../getStatusBadge";
 
 /**
  * استخراج كافة روابط الصور والمرفقات من التذكرة أو الرد أياً كان شكلها في استجابة Turbo
@@ -50,57 +52,38 @@ export const extractMediaUrls = (item: any): string[] => {
   return urls;
 };
 
-export const getStatusBadge = (status: any): StatusBadgeInfo => {
-  let val = "";
-  let label = "";
-
-  if (status && typeof status === "object") {
-    val = String(status.value || "").toLowerCase().trim();
-    label = status.label || "";
-  } else if (status !== undefined && status !== null) {
-    val = String(status).toLowerCase().trim();
-  }
-
-  if (val === "0" || val === "open" || val === "new") {
-    return {
-      label: label || "جديدة",
-      className:
-        "bg-amber-500/10 text-warning dark:text-warning border border-warning/20",
-    };
-  }
-  if (val === "3" || val === "on_hold" || val === "hold" || val === "pending") {
-    return {
-      label: label || "معلقة",
-      className:
-        "bg-purple-500/10 text-primary dark:text-primary border border-primary/20",
-    };
-  }
-  if (val === "1" || val === "in_progress" || val === "processing") {
-    return {
-      label: label || "قيد المعالجة",
-      className:
-        "bg-sky-500/10 text-info dark:text-info border border-info/20",
-    };
-  }
-  if (val === "2" || val === "closed" || val === "resolved" || val === "solved") {
-    return {
-      label: label || "مغلقة",
-      className:
-        "bg-emerald-500/10 text-success dark:text-success border border-success/20",
-    };
-  }
-
-  if (label) {
-    return {
-      label,
-      className:
-        "bg-zinc-500/10 text-foreground dark:text-muted-foreground border border-border",
-    };
-  }
-
-  return {
-    label: "غير محدد",
-    className:
-      "bg-zinc-500/10 text-foreground dark:text-muted-foreground border border-border",
-  };
-};
+/** تحويل نتيجة البحث في الطلبات لشكل لوحة تفاصيل الأوردر */
+export const toMatchedOrder = (ord: any): MatchedOrderData => ({
+  id: ord.id,
+  orderNumber: ord.orderNumber,
+  status: ord.status,
+  turboStatus: ord.turboShipmentStatus || ord.shippingStatus,
+  turboTrackingNumber: ord.turboTrackingNumber,
+  turboShipmentId: ord.turboShipmentId,
+  turboCaptainName: ord.turboCaptainName,
+  turboCaptainPhone: ord.turboCaptainPhone,
+  customer: {
+    name: ord.customerName || ord.customer?.name,
+    phone: ord.customerPhone || ord.customer?.phone,
+    address:
+      ord.shippingAddress ||
+      ord.customerAddress ||
+      ord.customer?.address,
+    city: ord.city || ord.customer?.city,
+    governorate: ord.governorate || ord.customer?.governorate,
+  },
+  items: (ord.orderItems || ord.items || []).map((it: any) => ({
+    id: it.id,
+    productName: it.productName || it.product?.name || "منتج",
+    variantName: it.variantName || it.productVariant?.name,
+    quantity: it.quantity,
+    unitPrice: Number(it.price || it.unitPrice || 0),
+    total: Number(it.total || (it.quantity || 1) * (it.price || 0)),
+  })),
+  financials: {
+    subtotal: Number(ord.subtotal || 0),
+    shippingFee: Number(ord.shippingFee || ord.shippingCost || 0),
+    discount: Number(ord.discount || 0),
+    total: Number(ord.total || 0),
+  },
+});

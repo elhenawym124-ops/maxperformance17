@@ -1,114 +1,112 @@
 import React from "react";
-import {
-  PaperAirplaneIcon,
-  PhotoIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { PaperAirplaneIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 export interface TurboTicketInputBarProps {
   replyText: string;
   setReplyText: (text: string) => void;
-  replyImage: File | null;
-  setReplyImage: (file: File | null) => void;
-  replyImagePreview: string | null;
   sending: boolean;
   onSendReply: (e: React.FormEvent) => void;
-  onPaste: (e: React.ClipboardEvent) => void;
-  onPreviewImage: (url: string) => void;
+  placeholder?: string;
+  /** يسيب ركن الشاشة فاضي تحت زرار المساعد العائم عشان ميغطيش «إرسال» */
+  clearCorner?: boolean;
+  /** بدونها يختفي زر إرفاق الصورة */
+  setReplyImage?: (file: File | null) => void;
+  replyImage?: File | null;
+  replyImagePreview?: string | null;
+  onPaste?: (e: React.ClipboardEvent) => void;
+  onPreviewImage?: (url: string) => void;
 }
 
 export const TurboTicketInputBar: React.FC<TurboTicketInputBarProps> = ({
   replyText,
   setReplyText,
-  replyImage,
-  setReplyImage,
-  replyImagePreview,
   sending,
   onSendReply,
+  placeholder = "اكتب ردك أو الصق صورة",
+  clearCorner = true,
+  setReplyImage,
+  replyImage = null,
+  replyImagePreview = null,
   onPaste,
   onPreviewImage,
-}) => {
-  return (
-    <footer className="p-2.5 sm:p-3 border-t border-border dark:border-border bg-white dark:bg-muted shrink-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg sm:shadow-none">
-      {replyImage && (
-        <div className="flex items-center gap-3 mb-2 p-2 px-3 rounded-xl bg-muted dark:bg-muted border border-border dark:border-border text-xs w-fit shadow-xs">
-          {replyImagePreview ? (
-            <img
-              src={replyImagePreview}
-              alt="معاينة المرفق"
-              onClick={() => onPreviewImage(replyImagePreview)}
-              className="w-10 h-10 object-cover rounded-lg border border-border dark:border-border cursor-pointer hover:opacity-80 transition shrink-0"
-              title="تكبير الصورة"
-            />
-          ) : (
-            <PhotoIcon className="h-6 w-6 text-muted-foreground shrink-0" />
-          )}
-          <div className="min-w-0 pe-1">
-            <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-foreground dark:text-muted-foreground truncate max-w-[180px]">
-                {replyImage.name}
-              </span>
-              <span className="text-[10px] text-muted-foreground font-mono">
-                ({(replyImage.size / 1024).toFixed(0)} KB)
-              </span>
-            </div>
-            <p className="text-[10px] text-success dark:text-success font-medium">
-              جاهزة للإرسال مع الرد
-            </p>
-          </div>
+}) => (
+  <footer
+    className={`shrink-0 border-t border-border/70 bg-card p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3 ${
+      clearCorner ? "sm:pe-24" : ""
+    }`}
+  >
+    {replyImage && (
+      <div className="mb-2 flex w-fit max-w-full items-center gap-3 rounded-lg bg-muted p-2 text-xs">
+        {replyImagePreview ? (
           <button
             type="button"
-            onClick={() => setReplyImage(null)}
-            className="text-zinc-400 hover:text-destructive p-1 rounded-lg hover:bg-muted dark:hover:bg-muted transition"
-            title="إلغاء المرفق"
+            onClick={() => onPreviewImage?.(replyImagePreview)}
+            title="تكبير الصورة"
+            className="shrink-0"
           >
-            <XMarkIcon className="h-4 w-4" />
+            <img src={replyImagePreview} alt="معاينة المرفق" className="size-10 rounded-md object-cover" />
           </button>
-        </div>
-      )}
-
-      <form onSubmit={onSendReply} className="flex items-center gap-1.5 sm:gap-2">
-        <label
-          className="p-2 sm:p-2.5 rounded-xl text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground hover:bg-muted dark:hover:bg-muted cursor-pointer transition active:scale-95 shrink-0"
-          title="إرفاق صورة أو لقطة شاشة"
+        ) : (
+          <PhotoIcon className="size-6 shrink-0 text-muted-foreground" />
+        )}
+        <span className="min-w-0 max-w-[180px] truncate font-medium text-foreground">{replyImage.name}</span>
+        <button
+          type="button"
+          onClick={() => setReplyImage?.(null)}
+          className="grid size-8 place-items-center rounded-lg text-muted-foreground transition hover:text-destructive"
+          aria-label="إلغاء المرفق"
+          title="إلغاء المرفق"
         >
-          <PhotoIcon className="h-5 w-5" />
+          <XMarkIcon className="size-4" />
+        </button>
+      </div>
+    )}
+
+    <form onSubmit={onSendReply} className="flex items-end gap-2">
+      {setReplyImage && (
+        <label
+          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground transition focus-within:outline-2 focus-within:outline-primary hover:bg-muted hover:text-foreground active:scale-[0.97]"
+          title="إرفاق صورة"
+        >
+          <PhotoIcon className="size-5" />
           <input
             type="file"
             accept="image/*"
-            className="hidden"
+            aria-label="إرفاق صورة"
+            className="sr-only"
             disabled={sending}
             onChange={(e) => {
-              if (e.target.files && e.target.files[0]) {
-                setReplyImage(e.target.files[0]);
-              }
+              if (e.target.files?.[0]) setReplyImage(e.target.files[0]);
+              e.target.value = "";
             }}
           />
         </label>
+      )}
 
-        <input
-          type="text"
-          value={replyText}
-          onChange={(e) => setReplyText(e.target.value)}
-          onPaste={onPaste}
-          placeholder={
-            replyImage
-              ? "اكتب تعليقاً على الصورة (اختياري) أو اضغط إرسال..."
-              : "اكتب ردك، أو الصق لقطة الشاشة مباشرة (Ctrl+V)..."
+      <textarea
+        rows={1}
+        value={replyText}
+        onChange={(e) => setReplyText(e.target.value)}
+        onPaste={onPaste}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
           }
-          disabled={sending}
-          className="flex-1 min-w-0 px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-border dark:border-border bg-muted dark:bg-muted text-foreground dark:text-muted-foreground placeholder-muted focus:outline-hidden focus:border-border dark:focus:border-border transition"
-        />
+        }}
+        placeholder={replyImage ? "اكتب تعليقاً على الصورة" : placeholder}
+        disabled={sending}
+        className="field-sizing-content max-h-32 min-h-10 min-w-0 flex-1 resize-none rounded-lg border border-border bg-card px-3 py-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
+      />
 
-        <button
-          type="submit"
-          disabled={sending || (!replyText.trim() && !replyImage)}
-          className="p-2.5 px-3.5 rounded-xl bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-white text-white dark:text-foreground disabled:opacity-40 transition active:scale-97 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold shrink-0 shadow-xs"
-        >
-          <span>{sending ? "إرسال..." : "إرسال"}</span>
-          <PaperAirplaneIcon className="h-3.5 w-3.5 rotate-180" />
-        </button>
-      </form>
-    </footer>
-  );
-};
+      <button
+        type="submit"
+        disabled={sending || (!replyText.trim() && !replyImage)}
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97] disabled:opacity-50"
+      >
+        <span>{sending ? "جاري الإرسال" : "إرسال"}</span>
+        <PaperAirplaneIcon className="size-4 rotate-180" />
+      </button>
+    </form>
+  </footer>
+);

@@ -69,6 +69,9 @@ export const TurboTicketsCockpit: React.FC = () => {
   // Tickets state
   const [tickets, setTickets] = useState<TurboTicketItem[]>([]);
   const [loadingList, setLoadingList] = useState(true);
+  const [listError, setListError] = useState(false);
+  // آخر طلب للقائمة: رد متأخر من فلتر قديم ميكتبش فوق الجديد
+  const listRequestRef = useRef(0);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -170,7 +173,7 @@ export const TurboTicketsCockpit: React.FC = () => {
     }
     if (notificationPerm === "granted") {
       playTicketNotificationChime();
-      toast.info("الإشعارات الصوتية وسطح المكتب مفعلة بالفعل 🔔");
+      toast.info("الإشعارات الصوتية وسطح المكتب مفعلة بالفعل");
       return;
     }
     const perm = await requestBrowserNotificationPermission();
@@ -194,6 +197,7 @@ export const TurboTicketsCockpit: React.FC = () => {
       currentCategory = categoryFilter,
       isSilent = false
     ) => {
+      const requestId = isSilent ? listRequestRef.current : ++listRequestRef.current;
       try {
         if (!isSilent) setLoadingList(true);
         let url = `/turbo/tickets?page=${currentPage}&per_page=15`;
@@ -211,6 +215,8 @@ export const TurboTicketsCockpit: React.FC = () => {
         }
 
         const res = await apiClient.get<any>(url);
+        if (requestId !== listRequestRef.current) return;
+        setListError(false);
         if (res.data?.success) {
           const list =
             res.data.data?.tickets ||
@@ -305,22 +311,21 @@ export const TurboTicketsCockpit: React.FC = () => {
             const firstTicket = fetchedTickets[0];
             if (firstTicket) {
               setSelectedTicketId(firstTicket.id);
+              setActiveTicket(firstTicket);
             }
           }
         } else {
           setTickets([]);
           setTotal(0);
         }
-      } catch (err: any) {
-        const errMsg =
-          err?.response?.data?.message ||
-          err?.response?.data?.error ||
-          "تعذر جلب التذاكر من تربو";
-        if (!isSilent) toast.error(errMsg);
+      } catch {
+        // التحديث التلقائي لو فشل، القائمة المعروضة تفضل زي ما هي
+        if (isSilent || requestId !== listRequestRef.current) return;
+        setListError(true);
         setTickets([]);
         setTotal(0);
       } finally {
-        if (!isSilent) setLoadingList(false);
+        if (!isSilent && requestId === listRequestRef.current) setLoadingList(false);
       }
     },
     [statusFilter, searchQuery, selectedAccount, categoryFilter]
@@ -355,13 +360,13 @@ export const TurboTicketsCockpit: React.FC = () => {
                 }
               }
             }
-            setActiveTicket(ticketData);
+            if (selectedTicketIdRef.current === ticketId) setActiveTicket(ticketData);
           }
         }
       } catch {
         // If error, active ticket remains or shows fallback
       } finally {
-        setLoadingTicket(false);
+        if (selectedTicketIdRef.current === ticketId) setLoadingTicket(false);
       }
     },
     []
@@ -376,6 +381,7 @@ export const TurboTicketsCockpit: React.FC = () => {
       currentSearch = searchQuery,
       isSilent = false
     ) => {
+      const requestId = isSilent ? listRequestRef.current : ++listRequestRef.current;
       try {
         if (!isSilent) setLoadingShipments(true);
         let url = `/turbo/shipment-conversations?page=${currentPage}&per_page=15`;
@@ -387,6 +393,8 @@ export const TurboTicketsCockpit: React.FC = () => {
         }
 
         const res = await apiClient.get<any>(url);
+        if (requestId !== listRequestRef.current) return;
+        setListError(false);
         if (res.data?.success) {
           const list: TurboShipmentConversationItem[] =
             res.data.data?.conversations || res.data.conversations || [];
@@ -406,16 +414,13 @@ export const TurboTicketsCockpit: React.FC = () => {
           setShipmentConversations([]);
           setShipmentTotal(0);
         }
-      } catch (err: any) {
-        const errMsg =
-          err?.response?.data?.message ||
-          err?.response?.data?.error ||
-          "تعذر جلب محادثات الشحنات من تربو";
-        if (!isSilent) toast.error(errMsg);
+      } catch {
+        if (isSilent || requestId !== listRequestRef.current) return;
+        setListError(true);
         setShipmentConversations([]);
         setShipmentTotal(0);
       } finally {
-        if (!isSilent) setLoadingShipments(false);
+        if (!isSilent && requestId === listRequestRef.current) setLoadingShipments(false);
       }
     },
     [shipmentReadFilter, searchQuery]
@@ -429,6 +434,7 @@ export const TurboTicketsCockpit: React.FC = () => {
       const res = await apiClient.get<any>(
         `/turbo/shipment-conversations/${encodeURIComponent(code)}/messages`
       );
+      if (code !== selectedShipmentCodeRef.current) return;
       if (res.data?.success) {
         setShipmentMessages(Array.isArray(res.data.messages) ? res.data.messages : []);
         setShipmentCanSend(res.data.can_send !== undefined ? Boolean(res.data.can_send) : true);
@@ -437,7 +443,7 @@ export const TurboTicketsCockpit: React.FC = () => {
     } catch {
       // keep existing messages on transient error
     } finally {
-      if (!isSilent) setLoadingShipmentMessages(false);
+      if (!isSilent && code === selectedShipmentCodeRef.current) setLoadingShipmentMessages(false);
     }
   }, []);
 
@@ -588,6 +594,8 @@ export const TurboTicketsCockpit: React.FC = () => {
   const handleModeChange = (nextMode: TurboCockpitMode) => {
     setMode(nextMode);
     setMobileView("list");
+    setPage(1);
+    setShipmentPage(1);
     if (nextMode === "shipments") {
       loadShipmentConversations(1, shipmentReadFilter, searchQuery);
     } else {
@@ -596,6 +604,10 @@ export const TurboTicketsCockpit: React.FC = () => {
   };
 
   const handleSelectShipmentConversation = (conv: TurboShipmentConversationItem) => {
+    if (conv.code !== selectedShipmentCode) {
+      setShipmentMessages([]);
+      setShipmentMatchedOrder(null);
+    }
     setSelectedShipmentCode(conv.code);
     setActiveShipmentConv(conv);
     setMobileView("chat");
@@ -606,6 +618,21 @@ export const TurboTicketsCockpit: React.FC = () => {
           : item
       )
     );
+  };
+
+  const handleClearFilters = () => {
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    setSearchQuery("");
+    if (mode === "shipments") {
+      setShipmentReadFilter("all");
+      setShipmentPage(1);
+      loadShipmentConversations(1, "all", "");
+      return;
+    }
+    setStatusFilter("all");
+    setCategoryFilter("all");
+    setPage(1);
+    loadTickets(1, "all", "", selectedAccount, "all");
   };
 
   const handleShipmentReadFilterChange = (filter: TurboShipmentReadFilter) => {
@@ -691,7 +718,7 @@ export const TurboTicketsCockpit: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/settings/turbo")}
-              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-white text-white dark:text-foreground transition active:scale-97 shadow-xs"
+              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition active:scale-97"
             >
               الانتقال لإعدادات Turbo
             </button>
@@ -711,7 +738,7 @@ export const TurboTicketsCockpit: React.FC = () => {
   return (
     <div
       dir="rtl"
-      className="w-full h-full flex flex-col overflow-hidden bg-white dark:bg-muted text-foreground dark:text-muted-foreground turbo-tickets-root relative"
+      className="w-full h-full flex flex-col overflow-hidden bg-card text-foreground turbo-tickets-root relative"
       data-chat-active={mobileView === "chat" ? "true" : "false"}
     >
       {/* Cockpit Chassis */}
@@ -739,6 +766,8 @@ export const TurboTicketsCockpit: React.FC = () => {
             shipmentReadFilter={shipmentReadFilter}
             onChangeShipmentReadFilter={handleShipmentReadFilterChange}
             loading={mode === "shipments" ? loadingShipments : loadingList}
+            error={listError}
+            onClearFilters={handleClearFilters}
             onRefresh={() => {
               if (mode === "shipments") {
                 loadShipmentConversations(shipmentPage, shipmentReadFilter, searchQuery);
@@ -807,7 +836,10 @@ export const TurboTicketsCockpit: React.FC = () => {
         onSuccess={(newId) => {
           loadTickets(1, statusFilter, searchQuery, selectedAccount, categoryFilter);
           loadUnreadCount();
-          if (newId) setSelectedTicketId(Number(newId));
+          if (newId) {
+            setActiveTicket(null);
+            setSelectedTicketId(Number(newId));
+          }
         }}
       />
 

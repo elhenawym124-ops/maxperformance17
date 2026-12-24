@@ -5,17 +5,20 @@ import {
   ClipboardDocumentIcon,
   CheckIcon,
   LockClosedIcon,
-  PaperAirplaneIcon,
   ShoppingBagIcon,
-  ChatBubbleLeftRightIcon,
 } from "@heroicons/react/24/outline";
 import { toast } from "sonner";
 import { apiClient } from "../../../services/apiClient";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import {
-  TurboTicketMessageBubble,
+  TurboMessageList,
+  TurboThreadSkeleton,
+  TurboTicketInputBar,
+  TurboTicketEmptyState,
   TurboTicketOrderSidebar,
   TurboTicketImageLightbox,
+  toMatchedOrder,
+  type MatchedOrderData,
 } from "./chat-panel";
 import type {
   TurboShipmentConversationItem,
@@ -35,6 +38,9 @@ interface TurboShipmentConversationPanelProps {
   onMessageSent?: (code: string, text: string) => void;
 }
 
+const TOOL =
+  "inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-[0.97] disabled:opacity-50";
+
 export const TurboShipmentConversationPanel: React.FC<TurboShipmentConversationPanelProps> = ({
   conversation,
   messages,
@@ -52,17 +58,18 @@ export const TurboShipmentConversationPanel: React.FC<TurboShipmentConversationP
   const [showOrderSidebar, setShowOrderSidebar] = useState(false);
   const [orderSearchQuery, setOrderSearchQuery] = useState("");
   const [searchingOrder, setSearchingOrder] = useState(false);
-  const [searchedOrder, setSearchedOrder] = useState<TurboMatchedOrder | null>(null);
+  const [searchedOrder, setSearchedOrder] = useState<MatchedOrderData | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setReplyText("");
     setSearchedOrder(null);
     setOrderSearchQuery("");
   }, [conversation?.code]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length, conversation?.code]);
 
   const activeOrder = searchedOrder || matchedOrder || undefined;
@@ -84,7 +91,7 @@ export const TurboShipmentConversationPanel: React.FC<TurboShipmentConversationP
       const res = await apiClient.get<any>(`/orders?search=${encodeURIComponent(q)}&limit=1`);
       const found = res.data?.orders?.[0] || res.data?.data?.orders?.[0] || null;
       if (found) {
-        setSearchedOrder(found);
+        setSearchedOrder(toMatchedOrder(found));
       } else {
         toast.info("لم يتم العثور على طلب مطابق");
       }
@@ -121,178 +128,142 @@ export const TurboShipmentConversationPanel: React.FC<TurboShipmentConversationP
   };
 
   if (!conversation) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-muted">
-        <div className="h-14 w-14 rounded-2xl bg-card border border-border flex items-center justify-center mb-3 shadow-xs">
-          <ChatBubbleLeftRightIcon className="h-7 w-7 text-primary" />
-        </div>
-        <h3 className="text-sm font-bold text-foreground mb-1">محادثات الشحنات المباشرة</h3>
-        <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-          اختر أي محادثة شحنة من القائمة لعرض رسائل المندوب وفرع تربو والرد عليها مباشرة.
-        </p>
-      </div>
-    );
+    return <TurboTicketEmptyState title="اختر شحنة لعرض المحادثة" />;
   }
 
+  const hasAmount =
+    conversation.collected_amount !== null &&
+    conversation.collected_amount !== undefined &&
+    conversation.collected_amount !== "";
+  const details = [
+    conversation.area_name,
+    hasAmount ? `المبلغ المورد: ${conversation.collected_amount}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const storeName = user?.company?.name?.trim() || "المتجر";
+
   return (
-    <main className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-muted min-w-0 relative">
-      {/* Header */}
-      <header className="px-3 sm:px-4 py-2.5 bg-card border-b border-border flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+    <main className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card">
+      <header className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-card px-2 py-2 sm:px-4">
+        <div className="flex min-w-0 items-center gap-1">
           <button
             type="button"
             onClick={onBackToList}
-            className="md:hidden p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+            className={`${TOOL} shrink-0 md:hidden`}
             aria-label="العودة للقائمة"
           >
-            <ArrowRightIcon className="h-4 w-4" />
+            <ArrowRightIcon className="size-5" />
           </button>
-
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-foreground font-mono tabular-nums">
+            <div className="flex items-center gap-2">
+              <h3 className="truncate text-sm font-bold text-foreground tabular-nums">
                 شحنة #{conversation.code}
               </h3>
               <button
                 type="button"
                 onClick={() => handleCopyCode(conversation.code)}
-                className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                className="shrink-0 text-muted-foreground transition hover:text-foreground"
+                aria-label="نسخ كود الشحنة"
                 title="نسخ كود الشحنة"
               >
                 {copiedCode ? (
-                  <CheckIcon className="h-3.5 w-3.5 text-success" />
+                  <CheckIcon className="size-4 text-success" />
                 ) : (
-                  <ClipboardDocumentIcon className="h-3.5 w-3.5" />
+                  <ClipboardDocumentIcon className="size-4" />
                 )}
               </button>
               {conversation.status_label && (
-                <span className="text-[10px] px-2 py-0.5 rounded-md bg-muted border border-border font-medium text-foreground">
+                <span className="truncate rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
                   {conversation.status_label}
                 </span>
               )}
-              {conversation.area_name && (
-                <span className="text-[10px] text-muted-foreground">{conversation.area_name}</span>
-              )}
             </div>
-            {conversation.collected_amount !== null &&
-              conversation.collected_amount !== undefined &&
-              conversation.collected_amount !== "" && (
-                <p className="text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums">
-                  المبلغ المورد: {conversation.collected_amount}
-                </p>
-              )}
+            {details && (
+              <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">{details}</p>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
             onClick={() => setShowOrderSidebar((prev) => !prev)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
-              showOrderSidebar || activeOrder
-                ? "bg-primary/10 text-primary border-primary/20"
-                : "bg-card text-foreground border-border hover:bg-muted"
-            }`}
+            aria-pressed={showOrderSidebar}
+            aria-label="تفاصيل الأوردر المرتبط"
             title="تفاصيل الأوردر المرتبط"
+            className={`${TOOL} ${showOrderSidebar ? "bg-primary/10 text-primary hover:text-primary" : ""}`}
           >
-            <ShoppingBagIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">
-              {activeOrder ? `طلب #${activeOrder.orderNumber}` : "تفاصيل الطلب"}
+            <ShoppingBagIcon className="size-4" />
+            <span className="hidden tabular-nums sm:inline">
+              {activeOrder ? `طلب #${activeOrder.orderNumber}` : "الأوردر"}
             </span>
           </button>
-
           <button
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50"
+            aria-label="تحديث المحادثة"
             title="تحديث المحادثة"
+            className={TOOL}
           >
-            <ArrowPathIcon className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <ArrowPathIcon className={`size-4 ${loading ? "animate-spin" : ""}`} />
           </button>
         </div>
       </header>
 
-      {/* Body + Order Sidebar */}
-      <div className="flex-1 flex min-h-0 overflow-hidden relative">
-        <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
-          <div
-            className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3.5 min-h-0 touch-pan-y"
-            style={{ WebkitOverflowScrolling: "touch" }}
-          >
-            {loading && messages.length === 0 ? (
-              <div className="py-12 text-center text-xs text-muted-foreground space-y-2">
-                <div className="h-6 w-6 border-2 border-primary border-t-transparent animate-spin rounded-full mx-auto" />
-                <p>جاري تحميل رسائل الشحنة من تربو...</p>
-              </div>
-            ) : messages.length === 0 ? (
-              <div className="py-12 text-center text-xs text-muted-foreground space-y-1">
-                <p className="font-semibold text-foreground">لا توجد رسائل مسجلة لهذه الشحنة</p>
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-3 sm:p-4">
+            {messages.length > 0 ? (
+              <TurboMessageList
+                items={messages.map((m, idx) => {
+                  const isStore = Boolean(m.your_message ?? m.is_client_message);
+                  const message: TurboMessage = {
+                    id: m.id ?? idx,
+                    message: m.message,
+                    content: m.content ?? m.message,
+                    created_at: m.created_at || "",
+                    is_client_message: isStore ? 1 : 0,
+                    media_url: m.media_url,
+                    image: m.image || m.attachment || m.file || null,
+                  };
+                  return {
+                    message,
+                    isStore,
+                    senderTitle: m.sender_name || (isStore ? storeName : "تربو / المندوب"),
+                  };
+                })}
+                onPreviewImage={setPreviewImage}
+              />
+            ) : loading ? (
+              <TurboThreadSkeleton />
+            ) : (
+              <div className="space-y-2 py-12 text-center text-xs text-muted-foreground">
+                <p className="text-sm font-semibold text-foreground">لا توجد رسائل لهذه الشحنة</p>
                 {conversation.last_message_text && (
-                  <p className="text-[11px] max-w-md mx-auto pt-2 text-foreground bg-card p-3 rounded-xl border border-border">
-                    آخر إشعار: {conversation.last_message_text}
-                  </p>
+                  <p className="mx-auto max-w-md leading-relaxed">{conversation.last_message_text}</p>
                 )}
               </div>
-            ) : (
-              messages.map((m, idx) => {
-                const isStore = Boolean(m.your_message ?? m.is_client_message);
-                const senderTitle =
-                  m.sender_name || (isStore ? user?.company?.name?.trim() || "المتجر" : "تربو / المندوب");
-                const roleName = isStore ? user?.company?.name?.trim() || "المتجر" : "تربو";
-                const adaptedMsg: TurboMessage = {
-                  id: m.id ?? idx,
-                  message: m.message,
-                  content: m.content ?? m.message,
-                  created_at: m.created_at || "",
-                  is_client_message: isStore ? 1 : 0,
-                  media_url: m.media_url,
-                  image: m.image || m.attachment || m.file || null,
-                };
-
-                return (
-                  <TurboTicketMessageBubble
-                    key={String(m.id ?? idx)}
-                    message={adaptedMsg}
-                    isStore={isStore}
-                    senderTitle={senderTitle}
-                    roleName={roleName}
-                    onPreviewImage={setPreviewImage}
-                  />
-                );
-              })
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Bar */}
-          <div className="p-3 border-t border-border bg-card shrink-0">
-            {!canSend ? (
-              <div className="p-2.5 rounded-xl bg-warning/10 border border-warning/30 flex items-center gap-2 text-xs text-warning">
-                <LockClosedIcon className="h-4 w-4 shrink-0" />
-                <span>المحادثة مغلقة على هذه الشحنة (مضى أكثر من 24 ساعة على تنفيذها أو تم إنهاؤها).</span>
-              </div>
-            ) : (
-              <form onSubmit={handleSend} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder="اكتب رسالتك للمندوب أو فرع تربو..."
-                  disabled={sending}
-                  className="flex-1 px-3 py-2 text-xs bg-muted border border-border rounded-xl focus:outline-hidden focus:border-primary text-foreground"
-                />
-                <button
-                  type="submit"
-                  disabled={sending || !replyText.trim()}
-                  className="p-2 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground transition active:scale-95 flex items-center justify-center shrink-0"
-                  aria-label="إرسال"
-                >
-                  <PaperAirplaneIcon className="h-4 w-4 rotate-180" />
-                </button>
-              </form>
-            )}
-          </div>
+          {canSend ? (
+            <TurboTicketInputBar
+              replyText={replyText}
+              setReplyText={setReplyText}
+              sending={sending}
+              onSendReply={handleSend}
+              placeholder="اكتب رسالتك للمندوب أو فرع تربو..."
+              clearCorner={!showOrderSidebar}
+            />
+          ) : (
+            <p className="flex shrink-0 items-center gap-2 border-t border-border/70 p-4 text-xs text-muted-foreground sm:pe-24">
+              <LockClosedIcon className="size-4 shrink-0" />
+              <span>المحادثة مغلقة على هذه الشحنة (مضى أكثر من 24 ساعة على تنفيذها أو تم إنهاؤها).</span>
+            </p>
+          )}
         </div>
 
         <TurboTicketOrderSidebar

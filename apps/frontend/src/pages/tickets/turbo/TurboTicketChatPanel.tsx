@@ -1,11 +1,14 @@
 import React from "react";
 import { useAuth } from "../../../hooks/useAuthSimple";
+import { isClosed } from "./ticketFilters";
 import {
   type TurboTicketChatPanelProps,
   useTicketChat,
   TurboTicketChatHeader,
   TurboTicketInitialCard,
-  TurboTicketMessageBubble,
+  TurboMessageList,
+  TurboThreadSkeleton,
+  TurboTicketRating,
   TurboTicketInputBar,
   TurboTicketOrderSidebar,
   TurboTicketEmptyState,
@@ -58,11 +61,17 @@ export const TurboTicketChatPanel: React.FC<TurboTicketChatPanelProps> = ({
   } = useTicketChat({ ticket, onRefreshTicket, user });
 
   if (!ticket) {
-    return <TurboTicketEmptyState />;
+    return loading ? (
+      <main className="flex-1 bg-card p-4">
+        <TurboThreadSkeleton />
+      </main>
+    ) : (
+      <TurboTicketEmptyState />
+    );
   }
 
   return (
-    <main className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-muted dark:bg-muted min-w-0 relative">
+    <main className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card">
       <TurboTicketChatHeader
         ticket={ticket}
         loading={loading}
@@ -79,48 +88,38 @@ export const TurboTicketChatPanel: React.FC<TurboTicketChatPanelProps> = ({
         onRefreshTicket={onRefreshTicket}
       />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div
-          className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden relative"
+          className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
           <TurboTicketDragOverlay isDragging={isDragging} />
 
-          <div
-            className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3.5 min-h-0 touch-pan-y"
-            style={{ WebkitOverflowScrolling: "touch" }}
-          >
-            <TurboTicketInitialCard
-              ticket={ticket}
-              user={user}
-              onPreviewImage={setPreviewImage}
-            />
+          <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <TurboTicketInitialCard ticket={ticket} user={user} onPreviewImage={setPreviewImage} />
 
-            {uniqueMessages.length === 0 ? (
-              <div className="py-12 text-center text-xs text-muted-foreground">
-                لا توجد ردود بعد. سيتم عرض ردود خدمة عملاء تربو هنا فور وصولها.
-              </div>
+            {uniqueMessages.length > 0 ? (
+              <TurboMessageList
+                items={uniqueMessages.map((message) => ({
+                  message,
+                  isStore: isMessageFromStore(message),
+                  senderTitle: formatSenderName(message),
+                }))}
+                onPreviewImage={setPreviewImage}
+              />
+            ) : loading ? (
+              <TurboThreadSkeleton />
             ) : (
-              uniqueMessages.map((msg, idx) => {
-                const isStore = isMessageFromStore(msg);
-                const senderTitle = formatSenderName(msg);
-                const roleName = isStore
-                  ? user?.company?.name?.trim() || "المتجر"
-                  : "تربو";
+              <p className="py-12 text-center text-xs text-muted-foreground">لا توجد ردود بعد</p>
+            )}
 
-                return (
-                  <TurboTicketMessageBubble
-                    key={msg.id || idx}
-                    message={msg}
-                    isStore={isStore}
-                    senderTitle={senderTitle}
-                    roleName={roleName}
-                    onPreviewImage={setPreviewImage}
-                  />
-                );
-              })
+            {isClosed(ticket) && !loading && (
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground">
+                <span>{ratingScore ? "تقييمك لخدمة العملاء" : "قيّم خدمة العملاء"}</span>
+                <TurboTicketRating score={ratingScore} submitting={submittingRating} onRate={handleRate} />
+              </div>
             )}
             <div ref={messagesEndRef} />
           </div>
@@ -135,6 +134,7 @@ export const TurboTicketChatPanel: React.FC<TurboTicketChatPanelProps> = ({
             onSendReply={handleSendReply}
             onPaste={handlePaste}
             onPreviewImage={setPreviewImage}
+            clearCorner={!showOrderSidebar}
           />
         </div>
 
@@ -150,10 +150,7 @@ export const TurboTicketChatPanel: React.FC<TurboTicketChatPanelProps> = ({
         />
       </div>
 
-      <TurboTicketImageLightbox
-        imageUrl={previewImage}
-        onClose={() => setPreviewImage(null)}
-      />
+      <TurboTicketImageLightbox imageUrl={previewImage} onClose={() => setPreviewImage(null)} />
     </main>
   );
 };

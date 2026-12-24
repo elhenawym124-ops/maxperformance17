@@ -4,6 +4,7 @@ import { apiClient } from "../../../../services/apiClient";
 import type { TurboTicketItem, TurboMessage } from "../types";
 import type { MatchedOrderData } from "./types";
 import { parseSafeDate } from "../ticketDateUtils";
+import { toMatchedOrder } from "./chatPanelUtils";
 
 interface UseTicketChatOptions {
   ticket: TurboTicketItem | null;
@@ -65,6 +66,7 @@ export function useTicketChat({ ticket, onRefreshTicket, user }: UseTicketChatOp
   // Global window paste listener for screenshots while viewing ticket
   useEffect(() => {
     const onGlobalPaste = (e: ClipboardEvent) => {
+      if (e.defaultPrevented) return; // خانة الرد لصقتها بالفعل
       const activeEl = document.activeElement as HTMLElement;
       if (activeEl && activeEl.tagName === "INPUT" && activeEl.getAttribute("placeholder")?.includes("1042")) {
         return;
@@ -109,15 +111,18 @@ export function useTicketChat({ ticket, onRefreshTicket, user }: UseTicketChatOp
       setReplyImage(null);
       setManualMatchedOrder(null);
       setOrderSearchQuery("");
-      if (ticket.matchedOrder) {
-        setShowOrderSidebar(true);
-      }
     }
   }, [ticket?.id]);
 
+  // الشاشات العريضة بس: تفاصيل الأوردر جنب المحادثة من غير ما تضيّقها
+  const hasMatchedOrder = Boolean(ticket?.matchedOrder);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
-  }, [ticket?.messages?.length, ticket?.replies?.length]);
+    if (hasMatchedOrder && window.innerWidth >= 1536) setShowOrderSidebar(true);
+  }, [ticket?.id, hasMatchedOrder]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView?.({ block: "end" });
+  }, [ticket?.id, ticket?.messages?.length, ticket?.replies?.length]);
 
   const activeOrder = ticket?.matchedOrder || manualMatchedOrder;
 
@@ -205,40 +210,7 @@ export function useTicketChat({ ticket, onRefreshTicket, user }: UseTicketChatOp
         res.data?.data?.orders?.[0] ||
         res.data?.data?.[0];
       if (ord) {
-        setManualMatchedOrder({
-          id: ord.id,
-          orderNumber: ord.orderNumber,
-          status: ord.status,
-          turboStatus: ord.turboShipmentStatus || ord.shippingStatus,
-          turboTrackingNumber: ord.turboTrackingNumber,
-          turboShipmentId: ord.turboShipmentId,
-          turboCaptainName: ord.turboCaptainName,
-          turboCaptainPhone: ord.turboCaptainPhone,
-          customer: {
-            name: ord.customerName || ord.customer?.name,
-            phone: ord.customerPhone || ord.customer?.phone,
-            address:
-              ord.shippingAddress ||
-              ord.customerAddress ||
-              ord.customer?.address,
-            city: ord.city || ord.customer?.city,
-            governorate: ord.governorate || ord.customer?.governorate,
-          },
-          items: (ord.orderItems || ord.items || []).map((it: any) => ({
-            id: it.id,
-            productName: it.productName || it.product?.name || "منتج",
-            variantName: it.variantName || it.productVariant?.name,
-            quantity: it.quantity,
-            unitPrice: Number(it.price || it.unitPrice || 0),
-            total: Number(it.total || (it.quantity || 1) * (it.price || 0)),
-          })),
-          financials: {
-            subtotal: Number(ord.subtotal || 0),
-            shippingFee: Number(ord.shippingFee || ord.shippingCost || 0),
-            discount: Number(ord.discount || 0),
-            total: Number(ord.total || 0),
-          },
-        });
+        setManualMatchedOrder(toMatchedOrder(ord));
         toast.success(`تم العثور على أوردر #${ord.orderNumber}`);
       } else {
         toast.error("لم يتم العثور على أوردر بهذا الرقم");
@@ -336,7 +308,7 @@ export function useTicketChat({ ticket, onRefreshTicket, user }: UseTicketChatOp
       );
 
       if (res.data?.success) {
-        toast.success("تم إرسال الرد والمرفق بنجاح لشركة الشحن");
+        toast.success("تم إرسال الرد");
         setReplyText("");
         setReplyImage(null);
         onRefreshTicket();
