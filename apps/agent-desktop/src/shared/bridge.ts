@@ -17,6 +17,9 @@ import type {
   LoginPayload,
   LoginResult,
   LookupItem,
+  ReportItem,
+  ScheduleItem,
+  ScheduleSource,
   UpdateStatusPayload,
 } from './contract';
 
@@ -77,6 +80,17 @@ export interface ElectronAPI {
   branding: {
     get(): Promise<Result<{ branding: CompanyBranding }>>;
   };
+  schedules: {
+    list(): Promise<Result<{ schedules: ScheduleItem[] }>>;
+    setEnabled(source: ScheduleSource, id: string, enabled: boolean): Promise<Result<Record<string, never>>>;
+    /** Starts it and returns; the result shows in the list later. */
+    run(source: ScheduleSource, id: string): Promise<Result<Record<string, never>>>;
+  };
+  reports: {
+    list(): Promise<Result<{ reports: ReportItem[] }>>;
+    /** The page of a report, as HTML nobody has checked. */
+    page(id: string): Promise<Result<{ html: string }>>;
+  };
   search: {
     /** Orders, products and customers matching a few typed characters. */
     lookup(query: string): Promise<Result<{ items: LookupItem[] }>>;
@@ -96,6 +110,8 @@ export interface ElectronAPI {
     captureScreen(): Promise<Result<{ dataUrl: string }>>;
     openExternal(url: string): Promise<Result<Record<string, never>>>;
     notify(payload: NotifyPayload): Promise<Result<Record<string, never>>>;
+    /** Asks where to save it. `saved` is false when the user changed their mind. */
+    savePage(name: string, html: string): Promise<Result<{ saved: boolean }>>;
     onNotificationClicked(callback: (payload: Record<string, unknown>) => void): Unsubscribe;
   };
   window: {

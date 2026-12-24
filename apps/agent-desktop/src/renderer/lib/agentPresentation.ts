@@ -1,4 +1,4 @@
-const ROLE_LABELS: Record<string, string> = {
+export const ROLE_LABELS: Record<string, string> = {
   CEO: 'المدير التنفيذي',
   MEDIA_BUYER: 'مسؤول الإعلانات',
   MARKETING: 'التسويق',

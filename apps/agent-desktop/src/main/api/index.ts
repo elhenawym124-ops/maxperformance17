@@ -18,6 +18,9 @@ import type {
   LookupItem,
   LoginPayload,
   LoginResult,
+  ReportItem,
+  ScheduleItem,
+  ScheduleSource,
   AuthUser,
 } from '../../shared/contract';
 
@@ -36,6 +39,38 @@ function toAuthUser(raw: Json | undefined): AuthUser {
     companyId: String(raw?.companyId ?? raw?.company?.id ?? raw?.effectiveCompanyId ?? ''),
     companyName: raw?.company?.name || raw?.companyName || undefined,
   };
+}
+
+const schedulePath = (source: ScheduleSource, id: string) => `/api/v1/agent/schedules/${source}/${encodeURIComponent(id)}`;
+const twoDigits = (value: unknown) => String(value ?? 0).padStart(2, '0');
+
+/** A broadcast that repeats, or one still to be sent. Its paused one-offs are left out: resuming one sends it at once. */
+function toBroadcastSchedule(row: Json): ScheduleItem | null {
+  const recurrence = String(row.recurrence || 'none').toUpperCase();
+  const repeats = recurrence !== 'NONE';
+  if (!repeats && row.status !== 'scheduled') return null;
+  return {
+    source: 'broadcast',
+    id: String(row.id),
+    agentId: null,
+    taskType: row.channel === 'whatsapp' ? 'BROADCAST_WHATSAPP' : 'BROADCAST_MESSENGER',
+    instruction: row.message ? String(row.message) : null,
+    scheduleType: repeats ? (recurrence as ScheduleItem['scheduleType']) : 'ONCE',
+    every: Number(row.recurrenceInterval) || 1,
+    targetTime: repeats ? `${twoDigits(row.sendHour)}:${twoDigits(row.sendMinute)}` : null,
+    enabled: row.status !== 'paused',
+    nextRunAt: row.status === 'paused' ? null : (row.nextRunAt ?? row.scheduledAt ?? null),
+    lastRunAt: row.lastRunAt ?? null,
+    maxRecipients: Number(row.maxRecipientsPerRun) || undefined,
+  };
+}
+
+/** What came back, unless nothing did. */
+async function fromAny<T>(sources: Array<Promise<T[]>>): Promise<T[]> {
+  const results = await Promise.allSettled(sources);
+  const failed = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+  if (failed.length === results.length) throw failed[0].reason;
+  return results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
 }
 
 /** Keeps a phone number in reading order beside Arabic text. */
@@ -186,7 +221,7 @@ export const api = {
       return (Array.isArray(rows) ? rows : []).slice(0, LOOKUP_LIMIT).flatMap((row) => toItem(row) ?? []);
     };
     const page = { search: query, page: '1', limit: String(LOOKUP_LIMIT) };
-    const found = await Promise.allSettled([
+    return fromAny([
       search('/api/v1/orders-new/simple', page, ({ orderNumber, customerName, customerPhone }) =>
         orderNumber
           ? {
@@ -208,8 +243,70 @@ export const api = {
           : null;
       }),
     ]);
-    if (found.every((result) => result.status === 'rejected')) throw (found[0] as PromiseRejectedResult).reason;
-    return found.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
+  },
+
+  /** What the agents and the company's broadcasts do on a timetable. */
+  listSchedules(): Promise<ScheduleItem[]> {
+    const broadcasts = async (status: string) => {
+      const data = await client.request<Json>('GET', '/api/v1/broadcast/campaigns', { query: { status, limit: 50 } });
+      return ((data?.campaigns ?? []) as Json[]).flatMap((row) => toBroadcastSchedule(row) ?? []);
+    };
+    return fromAny([
+      client.request<Json>('GET', '/api/v1/agent/schedules').then((data) => (data?.schedules ?? []) as ScheduleItem[]),
+      ...['active', 'scheduled', 'paused'].map(broadcasts),
+    ]);
+  },
+
+  setScheduleEnabled(source: ScheduleSource, id: string, enabled: boolean): Promise<unknown> {
+    if (source !== 'broadcast') return client.request('PATCH', schedulePath(source, id), { body: { enabled } });
+    return client.request('POST', `/api/v1/broadcast/campaigns/${encodeURIComponent(id)}/${enabled ? 'resume' : 'pause'}`);
+  },
+
+  /** Never a broadcast: sending to customers again is not something to start from a list. */
+  runSchedule(source: ScheduleSource, id: string): Promise<unknown> {
+    if (source === 'broadcast') return Promise.reject(new Error('لا يمكن تشغيل الرسائل الجماعية من هنا'));
+    return client.request('POST', `${schedulePath(source, id)}/run`);
+  },
+
+  async listReports(): Promise<ReportItem[]> {
+    const pages = async () => {
+      const data = await client.request<Json>('GET', '/api/v1/agent-reports/reports', { query: { limit: 50 } }).catch((err) => {
+        // The company does not have the reports app: it has the scheduled results only.
+        if (toApiError(err).status === 403) return null;
+        throw err;
+      });
+      return ((data?.data?.items ?? []) as Json[]).map(
+        ({ id, title, type, createdAt, summary }): ReportItem => ({
+          id: String(id),
+          title: String(title),
+          kind: String(type?.name ?? ''),
+          agentId: null,
+          createdAt: String(createdAt),
+          summary: summary ? String(summary) : null,
+          text: null,
+        }),
+      );
+    };
+    const results = async () => {
+      const data = await client.request<Json>('GET', '/api/v1/agent/schedules/results');
+      return ((data?.results ?? []) as Json[]).map(
+        ({ id, kind, agentId, createdAt, text }): ReportItem => ({
+          id: String(id),
+          title: null,
+          kind: String(kind ?? ''),
+          agentId: agentId ?? null,
+          createdAt: String(createdAt),
+          summary: null,
+          text: String(text),
+        }),
+      );
+    };
+    return (await fromAny([pages(), results()])).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  },
+
+  async getReportPage(id: string): Promise<string> {
+    const data = await client.request<Json>('GET', `/api/v1/agent-reports/reports/${encodeURIComponent(id)}`);
+    return String(data?.data?.html ?? '');
   },
 
   async transcribe(audio: string): Promise<string> {

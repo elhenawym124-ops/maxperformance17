@@ -16,11 +16,13 @@ const notify = vi.fn(async () => ({ success: true }));
 const decide = vi.fn();
 let approvals: object[] = [];
 let decided: object[] = [];
+let schedules: object[] = [];
 
 beforeEach(() => {
   localStorage.clear();
   approvals = [];
   decided = [];
+  schedules = [];
   decide.mockReset().mockResolvedValue({ success: true, note: 'تم' });
   openExternal.mockClear();
   notify.mockClear();
@@ -48,6 +50,7 @@ beforeEach(() => {
           })),
         }),
       },
+      schedules: { list: async () => ({ success: true, schedules }) },
       chat: { streamStart: async () => ({ success: true, requestId: 'r1' }), onEvent: on('event'), onEnd: on('end') },
       os: { onNotificationClicked: on('clicked'), openExternal, notify },
       window: { isMaximized: async () => false },

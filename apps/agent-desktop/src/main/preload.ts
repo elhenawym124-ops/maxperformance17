@@ -51,6 +51,15 @@ const electronAPI: ElectronAPI = {
   branding: {
     get: () => invoke(IPC.BRANDING_GET),
   },
+  schedules: {
+    list: () => invoke(IPC.SCHEDULES_LIST),
+    setEnabled: (source, id, enabled) => invoke(IPC.SCHEDULES_SET, source, id, enabled),
+    run: (source, id) => invoke(IPC.SCHEDULES_RUN, source, id),
+  },
+  reports: {
+    list: () => invoke(IPC.REPORTS_LIST),
+    page: (id) => invoke(IPC.REPORTS_PAGE, id),
+  },
   search: {
     lookup: (query) => invoke(IPC.SEARCH_LOOKUP, query),
   },
@@ -66,6 +75,7 @@ const electronAPI: ElectronAPI = {
     captureScreen: () => invoke(IPC.OS_CAPTURE_SCREEN),
     openExternal: (url) => invoke(IPC.OS_OPEN_EXTERNAL, url),
     notify: (payload) => invoke(IPC.OS_NOTIFY, payload),
+    savePage: (name, html) => invoke(IPC.OS_SAVE_PAGE, name, html),
     onNotificationClicked: (callback) => subscribe(IPC_EVENTS.NOTIFICATION_CLICKED, callback),
   },
   window: {

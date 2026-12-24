@@ -1,6 +1,7 @@
-import { app, BrowserWindow, desktopCapturer, ipcMain, screen, shell } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, screen, shell } from 'electron';
 import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
+import { writeFile } from 'fs/promises';
 import { api, client, toApiError } from './api';
 import { session, settings } from './store';
 import { getAppVersion } from './version';
@@ -26,6 +27,7 @@ import type {
   ChatStreamEvent,
   ChatStreamRequest,
   LoginPayload,
+  ScheduleSource,
 } from '../shared/contract';
 
 type Failure = { success: false; error: string; code?: string };
@@ -191,6 +193,18 @@ export function registerIpcHandlers(): void {
     return { success: true, branding };
   });
 
+  handle(IPC.SCHEDULES_LIST, async () => ({ success: true, schedules: await api.listSchedules() }));
+  handle(IPC.SCHEDULES_SET, async (source: ScheduleSource, id: string, enabled: boolean) => {
+    await api.setScheduleEnabled(source, String(id), Boolean(enabled));
+    return { success: true };
+  });
+  handle(IPC.SCHEDULES_RUN, async (source: ScheduleSource, id: string) => {
+    await api.runSchedule(source, String(id));
+    return { success: true };
+  });
+  handle(IPC.REPORTS_LIST, async () => ({ success: true, reports: await api.listReports() }));
+  handle(IPC.REPORTS_PAGE, async (id: string) => ({ success: true, html: await api.getReportPage(String(id)) }));
+
   handle(IPC.SEARCH_LOOKUP, async (query: string) => ({ success: true, items: await api.lookup(String(query ?? '').trim()) }));
   handle(IPC.VOICE_TRANSCRIBE, async (audio: string) => ({ success: true, text: await api.transcribe(String(audio)) }));
 
@@ -206,6 +220,16 @@ export function registerIpcHandlers(): void {
     return { success: true };
   });
   handle(IPC.OS_NOTIFY, (payload: NotifyPayload) => ({ success: notify(payload) }));
+  handle(IPC.OS_SAVE_PAGE, async (name: string, html: string) => {
+    const options = {
+      defaultPath: `${String(name).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 100) || 'report'}.html`,
+      filters: [{ name: 'HTML', extensions: ['html'] }],
+    };
+    const windowRef = getMainWindow();
+    const { filePath } = await (windowRef ? dialog.showSaveDialog(windowRef, options) : dialog.showSaveDialog(options));
+    if (filePath) await writeFile(filePath, String(html), 'utf8').catch(() => Promise.reject(new Error('تعذر حفظ الملف في هذا المكان')));
+    return { success: true, saved: Boolean(filePath) };
+  });
 
   handle(IPC.WINDOW_MINIMIZE, () => {
     getMainWindow()?.minimize();

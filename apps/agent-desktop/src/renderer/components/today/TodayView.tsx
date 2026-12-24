@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Loader2 } from 'lucide-react';
-import type { AgentRecord } from '@shared/contract';
+import { AlertTriangle, Check, Clock, Loader2 } from 'lucide-react';
+import type { AgentRecord, ScheduleItem } from '@shared/contract';
 import { groupCases, toCases } from '@/components/approvals/cases';
 import type { ApprovalCase } from '@/components/approvals/cases';
 import { relativeAr } from '@/components/chat';
+import { isToday, taskLabel, timetableAr } from '@/components/schedules/timetable';
+import { scheduleKey } from '@/components/schedules/useSchedules';
 import { ShellHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import type { Run } from '@/hooks/useRuns';
@@ -18,6 +20,7 @@ export interface TodayViewProps {
   finished: Run[];
   onReview: (label: string) => void;
   onOpenAgent: (agentId: string) => void;
+  onOpenSchedules: () => void;
 }
 
 const DATE = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -44,8 +47,23 @@ const Item: React.FC<{ mark: React.ReactNode; title: string; note?: string; chil
 const Dot: React.FC<{ className: string }> = ({ className }) => <span aria-hidden="true" className={cn('size-2 rounded-full', className)} />;
 
 /** Where the day starts: what needs a decision, who is working, what came back, and what was carried out today. */
-export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, finished, onReview, onOpenAgent }) => {
+export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, finished, onReview, onOpenAgent, onOpenSchedules }) => {
   const [done, setDone] = useState<ApprovalCase[]>([]);
+  const [next, setNext] = useState<ScheduleItem[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    void bridge()
+      .schedules.list()
+      .then((result) => {
+        if (!alive || !result.success) return;
+        const soon = result.schedules.filter((item) => item.enabled && isToday(item.nextRunAt) && Date.parse(item.nextRunAt as string) > Date.now());
+        setNext(soon.sort((a, b) => Date.parse(a.nextRunAt as string) - Date.parse(b.nextRunAt as string)).slice(0, 5));
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Read again whenever the queue changes: a decision just moved from it to here.
   useEffect(() => {
@@ -70,7 +88,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, 
     const agent = agents.find((item) => item.id === agentId);
     return agent ? agentTitle(agent).name : '';
   };
-  const quiet = !waiting.length && !running.length && !finished.length && !done.length;
+  const quiet = !waiting.length && !running.length && !finished.length && !done.length && !next.length;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
@@ -124,6 +142,19 @@ export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, 
                   <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(run.at)}</span>
                   <Button size="md" variant="outline" onClick={() => onOpenAgent(run.agentId)}>
                     فتح
+                  </Button>
+                </Item>
+              ))}
+            </Section>
+          )}
+
+          {next.length > 0 && (
+            <Section title="القادم اليوم">
+              {next.map((item) => (
+                <Item key={scheduleKey(item)} mark={<Clock className="size-4 text-muted-foreground" />} title={taskLabel(item.taskType)} note={timetableAr(item)}>
+                  <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(item.nextRunAt as string)}</span>
+                  <Button size="md" variant="outline" onClick={onOpenSchedules}>
+                    عرض
                   </Button>
                 </Item>
               ))}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { PanelRightClose, PanelRightOpen, Pin, Plus, Search, Settings, ShieldCheck, Sun } from 'lucide-react';
+import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Pin, Plus, Search, Settings, ShieldCheck, Sun } from 'lucide-react';
 import type { AgentRecord, AuthUser, CompanyBranding } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { initialOf, resolveLogoUrl } from '@/lib/agentPresentation';
@@ -8,7 +8,7 @@ import type { Run } from '@/hooks/useRuns';
 import { AgentRow } from './AgentRow';
 import { CompanyMark } from './CompanyMark';
 
-export type View = 'today' | 'approvals' | 'chat';
+export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'chat';
 
 export interface SidebarProps {
   view: View;
@@ -40,6 +40,8 @@ export interface SidebarProps {
   onOpenSearch: () => void;
   onOpenToday: () => void;
   onOpenApprovals: () => void;
+  onOpenSchedules: () => void;
+  onOpenReports: () => void;
   onOpenSettings: () => void;
 }
 
@@ -103,6 +105,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSearch,
   onOpenToday,
   onOpenApprovals,
+  onOpenSchedules,
+  onOpenReports,
   onOpenSettings,
 }) => {
   const companyName = branding?.name || user.companyName || 'MaxP';
@@ -170,6 +174,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )
           }
         />
+        <Action label="المجدول" collapsed={collapsed} current={view === 'schedules'} onClick={onOpenSchedules} icon={<CalendarClock className="size-4 shrink-0" />} />
+        <Action label="التقارير" collapsed={collapsed} current={view === 'reports'} onClick={onOpenReports} icon={<FileText className="size-4 shrink-0" />} />
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3" aria-label="الوكلاء والمحادثات">

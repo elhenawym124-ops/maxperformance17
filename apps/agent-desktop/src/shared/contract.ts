@@ -173,6 +173,47 @@ export interface LookupItem {
   text: string;
 }
 
+// ── Scheduled work (GET /agent/schedules, /broadcast/campaigns) ─────────────
+export type ScheduleSource = 'agent' | 'job' | 'broadcast';
+
+/** Something that runs on a timetable: an agent's own schedule, a company job, or a broadcast to customers. */
+export interface ScheduleItem {
+  source: ScheduleSource;
+  id: string;
+  agentId: string | null;
+  taskType: string;
+  /** What it was asked to do, or the message it sends. */
+  instruction: string | null;
+  scheduleType: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'INTERVAL' | 'CRON' | 'ONCE';
+  /** Every how many days, weeks or months. */
+  every?: number;
+  /** HH:MM, Cairo time. */
+  targetTime?: string | null;
+  intervalMinutes?: number;
+  cronExpression?: string;
+  enabled: boolean;
+  running?: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  lastFailed?: boolean;
+  lastResult?: string | null;
+  /** The most customers one run of a broadcast reaches. */
+  maxRecipients?: number;
+}
+
+// ── What agents produced (GET /agent-reports/reports, /agent/schedules/results) ─
+export interface ReportItem {
+  id: string;
+  title: string | null;
+  /** The type of report, or the kind of scheduled work it came from. */
+  kind: string;
+  agentId: string | null;
+  createdAt: string;
+  summary: string | null;
+  /** The whole of a text result; null for a page, which is fetched when it is opened. */
+  text: string | null;
+}
+
 // ── Approvals (GET /agent-approvals, POST /agent-approvals/:id/approve|reject) ─
 export interface ApprovalRecord {
   id: string;
@@ -265,6 +306,12 @@ export const IPC = {
 
   BRANDING_GET: 'branding:get',
 
+  SCHEDULES_LIST: 'schedules:list',
+  SCHEDULES_SET: 'schedules:set',
+  SCHEDULES_RUN: 'schedules:run',
+  REPORTS_LIST: 'reports:list',
+  REPORTS_PAGE: 'reports:page',
+
   SEARCH_LOOKUP: 'search:lookup',
   VOICE_TRANSCRIBE: 'voice:transcribe',
 
@@ -274,6 +321,7 @@ export const IPC = {
   OS_CAPTURE_SCREEN: 'os:capture-screen',
   OS_OPEN_EXTERNAL: 'os:open-external',
   OS_NOTIFY: 'os:notify',
+  OS_SAVE_PAGE: 'os:save-page',
 
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',

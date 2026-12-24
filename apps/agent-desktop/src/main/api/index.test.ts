@@ -60,3 +60,38 @@ it('offers what this user may see when one of the searches is refused', async ()
   expect(await api.lookup('س')).toEqual([]);
   expect(requestMock).not.toHaveBeenCalled();
 });
+
+it('lists repeating broadcasts beside the agents\' schedules, but not a paused one-off', async () => {
+  requestMock.mockImplementation(async ({ url, params }: { url: string; params?: { status?: string } }) => {
+    if (url.includes('/agent/schedules')) return { data: { schedules: [{ source: 'agent', id: 's1' }] } };
+    const rows: Record<string, object[]> = {
+      active: [{ id: 'b1', status: 'active', channel: 'facebook', message: 'أهلًا', recurrence: 'daily', recurrenceInterval: 1, sendHour: 8, sendMinute: 5, nextRunAt: 'x', maxRecipientsPerRun: 240 }],
+      scheduled: [{ id: 'b2', status: 'scheduled', channel: 'whatsapp', recurrence: 'none', scheduledAt: 'y' }],
+      paused: [{ id: 'b3', status: 'paused', recurrence: 'none' }, { id: 'b4', status: 'paused', recurrence: 'weekly', nextRunAt: 'z' }],
+    };
+    return { data: { campaigns: rows[params?.status ?? ''] } };
+  });
+  const list = await api.listSchedules();
+  expect(list.map(({ id, scheduleType, enabled, nextRunAt }) => [id, scheduleType, enabled, nextRunAt])).toEqual([
+    ['s1', undefined, undefined, undefined],
+    ['b1', 'DAILY', true, 'x'],
+    ['b2', 'ONCE', true, 'y'],
+    ['b4', 'WEEKLY', false, null],
+  ]);
+  expect(list[1]).toMatchObject({ targetTime: '08:05', maxRecipients: 240, taskType: 'BROADCAST_MESSENGER' });
+});
+
+it('never sends a broadcast from the list of schedules', async () => {
+  await expect(api.runSchedule('broadcast', 'b1')).rejects.toThrow();
+  expect(requestMock).not.toHaveBeenCalled();
+});
+
+it('shows scheduled results to a company without the reports app, and says when nothing could be read', async () => {
+  requestMock.mockImplementation(async ({ url }: { url: string }) => {
+    if (url.includes('/agent-reports')) throw Object.assign(new Error('Request failed'), { response: { status: 403, data: {} } });
+    return { data: { results: [{ id: 'r1', kind: 'COMPETITOR', text: 'تم', createdAt: '2026-12-24T07:00:00Z' }] } };
+  });
+  await expect(api.listReports()).resolves.toMatchObject([{ id: 'r1', title: null, text: 'تم' }]);
+  reject(500, {});
+  await expect(api.listReports()).rejects.toThrow();
+});

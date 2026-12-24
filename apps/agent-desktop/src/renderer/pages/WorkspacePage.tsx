@@ -5,6 +5,8 @@ import type { AgentRecord, AuthUser } from '@shared/contract';
 import { ApprovalsCenter } from '@/components/approvals/ApprovalsCenter';
 import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
 import { relativeAr, SessionList } from '@/components/chat';
+import { ReportsView } from '@/components/reports/ReportsView';
+import { SchedulesView } from '@/components/schedules/SchedulesView';
 import { AgentWorkspace } from '@/components/shell/AgentWorkspace';
 import type { ChatSnapshot } from '@/components/shell/AgentWorkspace';
 import { CommandPalette } from '@/components/shell/CommandPalette';
@@ -118,6 +120,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
     setActiveAgentId(agentId);
     setView('chat');
   }, []);
+  /** Starts a new conversation with this text ready to send. */
+  const askAgent = useCallback(
+    (agent: AgentRecord, text: string) => {
+      openAgent(agent.id);
+      setWanted({ agentId: agent.id, ask: text });
+    },
+    [openAgent],
+  );
   const agentsRef = useRef(agents);
   agentsRef.current = agents;
   /** Files the reply, and says so wherever the user is looking. */
@@ -163,6 +173,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
     KeyN: newChat,
     Digit1: () => setView('today'),
     Digit2: () => openApprovals(),
+    Digit3: () => setView('schedules'),
+    Digit4: () => setView('reports'),
     KeyB: () => setCollapsed((value) => !value),
     Comma: onOpenSettings,
   });
@@ -174,6 +186,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
       { id: 'command:new-chat', group: 'أوامر', label: 'محادثة جديدة', hint: 'Ctrl N', keywords: 'new chat', run: newChat },
       { id: 'command:today', group: 'أوامر', label: 'اليوم', hint: 'Ctrl 1', keywords: 'today', run: () => setView('today') },
       { id: 'command:approvals', group: 'أوامر', label: 'الموافقات', hint: 'Ctrl 2', keywords: 'approvals', run: () => openApprovals() },
+      { id: 'command:schedules', group: 'أوامر', label: 'المهام المجدولة', hint: 'Ctrl 3', keywords: 'schedules', run: () => setView('schedules') },
+      { id: 'command:reports', group: 'أوامر', label: 'التقارير', hint: 'Ctrl 4', keywords: 'reports', run: () => setView('reports') },
       { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: onOpenSettings },
       ...agents.map((agent) => {
         const { name, job } = agentTitle(agent);
@@ -248,6 +262,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
         onOpenSearch={() => onPaletteOpenChange(true)}
         onOpenToday={() => setView('today')}
         onOpenApprovals={() => openApprovals()}
+        onOpenSchedules={() => setView('schedules')}
+        onOpenReports={() => setView('reports')}
         onOpenSettings={onOpenSettings}
       />
 
@@ -262,6 +278,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
                 finished={runs.finished}
                 onReview={openApprovals}
                 onOpenAgent={openAgent}
+                onOpenSchedules={() => setView('schedules')}
               />
             )}
             {view === 'approvals' && (
@@ -271,12 +288,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
                 busyIds={grace.ids}
                 initialLabel={reviewLabel}
                 onDecide={inbox.decide}
-                onAsk={(agent, text) => {
-                  openAgent(agent.id);
-                  setWanted({ agentId: agent.id, ask: text });
-                }}
+                onAsk={askAgent}
               />
             )}
+            {view === 'schedules' && <SchedulesView agents={agents} onAsk={askAgent} />}
+            {view === 'reports' && <ReportsView agents={agents} serverUrl={app.serverUrl} />}
             {agents
               .filter((agent) => agent.id === activeAgent.id || runs.running.some((run) => run.agentId === agent.id))
               .map((agent) => (
