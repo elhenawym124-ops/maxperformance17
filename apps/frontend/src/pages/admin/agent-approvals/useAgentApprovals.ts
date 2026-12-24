@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAuth } from '../../../hooks/useAuthSimple';
+import { useMyCompanies } from '../../../hooks/useMyCompanies';
 import { apiClient } from '../../../services/apiClient';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
@@ -25,8 +25,6 @@ export interface ApprovalItem {
   companyName?: string;
 }
 
-type Company = [id: string, name: string];
-
 const askedAt = (item: ApprovalItem) => Date.parse(item.created_at || item.createdAt || '') || 0;
 
 export const approvalId = (item: ApprovalItem) => item.draft_id || item.id || '';
@@ -34,18 +32,12 @@ export const approvalKey = (item: ApprovalItem) => `${item.companyId ?? ''}:${ap
 
 /** The requests of every company the user works in. Each is asked on its own, so the server applies their role there. */
 export function useAgentApprovals(status: ApprovalStatus) {
-  const { user } = useAuth();
+  const { companies } = useMyCompanies();
   const [items, setItems] = useState<ApprovalItem[]>([]);
   const [missing, setMissing] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const round = useRef(0);
-
-  const mine = (user?.companies ?? []).filter((company) => company.isActive !== false).map(({ id, name }): Company => [id, name]);
-  // A platform admin can be in a company they are not a member of.
-  if (user?.companyId && !mine.some(([id]) => id === user.companyId)) mine.push([user.companyId, user.company?.name ?? '']);
-  // A string, so that a refreshed user with the same companies does not load the list again.
-  const several = mine.length > 1 ? JSON.stringify(mine) : '';
 
   const refresh = useCallback(async () => {
     round.current += 1;
@@ -53,10 +45,9 @@ export function useAgentApprovals(status: ApprovalStatus) {
     setLoading(true);
     setError(null);
     const url = `/agent-approvals?status=${encodeURIComponent(status)}`;
-    const companies: Company[] = several ? JSON.parse(several) : [];
     const answers = await Promise.allSettled(
       companies.length
-        ? companies.map(async ([companyId, companyName]) => {
+        ? companies.map(async ({ id: companyId, name: companyName }) => {
             const res = await apiClient.get<{ approvals?: ApprovalItem[] }>(url, { _companyId: companyId, _skipErrorToast: true });
             return (res.data?.approvals ?? []).map((item) => ({ ...item, companyId, companyName }));
           })
@@ -69,11 +60,11 @@ export function useAgentApprovals(status: ApprovalStatus) {
       setError(problems[0].data?.message || problems[0].data?.error || 'تعذر تحميل قائمة الموافقات');
     }
     // Refused in a company: its requests are not theirs to decide, so nothing is missing.
-    setMissing(companies.filter((_, index) => problems[index] && problems[index].status !== 403).map(([, name]) => name));
+    setMissing(companies.filter((_, index) => problems[index] && problems[index].status !== 403).map(({ name }) => name));
     const found = answers.flatMap((answer) => (answer.status === 'fulfilled' ? answer.value : []));
     setItems(companies.length ? found.sort((a, b) => askedAt(b) - askedAt(a)) : found);
     setLoading(false);
-  }, [several, status]);
+  }, [companies, status]);
 
   useEffect(() => {
     void refresh();
