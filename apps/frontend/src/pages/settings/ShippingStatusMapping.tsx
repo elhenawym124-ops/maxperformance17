@@ -41,11 +41,24 @@ interface ProviderMapping {
   providerKey: string;
   name: string;
   carrierIds: string[];
+  accounts?: CarrierAccountMapping[];
   isActive: boolean;
   supported: boolean;
   statuses: StatusDefinition[];
   mapping: StatusMapping | null;
   defaults: StatusMapping | null;
+  customized: boolean;
+  updatedAt: string | null;
+  updatedByName: string | null;
+  history: HistoryEntry[];
+}
+
+interface CarrierAccountMapping {
+  id: string;
+  name: string;
+  isActive: boolean;
+  hasOverride: boolean;
+  mapping: StatusMapping | null;
   customized: boolean;
   updatedAt: string | null;
   updatedByName: string | null;
@@ -77,6 +90,8 @@ export const ShippingStatusMapping: React.FC = () => {
   const [paymentOptions, setPaymentOptions] = useState<PaymentStatusOption[]>([]);
   const [orderStatuses, setOrderStatuses] = useState<OrderStatusOption[]>([]);
   const [selectedKey, setSelectedKey] = useState("");
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const [draft, setDraft] = useState<StatusMapping>({});
   const [canEdit, setCanEdit] = useState(true);
 
@@ -122,22 +137,36 @@ export const ShippingStatusMapping: React.FC = () => {
     () => providers.find((provider) => provider.providerKey === selectedKey) || null,
     [providers, selectedKey],
   );
+  const selectedAccount = useMemo(
+    () => selectedProvider?.accounts?.find((account) => account.id === selectedAccountId) || null,
+    [selectedProvider, selectedAccountId],
+  );
+  const activeMapping = selectedAccount ? selectedAccount.mapping : selectedProvider?.mapping || null;
+  const activeCustomized = selectedAccount
+    ? Boolean(selectedAccount.hasOverride)
+    : Boolean(selectedProvider?.customized);
+  const activeUpdatedAt = selectedAccount ? selectedAccount.updatedAt : selectedProvider?.updatedAt || null;
+  const activeUpdatedByName = selectedAccount
+    ? selectedAccount.updatedByName
+    : selectedProvider?.updatedByName || null;
+  const activeHistory = selectedAccount ? selectedAccount.history : selectedProvider?.history || [];
 
   useEffect(() => {
-    setDraft(cloneMapping(selectedProvider?.mapping));
-  }, [selectedProvider?.providerKey, selectedProvider?.mapping]);
+    setDraft(cloneMapping(activeMapping));
+    setShowAllHistory(false);
+  }, [selectedProvider?.providerKey, selectedAccountId, activeMapping]);
 
   const hasChanges =
-    Boolean(selectedProvider?.mapping) &&
-    JSON.stringify(draft) !== JSON.stringify(selectedProvider?.mapping || {});
+    Boolean(activeMapping) &&
+    JSON.stringify(draft) !== JSON.stringify(activeMapping || {});
   const changedKeys = useMemo(
     () =>
       new Set(
         Object.keys(draft).filter(
-          (key) => JSON.stringify(draft[key]) !== JSON.stringify(selectedProvider?.mapping?.[key]),
+          (key) => JSON.stringify(draft[key]) !== JSON.stringify(activeMapping?.[key]),
         ),
       ),
-    [draft, selectedProvider?.mapping],
+    [draft, activeMapping],
   );
 
   useEffect(() => {
@@ -178,6 +207,13 @@ export const ShippingStatusMapping: React.FC = () => {
     return option ? (isRtl ? option.labelAr : option.labelEn) : code;
   };
 
+  const formatChangeCount = (count: number) => {
+    if (count === 1) return "تغيير واحد";
+    if (count === 2) return "تغييران";
+    if (count <= 10) return `${count} تغييرات`;
+    return `${count} تغييرًا`;
+  };
+
   const updateField = (statusKey: string, field: keyof MappingEntry, value: string) => {
     setDraft((previous) => ({
       ...previous,
@@ -193,34 +229,65 @@ export const ShippingStatusMapping: React.FC = () => {
     if (nextKey === selectedKey) return;
     if (hasChanges && !window.confirm("عندك تغييرات غير محفوظة. تحب تسيبها وتغيّر شركة الشحن؟")) return;
     setSelectedKey(nextKey);
+    setSelectedAccountId(null);
+  };
+
+  const handleSelectAccount = (nextId: string) => {
+    const normalized = nextId || null;
+    if (normalized === selectedAccountId) return;
+    if (hasChanges && !window.confirm("عندك تغييرات غير محفوظة. تحب تسيبها وتغيّر حساب الشحن؟")) return;
+    setSelectedAccountId(normalized);
+  };
+
+  const applySavedState = (data: any, accountScope: boolean) => {
+    if (!selectedProvider) return;
+    setProviders((previous) =>
+      previous.map((provider) => {
+        if (provider.providerKey !== selectedProvider.providerKey) return provider;
+        if (accountScope && selectedAccount) {
+          return {
+            ...provider,
+            accounts: (provider.accounts || []).map((account) =>
+              account.id === selectedAccount.id
+                ? {
+                    ...account,
+                    mapping: data.mapping,
+                    customized: data.customized,
+                    hasOverride: true,
+                    updatedAt: data.updatedAt,
+                    updatedByName: data.updatedByName,
+                    history: data.history || [],
+                  }
+                : account,
+            ),
+          };
+        }
+        return {
+          ...provider,
+          mapping: data.mapping,
+          defaults: data.defaults,
+          customized: data.customized,
+          updatedAt: data.updatedAt,
+          updatedByName: data.updatedByName,
+          history: data.history || [],
+        };
+      }),
+    );
+    setDraft(cloneMapping(data.mapping));
   };
 
   const handleSave = async () => {
     if (!selectedProvider) return;
+    const accountScope = Boolean(selectedAccount);
     try {
       setSaving(true);
       const response = await apiClient.put<any>(
         `/settings/shipping-status-mappings/${encodeURIComponent(selectedProvider.providerKey)}`,
-        { mapping: draft },
+        { mapping: draft, ...(selectedAccount ? { shippingCompanyId: selectedAccount.id } : {}) },
       );
       if (!response.data?.success) throw new Error("mapping save failed");
       const data = response.data.data;
-      setProviders((previous) =>
-        previous.map((provider) =>
-          provider.providerKey === selectedProvider.providerKey
-            ? {
-                ...provider,
-                mapping: data.mapping,
-                defaults: data.defaults,
-                customized: data.customized,
-                updatedAt: data.updatedAt,
-                updatedByName: data.updatedByName,
-                history: data.history || [],
-              }
-            : provider,
-        ),
-      );
-      setDraft(cloneMapping(data.mapping));
+      applySavedState(data, accountScope);
       if (data.changed) toast.success("تم حفظ ربط حالات الشحن بنجاح");
       else toast.info("لا توجد تغييرات جديدة لحفظها");
     } catch (error: unknown) {
@@ -232,6 +299,49 @@ export const ShippingStatusMapping: React.FC = () => {
           ? "مش عندك صلاحية تعديل إعدادات ربط حالات الشحن."
           : err.response?.data?.message || err.message;
       toast.error(errorMessage || "فشل حفظ ربط حالات الشحن");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRemoveAccountOverride = async () => {
+    if (!selectedProvider || !selectedAccount) return;
+    if (!window.confirm("إلغاء تخصيص الحساب ده والرجوع لإعداد المزوّد العام؟")) return;
+    try {
+      setSaving(true);
+      const response = await apiClient.delete<any>(
+        `/settings/shipping-status-mappings/${encodeURIComponent(selectedProvider.providerKey)}/accounts/${encodeURIComponent(selectedAccount.id)}`,
+      );
+      if (!response.data?.success) throw new Error("mapping reset failed");
+      const data = response.data.data;
+      setProviders((previous) =>
+        previous.map((provider) =>
+          provider.providerKey === selectedProvider.providerKey
+            ? {
+                ...provider,
+                accounts: (provider.accounts || []).map((account) =>
+                  account.id === selectedAccount.id
+                    ? {
+                        ...account,
+                        mapping: data.mapping,
+                        customized: data.customized,
+                        hasOverride: false,
+                        updatedAt: data.updatedAt,
+                        updatedByName: data.updatedByName,
+                        history: data.history || [],
+                      }
+                    : account,
+                ),
+              }
+            : provider,
+        ),
+      );
+      setSelectedAccountId(null);
+      setDraft(cloneMapping(data.mapping));
+      toast.success("تم الرجوع لإعداد المزوّد العام");
+    } catch (error: unknown) {
+      console.error("Error resetting account mapping:", error);
+      toast.error("فشل إلغاء تخصيص حساب الشحن");
     } finally {
       setSaving(false);
     }
@@ -336,14 +446,47 @@ export const ShippingStatusMapping: React.FC = () => {
             </option>
           ))}
         </select>
-        {selectedProvider?.customized && (
+        {selectedProvider?.accounts && (selectedProvider.accounts.length > 1 || selectedProvider.accounts.some((account) => account.hasOverride)) && (
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+            <label htmlFor="shipping-status-account" className="shrink-0 text-xs font-semibold text-foreground">
+              حساب الشحن
+            </label>
+            <select
+              id="shipping-status-account"
+              value={selectedAccountId || ""}
+              onChange={(event) => handleSelectAccount(event.target.value)}
+              disabled={saving}
+              className="w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer sm:w-auto sm:min-w-48"
+            >
+              <option value="">الإعداد العام (كل الحسابات)</option>
+              {selectedProvider.accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                  {account.hasOverride ? " — إعداد خاص" : " — يتبع الإعداد العام"}
+                  {account.isActive ? "" : " (غير مفعّل)"}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {activeCustomized && (
           <span className="rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-[11px] font-medium text-primary">
-            إعداد مخصص
+            {selectedAccount ? "إعداد خاص بالحساب" : "إعداد مخصص"}
           </span>
         )}
-        {selectedProvider?.updatedAt && (
+        {selectedAccount?.hasOverride && (
+          <button
+            type="button"
+            onClick={handleRemoveAccountOverride}
+            disabled={saving}
+            className="rounded-lg border border-border/70 bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+          >
+            إلغاء تخصيص الحساب
+          </button>
+        )}
+        {activeUpdatedAt && (
           <span className="text-[11px] text-muted-foreground">
-            آخر تعديل: {selectedProvider.updatedByName || "مستخدم"} · {new Date(selectedProvider.updatedAt).toLocaleString(isRtl ? "ar-EG" : "en-GB")}
+            آخر تعديل: {activeUpdatedByName || "مستخدم"} · {new Date(activeUpdatedAt).toLocaleString(isRtl ? "ar-EG" : "en-GB")}
           </span>
         )}
       </div>
@@ -361,7 +504,10 @@ export const ShippingStatusMapping: React.FC = () => {
           <div className="bg-card border border-border/70 rounded-xl overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
               <h2 className="text-xs font-semibold text-foreground">جدول ربط الحالات</h2>
-              <span className="text-[11px] text-muted-foreground font-mono tabular-nums">{selectedProvider.providerKey}</span>
+              <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                {selectedProvider.providerKey}
+                {selectedAccount ? ` · ${selectedAccount.name}` : ""}
+              </span>
             </div>
             <div className="hidden min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,230px)_minmax(0,210px)] gap-3 border-b border-border/60 bg-muted/20 px-3 py-2 text-[11px] font-semibold text-muted-foreground sm:grid">
               <span>حالة الشحن</span>
@@ -437,39 +583,56 @@ export const ShippingStatusMapping: React.FC = () => {
             </p>
           </div>
 
-          {!!selectedProvider.history?.length && (
+          {!!activeHistory.length && (
             <div className="bg-card border border-border/70 rounded-xl p-4 space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                 <HistoryIcon className="w-4 h-4 text-primary" />
                 <span>آخر التعديلات</span>
               </div>
               <div className="space-y-1.5">
-                {selectedProvider.history.slice(0, 6).map((item, index) => (
+                {(showAllHistory ? activeHistory : activeHistory.slice(0, 6)).map((item, index) => (
                   <details key={`${item.at}-${index}`} className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-[11px]">
                     <summary className="cursor-pointer text-muted-foreground">
                       <span className="font-medium text-foreground">{item.byName || "مستخدم"}</span>
                       {" · "}
                       {new Date(item.at).toLocaleString(isRtl ? "ar-EG" : "en-GB")}
                       {" · "}
-                      {item.changes.length} تغيير
+                      {formatChangeCount(item.changes.length)}
                     </summary>
                     <div className="mt-2 space-y-1.5">
                       {item.changes.map((change) => (
-                        <p key={change.key} className="text-[11px] text-muted-foreground">
+                        <div key={change.key} className="text-[11px] text-muted-foreground">
                           <span className="font-mono text-foreground">{change.key}</span>
-                          {" — الطلب: "}
-                          {change.from.orderStatus ? getOrderStatusName(change.from.orderStatus) : "بدون تغيير"}
-                          {" ← "}
-                          {change.to.orderStatus ? getOrderStatusName(change.to.orderStatus) : "بدون تغيير"}
-                          {" / الدفع: "}
-                          {change.from.paymentStatus ? getPaymentStatusName(change.from.paymentStatus) : "بدون تغيير"}
-                          {" ← "}
-                          {change.to.paymentStatus ? getPaymentStatusName(change.to.paymentStatus) : "بدون تغيير"}
-                        </p>
+                          {change.from.orderStatus !== change.to.orderStatus && (
+                            <p>
+                              {"الطلب: "}
+                              {change.from.orderStatus ? getOrderStatusName(change.from.orderStatus) : "بدون تغيير"}
+                              {" ← "}
+                              {change.to.orderStatus ? getOrderStatusName(change.to.orderStatus) : "بدون تغيير"}
+                            </p>
+                          )}
+                          {change.from.paymentStatus !== change.to.paymentStatus && (
+                            <p>
+                              {"الدفع: "}
+                              {change.from.paymentStatus ? getPaymentStatusName(change.from.paymentStatus) : "بدون تغيير"}
+                              {" ← "}
+                              {change.to.paymentStatus ? getPaymentStatusName(change.to.paymentStatus) : "بدون تغيير"}
+                            </p>
+                          )}
+                        </div>
                       ))}
                     </div>
                   </details>
                 ))}
+                {activeHistory.length > 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllHistory((previous) => !previous)}
+                    className="text-[11px] font-medium text-primary hover:underline"
+                  >
+                    {showAllHistory ? "عرض أقل" : `عرض كل السجل (${activeHistory.length})`}
+                  </button>
+                )}
               </div>
             </div>
           )}

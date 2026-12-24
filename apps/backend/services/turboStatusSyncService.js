@@ -48,16 +48,26 @@ function stripReturnSuffix(code) {
  * company turboStatusMapping as fallback). Returns null when no custom mapping
  * is configured so the built-in defaults keep working.
  */
-async function getCompanyTurboMapping(companyId) {
+async function getCompanyTurboMapping(companyId, orderId = null) {
   if (!companyId) return null;
   try {
     const prisma = getSharedPrismaClient();
-    const company = await prisma.company.findUnique({
-      where: { id: companyId },
-      select: { settings: true }
-    });
+    const [company, orderRef] = await Promise.all([
+      prisma.company.findUnique({
+        where: { id: companyId },
+        select: { settings: true }
+      }),
+      orderId && prisma.order?.findUnique
+        ? prisma.order.findUnique({
+            where: { id: String(orderId) },
+            select: { companyId: true, shippingCompanyId: true },
+          }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
     if (!company?.settings) return null;
-    const state = getCarrierStatusMappingState('TURBO', company.settings);
+    const shippingCompanyId =
+      orderRef && orderRef.companyId === companyId ? orderRef.shippingCompanyId || null : null;
+    const state = getCarrierStatusMappingState('TURBO', company.settings, shippingCompanyId);
     if (!state?.customized) return null;
     return Object.fromEntries(
       Object.entries(state.mapping).map(([key, value]) => [
@@ -104,7 +114,7 @@ async function syncTurboStatusToOrder({
     : rawStatus;
 
   // Fetch per-company custom mapping if companyId is available
-  const customMapping = companyId ? await getCompanyTurboMapping(companyId) : null;
+  const customMapping = companyId ? await getCompanyTurboMapping(companyId, orderId) : null;
 
   let { canonicalTurboStatus, orderStatus, paymentStatus } = customMapping
     ? getSystemStatusFromTurboWithCustomMapping(rawStatusInput, customMapping)

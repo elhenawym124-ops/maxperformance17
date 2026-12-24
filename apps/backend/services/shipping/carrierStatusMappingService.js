@@ -235,13 +235,35 @@ const getLegacyTurboMapping = (profile, defaults, legacyMapping) => {
  * raw JSON string. Legacy `turboStatusMapping` is only a fallback; once a
  * provider has a carrierStatusMappings entry that entry is the source of truth.
  */
-const getCarrierStatusMappingState = (providerKey, rawSettings) => {
+const getCarrierStatusMappingState = (providerKey, rawSettings, shippingCompanyId = null) => {
   const profile = getCarrierStatusProfile(providerKey);
   if (!profile) return null;
 
   const key = normalizeKey(providerKey);
   const settings = parseSettings(rawSettings);
   const defaults = getDefaultCarrierMapping(key);
+  const accountId = shippingCompanyId ? String(shippingCompanyId) : null;
+  const accountStored = accountId ? settings?.carrierStatusAccountMappings?.[accountId] : null;
+  if (
+    accountStored &&
+    typeof accountStored === 'object' &&
+    normalizeKey(accountStored.providerKey || key) === key &&
+    accountStored.mapping &&
+    typeof accountStored.mapping === 'object'
+  ) {
+    return {
+      providerKey: key,
+      profile,
+      defaults,
+      mapping: mergeMappingWithDefaults(key, accountStored.mapping),
+      customized: true,
+      updatedAt: accountStored.updatedAt || null,
+      updatedBy: accountStored.updatedBy || null,
+      updatedByName: accountStored.updatedByName || null,
+      history: Array.isArray(accountStored.history) ? accountStored.history.slice(0, 20) : [],
+    };
+  }
+
   const stored = settings?.carrierStatusMappings?.[key];
 
   if (stored && typeof stored === 'object' && stored.mapping && typeof stored.mapping === 'object') {
@@ -322,18 +344,22 @@ const saveCarrierStatusMapping = async ({
   providerKey,
   mapping,
   actor,
+  shippingCompanyId = null,
 }) => {
   const key = normalizeKey(providerKey);
   const profile = getCarrierStatusProfile(key);
   if (!profile) return null;
+  const accountId = shippingCompanyId ? String(shippingCompanyId) : null;
 
   const company = await prisma.company.findUnique({
     where: { id: companyId },
     select: { settings: true },
   });
   const settings = parseSettings(company?.settings);
-  const previousState = getCarrierStatusMappingState(key, settings);
-  const previousStored = settings?.carrierStatusMappings?.[key];
+  const previousState = getCarrierStatusMappingState(key, settings, accountId);
+  const previousStored = accountId
+    ? settings?.carrierStatusAccountMappings?.[accountId]
+    : settings?.carrierStatusMappings?.[key];
   const cleanMapping = mergeMappingWithDefaults(key, mapping);
   const changes = diffMappings(previousState?.mapping, cleanMapping);
 
@@ -357,22 +383,32 @@ const saveCarrierStatusMapping = async ({
     ...(Array.isArray(previousStored?.history) ? previousStored.history : []),
   ].slice(0, 20);
 
-  const nextSettings = {
-    ...settings,
-    carrierStatusMappings: {
-      ...(settings.carrierStatusMappings || {}),
-      [key]: {
-        mapping: cleanMapping,
-        updatedAt: now,
-        updatedBy: actorId,
-        updatedByName: actorName,
-        history,
-      },
-    },
+  const storedEntry = {
+    ...(accountId ? { providerKey: key } : {}),
+    mapping: cleanMapping,
+    updatedAt: now,
+    updatedBy: actorId,
+    updatedByName: actorName,
+    history,
   };
+  const nextSettings = accountId
+    ? {
+        ...settings,
+        carrierStatusAccountMappings: {
+          ...(settings.carrierStatusAccountMappings || {}),
+          [accountId]: storedEntry,
+        },
+      }
+    : {
+        ...settings,
+        carrierStatusMappings: {
+          ...(settings.carrierStatusMappings || {}),
+          [key]: storedEntry,
+        },
+      };
 
   // Keep the legacy field in sync for older API consumers and existing tooling.
-  if (key === 'TURBO') {
+  if (key === 'TURBO' && !accountId) {
     nextSettings.turboStatusMapping = toLegacyTurboOrderMapping(cleanMapping);
   }
 
@@ -383,9 +419,28 @@ const saveCarrierStatusMapping = async ({
 
   return {
     changed: true,
-    state: getCarrierStatusMappingState(key, nextSettings),
+    state: getCarrierStatusMappingState(key, nextSettings, accountId),
     changes,
   };
+};
+
+const resetCarrierStatusAccountOverride = async ({ prisma, companyId, shippingCompanyId }) => {
+  const accountId = String(shippingCompanyId || '').trim();
+  if (!accountId) return { changed: false };
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { settings: true },
+  });
+  const settings = parseSettings(company?.settings);
+  if (!settings.carrierStatusAccountMappings?.[accountId]) return { changed: false };
+  const nextMappings = { ...settings.carrierStatusAccountMappings };
+  delete nextMappings[accountId];
+  const nextSettings = { ...settings, carrierStatusAccountMappings: nextMappings };
+  await prisma.company.update({
+    where: { id: companyId },
+    data: { settings: JSON.stringify(nextSettings) },
+  });
+  return { changed: true };
 };
 
 /**
@@ -393,13 +448,13 @@ const saveCarrierStatusMapping = async ({
  * Returns `{ customized, mapping, ... }`; a non-customized state means callers
  * should keep their existing built-in behavior.
  */
-const loadCarrierStatusMappingState = async ({ prisma, companyId, providerKey }) => {
+const loadCarrierStatusMappingState = async ({ prisma, companyId, providerKey, shippingCompanyId = null }) => {
   if (!prisma || !companyId) return null;
   const company = await prisma.company.findUnique({
     where: { id: companyId },
     select: { settings: true },
   });
-  return getCarrierStatusMappingState(providerKey, company?.settings);
+  return getCarrierStatusMappingState(providerKey, company?.settings, shippingCompanyId);
 };
 
 const resolveCustomCarrierRule = (state, sourceStatus) => {
@@ -428,5 +483,6 @@ module.exports = {
   canApplyMappedPaymentStatus,
   diffMappings,
   saveCarrierStatusMapping,
+  resetCarrierStatusAccountOverride,
   toLegacyTurboOrderMapping,
 };

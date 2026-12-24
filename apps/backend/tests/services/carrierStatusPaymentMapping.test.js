@@ -112,6 +112,35 @@ describe('applyCarrierStatus — generic merchant mapping', () => {
     expect(prisma.order.update).not.toHaveBeenCalled();
   });
 
+  test('uses the carrier account override before the provider mapping', async () => {
+    const prisma = makePrisma({
+      carrierStatusMappings: {
+        MEGA: { mapping: { DELIVERED: { orderStatus: 'PROCESSING', paymentStatus: null } } },
+      },
+      carrierStatusAccountMappings: {
+        'acc-1': {
+          providerKey: 'MEGA',
+          mapping: { DELIVERED: { orderStatus: 'RETURNED', paymentStatus: 'REFUNDED' } },
+        },
+      },
+    });
+
+    await applyCarrierStatus(
+      {
+        providerKey: 'MEGA',
+        shipment: { ...makeShipment(), shippingCompanyId: 'acc-1' },
+        status: 'DELIVERED',
+      },
+      prisma,
+    );
+
+    expect(orderService.updateOrderStatus.mock.calls[0][2]).toBe('RETURNED');
+    expect(prisma.order.update).toHaveBeenCalledWith({
+      where: { id: 'order-1' },
+      data: { paymentStatus: 'REFUNDED' },
+    });
+  });
+
   test('does not downgrade an already completed payment from a duplicate delivery', async () => {
     const prisma = makePrisma(
       {

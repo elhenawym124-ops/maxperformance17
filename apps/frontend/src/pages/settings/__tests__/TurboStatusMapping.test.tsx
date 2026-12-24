@@ -8,6 +8,7 @@ import ShippingStatusMapping from "../ShippingStatusMapping";
 
 const mockApiGet = vi.fn();
 const mockApiPut = vi.fn();
+const mockApiDelete = vi.fn();
 const mockToastSuccess = vi.fn();
 const mockToastError = vi.fn();
 const mockToastInfo = vi.fn();
@@ -28,6 +29,7 @@ vi.mock("../../../services/apiClient", () => ({
   apiClient: {
     get: (...args: unknown[]) => mockApiGet(...args),
     put: (...args: unknown[]) => mockApiPut(...args),
+    delete: (...args: unknown[]) => mockApiDelete(...args),
   },
 }));
 
@@ -45,6 +47,33 @@ const mappingPayload = {
           providerKey: "MEGA",
           name: "Mega (ميجا)",
           carrierIds: ["carrier-mega"],
+          accounts: [
+            {
+              id: "carrier-mega",
+              name: "Mega Account 1",
+              isActive: true,
+              hasOverride: false,
+              mapping: defaults,
+              customized: false,
+              updatedAt: null,
+              updatedByName: null,
+              history: [],
+            },
+            {
+              id: "carrier-mega-2",
+              name: "Mega Account 2",
+              isActive: true,
+              hasOverride: true,
+              mapping: {
+                DELIVERED: { orderStatus: "PROCESSING", paymentStatus: "REFUNDED" },
+                RETURNED: { orderStatus: "RETURNED", paymentStatus: null },
+              },
+              customized: true,
+              updatedAt: new Date().toISOString(),
+              updatedByName: "مدير",
+              history: [],
+            },
+          ],
           isActive: true,
           supported: true,
           statuses: [
@@ -220,5 +249,56 @@ describe("ShippingStatusMapping", () => {
     } finally {
       data.canEdit = true;
     }
+  });
+
+  it("edits and saves a per-account override", async () => {
+    renderPage();
+    await screen.findByLabelText("حساب الشحن");
+
+    fireEvent.change(screen.getByLabelText("حساب الشحن"), { target: { value: "carrier-mega-2" } });
+    const orderSelect = screen.getByLabelText("حالة الطلب لحالة تم التسليم") as HTMLSelectElement;
+    expect(orderSelect.value).toBe("PROCESSING");
+    fireEvent.change(orderSelect, { target: { value: "RETURNED" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /حفظ جدول الحالات/ })[0]);
+
+    await waitFor(() => {
+      expect(mockApiPut).toHaveBeenCalledWith(
+        "/settings/shipping-status-mappings/MEGA",
+        expect.objectContaining({
+          shippingCompanyId: "carrier-mega-2",
+          mapping: expect.objectContaining({
+            DELIVERED: { orderStatus: "RETURNED", paymentStatus: "REFUNDED" },
+          }),
+        }),
+      );
+    });
+  });
+
+  it("removes an account override after confirmation", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    mockApiDelete.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          mapping: defaults,
+          defaults,
+          customized: false,
+          updatedAt: null,
+          updatedByName: null,
+          history: [],
+          changed: true,
+        },
+      },
+    });
+    renderPage();
+    await screen.findByLabelText("حساب الشحن");
+    fireEvent.change(screen.getByLabelText("حساب الشحن"), { target: { value: "carrier-mega-2" } });
+    fireEvent.click(screen.getByRole("button", { name: "إلغاء تخصيص الحساب" }));
+
+    await waitFor(() => {
+      expect(mockApiDelete).toHaveBeenCalledWith(
+        "/settings/shipping-status-mappings/MEGA/accounts/carrier-mega-2",
+      );
+    });
   });
 });

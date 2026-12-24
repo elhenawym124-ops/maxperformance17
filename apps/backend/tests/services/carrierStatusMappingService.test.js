@@ -6,6 +6,7 @@ const {
   resolveCustomCarrierRule,
   canApplyMappedPaymentStatus,
   saveCarrierStatusMapping,
+  resetCarrierStatusAccountOverride,
 } = require('../../services/shipping/carrierStatusMappingService');
 
 describe('carrierStatusMappingService', () => {
@@ -90,6 +91,29 @@ describe('carrierStatusMappingService', () => {
     expect(resolveCustomCarrierRule(null, 'DELIVERED')).toBeNull();
   });
 
+  test('a carrier account override takes precedence over the provider mapping', () => {
+    const rawSettings = {
+      carrierStatusMappings: {
+        MEGA: { mapping: { DELIVERED: { orderStatus: 'PROCESSING', paymentStatus: null } } },
+      },
+      carrierStatusAccountMappings: {
+        'acc-1': {
+          providerKey: 'MEGA',
+          mapping: { DELIVERED: { orderStatus: 'RETURNED', paymentStatus: 'REFUNDED' } },
+          updatedByName: 'Account Admin',
+        },
+      },
+    };
+    const override = getCarrierStatusMappingState('MEGA', rawSettings, 'acc-1');
+    const other = getCarrierStatusMappingState('MEGA', rawSettings, 'acc-2');
+    const provider = getCarrierStatusMappingState('MEGA', rawSettings);
+
+    expect(override.mapping.DELIVERED).toEqual({ orderStatus: 'RETURNED', paymentStatus: 'REFUNDED' });
+    expect(override.updatedByName).toBe('Account Admin');
+    expect(other.mapping.DELIVERED).toEqual({ orderStatus: 'PROCESSING', paymentStatus: null });
+    expect(provider.mapping.DELIVERED).toEqual({ orderStatus: 'PROCESSING', paymentStatus: null });
+  });
+
   test('payment mapping never regresses a paid or refunded order', () => {
     expect(canApplyMappedPaymentStatus('PENDING', 'COMPLETED')).toBe(true);
     expect(canApplyMappedPaymentStatus('PARTIALLY_PAID', 'COMPLETED')).toBe(true);
@@ -155,5 +179,46 @@ describe('carrierStatusMappingService', () => {
     });
     expect(settings.turboStatusMapping.delivered).toEqual({ orderStatus: 'DELIVERED' });
     expect(settings.carrierStatusMappings.TURBO.mapping.DELIVERED.paymentStatus).toBeNull();
+  });
+
+  test('saves and resets a per-account override without touching the provider mapping', async () => {
+    let settings = {};
+    const prisma = {
+      company: {
+        findUnique: jest.fn(async () => ({ settings: JSON.stringify(settings) })),
+        update: jest.fn(async ({ data }) => {
+          settings = JSON.parse(data.settings);
+          return { settings: data.settings };
+        }),
+      },
+    };
+    const actor = { id: 'user-1', firstName: 'Mona', lastName: 'Ali' };
+
+    await saveCarrierStatusMapping({
+      prisma,
+      companyId: 'company-1',
+      providerKey: 'MEGA',
+      shippingCompanyId: 'acc-1',
+      mapping: { DELIVERED: { orderStatus: 'DELIVERED', paymentStatus: 'PARTIALLY_PAID' } },
+      actor,
+    });
+
+    expect(settings.carrierStatusMappings?.MEGA).toBeUndefined();
+    expect(settings.carrierStatusAccountMappings['acc-1']).toMatchObject({
+      providerKey: 'MEGA',
+      updatedByName: 'Mona Ali',
+      mapping: expect.objectContaining({
+        DELIVERED: { orderStatus: 'DELIVERED', paymentStatus: 'PARTIALLY_PAID' },
+      }),
+    });
+    expect(settings.carrierStatusAccountMappings['acc-1'].history).toHaveLength(1);
+
+    const result = await resetCarrierStatusAccountOverride({
+      prisma,
+      companyId: 'company-1',
+      shippingCompanyId: 'acc-1',
+    });
+    expect(result.changed).toBe(true);
+    expect(settings.carrierStatusAccountMappings['acc-1']).toBeUndefined();
   });
 });

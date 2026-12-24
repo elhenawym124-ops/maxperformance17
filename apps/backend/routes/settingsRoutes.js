@@ -13,6 +13,7 @@ const {
   getCarrierStatusMappingState,
   normalizeKey: normalizeProviderKey,
   saveCarrierStatusMapping,
+  resetCarrierStatusAccountOverride,
 } = require('../services/shipping/carrierStatusMappingService');
 
 const COMPANY_SETTINGS_SELECT = Object.freeze({
@@ -1237,6 +1238,12 @@ router.get('/shipping-status-mappings', verifyToken.authenticateToken, requireTu
     ]);
 
     const settings = company?.settings || '{}';
+    let parsedSettings = {};
+    try {
+      parsedSettings = typeof settings === 'object' ? settings : JSON.parse(settings || '{}');
+    } catch (parseError) {
+      parsedSettings = {};
+    }
     const providers = new Map();
     for (const carrier of carriers) {
       const providerKey = normalizeProviderKey(carrier.providerKey || 'MANUAL');
@@ -1247,6 +1254,7 @@ router.get('/shipping-status-mappings', verifyToken.authenticateToken, requireTu
           providerKey,
           name: carrier.name,
           carrierIds: [],
+          accounts: [],
           isActive: false,
           supported: Boolean(profile && state),
           statuses: profile?.statuses || [],
@@ -1261,6 +1269,20 @@ router.get('/shipping-status-mappings', verifyToken.authenticateToken, requireTu
       const entry = providers.get(providerKey);
       entry.carrierIds.push(carrier.id);
       entry.isActive = entry.isActive || Boolean(carrier.isActive);
+      if (entry.supported) {
+        const accountState = getCarrierStatusMappingState(providerKey, settings, carrier.id);
+        entry.accounts.push({
+          id: carrier.id,
+          name: carrier.name,
+          isActive: Boolean(carrier.isActive),
+          hasOverride: Boolean(parsedSettings?.carrierStatusAccountMappings?.[carrier.id]),
+          mapping: accountState?.mapping || null,
+          customized: Boolean(accountState?.customized),
+          updatedAt: accountState?.updatedAt || null,
+          updatedByName: accountState?.updatedByName || null,
+          history: accountState?.history || [],
+        });
+      }
     }
 
     let canEdit = SETTINGS_WRITE_ROLES.includes(String(req.user?.role || '').toUpperCase());
@@ -1314,6 +1336,25 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
     }
 
     const prisma = getSharedPrismaClient();
+    const shippingCompanyId = req.body?.shippingCompanyId
+      ? String(req.body.shippingCompanyId).trim()
+      : null;
+    if (shippingCompanyId) {
+      const account = await prisma.shippingCompany.findFirst({
+        where: { id: shippingCompanyId, companyId },
+        select: { id: true, providerKey: true },
+      });
+      if (!account) {
+        return res.status(404).json({ success: false, message: 'حساب الشحن غير موجود لهذه الشركة' });
+      }
+      if (normalizeProviderKey(account.providerKey) !== providerKey) {
+        return res.status(400).json({
+          success: false,
+          code: 'CARRIER_ACCOUNT_PROVIDER_MISMATCH',
+          message: 'حساب الشحن ده مش تابع للمزوّد المختار',
+        });
+      }
+    }
     const company = await prisma.company.findUnique({
       where: { id: companyId },
       select: { settings: true },
@@ -1322,7 +1363,7 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
       return res.status(404).json({ success: false, message: 'الشركة غير موجودة' });
     }
 
-    const currentState = getCarrierStatusMappingState(providerKey, company.settings);
+    const currentState = getCarrierStatusMappingState(providerKey, company.settings, shippingCompanyId);
     const incoming = new Map(
       Object.entries(mapping).map(([key, value]) => [normalizeProviderKey(key), value]),
     );
@@ -1411,6 +1452,7 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
       providerKey,
       mapping: cleanMapping,
       actor: req.user,
+      shippingCompanyId,
     });
     const state = result?.state || currentState;
 
@@ -1418,6 +1460,7 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
       success: true,
       data: {
         providerKey,
+        shippingCompanyId,
         mapping: state.mapping,
         defaults: state.defaults,
         customized: state.customized,
@@ -1432,6 +1475,49 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
   } catch (error) {
     console.error('❌ [SHIPPING-STATUS-MAPPING] Error updating:', error);
     res.status(500).json({ success: false, error: 'Failed to update shipping status mapping', details: error.message });
+  }
+});
+
+router.delete('/shipping-status-mappings/:providerKey/accounts/:shippingCompanyId', verifyToken.authenticateToken, requireTurboMappingAccess, requireSettingsWrite, async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة مطلوب', code: 'COMPANY_ID_REQUIRED' });
+    }
+    const providerKey = normalizeProviderKey(req.params.providerKey);
+    const shippingCompanyId = String(req.params.shippingCompanyId || '').trim();
+    const prisma = getSharedPrismaClient();
+    const account = await prisma.shippingCompany.findFirst({
+      where: { id: shippingCompanyId, companyId },
+      select: { id: true, providerKey: true },
+    });
+    if (!account) {
+      return res.status(404).json({ success: false, message: 'حساب الشحن غير موجود لهذه الشركة' });
+    }
+    if (normalizeProviderKey(account.providerKey) !== providerKey) {
+      return res.status(400).json({ success: false, code: 'CARRIER_ACCOUNT_PROVIDER_MISMATCH' });
+    }
+    const result = await resetCarrierStatusAccountOverride({ prisma, companyId, shippingCompanyId });
+    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } });
+    const state = getCarrierStatusMappingState(providerKey, company?.settings, shippingCompanyId);
+    res.json({
+      success: true,
+      data: {
+        providerKey,
+        shippingCompanyId,
+        mapping: state?.mapping || null,
+        defaults: state?.defaults || null,
+        customized: state?.customized,
+        updatedAt: state?.updatedAt || null,
+        updatedByName: state?.updatedByName || null,
+        history: state?.history || [],
+        changed: result.changed,
+      },
+      message: result.changed ? 'تم الرجوع لإعداد المزوّد العام' : 'مفيش إعداد خاص بالحساب ده',
+    });
+  } catch (error) {
+    console.error('❌ [SHIPPING-STATUS-MAPPING] Error resetting account override:', error);
+    res.status(500).json({ success: false, error: 'Failed to reset carrier account mapping', details: error.message });
   }
 });
 

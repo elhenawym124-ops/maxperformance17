@@ -211,6 +211,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     prisma,
     companyId: order.companyId,
     providerKey: 'HASHTAG',
+    shippingCompanyId: carrier.id || null,
   }).catch(() => null);
   const customRule = resolveCustomCarrierRule(mappingState, carrierStatus);
   const targetStatus = customRule ? customRule.orderStatus ?? null : carrierStatus;

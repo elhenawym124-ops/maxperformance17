@@ -163,6 +163,7 @@ async function applyCarrierStatus(params = {}, prismaClient = null) {
     prisma,
     companyId: effectiveCompanyId,
     providerKey,
+    shippingCompanyId: record.shippingCompanyId || null,
   }).catch((error) => {
     console.warn('⚠️ [CARRIER-SYNC] Status mapping lookup warning:', error.message);
     return null;

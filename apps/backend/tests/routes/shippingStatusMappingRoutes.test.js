@@ -23,6 +23,9 @@ const mockPrisma = {
   },
   shippingCompany: {
     findMany: jest.fn(async () => mockCarriers),
+    findFirst: jest.fn(async ({ where }) =>
+      mockCarriers.find((carrier) => carrier.id === where.id) || null,
+    ),
   },
   orderStatusConfig: {
     findMany: jest.fn(async () => mockCustomStatuses),
@@ -135,6 +138,33 @@ describe('Generic shipping status mapping routes', () => {
     const settings = JSON.parse(mockCompanyRecord.settings);
     expect(settings.turboStatusMapping.delivered).toEqual({ orderStatus: null });
     expect(settings.carrierStatusMappings.TURBO.mapping.DELIVERED.paymentStatus).toBe('PENDING');
+  });
+
+  it('saves, lists, and resets a per-account override', async () => {
+    const saved = await request(app)
+      .put('/api/v1/settings/shipping-status-mappings/MEGA')
+      .send({
+        shippingCompanyId: 'carrier-mega',
+        mapping: { DELIVERED: { orderStatus: 'DELIVERED', paymentStatus: 'PARTIALLY_PAID' } },
+      });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.shippingCompanyId).toBe('carrier-mega');
+    const settings = JSON.parse(mockCompanyRecord.settings);
+    expect(settings.carrierStatusAccountMappings['carrier-mega'].mapping.DELIVERED)
+      .toEqual({ orderStatus: 'DELIVERED', paymentStatus: 'PARTIALLY_PAID' });
+    expect(settings.carrierStatusMappings?.MEGA).toBeUndefined();
+
+    const listed = await request(app).get('/api/v1/settings/shipping-status-mappings');
+    const mega = listed.body.data.providers.find((provider) => provider.providerKey === 'MEGA');
+    expect(mega.accounts[0]).toMatchObject({ id: 'carrier-mega', hasOverride: true });
+    expect(mega.accounts[0].mapping.DELIVERED.paymentStatus).toBe('PARTIALLY_PAID');
+    expect(mega.mapping.DELIVERED.paymentStatus).toBe('COMPLETED');
+
+    const reset = await request(app)
+      .delete('/api/v1/settings/shipping-status-mappings/MEGA/accounts/carrier-mega');
+    expect(reset.status).toBe(200);
+    expect(reset.body.data.changed).toBe(true);
+    expect(JSON.parse(mockCompanyRecord.settings).carrierStatusAccountMappings?.['carrier-mega']).toBeUndefined();
   });
 
   it('rejects an invalid payment target and unknown source statuses', async () => {

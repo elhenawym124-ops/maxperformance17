@@ -314,6 +314,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     prisma,
     companyId: order.companyId,
     providerKey: PROVIDER_KEY,
+    shippingCompanyId: carrier.id || null,
   }).catch(() => null);
   const customRule = resolveCustomCarrierRule(mappingState, carrierStatus);
   const targetStatus = customRule ? customRule.orderStatus ?? null : carrierStatus;
