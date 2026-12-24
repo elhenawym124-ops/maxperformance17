@@ -13,6 +13,11 @@ const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { mapHashtagStatus } = require('../services/hashtag/hashtagStatusMap');
 const { parseSettings } = require('../services/hashtag/hashtagCredentials');
+const {
+  PAYMENT_STATUSES,
+  loadCarrierStatusMappingState,
+  resolveCustomCarrierRule,
+} = require('../services/shipping/carrierStatusMappingService');
 
 const DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED']);
 
@@ -182,7 +187,17 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     };
   }
 
-  const targetStatus = mapping.mapsToSystem;
+  const carrierStatus = mapping.mapsToSystem;
+  const mappingState = await loadCarrierStatusMappingState({
+    prisma,
+    companyId: order.companyId,
+    providerKey: 'HASHTAG',
+  }).catch(() => null);
+  const customRule = resolveCustomCarrierRule(mappingState, carrierStatus);
+  const targetStatus = customRule ? customRule.orderStatus ?? null : carrierStatus;
+  const hasTargetStatus = Boolean(targetStatus);
+  const mappedPaymentStatus = String(customRule?.paymentStatus || '').toUpperCase();
+  const targetPaymentStatus = PAYMENT_STATUSES.has(mappedPaymentStatus) ? mappedPaymentStatus : null;
   const isDelivery = DELIVERED_STATUSES.has(targetStatus);
   const courier = await resolveCourier(prisma, order.companyId, parsed);
   const deliveredAt = isDelivery
@@ -212,6 +227,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     ...parseMetadata(shipment?.metadata),
     hashtagProviderStatus: parsed.rawStatus ? String(parsed.rawStatus) : null,
     hashtagMapsToSystem: targetStatus,
+    hashtagCarrierStatus: carrierStatus,
     hashtagSyncedAt: new Date().toISOString(),
     hashtagCourierName: parsed.courierName || null,
     hashtagCourierPhone: parsed.courierPhone || null,
@@ -224,7 +240,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
           shippingCompanyId: carrier.id,
           courierId: courier?.id || shipment.courierId || null,
           carrierType: 'HASHTAG',
-          status: targetStatus,
+          status: carrierStatus,
           trackingNumber: trackingNumber || shipment.trackingNumber,
           externalShipmentId: parsed.trackingNumber || shipment.externalShipmentId,
           metadata: JSON.stringify(shipmentMeta),
@@ -241,7 +257,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
           shippingCompanyId: carrier.id,
           courierId: courier?.id || null,
           carrierType: 'HASHTAG',
-          status: targetStatus,
+          status: carrierStatus,
           trackingNumber: trackingNumber || null,
           externalShipmentId: parsed.trackingNumber || null,
           destinationGovernorate: order.governorate || null,
@@ -259,7 +275,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
   const currentStatus = String(order.status || '').toUpperCase();
   const alreadyDeliveredByHashtag =
     isDelivery && currentStatus === 'DELIVERED' && order.providerKey === 'HASHTAG' && order.deliveredAt;
-  const statusChanged = currentStatus !== targetStatus && !alreadyDeliveredByHashtag;
+  const statusChanged = hasTargetStatus && currentStatus !== targetStatus && !alreadyDeliveredByHashtag;
 
   if (statusChanged) {
     const orderService = require('../services/orderService');
@@ -348,6 +364,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
         ...(courier?.id ? { courierId: courier.id } : {}),
         ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),
         ...(deliveredAt ? { deliveredAt } : {}),
+        ...(targetPaymentStatus ? { paymentStatus: targetPaymentStatus } : {}),
         metadata: JSON.stringify(orderMetadata),
       },
     })

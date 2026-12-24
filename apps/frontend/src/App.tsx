@@ -472,8 +472,8 @@ const TurboSettings = React.lazy(
 const BostaSettings = React.lazy(
   () => import("./pages/settings/BostaSettings"),
 );
-const TurboStatusMapping = React.lazy(
-  () => import("./pages/settings/TurboStatusMapping"),
+const ShippingStatusMapping = React.lazy(
+  () => import("./pages/settings/ShippingStatusMapping"),
 );
 const TurboTicketDetails = React.lazy(
   () => import("./pages/settings/TicketDetails"),
@@ -8243,8 +8243,14 @@ const AppContent = () => {
                 <Route
                   path="/settings/turbo/status-mapping"
                   element={
+                    <Navigate to="/settings/shipping-status-mapping" replace />
+                  }
+                />
+                <Route
+                  path="/settings/shipping-status-mapping"
+                  element={
                     <Layout>
-                      <TurboStatusMapping />
+                      <ShippingStatusMapping />
                     </Layout>
                   }
                 />
@@ -10688,4 +10694,3 @@ const App = () => {
 };
 
 export default App;
-

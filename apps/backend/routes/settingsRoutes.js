@@ -7,6 +7,13 @@ const verifyToken = require('../utils/verifyToken');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
 const { TURBO_STATUS_DEFINITIONS, SYSTEM_STATUS_MAPPING } = require('../utils/statusNormalizer');
 const { isValidOrderStatusEnum } = require('../utils/orderStatusEnum');
+const {
+  PAYMENT_STATUS_OPTIONS,
+  getCarrierStatusProfile,
+  getCarrierStatusMappingState,
+  normalizeKey: normalizeProviderKey,
+  saveCarrierStatusMapping,
+} = require('../services/shipping/carrierStatusMappingService');
 
 const COMPANY_SETTINGS_SELECT = Object.freeze({
   id: true,
@@ -1205,6 +1212,211 @@ router.put('/turbo-status-mapping', verifyToken.authenticateToken, requireTurboM
   } catch (error) {
     console.error('❌ [TURBO-STATUS-MAPPING] Error updating:', error);
     res.status(500).json({ success: false, error: 'Failed to update turbo status mapping', details: error.message });
+  }
+});
+
+// ============================================
+// Generic shipping status mapping (all carriers)
+// ============================================
+
+router.get('/shipping-status-mappings', verifyToken.authenticateToken, requireTurboMappingAccess, async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة مطلوب', code: 'COMPANY_ID_REQUIRED' });
+    }
+
+    const prisma = getSharedPrismaClient();
+    const [company, carriers] = await Promise.all([
+      prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } }),
+      prisma.shippingCompany.findMany({
+        where: { companyId },
+        select: { id: true, name: true, providerKey: true, isActive: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+
+    const settings = company?.settings || '{}';
+    const providers = new Map();
+    for (const carrier of carriers) {
+      const providerKey = normalizeProviderKey(carrier.providerKey || 'MANUAL');
+      if (!providers.has(providerKey)) {
+        const profile = getCarrierStatusProfile(providerKey);
+        const state = profile ? getCarrierStatusMappingState(providerKey, settings) : null;
+        providers.set(providerKey, {
+          providerKey,
+          name: carrier.name,
+          carrierIds: [],
+          isActive: false,
+          supported: Boolean(profile && state),
+          statuses: profile?.statuses || [],
+          mapping: state?.mapping || null,
+          defaults: state?.defaults || null,
+          customized: Boolean(state?.customized),
+          updatedAt: state?.updatedAt || null,
+          updatedByName: state?.updatedByName || null,
+          history: state?.history || [],
+        });
+      }
+      const entry = providers.get(providerKey);
+      entry.carrierIds.push(carrier.id);
+      entry.isActive = entry.isActive || Boolean(carrier.isActive);
+    }
+
+    res.json({
+      success: true,
+      data: {
+        providers: [...providers.values()],
+        paymentStatuses: PAYMENT_STATUS_OPTIONS,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [SHIPPING-STATUS-MAPPING] Error fetching:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch shipping status mappings', details: error.message });
+  }
+});
+
+router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateToken, requireTurboMappingAccess, requireSettingsWrite, async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة مطلوب', code: 'COMPANY_ID_REQUIRED' });
+    }
+
+    const providerKey = normalizeProviderKey(req.params.providerKey);
+    const profile = getCarrierStatusProfile(providerKey);
+    if (!profile) {
+      return res.status(400).json({
+        success: false,
+        code: 'UNSUPPORTED_CARRIER_STATUS_MAPPING',
+        message: 'هذا المزوّد لا يدعم ربط الحالات من الإعدادات',
+      });
+    }
+
+    const { mapping } = req.body || {};
+    if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) {
+      return res.status(400).json({ success: false, message: 'بيانات mapping غير صالحة' });
+    }
+
+    const prisma = getSharedPrismaClient();
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { settings: true },
+    });
+    if (!company) {
+      return res.status(404).json({ success: false, message: 'الشركة غير موجودة' });
+    }
+
+    const currentState = getCarrierStatusMappingState(providerKey, company.settings);
+    const incoming = new Map(
+      Object.entries(mapping).map(([key, value]) => [normalizeProviderKey(key), value]),
+    );
+    const knownKeys = new Set(profile.statuses.map((status) => status.key));
+    const unknownKeys = [...incoming.keys()].filter((key) => !knownKeys.has(key));
+    if (unknownKeys.length > 0) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_SHIPPING_MAPPING_KEYS',
+        message: `حالات شحن غير معروفة: ${unknownKeys.join(', ')}`,
+        invalidKeys: unknownKeys,
+      });
+    }
+
+    let validCustomTargets = null;
+    const loadValidCustomTargets = async () => {
+      if (validCustomTargets) return validCustomTargets;
+      const customStatuses = prisma?.orderStatusConfig?.findMany
+        ? await prisma.orderStatusConfig.findMany({
+            where: { companyId, isActive: true },
+            select: { code: true, mapsToSystem: true },
+          })
+        : [];
+      validCustomTargets = new Map(
+        customStatuses
+          .filter((status) => isValidOrderStatusEnum(String(status.mapsToSystem || '').toUpperCase()))
+          .map((status) => [String(status.code || '').trim().toUpperCase(), String(status.code || '').trim()]),
+      );
+      return validCustomTargets;
+    };
+
+    const cleanMapping = {};
+    const invalidTargets = [];
+    for (const status of profile.statuses) {
+      const rawValue = incoming.has(status.key)
+        ? incoming.get(status.key)
+        : currentState.mapping[status.key];
+      const value = rawValue && typeof rawValue === 'object' ? rawValue : {};
+      const rawOrderStatus = value.orderStatus;
+      const normalizedOrderStatus =
+        rawOrderStatus === null || rawOrderStatus === undefined || String(rawOrderStatus).trim() === ''
+          ? null
+          : String(rawOrderStatus).trim().toUpperCase();
+      const rawPaymentStatus = value.paymentStatus;
+      const normalizedPaymentStatus =
+        rawPaymentStatus === null || rawPaymentStatus === undefined || String(rawPaymentStatus).trim() === ''
+          ? null
+          : String(rawPaymentStatus).trim().toUpperCase();
+
+      if (normalizedOrderStatus && !isValidOrderStatusEnum(normalizedOrderStatus)) {
+        const customTargets = await loadValidCustomTargets();
+        if (customTargets.has(normalizedOrderStatus)) {
+          cleanMapping[status.key] = {
+            orderStatus: customTargets.get(normalizedOrderStatus),
+            paymentStatus: normalizedPaymentStatus,
+          };
+        } else {
+          invalidTargets.push(normalizedOrderStatus);
+          continue;
+        }
+      } else {
+        cleanMapping[status.key] = {
+          orderStatus: normalizedOrderStatus,
+          paymentStatus: normalizedPaymentStatus,
+        };
+      }
+
+      if (normalizedPaymentStatus && !PAYMENT_STATUS_OPTIONS.some((option) => option.value === normalizedPaymentStatus)) {
+        invalidTargets.push(normalizedPaymentStatus);
+      }
+    }
+
+    if (invalidTargets.length > 0) {
+      const uniqueInvalidTargets = [...new Set(invalidTargets)];
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_SHIPPING_STATUS_MAPPING',
+        message: `قيم ربط غير صالحة: ${uniqueInvalidTargets.join(', ')}`,
+        invalidStatuses: uniqueInvalidTargets,
+      });
+    }
+
+    const result = await saveCarrierStatusMapping({
+      prisma,
+      companyId,
+      providerKey,
+      mapping: cleanMapping,
+      actor: req.user,
+    });
+    const state = result?.state || currentState;
+
+    res.json({
+      success: true,
+      data: {
+        providerKey,
+        mapping: state.mapping,
+        defaults: state.defaults,
+        customized: state.customized,
+        updatedAt: state.updatedAt,
+        updatedByName: state.updatedByName,
+        history: state.history,
+        changed: Boolean(result?.changed),
+        changes: result?.changes || [],
+      },
+      message: result?.changed ? 'تم حفظ ربط حالات الشحن بنجاح' : 'لا توجد تغييرات لحفظها',
+    });
+  } catch (error) {
+    console.error('❌ [SHIPPING-STATUS-MAPPING] Error updating:', error);
+    res.status(500).json({ success: false, error: 'Failed to update shipping status mapping', details: error.message });
   }
 });
 

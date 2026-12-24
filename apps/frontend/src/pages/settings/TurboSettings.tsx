@@ -46,7 +46,7 @@ const TurboSettings: React.FC = () => {
         t={t}
         onNavigateShippingCompanies={() => navigate("/shipping-companies")}
         onNavigateStoreSettings={() => navigate("/store-settings")}
-        onNavigateStatusMapping={() => navigate("/settings/turbo/status-mapping")}
+        onNavigateStatusMapping={() => navigate("/settings/shipping-status-mapping")}
       />
 
       <div className="bg-card shadow rounded-lg p-6 space-y-6 border border-border dark:border-border">

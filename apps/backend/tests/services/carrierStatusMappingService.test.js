@@ -1,0 +1,147 @@
+const {
+  PAYMENT_STATUSES,
+  PROVIDER_PROFILES,
+  getCarrierStatusMappingState,
+  getDefaultCarrierMapping,
+  resolveCustomCarrierRule,
+  saveCarrierStatusMapping,
+} = require('../../services/shipping/carrierStatusMappingService');
+
+describe('carrierStatusMappingService', () => {
+  test('all supported providers expose unique status keys with valid defaults', () => {
+    for (const [providerKey, profile] of Object.entries(PROVIDER_PROFILES)) {
+      const keys = profile.statuses.map((status) => status.key);
+      expect(keys.length).toBe(new Set(keys).size);
+      expect(keys.every((key) => key === String(key).toUpperCase())).toBe(true);
+      const defaults = getDefaultCarrierMapping(providerKey);
+      expect(Object.keys(defaults).sort()).toEqual([...keys].sort());
+      for (const value of Object.values(defaults)) {
+        expect(value.paymentStatus === null || PAYMENT_STATUSES.has(value.paymentStatus)).toBe(true);
+      }
+    }
+    expect(getDefaultCarrierMapping('UNKNOWN_PROVIDER')).toBeNull();
+  });
+
+  test('Mega keeps its existing default order statuses and payment behaviour', () => {
+    const defaults = getDefaultCarrierMapping('MEGA');
+    expect(defaults.DELIVERED).toEqual({ orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' });
+    expect(defaults.PARTIALLY_DELIVERED).toEqual({
+      orderStatus: 'PARTIALLY_DELIVERED',
+      paymentStatus: null,
+    });
+    expect(defaults.PROCESSING.orderStatus).toBe('PROCESSING');
+    expect(defaults.RETURNED.orderStatus).toBe('RETURNED');
+  });
+
+  test('a customized provider mapping overlays defaults and marks itself customized', () => {
+    const state = getCarrierStatusMappingState('MEGA', {
+      carrierStatusMappings: {
+        MEGA: {
+          mapping: {
+            DELIVERED: { orderStatus: 'PROCESSING', paymentStatus: 'REFUNDED' },
+          },
+          updatedByName: 'Admin',
+        },
+      },
+    });
+
+    expect(state.customized).toBe(true);
+    expect(state.mapping.DELIVERED).toEqual({ orderStatus: 'PROCESSING', paymentStatus: 'REFUNDED' });
+    expect(state.mapping.PROCESSING).toEqual({ orderStatus: 'PROCESSING', paymentStatus: null });
+    expect(state.updatedByName).toBe('Admin');
+    expect(resolveCustomCarrierRule(state, 'delivered')).toEqual({
+      orderStatus: 'PROCESSING',
+      paymentStatus: 'REFUNDED',
+    });
+  });
+
+  test('legacy Turbo mapping is a fallback, converted to the independent payment shape', () => {
+    const state = getCarrierStatusMappingState('TURBO', {
+      turboStatusMapping: {
+        delivered: { orderStatus: null },
+        cancelled: { orderStatus: 'PROCESSING' },
+      },
+    });
+
+    expect(state.customized).toBe(true);
+    expect(state.mapping.DELIVERED).toEqual({ orderStatus: null, paymentStatus: null });
+    expect(state.mapping.CANCELLED).toEqual({ orderStatus: 'PROCESSING', paymentStatus: null });
+    expect(state.mapping.PROCESSING).toEqual({ orderStatus: 'PROCESSING', paymentStatus: null });
+  });
+
+  test('generic mapping wins over legacy Turbo mapping', () => {
+    const state = getCarrierStatusMappingState('TURBO', {
+      turboStatusMapping: { delivered: { orderStatus: null } },
+      carrierStatusMappings: {
+        TURBO: {
+          mapping: { DELIVERED: { orderStatus: 'PROCESSING', paymentStatus: 'PENDING' } },
+        },
+      },
+    });
+
+    expect(state.mapping.DELIVERED).toEqual({ orderStatus: 'PROCESSING', paymentStatus: 'PENDING' });
+  });
+
+  test('unconfigured mappings do not return a custom rule', () => {
+    const state = getCarrierStatusMappingState('MEGA', {});
+    expect(state.customized).toBe(false);
+    expect(resolveCustomCarrierRule(state, 'DELIVERED')).toBeNull();
+    expect(resolveCustomCarrierRule(null, 'DELIVERED')).toBeNull();
+  });
+
+  test('saving a mapping merges defaults, records history, and mirrors legacy Turbo order statuses', async () => {
+    let settings = {};
+    const prisma = {
+      company: {
+        findUnique: jest.fn(async () => ({ settings: JSON.stringify(settings) })),
+        update: jest.fn(async ({ data }) => {
+          settings = JSON.parse(data.settings);
+          return { settings: data.settings };
+        }),
+      },
+    };
+    const actor = { id: 'user-1', firstName: 'Mona', lastName: 'Ali' };
+
+    const first = await saveCarrierStatusMapping({
+      prisma,
+      companyId: 'company-1',
+      providerKey: 'MEGA',
+      mapping: { DELIVERED: { orderStatus: 'PROCESSING', paymentStatus: 'REFUNDED' } },
+      actor,
+    });
+
+    expect(first.changed).toBe(true);
+    expect(first.changes).toEqual([
+      {
+        key: 'DELIVERED',
+        from: { orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' },
+        to: { orderStatus: 'PROCESSING', paymentStatus: 'REFUNDED' },
+      },
+    ]);
+    expect(first.state.mapping.PROCESSING.orderStatus).toBe('PROCESSING');
+    expect(first.state.updatedByName).toBe('Mona Ali');
+    expect(first.state.history).toHaveLength(1);
+    expect(first.state.history[0].changes).toHaveLength(1);
+
+    const second = await saveCarrierStatusMapping({
+      prisma,
+      companyId: 'company-1',
+      providerKey: 'MEGA',
+      mapping: { DELIVERED: { orderStatus: 'PROCESSING', paymentStatus: 'REFUNDED' } },
+      actor,
+    });
+    expect(second.changed).toBe(false);
+    expect(second.state.history).toHaveLength(1);
+    expect(prisma.company.update).toHaveBeenCalledTimes(1);
+
+    await saveCarrierStatusMapping({
+      prisma,
+      companyId: 'company-1',
+      providerKey: 'TURBO',
+      mapping: { DELIVERED: { orderStatus: 'DELIVERED', paymentStatus: null } },
+      actor,
+    });
+    expect(settings.turboStatusMapping.delivered).toEqual({ orderStatus: 'DELIVERED' });
+    expect(settings.carrierStatusMappings.TURBO.mapping.DELIVERED.paymentStatus).toBeNull();
+  });
+});

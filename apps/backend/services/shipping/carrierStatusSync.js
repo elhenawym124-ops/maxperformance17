@@ -10,6 +10,11 @@
 
 const { getSharedPrismaClient, safeQuery } = require('../sharedDatabase');
 const { recordShipmentEvent } = require('./shipmentEventService');
+const {
+  PAYMENT_STATUSES,
+  loadCarrierStatusMappingState,
+  resolveCustomCarrierRule,
+} = require('./carrierStatusMappingService');
 
 // ترتيب المراحل — يمنع push متأخر من إرجاع الشحنة لمرحلة أدنى
 const STATUS_RANK = {
@@ -153,6 +158,15 @@ async function applyCarrierStatus(params = {}, prismaClient = null) {
   const effectiveCompanyId = record.companyId || companyId || null;
   const nextStatus = String(status).toUpperCase();
   const currentStatus = String(record.status || '').toUpperCase();
+  const mappingState = await loadCarrierStatusMappingState({
+    prisma,
+    companyId: effectiveCompanyId,
+    providerKey,
+  }).catch((error) => {
+    console.warn('⚠️ [CARRIER-SYNC] Status mapping lookup warning:', error.message);
+    return null;
+  });
+  const customRule = resolveCustomCarrierRule(mappingState, nextStatus);
 
   const decision = force ? { apply: true } : decideTransition(currentStatus, nextStatus);
   if (!decision.apply) {
@@ -204,22 +218,31 @@ async function applyCarrierStatus(params = {}, prismaClient = null) {
   }
 
   let orderResult = null;
-  const targetOrderStatus = orderStatus === undefined
-    ? (SHIPMENT_TO_ORDER_STATUS[nextStatus] || null)
-    : orderStatus;
+  const targetOrderStatus = customRule
+    ? customRule.orderStatus ?? null
+    : orderStatus === undefined
+      ? (SHIPMENT_TO_ORDER_STATUS[nextStatus] || null)
+      : orderStatus;
+  const mappedPaymentStatus = String(customRule?.paymentStatus || '').toUpperCase();
+  const targetPaymentStatus = PAYMENT_STATUSES.has(mappedPaymentStatus) ? mappedPaymentStatus : null;
 
-  if (!skipOrderSync && record.orderId && targetOrderStatus) {
+  if (!skipOrderSync && record.orderId && (targetOrderStatus || targetPaymentStatus)) {
+    let order = null;
     try {
-      const orderService = require('../orderService');
-      const order = await safeQuery(
+      order = await safeQuery(
         () => prisma.order.findFirst({
           where: { id: record.orderId },
-          select: { id: true, orderNumber: true, companyId: true },
+          select: { id: true, orderNumber: true, companyId: true, paymentStatus: true },
         }),
         2,
       );
+    } catch (orderErr) {
+      console.warn('⚠️ [CARRIER-SYNC] Order sync warning:', orderErr.message);
+    }
 
-      if (order?.orderNumber && order?.companyId) {
+    if (order && targetOrderStatus && order.orderNumber && order.companyId) {
+      try {
+        const orderService = require('../orderService');
         orderResult = await orderService.updateOrderStatus(
           order.orderNumber,
           order.companyId,
@@ -235,9 +258,20 @@ async function applyCarrierStatus(params = {}, prismaClient = null) {
             source: `${String(providerKey).toLowerCase()}_${source}`,
           },
         );
+      } catch (orderErr) {
+        console.warn('⚠️ [CARRIER-SYNC] Order sync warning:', orderErr.message);
       }
-    } catch (orderErr) {
-      console.warn('⚠️ [CARRIER-SYNC] Order sync warning:', orderErr.message);
+    }
+
+    if (order && targetPaymentStatus && String(order.paymentStatus || '').toUpperCase() !== targetPaymentStatus) {
+      try {
+        await prisma.order.update({
+          where: { id: order.id },
+          data: { paymentStatus: targetPaymentStatus },
+        });
+      } catch (paymentErr) {
+        console.warn('⚠️ [CARRIER-SYNC] Payment sync warning:', paymentErr.message);
+      }
     }
   }
 

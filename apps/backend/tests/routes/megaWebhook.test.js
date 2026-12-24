@@ -33,7 +33,10 @@ const makeOrder = (overrides = {}) => ({
   ...overrides,
 });
 
-const makePrisma = ({ carrier, order } = {}) => ({
+const makePrisma = ({ carrier, order, companySettings = {} } = {}) => ({
+  company: {
+    findUnique: jest.fn().mockResolvedValue({ settings: JSON.stringify(companySettings) }),
+  },
   shippingCompany: {
     findFirst: jest.fn().mockResolvedValue(
       carrier === undefined
@@ -247,6 +250,39 @@ describe('megaWebhook', () => {
       megaUpdatedCod: '250.00',
       megaImagesCount: 1,
     });
+  });
+
+  test('applies merchant order/payment mapping while keeping the carrier shipment stage', async () => {
+    const prisma = makePrisma({
+      companySettings: {
+        carrierStatusMappings: {
+          MEGA: {
+            mapping: {
+              OUT_FOR_DELIVERY: { orderStatus: 'DELIVERED', paymentStatus: 'REFUNDED' },
+            },
+          },
+        },
+      },
+    });
+
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '4' },
+      { prisma, companyId: 'comp-1' },
+    );
+
+    expect(result.mapsToSystem).toBe('DELIVERED');
+    expect(prisma.shipment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'OUT_FOR_DELIVERY' }),
+      }),
+    );
+    expect(orderService.updateOrderStatus).toHaveBeenCalled();
+    expect(orderService.updateOrderStatus.mock.calls.at(-1)[2]).toBe('DELIVERED');
+    expect(prisma.order.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ paymentStatus: 'REFUNDED' }),
+      }),
+    );
   });
 
   test('falls back to direct order update when orderService fails', async () => {

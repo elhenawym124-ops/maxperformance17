@@ -159,6 +159,79 @@ describe('shipping hardening regressions', () => {
     expect(wrong).toMatchObject({ success: false, skipped: 'INVALID_TOKEN' });
   });
 
+  test('hashtagWebhook applies merchant order/payment mapping while keeping the carrier stage', async () => {
+    const prisma = {
+      company: {
+        findUnique: jest.fn().mockResolvedValue({
+          settings: JSON.stringify({
+            carrierStatusMappings: {
+              HASHTAG: {
+                mapping: {
+                  OUT_FOR_DELIVERY: { orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' },
+                },
+              },
+            },
+          }),
+        }),
+      },
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ord-ht-1',
+          orderNumber: 'ORD-HT-1',
+          companyId: 'comp-1',
+          status: 'SHIPPED',
+          providerKey: 'HASHTAG',
+          trackingNumber: 'HT-1',
+          deliveredAt: null,
+          metadata: '{}',
+          governorate: 'القاهرة',
+          city: 'القاهرة',
+          customerAddress: 'مدينة نصر',
+          shippingAddress: 'مدينة نصر',
+          currency: 'EGP',
+          shipments: [],
+        }),
+        update: jest.fn(async ({ data }) => ({ id: 'ord-ht-1', ...data })),
+      },
+      shippingCompany: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'carrier-ht',
+          name: 'Hashtag',
+          settings: '{}',
+          isActive: true,
+        }),
+      },
+      shipment: {
+        update: jest.fn(),
+        create: jest.fn(async ({ data }) => ({ id: 'shipment-new', ...data })),
+      },
+      orderStatusHistory: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
+    };
+
+    const result = await processHashtagWebhook(
+      { tracking_number: 'HT-1', status: 'out_for_delivery' },
+      { prisma },
+    );
+
+    expect(result.mapsToSystem).toBe('DELIVERED');
+    expect(prisma.shipment.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'OUT_FOR_DELIVERY' }),
+      }),
+    );
+    const orderService = require('../../services/orderService');
+    expect(orderService.updateOrderStatus).toHaveBeenCalled();
+    expect(orderService.updateOrderStatus.mock.calls.at(-1)[2]).toBe('DELIVERED');
+    expect(prisma.order.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ paymentStatus: 'COMPLETED' }),
+      }),
+    );
+  });
+
   test('lgController.handleWebhook rejects unsigned webhook in production when no token is configured', async () => {
     process.env.NODE_ENV = 'production';
     delete process.env.LG_WEBHOOK_TOKEN;

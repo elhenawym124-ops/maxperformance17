@@ -1351,7 +1351,7 @@ export const getSidebarConfig = (
                         { to: '/tickets', label: isEn ? 'Shipping Tickets & Chat' : 'تذاكر ودعم الشحن (Turbo)', requiredPermissions: ['orders.turbo.view', 'orders.shipping.view'] },
                         { to: '/shipping/carrier-inbox', label: isEn ? 'Carrier Messages' : 'محادثات شركات الشحن', requiredPermissions: ['orders.turbo.view', 'orders.shipping.view'] },
                         { to: '/shipping-companies', label: t('sidebar.shippingCompanies'), requiredPermissions: ['orders.shipping.view'] },
-                        { to: '/settings/turbo/status-mapping', label: isEn ? 'Shipping Status Mapping' : 'ربط حالات الشحن (Turbo)', requiredPermissions: ['orders.shipping.view', 'orders.turbo.view'] },
+                        { to: '/settings/shipping-status-mapping', label: isEn ? 'Shipping Status Mapping' : 'ربط حالات الشحن', requiredPermissions: ['orders.shipping.view', 'orders.turbo.view'] },
                         { to: '/shipping-settlement', label: t('sidebar.shippingSettlement'), requiredPermissions: ['orders.shipping.view'] },
                     ],
                 },

@@ -8,6 +8,7 @@ const { getSystemStatusFromTurbo, getSystemStatusFromTurboWithCustomMapping } = 
 const { GUEST_ORDER_STATUS_MAP } = require('../utils/turbo/constants');
 const { ensureReturnOrder } = require('./partialReturnService');
 const { isValidOrderStatusEnum, resolveOrderStatusForStorage } = require('../utils/orderStatusEnum');
+const { getCarrierStatusMappingState } = require('./shipping/carrierStatusMappingService');
 const orderService = require('./orderService');
 
 function getPartialReturnCode(payload = {}) {
@@ -40,8 +41,9 @@ function stripReturnSuffix(code) {
 }
 
 /**
- * Fetch per-company turboStatusMapping from company settings.
- * Returns null if no custom mapping is configured.
+ * Fetch the effective Turbo mapping (generic provider mapping first, legacy
+ * company turboStatusMapping as fallback). Returns null when no custom mapping
+ * is configured so the built-in defaults keep working.
  */
 async function getCompanyTurboMapping(companyId) {
   if (!companyId) return null;
@@ -52,8 +54,14 @@ async function getCompanyTurboMapping(companyId) {
       select: { settings: true }
     });
     if (!company?.settings) return null;
-    const parsed = typeof company.settings === 'string' ? JSON.parse(company.settings) : company.settings;
-    return parsed.turboStatusMapping || null;
+    const state = getCarrierStatusMappingState('TURBO', company.settings);
+    if (!state?.customized) return null;
+    return Object.fromEntries(
+      Object.entries(state.mapping).map(([key, value]) => [
+        key.toLowerCase(),
+        { orderStatus: value.orderStatus ?? null, paymentStatus: value.paymentStatus ?? null },
+      ]),
+    );
   } catch (e) {
     console.warn(`⚠️ [TURBO-SYNC] Failed to fetch company turbo mapping for ${companyId}:`, e.message);
     return null;

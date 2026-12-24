@@ -232,11 +232,18 @@ const getSystemStatusFromTurboWithCustomMapping = (rawStatus, customMapping) => 
     customMapping[canonical] !== null &&
     typeof customMapping[canonical] === 'object'
   ) {
-    const mappedOrderStatus = customMapping[canonical].orderStatus || null;
+    const entry = customMapping[canonical];
+    const mappedOrderStatus = entry.orderStatus || null;
+    const hasExplicitPaymentStatus = Object.prototype.hasOwnProperty.call(entry, 'paymentStatus');
+    const mappedPaymentStatus = hasExplicitPaymentStatus
+      ? entry.paymentStatus || null
+      : mappedOrderStatus === 'DELIVERED'
+        ? 'COMPLETED'
+        : null;
     return {
       canonicalTurboStatus: canonical,
       orderStatus: mappedOrderStatus,
-      paymentStatus: mappedOrderStatus === 'DELIVERED' ? 'COMPLETED' : null,
+      paymentStatus: mappedPaymentStatus,
     };
   }
 

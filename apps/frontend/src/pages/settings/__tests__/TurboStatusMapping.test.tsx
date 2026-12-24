@@ -4,13 +4,13 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import TurboStatusMapping from "../TurboStatusMapping";
+import ShippingStatusMapping from "../ShippingStatusMapping";
 
 const mockApiGet = vi.fn();
 const mockApiPut = vi.fn();
 const mockToastSuccess = vi.fn();
 const mockToastError = vi.fn();
-const mockI18nToastError = vi.fn();
+const mockToastInfo = vi.fn();
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "ar" } }),
@@ -20,13 +20,7 @@ vi.mock("sonner", () => ({
   toast: {
     success: (...args: unknown[]) => mockToastSuccess(...args),
     error: (...args: unknown[]) => mockToastError(...args),
-  },
-}));
-
-vi.mock("../../../utils/i18n-toast", () => ({
-  tToast: {
-    success: (...args: unknown[]) => mockToastSuccess(...args),
-    error: (...args: unknown[]) => mockI18nToastError(...args),
+    info: (...args: unknown[]) => mockToastInfo(...args),
   },
 }));
 
@@ -37,44 +31,97 @@ vi.mock("../../../services/apiClient", () => ({
   },
 }));
 
-const mappingResponse = {
+const defaults = {
+  DELIVERED: { orderStatus: "DELIVERED", paymentStatus: "COMPLETED" },
+  RETURNED: { orderStatus: "RETURNED", paymentStatus: null },
+};
+
+const mappingPayload = {
   data: {
     success: true,
     data: {
-      mapping: {
-        delivered: { orderStatus: "DELIVERED" },
-        cancelled: { orderStatus: null },
-      },
+      providers: [
+        {
+          providerKey: "MEGA",
+          name: "Mega (ميجا)",
+          carrierIds: ["carrier-mega"],
+          isActive: true,
+          supported: true,
+          statuses: [
+            {
+              key: "DELIVERED",
+              labelAr: "تم التسليم",
+              labelEn: "Delivered",
+              defaultOrderStatus: "DELIVERED",
+              defaultPaymentStatus: "COMPLETED",
+            },
+            {
+              key: "RETURNED",
+              labelAr: "مرتجع",
+              labelEn: "Returned",
+              defaultOrderStatus: "RETURNED",
+              defaultPaymentStatus: null,
+            },
+          ],
+          mapping: defaults,
+          defaults,
+          customized: false,
+          updatedAt: null,
+          updatedByName: null,
+          history: [],
+        },
+      ],
+      paymentStatuses: [
+        { value: "PENDING", labelAr: "قيد الانتظار", labelEn: "Pending" },
+        { value: "COMPLETED", labelAr: "مكتمل", labelEn: "Completed" },
+        { value: "REFUNDED", labelAr: "مسترد", labelEn: "Refunded" },
+      ],
     },
   },
 };
 
-const statusesResponse = {
+const statusesPayload = {
   data: {
     success: true,
     data: [
       { code: "DELIVERED", name: "تم التسليم" },
+      { code: "RETURNED", name: "مرتجع" },
       { code: "PROCESSING", name: "قيد التنفيذ" },
-      { code: "CANCELLED", name: "ملغي" },
     ],
   },
 };
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={["/settings/turbo/status-mapping"]}>
-      <TurboStatusMapping />
+    <MemoryRouter initialEntries={["/settings/shipping-status-mapping"]}>
+      <ShippingStatusMapping />
     </MemoryRouter>,
   );
 
-describe("TurboStatusMapping", () => {
+describe("ShippingStatusMapping", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     mockApiGet.mockImplementation((url: string) =>
-      Promise.resolve(url === "/settings/turbo-status-mapping" ? mappingResponse : statusesResponse),
+      Promise.resolve(url === "/settings/shipping-status-mappings" ? mappingPayload : statusesPayload),
     );
-    mockApiPut.mockResolvedValue({ data: { success: true, data: { mapping: {} } } });
+    mockApiPut.mockImplementation((_url: string, body: { mapping: Record<string, unknown> }) =>
+      Promise.resolve({
+        data: {
+          success: true,
+          data: {
+            mapping: body.mapping,
+            defaults,
+            customized: true,
+            updatedAt: new Date().toISOString(),
+            updatedByName: "مدير",
+            history: [],
+            changed: true,
+            changes: [],
+          },
+        },
+      }),
+    );
   });
 
   afterEach(() => {
@@ -82,26 +129,27 @@ describe("TurboStatusMapping", () => {
     vi.restoreAllMocks();
   });
 
-  it("labels the empty choice as leaving the order status unchanged and saves null", async () => {
+  it("maps order status and payment status independently for a selected carrier", async () => {
     renderPage();
 
-    expect(await screen.findByText(/ربط حالات Turbo Express بحالات النظام/)).toBeInTheDocument();
-    expect(screen.getAllByRole("option", { name: /لا تغيّر حالة الطلب/ }).length).toBeGreaterThan(0);
+    expect(await screen.findByRole("heading", { name: /ربط حالات شركات الشحن/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Mega (ميجا)" })).toBeInTheDocument();
 
-    const deliveredSelect = screen
-      .getAllByRole("combobox")
-      .find((element) => (element as HTMLSelectElement).value === "DELIVERED");
-    expect(deliveredSelect).toBeTruthy();
+    const orderSelect = screen.getByLabelText("حالة الطلب لحالة تم التسليم");
+    const paymentSelect = screen.getByLabelText("حالة الدفع لحالة تم التسليم");
+    expect((orderSelect as HTMLSelectElement).value).toBe("DELIVERED");
+    expect((paymentSelect as HTMLSelectElement).value).toBe("COMPLETED");
 
-    fireEvent.change(deliveredSelect as HTMLSelectElement, { target: { value: "" } });
+    fireEvent.change(orderSelect, { target: { value: "" } });
+    fireEvent.change(paymentSelect, { target: { value: "REFUNDED" } });
     fireEvent.click(screen.getByRole("button", { name: /حفظ جدول الحالات/ }));
 
     await waitFor(() => {
       expect(mockApiPut).toHaveBeenCalledWith(
-        "/settings/turbo-status-mapping",
+        "/settings/shipping-status-mappings/MEGA",
         expect.objectContaining({
           mapping: expect.objectContaining({
-            delivered: { orderStatus: null },
+            DELIVERED: { orderStatus: null, paymentStatus: "REFUNDED" },
           }),
         }),
       );
@@ -112,11 +160,11 @@ describe("TurboStatusMapping", () => {
     mockApiGet.mockRejectedValueOnce(new Error("network down"));
     renderPage();
 
-    expect(await screen.findByText("تعذر تحميل جدول ربط الحالات")).toBeInTheDocument();
+    expect(await screen.findByText("تعذر تحميل ربط حالات شركات الشحن")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /حفظ جدول الحالات/ })).not.toBeInTheDocument();
 
     mockApiGet.mockImplementation((url: string) =>
-      Promise.resolve(url === "/settings/turbo-status-mapping" ? mappingResponse : statusesResponse),
+      Promise.resolve(url === "/settings/shipping-status-mappings" ? mappingPayload : statusesPayload),
     );
     fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
 
