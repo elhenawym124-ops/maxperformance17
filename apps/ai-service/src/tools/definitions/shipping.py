@@ -759,6 +759,16 @@ async def shipping_ticket_get(input_data: ShippingTicketGetInput) -> dict[str, A
         return {"success": False, "error": str(exc)}
 
 
+def _other_carrier(order: dict[str, Any] | None) -> str:
+    """Name of the carrier holding the order when it is an integrated one other than Turbo."""
+    shipments = (order or {}).get("shipments") or []
+    carriers = {str(s.get("carrierCode") or "MANUAL").upper(): str(s.get("shippingCompany") or "") for s in shipments}
+    if not carriers or "TURBO" in carriers or "MANUAL" in carriers:
+        return ""
+    code, name = next(iter(carriers.items()))
+    return name or code
+
+
 async def _load_order_for_appointment_guard(company_id: str, code: str) -> dict[str, Any] | None:
     """Best-effort order lookup for the scheduled-delivery appointment guard."""
     import src.db.session as _db_mod
@@ -811,6 +821,18 @@ async def shipping_ticket_create(input_data: ShippingTicketCreateInput) -> dict[
 
     client = get_backend_client()
     try:
+        order = await _load_order_for_appointment_guard(company_id, input_data.code) if input_data.code else None
+        other_carrier = _other_carrier(order)
+        if other_carrier:
+            return _executed_result("SHIPPING_TICKET_CREATE", {
+                "success": False,
+                "errorCode": "WRONG_CARRIER",
+                "error": (
+                    f"الشحنة دي مع {other_carrier}، والتذاكر هنا بتروح لتربو بس فمش هتتحل عندهم. "
+                    "متقوليش إنك فتحتي تذكرة. بلّغي المتجر بـ escalate_to_human برقم الأوردر والمشكلة."
+                ),
+            })
+
         explicit_category = input_data.category_id is not None
         category_id = input_data.category_id
         if not category_id:
@@ -827,7 +849,6 @@ async def shipping_ticket_create(input_data: ShippingTicketCreateInput) -> dict[
             explicit_category=explicit_category,
             content=input_data.content,
         ):
-            order = await _load_order_for_appointment_guard(company_id, input_data.code)
             appointment = appointment_info(order)
             if not appointment["appointmentNotDue"]:
                 conv_appointment = await _load_conversation_appointment(client, company_id, order, input_data.code)

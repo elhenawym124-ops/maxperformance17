@@ -190,3 +190,27 @@ async def test_shipment_ticket_needs_a_code(monkeypatch, fields, is_created):
     ))
     assert res["result"]["success"] is is_created
     assert bool(client.created) is is_created
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("carriers", "is_created"),
+    [(["MEGA"], False), (["MEGA", "TURBO"], True), (["TURBO"], True), (["MANUAL"], True), ([], True)],
+)
+async def test_turbo_ticket_is_refused_for_another_carriers_shipment(monkeypatch, carriers, is_created):
+    """Live tickets 3199558/3200641/3200710: Mega shipments were reported to Turbo."""
+    client = _TicketClient()
+    _use_client(monkeypatch, client)
+
+    async def _order(company_id, code):
+        return {"shipments": [{"carrierCode": c, "shippingCompany": c.title()} for c in carriers]}
+
+    monkeypatch.setattr("src.tools.definitions.shipping._load_order_for_appointment_guard", _order)
+    res = await shipping_ticket_create(ShippingTicketCreateInput(
+        content="الشحنة رجعت مرتجع", code="HZ6003228", category_id=67, company_id="comp_qa",
+    ))
+    assert res["result"]["success"] is is_created
+    assert bool(client.created) is is_created
+    if not is_created:
+        assert res["result"]["errorCode"] == "WRONG_CARRIER"
+        assert "Mega" in res["result"]["error"]

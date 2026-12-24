@@ -263,7 +263,6 @@ async def test_shipping_ticket_create_allows_non_delay_ticket_before_appointment
         ))
 
     assert res["result"]["success"] is True
-    mock_get_order.assert_not_awaited()
     fake_client.create_shipping_ticket.assert_awaited_once()
 
 

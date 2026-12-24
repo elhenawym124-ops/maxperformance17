@@ -435,6 +435,49 @@ async function runTests() {
     assert.equal(res.processed?.tickets || 0, expectedReplies);
   }
 
+  // 4h. Live tickets 3199558/3200641/3200710: Mega shipments opened at Turbo by mistake
+  for (const [carriers, isOther] of [[['MEGA'], true], [['MEGA', 'TURBO'], false], [['TURBO'], false], [['MANUAL'], false], [[], false], [['MEGA+T'], false]]) {
+    let asked = null;
+    const prompts = [];
+    const alerts = [];
+    await autonomousSupportService.runCompanyCycle(
+      'comp_7',
+      { force: true, autoReturns: false },
+      {
+        prisma: {
+          carrierTicket: {
+            findMany: async () => [{
+              id: 't_m', providerKey: 'TURBO', externalId: '3199558', code: '3199558', status: 'OPEN',
+              subject: 'الشحنة HZ6003228 (أوردر ORD-942383-457) رجعت مرتجع',
+            }],
+          },
+          carrierTicketMessage: { findFirst: async () => ({ id: 'mm', externalId: 'extm', direction: 'INBOUND', body: 'الكود غير صحيح' }) },
+          shipment: { findMany: async ({ where }) => { asked = where; return carriers.map((c) => ({ carrierType: c.split('+')[0], order: { turboTrackingNumber: c.includes('+T') ? '39412484' : null } })); } },
+          company: { findUnique: async () => null },
+          aiRuntimeLedger: { findUnique: async () => null, count: async () => 0, create: async ({ data }) => data, updateMany: async () => ({}) },
+          aiNotification: { create: async ({ data }) => alerts.push(data) },
+        },
+        ticketThreadService: {
+          getSettings: async () => ({ enabled: true, autoReply: true, autoReplyIntents: [] }),
+          applyReplyPolicy: ticketThreadService.applyReplyPolicy,
+        },
+        listAgents: async () => [{ id: 'agent_y', name: 'ياسمين', role: 'CUSTOMER_SUPPORT', status: 'ACTIVE' }],
+        chatWithAgent: async ({ message }) => {
+          prompts.push(message);
+          return { success: true, tool_calls: [executedTool('shipping_ticket_reply', true)] };
+        },
+      }
+    );
+    assert.equal(asked.companyId, 'comp_7');
+    assert.deepEqual(asked.OR[0].trackingNumber.in, ['HZ6003228', 'ORD-942383-457']);
+    assert.equal(prompts.length, 1);
+    assert.equal(/الشحنة مع شركة MEGA/.test(prompts[0]), isOther);
+    // Either way the merchant hears about it: wrong carrier, or the carrier wants a code we lack.
+    const urgent = alerts.filter((alert) => alert.severity === 'high');
+    assert.equal(urgent.length, 1);
+    assert.match(urgent[0].message, isOther ? /MEGA/ : /طالبة كود الشحنة/);
+  }
+
   // 5. scheduleCompanyCycle debounces duplicate triggers
   {
     let calls = 0;

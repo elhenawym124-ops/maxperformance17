@@ -61,6 +61,26 @@ function toolCallSucceeded(res, toolName) {
   });
 }
 
+/** Carrier that really holds the ticket's shipment, when it is not the one the ticket was opened with. */
+async function findOtherCarrier(prisma, companyId, ticket) {
+  if (!prisma.shipment?.findMany) return null;
+  const inSubject = String(ticket.subject || '').match(/ORD-[\d-]+|\b[A-Z]{2}\d{6,}\b/g) || [];
+  const refs = [...new Set([ticket.code, ...inSubject])].filter((ref) => ref && String(ref) !== String(ticket.externalId));
+  if (refs.length === 0) return null;
+  const shipments = await prisma.shipment
+    .findMany({
+      where: { companyId, OR: [{ trackingNumber: { in: refs } }, { order: { orderNumber: { in: refs } } }] },
+      select: { carrierType: true, order: { select: { turboTrackingNumber: true } } },
+    })
+    .catch(() => []);
+  const carriers = shipments.flatMap((row) => [
+    String(row.carrierType || 'MANUAL').toUpperCase(),
+    ...(row.order?.turboTrackingNumber ? ['TURBO'] : []),
+  ]);
+  const own = String(ticket.providerKey || 'TURBO').toUpperCase();
+  return carriers.length === 0 || carriers.includes(own) || carriers.includes('MANUAL') ? null : carriers[0];
+}
+
 async function runInBatches(items, worker) {
   for (let i = 0; i < items.length; i += REPLY_CONCURRENCY) {
     await Promise.all(items.slice(i, i + REPLY_CONCURRENCY).map(worker));
@@ -216,6 +236,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
         externalId: ticket.externalId,
         code: ticket.code || null,
         subject: ticket.subject || null,
+        otherCarrier: await findOtherCarrier(prisma, companyId, ticket),
         latestMessagePreview: String(latestMsg.body || '').slice(0, 140),
         ledgerKey: key,
       });
@@ -358,12 +379,47 @@ function buildShipConvMicroPrompt(conv) {
   ].join('\n');
 }
 
+/** Turbo echoes the ticket number as `code` when the ticket has no shipment. */
+function hasShipmentCode(ticket) {
+  return Boolean(ticket.code) && String(ticket.code) !== String(ticket.externalId);
+}
+
+/** What only the merchant can settle. The agent has no conversation to escalate from in a background task. */
+function merchantActionFor(ticket) {
+  if (ticket.otherCarrier) return `الشحنة مع شركة ${ticket.otherCarrier} والتذكرة مفتوحة عند شركة شحن تانية. تابع المشكلة مع ${ticket.otherCarrier}.`;
+  if (!hasShipmentCode(ticket) && /كود|بوليص/.test(String(ticket.latestMessagePreview || ''))) {
+    return 'شركة الشحن طالبة كود الشحنة، والتذكرة مفتوحة من غير كود. ابعت الكود في التذكرة.';
+  }
+  return null;
+}
+
+async function notifyMerchantAction(prisma, companyId, ticket) {
+  const action = merchantActionFor(ticket);
+  if (!action || !prisma.aiNotification?.create) return;
+  await prisma.aiNotification
+    .create({
+      data: {
+        companyId,
+        type: 'AGENT_SHIPPING_CARRIER_REPLY',
+        severity: 'high',
+        title: `تذكرة ${ticket.externalId} محتاجة تدخلك`,
+        message: `${action}${ticket.subject ? ` (${ticket.subject})` : ''}`,
+        metadata: JSON.stringify({ threadId: ticket.id, code: ticket.code, externalId: ticket.externalId }),
+      },
+    })
+    .catch(() => null);
+}
+
 function buildTicketMicroPrompt(ticket) {
-  // Turbo echoes the ticket number as `code` when the ticket has no shipment.
-  const hasShipment = ticket.code && String(ticket.code) !== String(ticket.externalId);
-  const shipment = hasShipment
+  if (ticket.otherCarrier) {
+    return [
+      `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}. الشحنة مع شركة ${ticket.otherCarrier}، والتذكرة اتفتحت عند شركة شحن تانية بالغلط.`,
+      'ردّي مرة واحدة عبر shipping_ticket_reply: اعتذري إن الشحنة مش عندهم واطلبي غلق التذكرة، من غير أي طلب أو كود. المتجر بيتبلّغ تلقائي.',
+    ].join('\n');
+  }
+  const shipment = hasShipmentCode(ticket)
     ? ` (شحنة ${ticket.code})`
-    : ' (مفيش كود شحنة مسجل؛ رقم التذكرة مش كود شحنة. لو الكود مش موجود في رسايل التذكرة أو طلب العميل، متخمنيهوش: قولي للشركة إن المتجر هيبعته، واستخدمي escalate_to_human)';
+    : ' (مفيش كود شحنة مسجل؛ رقم التذكرة مش كود شحنة. لو الكود مش موجود في رسايل التذكرة أو طلب العميل، متخمنيهوش: قولي للشركة إن المتجر هيبعته. المتجر بيتبلّغ تلقائي)';
   return [
     `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}${shipment}${ticket.latestMessagePreview ? ` ("${ticket.latestMessagePreview}")` : ''}.`,
     '1) راجعي shipping_ticket_get و customer_chat_history.',
@@ -468,6 +524,7 @@ async function runCompanyCycle(companyId, options = {}, deps = {}) {
         chatWithAgent,
         verifyFn: async (res) => toolCallSucceeded(res, 'shipping_ticket_reply'),
       });
+      if (outcome.executed) await notifyMerchantAction(prisma, companyId, ticket);
       if (outcome.verified) {
         ticketsDone++;
         notesSummary.push(`تذكرة ${ticket.externalId || ticket.id}`);
