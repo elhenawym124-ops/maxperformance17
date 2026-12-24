@@ -658,7 +658,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
   const prisma = getSharedPrismaClient();
   const dateFilter = buildDateFilter(from, to);
 
-  const [carriers, shipmentGroups, deliveryEvents] = await Promise.all([
+  const [carriers, shipmentGroups, deliveryEvents, deliveredShipments] = await Promise.all([
     prisma.shippingCompany.findMany({
       where: { companyId },
       select: { id: true, name: true, providerKey: true, isActive: true },
@@ -681,6 +681,20 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
         shipment: { select: { shippingCompanyId: true, createdAt: true } },
       },
       orderBy: { createdAt: 'asc' },
+    }),
+    prisma.shipment.findMany({
+      where: {
+        companyId,
+        shippingCompanyId: { not: null },
+        status: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED'], mode: 'insensitive' },
+        ...dateFilter,
+      },
+      select: {
+        id: true,
+        shippingCompanyId: true,
+        createdAt: true,
+        order: { select: { deliveredAt: true } },
+      },
     }),
   ]);
 
@@ -718,17 +732,33 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
 
   const durationByCarrier = new Map();
   const seenDeliveredShipments = new Set();
-  for (const event of deliveryEvents) {
-    if (seenDeliveredShipments.has(event.shipmentId)) continue;
-    seenDeliveredShipments.add(event.shipmentId);
-    const carrierId = event.shipment?.shippingCompanyId;
-    const deliveredAt = new Date(event.createdAt).getTime();
-    const startedAt = new Date(event.shipment?.createdAt).getTime();
-    if (!carrierId || !Number.isFinite(deliveredAt) || !Number.isFinite(startedAt) || deliveredAt < startedAt) continue;
+  const addDeliveryDuration = (shipmentId, carrierId, deliveredAtValue, startedAtValue) => {
+    if (!carrierId || seenDeliveredShipments.has(shipmentId)) return;
+    const deliveredAt = new Date(deliveredAtValue).getTime();
+    const startedAt = new Date(startedAtValue).getTime();
+    if (!Number.isFinite(deliveredAt) || !Number.isFinite(startedAt) || deliveredAt < startedAt) return;
+    seenDeliveredShipments.add(shipmentId);
     const cur = durationByCarrier.get(carrierId) || { totalMs: 0, count: 0 };
     cur.totalMs += deliveredAt - startedAt;
     cur.count += 1;
     durationByCarrier.set(carrierId, cur);
+  };
+  for (const event of deliveryEvents) {
+    addDeliveryDuration(
+      event.shipmentId,
+      event.shipment?.shippingCompanyId,
+      event.createdAt,
+      event.shipment?.createdAt,
+    );
+  }
+  for (const shipment of deliveredShipments) {
+    if (!shipment.order?.deliveredAt) continue;
+    addDeliveryDuration(
+      shipment.id,
+      shipment.shippingCompanyId,
+      shipment.order.deliveredAt,
+      shipment.createdAt,
+    );
   }
 
   const rows = carriers.map((carrier) => {

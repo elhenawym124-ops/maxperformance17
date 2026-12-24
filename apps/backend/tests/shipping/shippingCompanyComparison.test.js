@@ -4,6 +4,7 @@ const mockPrisma = {
   },
   shipment: {
     groupBy: jest.fn(),
+    findMany: jest.fn(),
   },
   shipmentEvent: {
     findMany: jest.fn(),
@@ -81,6 +82,14 @@ describe('Shipping Companies Comparison Report', () => {
       { shipmentId: 's4', createdAt: '2026-11-01T00:00:00Z', shipment: { shippingCompanyId: 'carrier-bosta', createdAt: '2026-11-04T00:00:00Z' } },
     ]);
 
+    mockPrisma.shipment.findMany.mockResolvedValueOnce([
+      { id: 's1', shippingCompanyId: 'carrier-turbo', createdAt: '2026-11-01T00:00:00Z', order: { deliveredAt: '2026-11-03T00:00:00Z' } },
+      { id: 's5', shippingCompanyId: 'carrier-turbo', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: '2026-11-06T06:00:00Z' } },
+      { id: 's6', shippingCompanyId: 'carrier-turbo', createdAt: '2026-11-07T00:00:00Z', order: { deliveredAt: '2026-11-08T16:00:00Z' } },
+      { id: 's7', shippingCompanyId: 'carrier-bosta', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: '2026-11-05T18:00:00Z' } },
+      { id: 's8', shippingCompanyId: 'carrier-bosta', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: null } },
+    ]);
+
     const res = await request(app).get(
       '/api/v1/shipping-reports/by-shipping-company?from=2026-11-01&to=2026-11-30',
     );
@@ -99,7 +108,7 @@ describe('Shipping Companies Comparison Report', () => {
       returned: 2,
       deliveryRate: 83.3,
       returnRate: 16.7,
-      avgDeliveryHours: 15,
+      avgDeliveryHours: 25,
       codCollected: 3500,
     });
     expect(bosta).toMatchObject({
@@ -111,7 +120,7 @@ describe('Shipping Companies Comparison Report', () => {
       inProgress: 2,
       deliveryRate: 50,
       returnRate: 25,
-      avgDeliveryHours: 12,
+      avgDeliveryHours: 15,
       codCollected: 2200,
     });
     expect(qp).toMatchObject({
@@ -133,7 +142,7 @@ describe('Shipping Companies Comparison Report', () => {
       codCollected: 5700,
       deliveryRate: 66.7,
       returnRate: 20.8,
-      avgDeliveryHours: 14,
+      avgDeliveryHours: 21.7,
     });
 
     expect(mockPrisma.shippingCompany.findMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -152,12 +161,21 @@ describe('Shipping Companies Comparison Report', () => {
         shipment: expect.objectContaining({ companyId: 'company-a', shippingCompanyId: { not: null } }),
       }),
     }));
+    expect(mockPrisma.shipment.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        companyId: 'company-a',
+        shippingCompanyId: { not: null },
+        status: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED'], mode: 'insensitive' },
+      }),
+      select: expect.objectContaining({ order: { select: { deliveredAt: true } } }),
+    }));
   });
 
   it('returns empty rows and zero totals when no carriers exist', async () => {
     mockPrisma.shippingCompany.findMany.mockResolvedValueOnce([]);
     mockPrisma.shipment.groupBy.mockResolvedValueOnce([]);
     mockPrisma.shipmentEvent.findMany.mockResolvedValueOnce([]);
+    mockPrisma.shipment.findMany.mockResolvedValueOnce([]);
 
     const res = await request(app).get('/api/v1/shipping-reports/by-shipping-company');
 
