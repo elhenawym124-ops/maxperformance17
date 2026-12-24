@@ -3754,6 +3754,7 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
     let pendingCarrierValue = 0;
 
     const branchMap = {};
+    const carrierMap = {};
     const governorateMap = {};
     const returnReasonMap = {};
     const productReturnMap = {};
@@ -3806,20 +3807,29 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
 
       const isInTransit = !isDelivered && !isReturned;
 
-      // Branch / Carrier attribution
-      const branchName = (order.turboBranchName || order.shipments?.[0]?.shippingCompany?.name || (order.turboShipmentId ? 'شركة Turbo' : 'شحن داخلي / مناديب')).trim();
-      if (!branchMap[branchName]) {
-        branchMap[branchName] = {
-          name: branchName,
-          totalShipped: 0,
-          delivered: 0,
-          returned: 0,
-          inTransit: 0,
-          codCollected: 0,
-          lostShipping: 0
+      // Carrier attribution: the external shipping company only.
+      const rawCarrier = String(
+        order.shipments?.[0]?.shippingCompany?.name
+        || ((order.turboShipmentId || order.turboTrackingNumber) ? 'Turbo' : 'شحن داخلي / مناديب')
+      ).trim();
+      const carrierName = rawCarrier.toLowerCase().includes('turbo') ? 'Turbo' : (rawCarrier || 'غير محدد');
+      if (!carrierMap[carrierName]) {
+        carrierMap[carrierName] = {
+          name: carrierName, totalShipped: 0, delivered: 0, returned: 0, inTransit: 0, codCollected: 0, lostShipping: 0
         };
       }
-      branchMap[branchName].totalShipped += 1;
+      carrierMap[carrierName].totalShipped += 1;
+
+      // Branch attribution: only an actual branch name, never the carrier.
+      const branchName = String(order.turboBranchName || '').trim();
+      if (branchName) {
+        if (!branchMap[branchName]) {
+          branchMap[branchName] = {
+            name: branchName, totalShipped: 0, delivered: 0, returned: 0, inTransit: 0, codCollected: 0, lostShipping: 0
+          };
+        }
+        branchMap[branchName].totalShipped += 1;
+      }
 
       // Governorate attribution
       const rawGov = (order.governorate || order.city || 'غير محدد').trim();
@@ -3846,8 +3856,12 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
       if (isDelivered) {
         deliveredOrders += 1;
         codDeliveredRevenue += totalVal;
-        branchMap[branchName].delivered += 1;
-        branchMap[branchName].codCollected += totalVal;
+        carrierMap[carrierName].delivered += 1;
+        carrierMap[carrierName].codCollected += totalVal;
+        if (branchName) {
+          branchMap[branchName].delivered += 1;
+          branchMap[branchName].codCollected += totalVal;
+        }
         governorateMap[govName].delivered += 1;
         governorateMap[govName].codCollected += totalVal;
         dailyMap[dayKey].delivered += 1;
@@ -3856,8 +3870,12 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
         const estShip = shippingVal > 0 ? shippingVal : 45;
         lostShippingCost += estShip;
         returnedInventoryValue += subtotalVal;
-        branchMap[branchName].returned += 1;
-        branchMap[branchName].lostShipping += estShip;
+        carrierMap[carrierName].returned += 1;
+        carrierMap[carrierName].lostShipping += estShip;
+        if (branchName) {
+          branchMap[branchName].returned += 1;
+          branchMap[branchName].lostShipping += estShip;
+        }
         governorateMap[govName].returned += 1;
         dailyMap[dayKey].returned += 1;
 
@@ -3910,7 +3928,8 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
       } else {
         inTransitOrders += 1;
         inTransitRevenue += totalVal;
-        branchMap[branchName].inTransit += 1;
+        carrierMap[carrierName].inTransit += 1;
+        if (branchName) branchMap[branchName].inTransit += 1;
         governorateMap[govName].inTransit += 1;
         dailyMap[dayKey].inTransit += 1;
       }
@@ -3945,7 +3964,7 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
     const inTransitRate = pct(inTransitOrders, totalShipped);
     const stockRecoveryRate = pct(restockedCount, returnedOrders);
 
-    const branches = Object.values(branchMap).map(b => {
+    const mapPerformanceRows = (map) => Object.values(map).map(b => {
       const closed = b.delivered + b.returned;
       return {
         ...b,
@@ -3956,6 +3975,8 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
         lostShipping: round2(b.lostShipping)
       };
     }).sort((a, b) => b.totalShipped - a.totalShipped);
+    const branches = mapPerformanceRows(branchMap);
+    const carriers = mapPerformanceRows(carrierMap);
 
     const governorates = Object.values(governorateMap).map(g => {
       const closed = g.delivered + g.returned;
@@ -4014,6 +4035,7 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
           stockRecoveryRate
         },
         branches,
+        carriers,
         governorates,
         returnReasons,
         restockStatus: {

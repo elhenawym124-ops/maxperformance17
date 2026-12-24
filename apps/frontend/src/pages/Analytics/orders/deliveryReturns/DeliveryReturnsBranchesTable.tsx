@@ -18,9 +18,10 @@ export interface BranchPerformance {
 interface Props {
   branches: BranchPerformance[];
   search: string;
+  firstColumnLabel?: string;
 }
 
-export const DeliveryReturnsBranchesTable: React.FC<Props> = ({ branches, search }) => {
+export const DeliveryReturnsBranchesTable: React.FC<Props> = ({ branches, search, firstColumnLabel }) => {
   const { t } = useTranslation();
   const { formatPrice } = useCurrency();
 
@@ -43,15 +44,15 @@ export const DeliveryReturnsBranchesTable: React.FC<Props> = ({ branches, search
         <table className="w-full text-right text-xs">
           <thead className="bg-muted dark:bg-muted border-b border-border dark:border-border text-muted-foreground">
             <tr>
-              <th className="py-3 px-4 font-semibold">{t("deliveryReturnsReport.branchName")}</th>
+              <th className="py-3 px-4 font-semibold">{firstColumnLabel ?? t("deliveryReturnsReport.branchName")}</th>
               <th className="py-3 px-3 font-semibold">{t("deliveryReturnsReport.shipped")}</th>
               <th className="py-3 px-3 font-semibold text-success dark:text-success">{t("deliveryReturnsReport.delivered")}</th>
               <th className="py-3 px-3 font-semibold text-warning dark:text-warning">{t("deliveryReturnsReport.returned")}</th>
               <th className="py-3 px-3 font-semibold text-primary dark:text-primary">{t("deliveryReturnsReport.inTransit")}</th>
-              <th className="py-3 px-3 font-semibold cursor-help" title={t("deliveryReturnsReport.closedRateTooltip")}>
+              <th className="py-3 px-3 font-semibold cursor-help" title={String(t("deliveryReturnsReport.closedRateTooltip"))}>
                 {t("deliveryReturnsReport.closedRate")}
               </th>
-              <th className="py-3 px-3 font-semibold cursor-help" title={t("deliveryReturnsReport.returnRateTooltip")}>
+              <th className="py-3 px-3 font-semibold cursor-help" title={String(t("deliveryReturnsReport.returnRateTooltip"))}>
                 {t("deliveryReturnsReport.returnRate")}
               </th>
               <th className="py-3 px-4 font-semibold">{t("deliveryReturnsReport.codDeliveredRevenue")}</th>

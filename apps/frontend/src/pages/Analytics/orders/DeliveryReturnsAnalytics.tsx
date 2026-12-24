@@ -26,10 +26,11 @@ import { DeliveryReturnsProductsTable, TopReturnedProduct } from "./deliveryRetu
 import { Card } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 
-type ActiveTab = "overview" | "branches" | "governorates" | "reasons" | "products";
+type ActiveTab = "overview" | "carriers" | "branches" | "governorates" | "reasons" | "products";
 
 interface DeliveryReturnsLogisticsData {
   summary: LogisticsSummary;
+  carriers: BranchPerformance[];
   branches: BranchPerformance[];
   governorates: GovernoratePerformance[];
   returnReasons: ReturnReasonStat[];
@@ -71,6 +72,7 @@ const DeliveryReturnsAnalytics: React.FC = () => {
 
   const data = query.data;
   const summary = data?.summary;
+  const carriers = data?.carriers ?? [];
   const branches = data?.branches ?? [];
   const governorates = data?.governorates ?? [];
   const returnReasons = data?.returnReasons ?? [];
@@ -87,9 +89,10 @@ const DeliveryReturnsAnalytics: React.FC = () => {
   }, [summary, t]);
 
   const handleExport = () => {
-    if (!data || branches.length === 0) return;
-    const rows = branches.map((b) => ({
-      الفرع_أو_الشركة: b.name,
+    const source = activeTab === "carriers" ? carriers : branches;
+    if (!data || source.length === 0) return;
+    const rows = source.map((b) => ({
+      [activeTab === "carriers" ? "شركة_الشحن" : "الفرع"]: b.name,
       إجمالي_المشحون: b.totalShipped,
       تم_التسليم: b.delivered,
       مرتجع: b.returned,
@@ -98,13 +101,13 @@ const DeliveryReturnsAnalytics: React.FC = () => {
       نسبة_المرتجع: `${b.returnRate}%`,
       نقد_محصل: b.codCollected,
     }));
-    const headers = Object.keys(rows[0]);
+    const headers = Object.keys(rows[0]!);
     const csv = [headers.join(","), ...rows.map((r: any) => headers.map((h) => JSON.stringify(r[h] ?? "")).join(","))].join("\n");
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `delivery-returns-logistics-${range?.period || "30"}.csv`;
+    a.download = `delivery-returns-${activeTab === "carriers" ? "carriers" : "branches"}-${range?.period || "30"}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -133,7 +136,7 @@ const DeliveryReturnsAnalytics: React.FC = () => {
             initialEndDate={searchParams.get("endDate") || ""}
             onRangeChange={setRange}
           />
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={branches.length === 0} className="h-8 px-2.5 gap-1.5 text-xs font-mono border-border/70">
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={(activeTab === "carriers" ? carriers : branches).length === 0} className="h-8 px-2.5 gap-1.5 text-xs font-mono border-border/70">
             <Download className="h-3.5 w-3.5" />
             CSV
           </Button>
@@ -165,9 +168,13 @@ const DeliveryReturnsAnalytics: React.FC = () => {
               <PieChartIcon className="h-3.5 w-3.5 text-primary" />
               نظرة عامة
             </button>
+            <button onClick={() => setActiveTab("carriers")} className={`px-2.5 py-1 rounded-md font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === "carriers" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+              <Truck className="h-3.5 w-3.5 text-primary" />
+              شركات الشحن ({carriers.length})
+            </button>
             <button onClick={() => setActiveTab("branches")} className={`px-2.5 py-1 rounded-md font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === "branches" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
               <Building2 className="h-3.5 w-3.5 text-primary" />
-              شركات الشحن ({branches.length})
+              الفروع ({branches.length})
             </button>
             <button onClick={() => setActiveTab("governorates")} className={`px-2.5 py-1 rounded-md font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === "governorates" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
               <MapPin className="h-3.5 w-3.5 text-warning" />
@@ -234,18 +241,32 @@ const DeliveryReturnsAnalytics: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-xs font-semibold text-foreground">أداء الفروع وشركات الشحن (أبرز النتائج)</h4>
-                  <button onClick={() => setActiveTab("branches")} className="text-xs text-primary hover:underline font-mono">
-                    عرض كل الفروع ({branches.length})
-                  </button>
+              <div className="space-y-4">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-xs font-semibold text-foreground">أداء شركات الشحن (أبرز النتائج)</h4>
+                    <button onClick={() => setActiveTab("carriers")} className="text-xs text-primary hover:underline font-mono">
+                      عرض كل الشركات ({carriers.length})
+                    </button>
+                  </div>
+                  <DeliveryReturnsBranchesTable branches={carriers.slice(0, 5)} search="" firstColumnLabel="شركة الشحن" />
                 </div>
-                <DeliveryReturnsBranchesTable branches={branches.slice(0, 5)} search="" />
+                {branches.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="text-xs font-semibold text-foreground">أداء فروع الشحن (أبرز النتائج)</h4>
+                      <button onClick={() => setActiveTab("branches")} className="text-xs text-primary hover:underline font-mono">
+                        عرض كل الفروع ({branches.length})
+                      </button>
+                    </div>
+                    <DeliveryReturnsBranchesTable branches={branches.slice(0, 5)} search="" />
+                  </div>
+                )}
               </div>
             </div>
           )}
 
+          {activeTab === "carriers" && <DeliveryReturnsBranchesTable branches={carriers} search={search} firstColumnLabel="شركة الشحن" />}
           {activeTab === "branches" && <DeliveryReturnsBranchesTable branches={branches} search={search} />}
           {activeTab === "governorates" && <DeliveryReturnsGovTable governorates={governorates} search={search} />}
           {activeTab === "reasons" && <DeliveryReturnsReasonsCard reasons={returnReasons} restock={restockStatus} />}
