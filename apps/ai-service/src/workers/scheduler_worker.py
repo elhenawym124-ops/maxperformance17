@@ -104,9 +104,9 @@ async def tick_scheduler(limit: int = 20) -> list[str]:
             "nextRunAt" = CASE 
                 WHEN s."scheduleType" = 'DAILY' AND s."targetTime" IS NOT NULL THEN
                   CASE
-                    WHEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || ':00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo') > now()
-                    THEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || ':00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
-                    ELSE (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || ':00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
+                    WHEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo') > now()
+                    THEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
+                    ELSE (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
                   END
                 ELSE
                   now() + (s."intervalMinutes" || ' minutes')::interval
