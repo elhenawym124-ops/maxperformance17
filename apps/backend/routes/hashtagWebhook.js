@@ -207,12 +207,22 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
   }
 
   // Match the HASHTAG shipment only; never write HASHTAG status over another carrier's row.
+  // A re-shipped order has several: the event's waybill decides, else the latest.
+  const hashtagShipments = (order.shipments || []).filter(
+    (s) =>
+      String(s.carrierType || '').toUpperCase() === 'HASHTAG' ||
+      (carrier.id && s.shippingCompanyId === carrier.id),
+  );
+  const hasWaybill = (s, waybill) =>
+    Boolean(waybill) && (s.trackingNumber === waybill || s.externalShipmentId === waybill);
+  const exactShipment = hashtagShipments.find((s) => hasWaybill(s, parsed.trackingNumber));
+  const orderMovedOn =
+    Boolean(exactShipment) &&
+    !hasWaybill(exactShipment, order.trackingNumber) &&
+    order.shipments.some((s) => s !== exactShipment && hasWaybill(s, order.trackingNumber));
   const shipment =
-    (order.shipments || []).find(
-      (s) =>
-        String(s.carrierType || '').toUpperCase() === 'HASHTAG' ||
-        (carrier.id && s.shippingCompanyId === carrier.id),
-    ) ||
+    exactShipment ||
+    hashtagShipments[0] ||
     // Legacy rows created before carrierType/shippingCompanyId were populated.
     (order.shipments || []).find((s) => !s.carrierType && !s.shippingCompanyId) ||
     null;
@@ -301,6 +311,12 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
         },
       })
     , 2);
+  }
+
+  // The order now points at another waybill: keep the old shipment's history, leave the order alone.
+  if (orderMovedOn) {
+    console.warn(`[HASHTAG-WEBHOOK] order=${order.orderNumber} now on ${order.trackingNumber}; ${parsed.trackingNumber} updated on its shipment only.`);
+    return { success: true, orderId: order.id, skipped: 'ORDER_ON_NEWER_WAYBILL', mapsToSystem: systemTargetStatus };
   }
 
   // 2) Order status via the canonical path (history + notifications + side effects).

@@ -325,6 +325,50 @@ describe('shipping hardening regressions', () => {
     });
   });
 
+  test('hashtagWebhook updates only the old shipment when the order was re-shipped', async () => {
+    const shipmentRow = (id, waybill, account) => ({
+      id, carrierType: 'HASHTAG', shippingCompanyId: account, trackingNumber: waybill, metadata: '{}', courierId: null,
+    });
+    const makePrisma = () => ({
+      company: { findUnique: jest.fn().mockResolvedValue({ settings: '{}' }) },
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ord-ht-3', orderNumber: 'ORD-HT-3', companyId: 'comp-1', status: 'SHIPPED', providerKey: 'HASHTAG',
+          trackingNumber: 'HT-NEW', deliveredAt: null, metadata: '{}', currency: 'EGP',
+          shipments: [shipmentRow('ship-new', 'HT-NEW', 'carrier-ht-2'), shipmentRow('ship-old', 'HT-OLD', 'carrier-ht-1')],
+        }),
+        update: jest.fn(async ({ data }) => data),
+      },
+      shippingCompany: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'carrier-ht-1', name: 'Hashtag', settings: '{}', isActive: true }),
+      },
+      shipment: { update: jest.fn(async ({ data }) => data), create: jest.fn() },
+      orderStatusHistory: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({}) },
+    });
+    const orderService = require('../../services/orderService');
+    orderService.updateOrderStatus.mockClear();
+
+    const oldEvent = makePrisma();
+    const result = await processHashtagWebhook({ tracking_number: 'HT-OLD', order_number: 'ORD-HT-3', status: 'returned' }, { prisma: oldEvent });
+
+    expect(result.skipped).toBe('ORDER_ON_NEWER_WAYBILL');
+    expect(oldEvent.shipment.update).toHaveBeenCalledTimes(1);
+    expect(oldEvent.shipment.update.mock.calls[0][0]).toMatchObject({
+      where: { id: 'ship-old' },
+      data: { trackingNumber: 'HT-OLD', shippingCompanyId: 'carrier-ht-1' },
+    });
+    expect(oldEvent.order.update).not.toHaveBeenCalled();
+    expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+
+    const currentEvent = makePrisma();
+    await processHashtagWebhook({ tracking_number: 'HT-NEW', order_number: 'ORD-HT-3', status: 'out_for_delivery' }, { prisma: currentEvent });
+
+    expect(currentEvent.shipment.update.mock.calls[0][0].where).toEqual({ id: 'ship-new' });
+    expect(currentEvent.order.update.mock.calls.at(-1)[0].data).toMatchObject({
+      trackingNumber: 'HT-NEW', shippingCompanyId: 'carrier-ht-2',
+    });
+  });
+
   test('hashtagWebhook does not let a late shipped event downgrade a delivered order', async () => {
     const prisma = {
       company: {

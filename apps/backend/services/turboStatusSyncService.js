@@ -14,8 +14,8 @@ const {
 } = require('./shipping/carrierStatusMappingService');
 const orderService = require('./orderService');
 
-function getPartialReturnCode(payload = {}) {
-  const candidates = [
+function getTurboCodes(payload = {}) {
+  return [
     payload?.order_number,
     payload?.code,
     payload?.bar_code,
@@ -26,13 +26,14 @@ function getPartialReturnCode(payload = {}) {
     payload?.raw?.code,
     payload?.raw?.bar_code,
     payload?.raw?.barCode,
-  ];
-  for (const candidate of candidates) {
-    if (candidate === null || candidate === undefined) continue;
-    const text = String(candidate).trim();
-    if (text && /R$/i.test(text) && /\d/.test(text)) return text;
-  }
-  return null;
+  ]
+    .filter((code) => code !== null && code !== undefined)
+    .map((code) => String(code).trim())
+    .filter(Boolean);
+}
+
+function getPartialReturnCode(payload = {}) {
+  return getTurboCodes(payload).find((code) => /R$/i.test(code) && /\d/.test(code)) || null;
 }
 
 function isReturnOrderNumber(orderNumber) {
@@ -46,15 +47,16 @@ function stripReturnSuffix(code) {
 /**
  * The account that shipped the order. `orderRef` is an order id from the pollers, but the
  * webhook passes the order number, or Turbo's own code when it has no order number.
+ * A re-shipped order has several shipments: use the one the event's codes name, else the latest.
  */
-async function resolveTurboOrderAccountId(prisma, companyId, orderRef) {
+async function resolveTurboOrderAccountId(prisma, companyId, orderRef, turboCodes) {
   const select = {
     shippingCompanyId: true,
     shipments: {
       where: { carrierType: 'TURBO' },
       orderBy: { createdAt: 'desc' },
-      take: 1,
-      select: { shippingCompanyId: true },
+      take: 10,
+      select: { shippingCompanyId: true, trackingNumber: true, externalShipmentId: true },
     },
   };
   let order = await prisma.order.findFirst({
@@ -81,7 +83,11 @@ async function resolveTurboOrderAccountId(prisma, companyId, orderRef) {
       select,
     });
   }
-  return order?.shipments?.[0]?.shippingCompanyId || order?.shippingCompanyId || null;
+  const codes = new Set([orderRef, ...turboCodes, ...turboCodes.map(stripReturnSuffix)]);
+  const shipments = order?.shipments || [];
+  const shipment =
+    shipments.find((s) => codes.has(s.trackingNumber) || codes.has(s.externalShipmentId)) || shipments[0];
+  return shipment?.shippingCompanyId || order?.shippingCompanyId || null;
 }
 
 /**
@@ -89,7 +95,7 @@ async function resolveTurboOrderAccountId(prisma, companyId, orderRef) {
  * company turboStatusMapping as fallback). Returns null when no custom mapping
  * is configured so the built-in defaults keep working.
  */
-async function getCompanyTurboMapping(companyId, orderId = null) {
+async function getCompanyTurboMapping(companyId, orderId = null, payload = {}) {
   if (!companyId) return null;
   try {
     const prisma = getSharedPrismaClient();
@@ -114,7 +120,7 @@ async function getCompanyTurboMapping(companyId, orderId = null) {
     let shippingCompanyId = null;
     if (hasAccountMappings && orderRef) {
       try {
-        shippingCompanyId = await resolveTurboOrderAccountId(prisma, companyId, orderRef);
+        shippingCompanyId = await resolveTurboOrderAccountId(prisma, companyId, orderRef, getTurboCodes(payload));
       } catch (lookupError) {
         console.warn(
           `⚠️ [TURBO-SYNC] Failed to resolve Turbo account for ${companyId}/${orderRef}:`,
@@ -169,7 +175,7 @@ async function syncTurboStatusToOrder({
     : rawStatus;
 
   // Fetch per-company custom mapping if companyId is available
-  const customMapping = companyId ? await getCompanyTurboMapping(companyId, orderId) : null;
+  const customMapping = companyId ? await getCompanyTurboMapping(companyId, orderId, payload) : null;
 
   let { canonicalTurboStatus, orderStatus, paymentStatus } = customMapping
     ? getSystemStatusFromTurboWithCustomMapping(rawStatusInput, customMapping)

@@ -271,6 +271,24 @@ describe('turboStatusSyncService per-account mapping resolution', () => {
     });
   });
 
+  test('uses the shipment the event names, not the latest one, after a re-ship', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({
+      shippingCompanyId: null,
+      shipments: [
+        { shippingCompanyId: 'turbo-account-1', trackingNumber: '2002', externalShipmentId: null },
+        { shippingCompanyId: 'turbo-account-2', trackingNumber: '1001', externalShipmentId: null },
+      ],
+    });
+
+    const old = await getCompanyTurboMapping('company-1', 'ORD-900', { order_number: 1001 });
+    const partialReturn = await getCompanyTurboMapping('company-1', 'ORD-900', { order_number: '1001R' });
+    const latest = await getCompanyTurboMapping('company-1', 'ORD-900', {});
+
+    expect(old?.processing.orderStatus).toBe('DELIVERED');
+    expect(partialReturn?.processing.orderStatus).toBe('DELIVERED');
+    expect(latest?.processing.orderStatus).toBe('SHIPPED');
+  });
+
   test('keeps the provider mapping when the account lookup fails', async () => {
     mockPrisma.order.findFirst.mockRejectedValue(new Error('db down'));
 
