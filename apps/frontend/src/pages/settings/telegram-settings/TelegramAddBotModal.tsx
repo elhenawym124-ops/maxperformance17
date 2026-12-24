@@ -98,10 +98,10 @@ export function TelegramAddBotModal({
             type="button"
             onClick={onConnect}
             disabled={isLoading || !newBotToken}
-            className={`flex-1 rounded-xl py-2.5 text-xs font-semibold text-white transition-all ${
+            className={`flex-1 rounded-xl py-2.5 text-xs font-semibold transition-all ${
               isLoading || !newBotToken
-                ? "cursor-not-allowed bg-info dark:bg-info/50"
-                : "bg-info hover:bg-info shadow-xs"
+                ? "cursor-not-allowed bg-info text-white dark:bg-info/50"
+                : "bg-info text-info-foreground hover:bg-info shadow-xs"
             }`}
           >
             {isLoading ? "Connecting..." : "Connect Bot"}

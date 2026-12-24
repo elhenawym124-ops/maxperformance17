@@ -427,7 +427,7 @@ export default function StudiesTab() {
         <td className="py-3 px-4">
           <div className="flex items-center gap-1.5 flex-wrap">
             <button onClick={() => navigate(`/radiology/study/${s.id}`)} className="p-1.5 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/30 rounded" title={t("radiology.details.viewDetails") as string}><Info className="w-4 h-4" /></button>
-            <button onClick={() => navigate(`/radiology/study/${s.id}`)} className="p-1.5 text-info dark:text-info hover:bg-info/10 dark:hover:bg-info/30 rounded" title={t("radiology.studies.openReport") as string}><FileText className="w-4 h-4" /></button>
+            <button onClick={() => navigate(`/radiology/study/${s.id}`)} className="p-1.5 text-info dark:text-info hover:bg-info/10 dark:hover:bg-info/20 rounded" title={t("radiology.studies.openReport") as string}><FileText className="w-4 h-4" /></button>
             <input
               ref={el => { fileInputs.current[s.id] = el; }}
               type="file"

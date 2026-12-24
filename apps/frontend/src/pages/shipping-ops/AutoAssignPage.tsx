@@ -371,7 +371,7 @@ export const AutoAssignPage: React.FC = () => {
               <span className="text-xs sm:text-sm font-bold text-foreground">
                 المقترحات ({assignments.length} شحنة)
               </span>
-              <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-info/10 text-info border border-info dark:bg-info/40 dark:text-info">
+              <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-info/10 text-info border border-info dark:bg-info/15 dark:text-info">
                 مقترح
               </span>
               {hasApplied && (
@@ -451,7 +451,7 @@ export const AutoAssignPage: React.FC = () => {
                             <CheckCircle2 className="h-3 w-3" /> مُسند
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-info/10 text-info border border-info dark:bg-info/40 dark:text-info">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-info/10 text-info border border-info dark:bg-info/15 dark:text-info">
                             مقترح
                           </span>
                         )}

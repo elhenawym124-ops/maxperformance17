@@ -100,7 +100,7 @@ export function CompanyHeroCard({ company, review, ownerUser, actions }: {
                 </Badge>
               ) : null}
               {review?.limits?.coupon?.appliedCode ? (
-                <Badge variant="outline" className="rounded-full border-info bg-info/10 px-2.5 py-1 text-xs text-info dark:border-info/60 dark:bg-info/30 dark:text-info">
+                <Badge variant="outline" className="rounded-full border-info bg-info/10 px-2.5 py-1 text-xs text-info dark:border-info/60 dark:bg-info/15 dark:text-info">
                   كوبون: {review.limits.coupon.appliedCode}
                 </Badge>
               ) : null}

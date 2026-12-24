@@ -348,7 +348,7 @@ const Resignations: React.FC = () => {
                   {resignation.status === 'APPROVED' && (
                     <button
                       onClick={() => handleOpenSettlement(resignation.id)}
-                      className="h-8 px-3 rounded-lg bg-info hover:bg-info text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
+                      className="h-8 px-3 rounded-lg bg-info hover:bg-info text-info-foreground text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
                     >
                       <Calculator size={13} />
                       <span>حساب التصفية النهائية</span>

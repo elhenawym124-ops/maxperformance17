@@ -13,7 +13,7 @@ export const SourceBadge: React.FC<SourceBadgeProps> = ({ source }) => {
   if (source.key === "meta") {
     return (
       <span
-        className={`${base} bg-info text-info dark:bg-info/40 dark:text-info`}
+        className={`${base} bg-info/10 text-info dark:bg-info/15 dark:text-info`}
         title={normalizeDigits(source.desc)}
       >
         <Cloud className="h-3 w-3" />

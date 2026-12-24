@@ -492,7 +492,7 @@ export const DisplayTab: React.FC<DisplayTabProps> = ({
                                   <p className="text-sm font-semibold">
                                     التغطية الحالية غير مكتملة
                                   </p>
-                                  <p className="text-xs leading-5 text-info dark:text-info/80">
+                                  <p className="text-xs leading-5 text-info dark:text-info">
                                     يوجد صور لـ {support.coveredValueCount} من أصل{" "}
                                     {support.totalValues} قيمة. القيم غير المرتبطة بصورة
                                     ستظهر ببديل نصي داخل النمط المصغر.

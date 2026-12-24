@@ -220,7 +220,7 @@ export function AutoBadge({ auto }: { auto: boolean }) {
       className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
         auto
           ? "bg-primary text-primary dark:bg-primary/30 dark:text-primary"
-          : "bg-info text-info dark:bg-info/30 dark:text-info"
+          : "bg-info/10 text-info dark:bg-info/15 dark:text-info"
       }`}
     >
       {auto ? "تلقائي" : "يدوي"}

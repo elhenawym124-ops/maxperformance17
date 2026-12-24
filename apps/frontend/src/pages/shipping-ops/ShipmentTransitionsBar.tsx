@@ -39,7 +39,7 @@ const ACTION_MAP: Record<string, ActionConfig> = {
   OUT_FOR_DELIVERY: {
     labelAr: 'خروج للتوصيل',
     labelEn: 'Out for Delivery',
-    btnClass: 'bg-info hover:bg-info text-white',
+    btnClass: 'bg-info hover:bg-info text-info-foreground',
     icon: Truck,
   },
   POSTPONED: {

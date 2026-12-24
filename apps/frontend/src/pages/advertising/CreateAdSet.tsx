@@ -356,7 +356,7 @@ const CreateAdSet: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
               إنشاء مجموعة إعلانات جديدة
             </h1>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-info text-info dark:bg-info/70 dark:text-info font-mono font-bold">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-info/10 text-info dark:bg-info/15 dark:text-info font-mono font-bold">
               Meta v26.0
             </span>
           </div>
@@ -405,7 +405,7 @@ const CreateAdSet: React.FC = () => {
                   }}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isCurrent
-                      ? "bg-info text-white shadow-xs"
+                      ? "bg-info text-info-foreground shadow-xs"
                       : isCompleted
                         ? "bg-success/10 text-success dark:bg-success/40 dark:text-success hover:bg-success"
                         : "text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
@@ -580,7 +580,7 @@ const CreateAdSet: React.FC = () => {
             <button
               type="button"
               onClick={handleNext}
-              className="px-6 py-2.5 rounded-xl bg-info hover:bg-info text-white text-xs sm:text-sm font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
+              className="px-6 py-2.5 rounded-xl bg-info hover:bg-info text-info-foreground text-xs sm:text-sm font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
             >
               التالي
             </button>
@@ -589,7 +589,7 @@ const CreateAdSet: React.FC = () => {
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="px-8 py-2.5 rounded-xl bg-gradient-to-r from-info to-primary hover:from-info hover:to-primary text-white text-xs sm:text-sm font-bold shadow-md disabled:opacity-50 transition-all active:scale-95 cursor-pointer flex items-center gap-2"
+              className="px-8 py-2.5 rounded-xl bg-gradient-to-r from-info to-primary hover:from-info hover:to-primary text-info-foreground text-xs sm:text-sm font-bold shadow-md disabled:opacity-50 transition-all active:scale-95 cursor-pointer flex items-center gap-2"
             >
               {loading ? (
                 <>

@@ -60,7 +60,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
         </div>
 
         {/* Good */}
-        <div className="bg-info/70 dark:bg-info/20 p-4 rounded-lg border border-info dark:border-info/50">
+        <div className="bg-info/10 dark:bg-info/20 p-4 rounded-lg border border-info dark:border-info/50">
           <div className="flex items-center gap-2 mb-2 text-info dark:text-info font-bold text-sm">
             <Star className="h-4 w-4 text-info" />
             جيد (Good)
@@ -80,7 +80,7 @@ export const RatingThresholdsCard: React.FC<RatingThresholdsCardProps> = ({
             />
             <span className="text-lg font-bold text-foreground dark:text-muted-foreground">%</span>
           </div>
-          <p className="mt-2 text-[11px] text-info/80 dark:text-info">
+          <p className="mt-2 text-[11px] text-info dark:text-info">
             عدد الطلبات &ge; 5 ونسبة استلام &ge; {settings.goodThreshold}%
           </p>
         </div>

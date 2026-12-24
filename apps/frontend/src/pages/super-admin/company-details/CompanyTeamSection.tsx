@@ -363,7 +363,7 @@ export function CompanyTeamSection({
 
                 {/* Separated System Accounts Group */}
                 <div
-                  className="rounded-xl border border-info/70 bg-info/40 p-3.5 space-y-2 dark:border-info/50 dark:bg-info/15"
+                  className="rounded-xl border border-info/70 bg-info/10 p-3.5 space-y-2 dark:border-info/50 dark:bg-info/15"
                   data-testid="system-accounts-section"
                 >
                   <div className="flex items-center justify-between gap-2 pb-1 border-b border-info/60 dark:border-info/40">

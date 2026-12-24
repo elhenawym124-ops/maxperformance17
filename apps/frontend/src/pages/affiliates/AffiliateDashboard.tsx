@@ -750,7 +750,7 @@ const AffiliateDashboard: React.FC = () => {
                                 : "bg-success/10 text-success"
                               : commission.status === "CONFIRMED"
                                 ? isDark
-                                  ? "bg-info/50 text-primary"
+                                  ? "bg-info/15 text-primary"
                                   : "bg-info/10 text-primary"
                                 : isDark
                                   ? "bg-warning/50 text-warning"

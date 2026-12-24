@@ -106,7 +106,7 @@ export const SuppliersTable: React.FC<SuppliersTableProps> = ({
                       <span className="text-sky-400 font-semibold">
                         {formatCurrency(Math.abs(supplier.currentBalance), { locale: i18n.language })}
                       </span>
-                      <span className="text-[10px] text-info/80 font-normal">دفعة مقدمة</span>
+                      <span className="text-[10px] text-info font-normal">دفعة مقدمة</span>
                     </div>
                   ) : (
                     <span className="text-muted-foreground font-mono">

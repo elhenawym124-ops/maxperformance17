@@ -133,7 +133,7 @@ export const ReturnActivityEventBadges: React.FC<ReturnActivityEventBadgesProps>
 
   if (action === 'CREATED') {
     return (
-      <div className="text-xs text-info dark:text-info bg-info/70 dark:bg-info/30 p-2.5 rounded-lg border border-info dark:border-info/30 flex items-center gap-2">
+      <div className="text-xs text-info dark:text-info bg-info/10 dark:bg-info/15 p-2.5 rounded-lg border border-info dark:border-info/30 flex items-center gap-2">
         <PlusCircle size={15} className="text-cyan-600 dark:text-info shrink-0" />
         <span>تم إنشاء طلب الإرجاع في النظام</span>
       </div>

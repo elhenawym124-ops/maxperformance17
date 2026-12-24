@@ -581,7 +581,7 @@ const PageMapCard: React.FC<{
           </span>
         ) : null}
         {card.optionalCount > 0 ? (
-          <span className="rounded-full border border-info bg-info/10 px-2.5 py-1 text-info dark:border-info dark:bg-info/30 dark:text-info">
+          <span className="rounded-full border border-info bg-info/10 px-2.5 py-1 text-info dark:border-info dark:bg-info/15 dark:text-info">
             {card.optionalCount} متاحة للإضافة
           </span>
         ) : null}

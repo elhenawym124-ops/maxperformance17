@@ -266,7 +266,7 @@ export const CustomerOrderHistoryCard: React.FC<CustomerOrderHistoryCardProps> =
                 <p className="font-semibold">
                   الطلب الأول لهذا العميل (عميل جديد)
                 </p>
-                <p className="mt-0.5 text-[11px] text-info/80 dark:text-info/80">
+                <p className="mt-0.5 text-[11px] text-info dark:text-info">
                   لا توجد طلبات شراء سابقة مسجلة لنفس رقم الهاتف في متجرك. هذا
                   الطلب يمثل بداية السجل الشرائي للعميل.
                 </p>

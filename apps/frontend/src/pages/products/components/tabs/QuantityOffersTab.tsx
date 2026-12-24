@@ -286,7 +286,7 @@ export const QuantityOffersTab: React.FC<QuantityOffersTabProps> = ({
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-bold ${
                         offer.isActive !== false
-                          ? "bg-info/10 text-info dark:bg-info/30 dark:text-info"
+                          ? "bg-info/10 text-info dark:bg-info/15 dark:text-info"
                           : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground"
                       }`}
                     >

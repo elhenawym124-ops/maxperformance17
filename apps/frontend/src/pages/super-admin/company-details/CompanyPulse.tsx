@@ -98,7 +98,7 @@ export function CompanyPulse({
         className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/25 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-info text-info dark:bg-info/40 dark:text-info">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-info/10 text-info dark:bg-info/15 dark:text-info">
             <UserCheck className="size-4" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +106,7 @@ export function CompanyPulse({
             <span className="text-lg font-black tracking-tight text-foreground" data-testid="memberships-metric-value">
               {formatNumber(membersCount)}
             </span>
-            <Badge variant="outline" className="rounded-full border-info bg-info/10 px-2 py-0.5 text-[11px] font-bold text-info dark:border-info/60 dark:bg-info/40 dark:text-info">
+            <Badge variant="outline" className="rounded-full border-info bg-info/10 px-2 py-0.5 text-[11px] font-bold text-info dark:border-info/60 dark:bg-info/15 dark:text-info">
               عضويات user_companies
             </Badge>
           </div>

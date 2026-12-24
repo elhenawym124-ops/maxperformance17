@@ -33,7 +33,7 @@ export function PrintTabContent({
         icon={FileOutput}
         title={t("orderInvoiceSettings.k_22")}
         description={t("orderInvoiceSettings.k_23")}
-        accentClassName="bg-info/10 text-info ring-info/70 dark:bg-info/40 dark:text-info"
+        accentClassName="bg-info/10 text-info ring-info/70 dark:bg-info/15 dark:text-info"
         surfaceClassName="bg-white/90 dark:bg-muted"
       >
         <div className="grid gap-4 md:grid-cols-2">

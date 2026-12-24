@@ -443,6 +443,8 @@ html *::after {
   --color-success-foreground: var(--color-success-foreground);
   --color-warning: var(--color-warning);
   --color-warning-foreground: var(--color-warning-foreground);
+  --color-info: var(--color-info);
+  --color-info-foreground: var(--color-info-foreground);
   --color-gray-50: oklch(0.985 0.002 247.8);
   --color-gray-100: oklch(0.967 0.003 264.5);
   --color-gray-200: oklch(0.928 0.006 264.5);

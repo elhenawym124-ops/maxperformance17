@@ -40,11 +40,11 @@ export const StorePromotionTiersSection: React.FC<StorePromotionTiersSectionProp
       accentClassName="bg-success/10 text-success ring-success/70 dark:bg-success/40 dark:text-success dark:ring-success/30"
     >
       <div className="space-y-4">
-        <div className="rounded-xl border border-info/80 bg-info/60 p-4 text-info dark:border-info/60 dark:bg-info/30 dark:text-info text-sm leading-relaxed flex items-start gap-3">
+        <div className="rounded-xl border border-info/80 bg-info/10 p-4 text-info dark:border-info/60 dark:bg-info/15 dark:text-info text-sm leading-relaxed flex items-start gap-3">
           <Info className="h-5 w-5 text-info dark:text-info shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-semibold">{t("storePromotionSettings.howItWorksTitle")}</p>
-            <p className="text-xs sm:text-sm text-info/90 dark:text-info/90 leading-normal">
+            <p className="text-xs sm:text-sm text-info dark:text-info leading-normal">
               {t("storePromotionSettings.howItWorksDesc")}
             </p>
           </div>

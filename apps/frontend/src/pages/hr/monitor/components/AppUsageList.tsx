@@ -72,7 +72,7 @@ export const AppUsageList: React.FC<AppUsageListProps> = ({
               ? 'bg-destructive/10 text-destructive border border-destructive dark:border-transparent dark:bg-destructive/15 dark:text-destructive hover:bg-destructive dark:hover:bg-destructive/25'
               : currentCat === 'neutral'
               ? 'bg-muted text-foreground border border-border/50 dark:border-transparent dark:bg-muted dark:text-muted-foreground hover:bg-muted/80 dark:hover:bg-muted'
-              : 'bg-info/10 text-info border border-info dark:border-transparent dark:bg-info/15 dark:text-info hover:bg-info dark:hover:bg-info/25'
+              : 'bg-info/10 text-info border border-info dark:border-transparent dark:bg-info/15 dark:text-info hover:bg-info/20 dark:hover:bg-info/25'
           }`}
           title="انقر لتغيير تصنيف إنتاجية هذا التطبيق"
         >

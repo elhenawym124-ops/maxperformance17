@@ -41,7 +41,7 @@ export const AffiliatesFiltersRow: React.FC<AffiliatesFiltersRowProps> = ({
             onClick={() => setFilterStatus(status)}
             className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
               filterStatus === status
-                ? "bg-info text-white shadow-lg shadow-primary/20"
+                ? "bg-info text-info-foreground shadow-lg shadow-primary/20"
                 : `${
                     isDark
                       ? "bg-foreground text-muted-foreground border-border hover:text-white"

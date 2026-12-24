@@ -106,7 +106,7 @@ export const TurboActionsBar: React.FC<TurboActionsBarProps> = ({
           type="button"
           onClick={onRecreateShipment}
           disabled={turboLoading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-info text-white rounded-xl hover:bg-info disabled:opacity-50 text-xs font-semibold transition-all active:scale-[0.98] shadow-xs"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-info text-info-foreground rounded-xl hover:bg-info disabled:opacity-50 text-xs font-semibold transition-all active:scale-[0.98] shadow-xs"
         >
           <RefreshCw size={13} />
           <span>إرجاع على Turbo تاني</span>

@@ -23,7 +23,7 @@ export const AiStandupCard: React.FC<AiStandupCardProps> = ({
   onTriggerArchive,
 }) => {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-info/30 bg-gradient-to-br from-card via-card to-info dark:to-info/20 p-4 shadow-sm backdrop-blur-md">
+    <div className="relative overflow-hidden rounded-xl border border-info/30 bg-gradient-to-br from-card via-card to-info/10 dark:to-info/20 p-4 shadow-sm backdrop-blur-md">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-info/10 text-info dark:text-info ring-1 ring-inset ring-info/25">

@@ -37,7 +37,7 @@ export const HRRemoteWorkTab: React.FC<HRRemoteWorkTabProps> = ({
         <CardDescription>إعدادات العمل من المنزل</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex items-center justify-between p-4 border border-success dark:border-success rounded-lg bg-gradient-to-r from-success to-info dark:from-success/20 dark:to-info/20">
+        <div className="flex items-center justify-between p-4 border border-success dark:border-success rounded-lg bg-gradient-to-r from-success/10 to-info/10 dark:from-success/20 dark:to-info/20">
           <div>
             <Label className="text-lg">تفعيل العمل عن بُعد</Label>
             <p className="text-sm text-muted-foreground">

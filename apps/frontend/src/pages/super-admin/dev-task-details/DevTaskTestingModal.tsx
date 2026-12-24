@@ -33,7 +33,7 @@ export const DevTaskTestingModal: React.FC<DevTaskTestingModalProps> = ({
       <div className="bg-card rounded-xl w-full max-w-md shadow-2xl transform transition-all">
         <div className="flex items-center justify-between p-6 border-b border-border dark:border-border">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-info/10 dark:bg-info/30 rounded-lg">
+            <div className="p-2 bg-info/10 dark:bg-info/15 rounded-lg">
               <CheckCircleIcon className="h-6 w-6 text-info dark:text-info" />
             </div>
             <div>
@@ -104,7 +104,7 @@ export const DevTaskTestingModal: React.FC<DevTaskTestingModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-info hover:bg-info text-white rounded-xl font-bold shadow-lg shadow-info dark:shadow-none transition-all flex items-center gap-2"
+              className="px-5 py-2.5 bg-info hover:bg-info text-info-foreground rounded-xl font-bold shadow-lg shadow-info dark:shadow-none transition-all flex items-center gap-2"
             >
               إرسال الطلب <CheckIcon className="h-5 w-5" />
             </button>

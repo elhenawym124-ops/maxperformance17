@@ -182,7 +182,7 @@ const ScheduledCampaigns: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "scheduled":
-        return "text-info bg-primary";
+        return "text-info bg-info/10";
       case "paused":
         return "text-warning bg-warning";
       case "cancelled":

@@ -6,7 +6,7 @@ const severityClasses: Record<string, string> = {
   danger:
     "border-rose-200 bg-destructive/10 text-destructive dark:border-destructive/70 dark:bg-destructive/40 dark:text-destructive",
   info:
-    "border-sky-200 bg-info/10 text-info dark:border-info/70 dark:bg-info/40 dark:text-info",
+    "border-sky-200 bg-info/10 text-info dark:border-info/70 dark:bg-info/15 dark:text-info",
   neutral:
     "border-slate-200 bg-muted text-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
   blue:

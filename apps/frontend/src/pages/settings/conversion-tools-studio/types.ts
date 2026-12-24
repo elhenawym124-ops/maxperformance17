@@ -12,9 +12,9 @@ export interface CategoryStyle {
 
 export const CATEGORY_STYLES: Record<string, CategoryStyle> = {
   "product-conversion": {
-    iconBg: "bg-info/10 dark:bg-info/40",
+    iconBg: "bg-info/10 dark:bg-info/15",
     iconColor: "text-info dark:text-info",
-    badgeBg: "bg-info/10 border-info text-info dark:bg-info/40 dark:border-info dark:text-info",
+    badgeBg: "bg-info/10 border-info text-info dark:bg-info/15 dark:border-info dark:text-info",
     label: "صفحة المنتج",
   },
   "offers-bundles": {

@@ -48,9 +48,7 @@ export const AffiliateInvitationCard: React.FC<AffiliateInvitationCardProps> = (
       }`}
     >
       <h3
-        className={`text-lg font-semibold mb-3 flex items-center ${
-          isDark ? "text-info/60" : "text-info"
-        }`}
+        className="text-lg font-semibold mb-3 flex items-center text-info"
       >
         <LinkIcon className="h-6 w-6 me-2" />
         رابط دعوة المسوقين

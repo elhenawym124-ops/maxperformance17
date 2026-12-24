@@ -31,8 +31,8 @@ const ORDER_STATUS_LABELS: Record<string, { label: string; color: string }> = {
   CONFIRMED: { label: "مؤكد", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
   PROCESSING: { label: "جاري التجهيز", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
   PREPARING: { label: "جاري التجهيز", color: "bg-info/10 text-primary dark:bg-primary/40 dark:text-primary" },
-  READY: { label: "جاهز للشحن", color: "bg-info/10 text-info dark:bg-info/40 dark:text-info" },
-  READY_TO_SHIP: { label: "جاهز للشحن", color: "bg-info/10 text-info dark:bg-info/40 dark:text-info" },
+  READY: { label: "جاهز للشحن", color: "bg-info/10 text-info dark:bg-info/15 dark:text-info" },
+  READY_TO_SHIP: { label: "جاهز للشحن", color: "bg-info/10 text-info dark:bg-info/15 dark:text-info" },
   SHIPPED: { label: "تم الشحن", color: "bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary" },
   DELIVERED: { label: "تم التوصيل", color: "bg-success/10 text-success dark:bg-success/40 dark:text-success" },
   CANCELLED: { label: "ملغي", color: "bg-destructive/10 text-destructive dark:bg-destructive/40 dark:text-destructive" },
@@ -290,7 +290,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
             onClick={() => setSelectedCompanyId("ALL")}
             className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all border flex items-center gap-2 shadow-2xs ${
               selectedCompanyId === "ALL"
-                ? "bg-info text-white border-primary shadow-sm"
+                ? "bg-info text-info-foreground border-primary shadow-sm"
                 : "bg-muted/30 dark:bg-muted text-foreground border-border hover:bg-muted"
             }`}
           >
@@ -298,7 +298,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
                 selectedCompanyId === "ALL"
-                  ? "bg-card/20 text-white"
+                  ? "bg-card/20 text-info-foreground"
                   : "bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
               }`}
             >
@@ -315,7 +315,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                 onClick={() => setSelectedCompanyId(isSelected ? "ALL" : tc.companyId)}
                 className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all border flex items-center gap-2 shadow-2xs ${
                   isSelected
-                    ? "bg-info text-white border-primary shadow-sm"
+                    ? "bg-info text-info-foreground border-primary shadow-sm"
                     : "bg-card text-foreground border-border hover:border-primary dark:hover:border-primary"
                 }`}
               >
@@ -323,7 +323,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                 <span
                   className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
                     isSelected
-                      ? "bg-card/20 text-white"
+                      ? "bg-card/20 text-info-foreground"
                       : "bg-muted dark:bg-muted text-primary dark:text-primary"
                   }`}
                 >

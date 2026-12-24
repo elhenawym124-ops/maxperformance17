@@ -170,7 +170,7 @@ export function TelegramUserbotsTab({
                     </span>
                   )}
                   {userbot.inboxEnabled && userbot.sessionString && (
-                    <span className="rounded-full bg-info/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-info dark:bg-info/40 dark:text-info">
+                    <span className="rounded-full bg-info/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-info dark:bg-info/15 dark:text-info">
                       Inbox
                     </span>
                   )}
@@ -185,7 +185,7 @@ export function TelegramUserbotsTab({
                   onClick={() => onToggleInbox(userbot)}
                   className={`rounded-xl px-3 py-1.5 font-mono text-[10px] font-bold transition-colors ${
                     userbot.inboxEnabled
-                      ? "border border-info bg-info/10 text-info hover:bg-info dark:border-info dark:bg-info/40 dark:text-info"
+                      ? "border border-info bg-info/10 text-info hover:bg-info/20 dark:border-info dark:bg-info/15 dark:text-info"
                       : "border border-border bg-muted text-foreground hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground"
                   }`}
                 >
@@ -197,7 +197,7 @@ export function TelegramUserbotsTab({
                   type="button"
                   onClick={() => onAskReconnect(userbot)}
                   disabled={isLoading}
-                  className="rounded-xl border border-info px-3.5 py-1.5 text-xs font-semibold text-info transition hover:bg-info/10 dark:border-info dark:text-info dark:hover:bg-info/30"
+                  className="rounded-xl border border-info px-3.5 py-1.5 text-xs font-semibold text-info transition hover:bg-info/10 dark:border-info dark:text-info dark:hover:bg-info/20"
                 >
                   Connect
                 </button>

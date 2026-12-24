@@ -75,7 +75,7 @@ export const StorePromotionGeneralSection: React.FC<StorePromotionGeneralSection
         icon={Tag}
         title={t("storePromotionSettings.promoTitle")}
         description={t("storePromotionSettings.promoTitleDesc")}
-        accentClassName="bg-info/10 text-info ring-info/70 dark:bg-info/40 dark:text-info dark:ring-info/30"
+        accentClassName="bg-info/10 text-info ring-info/70 dark:bg-info/15 dark:text-info dark:ring-info/30"
       >
         <Input
           value={promotion.title}

@@ -87,21 +87,21 @@ export const ALL_CHANNELS: ChannelConfig[] = [
     label: "تلجرام - حساب شخصي (User)",
     shortLabel: "تلجرام يوزر",
     activeClass:
-      "bg-info text-info border-info dark:bg-info/70 dark:text-info dark:border-info shadow-xs",
+      "bg-info/10 text-info border-info dark:bg-info/15 dark:text-info dark:border-info shadow-xs",
     inactiveClass:
       "bg-muted text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted",
     badgeClass:
-      "bg-info/10 text-info dark:bg-info/60 dark:text-info border-info/80 dark:border-info/80",
+      "bg-info/10 text-info dark:bg-info/15 dark:text-info border-info/80 dark:border-info/80",
   },
   {
     id: "TELEGRAM_BOT",
     label: "تلجرام - بوت (Bot)",
     shortLabel: "تلجرام بوت",
     activeClass:
-      "bg-info text-info border-info dark:bg-info/70 dark:text-info dark:border-info shadow-xs",
+      "bg-info/10 text-info border-info dark:bg-info/15 dark:text-info dark:border-info shadow-xs",
     inactiveClass:
       "bg-muted text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted",
     badgeClass:
-      "bg-info/10 text-info dark:bg-info/60 dark:text-info border-info/80 dark:border-info/80",
+      "bg-info/10 text-info dark:bg-info/15 dark:text-info border-info/80 dark:border-info/80",
   },
 ];

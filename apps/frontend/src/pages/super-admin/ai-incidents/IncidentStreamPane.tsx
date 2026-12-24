@@ -45,7 +45,7 @@ const CATEGORY_STYLES: Record<string, { label: string; badge: string }> = {
   },
   SCHEMA_MISMATCH: {
     label: 'SCHEMA',
-    badge: 'bg-sky-50 dark:bg-info/60 text-info dark:text-info border-info/80 dark:border-info/60',
+    badge: 'bg-sky-50 dark:bg-info/15 text-info dark:text-info border-info/80 dark:border-info/60',
   },
   POLICY_BLOCKED: {
     label: 'POLICY',

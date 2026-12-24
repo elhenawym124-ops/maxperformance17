@@ -414,7 +414,7 @@ const ShippingReport: React.FC = () => {
                     على {statistics.totalOrders} طلب
                   </div>
                 </div>
-                <div className="rounded-lg border-r-4 border-info bg-info/10 p-4 dark:bg-info/30">
+                <div className="rounded-lg border-r-4 border-info bg-info/10 p-4 dark:bg-info/15">
                   <div className="text-sm font-medium text-foreground">
                     متوسط الفرق للطلب
                   </div>

@@ -47,7 +47,7 @@ export function InvoiceTabContent({
           icon={Settings2}
           title={t("orderInvoiceSettings.k_6")}
           description={t("orderInvoiceSettings.k_7")}
-          accentClassName="bg-info/10 text-info ring-info/70 dark:bg-info/40 dark:text-info"
+          accentClassName="bg-info/10 text-info ring-info/70 dark:bg-info/15 dark:text-info"
           surfaceClassName="bg-white/90 dark:bg-muted"
         >
           <ToggleCard
@@ -122,7 +122,7 @@ export function InvoiceTabContent({
             </div>
           </div>
 
-          <div className="rounded-[20px] border border-dashed border-info bg-info/80 p-4 dark:border-info dark:bg-info/20">
+          <div className="rounded-[20px] border border-dashed border-info bg-info/10 p-4 dark:border-info dark:bg-info/20">
             <p className="text-xs font-semibold text-info dark:text-info">
               معاينة رقم الفاتورة
             </p>

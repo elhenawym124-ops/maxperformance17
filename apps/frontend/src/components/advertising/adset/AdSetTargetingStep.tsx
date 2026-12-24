@@ -308,7 +308,7 @@ export const AdSetTargetingStep: React.FC<AdSetTargetingStepProps> = ({
                     }}
                     className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       isSelected
-                        ? "border-cyan-600 bg-info/10 dark:bg-info/40 text-info dark:text-info"
+                        ? "border-cyan-600 bg-info/10 dark:bg-info/15 text-info dark:text-info"
                         : "border-gray-200 dark:border-border text-muted-foreground hover:border-border"
                     }`}
                   >
@@ -358,7 +358,7 @@ export const AdSetTargetingStep: React.FC<AdSetTargetingStepProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => addInterest(item)}
-                className="w-full px-4 py-2.5 text-right hover:bg-info/50 dark:hover:bg-info/20 flex items-center justify-between transition-colors cursor-pointer text-xs"
+                className="w-full px-4 py-2.5 text-right hover:bg-info/10 dark:hover:bg-info/20 flex items-center justify-between transition-colors cursor-pointer text-xs"
               >
                 <span className="font-bold text-foreground">
                   {item.name}
@@ -379,13 +379,13 @@ export const AdSetTargetingStep: React.FC<AdSetTargetingStepProps> = ({
             {interests.map((item) => (
               <span
                 key={item.id}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-info dark:bg-info/60 text-info dark:text-info text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-info/10 dark:bg-info/15 text-info dark:text-info text-xs font-semibold"
               >
                 <span>{item.name}</span>
                 <button
                   type="button"
                   onClick={() => removeInterest(item.id)}
-                  className="hover:bg-cyan-200 dark:hover:bg-info p-0.5 rounded-full transition-colors cursor-pointer"
+                  className="hover:bg-cyan-200 dark:hover:bg-info/20 p-0.5 rounded-full transition-colors cursor-pointer"
                 >
                   <XMarkIcon className="w-3.5 h-3.5" />
                 </button>

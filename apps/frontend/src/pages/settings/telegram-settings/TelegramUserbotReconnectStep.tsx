@@ -21,7 +21,7 @@ export function TelegramUserbotReconnectStep({
 }: TelegramUserbotReconnectStepProps) {
   return (
     <>
-      <div className="rounded-xl border border-info bg-info/60 p-4 dark:border-info/60 dark:bg-info/20">
+      <div className="rounded-xl border border-info bg-info/10 p-4 dark:border-info/60 dark:bg-info/20">
         <p className="text-xs text-info dark:text-info leading-relaxed">
           Enter your phone number to receive a login code for <strong>{newUserbotLabel}</strong>.
           <span className="block mt-1 text-[11px] text-muted-foreground">

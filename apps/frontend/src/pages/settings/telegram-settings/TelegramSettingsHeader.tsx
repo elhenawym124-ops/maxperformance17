@@ -21,7 +21,7 @@ export function TelegramSettingsHeader({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-info/10 text-info dark:bg-info/40 dark:text-info">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-info/10 text-info dark:bg-info/15 dark:text-info">
             <PaperAirplaneIcon className="h-6 w-6 transform -rotate-45" />
           </div>
           <div>

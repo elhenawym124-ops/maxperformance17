@@ -185,7 +185,7 @@ export const CATEGORY_ICONS: Record<string, React.ElementType> = {
 };
 
 export const CATEGORY_COLORS: Record<string, string> = {
-  main: "bg-info text-info dark:bg-info/30 dark:text-info ring-info dark:ring-info",
+  main: "bg-info/10 text-info dark:bg-info/15 dark:text-info ring-info dark:ring-info",
   communication: "bg-success text-success dark:bg-success/30 dark:text-success ring-success dark:ring-success",
   sales: "bg-primary text-primary dark:bg-primary/30 dark:text-primary ring-primary dark:ring-primary",
   analytics: "bg-warning text-warning dark:bg-warning/30 dark:text-warning ring-warning dark:ring-warning",
@@ -193,7 +193,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   procurement: "bg-warning text-warning dark:bg-warning/30 dark:text-warning ring-warning dark:ring-warning",
   marketing: "bg-primary text-primary dark:bg-primary/30 dark:text-primary ring-primary dark:ring-primary",
   inventory: "bg-success text-success dark:bg-success/30 dark:text-success ring-success dark:ring-success",
-  employees: "bg-info text-info dark:bg-info/30 dark:text-info ring-info dark:ring-info",
+  employees: "bg-info/10 text-info dark:bg-info/15 dark:text-info ring-info dark:ring-info",
   management: "bg-primary text-primary dark:bg-primary/30 dark:text-primary ring-primary dark:ring-primary",
   operations: "bg-destructive text-destructive dark:bg-destructive/30 dark:text-destructive ring-destructive dark:ring-destructive",
   support: "bg-success text-success dark:bg-success/30 dark:text-success ring-success dark:ring-success",

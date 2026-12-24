@@ -262,7 +262,7 @@ export const WorkspaceIntelligenceRail: React.FC<WorkspaceIntelligenceRailProps>
                       </span>
                       <Sparkles className="h-3 w-3 text-info" />
                     </p>
-                    <p className="mt-0.5 text-[10px] text-info/80 dark:text-info/80 leading-relaxed">
+                    <p className="mt-0.5 text-[10px] text-info dark:text-info leading-relaxed">
                       {isArabic
                         ? "لا توجد طلبات شراء سابقة مسجلة لنفس رقم الهاتف في متجرك. هذا الطلب يمثل بداية السجل الشرائي للعميل."
                         : "No past order history exists for this customer phone number in your store."}

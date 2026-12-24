@@ -215,7 +215,7 @@ const AttendanceReport: React.FC = () => {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-info text-sm font-medium">
+                      <p className="text-sm font-medium">
                         نسبة الحضور
                       </p>
                       <h3 className="text-3xl font-bold mt-1">

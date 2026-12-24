@@ -37,7 +37,7 @@ export function TelegramBotsTab({
           <button
             type="button"
             onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-2 rounded-xl bg-info px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-info"
+            className="flex items-center gap-2 rounded-xl bg-info px-4 py-2 text-xs font-semibold text-info-foreground shadow-xs transition hover:bg-info"
           >
             <span>+ Add New Bot</span>
           </button>
@@ -49,7 +49,7 @@ export function TelegramBotsTab({
         className={`rounded-xl border p-4 ${
           derivedTheme === "dark"
             ? "border-info/60 bg-info/20 text-info"
-            : "border-info bg-info/60 text-info"
+            : "border-info bg-info/10 text-info"
         }`}
       >
         <p className="text-xs leading-relaxed">
@@ -107,8 +107,8 @@ export function TelegramBotsTab({
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                   derivedTheme === "dark"
-                    ? "bg-info/50 text-info"
-                    : "bg-info text-info"
+                    ? "bg-info/15 text-info"
+                    : "bg-info/10 text-info"
                 }`}
               >
                 <CpuChipIcon className="h-5 w-5" />

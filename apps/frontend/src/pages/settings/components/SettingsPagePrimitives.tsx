@@ -23,7 +23,7 @@ export function SettingsLoadingState({
       dir={getDirection()}
       className="flex min-h-[420px] flex-col items-center justify-center rounded-[28px] border border-border bg-white/80 px-6 text-center shadow-sm dark:border-border dark:bg-muted dark:shadow-none"
     >
-      <div className="flex size-16 items-center justify-center rounded-full border border-info bg-info/10 text-info dark:border-info/30 dark:bg-info/40 dark:text-info">
+      <div className="flex size-16 items-center justify-center rounded-full border border-info bg-info/10 text-info dark:border-info/30 dark:bg-info/15 dark:text-info">
         <Loader2 className="size-8 animate-spin" />
       </div>
       <p className="mt-4 text-base font-semibold text-foreground dark:text-muted-foreground">{title}</p>
@@ -185,7 +185,7 @@ export function SettingsPageHero({
     >
       <div className="absolute left-0 top-0 h-32 w-32 -translate-x-1/3 -translate-y-1/4 rounded-full bg-info/30 blur-3xl dark:bg-info/10" />
       <div className="relative space-y-4">
-        <div className="inline-flex items-center gap-2 rounded-full border border-info bg-white/85 px-3 py-1 text-xs font-semibold text-info shadow-sm dark:border-info/30 dark:bg-info/60 dark:text-info">
+        <div className="inline-flex items-center gap-2 rounded-full border border-info bg-white/85 px-3 py-1 text-xs font-semibold text-info shadow-sm dark:border-info/30 dark:bg-info/15 dark:text-info">
           <Icon className="size-3.5" />
           {badgeLabel}
         </div>

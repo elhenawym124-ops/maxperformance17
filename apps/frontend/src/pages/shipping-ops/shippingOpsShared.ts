@@ -28,7 +28,7 @@ export const STATUS_CONFIGS: Record<string, StatusConfig> = {
   PICKED_UP: {
     labelAr: 'مسلمة للمندوب',
     labelEn: 'Handed to Courier',
-    badgeClass: 'bg-info/10 text-info border-info dark:bg-info/40 dark:text-info dark:border-info',
+    badgeClass: 'bg-info/10 text-info border-info dark:bg-info/15 dark:text-info dark:border-info',
   },
   RECEIVED_AT_HUB: {
     labelAr: 'تم الاستلام في الهاَب',
@@ -43,7 +43,7 @@ export const STATUS_CONFIGS: Record<string, StatusConfig> = {
   OUT_FOR_DELIVERY: {
     labelAr: 'خرجت للتوصيل',
     labelEn: 'Out for Delivery',
-    badgeClass: 'bg-info/10 text-info border-info dark:bg-info/40 dark:text-info dark:border-info',
+    badgeClass: 'bg-info/10 text-info border-info dark:bg-info/15 dark:text-info dark:border-info',
   },
   POSTPONED: {
     labelAr: 'مؤجلة مع المندوب',
@@ -98,7 +98,7 @@ export const STATUS_CONFIGS: Record<string, StatusConfig> = {
   RESHIPPED: {
     labelAr: 'معاد إرسالها',
     labelEn: 'Reshipped',
-    badgeClass: 'bg-info/10 text-info border-info dark:bg-info/40 dark:text-info dark:border-info',
+    badgeClass: 'bg-info/10 text-info border-info dark:bg-info/15 dark:text-info dark:border-info',
   },
   RETURNED: {
     labelAr: 'مرتجع',

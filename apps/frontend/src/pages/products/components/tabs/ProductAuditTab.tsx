@@ -54,7 +54,7 @@ const ACTION_MAP: Record<string, { label: string; badgeClass: string }> = {
   },
   STATUS_CHANGE: {
     label: "تغيير الحالة",
-    badgeClass: "bg-info/10 text-info border-info dark:bg-info/40 dark:text-info dark:border-info",
+    badgeClass: "bg-info/10 text-info border-info dark:bg-info/15 dark:text-info dark:border-info",
   },
 };
 

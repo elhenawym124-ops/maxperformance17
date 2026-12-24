@@ -71,7 +71,7 @@ export const ACTION_CONFIG: Record<
     label: 'إنشاء طلب إرجاع يدوي',
     icon: PlusCircle,
     badgeClass:
-      'bg-cyan-50 text-info dark:bg-info/40 dark:text-info border-info dark:border-info/40',
+      'bg-cyan-50 text-info dark:bg-info/15 dark:text-info border-info dark:border-info/40',
     borderClass: 'border-cyan-500 dark:border-info',
     dotClass: 'bg-cyan-500 dark:bg-info',
   },

@@ -159,7 +159,7 @@ export const AdSetBudgetStep: React.FC<AdSetBudgetStepProps> = ({
                     اختياري: التحكم في وتيرة إنفاق هذه المجموعة ضمن ميزانية CBO
                   </p>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-info dark:bg-info/60 text-info dark:text-info font-bold">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-info/10 dark:bg-info/15 text-info dark:text-info font-bold">
                   v26.0
                 </span>
               </div>
@@ -324,7 +324,7 @@ export const AdSetBudgetStep: React.FC<AdSetBudgetStepProps> = ({
                 onClick={() => onBidStrategyChange(bs.id)}
                 className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                   isSelected
-                    ? "border-cyan-600 bg-info/50 dark:bg-info/20 dark:border-info shadow-xs"
+                    ? "border-cyan-600 bg-info/10 dark:bg-info/20 dark:border-info shadow-xs"
                     : "border-gray-200 dark:border-border hover:bg-muted dark:hover:bg-muted bg-card"
                 }`}
               >
@@ -343,7 +343,7 @@ export const AdSetBudgetStep: React.FC<AdSetBudgetStepProps> = ({
                           {bs.title}
                         </span>
                         {bs.badge && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-info dark:bg-info/60 text-info dark:text-info font-semibold">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-info/10 dark:bg-info/15 text-info dark:text-info font-semibold">
                             {bs.badge}
                           </span>
                         )}
@@ -407,7 +407,7 @@ export const AdSetBudgetStep: React.FC<AdSetBudgetStepProps> = ({
                 onClick={() => onAttributionWindowChange(win.id)}
                 className={`text-right p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
                   isSelected
-                    ? "border-cyan-600 bg-info/50 dark:bg-info/20 dark:border-info shadow-xs"
+                    ? "border-cyan-600 bg-info/10 dark:bg-info/20 dark:border-info shadow-xs"
                     : "border-gray-200 dark:border-border hover:border-border bg-card"
                 }`}
               >
@@ -430,7 +430,7 @@ export const AdSetBudgetStep: React.FC<AdSetBudgetStepProps> = ({
 
       {/* Dynamic Creative Option */}
       <div className="pt-4 border-t border-border dark:border-border">
-        <div className="p-4 bg-gradient-to-r from-info to-primary dark:from-info/20 dark:to-primary/20 rounded-xl border border-info dark:border-info/50 flex items-center justify-between gap-3">
+        <div className="p-4 bg-gradient-to-r from-info/10 to-primary/10 dark:from-info/20 dark:to-primary/20 rounded-xl border border-info dark:border-info/50 flex items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
               <SparklesIcon className="w-4 h-4 text-info dark:text-info" />

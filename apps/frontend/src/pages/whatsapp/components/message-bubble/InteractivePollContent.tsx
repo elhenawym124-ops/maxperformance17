@@ -41,7 +41,7 @@ export const InteractivePollContent: React.FC<InteractivePollContentProps> = ({
           className="block rounded-xl border border-[color:color-mix(in_srgb,var(--color-border)_70%,transparent)] bg-[var(--whatsapp-surface-muted)] px-3 py-3 transition-colors hover:bg-[var(--whatsapp-surface)]"
         >
           <div className="flex items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-info/10 text-info dark:bg-info/40 dark:text-info">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-info/10 text-info dark:bg-info/15 dark:text-info">
               <MapPin className="size-5" />
             </div>
             <div className="space-y-1">

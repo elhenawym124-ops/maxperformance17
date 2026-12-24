@@ -73,7 +73,7 @@ export const autoCloseReviewConfig: Record<
   },
   REVIEWED: {
     label: "تمت المراجعة",
-    color: "bg-info text-info",
+    color: "bg-info/10 text-info",
   },
   ADJUSTED: {
     label: "تم التعديل",

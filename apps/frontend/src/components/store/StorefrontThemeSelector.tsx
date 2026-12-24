@@ -394,7 +394,7 @@ const StorefrontThemeSelector: React.FC<StorefrontThemeSelectorProps> = ({
                           ) : null}
 
                           {catalogTheme.isOwned && !catalogTheme.isCurrentTheme ? (
-                            <span className="rounded-full bg-info px-3 py-1 text-[0.72rem] font-semibold text-info dark:bg-info/30 dark:text-info">
+                            <span className="rounded-full bg-info/10 px-3 py-1 text-[0.72rem] font-semibold text-info dark:bg-info/15 dark:text-info">
                               مملوك لديك
                             </span>
                           ) : null}
@@ -480,7 +480,7 @@ const StorefrontThemeSelector: React.FC<StorefrontThemeSelectorProps> = ({
                     ) : null}
 
                     {catalogTheme.installationStatus === "TRIAL" && trialEndsLabel ? (
-                      <span className="rounded-full bg-info px-3 py-1 text-[0.72rem] font-semibold text-info dark:bg-info/30 dark:text-info">
+                      <span className="rounded-full bg-info/10 px-3 py-1 text-[0.72rem] font-semibold text-info dark:bg-info/15 dark:text-info">
                         تجربة حتى {trialEndsLabel}
                       </span>
                     ) : null}
