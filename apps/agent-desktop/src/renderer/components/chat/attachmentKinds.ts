@@ -57,6 +57,20 @@ export const SUPPORTED_ATTACHMENT_ACCEPT = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ].join(",");
 
+/** Turn a desktop screenshot data URL into a normal image attachment. */
+export function screenshotAttachment(dataUrl: string, now = Date.now()): UnifiedAttachment | null {
+  const value = String(dataUrl || "");
+  if (!value.startsWith("data:image/")) return null;
+  const mime = /^data:(image\/[a-z0-9.+-]+)[;,]/i.exec(value)?.[1];
+  return {
+    id: `att_screen_${now}`,
+    type: "image",
+    mimeType: mime || "image/png",
+    name: "لقطة شاشة",
+    dataUrl: value,
+  };
+}
+
 export type AttachmentRejection = "legacy_excel" | "legacy_word" | "unsupported";
 
 export type AttachmentClassification =

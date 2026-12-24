@@ -47,8 +47,10 @@ const getSessionExpiryConfig = (req) => {
     headers['x-platform'] === 'capacitor' ||
     /Capacitor|Android.*wv|maxp-mobile/i.test(headers['user-agent'] || '');
 
-  const isDesktopClient =
-    headers['x-client'] === 'maxp-desktop-monitor';
+  // Both desktop apps keep a long-lived refresh token; the agent studio sends
+  // x-client: maxp-agent-studio and must get the same treatment as Workspace.
+  const desktopClients = new Set(['maxp-desktop-monitor', 'maxp-agent-studio']);
+  const isDesktopClient = desktopClients.has(String(headers['x-client'] || '').trim().toLowerCase());
 
   if (isDesktopClient) {
     return {

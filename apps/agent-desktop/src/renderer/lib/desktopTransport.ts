@@ -7,6 +7,7 @@ import type {
   ChatSendResult,
   ChatStreamEndEnvelope,
   ChatStreamEvent,
+  ChatStreamEventEnvelope,
   ChatStreamRequest,
   ChatTransport,
   TurnFailure,
@@ -67,15 +68,31 @@ export const desktopTransport: ChatTransport = {
     const api = bridge();
     return new Promise<void>((resolve, reject) => {
       let requestId = '';
+      let starting = true;
       let settled = false;
+      // The main process starts streaming before its invoke reply reaches us; the
+      // first frames (session_ready, even run_finished on a fast answer) can arrive
+      // before requestId is known. Buffer them instead of dropping them as foreign.
+      const earlyEvents: ChatStreamEventEnvelope[] = [];
+      const earlyEnds: ChatStreamEndEnvelope[] = [];
 
       const offEvent = api.chat.onEvent((envelope) => {
+        if (starting) {
+          earlyEvents.push(envelope);
+          return;
+        }
         if (envelope.requestId === requestId) onEvent(envelope.event);
       });
-      const offEnd = api.chat.onEnd((envelope) => {
-        if (envelope.requestId !== requestId) return;
+      const settleEnd = (envelope: ChatStreamEndEnvelope) => {
         if (envelope.error) finish(() => reject(streamFailure(envelope)));
         else finish(() => resolve());
+      };
+      const offEnd = api.chat.onEnd((envelope) => {
+        if (starting) {
+          earlyEnds.push(envelope);
+          return;
+        }
+        if (envelope.requestId === requestId) settleEnd(envelope);
       });
       const finish = (settle: () => void) => {
         if (settled) return;
@@ -88,11 +105,21 @@ export const desktopTransport: ChatTransport = {
       api.chat
         .streamStart(request)
         .then((start) => {
+          if (settled) return;
           if (!start.success) {
+            starting = false;
             finish(() => reject(new Error(start.error)));
             return;
           }
           requestId = start.requestId;
+          starting = false;
+          for (const envelope of earlyEvents) {
+            if (envelope.requestId === requestId) onEvent(envelope.event);
+          }
+          earlyEvents.length = 0;
+          const finalEnvelope = earlyEnds.find((envelope) => envelope.requestId === requestId);
+          earlyEnds.length = 0;
+          if (finalEnvelope) settleEnd(finalEnvelope);
         })
         .catch((err: unknown) => finish(() => reject(err instanceof Error ? err : new Error(String(err)))));
     });

@@ -69,6 +69,14 @@ export interface AgentChatMessage {
   role: 'agent' | 'user';
   text: string;
   toolCalls?: unknown[];
+  /** Stored image/audio/file attachments returned with the session history. */
+  attachments?: Array<{
+    id?: string;
+    type?: string;
+    mimeType?: string;
+    name?: string;
+    dataUrl?: string;
+  }>;
   createdAt?: string | null;
 }
 

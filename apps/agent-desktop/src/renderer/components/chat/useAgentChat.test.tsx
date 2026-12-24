@@ -364,4 +364,112 @@ describe("useAgentChat", () => {
     expect(hook.result.current.activeId).toBe("s-2");
     expect(hook.result.current.messages.map((message) => message.id)).toEqual(["m-3"]);
   });
+
+  it("keeps a turn on screen when it was sent before the history loaded", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    // The list answers late: the user types faster than the network.
+    let answerList: ((list: AgentChatSession[]) => void) | null = null;
+    vi.mocked(transport.listSessions).mockImplementationOnce(
+      () => new Promise<AgentChatSession[]>((resolve) => { answerList = resolve; }),
+    );
+    const hook = renderHook(() =>
+      useAgentChat({ agentId: "agent-1", agentName: "منى", transport, storagePrefix: "test" }),
+    );
+    expect(hook.result.current.historyReady).toBe(false);
+
+    send(hook, "سؤال سريع");
+    await act(async () => {
+      answerList?.(sessions);
+    });
+    await waitFor(() => expect(hook.result.current.historyReady).toBe(true));
+
+    await control.emit({ type: "session_ready", sessionId: "s-new" });
+    await control.emit({ type: "text_delta", delta: "رد" });
+    await control.emit({ type: "run_finished", reply: "رد", status: "ok" });
+    await control.end();
+
+    expect(hook.result.current.activeId).toBe("s-new");
+    expect(hook.result.current.messages.map((message) => message.text)).toEqual(["سؤال سريع", "رد"]);
+  });
+
+  it("reports a failed rename or delete instead of rejecting", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+    vi.mocked(transport.renameSession).mockRejectedValueOnce(new Error("Request failed with status code 502"));
+    vi.mocked(transport.deleteSession).mockRejectedValueOnce(new Error("Request failed with status code 502"));
+
+    await expect(hook.result.current.renameSession("s-1", "عنوان جديد")).resolves.toBeUndefined();
+    expect(hook.result.current.sessions[0].title).toBe("أول محادثة");
+    await expect(hook.result.current.deleteSession("s-1")).resolves.toBeUndefined();
+    expect(hook.result.current.sessions).toHaveLength(2);
+  });
+
+  it("restores attachments on user turns from the session history", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const png = "data:image/png;base64,AAAA";
+    vi.mocked(transport.listSessions).mockResolvedValue([
+      {
+        ...sessions[0],
+        messages: [
+          {
+            id: "m-img",
+            role: "user",
+            text: "شوف الشاشة",
+            attachments: [
+              { id: "att_1", type: "image", mimeType: "image/png", name: "screen.png", dataUrl: png },
+              { id: "att_2", type: "pdf", mimeType: "application/pdf", name: "invoice.pdf", dataUrl: "" },
+            ],
+          },
+          { id: "m-answer", role: "agent", text: "تم التحليل" },
+        ],
+      },
+    ]);
+
+    const hook = await mount(transport);
+    const [userMessage] = hook.result.current.messages;
+    expect(userMessage.attachments).toEqual([
+      { id: "att_1", type: "image", mimeType: "image/png", name: "screen.png", dataUrl: png },
+      { id: "att_2", type: "pdf", mimeType: "application/pdf", name: "invoice.pdf", dataUrl: "" },
+    ]);
+  });
+
+  it("does not attach a restored approval to whichever chat happens to be open", async () => {
+    const control = controllableStream();
+    const transport = makeTransport(control);
+    const hook = await mount(transport);
+    vi.mocked(transport.listPendingApprovals).mockResolvedValue([
+      { id: "d-restored", tool: "", action_type: "product_update_price", agentId: "agent-1" },
+    ]);
+
+    await act(async () => hook.result.current.reloadPending());
+    await act(async () => {
+      await hook.result.current.decideApproval(hook.result.current.pending[0], true);
+    });
+
+    expect(transport.decideApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "d-restored", threadId: undefined }),
+    );
+  });
+
+  it("does not carry an unsent draft or file into another conversation", async () => {
+    const control = controllableStream();
+    const hook = await mount(makeTransport(control));
+    act(() => {
+      hook.result.current.setInput("مسودة لم ترسل");
+      hook.result.current.setAttachments([
+        { id: "att_draft", type: "image", mimeType: "image/png", name: "draft.png", dataUrl: "data:image/png;base64,AAAA" },
+      ]);
+    });
+
+    act(() => {
+      hook.result.current.selectSession(sessions[1]);
+    });
+
+    expect(hook.result.current.activeId).toBe("s-2");
+    expect(hook.result.current.input).toBe("");
+    expect(hook.result.current.attachments).toEqual([]);
+  });
 });

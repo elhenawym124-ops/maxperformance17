@@ -1,15 +1,16 @@
 {
   "name": "maxp-agent-studio",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "MaxP Agent Studio — Desktop client for each company's AI agents: live chat, sessions and approvals",
   "main": "dist/main/main/main.js",
   "author": "MaxP",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
-    "dev": "concurrently \"npm run dev:main\" \"npm run dev:renderer\"",
+    "dev": "npm run build:main && npm run build:preload && concurrently -k \"npm run dev:main\" \"npm run dev:renderer\" \"node scripts/dev-electron.cjs\"",
     "dev:main": "tsc -p tsconfig.main.json --watch",
     "dev:renderer": "vite",
+    "dev:electron": "node scripts/dev-electron.cjs",
     "build": "npm run build:main && npm run typecheck:preload && npm run build:preload && npm run build:renderer",
     "build:main": "tsc -p tsconfig.main.json",
     "build:preload": "esbuild src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main/main/preload.js",

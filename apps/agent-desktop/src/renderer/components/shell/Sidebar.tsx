@@ -106,7 +106,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={onNewSession}
-          className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-petrol text-xs font-semibold text-on-petrol transition-colors cursor-pointer hover:bg-petrol-hover active:scale-[0.98]"
+          disabled={!activeAgentId}
+          className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-petrol text-xs font-semibold text-on-petrol transition-colors cursor-pointer hover:bg-petrol-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus className="size-3.5" />
           محادثة جديدة

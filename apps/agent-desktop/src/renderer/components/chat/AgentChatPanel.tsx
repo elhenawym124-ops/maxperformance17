@@ -296,7 +296,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             ))
           )}
 
-          {sending && (
+          {/* A turn pinned to another conversation keeps running; only its own chat shows the spinner. */}
+          {sending && messages.some((message) => message.streaming) && (
             <div className="mx-auto flex max-w-[880px] items-center gap-2 px-1 text-[11px] text-muted-foreground">
               <Loader2 className="size-3.5 animate-spin text-primary" />
               <span>

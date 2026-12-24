@@ -65,6 +65,30 @@ function normalizeToolCalls(raw: unknown): UnifiedToolExecution[] {
     .filter((item): item is UnifiedToolExecution => item !== null);
 }
 
+const ATTACHMENT_TYPES = new Set<UnifiedAttachment["type"]>(["image", "audio", "pdf", "excel", "word"]);
+
+/** History rows store the same attachment shape the composer sends; keep only renderable ones. */
+function normalizeAttachments(raw: unknown): UnifiedAttachment[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const attachments: UnifiedAttachment[] = [];
+  raw.forEach((item, index) => {
+    const rec = asRecord(item);
+    const type = String(rec.type || "image");
+    const dataUrl = String(rec.dataUrl || "");
+    if (!ATTACHMENT_TYPES.has(type as UnifiedAttachment["type"])) return;
+    // Non-image files are replayed by name only; an image without its payload would render broken.
+    if (type === "image" && !dataUrl) return;
+    attachments.push({
+      id: String(rec.id || `att_history_${index}`),
+      type: type as UnifiedAttachment["type"],
+      mimeType: String(rec.mimeType || "application/octet-stream"),
+      name: String(rec.name || "مرفق"),
+      dataUrl,
+    });
+  });
+  return attachments.length ? attachments : undefined;
+}
+
 const approvalTool = (row: ApprovalRecord): string => String(row.action_type || row.toolName || "").toLowerCase();
 
 /** Whether an approval's card shows in this agent's chat. Ownerless self-edits show in every agent's. */
@@ -139,6 +163,9 @@ export function useAgentChat({
       viewRef.current += 1;
       setFailedText(null);
       setInterrupted(null);
+      // An unsent draft or file belongs to the conversation it was written in.
+      setInput("");
+      setAttachments([]);
       setActiveId(session?.id ?? null);
       setMessages(
         (session?.messages ?? []).map((msg) => ({
@@ -147,6 +174,7 @@ export function useAgentChat({
           text: msg.text,
           at: msg.createdAt ?? null,
           toolCalls: normalizeToolCalls(msg.toolCalls),
+          attachments: normalizeAttachments(msg.attachments),
         })),
       );
       setLinkProblem(null);
@@ -181,6 +209,7 @@ export function useAgentChat({
   // Restore session on agent switch
   useEffect(() => {
     let alive = true;
+    const viewAtLoad = viewRef.current;
     setHistoryReady(false);
     setPending([]);
     setFailedText(null);
@@ -189,6 +218,12 @@ export function useAgentChat({
       if (!alive) return;
       const list = loaded ?? [];
       setSessions(list);
+      // A turn was started or another conversation opened while the list was loading: keep it on screen.
+      if (viewRef.current !== viewAtLoad) {
+        if (loaded) initialSessionRef.current = null;
+        setHistoryReady(true);
+        return;
+      }
       const pinned = initialSessionRef.current;
       const wanted = pinned || localStorage.getItem(storageKey);
       const found = list.find((s) => s.id === wanted) || null;
@@ -334,6 +369,8 @@ export function useAgentChat({
       /** Pins the turn's conversation, unless the user has opened another one meanwhile. */
       const pinSession = (sessionId: string) => {
         turnSessionId = sessionId;
+        // A new conversation shows in the list as soon as the server confirms it, not when the turn ends.
+        void refreshSessions();
         if (!onScreen()) return;
         setActiveId(sessionId);
         localStorage.setItem(storageKey, sessionId);
@@ -538,7 +575,11 @@ export function useAgentChat({
           reason:
             customReason?.trim() ||
             (approved ? "اعتماد من محادثة الوكيل" : "رفض من محادثة الوكيل"),
-          threadId: approval.threadId || activeId,
+          // Only an approval raised in this hook knows its chat session. A restored
+          // approval has a server thread id (not a chat session id), so never
+          // substitute the conversation that happens to be open: the server falls
+          // back to the approval's own thread and skips the ledger mirror.
+          threadId: approval.threadId || undefined,
           tool: approval.tool,
           agentId,
         };
@@ -572,7 +613,13 @@ export function useAgentChat({
     async (sessionId: string, title: string) => {
       const clean = title.trim();
       if (!clean) return;
-      await transport.renameSession(agentId, sessionId, clean);
+      // Reported here, so a failed save never reaches the window as an unhandled rejection.
+      try {
+        await transport.renameSession(agentId, sessionId, clean);
+      } catch {
+        toast.error("تعذر حفظ العنوان — أعد المحاولة");
+        return;
+      }
       setSessions((prev) => prev.map((s) => (s.id === sessionId ? { ...s, title: clean } : s)));
       toast.success("تم تحديث عنوان المحادثة");
     },
@@ -581,7 +628,12 @@ export function useAgentChat({
 
   const deleteSession = useCallback(
     async (sessionId: string) => {
-      await transport.deleteSession(agentId, sessionId);
+      try {
+        await transport.deleteSession(agentId, sessionId);
+      } catch {
+        toast.error("تعذر حذف المحادثة — أعد المحاولة");
+        return;
+      }
       setSessions((prev) => {
         const next = prev.filter((s) => s.id !== sessionId);
         if (activeId === sessionId) applySession(next[0] || null);

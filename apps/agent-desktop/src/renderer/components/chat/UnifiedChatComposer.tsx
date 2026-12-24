@@ -4,6 +4,7 @@ import {
   FileText,
   Mic,
   MicOff,
+  Monitor,
   Paperclip,
   Send,
   Slash,
@@ -14,7 +15,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
-import { classifyAttachmentFile, SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
+import { bridge } from "@/lib/desktopTransport";
+import { classifyAttachmentFile, screenshotAttachment, SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
 import { SLASH_COMMANDS } from "./roleStarters";
 import type { UnifiedAttachment } from "./types";
 
@@ -35,6 +37,8 @@ const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_ATTACHMENTS = 5;
 // The backend JSON body limit is 15 MB; leave room for the message + metadata.
 const MAX_TOTAL_DATA_URL_CHARS = 13 * 1024 * 1024;
+// Mirrors MAX_SANDBOX_MESSAGE_CHARS in the backend; past it the turn is rejected with 413.
+const MAX_MESSAGE_CHARS = 12_000;
 
 function readDataUrl(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -61,6 +65,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const recognitionRef = useRef<any>(null);
   const [listening, setListening] = useState(false);
   const [showSlash, setShowSlash] = useState(false);
+  const [capturing, setCapturing] = useState(false);
 
   const hasSpeechApi =
     typeof window !== "undefined" &&
@@ -136,6 +141,37 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
       ]);
     }
     e.target.value = "";
+  };
+
+  const handleCaptureScreen = async () => {
+    if (capturing) return;
+    if (attachments.length >= MAX_ATTACHMENTS) {
+      toast.error(`الحد الأقصى ${MAX_ATTACHMENTS} مرفقات في الرسالة الواحدة`);
+      return;
+    }
+    setCapturing(true);
+    try {
+      const result = await bridge().os.captureScreen();
+      if (!result.success) {
+        toast.error(result.error || "تعذر التقاط الشاشة");
+        return;
+      }
+      const attachment = screenshotAttachment(result.dataUrl);
+      if (!attachment) {
+        toast.error("تعذر قراءة لقطة الشاشة");
+        return;
+      }
+      const totalChars = attachments.reduce((sum, item) => sum + item.dataUrl.length, 0);
+      if (totalChars + attachment.dataUrl.length > MAX_TOTAL_DATA_URL_CHARS) {
+        toast.error("الحجم الإجمالي للمرفقات أكبر من المسموح");
+        return;
+      }
+      setAttachments((prev) => [...prev, attachment]);
+    } catch {
+      toast.error("تعذر التقاط الشاشة");
+    } finally {
+      setCapturing(false);
+    }
   };
 
   const toggleVoiceInput = () => {
@@ -245,6 +281,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         }}
         placeholder={`اكتب رسالة أو وجّه ${agentName}… (اكتب / للأوامر السريعة)`}
         aria-label={`اكتب رسالة إلى ${agentName}`}
+        maxLength={MAX_MESSAGE_CHARS}
         className="min-h-[64px] max-h-[200px] resize-none overflow-y-auto text-sm leading-relaxed"
       />
 
@@ -267,6 +304,18 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
           >
             <Paperclip className="size-3.5" />
             <span className="hidden sm:inline">إرفاق</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleCaptureScreen()}
+            disabled={capturing || attachments.length >= MAX_ATTACHMENTS}
+            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40"
+            title="التقاط الشاشة الحالية وإرفاقها للوكيل"
+            aria-label="التقاط الشاشة"
+          >
+            <Monitor className="size-3.5" />
+            <span className="hidden sm:inline">{capturing ? "جارٍ الالتقاط…" : "لقطة شاشة"}</span>
           </button>
 
           <button

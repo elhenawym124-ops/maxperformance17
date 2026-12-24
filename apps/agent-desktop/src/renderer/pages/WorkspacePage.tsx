@@ -83,6 +83,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [agents, setAgents] = useState<AgentRecord[]>([]);
   const [agentsError, setAgentsError] = useState<string | null>(null);
   const [agentsLoading, setAgentsLoading] = useState(true);
+  const [agentsLoadKey, setAgentsLoadKey] = useState(0);
   const [activeAgentId, setActiveAgentId] = useState<string | null>(() => localStorage.getItem(lastAgentKey(user.id)));
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
@@ -100,6 +101,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
   useEffect(() => {
     let alive = true;
+    setAgentsLoading(true);
     void (async () => {
       try {
         const result = await api.agents.list();
@@ -122,7 +124,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     return () => {
       alive = false;
     };
-  }, [api]);
+  }, [api, agentsLoadKey]);
 
   useEffect(() => api.approvals.onChanged((payload) => setPendingApprovals(payload.count)), [api]);
 
@@ -242,14 +244,23 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 {agentsError ||
                   'فعّل أول وكيل لشركتك من المنصة، وسيظهر هنا خلال لحظات.'}
               </p>
-              <button
-                type="button"
-                onClick={() => void api.os.openExternal(app.serverUrl)}
-                className="mt-1 inline-flex items-center gap-1 rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-primary cursor-pointer transition-colors hover:bg-muted active:scale-[0.98]"
-              >
-                <ExternalLink className="size-3.5" />
-                فتح المنصة
-              </button>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAgentsLoadKey((key) => key + 1)}
+                  className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-foreground cursor-pointer transition-colors hover:bg-muted active:scale-[0.98]"
+                >
+                  إعادة المحاولة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void api.os.openExternal(app.serverUrl)}
+                  className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-primary cursor-pointer transition-colors hover:bg-muted active:scale-[0.98]"
+                >
+                  <ExternalLink className="size-3.5" />
+                  فتح المنصة
+                </button>
+              </div>
             </div>
           )}
         </main>

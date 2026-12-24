@@ -55,6 +55,13 @@ export interface UnifiedChatSession {
     role: "user" | "agent";
     text: string;
     toolCalls?: unknown[];
+    attachments?: Array<{
+      id?: string;
+      type?: string;
+      mimeType?: string;
+      name?: string;
+      dataUrl?: string;
+    }>;
     createdAt?: string | null;
   }>;
 }

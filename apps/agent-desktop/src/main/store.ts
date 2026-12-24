@@ -57,31 +57,42 @@ function encryptionAvailable(): boolean {
   }
 }
 
-/** Secrets go through the OS keychain (DPAPI on Windows); plain text only when unavailable. */
+/** When DPAPI is unavailable the secret survives only this run — never written in clear text. */
+const memorySecrets = new Map<string, string>();
+
+/** Secrets go through the OS keychain (DPAPI on Windows). */
 function setSecret(key: string, value: string | null): void {
+  if (!value) {
+    store.delete(`${key}Enc`);
+    store.delete(key);
+    memorySecrets.delete(key);
+    return;
+  }
   try {
-    if (value && encryptionAvailable()) {
+    if (encryptionAvailable()) {
       store.set(`${key}Enc`, safeStorage.encryptString(value).toString('base64'));
       store.delete(key);
+      memorySecrets.delete(key);
       return;
     }
   } catch {
-    // fall through to plain storage
+    // fall through to memory-only storage
   }
-  if (value) store.set(key, value);
-  else store.delete(key);
+  memorySecrets.set(key, value);
+  store.delete(`${key}Enc`);
+  store.delete(key);
 }
 
 function getSecret(key: string): string | null {
   try {
-    const encrypted = store.get<string | null>(`${key}Enc`, null);
-    if (encrypted && encryptionAvailable()) {
-      return safeStorage.decryptString(Buffer.from(encrypted, 'base64'));
+    if (encryptionAvailable()) {
+      const encrypted = store.get<string | null>(`${key}Enc`, null);
+      if (encrypted) return safeStorage.decryptString(Buffer.from(encrypted, 'base64'));
     }
   } catch {
-    // fall through to plain storage
+    // fall through to memory-only storage
   }
-  return store.get<string | null>(key, null);
+  return memorySecrets.get(key) ?? null;
 }
 
 export const session = {
@@ -96,6 +107,7 @@ export const session = {
     for (const key of ['authTokenEnc', 'authToken', 'refreshTokenEnc', 'refreshToken', 'currentUser']) {
       store.delete(key);
     }
+    memorySecrets.clear();
   },
 
   get token(): string | null {

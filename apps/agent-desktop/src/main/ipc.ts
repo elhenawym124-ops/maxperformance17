@@ -1,4 +1,4 @@
-import { app, desktopCapturer, ipcMain, shell } from 'electron';
+import { app, desktopCapturer, ipcMain, screen, shell } from 'electron';
 import { randomUUID } from 'crypto';
 import { api, client, toApiError } from './api';
 import { session, settings } from './store';
@@ -52,7 +52,15 @@ function startStream(request: ChatStreamRequest): { success: boolean; requestId:
     try {
       await api.streamChat(
         request,
-        (event: ChatStreamEvent) => sendToRenderer(IPC_EVENTS.CHAT_STREAM_EVENT, { requestId, event }),
+        (event: ChatStreamEvent) => {
+          sendToRenderer(IPC_EVENTS.CHAT_STREAM_EVENT, { requestId, event });
+          // The watcher polls every minute; an approval raised in this open chat should
+          // reach the tray/badge/toast now, not at the next tick.
+          if (event.type === 'approval_required') {
+            kickApprovalWatcher();
+            setTimeout(kickApprovalWatcher, 1_500);
+          }
+        },
         controller.signal,
       );
       sendToRenderer(IPC_EVENTS.CHAT_STREAM_END, { requestId });
@@ -75,7 +83,8 @@ function startStream(request: ChatStreamRequest): { success: boolean; requestId:
 
 async function captureScreen(): Promise<{ success: true; dataUrl: string } | Failure> {
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1280, height: 720 } });
-  const primary = sources[0];
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const primary = sources.find((source) => String(source.display_id) === String(primaryDisplay.id)) || sources[0];
   if (!primary) return { success: false, error: 'No screen found' };
   return { success: true, dataUrl: primary.thumbnail.toDataURL() };
 }

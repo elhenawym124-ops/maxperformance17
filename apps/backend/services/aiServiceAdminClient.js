@@ -222,7 +222,10 @@ async function streamChatWithAgent({
     channel, agentConfig, memoryContext: enrichedContext, attachments, requestId,
   });
   const url = `${getBaseUrl()}/admin/agents/chat/stream`;
-  const timeoutSignal = AbortSignal.timeout(180000);
+  // Match the non-stream timeout: agent turns that write drafts or run several
+  // tools routinely take longer than three minutes.
+  const streamTimeoutMs = parseInt(process.env.AI_RESPONSE_TIMEOUT || '600000', 10) || 600000;
+  const timeoutSignal = AbortSignal.timeout(streamTimeoutMs);
   const combinedSignal =
     signal && typeof AbortSignal.any === 'function'
       ? AbortSignal.any([signal, timeoutSignal])

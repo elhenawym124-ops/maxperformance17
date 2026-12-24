@@ -1,5 +1,8 @@
 import { net } from 'electron';
 import axios from 'axios';
+import http from 'node:http';
+import https from 'node:https';
+import type { Socket } from 'node:net';
 import { session } from '../store';
 import { getDeviceFingerprint } from '../device';
 import { getAppVersion } from '../version';
@@ -76,6 +79,46 @@ export interface RequestOptions {
 
 const NETWORK_RETRY_DELAYS_MS = [500, 1500];
 
+export const CONNECT_TIMEOUT_MS = 8_000;
+
+/**
+ * A connection that never opens fails in seconds instead of at the end of the whole request
+ * timeout, so a dropped line costs one short wait per attempt rather than the full timeout.
+ */
+export function limitConnectTime(socket: Socket): Socket {
+  let connected = false;
+  // Unref'd: a pending attempt is already holding the loop; the timer must never delay quitting.
+  const timer = setTimeout(() => {
+    if (connected) return;
+    socket.destroy(Object.assign(new Error('تعذر الاتصال بالخادم'), { code: 'ERR_SOCKET_CONNECTION_TIMEOUT' }));
+  }, CONNECT_TIMEOUT_MS);
+  timer.unref?.();
+  socket.once('connect', () => {
+    connected = true;
+    clearTimeout(timer);
+  });
+  socket.once('close', () => clearTimeout(timer));
+  return socket;
+}
+
+/** Keep-alive agents whose sockets give up early on a dead connection. */
+function createAgent<T extends http.Agent>(agent: T): T {
+  const createConnection = agent.createConnection as (
+    this: T,
+    options: http.RequestOptions,
+    callback?: (err: Error | null, socket: Socket) => void,
+  ) => Socket;
+  agent.createConnection = function (this: T, options, callback) {
+    return limitConnectTime(createConnection.call(this, options, callback));
+  } as http.Agent['createConnection'];
+  return agent;
+}
+
+const agents = {
+  http: createAgent(new http.Agent({ keepAlive: true })),
+  https: createAgent(new https.Agent({ keepAlive: true })),
+};
+
 /** Chromium errors raised before a request leaves this machine, so sending it again is safe. */
 const NEVER_SENT = /ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION_REFUSED|ADDRESS_UNREACHABLE|PROXY_CONNECTION_FAILED|CERT_)/;
 
@@ -85,7 +128,9 @@ async function withNetworkRetry<T>(run: () => Promise<T>, delays: readonly numbe
     return await run();
   } catch (err) {
     const apiError = toApiError(err);
-    if (apiError.status !== 0 || delays.length === 0) throw apiError;
+    // A slow answer is the server's, not the line's: repeating it would only wait again.
+    const timedOut = /^(ECONNABORTED|ETIMEDOUT)$/.test(String((err as { code?: unknown } | null)?.code));
+    if (apiError.status !== 0 || timedOut || delays.length === 0) throw apiError;
     await new Promise((resolve) => setTimeout(resolve, delays[0]));
     return withNetworkRetry(run, delays.slice(1));
   }
@@ -96,11 +141,13 @@ export class ApiClient {
   /** Set by the app shell so a dead session reaches the renderer. */
   onSessionExpired: (() => void) | null = null;
 
+  constructor(private readonly retryDelays: readonly number[] = NETWORK_RETRY_DELAYS_MS) {}
+
   async request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, options: RequestOptions = {}): Promise<T> {
     const ownsToken = options.token !== undefined;
     const token = ownsToken ? (options.token ?? null) : session.token;
     // Reads survive a dropped connection; a chat message or a decision must never run twice.
-    const delays = method === 'GET' || options.retry ? NETWORK_RETRY_DELAYS_MS : [];
+    const delays = method === 'GET' || options.retry ? this.retryDelays : [];
     const send = (withToken: string | null) =>
       withNetworkRetry(
         () =>
@@ -113,6 +160,8 @@ export class ApiClient {
               data: options.body,
               headers: baseHeaders(withToken),
               timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
+              httpAgent: agents.http,
+              httpsAgent: agents.https,
             })
             .then((res) => res.data),
         delays,
@@ -140,7 +189,12 @@ export class ApiClient {
     if (this.refreshing) return this.refreshing;
     this.refreshing = (async () => {
       const refreshToken = session.refreshToken;
-      if (!refreshToken) return false;
+      if (!refreshToken) {
+        // A stream 401 has no separate pre-check like `request()`: end the dead session here.
+        session.clear();
+        this.onSessionExpired?.();
+        return false;
+      }
       try {
         const data = await this.request<{ accessToken?: string; refreshToken?: string }>('POST', '/api/v1/auth/refresh', {
           body: { refreshToken },

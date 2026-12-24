@@ -50,6 +50,17 @@ function chatBody(request: { sessionId?: string | null; message: string; mode: C
 export const api = {
   async login(input: LoginPayload): Promise<LoginResult> {
     const serverUrl = (input.serverUrl || 'https://maxp.online').trim().replace(/\/+$/, '');
+    // Credentials and bearer tokens must never travel over cleartext to a remote host.
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(serverUrl);
+    } catch {
+      return { success: false, reason: 'UNKNOWN', error: 'عنوان الخادم غير صالح' };
+    }
+    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(parsedUrl.hostname);
+    if (parsedUrl.protocol !== 'https:' && !(parsedUrl.protocol === 'http:' && localHost)) {
+      return { success: false, reason: 'UNKNOWN', error: 'يجب استخدام اتصال آمن (https) مع الخادم' };
+    }
     try {
       const data = await client.request<Json>('POST', '/api/v1/auth/login', {
         baseUrl: serverUrl,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { classifyAttachmentFile, SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
+import { classifyAttachmentFile, screenshotAttachment, SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -90,5 +90,18 @@ describe("classifyAttachmentFile", () => {
     for (const token of [".xlsx", ".xlsm", ".csv", ".docx", ".xls", ".doc", ".pdf", "image/*", "audio/*"]) {
       expect(SUPPORTED_ATTACHMENT_ACCEPT).toContain(token);
     }
+  });
+
+  it("turns a captured screen into an image attachment and rejects non-image payloads", () => {
+    const png = "data:image/png;base64,AAAA";
+    expect(screenshotAttachment(png, 42)).toMatchObject({
+      id: "att_screen_42",
+      type: "image",
+      mimeType: "image/png",
+      name: "لقطة شاشة",
+      dataUrl: png,
+    });
+    expect(screenshotAttachment("data:text/html;base64,AAAA")).toBeNull();
+    expect(screenshotAttachment("")).toBeNull();
   });
 });

@@ -4,30 +4,23 @@ on:
   push:
     tags:
       - 'agent-v*'
+  # Manual runs only build/upload the installer artifact. Releasing and deploying
+  # require an `agent-v<version>` tag so a branch name can never become a release.
   workflow_dispatch:
-    inputs:
-      create_release:
-        description: 'Create GitHub Release'
-        required: false
-        default: true
-        type: boolean
-      deploy_to_server:
-        description: 'Deploy to production download directory'
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: write
 
 concurrency:
   group: build-agent-desktop-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel in the middle of uploading installer + manifest to production.
+  cancel-in-progress: false
 
 jobs:
   build-agent-desktop-installer:
     name: Build and Release MaxP Agent Studio Windows Setup
     runs-on: windows-latest
+    timeout-minutes: 35
 
     steps:
       - name: Checkout Code
@@ -81,13 +74,26 @@ jobs:
         run: |
           Write-Host "Listing generated release artifacts in apps/agent-desktop/release:"
           Get-ChildItem -Path apps/agent-desktop/release -Recurse | Select-Object Name, Length, FullName | Format-Table
-          
-          $setupExe = Get-ChildItem -Path apps/agent-desktop/release -Filter "*.exe" | Select-Object -First 1
+
+          $releaseDir = 'apps/agent-desktop/release'
+          $setupExe = Get-ChildItem -Path $releaseDir -Filter "MaxP-Agent-Studio-Setup*.exe" -File | Select-Object -First 1
           if (-not $setupExe) {
-            Write-Error "No setup .exe generated in apps/agent-desktop/release!"
+            Write-Error "No MaxP-Agent-Studio-Setup .exe generated in $releaseDir!"
             exit 1
           }
+          if (-not (Test-Path (Join-Path $releaseDir 'latest.yml'))) {
+            Write-Error "No latest.yml generated in $releaseDir!"
+            exit 1
+          }
+          $blockmap = Get-ChildItem -Path $releaseDir -Filter "MaxP-Agent-Studio-Setup*.exe.blockmap" -File | Select-Object -First 1
+          if (-not $blockmap) {
+            Write-Warning "No .blockmap generated — differential updates will fall back to a full download."
+          }
           Write-Host "Agent Studio installer generated: $($setupExe.FullName)"
+
+      - name: Verify Update Manifest Matches package.json Version
+        shell: bash
+        run: node scripts/guard-desktop-manifest-version.js --manifest apps/agent-desktop/release/latest.yml --package apps/agent-desktop/package.json
 
       - name: Upload Installer Artifact
         uses: actions/upload-artifact@v4
@@ -100,7 +106,7 @@ jobs:
           retention-days: 30
 
       - name: Create GitHub Release
-        if: ${{ github.event_name == 'push' || github.event.inputs.create_release != 'false' }}
+        if: startsWith(github.ref, 'refs/tags/agent-v')
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -116,7 +122,7 @@ jobs:
             apps/agent-desktop/release/latest.yml
 
       - name: Setup SSH Key for Server Direct Download Deployment
-        if: ${{ github.event_name == 'push' || github.event.inputs.deploy_to_server != 'false' }}
+        if: startsWith(github.ref, 'refs/tags/agent-v')
         uses: ./.github/actions/setup-ssh
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -124,7 +130,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
 
       - name: Deploy Installer to Production Web Download Route
-        if: ${{ github.event_name == 'push' || github.event.inputs.deploy_to_server != 'false' }}
+        if: startsWith(github.ref, 'refs/tags/agent-v')
         shell: bash
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
@@ -133,8 +139,8 @@ jobs:
         run: |
           echo "Publishing MaxP Agent Studio installer to server..."
           RELEASE_DIR=apps/agent-desktop/release
-          SETUP_FILE=$(find "$RELEASE_DIR" -maxdepth 1 -name "*.exe" | head -n 1)
-          BLOCKMAP_FILE=$(find "$RELEASE_DIR" -maxdepth 1 -name "*.blockmap" | head -n 1)
+          SETUP_FILE=$(find "$RELEASE_DIR" -maxdepth 1 -name "MaxP-Agent-Studio-Setup*.exe" | head -n 1)
+          BLOCKMAP_FILE=$(find "$RELEASE_DIR" -maxdepth 1 -name "MaxP-Agent-Studio-Setup*.exe.blockmap" | head -n 1)
           for f in "$SETUP_FILE" "$RELEASE_DIR/latest.yml"; do
             if [ ! -f "$f" ]; then echo "Missing release artifact: $f"; exit 1; fi
           done
@@ -160,6 +166,19 @@ jobs:
             "cd $FEED_DIR && mv -f MaxP-Agent-Studio-Setup.exe.tmp MaxP-Agent-Studio-Setup.exe \
              && { [ ! -f MaxP-Agent-Studio-Setup.exe.blockmap.tmp ] || mv -f MaxP-Agent-Studio-Setup.exe.blockmap.tmp MaxP-Agent-Studio-Setup.exe.blockmap; } \
              && mv -f latest.yml.tmp latest.yml \
-             && cp -f MaxP-Agent-Studio-Setup.exe /var/www/maxp-downloads/MaxP-Agent-Studio-Setup.exe"
+             && cp -f MaxP-Agent-Studio-Setup.exe /var/www/maxp-downloads/MaxP-Agent-Studio-Setup.exe.tmp \
+             && mv -f /var/www/maxp-downloads/MaxP-Agent-Studio-Setup.exe.tmp /var/www/maxp-downloads/MaxP-Agent-Studio-Setup.exe"
 
           echo "MaxP Agent Studio published: https://maxp.online/download/MaxP-Agent-Studio-Setup.exe (update feed: /download/agent-studio/)"
+
+      - name: Verify Published Agent Studio Feed
+        shell: bash
+        run: |
+          PKG_VERSION=$(node -p "require('./apps/agent-desktop/package.json').version")
+          # Retry while the CDN/origin catches up; fail loudly if the agent feed is missing or stale.
+          node scripts/guard-desktop-published-version.js --url https://maxp.online/download/agent-studio/latest.yml --expect "$PKG_VERSION" --retries 8 --delay 5000
+          MANIFEST=$(curl -fsSL --max-time 20 https://maxp.online/download/agent-studio/latest.yml)
+          printf '%s\n' "$MANIFEST" | grep -q "^version: $PKG_VERSION$" || { echo "::error::Agent feed version is not $PKG_VERSION"; exit 1; }
+          printf '%s\n' "$MANIFEST" | grep -q "^path: MaxP-Agent-Studio-Setup.exe$" || { echo "::error::Agent feed points at an unexpected installer"; exit 1; }
+          curl -fsSI --max-time 20 https://maxp.online/download/MaxP-Agent-Studio-Setup.exe | head -n 1
+          echo "Agent Studio $PKG_VERSION is live at /download/agent-studio/latest.yml and /download/MaxP-Agent-Studio-Setup.exe"

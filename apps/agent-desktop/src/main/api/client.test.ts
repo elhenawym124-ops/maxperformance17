@@ -1,13 +1,17 @@
 // @vitest-environment node
+import { EventEmitter } from 'node:events';
+import type { Socket } from 'node:net';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchMock = vi.hoisted(() => vi.fn());
+const requestMock = vi.hoisted(() => vi.fn());
 vi.mock('electron', () => ({ net: { fetch: fetchMock } }));
+vi.mock('axios', () => ({ default: { request: requestMock } }));
 vi.mock('../store', () => ({ session: { serverUrl: 'https://server.test', token: 't', refreshToken: null } }));
 vi.mock('../device', () => ({ getDeviceFingerprint: () => 'device' }));
 vi.mock('../version', () => ({ getAppVersion: () => '0.0.0' }));
 
-import { ApiClient } from './client';
+import { ApiClient, CONNECT_TIMEOUT_MS, limitConnectTime } from './client';
 
 const respond = (body: string, status: number, type = 'application/json') =>
   fetchMock.mockResolvedValue(new Response(body, { status, headers: { 'content-type': type } }));
@@ -15,7 +19,9 @@ const run = (onEvent = vi.fn()) => new ApiClient().stream('/chat/stream', {}, on
 
 /** A message may only be sent again when the agent certainly never got it. */
 describe('ApiClient.stream', () => {
-  beforeEach(() => fetchMock.mockReset());
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
 
   it('delivers the frames of an event stream', async () => {
     respond('data: {"type":"run_started","thread_id":"s-1"}\n\n', 200, 'text/event-stream');
@@ -44,5 +50,62 @@ describe('ApiClient.stream', () => {
     await expect(run()).rejects.toMatchObject({ uncertain: false });
     fetchMock.mockRejectedValueOnce(new Error('net::ERR_CONNECTION_RESET'));
     await expect(run()).rejects.toMatchObject({ uncertain: true });
+  });
+});
+
+/** A dropped line costs seconds, never the whole request timeout, and never repeats a write. */
+describe('ApiClient.request on a bad line', () => {
+  beforeEach(() => {
+    requestMock.mockReset();
+  });
+
+  const client = () => new ApiClient([1, 1]);
+  const dropConnection = () =>
+    requestMock.mockRejectedValue(Object.assign(new Error('connect'), { code: 'ERR_SOCKET_CONNECTION_TIMEOUT' }));
+
+  it('repeats a read until the last attempt, then reports the drop', async () => {
+    dropConnection();
+    await expect(client().request('GET', '/api/v1/x')).rejects.toMatchObject({ status: 0 });
+    expect(requestMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('recovers when a later attempt gets through', async () => {
+    requestMock.mockRejectedValueOnce(Object.assign(new Error('connect'), { code: 'ERR_SOCKET_CONNECTION_TIMEOUT' }));
+    requestMock.mockResolvedValueOnce({ data: { ok: true } });
+    await expect(client().request('GET', '/api/v1/x')).resolves.toEqual({ ok: true });
+    expect(requestMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('never repeats a message or a decision', async () => {
+    dropConnection();
+    await expect(client().request('POST', '/api/v1/x')).rejects.toMatchObject({ status: 0 });
+    expect(requestMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not repeat a slow answer', async () => {
+    requestMock.mockRejectedValue(Object.assign(new Error('timeout of 20000ms exceeded'), { code: 'ECONNABORTED' }));
+    await expect(client().request('GET', '/api/v1/x')).rejects.toMatchObject({ status: 0 });
+    expect(requestMock).toHaveBeenCalledTimes(1);
+  });
+
+  const pendingSocket = () => Object.assign(new EventEmitter(), { destroy: vi.fn() }) as unknown as Socket;
+
+  it('gives up on a connection that never opens', () => {
+    vi.useFakeTimers();
+    const socket = pendingSocket();
+    limitConnectTime(socket);
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS);
+    expect(socket.destroy).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it('lifts the limit once the connection opens', () => {
+    vi.useFakeTimers();
+    const socket = pendingSocket();
+    limitConnectTime(socket);
+    socket.emit('connect');
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS);
+    expect(socket.destroy).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });
