@@ -172,6 +172,10 @@ describe('megaRoutes', () => {
       count: 1,
       data: [expect.objectContaining({ id: 11, name: 'مدينة نصر' })],
     });
+    expect(getAllSectors).toHaveBeenLastCalledWith({ useCache: false });
+
+    await request(app).get('/api/v1/mega/sectors?cached=1');
+    expect(getAllSectors).toHaveBeenLastCalledWith({ useCache: true });
   });
 
   test('POST /orders/:orderId/shipment rejects an order that already has a Mega shipment', async () => {

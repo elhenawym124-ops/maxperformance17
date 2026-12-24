@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { apiClient } from "../../../../../services/apiClient";
+import { loadMegaAreas, megaAreasOf, useAreaCarrier } from "../../../../../components/ui/areaCarrier";
 import {
   lookupCustomerByPhone,
   EligiblePreviousOrder,
@@ -61,6 +62,7 @@ export function useCheckoutCustomer({
   ].includes(userRole || "");
 
   const canUseTurboLocationLookups = Boolean(userRole && userRole !== "AFFILIATE");
+  const { carrier: areaCarrier } = useAreaCarrier();
 
   const [phone, setPhone] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -282,13 +284,32 @@ export function useCheckoutCustomer({
     };
   }, [phone, paymentMethod]);
 
+  // Mega areas of the selected governorate
+  useEffect(() => {
+    if (!canUseTurboLocationLookups || areaCarrier !== "MEGA") return undefined;
+    let cancelled = false;
+    setLoadingAreas(true);
+    loadMegaAreas()
+      .then((rows) => megaAreasOf(rows, governorate))
+      .catch(() => [])
+      .then((rows) => {
+        if (cancelled) return;
+        setAvailableAreas(rows.map((row) => ({ id: Number(row.areaId), name: row.area })));
+        setLoadingAreas(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canUseTurboLocationLookups, areaCarrier, governorate]);
+
   // Turbo Areas
   useEffect(() => {
-    if (!canUseTurboLocationLookups) {
+    if (!canUseTurboLocationLookups || !areaCarrier) {
       setAvailableAreas([]);
       setLoadingAreas(false);
       return;
     }
+    if (areaCarrier === "MEGA") return; // loaded by the effect above
     const selectedGovernment = governments.find(
       (gov) =>
         normalizeLocationLabel(gov.name) === normalizeLocationLabel(governorate),
@@ -340,7 +361,7 @@ export function useCheckoutCustomer({
     };
 
     fetchAreas();
-  }, [canUseTurboLocationLookups, governorate, governments]);
+  }, [canUseTurboLocationLookups, areaCarrier, governorate, governments]);
 
   const resetCustomerForm = () => {
     setPhone("");

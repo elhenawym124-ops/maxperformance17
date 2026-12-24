@@ -7,6 +7,7 @@ import OrderCallTimeline from "../../components/orders/OrderCallTimeline";
 import { OrderDetailsModalsHost } from "./components/OrderDetailsModalsHost";
 import { OrderDetailsNotFound } from "./components/OrderDetailsNotFound";
 import { useOrderDetailsController } from "./hooks/useOrderDetailsController";
+import { AreaCarrierProvider } from "../../components/ui/areaCarrier";
 import {
   isCancellationStatus,
   getLatestCancellationReason,
@@ -246,4 +247,10 @@ export const OrderDetails: React.FC = () => {
   );
 };
 
-export default OrderDetails;
+const OrderDetailsPage: React.FC = () => (
+  <AreaCarrierProvider>
+    <OrderDetails />
+  </AreaCarrierProvider>
+);
+
+export default OrderDetailsPage;

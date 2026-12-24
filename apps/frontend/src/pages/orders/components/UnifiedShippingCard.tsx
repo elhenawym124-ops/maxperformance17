@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React from "react";
+import React, { useEffect } from "react";
 import { SparklesIcon, TruckIcon } from "@heroicons/react/24/outline";
 import { UnifiedShippingCardProps } from "./shipping-card/shippingCardTypes";
 import { useShippingCardData } from "./shipping-card/useShippingCardData";
@@ -8,6 +8,7 @@ import { ShippingTrackingView } from "./shipping-card/ShippingTrackingView";
 import { ShippingCarrierSelector } from "./shipping-card/ShippingCarrierSelector";
 import { ShippingCancelModal } from "./shipping-card/ShippingCancelModal";
 import { localizeShipmentStatus } from "./shipping-card/shippingStatusLabels";
+import { useSetAreaCarrier } from "../../../components/ui/areaCarrier";
 
 export type { UnifiedShippingCardProps };
 
@@ -72,6 +73,12 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
     onOrderUpdated,
     canManageShipments,
   });
+  const setAreaCarrier = useSetAreaCarrier();
+  useEffect(() => {
+    if (!existingTracking && loadingCompanies) return;
+    const usesMega = existingTracking ? isMega : courierMode === "mega";
+    setAreaCarrier(usesMega ? "MEGA" : "TURBO");
+  }, [courierMode, existingTracking, isMega, loadingCompanies, setAreaCarrier]);
   const displayedStatus = localizeShipmentStatus(shipmentStatus);
   const statusText = `${String(shipmentStatus || "")} ${displayedStatus}`;
   const isReturnStatus =

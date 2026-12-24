@@ -34,6 +34,7 @@ vi.mock("@/hooks/useAuthSimple", () => ({
   useAuth: () => ({
     user: { id: "user-1", role: "ADMIN" },
   }),
+  useOptionalAuth: () => undefined,
 }));
 
 vi.mock("../../../hooks/useAuthSimple", () => ({

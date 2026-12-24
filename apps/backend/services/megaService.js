@@ -25,6 +25,8 @@ const { resolveMegaSectorWithAi } = require('./mega/megaAiAreaResolver');
 const DEFAULT_API_URL = 'https://hazem-halan.com/api/shipment.php';
 const SECTORS_TTL_MS = 30 * 60 * 1000;
 const MAX_BULK_SHIPMENTS = 1000;
+// Swan staff pick the area from Mega's own list (frontend components/ui/areaCarrier.tsx).
+const AREA_PICKER_COMPANY_ID = 'cmleybpf70028juo2wwpmp8rt';
 
 // Per-account cache: one shared slot made tenants evict each other and burn the 50 req/min limit.
 const sectorsCache = new Map();
@@ -322,6 +324,19 @@ class MegaService {
     );
   }
 
+  /** The sector whose governorate and name are exactly the ones saved on the order. */
+  findPickedSector(sectors, { governorate, city } = {}) {
+    const gov = normalizeMegaStatusText(governorate);
+    const area = normalizeMegaStatusText(city);
+    if (this.companyId !== AREA_PICKER_COMPANY_ID || !gov || !area) return null;
+    const inGov = sectors.filter((sector) => normalizeMegaStatusText(sector.gov_name) === gov);
+    return (
+      inGov.find((sector) => normalizeMegaStatusText(sector.name) === area) ||
+      inGov.find((sector) => bareSectorName(sector.name) === area) ||
+      null
+    );
+  }
+
   /**
    * Same resolution as resolveSectorFromList, plus the matched sector row and where the
    * match came from: 'order' (explicit), 'address', 'default' (tenant fallback).
@@ -354,8 +369,19 @@ class MegaService {
       throw new Error('لا توجد قطاعات متاحة من خادم ميجا لتحديد sector_id');
     }
 
+    // The picked area beats landmarks in the street line ("بجوار مدينة نصر").
+    const picked = orderKeyword ? null : this.findPickedSector(list, orderData);
+    const pickedIsWholeGov =
+      normalizeMegaStatusText(orderData.city) === normalizeMegaStatusText(orderData.governorate);
+    if (hasId(picked) && !pickedIsWholeGov) {
+      return { payload: { sector_id: picked.id }, sector: picked, source: 'order' };
+    }
+
     const searchText = [orderData.governorate, orderData.city, orderData.address].filter(Boolean).join(' ');
-    const byAddress = this.findMatchingSector(list, searchText, orderKeyword, orderData.city);
+    let byAddress = this.findMatchingSector(list, searchText, orderKeyword, orderData.city);
+    // City = governorate is also what an order without a city gets, so a more precise area
+    // of the same governorate may still win, but never one of another governorate.
+    if (hasId(picked) && byAddress?.gov_name !== picked.gov_name) byAddress = picked;
     if (hasId(byAddress)) {
       return { payload: { sector_id: byAddress.id }, sector: byAddress, source: orderKeyword ? 'order' : 'address' };
     }

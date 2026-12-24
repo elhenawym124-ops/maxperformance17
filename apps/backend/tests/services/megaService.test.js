@@ -420,6 +420,39 @@ describe('MegaService', () => {
     expect(() => service.resolveSectorFromList(order, sectors)).toThrow(/لا يحدد المنطقة/);
   });
 
+  describe('area picked from the Mega list', () => {
+    const SWAN = 'cmleybpf70028juo2wwpmp8rt';
+    const sectors = [
+      { id: 1, name: 'مدينة نصر', key_words: '', gov_name: 'القاهرة' },
+      { id: 2, name: 'التجمع', key_words: '', gov_name: 'القاهرة' },
+      { id: 3, name: 'عزبة النخلعزبة النخل', key_words: '', gov_name: 'القاهرة' },
+      { id: 4, name: 'اسوان', key_words: '', gov_name: 'أسوان' },
+      { id: 5, name: 'كوم امبو', key_words: '', gov_name: 'أسوان' },
+      { id: 6, name: 'دار السلام', key_words: '', gov_name: 'القاهرة' },
+      { id: 7, name: 'دار السلام', key_words: '', gov_name: 'سوهاج' },
+    ];
+    const resolve = (companyId, governorate, city, address) =>
+      new MegaService({ apiName: 'u', apiPassword: 'p' }, companyId)
+        .resolveSectorFromList({ governorate, city, address }, sectors).sector_id;
+
+    test('Swan: the picked area beats a landmark in the address', () => {
+      expect(resolve(SWAN, 'القاهرة', 'التجمع', 'بجوار مدينة نصر')).toBe(2);
+      expect(resolve(SWAN, 'القاهرة', 'عزبة النخل', 'بجوار مدينة نصر')).toBe(3);
+      expect(resolve(SWAN, 'سوهاج', 'دار السلام', 'شارع 9')).toBe(7);
+    });
+
+    test('Swan: a governorate-level pick never leaves its governorate', () => {
+      expect(resolve(SWAN, 'أسوان', 'اسوان', 'بجوار مدينة نصر')).toBe(4);
+      // City = governorate is also the default of an order without a city.
+      expect(resolve(SWAN, 'أسوان', 'أسوان', 'كوم امبو شارع 9')).toBe(5);
+    });
+
+    test('other companies keep the address match', () => {
+      expect(resolve('comp-1', 'القاهرة', 'التجمع', 'بجوار مدينة نصر')).toBe(1);
+      expect(resolve('comp-1', 'أسوان', 'اسوان', 'بجوار مدينة نصر')).toBe(1);
+    });
+  });
+
   test('testConnection rejects invalid credentials and 200-null responses', async () => {
     const service = new MegaService({ apiName: 'bad', apiPassword: 'bad' });
 

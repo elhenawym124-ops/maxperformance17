@@ -13,6 +13,7 @@ import {
   MapPin,
   Loader2,
 } from "lucide-react";
+import { loadMegaAreas, searchMegaAreas, useAreaCarrier } from "./areaCarrier";
 
 export interface AreaSearchResult {
   governorateId: string;
@@ -55,6 +56,8 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
   const searchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const [megaFailed, setMegaFailed] = useState(false);
+  const { carrier, followsCarrier } = useAreaCarrier();
 
   const grouped = useMemo(() => {
     const groups = new Map<string, AreaSearchResult[]>();
@@ -78,6 +81,16 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
       if (abortRef.current) abortRef.current.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      if (!publicMode && carrier !== "TURBO") {
+        // Not known yet: the effect below searches again once it is.
+        if (!carrier) return;
+        const rows = await loadMegaAreas().catch(() => null);
+        if (abortRef.current !== controller) return;
+        setMegaFailed(!rows);
+        setResults(rows ? searchMegaAreas(rows, q) : []);
+        setLoading(false);
+        return;
+      }
       try {
         let matches: AreaSearchResult[] = [];
         if (publicMode) {
@@ -108,8 +121,19 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
         if (!controller.signal.aborted) setLoading(false);
       }
     },
-    [companyId, publicMode],
+    [companyId, publicMode, carrier],
   );
+
+  // Another carrier means another area list: drop the old results and search again.
+  const searchedCarrierRef = useRef(carrier);
+  useEffect(() => {
+    if (searchedCarrierRef.current === carrier) return;
+    searchedCarrierRef.current = carrier;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setResults([]);
+    setMegaFailed(false);
+    if (query) void runSearch(query);
+  }, [carrier, query, runSearch]);
 
   useEffect(() => {
     if (autoSearchText && autoSearchText.trim().length >= 2 && !value?.area) {
@@ -213,7 +237,11 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
               type="text"
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
-              placeholder={searchPlaceholder}
+              placeholder={
+                followsCarrier && carrier
+                  ? `ابحث في مناطق ${carrier === "MEGA" ? "ميجا" : "تربو"}...`
+                  : searchPlaceholder
+              }
               className="w-full ps-8 pe-7 py-1 text-xs bg-background border border-border/60 rounded-md outline-none text-foreground placeholder:text-muted-foreground focus:border-primary"
             />
             {query && (
@@ -239,7 +267,7 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
               </div>
             ) : grouped.length === 0 ? (
               <div className="px-3 py-6 text-xs text-muted-foreground text-center">
-                {emptyText}
+                {megaFailed ? "تعذر تحميل مناطق ميجا" : emptyText}
               </div>
             ) : (
               grouped.map(([governorate, items]) => (

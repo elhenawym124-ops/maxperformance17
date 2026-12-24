@@ -27,6 +27,7 @@ jest.mock("react-i18next", () => ({
 }));
 
 jest.mock("../../../hooks/useAuthSimple", () => ({
+  useOptionalAuth: () => undefined,
   useAuth: () => ({
     user: { id: "admin-1", role: "COMPANY_ADMIN" },
   }),

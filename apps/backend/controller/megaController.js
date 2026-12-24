@@ -575,7 +575,7 @@ exports.getSectors = async (req, res) => {
   try {
     const companyId = getRequestCompanyId(req);
     const service = new MegaService(null, companyId);
-    const sectors = await service.getAllSectors({ useCache: false });
+    const sectors = await service.getAllSectors({ useCache: req.query.cached === '1' });
     const data = sectors.map((sector) => ({
       id: sector.id,
       name: sector.name,
