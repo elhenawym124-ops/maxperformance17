@@ -642,6 +642,141 @@ async function getByCourierReport(companyId, { from, to } = {}) {
   };
 }
 
+/**
+ * 4b. By Shipping Company Report (carrier comparison)
+ * Compares registered carriers using Shipment.shippingCompanyId, not field couriers.
+ */
+const CARRIER_DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED']);
+const CARRIER_RETURNED_STATUSES = new Set([
+  'RETURNED', 'PARTIALLY_RETURNED', 'RETURNED_AT_COMPANY', 'RETURNED_RECEIVED',
+  'RETURNED_DAMAGED', 'RETURNED_LOST', 'RETURNED_TO_COMPANY', 'RETURNED_TO_CUSTOMER',
+  'REFUNDED', 'PARTIALLY_REFUNDED',
+]);
+const CARRIER_FAILED_STATUSES = new Set(['FAILED', 'FAILED_ATTEMPT', 'LOST']);
+
+async function getByShippingCompanyReport(companyId, { from, to } = {}) {
+  const prisma = getSharedPrismaClient();
+  const dateFilter = buildDateFilter(from, to);
+
+  const [carriers, shipmentGroups, deliveryEvents] = await Promise.all([
+    prisma.shippingCompany.findMany({
+      where: { companyId },
+      select: { id: true, name: true, providerKey: true, isActive: true },
+    }),
+    prisma.shipment.groupBy({
+      by: ['shippingCompanyId', 'status'],
+      where: { companyId, shippingCompanyId: { not: null }, ...dateFilter },
+      _count: { _all: true },
+      _sum: { collectedAmount: true, codAmount: true },
+    }),
+    prisma.shipmentEvent.findMany({
+      where: {
+        companyId,
+        toStatus: { in: ['DELIVERED', 'PARTIALLY_DELIVERED'] },
+        shipment: { companyId, shippingCompanyId: { not: null }, ...dateFilter },
+      },
+      select: {
+        shipmentId: true,
+        createdAt: true,
+        shipment: { select: { shippingCompanyId: true, createdAt: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ]);
+
+  const statsByCarrier = new Map();
+  const getStats = (carrierId) => {
+    if (!statsByCarrier.has(carrierId)) {
+      statsByCarrier.set(carrierId, {
+        shipments: 0, delivered: 0, returned: 0, failed: 0, cancelled: 0, inProgress: 0, codCollected: 0,
+      });
+    }
+    return statsByCarrier.get(carrierId);
+  };
+
+  for (const group of shipmentGroups) {
+    const stat = getStats(group.shippingCompanyId);
+    const count = group._count._all;
+    const st = String(group.status || '').toUpperCase();
+    stat.shipments += count;
+    if (CARRIER_DELIVERED_STATUSES.has(st)) {
+      stat.delivered += count;
+      const collected = group._sum.collectedAmount !== null && group._sum.collectedAmount !== undefined
+        ? Number(group._sum.collectedAmount)
+        : Number(group._sum.codAmount || 0);
+      stat.codCollected += collected;
+    } else if (CARRIER_RETURNED_STATUSES.has(st)) {
+      stat.returned += count;
+    } else if (CARRIER_FAILED_STATUSES.has(st)) {
+      stat.failed += count;
+    } else if (st === 'CANCELLED') {
+      stat.cancelled += count;
+    } else {
+      stat.inProgress += count;
+    }
+  }
+
+  const durationByCarrier = new Map();
+  const seenDeliveredShipments = new Set();
+  for (const event of deliveryEvents) {
+    if (seenDeliveredShipments.has(event.shipmentId)) continue;
+    seenDeliveredShipments.add(event.shipmentId);
+    const carrierId = event.shipment?.shippingCompanyId;
+    const deliveredAt = new Date(event.createdAt).getTime();
+    const startedAt = new Date(event.shipment?.createdAt).getTime();
+    if (!carrierId || !Number.isFinite(deliveredAt) || !Number.isFinite(startedAt) || deliveredAt < startedAt) continue;
+    const cur = durationByCarrier.get(carrierId) || { totalMs: 0, count: 0 };
+    cur.totalMs += deliveredAt - startedAt;
+    cur.count += 1;
+    durationByCarrier.set(carrierId, cur);
+  }
+
+  const rows = carriers.map((carrier) => {
+    const stat = statsByCarrier.get(carrier.id) || {
+      shipments: 0, delivered: 0, returned: 0, failed: 0, cancelled: 0, inProgress: 0, codCollected: 0,
+    };
+    const duration = durationByCarrier.get(carrier.id) || { totalMs: 0, count: 0 };
+    return {
+      shippingCompanyId: carrier.id,
+      name: carrier.name,
+      providerKey: carrier.providerKey || 'MANUAL',
+      isActive: carrier.isActive !== false,
+      shipments: stat.shipments,
+      delivered: stat.delivered,
+      returned: stat.returned,
+      failed: stat.failed,
+      cancelled: stat.cancelled,
+      inProgress: stat.inProgress,
+      deliveryRate: stat.shipments > 0 ? round1((stat.delivered / stat.shipments) * 100) : 0,
+      returnRate: stat.shipments > 0 ? round1((stat.returned / stat.shipments) * 100) : 0,
+      avgDeliveryHours: duration.count > 0 ? round1(duration.totalMs / (duration.count * 3600 * 1000)) : 0,
+      codCollected: round2(stat.codCollected),
+    };
+  }).sort((a, b) => b.shipments - a.shipments || b.delivered - a.delivered || a.name.localeCompare(b.name, 'ar'));
+
+  const totals = {
+    totalShipments: rows.reduce((s, r) => s + r.shipments, 0),
+    delivered: rows.reduce((s, r) => s + r.delivered, 0),
+    returned: rows.reduce((s, r) => s + r.returned, 0),
+    failed: rows.reduce((s, r) => s + r.failed, 0),
+    cancelled: rows.reduce((s, r) => s + r.cancelled, 0),
+    inProgress: rows.reduce((s, r) => s + r.inProgress, 0),
+    codCollected: round2(rows.reduce((s, r) => s + r.codCollected, 0)),
+  };
+  totals.deliveryRate = totals.totalShipments > 0 ? round1((totals.delivered / totals.totalShipments) * 100) : 0;
+  totals.returnRate = totals.totalShipments > 0 ? round1((totals.returned / totals.totalShipments) * 100) : 0;
+  const totalDurationMs = Array.from(durationByCarrier.values()).reduce((s, d) => s + d.totalMs, 0);
+  const totalDurationCount = Array.from(durationByCarrier.values()).reduce((s, d) => s + d.count, 0);
+  totals.avgDeliveryHours = totalDurationCount > 0 ? round1(totalDurationMs / (totalDurationCount * 3600 * 1000)) : 0;
+
+  return {
+    range: { from: from || null, to: to || null },
+    rows,
+    totals,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
 
 /**
  * 5. Courier Coverage by Governorate Report (SHIP-W12)
@@ -1180,6 +1315,7 @@ module.exports = {
   getByGovernorateReport,
   getByClientReport,
   getByCourierReport,
+  getByShippingCompanyReport,
   getGeoReport,
   geoReportToCsv,
   getBestSellersReport,

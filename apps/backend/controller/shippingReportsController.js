@@ -87,6 +87,25 @@ async function getByCourier(req, res) {
   }
 }
 
+async function getByShippingCompany(req, res) {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) {
+      return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
+    }
+
+    const { from, to } = req.query;
+    const report = await shippingReportsService.getByShippingCompanyReport(companyId, { from, to });
+    return res.json({ success: true, ...report });
+  } catch (error) {
+    console.error('❌ [SHIPPING-REPORTS] Error in getByShippingCompany:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'تعذر جلب مقارنة شركات الشحن',
+    });
+  }
+}
+
 async function getProfitReport(req, res) {
   try {
     const companyId = getCompanyId(req);
@@ -327,6 +346,7 @@ module.exports = {
   getByGovernorate,
   getByClient,
   getByCourier,
+  getByShippingCompany,
   getProfitReport,
   getUncoveredProfit,
   recalcProfit,

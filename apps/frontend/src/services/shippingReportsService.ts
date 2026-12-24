@@ -144,6 +144,44 @@ export interface CourierReportResponse {
   generatedAt: string;
 }
 
+export interface ShippingCompanyRow {
+  shippingCompanyId: string;
+  name: string;
+  providerKey: string;
+  isActive: boolean;
+  shipments: number;
+  delivered: number;
+  returned: number;
+  failed: number;
+  cancelled: number;
+  inProgress: number;
+  deliveryRate: number;
+  returnRate: number;
+  avgDeliveryHours: number;
+  codCollected: number;
+}
+
+export interface ShippingCompanyTotals {
+  totalShipments: number;
+  delivered: number;
+  returned: number;
+  failed: number;
+  cancelled: number;
+  inProgress: number;
+  deliveryRate: number;
+  returnRate: number;
+  avgDeliveryHours: number;
+  codCollected: number;
+}
+
+export interface ShippingCompanyReportResponse {
+  success: boolean;
+  range: DateRange;
+  rows: ShippingCompanyRow[];
+  totals: ShippingCompanyTotals;
+  generatedAt: string;
+}
+
 export interface ProfitRow {
   key: string;
   name?: string;
@@ -331,6 +369,11 @@ export const shippingReportsService = {
 
   async getByCourier(params: ReportQueryParams = {}): Promise<CourierReportResponse> {
     const res = await api.get<CourierReportResponse>('/shipping-reports/by-courier', { params });
+    return res.data;
+  },
+
+  async getByShippingCompany(params: ReportQueryParams = {}): Promise<ShippingCompanyReportResponse> {
+    const res = await api.get<ShippingCompanyReportResponse>('/shipping-reports/by-shipping-company', { params });
     return res.data;
   },
 

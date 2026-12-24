@@ -482,6 +482,9 @@ const TurboTickets = React.lazy(() => import("./pages/tickets/TurboTickets"));
 const ShippingCompanies = React.lazy(
   () => import("./pages/shipping/ShippingCompanies"),
 );
+const ShippingCompaniesPerformance = React.lazy(
+  () => import("./pages/shipping/ShippingCompaniesPerformance"),
+);
 const AutoDistributionRules = React.lazy(
   () => import("./pages/shipping/AutoDistributionRules"),
 );
@@ -8296,6 +8299,16 @@ const AppContent = () => {
                     <Layout>
                       <AppAccessRoute requiredAppSlugs={SHIPPING_APP_ACCESS_SLUGS}>
                         <ShippingCompanies />
+                      </AppAccessRoute>
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/shipping-companies/performance"
+                  element={
+                    <Layout>
+                      <AppAccessRoute requiredAppSlugs={SHIPPING_APP_ACCESS_SLUGS}>
+                        <ShippingCompaniesPerformance />
                       </AppAccessRoute>
                     </Layout>
                   }

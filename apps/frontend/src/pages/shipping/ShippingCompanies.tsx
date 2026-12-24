@@ -7,6 +7,7 @@ import {
   MagnifyingGlassIcon,
   Squares2X2Icon,
   ListBulletIcon,
+  ChartBarIcon,
 } from "@heroicons/react/24/outline";
 import { useShippingCompaniesData } from "./hooks/useShippingCompaniesData";
 import { ShippingCompanyCardsView } from "./components/ShippingCompanyCardsView";
@@ -66,6 +67,13 @@ const ShippingCompanies: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/shipping-companies/performance"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border/80 bg-background/80 hover:bg-muted text-foreground transition active:scale-[0.98]"
+          >
+            <ChartBarIcon className="size-3.5" />
+            <span>مقارنة الأداء</span>
+          </Link>
           <Link
             to="/shipping-companies/auto-distribution"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 transition active:scale-[0.98]"

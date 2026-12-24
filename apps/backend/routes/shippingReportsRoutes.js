@@ -31,6 +31,7 @@ router.get('/coverage', ...authMiddleware, shippingReportsController.getCoverage
 router.get('/by-governorate', ...authMiddleware, shippingReportsController.getByGovernorate);
 router.get('/by-client', ...authMiddleware, shippingReportsController.getByClient);
 router.get('/by-courier', ...authMiddleware, shippingReportsController.getByCourier);
+router.get('/by-shipping-company', ...authMiddleware, shippingReportsController.getByShippingCompany);
 router.get('/profit', ...authMiddleware, shippingReportsController.getProfitReport);
 router.get('/profit/uncovered', ...authMiddleware, shippingReportsController.getUncoveredProfit);
 router.post('/profit/recalc', ...authMiddleware, shippingReportsController.recalcProfit);
