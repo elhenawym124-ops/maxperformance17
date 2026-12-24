@@ -218,7 +218,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "سطح المكتب (AI)",
     platform: "ويندوز (Windows 10 / 11 x64)",
     platformEn: "Windows 64-bit",
-    version: "v2.5.0",
+    version: "v2.5.1",
     releaseDate: "2026-12",
     icon: Bot,
     summary: "عميل سطح مكتب لمحادثة وكلاء شركتك بث حي، مع جلسات محفوظة على الخادم، واعتماد الإجراءات داخل المحادثة، ومرفقات ولقطة شاشة، وتنبيهات سطح المكتب.",
@@ -258,6 +258,14 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       pairingNotes: "سجل الدخول بنفس بريدك وكلمة مرورك في منصة MaxP للوصول الفوري لكافة وكلاء شركتك ومحادثاتهم واعتماداتهم.",
       changelog: [
+        {
+          version: "v2.5.1",
+          date: "2026-12",
+          changes: [
+            "البرنامج يستمر في البحث عن التحديثات حتى مع وجود تحديث ينتظر إعادة التشغيل.",
+            "زر التثبيت لا يختفي إذا انقطع الاتصال أثناء فحص التحديثات.",
+          ],
+        },
         {
           version: "v2.5.0",
           date: "2026-12",
