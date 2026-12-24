@@ -118,6 +118,8 @@ export interface UseAgentChatOptions {
   /** Session pinned from outside (replaces the web `?chat=` deep link). */
   initialSessionId?: string | null;
   onSessionIdChange?: (sessionId: string | null) => void;
+  /** The running turn asked for a decision. */
+  onApprovalRaised?: () => void;
 }
 
 export type AgentChatController = ReturnType<typeof useAgentChat>;
@@ -128,6 +130,7 @@ export function useAgentChat({
   storagePrefix,
   initialSessionId = null,
   onSessionIdChange,
+  onApprovalRaised,
 }: UseAgentChatOptions) {
   const [sessions, setSessions] = useState<UnifiedChatSession[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -157,6 +160,8 @@ export function useAgentChat({
   activeIdRef.current = activeId;
 
   const initialSessionRef = useRef<string | null>(initialSessionId);
+  const onApprovalRaisedRef = useRef(onApprovalRaised);
+  onApprovalRaisedRef.current = onApprovalRaised;
   const onSessionIdChangeRef = useRef(onSessionIdChange);
   useEffect(() => {
     onSessionIdChangeRef.current = onSessionIdChange;
@@ -275,9 +280,9 @@ export function useAgentChat({
 
   // Load pending approvals scoped to this agent (survives reload for ALL write tools via agentId).
   // Resolves to the ids still waiting, or null when the server did not say.
-  const loadPending = useCallback(async (): Promise<string[] | null> => {
+  const loadPending = useCallback(async (known?: ApprovalRecord[]): Promise<string[] | null> => {
     try {
-      const rows: ApprovalRecord[] = (await transport.listPendingApprovals()) || [];
+      const rows: ApprovalRecord[] = known ?? ((await transport.listPendingApprovals()) || []);
       const forAgent: UnifiedApprovalDraft[] = rows
         .filter((row) => approvalBelongsTo(row, agentId))
         .map((row) => ({
@@ -438,6 +443,8 @@ export function useAgentChat({
             args: parseArgs(evt.action_args),
             threadId: turnSessionId,
           });
+          mergeApprovals(turnApprovals);
+          onApprovalRaisedRef.current?.();
         } else if (evt.type === "text_delta" && typeof evt.delta === "string") {
           // "replace" starts the text over: the draft shown so far was not the reply.
           streamedText = evt.replace ? evt.delta : streamedText + evt.delta;
@@ -697,6 +704,16 @@ export function useAgentChat({
     [agentId, messages, transport],
   );
 
+  /** Opens a conversation by id, also one older than the list shows. */
+  const openSession = useCallback(
+    async (sessionId: string): Promise<void> => {
+      const found = (await refreshSessions(sessionId))?.find((s) => s.id === sessionId);
+      if (found) applySession(found);
+      else toast.error("تعذر فتح المحادثة");
+    },
+    [applySession, refreshSessions],
+  );
+
   // Stable identities: the desktop shell mirrors these in effects keyed on them.
   const newSession = useCallback(() => applySession(null), [applySession]);
 
@@ -717,8 +734,6 @@ export function useAgentChat({
     interrupted: interrupted !== null,
     checkInterrupted,
     reloadPending: loadPending,
-    activeToolName:
-      messages.find((m) => m.streaming)?.toolCalls?.find((step) => step.status === "running")?.name ?? null,
     decidingId,
     historyReady,
     failedText,
@@ -736,6 +751,7 @@ export function useAgentChat({
     // Convenience aliases for the desktop shell (same behaviour as the originals above).
     stop: stopGeneration,
     selectSession: applySession,
+    openSession,
     newSession,
   };
 }

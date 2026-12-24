@@ -295,6 +295,8 @@ export interface ChatStreamEndEnvelope {
 /** Emitted by the main-process watcher; `count` is the number of approvals waiting for the user. */
 export interface ApprovalsChangedPayload {
   count: number;
+  /** The waiting rows; absent when the server could not be asked. */
+  approvals?: ApprovalRecord[];
 }
 
 export type UpdateStage = 'checking' | 'available' | 'downloading' | 'up-to-date' | 'downloaded' | 'error';

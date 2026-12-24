@@ -7,6 +7,7 @@ import type { ThemeMode } from '@/lib/theme';
 import { LoginPage } from '@/pages/LoginPage';
 import { WorkspacePage } from '@/pages/WorkspacePage';
 import { SettingsDialog } from '@/components/shell/SettingsDialog';
+import { ShellHeader } from '@/components/shell/ShellHeader';
 
 /** Boot → login → workspace. Owns theme, global shortcuts and the settings dialog. */
 export default function App() {
@@ -45,25 +46,16 @@ export default function App() {
     document.title = app.branding?.name ? `${app.branding.name} — MaxP Agent Studio` : 'MaxP Agent Studio';
   }, [app.branding]);
 
-  useEffect(() => {
-    if (app.status !== 'loggedIn') return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setPaletteOpen((open) => !open);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [app.status]);
-
   return (
     <>
       <Toaster position="top-center" theme={theme} />
 
       {app.status === 'booting' && (
-        <div className="flex h-full items-center justify-center bg-background" role="status" aria-label="جارٍ التحميل">
-          <span className="text-sm text-muted-foreground">جارٍ التحميل…</span>
+        <div className="flex h-full flex-col bg-canvas">
+          <ShellHeader />
+          <p role="status" className="m-auto text-sm text-muted-foreground">
+            جارٍ التحميل…
+          </p>
         </div>
       )}
 
@@ -74,10 +66,8 @@ export default function App() {
       {app.status === 'loggedIn' && (
         <WorkspacePage
           app={app}
-          theme={theme}
           paletteOpen={paletteOpen}
-          onPaletteOpen={() => setPaletteOpen(true)}
-          onPaletteClose={() => setPaletteOpen(false)}
+          onPaletteOpenChange={setPaletteOpen}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       )}

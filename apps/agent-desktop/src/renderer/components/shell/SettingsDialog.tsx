@@ -22,15 +22,15 @@ const THEMES: Array<{ value: 'light' | 'dark' | 'system'; label: string }> = [
 ];
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex items-center justify-between gap-4 border-b border-border/60 py-2.5 last:border-b-0">
-    <span className="text-xs text-foreground">{label}</span>
+  <div className="flex items-center justify-between gap-4 border-b border-border/60 py-3 last:border-b-0">
+    <span className="text-sm text-foreground">{label}</span>
     {children}
   </div>
 );
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <section className="border-t border-border/70 px-4 py-3 first:border-t-0">
-    <h3 className="mb-1 text-[10px] font-semibold text-muted-foreground">{title}</h3>
+  <section className="border-t border-border/70 px-5 py-4 first:border-t-0">
+    <h3 className="mb-1 text-[13px] font-medium text-muted-foreground">{title}</h3>
     {children}
   </section>
 );
@@ -50,15 +50,15 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
     <Dialog open={open} onClose={onClose} title="الإعدادات">
       <Section title="الحساب">
         <Row label="الاسم">
-          <span className="text-xs text-muted-foreground">{app.user?.name}</span>
+          <span className="text-[13px] text-muted-foreground">{app.user?.name}</span>
         </Row>
         <Row label="البريد الإلكتروني">
-          <span className="text-xs text-muted-foreground" dir="ltr">
+          <span className="text-[13px] text-muted-foreground" dir="ltr">
             {app.user?.email}
           </span>
         </Row>
         <Row label="الشركة">
-          <span className="text-xs text-muted-foreground">{app.branding?.name || app.user?.companyName}</span>
+          <span className="text-[13px] text-muted-foreground">{app.branding?.name || app.user?.companyName}</span>
         </Row>
         <div className="pt-3">
           <Button
@@ -85,7 +85,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
                 aria-pressed={app.settings.theme === theme.value}
                 onClick={() => void app.updateSettings({ theme: theme.value })}
                 className={cn(
-                  'rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+                  'rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors cursor-pointer',
                   app.settings.theme === theme.value ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -128,12 +128,13 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
                 if (event.key === 'Enter' && shortcut.trim()) void app.updateSettings({ globalShortcut: shortcut.trim() });
               }}
               aria-label="اختصار الإظهار السريع"
-              className="h-6 w-28 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[11px] text-foreground focus:border-ring focus:outline-none"
+              dir="ltr"
+              className="h-8 w-44 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[13px] text-foreground focus:border-ring focus:outline-none"
             />
             <Button
               size="sm"
               variant="outline"
-              className="h-6 px-2 text-[11px]"
+              className="h-8 px-3 text-[13px]"
               disabled={!shortcut.trim() || shortcut.trim() === app.settings.globalShortcut}
               onClick={() => void app.updateSettings({ globalShortcut: shortcut.trim() })}
             >
@@ -142,15 +143,15 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
           </span>
         </Row>
         {app.shortcutActive === false && (
-          <p className="pt-2 text-[11px] text-warning">الاختصار غير مفعّل: محجوز لبرنامج آخر.</p>
+          <p className="pt-2 text-[13px] text-warning">الاختصار غير مفعّل: محجوز لبرنامج آخر.</p>
         )}
       </Section>
 
       <Section title="التحديثات">
         <Row label="الحالة">
-          <span className="inline-flex max-w-[16rem] items-center gap-1.5 text-end text-xs text-muted-foreground">
+          <span className="inline-flex max-w-[16rem] items-center gap-1.5 text-end text-[13px] text-muted-foreground">
             {(updater.checking || updater.stage === 'downloading' || updater.stage === 'checking') && (
-              <RefreshCw className="size-3 shrink-0 animate-spin" />
+              <RefreshCw className="size-3.5 shrink-0 animate-spin" />
             )}
             <span className="truncate">
               {updater.stage === 'idle' ? 'لم يُفحص بعد' : UPDATE_MESSAGES[updater.stage]({ stage: updater.stage, version: updater.version, percent: updater.percent, message: updater.message })}
@@ -158,11 +159,11 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
           </span>
         </Row>
         <div className="flex items-center gap-2 pt-3">
-          <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={updater.checking} onClick={() => void updater.check()}>
+          <Button size="sm" variant="outline" className="h-8 text-[13px]" disabled={updater.checking} onClick={() => void updater.check()}>
             فحص الآن
           </Button>
           {updater.stage === 'downloaded' && (
-            <Button size="sm" className="h-7 text-[11px]" onClick={updater.install}>
+            <Button size="sm" className="h-8 text-[13px]" onClick={updater.install}>
               إعادة التشغيل والتثبيت
             </Button>
           )}
@@ -171,11 +172,11 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
 
       <Section title="حول">
         <Row label="الإصدار">
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">v{app.version}</span>
+          <span className="font-mono text-[13px] tabular-nums text-muted-foreground">v{app.version}</span>
         </Row>
         {platform && (
           <Row label="البيئة">
-            <span className="text-end font-mono text-[11px] tabular-nums text-muted-foreground" dir="ltr">
+            <span className="text-end font-mono text-[13px] tabular-nums text-muted-foreground" dir="ltr">
               {platform}
             </span>
           </Row>

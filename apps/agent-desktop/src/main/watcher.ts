@@ -3,7 +3,7 @@ import { session } from './store';
 import { notify } from './notifier';
 import { setWaitingApprovals } from './tray';
 import { sendToRenderer } from './window';
-import { IPC_EVENTS, ApprovalsChangedPayload } from '../shared/contract';
+import { IPC_EVENTS, ApprovalRecord, ApprovalsChangedPayload } from '../shared/contract';
 
 const POLL_INTERVAL_MS = 60_000;
 const FIRST_POLL_DELAY_MS = 8_000;
@@ -17,17 +17,19 @@ let primed = false;
 async function poll(): Promise<void> {
   if (inFlight || !session.isAuthenticated) return;
   inFlight = true;
-  let count = 0;
+  let count = lastCount;
+  let approvals: ApprovalRecord[] | undefined;
   try {
-    count = (await api.listApprovals('pending')).length;
+    approvals = await api.listApprovals('pending');
+    count = approvals.length;
   } catch {
-    count = lastCount;
+    // Keep the last count: the server could not be asked.
   } finally {
     inFlight = false;
   }
 
   setWaitingApprovals(count);
-  const payload: ApprovalsChangedPayload = { count };
+  const payload: ApprovalsChangedPayload = { count, approvals };
   sendToRenderer(IPC_EVENTS.APPROVALS_CHANGED, payload);
 
   // Only a rise after the first reading is news; the first reading just primes the badge.

@@ -1,59 +1,55 @@
-import { Bot, Briefcase, GraduationCap, Headset, HeartPulse, LineChart, Megaphone, Package, PenTool, Truck, Users } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-
-interface RoleMeta {
-  label: string;
-  icon: LucideIcon;
-}
-
-/** Role → Arabic label and icon. The server's department name wins when it has one. */
-const ROLE_META: Record<string, RoleMeta> = {
-  CEO: { label: 'المدير التنفيذي', icon: Briefcase },
-  MEDIA_BUYER: { label: 'مسؤول الإعلانات', icon: Megaphone },
-  MARKETING: { label: 'التسويق', icon: Megaphone },
-  SALES_REP: { label: 'مندوب المبيعات', icon: Users },
-  ORDER_CONFIRMATION: { label: 'تأكيد الطلبات', icon: Package },
-  CREATIVE_STUDIO: { label: 'استوديو الإبداع', icon: PenTool },
-  INVENTORY_PRICING: { label: 'المخزون والتسعير', icon: LineChart },
-  SUPPORT: { label: 'خدمة العملاء', icon: Headset },
-  CUSTOMER_SUPPORT: { label: 'خدمة العملاء', icon: Headset },
-  EXECUTIVE_ASSISTANT: { label: 'المساعد التنفيذي', icon: Briefcase },
-  STORE_MANAGER: { label: 'مدير المتجر', icon: Briefcase },
-  GROWTH_DIRECTOR: { label: 'مدير النمو', icon: LineChart },
-  AGENCY_MANAGER: { label: 'مدير الوكالة', icon: Briefcase },
-  BROWSER_COPILOT: { label: 'مساعد المتصفح', icon: Bot },
-  SALES: { label: 'المبيعات', icon: Users },
-  SAS_SALES: { label: 'مبيعات فيسبوك والكتالوج', icon: Users },
-  SMART_SELLER: { label: 'البائع الذكي', icon: Users },
-  FACEBOOK_SALES_SUPPORT: { label: 'مبيعات وخدمة الصفحات', icon: Headset },
-  ORDER: { label: 'الطلبات', icon: Package },
-  VOICE_ORDER_CONFIRMATION: { label: 'التأكيد بالاتصال', icon: Headset },
-  SHIPPING: { label: 'الشحن', icon: Truck },
-  INVENTORY: { label: 'المخزون والتسعير', icon: Package },
-  STOCK_TARGET_MONITOR: { label: 'المخزون والمستهدفات', icon: LineChart },
-  PRODUCT_CREATOR: { label: 'إدراج المنتجات', icon: Package },
-  COMPETITOR: { label: 'تحليل المنافسين', icon: LineChart },
-  CONTENT_ANALYST: { label: 'تحليل المحتوى', icon: LineChart },
-  AOV_SPECIALIST: { label: 'رفع متوسط الطلب', icon: LineChart },
-  HR_ASSISTANT: { label: 'شؤون الموظفين', icon: Users },
-  EDUCATION_CENTER: { label: 'المركز التعليمي', icon: GraduationCap },
-  ACADEMY_GRADER: { label: 'تصحيح التمارين', icon: GraduationCap },
-  COURSE_COACH: { label: 'كوتش الدورات', icon: GraduationCap },
-  MEDICAL_CENTER: { label: 'المركز الطبي', icon: HeartPulse },
-  MEDICAL_CENTER_MANAGER: { label: 'مدير المركز الطبي', icon: HeartPulse },
-  PHYSIOTHERAPY: { label: 'العلاج الطبيعي', icon: HeartPulse },
-  DENTAL: { label: 'عيادة الأسنان', icon: HeartPulse },
-  AESTHETIC: { label: 'التجميل والعناية', icon: HeartPulse },
-  MEDICAL_LAB: { label: 'التحاليل الطبية', icon: HeartPulse },
-  MENTAL_HEALTH: { label: 'الدعم النفسي', icon: HeartPulse },
-  HOTEL: { label: 'الفندق', icon: Bot },
+const ROLE_LABELS: Record<string, string> = {
+  CEO: 'المدير التنفيذي',
+  MEDIA_BUYER: 'مسؤول الإعلانات',
+  MARKETING: 'التسويق',
+  SALES_REP: 'مندوب المبيعات',
+  ORDER_CONFIRMATION: 'تأكيد الطلبات',
+  CREATIVE_STUDIO: 'استوديو الإبداع',
+  INVENTORY_PRICING: 'المخزون والتسعير',
+  SUPPORT: 'خدمة العملاء',
+  CUSTOMER_SUPPORT: 'خدمة العملاء',
+  EXECUTIVE_ASSISTANT: 'المساعد التنفيذي',
+  STORE_MANAGER: 'مدير المتجر',
+  GROWTH_DIRECTOR: 'مدير النمو',
+  AGENCY_MANAGER: 'مدير الوكالة',
+  BROWSER_COPILOT: 'مساعد المتصفح',
+  SALES: 'المبيعات',
+  SAS_SALES: 'مبيعات فيسبوك والكتالوج',
+  SMART_SELLER: 'البائع الذكي',
+  FACEBOOK_SALES_SUPPORT: 'مبيعات وخدمة الصفحات',
+  ORDER: 'الطلبات',
+  VOICE_ORDER_CONFIRMATION: 'التأكيد بالاتصال',
+  SHIPPING: 'الشحن',
+  INVENTORY: 'المخزون والتسعير',
+  STOCK_TARGET_MONITOR: 'المخزون والمستهدفات',
+  PRODUCT_CREATOR: 'إدراج المنتجات',
+  COMPETITOR: 'تحليل المنافسين',
+  CONTENT_ANALYST: 'تحليل المحتوى',
+  AOV_SPECIALIST: 'رفع متوسط الطلب',
+  HR_ASSISTANT: 'شؤون الموظفين',
+  EDUCATION_CENTER: 'المركز التعليمي',
+  ACADEMY_GRADER: 'تصحيح التمارين',
+  COURSE_COACH: 'كوتش الدورات',
+  MEDICAL_CENTER: 'المركز الطبي',
+  MEDICAL_CENTER_MANAGER: 'مدير المركز الطبي',
+  PHYSIOTHERAPY: 'العلاج الطبيعي',
+  DENTAL: 'عيادة الأسنان',
+  AESTHETIC: 'التجميل والعناية',
+  MEDICAL_LAB: 'التحاليل الطبية',
+  MENTAL_HEALTH: 'الدعم النفسي',
+  HOTEL: 'الفندق',
 };
 
-const FALLBACK: RoleMeta = { label: 'وكيل', icon: Bot };
-
-export function agentPresentation(agent: { role?: string | null; departmentName?: string | null }): RoleMeta {
-  const meta = (agent.role && ROLE_META[agent.role.toUpperCase()]) || FALLBACK;
-  return { label: agent.departmentName?.trim() || meta.label, icon: meta.icon };
+/**
+ * "كريم — مدير النمو" is a person and a job. An agent named without one takes its department or role.
+ */
+export function agentTitle(agent: { name: string; role?: string | null; departmentName?: string | null }): {
+  name: string;
+  job: string;
+} {
+  const [, name = agent.name, job = ''] = /^(.+?)\s+[—–-]\s+(.+)$/.exec(agent.name.trim()) ?? [];
+  // "خبير إعلانات (Media Buyer)": the translation adds nothing, and a Latin tail is cut from the wrong end.
+  return { name: name.trim(), job: job.replace(/\s*\([\x20-\x7E]+\)$/, '') || agent.departmentName?.trim() || ROLE_LABELS[(agent.role || '').toUpperCase()] || 'وكيل' };
 }
 
 /** Branding logos may arrive as site-relative paths; resolve them against the configured server. */

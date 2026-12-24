@@ -1,111 +1,33 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, ExternalLink } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AgentInstructions, AgentRecord, AuthUser } from '@shared/contract';
-import { AgentChatPanel, approvalBelongsTo, relativeAr, useAgentChat } from '@/components/chat';
-import type { AgentChatController, SessionListProps, UnifiedChatSession } from '@/components/chat';
+import type { AgentRecord, ApprovalRecord, AuthUser } from '@shared/contract';
+import { approvalBelongsTo, relativeAr, SessionList } from '@/components/chat';
+import { AgentWorkspace } from '@/components/shell/AgentWorkspace';
+import type { ChatSnapshot } from '@/components/shell/AgentWorkspace';
 import { CommandPalette } from '@/components/shell/CommandPalette';
-import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
 import type { PaletteItem } from '@/components/shell/CommandPalette';
+import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
+import { ShellHeader } from '@/components/shell/ShellHeader';
 import { Sidebar } from '@/components/shell/Sidebar';
-import { StatusBar } from '@/components/shell/StatusBar';
-import { TitleBar } from '@/components/shell/TitleBar';
-import { bridge, desktopTransport } from '@/lib/desktopTransport';
-import type { ThemeMode } from '@/lib/theme';
+import { Button } from '@/components/ui/button';
+import { agentTitle } from '@/lib/agentPresentation';
+import { bridge } from '@/lib/desktopTransport';
+import { usePins } from '@/lib/pins';
 import type { AppState } from '@/hooks/useAppState';
-
-/** What the active agent's hook exposes to the shell (sessions rail and the command palette). */
-interface ChatSnapshot {
-  sessions: UnifiedChatSession[];
-  activeId: string | null;
-  historyReady: boolean;
-  selectSession: (session: UnifiedChatSession) => void;
-  newSession: () => void;
-  renameSession: SessionListProps['onRename'];
-  deleteSession: SessionListProps['onDelete'];
-}
+import { useShortcuts } from '@/hooks/useShortcuts';
 
 const lastAgentKey = (userId: string) => `agent-studio:last-agent:${userId}`;
-
-/**
- * One agent = one hook instance, so switching agents never leaks the previous transcript.
- * It stays mounted, undrawn, while its agent is still working: the reply lands where it was asked.
- */
-const AgentWorkspace: React.FC<{
-  agent: AgentRecord;
-  userId: string;
-  active: boolean;
-  onSnapshot: (snapshot: ChatSnapshot) => void;
-  onRunningChange: (agentId: string, running: boolean) => void;
-}> = ({ agent, userId, active, onSnapshot, onRunningChange }) => {
-  const chat = useAgentChat({
-    agentId: agent.id,
-    agentName: agent.name,
-    transport: desktopTransport,
-    storagePrefix: `agent-studio:${userId}`,
-  });
-
-  const { sessions, activeId, historyReady, applySession, newSession, renameSession, deleteSession, reloadPending, sending } = chat;
-  useEffect(() => onRunningChange(agent.id, sending), [agent.id, onRunningChange, sending]);
-
-  // What an instruction edit would replace, read when such an edit is waiting.
-  const [instructions, setInstructions] = useState<AgentInstructions>();
-  const edits = chat.pending.filter((item) => item.tool === 'update_agent_instructions').map((item) => item.id).join();
-  useEffect(() => {
-    if (!edits) return;
-    void bridge()
-      .agents.instructions(agent.id)
-      .then((result) => result.success && setInstructions(result.files));
-  }, [agent.id, edits]);
-
-  // An approval can be raised or decided anywhere (WhatsApp, the web): keep the cards current.
-  useEffect(() => bridge().approvals.onChanged(() => void reloadPending()), [reloadPending]);
-
-  // The parent stores a snapshot; keep its identity out of the deps so this never loops.
-  const reportRef = useRef(onSnapshot);
-  reportRef.current = onSnapshot;
-  useEffect(() => {
-    if (!active) return;
-    reportRef.current({
-      sessions,
-      activeId,
-      historyReady,
-      selectSession: applySession,
-      newSession,
-      renameSession,
-      deleteSession,
-    });
-  }, [active, sessions, activeId, historyReady, applySession, newSession, renameSession, deleteSession]);
-
-  if (!active) return null;
-  return (
-    <AgentChatPanel
-      chat={chat}
-      agentName={agent.name}
-      agentRole={agent.role}
-      showHistory={false}
-      currentInstructions={instructions}
-    />
-  );
-};
+const COLLAPSED_KEY = 'agent-studio:sidebar-collapsed';
 
 export interface WorkspacePageProps {
   app: AppState;
-  theme: ThemeMode;
   paletteOpen: boolean;
-  onPaletteOpen: () => void;
-  onPaletteClose: () => void;
+  onPaletteOpenChange: (open: boolean) => void;
   onOpenSettings: () => void;
 }
 
-export const WorkspacePage: React.FC<WorkspacePageProps> = ({
-  app,
-  theme,
-  paletteOpen,
-  onPaletteOpen,
-  onPaletteClose,
-  onOpenSettings,
-}) => {
+export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, onPaletteOpenChange, onOpenSettings }) => {
   const user = app.user as AuthUser;
   const api = bridge();
   const [agents, setAgents] = useState<AgentRecord[]>([]);
@@ -114,10 +36,18 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [agentsLoadKey, setAgentsLoadKey] = useState(0);
   const [activeAgentId, setActiveAgentId] = useState<string | null>(() => localStorage.getItem(lastAgentKey(user.id)));
   const [pendingApprovals, setPendingApprovals] = useState(0);
+  const [approvals, setApprovals] = useState<ApprovalRecord[]>([]);
+  const [approvalsOpen, setApprovalsOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [serverUp, setServerUp] = useState(true);
   const [runningIds, setRunningIds] = useState<string[]>([]);
-  const [snapshot, setSnapshot] = useState<ChatSnapshot | null>(null);
+  const [chat, setChat] = useState<{ agentId: string; snapshot: ChatSnapshot } | null>(null);
+  /** A pinned conversation waiting for its agent to open. */
+  const [wanted, setWanted] = useState<{ agentId: string; id: string } | null>(null);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
+  const pins = usePins(user.id);
+
+  useEffect(() => localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : ''), [collapsed]);
 
   useEffect(() => {
     const setFromNavigator = () => setOnline(navigator.onLine);
@@ -128,7 +58,6 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       window.removeEventListener('offline', setFromNavigator);
     };
   }, []);
-
   useEffect(() => api.app.onServerReachable(setServerUp), [api]);
 
   const onRunningChange = useCallback(
@@ -141,39 +70,45 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     let alive = true;
     setAgentsLoading(true);
     void (async () => {
-      try {
-        const result = await api.agents.list();
-        if (!alive) return;
-        if (result.success) {
-          setAgents(result.agents);
-          setAgentsError(null);
-        } else {
-          setAgents([]);
-          setAgentsError(result.error || 'تعذر جلب وكلاء الشركة');
-        }
-      } catch (err) {
-        if (!alive) return;
-        setAgents([]);
-        setAgentsError(err instanceof Error ? err.message : 'تعذر جلب وكلاء الشركة');
-      } finally {
-        if (alive) setAgentsLoading(false);
-      }
+      const result = await api.agents.list().catch(() => ({ success: false as const, error: '' }));
+      if (!alive) return;
+      setAgents(result.success ? result.agents : []);
+      setAgentsError(result.success ? null : result.error || 'تعذر جلب وكلاء الشركة');
+      setAgentsLoading(false);
     })();
     return () => {
       alive = false;
     };
   }, [api, agentsLoadKey]);
 
-  useEffect(() => api.approvals.onChanged((payload) => setPendingApprovals(payload.count)), [api]);
+  useEffect(
+    () =>
+      api.approvals.onChanged((payload) => {
+        setPendingApprovals(payload.count);
+        if (payload.approvals) setApprovals(payload.approvals);
+      }),
+    [api],
+  );
+  const waitingIds = useMemo(
+    () => agents.filter((agent) => approvals.some((row) => approvalBelongsTo(row, agent.id))).map((agent) => agent.id),
+    [agents, approvals],
+  );
 
   const activeAgent = useMemo(
     () => agents.find((agent) => agent.id === activeAgentId) || agents[0] || null,
     [agents, activeAgentId],
   );
+  const snapshot = chat && chat.agentId === activeAgent?.id ? chat.snapshot : null;
 
   useEffect(() => {
     if (activeAgent) localStorage.setItem(lastAgentKey(user.id), activeAgent.id);
   }, [activeAgent, user.id]);
+
+  useEffect(() => {
+    if (!wanted || wanted.agentId !== activeAgent?.id || !snapshot?.historyReady) return;
+    setWanted(null);
+    void snapshot.openSession(wanted.id);
+  }, [activeAgent?.id, snapshot, wanted]);
 
   /** Each click moves to the next agent with a waiting approval; ones no agent owns are decided on the platform. */
   const openApprovals = useCallback(async () => {
@@ -189,150 +124,150 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     const waiting = agents.filter((agent) => result.approvals.some((row) => approvalBelongsTo(row, agent.id)));
     const ownerless = result.approvals.some((row) => !agents.some((agent) => approvalBelongsTo(row, agent.id)));
     const here = waiting.findIndex((agent) => agent.id === activeAgent?.id);
-    if (waiting[here + 1]) setActiveAgentId(waiting[here + 1].id);
-    else if (ownerless) void api.os.openExternal(`${app.serverUrl}/admin/agent-approvals`);
+    // The open agent's own requests come first when they are not on screen yet.
+    if (here >= 0 && !approvalsOpen) setApprovalsOpen(true);
+    else if (waiting[here + 1]) {
+      setActiveAgentId(waiting[here + 1].id);
+      setApprovalsOpen(true);
+    } else if (ownerless) void api.os.openExternal(`${app.serverUrl}/admin/agent-approvals`);
     else if (waiting.length > 1) setActiveAgentId(waiting[0].id);
-    else toast.info('كل الموافقات المنتظرة معروضة في هذه المحادثة');
-  }, [activeAgent, agents, api, app.serverUrl]);
+    else toast.info('كل الموافقات المنتظرة معروضة أمامك');
+  }, [activeAgent, agents, api, app.serverUrl, approvalsOpen]);
 
   useEffect(
     () => api.os.onNotificationClicked((payload) => (payload.open === 'updates' ? onOpenSettings() : void openApprovals())),
     [api, openApprovals, onOpenSettings],
   );
 
-  const onSnapshot = useCallback((next: ChatSnapshot) => setSnapshot(next), []);
+  useShortcuts({
+    KeyK: () => onPaletteOpenChange(!paletteOpen),
+    KeyN: () => snapshot?.newSession(),
+    KeyB: () => setCollapsed((value) => !value),
+    Comma: onOpenSettings,
+  });
 
-  const paletteItems = useMemo<PaletteItem[]>(() => {
-    const items: PaletteItem[] = [
-      {
-        id: 'command:new-chat',
-        group: 'أوامر',
-        label: 'محادثة جديدة',
-        keywords: 'new chat',
-        run: () => snapshot?.newSession(),
-      },
-      { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', keywords: 'settings', run: onOpenSettings },
-    ];
-    for (const agent of agents) {
-      items.push({
-        id: `agent:${agent.id}`,
-        group: 'الوكلاء',
-        label: agent.name,
-        hint: agent.role,
-        keywords: agent.description || '',
-        run: () => setActiveAgentId(agent.id),
-      });
-    }
-    for (const session of snapshot?.sessions || []) {
-      items.push({
+  const onSnapshot = useCallback((agentId: string, next: ChatSnapshot) => setChat({ agentId, snapshot: next }), []);
+
+  const paletteItems = useMemo<PaletteItem[]>(
+    () => [
+      { id: 'command:new-chat', group: 'أوامر', label: 'محادثة جديدة', hint: 'Ctrl N', keywords: 'new chat', run: () => snapshot?.newSession() },
+      { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: onOpenSettings },
+      ...agents.map((agent) => {
+        const { name, job } = agentTitle(agent);
+        return {
+          id: `agent:${agent.id}`,
+          group: 'الوكلاء',
+          label: name,
+          hint: job,
+          keywords: agent.description || '',
+          run: () => setActiveAgentId(agent.id),
+        };
+      }),
+      ...(snapshot?.sessions ?? []).map((session) => ({
         id: `session:${session.id}`,
         group: 'المحادثات',
         label: session.title,
         hint: relativeAr(session.updatedAt),
         keywords: session.preview,
-        run: () => snapshot?.selectSession(session),
-      });
-    }
-    return items;
-  }, [agents, snapshot, onOpenSettings]);
+        run: () => snapshot?.applySession(session),
+      })),
+    ],
+    [agents, snapshot, onOpenSettings],
+  );
 
   return (
-    <div className="flex h-full flex-col">
-      <TitleBar
-        agentName={activeAgent?.name || null}
-        pendingApprovals={pendingApprovals}
-        theme={theme}
-        onToggleTheme={() =>
-          void app.updateSettings({ theme: theme === 'dark' ? 'light' : 'dark' })
-        }
-        onOpenSearch={onPaletteOpen}
-        onOpenApprovals={() => void openApprovals()}
-      />
-
-      <div className="flex min-h-0 flex-1">
-        <Sidebar
-          user={user}
-          branding={app.branding}
-          serverUrl={app.serverUrl}
-          agents={agents}
-          activeAgentId={activeAgent?.id ?? null}
-          agentsError={agentsError}
-          agentsLoading={agentsLoading}
-          runningIds={runningIds}
-          sessions={snapshot?.sessions || []}
-          activeSessionId={snapshot?.activeId ?? null}
-          sessionsLoading={!snapshot?.historyReady}
-          onSelectAgent={(agent) => setActiveAgentId(agent.id)}
-          onNewSession={() => snapshot?.newSession()}
-          onSelectSession={(session) => snapshot?.selectSession(session)}
-          onRenameSession={(sessionId, title) => snapshot?.renameSession(sessionId, title) ?? Promise.resolve()}
-          onDeleteSession={(sessionId) => snapshot?.deleteSession(sessionId) ?? Promise.resolve()}
-          onOpenSettings={onOpenSettings}
-          onLogout={() => void app.logout()}
-        />
-
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-          {agentsLoading ? (
-            <p role="status" className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-              جارٍ تحميل وكلاء شركتك…
-            </p>
-          ) : activeAgent ? (
-            agents
-              .filter((agent) => agent.id === activeAgent.id || runningIds.includes(agent.id))
-              .map((agent) => (
-                <ErrorBoundary key={agent.id}>
-                  <AgentWorkspace
-                    agent={agent}
-                    userId={user.id}
-                    active={agent.id === activeAgent.id}
-                    onSnapshot={onSnapshot}
-                    onRunningChange={onRunningChange}
-                  />
-                </ErrorBoundary>
-              ))
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center" role="status">
-              <span className="flex size-10 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground">
-                <Bot className="size-5" />
-              </span>
-              <h2 className="text-sm font-semibold text-foreground">
-                {agentsError ? 'تعذر تحميل الوكلاء' : 'لا يوجد وكلاء بعد'}
-              </h2>
-              <p className="max-w-sm text-xs text-muted-foreground">
-                {agentsError ||
-                  'فعّل أول وكيل لشركتك من المنصة، وسيظهر هنا خلال لحظات.'}
-              </p>
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAgentsLoadKey((key) => key + 1)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-foreground cursor-pointer transition-colors hover:bg-muted active:scale-[0.98]"
-                >
-                  إعادة المحاولة
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void api.os.openExternal(app.serverUrl)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-primary cursor-pointer transition-colors hover:bg-muted active:scale-[0.98]"
-                >
-                  <ExternalLink className="size-3.5" />
-                  فتح المنصة
-                </button>
-              </div>
-            </div>
-          )}
-        </main>
-      </div>
-
-      <StatusBar
-        online={online}
-        serverUp={serverUp}
-        pendingApprovals={pendingApprovals}
-        version={app.version}
+    <div className="flex h-full">
+      <Sidebar
+        user={user}
+        branding={app.branding}
         serverUrl={app.serverUrl}
+        collapsed={collapsed}
+        onToggleCollapsed={() => setCollapsed((value) => !value)}
+        connectionProblem={!online ? 'غير متصل بالإنترنت' : serverUp ? null : 'الخادم لا يستجيب'}
+        agents={agents}
+        agentsError={agentsError}
+        agentsLoading={agentsLoading}
+        activeAgentId={activeAgent?.id ?? null}
+        runningIds={runningIds}
+        waitingIds={waitingIds}
+        pendingApprovals={pendingApprovals}
+        pins={pins.pins}
+        activeSessionId={snapshot?.activeId ?? null}
+        conversations={
+          <SessionList
+            sessions={snapshot?.sessions ?? []}
+            activeId={snapshot?.activeId ?? null}
+            loading={!snapshot?.historyReady}
+            pinnedIds={pins.pins.map((pin) => pin.id)}
+            onSelect={(session) => snapshot?.applySession(session)}
+            onTogglePin={(session) => activeAgent && pins.toggle({ agentId: activeAgent.id, id: session.id, title: session.title })}
+            onRename={async (id, title) => {
+              await snapshot?.renameSession(id, title);
+              if (title.trim()) pins.rename(id, title.trim());
+            }}
+            onDelete={async (id) => {
+              await snapshot?.deleteSession(id);
+              pins.remove(id);
+            }}
+          />
+        }
+        onSelectAgent={(agent) => setActiveAgentId(agent.id)}
+        onOpenPin={(pin) => {
+          setActiveAgentId(pin.agentId);
+          setWanted(pin);
+        }}
+        onNewSession={() => snapshot?.newSession()}
+        onOpenSearch={() => onPaletteOpenChange(true)}
+        onOpenApprovals={() => void openApprovals()}
+        onOpenSettings={onOpenSettings}
       />
 
-      <CommandPalette open={paletteOpen} onClose={onPaletteClose} items={paletteItems} />
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+        {activeAgent && !agentsLoading ? (
+          agents
+            .filter((agent) => agent.id === activeAgent.id || runningIds.includes(agent.id))
+            .map((agent) => (
+              <ErrorBoundary key={agent.id}>
+                <AgentWorkspace
+                  agent={agent}
+                  userId={user.id}
+                  active={agent.id === activeAgent.id}
+                  approvalsOpen={approvalsOpen}
+                  onApprovalsOpenChange={setApprovalsOpen}
+                  onSnapshot={onSnapshot}
+                  onRunningChange={onRunningChange}
+                />
+              </ErrorBoundary>
+            ))
+        ) : (
+          <>
+            <ShellHeader />
+            <div role="status" className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-[14vh]">
+              {agentsLoading ? (
+                <p className="text-[15px] text-muted-foreground">جارٍ تحميل وكلاء شركتك…</p>
+              ) : (
+                <>
+                  <h2 className="text-xl font-semibold text-foreground">{agentsError ? 'تعذر تحميل الوكلاء' : 'لا يوجد وكلاء بعد'}</h2>
+                  <p className="mt-1.5 text-[15px] text-muted-foreground">
+                    {agentsError || 'فعّل أول وكيل لشركتك من المنصة، وسيظهر هنا خلال لحظات.'}
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    <Button size="md" onClick={() => setAgentsLoadKey((key) => key + 1)}>
+                      إعادة المحاولة
+                    </Button>
+                    <Button size="md" variant="outline" onClick={() => void api.os.openExternal(app.serverUrl)}>
+                      <ExternalLink />
+                      فتح المنصة
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </main>
+
+      <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} />
     </div>
   );
 };

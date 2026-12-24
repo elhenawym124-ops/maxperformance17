@@ -1,26 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  FileSpreadsheet,
-  FileText,
-  Mic,
-  Monitor,
-  Paperclip,
-  Send,
-  Slash,
-  Square,
-  X,
-} from "lucide-react";
+import { ArrowUp, ChevronDown, Loader2, Monitor, Paperclip, Plus, Slash, Square, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/cn";
 import { bridge } from "@/lib/desktopTransport";
 import { classifyAttachmentFile, screenshotAttachment, SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
+import { AttachmentIcon } from "./AttachmentIcon";
 import { SLASH_COMMANDS } from "./roleStarters";
-import type { UnifiedAttachment } from "./types";
+import type { UnifiedAttachment, UnifiedChatMode } from "./types";
 
 interface UnifiedChatComposerProps {
   agentName: string;
+  mode: UnifiedChatMode;
+  onModeChange: (mode: UnifiedChatMode) => void;
   input: string;
   setInput: (val: string) => void;
   attachments: UnifiedAttachment[];
@@ -50,6 +49,8 @@ function readDataUrl(file: File): Promise<string> {
 
 export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   agentName,
+  mode,
+  onModeChange,
   input,
   setInput,
   attachments,
@@ -175,10 +176,9 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const canSend = !sending && excess <= 0 && (input.trim().length > 0 || attachments.length > 0);
 
   return (
-    <div className="relative space-y-2">
-      {/* Slash Command Picker */}
+    <div className="relative rounded-2xl border border-border bg-card shadow-sm shadow-foreground/5 transition-colors focus-within:border-petrol/50">
       {slashOpen && (
-        <div className="rounded-lg border border-border/70 bg-card p-1 shadow-sm">
+        <div className="absolute inset-x-0 bottom-full z-10 mb-2 rounded-xl border border-border/70 bg-popover p-1.5 shadow-lg shadow-foreground/10">
           {filteredCommands.map((cmd, index) => (
             <button
               key={cmd.command}
@@ -186,57 +186,51 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
               onClick={() => pickCommand(cmd.template)}
               onMouseEnter={() => setSlashCursor(index)}
               className={cn(
-                "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-start text-xs cursor-pointer",
-                index === slashCursor && "bg-muted",
+                "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm cursor-pointer",
+                index === slashCursor && "bg-petrol-tint",
               )}
             >
-              <span className="font-semibold text-primary">{cmd.command}</span>
-              <span className="truncate text-muted-foreground">{cmd.label}</span>
+              <span className="font-medium text-petrol">{cmd.command}</span>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">{cmd.label}</span>
             </button>
           ))}
         </div>
       )}
 
-      {/* Attachments Strip */}
       {attachments.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
+        <div className="flex flex-wrap gap-2 px-3 pt-3">
           {attachments.map((att) => (
             <div
               key={att.id}
               className={cn(
-                "relative shrink-0 overflow-hidden rounded-lg border border-border/70 bg-muted/40",
-                att.type === "image" ? "size-12" : "flex h-9 items-center gap-1.5 ps-2 pe-6",
+                "relative overflow-hidden rounded-lg border border-border/70",
+                att.type === "image" ? "size-14" : "flex h-10 items-center gap-2 pe-8 ps-2.5",
               )}
             >
               {att.type === "image" ? (
                 <img src={att.dataUrl} alt={att.name} className="size-full object-cover" />
               ) : (
                 <>
-                  {att.type === "audio" ? (
-                    <Mic className="size-3.5 text-primary" />
-                  ) : att.type === "excel" ? (
-                    <FileSpreadsheet className="size-3.5 text-primary" />
-                  ) : (
-                    <FileText className="size-3.5 text-primary" />
-                  )}
-                  <span className="max-w-[110px] truncate text-[11px] text-foreground">{att.name}</span>
+                  <AttachmentIcon type={att.type} />
+                  <span className="max-w-[160px] truncate text-[13px] text-foreground">{att.name}</span>
                 </>
               )}
               <button
                 type="button"
                 onClick={() => setAttachments((prev) => prev.filter((item) => item.id !== att.id))}
-                className="absolute top-1 end-1 rounded-full bg-black/70 p-0.5 text-white hover:bg-destructive cursor-pointer"
+                className="absolute end-1 top-1 rounded-full bg-foreground/80 p-0.5 text-background cursor-pointer hover:bg-destructive"
                 aria-label="إزالة المرفق"
               >
-                <X className="size-2.5" />
+                <X className="size-3" />
               </button>
             </div>
           ))}
         </div>
       )}
 
-      <Textarea
+      <textarea
         ref={inputRef}
+        rows={1}
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => {
@@ -262,88 +256,99 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             if (canSend) onSend();
           }
         }}
-        placeholder={`اكتب رسالة أو وجّه ${agentName}… (اكتب / للأوامر السريعة)`}
+        placeholder={`اكتب لـ${agentName}، أو / للأوامر السريعة`}
         aria-label={`اكتب رسالة إلى ${agentName}`}
-        className="min-h-[64px] max-h-[200px] resize-none overflow-y-auto text-sm leading-relaxed"
+        className="block max-h-[200px] min-h-12 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
       />
 
       {excess > 0 && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="px-4 pt-1 text-[13px] text-destructive">
           النص أطول من المسموح بـ {excess.toLocaleString("en-US")} حرف
         </p>
       )}
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            accept={SUPPORTED_ATTACHMENT_ACCEPT}
-            className="hidden"
-            onChange={handleFileChange}
-          />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            title="إرفاق صورة أو صوت أو PDF أو Excel أو Word"
-            aria-label="إرفاق ملف"
+      <div className="flex items-center gap-1 p-2">
+        <input ref={fileRef} type="file" multiple accept={SUPPORTED_ATTACHMENT_ACCEPT} className="hidden" onChange={handleFileChange} />
+        <DropdownMenu dir="rtl">
+          <DropdownMenuTrigger
+            aria-label="إضافة"
+            disabled={capturing}
+            className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground disabled:opacity-40"
           >
-            <Paperclip className="size-3.5" />
-            <span className="hidden sm:inline">إرفاق</span>
-          </button>
+            <Plus className="size-5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start">
+            <DropdownMenuItem onSelect={() => fileRef.current?.click()}>
+              <Paperclip />
+              ملف أو صورة
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={attachments.length >= MAX_ATTACHMENTS} onSelect={() => void handleCaptureScreen()}>
+              <Monitor />
+              لقطة شاشة
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShowSlash(true)}>
+              <Slash />
+              أوامر سريعة
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-          <button
-            type="button"
-            onClick={() => void handleCaptureScreen()}
-            disabled={capturing || attachments.length >= MAX_ATTACHMENTS}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40"
-            title="التقاط الشاشة الحالية وإرفاقها للوكيل"
-            aria-label="التقاط الشاشة"
+        <DropdownMenu dir="rtl">
+          <DropdownMenuTrigger
+            aria-label="وضع المحادثة"
+            className={cn(
+              "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] transition-colors cursor-pointer hover:bg-surface-hover",
+              mode === "manager" ? "text-muted-foreground hover:text-foreground" : "bg-persimmon-tint font-medium text-persimmon-ink",
+            )}
           >
-            <Monitor className="size-3.5" />
-            <span className="hidden sm:inline">{capturing ? "جارٍ الالتقاط…" : "لقطة شاشة"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowSlash((v) => !v)}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            title="أوامر سريعة"
-            aria-label="أوامر سريعة"
-          >
-            <Slash className="size-3.5" />
-            <span className="hidden sm:inline">أوامر</span>
-          </button>
-
-        </div>
+            {MODES[mode].label}
+            <ChevronDown className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start">
+            <DropdownMenuRadioGroup value={mode} onValueChange={(value) => onModeChange(value as UnifiedChatMode)}>
+              {(Object.keys(MODES) as UnifiedChatMode[]).map((value) => (
+                <DropdownMenuRadioItem key={value} value={value}>
+                  <span>
+                    <span className="block">{MODES[value].label}</span>
+                    <span className="block text-[13px] text-muted-foreground">{MODES[value].hint}</span>
+                  </span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {sending ? (
-          <Button
-            size="sm"
-            variant="destructive"
-            className="h-8 gap-1.5 px-3 text-xs active:scale-[0.97]"
+          <button
+            type="button"
             onClick={onStop}
             disabled={stopping}
+            aria-label={stopping ? "جاري الإيقاف…" : "إيقاف"}
+            title="إيقاف"
+            className="ms-auto inline-flex size-9 items-center justify-center rounded-full bg-foreground text-background transition-transform cursor-pointer active:scale-[0.95] disabled:opacity-50"
           >
-            <Square className="size-3 fill-current" />
-            {stopping ? "جاري الإيقاف…" : "إيقاف"}
-          </Button>
+            {stopping ? <Loader2 className="size-4 animate-spin" /> : <Square className="size-3.5 fill-current" />}
+          </button>
         ) : (
-          <Button
-            size="sm"
-            className="h-8 gap-1.5 px-3 text-xs active:scale-[0.97]"
+          <button
+            type="button"
             onClick={onSend}
             disabled={!canSend}
+            aria-label="إرسال"
+            title="إرسال"
+            className="ms-auto inline-flex size-9 items-center justify-center rounded-full bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.95] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
           >
-            <Send className="size-3.5" />
-            إرسال
-          </Button>
+            <ArrowUp className="size-5" />
+          </button>
         )}
       </div>
     </div>
   );
+};
+
+const MODES: Record<UnifiedChatMode, { label: string; hint: string }> = {
+  manager: { label: "أنا المدير", hint: "يرد عليك وينفّذ طلباتك" },
+  customer_preview: { label: "معاينة كعميل", hint: "يرد كما يرد على عملائك" },
 };
 
 export default UnifiedChatComposer;

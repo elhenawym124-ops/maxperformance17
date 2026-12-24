@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
 import type { UnifiedAttachment } from "./types";
@@ -24,6 +25,8 @@ function Harness() {
     <div>
       <UnifiedChatComposer
         agentName="نور"
+        mode="manager"
+        onModeChange={() => {}}
         input={input}
         setInput={setInput}
         attachments={attachments}
@@ -91,10 +94,11 @@ describe("quick commands and long text", () => {
     expect(field().value).toContain("راجع محادثاتك");
   });
 
-  it("a command keeps what was already written", () => {
+  it("a command keeps what was already written", async () => {
     render(<Harness />);
     write("ركز على القاهرة");
-    fireEvent.click(screen.getByLabelText("أوامر سريعة"));
+    await userEvent.click(screen.getByLabelText("إضافة"));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "أوامر سريعة" }));
     fireEvent.click(screen.getByText("/تقرير"));
     expect(field().value).toMatch(/^ركز على القاهرة\n.+/);
   });

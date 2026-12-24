@@ -4,8 +4,7 @@ export { AgentChatPanel } from "./AgentChatPanel";
 export type { AgentChatPanelProps } from "./AgentChatPanel";
 export { SessionList } from "./SessionList";
 export type { SessionListProps } from "./SessionList";
-export { relativeAr, sessionBucket, SESSION_BUCKET_LABELS } from "./relativeTime";
-export type { SessionBucket } from "./relativeTime";
+export { relativeAr } from "./relativeTime";
 export type {
   UnifiedApprovalDraft,
   UnifiedAttachment,

@@ -20,7 +20,7 @@ export const CompanyMark: React.FC<CompanyMarkProps> = ({ name, logo, className 
     {logo ? (
       <img src={logo} alt="" className="size-full object-contain" />
     ) : (
-      <span className="text-xs font-bold leading-none">{initialOf(name)}</span>
+      <span className="text-[13px] font-semibold leading-none">{initialOf(name)}</span>
     )}
   </span>
 );

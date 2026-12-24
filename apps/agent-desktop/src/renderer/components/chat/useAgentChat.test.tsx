@@ -122,7 +122,6 @@ describe("useAgentChat", () => {
     send(hook, "ابحث");
     await control.emit({ type: "tool_call_start", tool: "orders_search", call_id: "c1" });
     expect(lastAgentMessage(hook).toolCalls?.[0]).toMatchObject({ name: "orders_search", status: "running" });
-    expect(hook.result.current.activeToolName).toBe("orders_search");
     await control.emit({ type: "tool_call_end", call_id: "c1", status: "success" });
     expect(lastAgentMessage(hook).toolCalls?.[0].status).toBe("success");
     await control.emit({ type: "run_finished", reply: "وجدت ٣ أوردرات", tool_calls: [] });

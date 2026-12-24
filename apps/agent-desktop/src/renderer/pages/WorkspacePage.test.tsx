@@ -5,10 +5,10 @@ import type { AppState } from '@/hooks/useAppState';
 import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
 import { WorkspacePage } from './WorkspacePage';
 
-const listeners: Record<string, (payload: never) => void> = {};
+const listeners: Record<string, Set<(payload: never) => void>> = {};
 const on = (name: string) => (callback: (payload: never) => void) => {
-  listeners[name] = callback;
-  return () => {};
+  (listeners[name] ??= new Set()).add(callback);
+  return () => listeners[name].delete(callback);
 };
 const openExternal = vi.fn();
 let approvals: object[] = [];
@@ -21,6 +21,7 @@ beforeEach(() => {
   Object.assign(window, {
     electronAPI: {
       app: { onServerReachable: on('reachable') },
+      approvals: { list: async () => ({ success: true, approvals }), onChanged: on('approvals') },
       agents: {
         list: async () => ({ success: true, agents: ['كريم', 'ندى', 'مروان'].map((name, i) => ({ id: `a${i}`, name, role: 'SHIPPING' })) }),
         instructions: async () => ({ success: true, files: { SOUL: 'النص القديم', AGENTS: '', TOOLS: '', PERSONA: '' } }),
@@ -37,7 +38,6 @@ beforeEach(() => {
         }),
       },
       chat: { streamStart: async () => ({ success: true, requestId: 'r1' }), onEvent: on('event'), onEnd: on('end') },
-      approvals: { list: async () => ({ success: true, approvals }), onChanged: on('approvals') },
       os: { onNotificationClicked: on('clicked'), openExternal },
       window: { isMaximized: async () => false },
     },
@@ -46,11 +46,11 @@ beforeEach(() => {
 
 const open = async () => {
   const app = { user: { id: 'u', name: 'مدير' }, serverUrl: 'https://maxp.online', branding: null, version: '1' } as unknown as AppState;
-  render(<WorkspacePage app={app} theme="light" paletteOpen={false} onPaletteOpen={() => {}} onPaletteClose={() => {}} onOpenSettings={() => {}} />);
+  render(<WorkspacePage app={app} paletteOpen={false} onPaletteOpenChange={() => {}} onOpenSettings={() => {}} />);
   await screen.findByLabelText('اكتب رسالة إلى كريم');
 };
 const rail = () => within(screen.getByRole('navigation'));
-const emit = (name: string, payload: object) => act(async () => listeners[name](payload as never));
+const emit = (name: string, payload: object) => act(async () => listeners[name].forEach((listener) => listener(payload as never)));
 
 it('keeps an agent working while another one is open, and shows its reply on return', async () => {
   await open();
@@ -74,7 +74,9 @@ it('keeps an agent working while another one is open, and shows its reply on ret
 it('the bell moves through the agents with waiting approvals, then to the ones nobody owns', async () => {
   approvals = ['a0', 'a2', null].map((agentId, i) => ({ id: `d${i}`, action_type: 'order_cancel', action_args: {}, agentId }));
   await open();
-  const bell = () => fireEvent.click(screen.getByLabelText('الموافقات'));
+  const bell = () => fireEvent.click(screen.getByRole('button', { name: 'الموافقات' }));
+  bell();
+  expect(await screen.findByRole('complementary', { name: 'الموافقات' })).toBeInTheDocument();
   bell();
   await screen.findByLabelText('اكتب رسالة إلى مروان');
   bell();
@@ -82,16 +84,39 @@ it('the bell moves through the agents with waiting approvals, then to the ones n
 });
 
 it('shows what an instruction edit would replace', async () => {
-  approvals = [{ id: 'd', action_type: 'update_agent_instructions', action_args: { target: 'SOUL', mode: 'replace', content: 'النص الجديد' }, agentId: 'a0' }];
+  approvals = [{ id: 'd', action_type: 'update_agent_instructions', action_args: { target: 'SOUL', mode: 'replace', content: 'ردودك قصيرة' }, agentId: 'a0' }];
   await open();
+  fireEvent.click(await screen.findByRole('button', { name: 'مراجعة' }));
   expect(await screen.findByText('النص القديم')).toBeInTheDocument();
-  expect(screen.getByText('النص الجديد')).toBeInTheDocument();
+  expect(screen.getByText('ردودك قصيرة')).toBeInTheDocument();
 });
 
 it('says that only the latest conversations are listed', async () => {
   await open();
   fireEvent.click(rail().getByText('ندى'));
-  expect(await screen.findByText('آخر 20 محادثة')).toBeInTheDocument();
+  expect(await screen.findByText('عرض آخر 20')).toBeInTheDocument();
+});
+
+it('marks the agents that wait for a decision', async () => {
+  await open();
+  await emit('approvals', { count: 1, approvals: [{ id: 'd', action_type: 'order_cancel', agentId: 'a2' }] });
+  expect(rail().getAllByRole('img', { name: 'بانتظار قرارك' })).toHaveLength(1);
+  expect(screen.getByLabelText('موافقات بانتظارك: 1')).toBeInTheDocument();
+});
+
+it('opens a pinned conversation of another agent', async () => {
+  localStorage.setItem('agent-studio:pins:u', JSON.stringify([{ agentId: 'a1', id: 's-a17', title: 'عروض الشتا' }]));
+  await open();
+  fireEvent.click(rail().getByText('عروض الشتا'));
+  await screen.findByLabelText('اكتب رسالة إلى ندى');
+  await waitFor(() => expect(rail().getByText('عروض الشتا').closest('button')).toHaveAttribute('aria-current', 'true'));
+});
+
+it('shortcuts follow the key, not the letter the Arabic layout puts on it', async () => {
+  await open();
+  expect(rail().getByText('كريم')).toBeInTheDocument();
+  fireEvent.keyDown(document, { key: 'لا', code: 'KeyB', ctrlKey: true });
+  expect(rail().queryByText('كريم')).toBeNull();
 });
 
 it('says when the server stopped answering', async () => {

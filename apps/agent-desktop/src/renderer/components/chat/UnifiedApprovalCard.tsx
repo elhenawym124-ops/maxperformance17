@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { approvalDetails, approvalToolLabel, describeApproval } from "./approvalDetails";
 import { relativeAr } from "./relativeTime";
@@ -55,162 +54,127 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
   const details = approvalDetails(approval.tool, args, [...boxedKeys, "rationale", "conflict_warnings", "previous_excerpt"]);
 
   return (
-    <div className="rounded-xl border border-warning/40 bg-warning/5 p-2.5 text-foreground">
-      <div className="flex items-start gap-2">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold">اقتراح بانتظار الاعتماد</span>
-            {approval.tool && (
-              <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
-                {toolLabel}
-              </Badge>
-            )}
-            {hasPreview && (
-              <button
-                type="button"
-                onClick={() => setShowDiff((v) => !v)}
-                className="ms-auto inline-flex items-center gap-0.5 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                <span>{showDiff ? "إخفاء التفاصيل" : "عرض التعديل"}</span>
-                {showDiff ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
-              </button>
-            )}
-          </div>
-
-          {title !== toolLabel && <p className="break-words text-xs text-foreground/90">{title}</p>}
-
-          {details.length > 0 && (
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-              {details.map(({ label, value }) => (
-                <React.Fragment key={label + value}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className={cn("whitespace-pre-wrap break-words text-foreground", value.length > 400 && "max-h-28 overflow-y-auto")}>
-                    <bdi>{value}</bdi>
-                  </dd>
-                </React.Fragment>
-              ))}
-            </dl>
-          )}
-
-          {rationale && (
-            <p className="break-words text-[11px] text-muted-foreground">
-              السبب: {rationale}
-            </p>
-          )}
-
-          {(asked || closes) && (
-            <p className="text-[11px] text-muted-foreground">
-              {[asked && `طُلب ${asked}`, closes && `ينتهي ${closes}`].filter(Boolean).join("، ")}
-            </p>
-          )}
-
-          {conflictWarnings.length > 0 && (
-            <div className="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-2 text-[11px] text-warning">
-              {conflictWarnings.map((warn, idx) => (
-                <p key={idx} className="break-words">
-                  {warn.message}
-                </p>
-              ))}
-            </div>
-          )}
-
-          {showDiff && isPatch && oldSnippet && (
-            <div className="grid grid-cols-1 gap-1.5 pt-0.5">
-              <div className="rounded-md border border-destructive/25 bg-destructive/5 p-2">
-                <div className="mb-1 text-[10px] font-semibold text-destructive">− حذف / قبل التعديل</div>
-                <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-muted-foreground">
-                  {oldSnippet}
-                </pre>
-              </div>
-              {newSnippet ? (
-                <div className="rounded-md border border-success/30 bg-success/5 p-2">
-                  <div className="mb-1 text-[10px] font-semibold text-success">+ البديل الجديد</div>
-                  <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-foreground">
-                    {newSnippet}
-                  </pre>
-                </div>
-              ) : (
-                <div className="rounded-md border border-border/70 bg-card px-2 py-1.5 text-[11px] text-muted-foreground">
-                  سيتم حذف هذا المقطع بالكامل من الملف.
-                </div>
-              )}
-            </div>
-          )}
-
-          {showDiff && !isPatch && (proposedText || isRevert) && (
-            <div className="grid grid-cols-1 gap-1.5 pt-0.5">
-              {previousText && (
-                <div className="rounded-md border border-destructive/25 bg-destructive/5 p-2">
-                  <div className="mb-1 text-[10px] font-semibold text-destructive">قبل التعديل</div>
-                  <pre className="max-h-20 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-muted-foreground">
-                    {previousText}
-                  </pre>
-                </div>
-              )}
-              {proposedText && (
-                <div className="rounded-md border border-primary/25 bg-card p-2">
-                  <div className="mb-1 text-[10px] font-semibold text-primary">
-                    {isRevert ? "النسخة التي سيتم استرجاعها" : previousText ? "المقترح الجديد" : "تفاصيل التعديل"}
-                  </div>
-                  <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] text-foreground">
-                    {proposedText}
-                  </pre>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+    <section className="space-y-3 p-4 text-foreground">
+      <div>
+        <h3 className="text-[15px] font-semibold leading-snug">{toolLabel}</h3>
+        {(asked || closes) && (
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            {[asked && `طُلب ${asked}`, closes && `ينتهي ${closes}`].filter(Boolean).join("، ")}
+          </p>
+        )}
       </div>
 
-      {showRejectInput && (
-        <div className="mt-2 flex items-center gap-1.5">
-          <input
-            type="text"
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="اكتب سبب الرفض ليتعلّم منه الوكيل (اختياري)..."
-            className="h-7 flex-1 rounded-md border border-border/70 bg-card px-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-          />
+      {title !== toolLabel && <p className="break-words text-sm">{title}</p>}
+
+      {details.length > 0 && (
+        <dl className="space-y-2 text-sm">
+          {details.map(({ label, value }) => (
+            <div key={label + value}>
+              <dt className="text-[13px] text-muted-foreground">{label}</dt>
+              <dd className={cn("whitespace-pre-wrap break-words", value.length > 400 && "max-h-40 overflow-y-auto")}>
+                <bdi>{value}</bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {rationale && (
+        <p className="break-words text-sm">
+          <span className="block text-[13px] text-muted-foreground">سبب الوكيل</span>
+          {rationale}
+        </p>
+      )}
+
+      {conflictWarnings.length > 0 && (
+        <div className="space-y-1 rounded-lg bg-warning/10 p-3 text-sm text-warning">
+          {conflictWarnings.map((warn, idx) => (
+            <p key={idx} className="break-words">
+              {warn.message}
+            </p>
+          ))}
         </div>
       )}
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <Button
-          size="sm"
-          className="h-7 gap-1 px-2.5 text-xs active:scale-[0.97]"
-          disabled={busy}
-          onClick={() => onDecide(approval, true)}
+      {hasPreview && (
+        <button
+          type="button"
+          onClick={() => setShowDiff((v) => !v)}
+          aria-expanded={showDiff}
+          className="inline-flex items-center gap-1 text-[13px] text-muted-foreground transition-colors cursor-pointer hover:text-foreground"
         >
-          {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+          {showDiff ? "إخفاء النص" : "عرض النص"}
+          <ChevronDown className={cn("size-4 transition-transform", showDiff && "rotate-180")} />
+        </button>
+      )}
+
+      {showDiff && isPatch && oldSnippet && (
+        <div className="space-y-2">
+          <Snippet label="النص الحالي" tone="old" text={oldSnippet} />
+          {newSnippet ? (
+            <Snippet label="النص الجديد" tone="new" text={newSnippet} />
+          ) : (
+            <p className="text-sm text-muted-foreground">سيُحذف هذا المقطع بالكامل من الملف.</p>
+          )}
+        </div>
+      )}
+
+      {showDiff && !isPatch && (proposedText || isRevert) && (
+        <div className="space-y-2">
+          {previousText && <Snippet label="النص الحالي" tone="old" text={previousText} />}
+          {proposedText && (
+            <Snippet
+              label={isRevert ? "النسخة التي ستُسترجع" : previousText ? "النص الجديد" : "تفاصيل التعديل"}
+              tone="new"
+              text={proposedText}
+            />
+          )}
+        </div>
+      )}
+
+      {showRejectInput && (
+        <input
+          type="text"
+          autoFocus
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          placeholder="سبب الرفض، ليتعلّم منه الوكيل (اختياري)"
+          aria-label="سبب الرفض"
+          className="h-9 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-ring"
+        />
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <Button size="md" disabled={busy} onClick={() => onDecide(approval, true)}>
+          {busy ? <Loader2 className="animate-spin" /> : <Check />}
           اعتماد وتنفيذ
         </Button>
         {showRejectInput ? (
-          <Button
-            size="sm"
-            variant="destructive"
-            className="h-7 gap-1 px-2.5 text-xs active:scale-[0.97]"
-            disabled={busy}
-            onClick={() => onDecide(approval, false, rejectReason)}
-          >
-            <X className="size-3.5" />
+          <Button size="md" variant="destructive" disabled={busy} onClick={() => onDecide(approval, false, rejectReason)}>
             تأكيد الرفض
           </Button>
         ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 gap-1 px-2.5 text-xs active:scale-[0.97]"
-            disabled={busy}
-            onClick={() => setShowRejectInput(true)}
-          >
-            <X className="size-3.5" />
+          <Button size="md" variant="outline" disabled={busy} onClick={() => setShowRejectInput(true)}>
             رفض
           </Button>
         )}
       </div>
-    </div>
+    </section>
   );
 };
+
+const Snippet: React.FC<{ label: string; tone: "old" | "new"; text: string }> = ({ label, tone, text }) => (
+  <div>
+    <p className={cn("mb-1 text-[13px]", tone === "old" ? "text-destructive" : "text-success")}>{label}</p>
+    <pre
+      className={cn(
+        "max-h-44 overflow-y-auto whitespace-pre-wrap break-words rounded-lg p-3 font-sans text-sm",
+        tone === "old" ? "bg-destructive/5 text-muted-foreground" : "bg-success/5",
+      )}
+    >
+      {text}
+    </pre>
+  </div>
+);
 
 export default UnifiedApprovalCard;

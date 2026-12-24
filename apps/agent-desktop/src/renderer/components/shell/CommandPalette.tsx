@@ -84,7 +84,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose, i
 
   return (
     <Dialog open={open} onClose={onClose} title="البحث والأوامر" hideHeader className="max-w-xl">
-      <div className="flex h-11 items-center gap-2 border-b border-border/70 px-3">
+      <div className="flex h-13 items-center gap-3 border-b border-border/70 px-4">
         <Search className="size-4 shrink-0 text-muted-foreground" />
         <input
           autoFocus
@@ -93,17 +93,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose, i
           onChange={(event) => setQuery(event.target.value)}
           placeholder="ابحث عن وكيل أو محادثة، أو اكتب أمرًا…"
           aria-label="البحث والأوامر"
-          className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-[15px] text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
-        <kbd className="rounded border border-border/70 bg-surface-subtle px-1.5 font-mono text-[10px] text-muted-foreground">Esc</kbd>
+        <kbd className="rounded border border-border/70 bg-surface-subtle px-1.5 font-mono text-[12px] text-muted-foreground">Esc</kbd>
       </div>
-      <div ref={listRef} className="max-h-80 overflow-y-auto p-1.5">
+      <div ref={listRef} className="max-h-96 overflow-y-auto p-1.5">
         {filtered.length === 0 ? (
-          <p className="px-3 py-6 text-center text-xs text-muted-foreground">لا نتائج.</p>
+          <p className="px-3 py-8 text-center text-sm text-muted-foreground">لا نتائج.</p>
         ) : (
           groups.map((entry) => (
             <div key={entry.group} className="pb-1">
-              <p className="px-2 py-1 text-[10px] font-semibold text-muted-foreground">{entry.group}</p>
+              <p className="px-3 pb-1 pt-2 text-[13px] font-medium text-muted-foreground">{entry.group}</p>
               <ul role="listbox" aria-label={entry.group}>
                 {entry.items.map((item) => {
                   flatIndex += 1;
@@ -120,13 +120,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose, i
                           onClose();
                         }}
                         className={cn(
-                          'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
-                          active ? 'bg-primary/10 text-primary' : 'text-foreground',
+                          'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm transition-colors cursor-pointer',
+                          active ? 'bg-petrol-tint text-petrol' : 'text-foreground',
                         )}
                       >
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                        {item.hint && <span className="shrink-0 text-[10px] text-muted-foreground">{item.hint}</span>}
-                        {active && <CornerDownLeft className="size-3 shrink-0" />}
+                        {item.hint && <span className="max-w-[45%] shrink-0 truncate text-[13px] text-muted-foreground"><bdi>{item.hint}</bdi></span>}
+                        {active && <CornerDownLeft className="size-4 shrink-0" />}
                       </button>
                     </li>
                   );

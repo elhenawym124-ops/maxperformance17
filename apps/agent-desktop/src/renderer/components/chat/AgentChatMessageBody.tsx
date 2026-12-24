@@ -90,7 +90,12 @@ function WebLink({ href, label, image }: { href: string; label: string; image?: 
       ) : (
         <>
           {named ? <Bidi text={label} /> : <bdi dir="ltr">{href}</bdi>}
-          {named && !label.includes(host) && <bdi dir="ltr"> ({host})</bdi>}
+          {named && !isPlatformHost(host) && !label.includes(host) && (
+            <>
+              {" "}
+              <bdi dir="ltr">({host})</bdi>
+            </>
+          )}
         </>
       )}
     </a>
@@ -116,7 +121,7 @@ function Inline({ text }: { text: string }) {
               <code
                 key={index}
                 dir="ltr"
-                className="rounded bg-muted/70 px-1 py-px font-mono text-[11.5px]"
+                className="rounded bg-muted/70 px-1 py-px font-mono text-[13px]"
               >
                 {part.slice(1, -1)}
               </code>
@@ -152,11 +157,11 @@ const tableCells = (line: string): string[] =>
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
     <div className="my-2 overflow-x-auto">
-      <table className="w-full border-collapse text-xs">
+      <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-border">
             {head.map((cell, index) => (
-              <th key={index} className="whitespace-nowrap px-2 py-1.5 text-start font-semibold">
+              <th key={index} className="whitespace-nowrap px-2 py-2 text-start font-semibold">
                 <Inline text={cell} />
               </th>
             ))}
@@ -168,7 +173,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
               {head.map((_, index) => (
                 <td
                   key={index}
-                  className={`px-2 py-1.5 align-top ${(row[index]?.length ?? 0) > 40 ? "min-w-52" : "min-w-24"}`}
+                  className={`px-2 py-2 align-top ${(row[index]?.length ?? 0) > 40 ? "min-w-52" : "min-w-24"}`}
                 >
                   <Inline text={row[index] ?? ""} />
                 </td>
@@ -197,14 +202,14 @@ function AgentChatMessageBody({ text }: { text: string }) {
     ));
     blocks.push(
       listStart === null ? (
-        <ul key={`list-${blocks.length}`} className="my-1 list-disc space-y-0.5 ps-4">
+        <ul key={`list-${blocks.length}`} className="my-1.5 list-disc space-y-1 ps-5">
           {children}
         </ul>
       ) : (
         <ol
           key={`list-${blocks.length}`}
           start={listStart}
-          className="my-1 list-decimal space-y-0.5 ps-5"
+          className="my-1.5 list-decimal space-y-1 ps-6"
         >
           {children}
         </ol>
@@ -231,7 +236,7 @@ function AgentChatMessageBody({ text }: { text: string }) {
         code.push(lines[index] ?? "");
       }
       blocks.push(
-        <pre key={index} dir="auto" className="my-2 overflow-x-auto rounded-md bg-muted/70 p-2 font-mono text-[11.5px]">
+        <pre key={index} dir="auto" className="my-2 overflow-x-auto rounded-md bg-muted/70 p-3 font-mono text-[13px] leading-relaxed">
           {code.join("\n")}
         </pre>,
       );
@@ -260,7 +265,7 @@ function AgentChatMessageBody({ text }: { text: string }) {
     const heading = /^#{1,4}\s+(.*)$/.exec(trimmed);
     if (heading) {
       blocks.push(
-        <p key={index} className="mt-1 font-semibold">
+        <p key={index} className="mt-3 text-base font-semibold first:mt-0">
           <Inline text={heading[1] ?? ""} />
         </p>,
       );

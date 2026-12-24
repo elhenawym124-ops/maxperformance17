@@ -29,10 +29,10 @@ describe("UnifiedApprovalCard", () => {
     );
 
     expect(screen.getByText(/حذف سطور من الهوية والأسلوب/)).toBeTruthy();
-    expect(screen.getByText(/السبب: حذف السعر الثابت المتعارض/)).toBeTruthy();
-    expect(screen.getByText(/− حذف \/ قبل التعديل/)).toBeTruthy();
+    expect(screen.getByText(/حذف السعر الثابت المتعارض/)).toBeTruthy();
+    expect(screen.getByText("النص الحالي")).toBeTruthy();
     expect(screen.getByText("السعر الثابت 500 جنيه.")).toBeTruthy();
-    expect(screen.getByText(/سيتم حذف هذا المقطع بالكامل من الملف/)).toBeTruthy();
+    expect(screen.getByText(/سيُحذف هذا المقطع بالكامل من الملف/)).toBeTruthy();
     expect(screen.getByText(/تنبيه: توجد قيمة شحن متعارضة/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /اعتماد وتنفيذ/ }));
@@ -60,7 +60,7 @@ describe("UnifiedApprovalCard", () => {
 
     expect(screen.getByText(/تعديل جزئي في الهوية والأسلوب/)).toBeTruthy();
     expect(screen.getByText("السعر 500")).toBeTruthy();
-    expect(screen.getByText(/\+ البديل الجديد/)).toBeTruthy();
+    expect(screen.getByText("النص الجديد")).toBeTruthy();
     expect(screen.getByText("الأسعار تُجلب حصراً من الأداة الحية.")).toBeTruthy();
   });
 
@@ -82,7 +82,7 @@ describe("UnifiedApprovalCard", () => {
     );
 
     expect(screen.getByText(/استرجاع النسخة السابقة من الهوية والأسلوب/)).toBeTruthy();
-    expect(screen.getByText(/النسخة التي سيتم استرجاعها/)).toBeTruthy();
+    expect(screen.getByText("النسخة التي ستُسترجع")).toBeTruthy();
     expect(screen.getByText("النص السابق المستعاد بالكامل.")).toBeTruthy();
   });
 
