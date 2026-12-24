@@ -78,6 +78,7 @@ export const ShippingStatusMapping: React.FC = () => {
   const [orderStatuses, setOrderStatuses] = useState<OrderStatusOption[]>([]);
   const [selectedKey, setSelectedKey] = useState("");
   const [draft, setDraft] = useState<StatusMapping>({});
+  const [canEdit, setCanEdit] = useState(true);
 
   const fetchData = useCallback(async () => {
     try {
@@ -85,7 +86,7 @@ export const ShippingStatusMapping: React.FC = () => {
       setLoadError(false);
       const [mappingsRes, statusesRes] = await Promise.all([
         apiClient.get<any>("/settings/shipping-status-mappings"),
-        apiClient.get<any>("/order-status"),
+        apiClient.get<any>("/order-status?statusType=order"),
       ]);
       if (!mappingsRes.data?.success) throw new Error("mappings load failed");
       if (!statusesRes.data?.success || !Array.isArray(statusesRes.data.data)) throw new Error("statuses load failed");
@@ -94,6 +95,7 @@ export const ShippingStatusMapping: React.FC = () => {
       setProviders(list);
       setPaymentOptions((mappingsRes.data.data.paymentStatuses || []) as PaymentStatusOption[]);
       setOrderStatuses(statusesRes.data.data as OrderStatusOption[]);
+      setCanEdit(mappingsRes.data.data.canEdit !== false);
       setSelectedKey((current) => {
         if (current && list.some((provider) => provider.providerKey === current)) return current;
         return (
@@ -128,6 +130,16 @@ export const ShippingStatusMapping: React.FC = () => {
   const hasChanges =
     Boolean(selectedProvider?.mapping) &&
     JSON.stringify(draft) !== JSON.stringify(selectedProvider?.mapping || {});
+
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!hasChanges) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasChanges]);
 
   const getOrderStatusName = (code: string | null) => {
     if (!code) return "";
@@ -188,7 +200,12 @@ export const ShippingStatusMapping: React.FC = () => {
     } catch (error: unknown) {
       console.error("Error saving carrier status mapping:", error);
       const err = error as { response?: { data?: { message?: string } }; message?: string };
-      toast.error(err.response?.data?.message || err.message || "فشل حفظ ربط حالات الشحن");
+      const errorCode = (err.response?.data as { code?: string } | undefined)?.code;
+      const errorMessage =
+        errorCode === "INSUFFICIENT_PERMISSIONS"
+          ? "مش عندك صلاحية تعديل إعدادات ربط حالات الشحن."
+          : err.response?.data?.message || err.message;
+      toast.error(errorMessage || "فشل حفظ ربط حالات الشحن");
     } finally {
       setSaving(false);
     }
@@ -232,6 +249,11 @@ export const ShippingStatusMapping: React.FC = () => {
         <div className="flex items-center gap-2.5">
           <Link
             to="/shipping-companies"
+            onClick={(event) => {
+              if (hasChanges && !window.confirm("عندك تغييرات غير محفوظة. تحب تسيبها وترجع لشركات الشحن؟")) {
+                event.preventDefault();
+              }
+            }}
             className="p-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
@@ -249,7 +271,7 @@ export const ShippingStatusMapping: React.FC = () => {
           {hasChanges && <span className="text-[11px] font-medium text-warning-foreground">تغييرات غير محفوظة</span>}
           <button
             type="button"
-            disabled={!hasChanges || saving || !selectedProvider?.defaults}
+            disabled={!canEdit || !hasChanges || saving || !selectedProvider?.defaults}
             onClick={() => setDraft(cloneMapping(selectedProvider?.defaults))}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-40 active:scale-[0.98]"
           >
@@ -259,7 +281,7 @@ export const ShippingStatusMapping: React.FC = () => {
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving || !hasChanges || !selectedProvider?.supported}
+            disabled={!canEdit || saving || !hasChanges || !selectedProvider?.supported}
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 shadow-2xs cursor-pointer active:scale-[0.98]"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
@@ -267,6 +289,12 @@ export const ShippingStatusMapping: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {!canEdit && (
+        <div className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-xs text-warning-foreground">
+          وضع العرض فقط: مش عندك صلاحية تعديل إعدادات ربط حالات الشحن.
+        </div>
+      )}
 
       <div className="bg-card border border-border/70 rounded-xl p-4 flex flex-wrap items-center gap-3">
         <label htmlFor="shipping-status-provider" className="text-xs font-semibold text-foreground">
@@ -332,7 +360,7 @@ export const ShippingStatusMapping: React.FC = () => {
                         aria-label={`حالة الطلب لحالة ${status.labelAr}`}
                         value={entry.orderStatus || ""}
                         onChange={(event) => updateField(status.key, "orderStatus", event.target.value)}
-                        disabled={saving}
+                        disabled={saving || !canEdit}
                         className="w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <option value="">-- لا تغيّر حالة الطلب --</option>
@@ -351,7 +379,7 @@ export const ShippingStatusMapping: React.FC = () => {
                         aria-label={`حالة الدفع لحالة ${status.labelAr}`}
                         value={entry.paymentStatus || ""}
                         onChange={(event) => updateField(status.key, "paymentStatus", event.target.value)}
-                        disabled={saving}
+                        disabled={saving || !canEdit}
                         className="w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <option value="">-- لا تغيّر حالة الدفع --</option>

@@ -76,6 +76,7 @@ const mappingPayload = {
         { value: "COMPLETED", labelAr: "مكتمل", labelEn: "Completed" },
         { value: "REFUNDED", labelAr: "مسترد", labelEn: "Refunded" },
       ],
+      canEdit: true,
     },
   },
 };
@@ -205,5 +206,19 @@ describe("ShippingStatusMapping", () => {
       },
     });
     await waitFor(() => expect(screen.queryByText("جاري الحفظ...")).not.toBeInTheDocument());
+  });
+
+  it("renders a read-only view when the API reports no write permission", async () => {
+    const data = mappingPayload.data.data as { canEdit?: boolean };
+    data.canEdit = false;
+    try {
+      renderPage();
+      expect(await screen.findByText(/وضع العرض فقط/)).toBeInTheDocument();
+      expect(screen.getByLabelText("حالة الطلب لحالة تم التسليم")).toBeDisabled();
+      expect(screen.getByLabelText("حالة الدفع لحالة تم التسليم")).toBeDisabled();
+      expect(screen.getByRole("button", { name: /حفظ جدول الحالات/ })).toBeDisabled();
+    } finally {
+      data.canEdit = true;
+    }
   });
 });

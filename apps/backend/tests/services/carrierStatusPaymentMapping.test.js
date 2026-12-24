@@ -135,4 +135,28 @@ describe('applyCarrierStatus — generic merchant mapping', () => {
       expect.objectContaining({ data: expect.objectContaining({ paymentStatus: 'PARTIALLY_PAID' }) }),
     );
   });
+
+  test('retries the merchant mapping on a duplicate status after a partial failure', async () => {
+    const prisma = makePrisma({
+      carrierStatusMappings: {
+        MEGA: {
+          mapping: {
+            DELIVERED: { orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' },
+          },
+        },
+      },
+    });
+
+    const result = await applyCarrierStatus(
+      { providerKey: 'MEGA', shipment: makeShipment('DELIVERED'), status: 'DELIVERED' },
+      prisma,
+    );
+
+    expect(result).toMatchObject({ changed: false, reason: 'DUPLICATE_MAPPING_RECONCILED' });
+    expect(prisma.shipment.update).not.toHaveBeenCalled();
+    expect(prisma.order.update).toHaveBeenCalledWith({
+      where: { id: 'order-1' },
+      data: { paymentStatus: 'COMPLETED' },
+    });
+  });
 });

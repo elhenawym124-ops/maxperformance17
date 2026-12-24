@@ -83,9 +83,20 @@ describe('Generic shipping status mapping routes', () => {
     expect(mega.mapping.DELIVERED).toEqual({ orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' });
     expect(res.body.data.providers.find((provider) => provider.providerKey === 'MANUAL'))
       .toMatchObject({ supported: false });
+    expect(res.body.data.canEdit).toBe(true);
     expect(res.body.data.paymentStatuses.map((option) => option.value)).toEqual(
       expect.arrayContaining(['PENDING', 'COMPLETED', 'PARTIALLY_PAID', 'FAILED', 'REFUNDED']),
     );
+  });
+
+  it('marks a view-only user as read-only', async () => {
+    mockCurrentUser = { id: 'agent-1', companyId: 'company-1', role: 'AGENT' };
+    mockPermissions = ['orders.turbo.view'];
+
+    const res = await request(app).get('/api/v1/settings/shipping-status-mappings');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.canEdit).toBe(false);
   });
 
   it('saves independent order/payment mapping and writes auditable history for Mega', async () => {

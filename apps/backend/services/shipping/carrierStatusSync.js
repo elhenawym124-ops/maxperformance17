@@ -171,51 +171,60 @@ async function applyCarrierStatus(params = {}, prismaClient = null) {
 
   const decision = force ? { apply: true } : decideTransition(currentStatus, nextStatus);
   if (!decision.apply) {
-    return { changed: false, reason: decision.reason, shipment: record };
-  }
-
-  const metadata = safeParse(record.metadata);
-  metadata.providerStatus = nextStatus;
-  metadata.carrierStatusSync = {
-    providerKey,
-    source,
-    at: new Date().toISOString(),
-  };
-  if (payload !== undefined && payload !== null) {
-    metadata.providerResponse = payload;
-  }
-
-  const shipmentData = {
-    status: nextStatus,
-    carrierType: providerKey,
-    metadata: JSON.stringify(metadata),
-  };
-
-  // التحصيل يُسجّل عند التسليم (لو الشحنة COD ولم يُسجّل قبل ذلك)
-  if (nextStatus === 'DELIVERED') {
-    if (!record.collectedAt) shipmentData.collectedAt = new Date();
-    if (record.codAmount !== null && record.codAmount !== undefined && record.collectedAmount === null) {
-      shipmentData.collectedAmount = record.codAmount;
+    // A repeated carrier event may be the retry after a previous attempt updated
+    // the shipment but failed to apply the merchant mapping to the order. Retry
+    // the mapping on a duplicate event when this carrier has a custom policy.
+    if (!(decision.reason === 'DUPLICATE' && mappingState?.customized)) {
+      return { changed: false, reason: decision.reason, shipment: record };
     }
   }
+  const isDuplicate = !decision.apply;
+  let updatedShipment = record;
 
-  const updatedShipment = await prisma.shipment.update({
-    where: { id: record.id },
-    data: shipmentData,
-  });
+  if (!isDuplicate) {
+    const metadata = safeParse(record.metadata);
+    metadata.providerStatus = nextStatus;
+    metadata.carrierStatusSync = {
+      providerKey,
+      source,
+      at: new Date().toISOString(),
+    };
+    if (payload !== undefined && payload !== null) {
+      metadata.providerResponse = payload;
+    }
 
-  if (effectiveCompanyId) {
-    await recordShipmentEvent(prisma, {
-      companyId: effectiveCompanyId,
-      shipmentId: record.id,
-      fromStatus: record.status || null,
-      toStatus: nextStatus,
-      notes: notes || `تحديث الحالة من ${providerKey} (${source})`,
-      actorType: 'SYSTEM',
-      metadata: { providerKey, source },
-    }).catch((eventErr) => {
-      console.warn('⚠️ [CARRIER-SYNC] Shipment event warning:', eventErr.message);
+    const shipmentData = {
+      status: nextStatus,
+      carrierType: providerKey,
+      metadata: JSON.stringify(metadata),
+    };
+
+    // التحصيل يُسجّل عند التسليم (لو الشحنة COD ولم يُسجّل قبل ذلك)
+    if (nextStatus === 'DELIVERED') {
+      if (!record.collectedAt) shipmentData.collectedAt = new Date();
+      if (record.codAmount !== null && record.codAmount !== undefined && record.collectedAmount === null) {
+        shipmentData.collectedAmount = record.codAmount;
+      }
+    }
+
+    updatedShipment = await prisma.shipment.update({
+      where: { id: record.id },
+      data: shipmentData,
     });
+
+    if (effectiveCompanyId) {
+      await recordShipmentEvent(prisma, {
+        companyId: effectiveCompanyId,
+        shipmentId: record.id,
+        fromStatus: record.status || null,
+        toStatus: nextStatus,
+        notes: notes || `تحديث الحالة من ${providerKey} (${source})`,
+        actorType: 'SYSTEM',
+        metadata: { providerKey, source },
+      }).catch((eventErr) => {
+        console.warn('⚠️ [CARRIER-SYNC] Shipment event warning:', eventErr.message);
+      });
+    }
   }
 
   let orderResult = null;
@@ -298,7 +307,14 @@ async function applyCarrierStatus(params = {}, prismaClient = null) {
     }
   }
 
-  return { changed: true, shipment: updatedShipment, order: orderResult, fromStatus: record.status, toStatus: nextStatus };
+  return {
+    changed: !isDuplicate,
+    ...(isDuplicate ? { reason: 'DUPLICATE_MAPPING_RECONCILED' } : {}),
+    shipment: updatedShipment,
+    order: orderResult,
+    fromStatus: record.status,
+    toStatus: nextStatus,
+  };
 }
 
 /**

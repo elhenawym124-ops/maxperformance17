@@ -1172,7 +1172,7 @@ router.put('/turbo-status-mapping', verifyToken.authenticateToken, requireTurboM
       const prisma = getSharedPrismaClient();
       const customStatuses = prisma?.orderStatusConfig?.findMany
         ? await prisma.orderStatusConfig.findMany({
-            where: { companyId, isActive: true },
+            where: { companyId, isActive: true, statusType: 'order' },
             select: { code: true, mapsToSystem: true },
           })
         : [];
@@ -1263,11 +1263,26 @@ router.get('/shipping-status-mappings', verifyToken.authenticateToken, requireTu
       entry.isActive = entry.isActive || Boolean(carrier.isActive);
     }
 
+    let canEdit = SETTINGS_WRITE_ROLES.includes(String(req.user?.role || '').toUpperCase());
+    if (!canEdit) {
+      try {
+        const permissionService = require('../services/permissionService');
+        let permissions = req.user.userPermissions;
+        if (!Array.isArray(permissions)) {
+          permissions = await permissionService.getUserPermissions(req.user.id, companyId);
+        }
+        canEdit = permissionService.hasPermission(permissions, 'settings.manage');
+      } catch (permissionError) {
+        canEdit = false;
+      }
+    }
+
     res.json({
       success: true,
       data: {
         providers: [...providers.values()],
         paymentStatuses: PAYMENT_STATUS_OPTIONS,
+        canEdit,
       },
     });
   } catch (error) {
@@ -1327,7 +1342,7 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
       if (validCustomTargets) return validCustomTargets;
       const customStatuses = prisma?.orderStatusConfig?.findMany
         ? await prisma.orderStatusConfig.findMany({
-            where: { companyId, isActive: true },
+            where: { companyId, isActive: true, statusType: 'order' },
             select: { code: true, mapsToSystem: true },
           })
         : [];
