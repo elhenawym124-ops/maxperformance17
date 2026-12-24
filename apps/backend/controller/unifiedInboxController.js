@@ -420,9 +420,12 @@ const getUnifiedConversations = async (req, res) => {
 
         const prisma = getSharedPrismaClient();
 
-        // When merging sources, fetch enough from each for a representative sort
-        const mergeTakeMultiplier = 2;
-        const fbTake = hasAll ? take * mergeTakeMultiplier : take;
+        // A merged page can come from either source, so each is read from its start up to the end
+        // of the page and the page is cut after the merge. Skipping in one source only repeated the
+        // newest WhatsApp threads on every page and never reached the older ones.
+        const isMerged = hasAll || (selectedPlatforms.includes('WHATSAPP') && selectedPlatforms.length > 1);
+        const sourceSkip = isMerged ? 0 : skip;
+        const sourceTake = isMerged ? skip + take : take;
 
         // Run conversations query and count in parallel
         const [conversations, totalCount] = await Promise.all([
@@ -431,8 +434,8 @@ const getUnifiedConversations = async (req, res) => {
                     where: fbWhere,
                     include: conversationCardInclude,
                     orderBy: { [sortBy]: sortOrder },
-                    skip,
-                    take: fbTake
+                    skip: sourceSkip,
+                    take: sourceTake
                 });
             }, 3),
             executeWithRetry(async () => {
@@ -450,8 +453,6 @@ const getUnifiedConversations = async (req, res) => {
         // "done" is a Conversation-only folder (WhatsAppContact has no status).
         const shouldFetchWhatsApp = (hasAll || selectedPlatforms.includes('WHATSAPP')) && !isDoneScope;
         const isWhatsAppOnly = !hasAll && selectedPlatforms.includes('WHATSAPP') && selectedPlatforms.length === 1;
-
-        const waTake = isWhatsAppOnly ? take : (hasAll ? take * mergeTakeMultiplier : take);
 
         if (shouldFetchWhatsApp) {
             try {
@@ -488,12 +489,12 @@ const getUnifiedConversations = async (req, res) => {
                     const [waRows, waCount] = await Promise.all([
                         prisma.whatsAppContact.findMany({
                             where: waWhere,
-                            orderBy: [
-                                { isPinned: 'desc' },
-                                { lastMessageAt: 'desc' }
-                            ],
-                            skip: isWhatsAppOnly ? skip : 0,
-                            take: waTake,
+                            // Pinned first only where nothing is merged: the merge sorts by time.
+                            orderBy: isMerged
+                                ? { lastMessageAt: 'desc' }
+                                : [{ isPinned: 'desc' }, { lastMessageAt: 'desc' }],
+                            skip: sourceSkip,
+                            take: sourceTake,
                             select: whatsAppContactCardSelect
                         }),
                         prisma.whatsAppContact.count({ where: waWhere })
@@ -528,7 +529,7 @@ const getUnifiedConversations = async (req, res) => {
                     const dateB = new Date(b.lastMessageTime || 0);
                     return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
                 })
-                .slice(0, take);
+                .slice(skip, skip + take);
         }
 
         // ──────────────────────────────────────────────────────────

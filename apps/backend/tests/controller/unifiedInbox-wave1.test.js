@@ -683,6 +683,27 @@ describe('getUnifiedConversations merged pagination', () => {
     );
   });
 
+  test('walks both sources in time order, page after page, without repeating a thread', async () => {
+    const at = (minute) => new Date(Date.UTC(2026, 11, 1, 10, 0) - minute * 60000);
+    // Minute n is a Messenger thread when n is a multiple of 3, a WhatsApp one otherwise.
+    const minutes = Array.from({ length: 12 }, (_, i) => i);
+    const threads = minutes.filter((m) => m % 3 === 0).map((m) => ({ id: `c${m}`, channel: 'FACEBOOK', status: 'ACTIVE', lastMessageAt: at(m), customer: null }));
+    const contacts = minutes.filter((m) => m % 3 !== 0).map((m) => ({ id: `w${m}`, sessionId: 'session_1', jid: `${m}@s`, lastMessageAt: at(m), isPinned: m === 11 }));
+    const read = (rows) => jest.fn(async ({ skip = 0, take }) => rows.slice(skip, skip + take));
+    const conversation = createConversationModelMock({ findMany: read(threads), count: jest.fn().mockResolvedValue(threads.length) });
+    const whatsAppSession = { findMany: jest.fn().mockResolvedValue([{ id: 'session_1' }]) };
+    const whatsAppContact = { findMany: read(contacts), count: jest.fn().mockResolvedValue(contacts.length) };
+    getSharedPrismaClient.mockReturnValue({ conversation, whatsAppSession, whatsAppContact });
+
+    const times = [];
+    for (const page of ['1', '2', '3']) {
+      const res = createResponse();
+      await unifiedInboxController.getUnifiedConversations(createRequest({ query: { platform: 'all', page, limit: '4' } }), res);
+      times.push(...jsonBody(res).data.map((row) => new Date(row.lastMessageTime).getTime()));
+    }
+    expect(times).toEqual(minutes.map((m) => at(m).getTime()));
+  });
+
   test('WhatsApp-only platform requests count contacts, not shadow conversations', async () => {
     const conversation = createConversationModelMock();
     const whatsAppSession = { findMany: jest.fn().mockResolvedValue([{ id: 'session_1' }]) };
