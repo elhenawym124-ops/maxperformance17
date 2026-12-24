@@ -33,6 +33,9 @@ export interface UnifiedApprovalDraft {
   id: string;
   tool: string;
   args: Record<string, unknown>;
+  /** Why the agent asked, and when the request closes. */
+  reason?: string;
+  expiresAt?: string | null;
 }
 
 export interface UnifiedInstructionSnapshot {

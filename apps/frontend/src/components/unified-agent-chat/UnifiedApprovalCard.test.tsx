@@ -132,3 +132,26 @@ describe("UnifiedApprovalCard", () => {
     ).toBeTruthy();
   });
 });
+
+describe("what the card says before approval", () => {
+  const show = (tool: string, args: Record<string, unknown>, extra = {}) =>
+    render(<UnifiedApprovalCard busy={false} onDecide={vi.fn()} approval={{ id: "d", tool, args, ...extra }} />);
+
+  it("shows a repeating broadcast's whole text, its audience and that it keeps repeating", () => {
+    show(
+      "facebook_broadcast_24h_manage",
+      { action: "CREATE_AND_SEND_24H", channel: "facebook", message: "تشكيلة الشتا وصلت", recurrence: "daily", send_hour: 20, max_recipients: 240 },
+      { reason: "ماطلبوش من 30 يوم" },
+    );
+    expect(screen.getByText("تشكيلة الشتا وصلت")).toBeTruthy();
+    expect(screen.getByText(/بحد أقصى 240 في كل مرة/)).toBeTruthy();
+    expect(screen.getByText(/يتكرر تلقائيًا كل يوم الساعة 20:00/)).toBeTruthy();
+    expect(screen.getByText(/ماطلبوش من 30 يوم/)).toBeTruthy();
+  });
+
+  it("shows fields it has no name for, and never a password", () => {
+    show("order_cancel", { order_number: "10482", customer_phone: "555-0100", odd_field: "قيمة", password: "s3cret" });
+    for (const text of ["10482", "555-0100", "odd_field", "قيمة"]) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText("s3cret")).toBeNull();
+  });
+});

@@ -196,6 +196,8 @@ export function useUnifiedAgentChat({
           id: String(row.id || row.draft_id || ""),
           tool: String(row.action_type || row.toolName || "").toLowerCase(),
           args: asRecord(row.action_args || row.params),
+          reason: String(row.reasoning || "").trim(),
+          expiresAt: row.expiresAt ? String(row.expiresAt) : null,
           ownerAgent: String(row.agentId || row.agent_id || asRecord(row.action_args).agent_id || asRecord(row.params).agent_id || "").trim(),
         }))
         .filter((row: { id: string; tool: string; ownerAgent: string }) => {
@@ -203,11 +205,7 @@ export function useUnifiedAgentChat({
           if (row.ownerAgent) return row.ownerAgent === agentId;
           return SELF_EDIT_TOOLS.has(row.tool);
         })
-        .map(({ id, tool, args }: { id: string; tool: string; args: Record<string, unknown> }) => ({
-          id,
-          tool,
-          args,
-        }));
+        .map(({ ownerAgent: _owner, ...draft }: UnifiedApprovalDraft & { ownerAgent: string }) => draft);
       setPending(forAgent);
     } catch {
       // best-effort
