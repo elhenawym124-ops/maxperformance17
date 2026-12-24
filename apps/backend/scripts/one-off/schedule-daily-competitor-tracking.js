@@ -159,6 +159,38 @@ async function main() {
     console.warn('[schedule] queue diagnostics skipped:', err.message);
   }
 
+  const dbDiag = { tables: {}, columns: {} };
+  for (const t of [
+    'ai.ai_agent_tasks',
+    'public.ai_agent_tasks',
+    'ai.ai_agent_runs',
+    'public.ai_agent_runs',
+    'ai.provider_logs',
+    'public.provider_logs',
+    'ai_delivery_outbox',
+    'public.ai_delivery_outbox',
+    'ai_agent_schedules',
+  ]) {
+    try {
+      const r = await prisma.$queryRawUnsafe(`SELECT to_regclass('${t}')::text AS reg`);
+      dbDiag.tables[t] = (Array.isArray(r) && r[0] && r[0].reg) || null;
+    } catch (err) {
+      dbDiag.tables[t] = `ERR: ${String(err.message || err).slice(0, 120)}`;
+    }
+  }
+  for (const t of ['public.ai_agent_tasks', 'public.ai_agent_runs', 'public.provider_logs', 'public.ai_delivery_outbox']) {
+    try {
+      const rows = await prisma.$queryRawUnsafe(
+        'SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position',
+        'public',
+        t.split('.')[1],
+      );
+      dbDiag.columns[t] = (rows || []).map((x) => x.column_name);
+    } catch (err) {
+      dbDiag.columns[t] = `ERR: ${String(err.message || err).slice(0, 120)}`;
+    }
+  }
+
   const plan = {
     companyId: COMPANY_ID,
     agentId: AGENT_ID,
@@ -182,6 +214,7 @@ async function main() {
       : 'none',
   );
   console.log('[schedule] recent queue jobs:', JSON.stringify(queueJobs, null, 2));
+  console.log('[schedule] db diag:', JSON.stringify(dbDiag, null, 2));
   console.log('[schedule] plan:', JSON.stringify(plan, null, 2));
 
   if (dryRun) {
