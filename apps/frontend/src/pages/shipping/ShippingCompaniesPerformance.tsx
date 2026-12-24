@@ -14,6 +14,15 @@ const formatNumber = (value: number | null | undefined): string =>
 const formatCurrency = (value: number | null | undefined): string =>
   `${Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EGP`;
 
+const CARRIER_SEARCH_ALIASES: Record<string, string[]> = {
+  TURBO: ['تربو', 'توربو'],
+  MEGA: ['ميجا'],
+  BOSTA: ['بوسطة', 'بوستا'],
+  QP_EXPRESS: ['كيو بي', 'qp'],
+  HASHTAG: ['هاشتاج'],
+  LG_EXPRESS: ['ال جي'],
+};
+
 function exportToCsv(filename: string, headers: string[], rows: (string | number)[][]) {
   const csv = [
     headers.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(','),
@@ -64,7 +73,9 @@ export const ShippingCompaniesPerformance: React.FC = () => {
     if (!searchTerm.trim()) return data.rows;
     const q = searchTerm.trim().toLowerCase();
     return data.rows.filter(
-      (r) => r.name.toLowerCase().includes(q) || (r.providerKey || '').toLowerCase().includes(q),
+      (r) => r.name.toLowerCase().includes(q)
+        || (r.providerKey || '').toLowerCase().includes(q)
+        || (CARRIER_SEARCH_ALIASES[(r.providerKey || '').toUpperCase()] || []).some((alias) => alias.includes(q)),
     );
   }, [data?.rows, searchTerm]);
 
@@ -72,7 +83,7 @@ export const ShippingCompaniesPerformance: React.FC = () => {
     if (!data?.rows?.length) return;
     exportToCsv(
       'shipping-companies-performance',
-      ['شركة الشحن', 'المزود', 'الشحنات', 'مسلّمة', 'مرتجعة', 'قيد التنفيذ', 'فاشلة', 'ملغية', 'نسبة التسليم %', 'نسبة المرتجع %', 'متوسط زمن التسليم (ساعة)', 'COD محصّل'],
+      ['شركة الشحن', 'المزود', 'الشحنات', 'مسلّمة', 'مرتجعة', 'قيد التنفيذ', 'فاشلة', 'ملغية', 'نسبة التسليم %', 'نسبة المرتجع %', 'متوسط زمن التسليم (ساعة)', 'شحنات محتسبة في الزمن', 'تغطية الزمن %', 'COD محصّل'],
       data.rows.map((r) => [
         r.name,
         r.providerKey,
@@ -85,6 +96,8 @@ export const ShippingCompaniesPerformance: React.FC = () => {
         r.shipments > 0 ? r.deliveryRate : '',
         r.shipments > 0 ? r.returnRate : '',
         r.avgDeliveryHours > 0 ? r.avgDeliveryHours : '',
+        r.avgDeliverySamples,
+        r.avgDeliveryCoveragePct,
         r.codCollected,
       ]),
     );
@@ -221,8 +234,16 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                       <td className="py-2.5 px-4 text-center tabular-nums text-foreground">
                         {row.shipments > 0 ? `${row.returnRate}%` : '—'}
                       </td>
-                      <td className="py-2.5 px-4 text-center tabular-nums text-foreground">
-                        {row.avgDeliveryHours > 0 ? `${row.avgDeliveryHours} ساعة` : '…'}
+                      <td
+                        className="py-2.5 px-4 text-center tabular-nums text-foreground"
+                        title={row.avgDeliverySamples > 0 ? `المتوسط محسوب من ${formatNumber(row.avgDeliverySamples)} شحنة` : undefined}
+                      >
+                        <div>{row.avgDeliveryHours > 0 ? `${row.avgDeliveryHours} ساعة` : '…'}</div>
+                        {row.avgDeliverySamples > 0 && (
+                          <div className="text-[10px] font-normal text-muted-foreground">
+                            {formatNumber(row.avgDeliverySamples)} شحنة · {row.avgDeliveryCoveragePct}%
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 px-4 text-end tabular-nums text-foreground">
                         {formatCurrency(row.codCollected)}
@@ -242,7 +263,12 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                       <td className="py-3 px-4 text-center tabular-nums">{totals.deliveryRate}%</td>
                       <td className="py-3 px-4 text-center tabular-nums">{totals.returnRate}%</td>
                       <td className="py-3 px-4 text-center tabular-nums">
-                        {totals.avgDeliveryHours > 0 ? `${totals.avgDeliveryHours} ساعة` : '…'}
+                        <div>{totals.avgDeliveryHours > 0 ? `${totals.avgDeliveryHours} ساعة` : '…'}</div>
+                        {totals.avgDeliverySamples > 0 && (
+                          <div className="text-[10px] font-normal text-muted-foreground">
+                            {formatNumber(totals.avgDeliverySamples)} شحنة · {totals.avgDeliveryCoveragePct}%
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-end tabular-nums">{formatCurrency(totals.codCollected)}</td>
                     </tr>

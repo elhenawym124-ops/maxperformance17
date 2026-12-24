@@ -109,6 +109,8 @@ describe('Shipping Companies Comparison Report', () => {
       deliveryRate: 83.3,
       returnRate: 16.7,
       avgDeliveryHours: 25,
+      avgDeliverySamples: 4,
+      avgDeliveryCoveragePct: 40,
       codCollected: 3500,
     });
     expect(bosta).toMatchObject({
@@ -121,6 +123,8 @@ describe('Shipping Companies Comparison Report', () => {
       deliveryRate: 50,
       returnRate: 25,
       avgDeliveryHours: 15,
+      avgDeliverySamples: 2,
+      avgDeliveryCoveragePct: 33.3,
       codCollected: 2200,
     });
     expect(qp).toMatchObject({
@@ -130,6 +134,8 @@ describe('Shipping Companies Comparison Report', () => {
       deliveryRate: 0,
       returnRate: 0,
       avgDeliveryHours: 0,
+      avgDeliverySamples: 0,
+      avgDeliveryCoveragePct: 0,
       codCollected: 0,
     });
     expect(res.body.totals).toEqual({
@@ -143,6 +149,8 @@ describe('Shipping Companies Comparison Report', () => {
       deliveryRate: 66.7,
       returnRate: 20.8,
       avgDeliveryHours: 21.7,
+      avgDeliverySamples: 6,
+      avgDeliveryCoveragePct: 37.5,
     });
 
     expect(mockPrisma.shippingCompany.findMany).toHaveBeenCalledWith(expect.objectContaining({

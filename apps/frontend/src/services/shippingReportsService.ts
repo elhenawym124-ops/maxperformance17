@@ -158,6 +158,8 @@ export interface ShippingCompanyRow {
   deliveryRate: number;
   returnRate: number;
   avgDeliveryHours: number;
+  avgDeliverySamples: number;
+  avgDeliveryCoveragePct: number;
   codCollected: number;
 }
 
@@ -171,6 +173,8 @@ export interface ShippingCompanyTotals {
   deliveryRate: number;
   returnRate: number;
   avgDeliveryHours: number;
+  avgDeliverySamples: number;
+  avgDeliveryCoveragePct: number;
   codCollected: number;
 }
 

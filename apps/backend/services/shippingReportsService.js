@@ -780,6 +780,8 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
       deliveryRate: stat.shipments > 0 ? round1((stat.delivered / stat.shipments) * 100) : 0,
       returnRate: stat.shipments > 0 ? round1((stat.returned / stat.shipments) * 100) : 0,
       avgDeliveryHours: duration.count > 0 ? round1(duration.totalMs / (duration.count * 3600 * 1000)) : 0,
+      avgDeliverySamples: duration.count,
+      avgDeliveryCoveragePct: stat.delivered > 0 ? round1((Math.min(duration.count, stat.delivered) / stat.delivered) * 100) : 0,
       codCollected: round2(stat.codCollected),
     };
   }).sort((a, b) => b.shipments - a.shipments || b.delivered - a.delivered || a.name.localeCompare(b.name, 'ar'));
@@ -798,6 +800,8 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
   const totalDurationMs = Array.from(durationByCarrier.values()).reduce((s, d) => s + d.totalMs, 0);
   const totalDurationCount = Array.from(durationByCarrier.values()).reduce((s, d) => s + d.count, 0);
   totals.avgDeliveryHours = totalDurationCount > 0 ? round1(totalDurationMs / (totalDurationCount * 3600 * 1000)) : 0;
+  totals.avgDeliverySamples = totalDurationCount;
+  totals.avgDeliveryCoveragePct = totals.delivered > 0 ? round1((Math.min(totalDurationCount, totals.delivered) / totals.delivered) * 100) : 0;
 
   return {
     range: { from: from || null, to: to || null },

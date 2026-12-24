@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ShippingCompaniesPerformance from '../ShippingCompaniesPerformance';
@@ -28,7 +28,7 @@ const mockReport = {
   rows: [
     {
       shippingCompanyId: 'carrier-turbo',
-      name: 'تربو',
+      name: 'Turbo',
       providerKey: 'TURBO',
       isActive: true,
       shipments: 12,
@@ -40,11 +40,13 @@ const mockReport = {
       deliveryRate: 83.3,
       returnRate: 16.7,
       avgDeliveryHours: 15,
+      avgDeliverySamples: 8,
+      avgDeliveryCoveragePct: 80,
       codCollected: 3500,
     },
     {
       shippingCompanyId: 'carrier-bosta',
-      name: 'بوسطة',
+      name: 'Bosta',
       providerKey: 'BOSTA',
       isActive: true,
       shipments: 11,
@@ -56,6 +58,8 @@ const mockReport = {
       deliveryRate: 54.5,
       returnRate: 27.3,
       avgDeliveryHours: 12,
+      avgDeliverySamples: 5,
+      avgDeliveryCoveragePct: 83.3,
       codCollected: 2200,
     },
   ],
@@ -69,6 +73,8 @@ const mockReport = {
     deliveryRate: 69.6,
     returnRate: 21.7,
     avgDeliveryHours: 14,
+    avgDeliverySamples: 13,
+    avgDeliveryCoveragePct: 81.3,
     codCollected: 5700,
   },
   generatedAt: '2026-12-24T00:00:00Z',
@@ -99,11 +105,26 @@ describe('ShippingCompaniesPerformance', () => {
         from: '2026-11-01',
         to: '2026-11-30',
       });
-      expect(screen.getByText('تربو')).toBeInTheDocument();
-      expect(screen.getByText('بوسطة')).toBeInTheDocument();
+      expect(screen.getByText('Turbo')).toBeInTheDocument();
+      expect(screen.getByText('Bosta')).toBeInTheDocument();
       expect(screen.getAllByText('83.3%').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText(/3,500\.00/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/8 شحنة/).length).toBeGreaterThanOrEqual(1);
     });
+  });
+
+  it('matches Arabic carrier aliases in search', async () => {
+    render(
+      <MemoryRouter>
+        <ShippingCompaniesPerformance />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Turbo')).toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText('بحث بشركة الشحن...'), { target: { value: 'تربو' } });
+
+    expect(screen.getByText('Turbo')).toBeInTheDocument();
+    expect(screen.queryByText('Bosta')).not.toBeInTheDocument();
   });
 
   it('shows empty state when there are no carrier shipments', async () => {
