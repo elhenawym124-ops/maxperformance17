@@ -154,7 +154,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     }
   }, [activeAgent, agents, api, app.serverUrl]);
 
-  useEffect(() => api.os.onNotificationClicked(() => void openApprovals()), [api, openApprovals]);
+  useEffect(
+    () => api.os.onNotificationClicked((payload) => (payload.open === 'updates' ? onOpenSettings() : void openApprovals())),
+    [api, openApprovals, onOpenSettings],
+  );
 
   const onSnapshot = useCallback((next: ChatSnapshot) => setSnapshot(next), []);
 
