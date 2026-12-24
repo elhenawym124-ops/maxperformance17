@@ -730,7 +730,7 @@ const CompetitorDetail: React.FC = () => {
                 <DollarSign size={16} className="text-success" />
                 <span>هيكل الأسعار والباقات (Structured Pricing)</span>
               </h3>
-              {competitor?.structuredPricing?.cycle && (
+              {(competitor?.structuredPricing?.price != null || !!competitor?.monthlyPrice) && competitor?.structuredPricing?.cycle && (
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/20 font-semibold">
                   {competitor.structuredPricing.cycle === 'yearly'
                     ? 'سنوي'

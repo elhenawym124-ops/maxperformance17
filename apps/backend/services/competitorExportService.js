@@ -3,7 +3,9 @@ const PDFDocument = require('pdfkit');
 const { shapeArabic } = require('../utils/arabicShaping');
 
 const FONT_PATH = path.join(__dirname, '..', 'fonts', 'NotoSansArabic-Regular.ttf');
-const AR = (s) => shapeArabic(String(s ?? ''));
+// الخط مفيهوش إيموجي، فبيطلع مربع فاضي
+const noEmoji = (s) => String(s ?? '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]/gu, '');
+const AR = (s) => shapeArabic(noEmoji(s));
 
 function escapeCsvCell(val) {
   if (val === null || val === undefined) return '""';
@@ -199,7 +201,7 @@ class CompetitorExportService {
           ads.slice(0, 10).forEach((ad, idx) => {
             const statusLabel = ad.status === 'active' ? 'نشط' : 'متوقف';
             const libId = ad.adId ? `(ID: ${ad.adId})` : '';
-            const title = (ad.headline || ad.copy || 'إعلان').substring(0, 60);
+            const title = noEmoji(ad.headline || ad.copy).replace(/\s+/g, ' ').trim().substring(0, 60) || 'إعلان';
             doc.fontSize(9).fillColor(primaryColor).text(
               AR(`${idx + 1}. [${statusLabel}] ${title} ${libId}`),
               { align: 'right' }

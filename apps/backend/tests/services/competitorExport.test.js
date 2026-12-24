@@ -123,6 +123,21 @@ describe('Competitor Export Service (Package F)', () => {
     expect(header).toBe('%PDF');
   });
 
+  it('keeps emoji out of the PDF, where the font draws them as empty boxes', async () => {
+    const PDFDocument = require('pdfkit');
+    const written = jest.spyOn(PDFDocument.prototype, 'text');
+    await CompetitorExportService.generatePdf({
+      competitor: mockCompetitor,
+      ads: [{ copy: '⭐ تعلم البرمجة 👨‍👩‍👧\n✅ مسار واضح 1️⃣', status: 'active' }, { copy: '🟢', status: 'active' }],
+    });
+    const lines = written.mock.calls.map(([line]) => line);
+    written.mockRestore();
+
+    expect(lines.join('')).not.toMatch(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/u);
+    expect(lines.some((line) => line.includes('تعلم البرمجة مسار واضح 1'))).toBe(true);
+    expect(lines.some((line) => line.includes('إعلان') && line.startsWith('2.'))).toBe(true);
+  });
+
   // These tables have no companyId column: Prisma rejects the whole query when it is filtered by.
   const byCompetitor = (rows) => jest.fn(async ({ where }) => {
     expect(where).toEqual({ competitorId: 'comp-101' });

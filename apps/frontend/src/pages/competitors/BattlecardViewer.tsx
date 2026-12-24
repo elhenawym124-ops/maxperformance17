@@ -226,7 +226,7 @@ const BattlecardViewer: React.FC = () => {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-foreground">هيكل أسعار المنافس المعتمد (Baseline Pricing)</span>
-                {data.competitor.structuredPricing.cycle && (
+                {(data.competitor.structuredPricing.price != null || !!data.competitor.monthlyPrice) && data.competitor.structuredPricing.cycle && (
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success border border-success/20 font-semibold">
                     {data.competitor.structuredPricing.cycle === 'yearly' ? 'سنوي (Yearly)' : data.competitor.structuredPricing.cycle === 'one_time' ? 'دفعة واحدة (One-Time)' : 'شهري (Monthly)'}
                   </span>
