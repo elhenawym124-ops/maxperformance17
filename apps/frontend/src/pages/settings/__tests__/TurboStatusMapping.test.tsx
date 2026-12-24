@@ -143,7 +143,7 @@ describe("ShippingStatusMapping", () => {
 
     fireEvent.change(orderSelect, { target: { value: "" } });
     fireEvent.change(paymentSelect, { target: { value: "REFUNDED" } });
-    fireEvent.click(screen.getByRole("button", { name: /حفظ جدول الحالات/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /حفظ جدول الحالات/ })[0]);
 
     await waitFor(() => {
       expect(mockApiPut).toHaveBeenCalledWith(
@@ -184,9 +184,9 @@ describe("ShippingStatusMapping", () => {
 
     const orderSelect = await screen.findByLabelText("حالة الطلب لحالة تم التسليم");
     fireEvent.change(orderSelect, { target: { value: "RETURNED" } });
-    fireEvent.click(screen.getByRole("button", { name: /حفظ جدول الحالات/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /حفظ جدول الحالات/ })[0]);
 
-    expect(await screen.findByText("جاري الحفظ...")).toBeInTheDocument();
+    expect((await screen.findAllByText("جاري الحفظ...")).length).toBeGreaterThan(0);
     expect(orderSelect).toBeDisabled();
     expect(screen.getByLabelText("حالة الدفع لحالة تم التسليم")).toBeDisabled();
 
@@ -205,7 +205,7 @@ describe("ShippingStatusMapping", () => {
         },
       },
     });
-    await waitFor(() => expect(screen.queryByText("جاري الحفظ...")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryAllByText("جاري الحفظ...")).toHaveLength(0));
   });
 
   it("renders a read-only view when the API reports no write permission", async () => {

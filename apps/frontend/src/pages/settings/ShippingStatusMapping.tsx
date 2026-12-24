@@ -150,6 +150,23 @@ export const ShippingStatusMapping: React.FC = () => {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [hasChanges]);
 
+  useEffect(() => {
+    if (!hasChanges) return;
+    const handleAnchorClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      if (!window.confirm("عندك تغييرات غير محفوظة. تحب تسيبها وتكمل؟")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    document.addEventListener("click", handleAnchorClick, true);
+    return () => document.removeEventListener("click", handleAnchorClick, true);
+  }, [hasChanges]);
+
   const getOrderStatusName = (code: string | null) => {
     if (!code) return "";
     return orderStatuses.find((status) => status.code === code)?.name || code;
@@ -258,11 +275,6 @@ export const ShippingStatusMapping: React.FC = () => {
         <div className="flex items-center gap-2.5">
           <Link
             to="/shipping-companies"
-            onClick={(event) => {
-              if (hasChanges && !window.confirm("عندك تغييرات غير محفوظة. تحب تسيبها وترجع لشركات الشحن؟")) {
-                event.preventDefault();
-              }
-            }}
             className="p-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
@@ -462,6 +474,33 @@ export const ShippingStatusMapping: React.FC = () => {
             </div>
           )}
         </>
+      )}
+
+      {canEdit && hasChanges && selectedProvider?.supported && (
+        <div className="sticky bottom-4 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-background/95 px-4 py-3 shadow-lg backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0">
+          <span className="text-xs font-semibold text-warning-foreground">
+            تغييرات غير محفوظة · {changedKeys.size} حالة
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDraft(cloneMapping(selectedProvider.defaults))}
+              disabled={saving}
+              className="rounded-lg border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50 active:scale-[0.98]"
+            >
+              الرجوع للافتراضي
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 shadow-2xs cursor-pointer active:scale-[0.98]"
+            >
+              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              <span>{saving ? "جاري الحفظ..." : "حفظ جدول الحالات"}</span>
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

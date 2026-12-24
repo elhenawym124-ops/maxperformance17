@@ -11,6 +11,7 @@ const {
   classifyCarrierShipmentStage,
   getCarrierStageStatusCandidates,
   CARRIER_STAGE_KEYS,
+  normalizeTurboStatus,
 } = require('../utils/statusNormalizer');
 const { recordShipmentEvent } = require('../services/shipping/shipmentEventService');
 const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
@@ -790,30 +791,49 @@ router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken,
       const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
       const turboService = new TurboService(turboApiKey, companyId);
       const tracking = await turboService.trackShipment(shipment.trackingNumber);
+      const trackingData = tracking?.data || tracking;
 
-      if (tracking?.status) {
+      if (trackingData?.status || trackingData?.internalStatus) {
+        if (shipment.orderId) {
+          const turboStatusSyncService = require('../services/turboStatusSyncService');
+          const syncResult = await turboStatusSyncService.syncTurboStatusToOrder({
+            orderId: shipment.orderId,
+            orderNumber: shipment.order?.orderNumber,
+            companyId,
+            rawStatus: trackingData.internalStatus || trackingData.status,
+            payload: { ...trackingData, source: 'manual' },
+          });
+          return res.json({
+            success: true,
+            tracking: trackingData,
+            syncResult,
+            message: 'تمت المزامنة بنجاح',
+          });
+        }
+
+        const normalizedStatus = normalizeTurboStatus(trackingData.status || trackingData.internalStatus);
         await prisma.shipment.update({
           where: { id: shipment.id },
           data: {
-            status: tracking.status,
+            status: normalizedStatus,
             metadata: JSON.stringify({
               ...shippingProviderService.safeJsonParse(shipment.metadata, {}),
               lastLiveSync: new Date().toISOString(),
-              liveStatus: tracking,
+              liveStatus: trackingData,
             }),
           },
         });
-        if (tracking.status !== shipment.status) {
+        if (normalizedStatus !== shipment.status) {
           await recordShipmentEvent(prisma, {
             companyId,
             shipmentId: shipment.id,
             fromStatus: shipment.status,
-            toStatus: tracking.status,
+            toStatus: normalizedStatus,
             notes: 'تمت المزامنة من Turbo',
             actorType: 'SYSTEM',
           });
         }
-        return res.json({ success: true, tracking, message: 'تمت المزامنة بنجاح' });
+        return res.json({ success: true, tracking: trackingData, status: normalizedStatus, message: 'تمت المزامنة بنجاح' });
       }
     }
 
