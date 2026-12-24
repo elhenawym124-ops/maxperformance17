@@ -147,6 +147,20 @@ describe('statusNormalizer utility', () => {
       expect(result.orderStatus).toBeNull();
       expect(result.paymentStatus).toBeNull();
     });
+
+    test('uses an explicit payment status independently from the order status', () => {
+      expect(
+        getSystemStatusFromTurboWithCustomMapping('delivered', {
+          delivered: { orderStatus: null, paymentStatus: 'COMPLETED' },
+        }),
+      ).toMatchObject({ orderStatus: null, paymentStatus: 'COMPLETED' });
+
+      expect(
+        getSystemStatusFromTurboWithCustomMapping('delivered', {
+          delivered: { orderStatus: 'DELIVERED', paymentStatus: null },
+        }),
+      ).toMatchObject({ orderStatus: 'DELIVERED', paymentStatus: null });
+    });
   });
 
   describe('classifyCarrierShipmentStage', () => {
