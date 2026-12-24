@@ -176,6 +176,33 @@ describe('Unified Shipments Routes (/api/v1/shipments)', () => {
       expect(JSON.stringify(filteredWhere)).not.toContain('"order":{"status"');
       expect(JSON.stringify(filteredWhere)).not.toContain('turboShipmentStatus');
     });
+
+    it('builds a valid fallback filter for the incomplete stage', async () => {
+      mockPrisma.shipment.count.mockResolvedValue(2);
+      mockPrisma.shipment.findMany.mockResolvedValue([]);
+      mockPrisma.shipment.groupBy.mockResolvedValue([
+        { status: 'incomplete', _count: { id: 1 } },
+        { status: 'status_77', _count: { id: 1 } },
+      ]);
+      mockPrisma.shipment.aggregate.mockResolvedValue({ _sum: { cost: 0 } });
+
+      const res = await request(app)
+        .get('/api/v1/shipments')
+        .query({ status: 'incomplete' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.summary.carrierStatusCounts).toEqual(
+        expect.objectContaining({ all: 2, incomplete: 2 }),
+      );
+      const where = mockPrisma.shipment.findMany.mock.calls.at(-1)[0].where;
+      expect(JSON.stringify(where)).not.toContain('"status":null');
+      expect(where.AND).toContainEqual({
+        OR: expect.arrayContaining([
+          { status: '' },
+          { status: { startsWith: 'status_', mode: 'insensitive' } },
+        ]),
+      });
+    });
   });
 
   describe('POST /api/v1/shipments/create', () => {

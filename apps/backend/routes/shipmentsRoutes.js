@@ -214,7 +214,6 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
           andConditions.push({
             OR: [
               stageStatusFilter,
-              { status: null },
               { status: '' },
               { status: { startsWith: 'status_', mode: 'insensitive' } },
             ],
