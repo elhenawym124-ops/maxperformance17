@@ -150,6 +150,10 @@ export function useAgentChat({
     onSessionIdChangeRef.current = onSessionIdChange;
   }, [onSessionIdChange]);
 
+  /** What is in the composer now, for the restore below. */
+  const composerRef = useRef({ input, attachments });
+  composerRef.current = { input, attachments };
+
   const storageKey = `${storagePrefix || "agent-chat"}-session:${agentId}`;
   const draftKey = useCallback((sessionId: string | null) => `${storageKey}:${sessionId ?? "new"}`, [storageKey]);
 
@@ -239,7 +243,11 @@ export function useAgentChat({
         setMessages([]);
         setLinkProblem(loaded ? "missing" : "failed");
       } else {
+        const typed = composerRef.current;
         applySession(found || list[0] || null);
+        // Opening the conversation fills in its saved draft: what was written while it loaded stays.
+        setInput((draft) => (draft.includes(typed.input) ? draft : [draft, typed.input].filter(Boolean).join("\n")));
+        setAttachments((draft) => [...draft, ...typed.attachments.filter((file) => !draft.includes(file))]);
       }
       // The pinned session belongs to the first agent opened, not to every agent picked after it.
       if (loaded) initialSessionRef.current = null;

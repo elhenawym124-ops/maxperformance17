@@ -365,6 +365,19 @@ describe("useAgentChat", () => {
     expect(hook.result.current.messages.map((message) => message.id)).toEqual(["m-3"]);
   });
 
+  it("keeps what was typed while the conversations were loading", async () => {
+    const transport = makeTransport(controllableStream());
+    let load: (list: AgentChatSession[]) => void = () => {};
+    transport.listSessions = vi.fn(() => new Promise<AgentChatSession[]>((resolve) => (load = resolve)));
+    const { result } = renderHook(() => useAgentChat({ agentId: "agent-typing", agentName: "أليكس", transport }));
+
+    act(() => result.current.setInput("راجع الحملات"));
+    await act(async () => load(sessions));
+
+    expect(result.current.activeId).toBe("s-1");
+    expect(result.current.input).toBe("راجع الحملات");
+  });
+
   it("keeps a turn on screen when it was sent before the history loaded", async () => {
     const control = controllableStream();
     const transport = makeTransport(control);
