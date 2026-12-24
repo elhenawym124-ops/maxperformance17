@@ -7,6 +7,7 @@ import type {
   ApprovalDecisionRequest,
   ApprovalRecord,
   ApprovalsChangedPayload,
+  ApprovalsOverview,
   AuthState,
   AuthUser,
   ChatFeedback,
@@ -80,7 +81,9 @@ export interface ElectronAPI {
     onEnd(callback: (envelope: ChatStreamEndEnvelope) => void): Unsubscribe;
   };
   approvals: {
+    /** The open company's requests. */
     list(status?: string): Promise<Result<{ approvals: ApprovalRecord[] }>>;
+    listAll(status?: string): Promise<Result<ApprovalsOverview>>;
     decide(request: ApprovalDecisionRequest): Promise<ApprovalDecision>;
     onChanged(callback: (payload: ApprovalsChangedPayload) => void): Unsubscribe;
   };

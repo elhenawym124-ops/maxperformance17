@@ -10,6 +10,10 @@ export interface ApprovalCase {
   subject: string;
   note: string;
   agent: AgentRecord | null;
+  companyId?: string;
+  /** Named when the user works in several. */
+  companyName?: string;
+  elsewhere?: boolean;
   drafts: [UnifiedApprovalDraft, ...UnifiedApprovalDraft[]];
 }
 
@@ -44,7 +48,8 @@ export function toCases(rows: ApprovalRecord[], agents: AgentRecord[]): Approval
   for (const row of newestFirst) {
     const draft = toDraft(row);
     if (!draft.id) continue;
-    const key = actionKey(draft);
+    // The same thing asked in two companies is two decisions.
+    const key = `${row.company_id ?? ''}:${actionKey(draft)}`;
     const known = cases.get(key);
     if (known) {
       known.drafts.push(draft);
@@ -55,7 +60,10 @@ export function toCases(rows: ApprovalRecord[], agents: AgentRecord[]): Approval
       key,
       label,
       ...describe(draft, label),
-      agent: agents.find((agent) => agent.id === approvalOwner(row)) ?? null,
+      agent: (!row.elsewhere && agents.find((agent) => agent.id === approvalOwner(row))) || null,
+      companyId: row.company_id,
+      companyName: row.companyName,
+      elsewhere: row.elsewhere,
       drafts: [draft],
     });
   }

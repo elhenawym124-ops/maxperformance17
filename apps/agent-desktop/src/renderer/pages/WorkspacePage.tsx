@@ -311,6 +311,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
               <ApprovalsCenter
                 agents={agents}
                 waiting={inbox.cases}
+                missing={inbox.missing}
                 busyIds={grace.ids}
                 initialLabel={reviewLabel}
                 onDecide={inbox.decide}

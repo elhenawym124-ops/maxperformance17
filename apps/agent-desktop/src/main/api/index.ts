@@ -8,6 +8,7 @@ import type {
   ApprovalDecision,
   ApprovalDecisionRequest,
   ApprovalRecord,
+  ApprovalsOverview,
   AuthState,
   ChatAttachment,
   ChatFeedback,
@@ -343,9 +344,31 @@ export const api = {
     return String(data?.text ?? '');
   },
 
-  async listApprovals(status = 'pending'): Promise<ApprovalRecord[]> {
-    const data = await client.request<Json>('GET', '/api/v1/agent-approvals', { query: { status } });
+  async listApprovals(status = 'pending', companyId?: string): Promise<ApprovalRecord[]> {
+    const data = await client.request<Json>('GET', '/api/v1/agent-approvals', { query: { status }, companyId });
     return Array.isArray(data?.approvals) ? data.approvals : [];
+  },
+
+  /** Asks each company on its own, so the server applies the user's role there. */
+  async listAllApprovals(status = 'pending'): Promise<ApprovalsOverview> {
+    const openId = session.user?.companyId;
+    const companies = companiesCache.get();
+    const others = companies.filter((company) => company.id !== openId);
+    const missing: string[] = [];
+    const [open, ...rest] = await Promise.all([
+      api.listApprovals(status),
+      ...others.map(async ({ id, name }) => {
+        try {
+          return (await api.listApprovals(status, id)).map((row) => ({ ...row, company_id: id, companyName: name, elsewhere: true }));
+        } catch (err) {
+          // Refused there (no longer a member, or a blocked device): those requests are not theirs to decide.
+          if (toApiError(err).status !== 403) missing.push(name);
+          return [];
+        }
+      }),
+    ]);
+    const companyName = others.length ? companies.find((company) => company.id === openId)?.name || session.user?.companyName : undefined;
+    return { approvals: [...open.map((row) => ({ ...row, company_id: openId, companyName })), ...rest.flat()], missing };
   },
 
   async decideApproval(request: ApprovalDecisionRequest): Promise<ApprovalDecision> {
@@ -360,6 +383,7 @@ export const api = {
           reason: request.reason?.trim() || (request.approved ? 'اعتماد من محادثة الوكيل' : 'رفض من محادثة الوكيل'),
         },
         timeout: 75_000,
+        companyId: request.companyId,
       });
       if (data?.success === false) return { success: false, error: String(data.message || data.error || 'تعذر تسجيل القرار') };
       // An approved action that then failed to run still comes back as a success.

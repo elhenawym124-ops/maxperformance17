@@ -231,13 +231,27 @@ export interface ApprovalRecord {
   created_at?: string | null;
   action_type?: string;
   action_args?: unknown;
+  /** The company it waits in, named when the user works in several. */
+  company_id?: string;
+  companyName?: string;
+  /** Another company's than the open one: none of the agents on screen asked for it. */
+  elsewhere?: boolean;
   [key: string]: unknown;
+}
+
+/** The requests of every company the user works in. */
+export interface ApprovalsOverview {
+  approvals: ApprovalRecord[];
+  /** Companies that did not answer, so their requests are not among these. */
+  missing: string[];
 }
 
 export interface ApprovalDecisionRequest {
   id: string;
   approved: boolean;
   reason?: string;
+  /** The company the request waits in; the open one when absent. */
+  companyId?: string;
   /** The backend mirrors the outcome into this chat session's history. */
   threadId?: string | null;
   tool?: string;
@@ -312,6 +326,7 @@ export const IPC = {
   CHAT_FEEDBACK: 'chat:feedback',
 
   APPROVALS_LIST: 'approvals:list',
+  APPROVALS_LIST_ALL: 'approvals:list-all',
   APPROVALS_DECIDE: 'approvals:decide',
 
   BRANDING_GET: 'branding:get',
@@ -371,8 +386,9 @@ export interface ChatStreamEndEnvelope {
 /** Emitted by the main-process watcher; `count` is the number of approvals waiting for the user. */
 export interface ApprovalsChangedPayload {
   count: number;
-  /** The waiting rows; absent when the server could not be asked. */
+  /** The waiting rows of every company; absent when the server could not be asked. */
   approvals?: ApprovalRecord[];
+  missing?: string[];
 }
 
 export type UpdateStage = 'checking' | 'available' | 'downloading' | 'up-to-date' | 'downloaded' | 'error';

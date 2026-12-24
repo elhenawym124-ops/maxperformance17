@@ -102,7 +102,7 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
   );
 
   // An approval can be raised or decided anywhere (WhatsApp, the web): keep the cards current.
-  useEffect(() => bridge().approvals.onChanged(({ approvals }) => void (approvals && reloadPending(approvals))), [reloadPending]);
+  useEffect(() => bridge().approvals.onChanged(({ approvals }) => void (approvals && reloadPending(approvals.filter((row) => !row.elsewhere)))), [reloadPending]);
 
   // What an instruction edit would replace, read when such an edit is waiting.
   const [instructions, setInstructions] = useState<AgentInstructions>();

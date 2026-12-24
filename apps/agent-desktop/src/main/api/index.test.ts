@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requestMock = vi.hoisted(() => vi.fn());
 vi.mock('electron', () => ({ net: {} }));
@@ -133,4 +133,54 @@ it('shows scheduled results to a company without the reports app, and says when 
   await expect(api.listReports()).resolves.toMatchObject([{ id: 'r1', title: null, text: 'تم' }]);
   reject(500, {});
   await expect(api.listReports()).rejects.toThrow();
+});
+
+describe('requests of every company', () => {
+  const headers = () => requestMock.mock.calls.map(([call]) => call.headers['X-Company-Id']);
+  const everyone = [
+    { id: 'c1', name: 'سوان', logo: null },
+    { id: 'c2', name: 'فلورا', logo: null },
+    { id: 'c3', name: 'تالا', logo: null },
+  ];
+  const answer = (statusOf: Record<string, number>) =>
+    requestMock.mockImplementation(async ({ headers: sent }: { headers: Record<string, string> }) => {
+      const company = sent['X-Company-Id'] ?? 'c1';
+      if (!statusOf[company]) return { data: { approvals: [{ id: `d-${company}` }] } };
+      throw Object.assign(new Error('Request failed'), { response: { status: statusOf[company], data: {} } });
+    });
+  const known = store.companiesCache.get;
+  afterEach(() => void (store.companiesCache.get = known));
+
+  it('asks each company on its own and names them', async () => {
+    store.companiesCache.get = () => everyone;
+    answer({});
+    const { approvals, missing } = await api.listAllApprovals();
+    expect(headers()).toEqual([undefined, 'c2', 'c3']);
+    expect(approvals).toEqual([
+      { id: 'd-c1', company_id: 'c1', companyName: 'سوان' },
+      { id: 'd-c2', company_id: 'c2', companyName: 'فلورا', elsewhere: true },
+      { id: 'd-c3', company_id: 'c3', companyName: 'تالا', elsewhere: true },
+    ]);
+    expect(missing).toEqual([]);
+  });
+
+  it('says who did not answer, and leaves out who refused', async () => {
+    store.companiesCache.get = () => everyone;
+    answer({ c2: 500, c3: 403 });
+    const { approvals, missing } = await api.listAllApprovals();
+    expect(approvals.map((row) => row.id)).toEqual(['d-c1']);
+    expect(missing).toEqual(['فلورا']);
+  });
+
+  it('adds no request and no name for someone with one company', async () => {
+    answer({});
+    expect((await api.listAllApprovals()).approvals[0].companyName).toBeUndefined();
+    expect(requestMock).toHaveBeenCalledOnce();
+  });
+
+  it('sends a decision to the company of the request', async () => {
+    requestMock.mockResolvedValue({ data: { success: true } });
+    await api.decideApproval({ id: 'd-1', approved: false, companyId: 'c2' });
+    expect(headers()).toEqual(['c2']);
+  });
 });

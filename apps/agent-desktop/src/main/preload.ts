@@ -49,6 +49,7 @@ const electronAPI: ElectronAPI = {
   },
   approvals: {
     list: (status) => invoke(IPC.APPROVALS_LIST, status),
+    listAll: (status) => invoke(IPC.APPROVALS_LIST_ALL, status),
     decide: (request) => invoke(IPC.APPROVALS_DECIDE, request),
     onChanged: (callback) => subscribe(IPC_EVENTS.APPROVALS_CHANGED, callback),
   },

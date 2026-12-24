@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import type { AgentRecord, ApprovalRecord } from '@shared/contract';
+import type { AgentRecord, ApprovalsOverview } from '@shared/contract';
 import { relativeAr, UnifiedApprovalCard } from '@/components/chat';
 import { ShellHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
+import { CompanyFilter } from './CompanyFilter';
 import { groupCases, toCases } from './cases';
 import type { ApprovalCase } from './cases';
 
@@ -22,6 +23,8 @@ const FAILED = ['failed', 'blocked'];
 export interface ApprovalsCenterProps {
   agents: AgentRecord[];
   waiting: ApprovalCase[];
+  /** Companies whose waiting requests could not be read. */
+  missing: string[];
   busyIds: string[];
   /** The kind of request to open on, picked on the Today screen. */
   initialLabel?: string;
@@ -29,10 +32,11 @@ export interface ApprovalsCenterProps {
   onAsk: (agent: AgentRecord, text: string) => void;
 }
 
-/** Every agent's requests in one list, with the whole of the chosen one beside it. */
-export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waiting, busyIds, initialLabel, onDecide, onAsk }) => {
+/** The requests of every company in one list, with the whole of the chosen one beside it. */
+export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waiting, missing, busyIds, initialLabel, onDecide, onAsk }) => {
   const [tab, setTab] = useState<Tab>('pending');
-  const [past, setPast] = useState<ApprovalRecord[] | null>(null);
+  const [past, setPast] = useState<ApprovalsOverview | null>(null);
+  const [companyId, setCompanyId] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [chosenKey, setChosenKey] = useState<string | null>(() => waiting.find((item) => item.label === initialLabel)?.key ?? null);
   const [marked, setMarked] = useState<string[]>([]);
@@ -44,10 +48,10 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
     setPast(null);
     setProblem(null);
     void bridge()
-      .approvals.list(tab)
+      .approvals.listAll(tab)
       .then((result) => {
         if (!alive) return;
-        if (result.success) setPast(result.approvals);
+        if (result.success) setPast(result);
         else setProblem(result.error);
       });
     return () => {
@@ -57,13 +61,17 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
 
   // Past decisions stay one row each: they are a record, not a queue.
   const pastCases = useMemo(
-    () => (past ?? []).flatMap((row) => toCases([row], agents)).map((item) => ({ ...item, key: item.drafts[0].id })),
+    () => (past?.approvals ?? []).flatMap((row) => toCases([row], agents)).map((item) => ({ ...item, key: item.drafts[0].id })),
     [agents, past],
   );
-  const cases = tab === 'pending' ? waiting : pastCases;
+  const every = tab === 'pending' ? waiting : pastCases;
+  // A company with nothing left leaves the filter, and the list goes back to all of them.
+  const picked = every.some((item) => item.companyId === companyId) ? companyId : '';
+  const cases = useMemo(() => (picked ? every.filter((item) => item.companyId === picked) : every), [every, picked]);
+  const unread = tab === 'pending' ? missing : (past?.missing ?? []);
   const groups = useMemo(() => (tab === 'pending' ? groupCases(cases) : [{ label: '', cases }]), [cases, tab]);
   const chosen = cases.find((item) => item.key === chosenKey) ?? groups[0]?.cases[0] ?? null;
-  const markedCases = waiting.filter((item) => marked.includes(item.key));
+  const markedCases = tab === 'pending' ? cases.filter((item) => marked.includes(item.key)) : [];
   const isBusy = (item: ApprovalCase) => item.drafts.some((draft) => busyIds.includes(draft.id));
 
   return (
@@ -88,7 +96,14 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
             </button>
           ))}
         </div>
+        <CompanyFilter cases={every} value={picked} onChange={setCompanyId} />
       </ShellHeader>
+
+      {unread.length > 0 && (
+        <p role="alert" className="border-b border-border/70 px-5 py-2.5 text-[13px] text-destructive">
+          تعذر تحميل طلبات {unread.join('، ')}
+        </p>
+      )}
 
       {!chosen ? (
         <p role="status" className="px-5 pt-10 text-[15px] text-muted-foreground">
@@ -147,7 +162,8 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
                               </span>
                             </span>
                             <span className="shrink-0 text-end text-[13px] text-muted-foreground">
-                              <span className="block">{item.agent ? agentTitle(item.agent).name : ''}</span>
+                              {item.companyName && <span className="block max-w-36 truncate font-medium text-foreground">{item.companyName}</span>}
+                              {item.agent && <span className="block">{agentTitle(item.agent).name}</span>}
                               <span className="block">{relativeAr(draft.decidedAt || draft.createdAt || '')}</span>
                             </span>
                           </button>
@@ -179,6 +195,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
           </div>
 
           <aside aria-label="تفاصيل الطلب" className="w-[380px] shrink-0 overflow-y-auto border-s border-border/70 max-[1180px]:w-[340px]">
+            {chosen.companyName && <p className="px-4 pt-4 text-sm font-medium text-petrol">{chosen.companyName}</p>}
             <UnifiedApprovalCard
               key={chosen.key}
               approval={chosen.drafts[0]}

@@ -107,7 +107,10 @@ export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, 
                   key={label}
                   mark={<Dot className="bg-persimmon-ink" />}
                   title={label}
-                  note={cases.slice(0, 3).map((item) => item.subject.slice(0, 60)).join('، ')}
+                  note={cases
+                    .slice(0, 3)
+                    .map((item) => item.subject.slice(0, 60) + (item.companyName ? ` (${item.companyName})` : ''))
+                    .join('، ')}
                 >
                   <Button size="md" onClick={() => onReview(label)}>
                     مراجعة <span className="tabular-nums">{cases.length}</span>

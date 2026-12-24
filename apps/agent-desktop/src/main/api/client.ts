@@ -88,6 +88,8 @@ export interface RequestOptions {
   /** Pass `null` for anonymous calls; `undefined` uses the stored session token. */
   token?: string | null;
   timeout?: number;
+  /** Another of the user's companies than the open one. The server checks their role there. */
+  companyId?: string;
   /** For requests that are safe to repeat (login, refresh): retry when the connection drops. */
   retry?: boolean;
 }
@@ -178,7 +180,7 @@ export class ApiClient {
               method,
               params: options.query,
               data: options.body,
-              headers: baseHeaders(withToken),
+              headers: { ...baseHeaders(withToken), ...(options.companyId && { 'X-Company-Id': options.companyId }) },
               timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
               httpAgent: agents.http,
               httpsAgent: agents.https,

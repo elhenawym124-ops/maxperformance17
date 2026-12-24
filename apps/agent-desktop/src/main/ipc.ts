@@ -205,6 +205,7 @@ export function registerIpcHandlers(): void {
     success: true,
     approvals: await api.listApprovals(status || 'pending'),
   }));
+  handle(IPC.APPROVALS_LIST_ALL, async (status?: string) => ({ success: true, ...(await api.listAllApprovals(status || 'pending')) }));
   handle(IPC.APPROVALS_DECIDE, async (request: ApprovalDecisionRequest) => {
     const decision = await api.decideApproval(request);
     kickApprovalWatcher();

@@ -16,12 +16,14 @@ const notify = vi.fn(async () => ({ success: true }));
 const decide = vi.fn();
 let approvals: object[] = [];
 let decided: object[] = [];
+let missing: string[] = [];
 let schedules: object[] = [];
 
 beforeEach(() => {
   localStorage.clear();
   approvals = [];
   decided = [];
+  missing = [];
   schedules = [];
   decide.mockReset().mockResolvedValue({ success: true, note: 'تم' });
   openExternal.mockClear();
@@ -34,6 +36,7 @@ beforeEach(() => {
       app: { onServerReachable: on('reachable') },
       approvals: {
         list: async (status: string) => ({ success: true, approvals: status === 'pending' ? approvals : decided }),
+        listAll: async (status: string) => ({ success: true, approvals: status === 'pending' ? approvals : decided, missing }),
         decide,
         onChanged: on('approvals'),
       },
@@ -327,6 +330,71 @@ describe('several companies', () => {
     await start();
     await emit('clicked', { open: 'company', companyId: 'c2' });
     expect(switchCompany).toHaveBeenCalledWith('c2');
+  });
+
+  describe('requests', () => {
+    const here = (id: string, order: string) => ({ ...cancel(id, order, 'a0'), company_id: 'c1', companyName: 'سوان' });
+    const there = (id: string, order: string) => ({ ...cancel(id, order, 'a0'), company_id: 'c2', companyName: 'فلورا', elsewhere: true });
+    const openRequests = async () => {
+      await start();
+      fireEvent.click(screen.getByRole('button', { name: 'الموافقات' }));
+      await screen.findByRole('complementary', { name: 'تفاصيل الطلب' });
+    };
+    const details = () => screen.getByRole('complementary', { name: 'تفاصيل الطلب' });
+    const filter = async (name: RegExp) => {
+      fireEvent.keyDown(screen.getByRole('button', { name: /^الشركة: / }), { key: 'Enter' });
+      fireEvent.click(await screen.findByRole('menuitemradio', { name }));
+    };
+    afterEach(() => vi.useRealTimers());
+
+    it('names the company of each, and decides in the one it belongs to', async () => {
+      approvals = [here('d1', '10'), there('d2', '20')];
+      await openRequests();
+      expect(row('10')).toHaveTextContent('سوانكريم');
+      // The same agent id in another company is not this company's agent.
+      expect(row('20')).toHaveTextContent('فلورا');
+      expect(row('20')).not.toHaveTextContent('كريم');
+
+      fireEvent.click(row('20'));
+      expect(details()).toHaveTextContent('فلورا');
+      vi.useFakeTimers();
+      fireEvent.click(screen.getByRole('button', { name: 'اعتماد وتنفيذ' }));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5_100)));
+      expect(decide).toHaveBeenCalledWith(expect.objectContaining({ id: 'd2', companyId: 'c2', approved: true }));
+    });
+
+    it('shows one company alone when asked, and turns down only what is shown', async () => {
+      approvals = [here('d1', '10'), there('d2', '20')];
+      await openRequests();
+      fireEvent.click(screen.getByLabelText('تحديد الأوردر 10'));
+      fireEvent.click(screen.getByLabelText('تحديد الأوردر 20'));
+      await filter(/فلورا/);
+      expect(screen.queryByRole('button', { name: /الأوردر 10/ })).toBeNull();
+      vi.useFakeTimers();
+      fireEvent.click(screen.getByRole('button', { name: 'رفض المحدد' }));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5_100)));
+      expect(decide.mock.calls.map(([request]) => request.id)).toEqual(['d2']);
+    });
+
+    it('says which company did not answer', async () => {
+      approvals = [here('d1', '10')];
+      missing = ['فلورا'];
+      await openRequests();
+      expect(await screen.findByRole('alert')).toHaveTextContent('تعذر تحميل طلبات فلورا');
+      expect(screen.queryByRole('button', { name: /^الشركة: / })).toBeNull();
+    });
+
+    it('keeps another company\'s request out of a conversation here', async () => {
+      await open();
+      await emit('approvals', { count: 1, approvals: [there('d2', '20')], missing: [] });
+      expect(screen.getByLabelText('موافقات بانتظارك: 1')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'مراجعة' })).toBeNull();
+      expect(rail().queryByRole('img', { name: 'بانتظار قرارك' })).toBeNull();
+
+      await emit('approvals', { count: 2, approvals: [there('d2', '20'), here('d1', '10')], missing: [] });
+      expect(await screen.findByRole('button', { name: 'مراجعة' })).toBeInTheDocument();
+      expect(rail().getByRole('img', { name: 'بانتظار قرارك' })).toBeInTheDocument();
+    });
   });
 
   it('leaves out conversations pinned in another company', async () => {

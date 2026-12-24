@@ -3,7 +3,7 @@ import { session } from './store';
 import { notify } from './notifier';
 import { setWaitingApprovals } from './tray';
 import { sendToRenderer } from './window';
-import { IPC_EVENTS, ApprovalRecord, ApprovalsChangedPayload } from '../shared/contract';
+import { IPC_EVENTS, ApprovalsChangedPayload, ApprovalsOverview } from '../shared/contract';
 
 const POLL_INTERVAL_MS = 60_000;
 const FIRST_POLL_DELAY_MS = 8_000;
@@ -12,6 +12,8 @@ let timer: NodeJS.Timeout | null = null;
 let inFlight = false;
 let lastCount = 0;
 let primed = false;
+/** Kept while the watch lasts: a company that misses a round is not news when it answers again. */
+const seen = new Set<string>();
 /** Goes up when the watch ends, so an answer still on its way is not taken for the next company's. */
 let round = 0;
 
@@ -21,10 +23,10 @@ async function poll(): Promise<void> {
   inFlight = true;
   const asked = round;
   let count = lastCount;
-  let approvals: ApprovalRecord[] | undefined;
+  let answer: ApprovalsOverview | undefined;
   try {
-    approvals = await api.listApprovals('pending');
-    count = approvals.length;
+    answer = await api.listAllApprovals('pending');
+    count = answer.approvals.length;
   } catch {
     // Keep the last count: the server could not be asked.
   }
@@ -32,12 +34,21 @@ async function poll(): Promise<void> {
   inFlight = false;
 
   setWaitingApprovals(count);
-  const payload: ApprovalsChangedPayload = { count, approvals };
+  const payload: ApprovalsChangedPayload = { count, ...answer };
   sendToRenderer(IPC_EVENTS.APPROVALS_CHANGED, payload);
 
-  // Only a rise after the first reading is news; the first reading just primes the badge.
-  if (primed && count > lastCount) {
-    notify({ title: 'الوكيل ينتظر موافقتك', body: `${count} إجراء بانتظار قرارك.`, clickPayload: { open: 'approvals' } });
+  if (!answer) return;
+
+  const fresh = answer.approvals.filter((row) => !seen.has(String(row.id)));
+  fresh.forEach((row) => seen.add(String(row.id)));
+  // The first reading just primes the badge.
+  if (primed && fresh.length) {
+    const companies = [...new Set(fresh.flatMap((row) => row.companyName ?? []))];
+    notify({
+      title: companies.length ? `طلب موافقة من ${companies.join('، ')}` : 'الوكيل ينتظر موافقتك',
+      body: `${count} إجراء بانتظار قرارك.`,
+      clickPayload: { open: 'approvals' },
+    });
   }
   lastCount = count;
   primed = true;
@@ -56,6 +67,7 @@ export function stopApprovalWatcher(): void {
   inFlight = false;
   lastCount = 0;
   primed = false;
+  seen.clear();
   setWaitingApprovals(0);
 }
 

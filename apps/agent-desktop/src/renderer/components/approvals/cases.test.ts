@@ -31,6 +31,14 @@ it('never merges requests that would do different things', () => {
   expect(toCases([row('1', {}), row('2', {})], agents)).toHaveLength(2);
 });
 
+it('keeps the same request of two companies apart: closing a copy would turn down the other company\'s', () => {
+  const ask = (id: string, company_id: string) => row(id, { order_number: '10482' }, { company_id });
+  expect(toCases([ask('1', 'c1'), ask('2', 'c2'), ask('3', 'c2')], agents).map((item) => [item.companyId, item.drafts.length]).sort()).toEqual([
+    ['c1', 1],
+    ['c2', 2],
+  ]);
+});
+
 it('lists the largest kind first', () => {
   const cases = toCases([row('1', { order_number: '1' }, { action_type: 'product_update_price' }), row('2', { order_number: '1' }), row('3', { order_number: '2' })], agents);
   expect(groupCases(cases).map((group) => group.cases.length)).toEqual([2, 1]);

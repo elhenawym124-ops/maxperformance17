@@ -7,23 +7,34 @@ import type { Grace } from '@/hooks/useGrace';
 import { toCases } from './cases';
 import type { ApprovalCase } from './cases';
 
-/** Every waiting request in the company, and the decisions taken on them outside a conversation. */
+/** Every waiting request in the user's companies, and the decisions taken on them outside a conversation. */
 export function useApprovalsInbox(agents: AgentRecord[], grace: Grace) {
   const [rows, setRows] = useState<ApprovalRecord[]>([]);
+  const [missing, setMissing] = useState<string[]>([]);
   const api = bridge();
 
-  useEffect(() => api.approvals.onChanged(({ approvals }) => approvals && setRows(approvals)), [api]);
+  useEffect(
+    () =>
+      api.approvals.onChanged((payload) => {
+        if (!payload.approvals) return;
+        setRows(payload.approvals);
+        setMissing(payload.missing ?? []);
+      }),
+    [api],
+  );
 
   const refresh = useCallback(async (): Promise<string[] | null> => {
-    const result = await api.approvals.list('pending');
+    const result = await api.approvals.listAll('pending');
     if (!result.success) return null;
     setRows(result.approvals);
-    return result.approvals.map((row) => String(row.id || row.draft_id));
+    setMissing(result.missing);
+    // With a company missing, a request that is not listed may still be waiting.
+    return result.missing.length ? null : result.approvals.map((row) => String(row.id || row.draft_id));
   }, [api]);
 
   const cases = useMemo(() => toCases(rows, agents), [rows, agents]);
   const waitingIds = useMemo(
-    () => agents.filter((agent) => rows.some((row) => approvalBelongsTo(row, agent.id))).map((agent) => agent.id),
+    () => agents.filter((agent) => rows.some((row) => !row.elsewhere && approvalBelongsTo(row, agent.id))).map((agent) => agent.id),
     [agents, rows],
   );
 
@@ -32,11 +43,12 @@ export function useApprovalsInbox(agents: AgentRecord[], grace: Grace) {
     (chosen: ApprovalCase[], approved: boolean, reason?: string) => {
       const send = (item: ApprovalCase, index: number, ok: boolean, why?: string) =>
         settleDecision(
-          { id: item.drafts[index].id, approved: ok, reason: why, tool: item.drafts[index].tool, agentId: item.agent?.id },
+          { id: item.drafts[index].id, approved: ok, reason: why, tool: item.drafts[index].tool, agentId: item.agent?.id, companyId: item.companyId },
           api.approvals.decide,
           refresh,
         );
-      const what = chosen.length === 1 ? chosen[0].label : `${chosen.length} طلبات`;
+      const where = [...new Set(chosen.flatMap((item) => item.companyName ?? []))].join('، ');
+      const what = (chosen.length === 1 ? chosen[0].label : `${chosen.length} طلبات`) + (where && ` (${where})`);
       schedule(
         chosen.flatMap((item) => item.drafts.map((draft) => draft.id)),
         `${approved ? 'سيُنفَّذ' : 'سيُرفض'} بعد 5 ثوانٍ: ${what}`,
@@ -64,5 +76,5 @@ export function useApprovalsInbox(agents: AgentRecord[], grace: Grace) {
     [api, refresh, schedule],
   );
 
-  return { cases, waitingIds, refresh, decide };
+  return { cases, missing, waitingIds, refresh, decide };
 }
