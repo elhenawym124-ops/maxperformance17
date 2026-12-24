@@ -86,7 +86,12 @@ async function main() {
   const dryRun = String(process.env.DRY_RUN || 'true').toLowerCase() !== 'false';
   const prisma = getSharedPrismaClient();
   const now = new Date();
-  const nextRunAt = nextDailyRunAt(TARGET_TIME, TIMEZONE, now);
+  const overrideRaw = String(process.env.NEXT_RUN_AT || '').trim();
+  const overrideDate = overrideRaw ? new Date(overrideRaw) : null;
+  const nextRunAt =
+    overrideDate && !Number.isNaN(overrideDate.getTime())
+      ? overrideDate
+      : nextDailyRunAt(TARGET_TIME, TIMEZONE, now);
   const context = {
     source: 'one-off:schedule-daily-competitor-tracking',
     skill_id: SKILL_ID,
