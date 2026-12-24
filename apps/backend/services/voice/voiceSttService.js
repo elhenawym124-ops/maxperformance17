@@ -88,8 +88,17 @@ async function getProviderKeys(companyId, provider) {
   return [];
 }
 
+/** Decodes a base64 data URL; null for anything else. */
+function decodeDataUrl(source) {
+  const match = String(source || '').trim().match(/^data:([^;,]+)(?:;[^,]*)?;base64,(.+)$/i);
+  return match
+    ? { buffer: Buffer.from(match[2], 'base64'), mimeType: cleanMimeType(match[1]) || 'audio/webm' }
+    : null;
+}
+
 /**
  * Downloads or loads audio buffer from various sources (Buffer, data URL, URL, local path, meta-media).
+ * Fetches and opens whatever it is given: trusted callers only. Request bodies go through resolveTranscriptFromAudioInput.
  */
 async function fetchAudioBuffer(audioSource, options = {}) {
   if (Buffer.isBuffer(audioSource)) {
@@ -105,15 +114,13 @@ async function fetchAudioBuffer(audioSource, options = {}) {
   const trimmedSource = audioSource.trim();
 
   // 0. Base64 data URL (e.g. data:audio/webm;base64,...)
-  const dataUrlMatch = trimmedSource.match(/^data:([^;,]+)(?:;[^,]*)?;base64,(.+)$/i);
-  if (dataUrlMatch) {
-    const mimeType = cleanMimeType(dataUrlMatch[1]) || 'audio/webm';
-    const ext = getExtensionFromMime(mimeType);
-    return {
-      buffer: Buffer.from(dataUrlMatch[2], 'base64'),
-      mimeType,
-      fileName: `voice_note.${ext}`,
-    };
+  const recording = decodeDataUrl(trimmedSource);
+  if (recording) {
+    return { ...recording, fileName: `voice_note.${getExtensionFromMime(recording.mimeType)}` };
+  }
+  // A malformed one must not reach the file lookup below: "data:audio/x,/../../secret" resolves to a real path.
+  if (/^data:/i.test(trimmedSource)) {
+    throw new Error('Invalid audio data URL');
   }
 
   // 1. Meta Media Reference (meta-media:ID)
@@ -798,6 +805,7 @@ function isAudioAttachmentItem(item) {
 /**
  * Extracts and transcribes any audio attachments or direct audio payload from a chat request.
  * Preserves non-audio attachments (e.g. images) untouched.
+ * Input is an untrusted request body: only the recording itself (base64) is accepted, never a URL, path or meta-media id.
  */
 async function resolveTranscriptFromAudioInput({ audio, audioMimeType, attachments, images, companyId } = {}) {
   const rawList = Array.isArray(attachments)
@@ -813,22 +821,17 @@ async function resolveTranscriptFromAudioInput({ audio, audioMimeType, attachmen
 
   if (audio) {
     if (typeof audio === 'string' && audio.trim()) {
-      audioInputs.push({ audioSource: audio.trim(), mimeType: audioMimeType });
+      audioInputs.push(audio);
     } else if (typeof audio === 'object') {
       const src = audio.data_url || audio.dataUrl || audio.url || audio.file_url || audio.fileUrl;
-      if (src) {
-        audioInputs.push({
-          audioSource: String(src).trim(),
-          mimeType: audio.mimeType || audio.mime_type || audio.contentType || audioMimeType,
-        });
-      }
+      if (src) audioInputs.push(src);
     }
   }
 
   for (const item of rawList) {
     if (isAudioAttachmentItem(item)) {
       if (typeof item === 'string') {
-        audioInputs.push({ audioSource: item.trim(), mimeType: audioMimeType });
+        audioInputs.push(item);
       } else {
         const mime = item.mimeType || item.mime_type || item.contentType || item.content_type || audioMimeType;
         let src = item.data_url || item.dataUrl || item.url || item.file_url || item.fileUrl;
@@ -838,12 +841,7 @@ async function resolveTranscriptFromAudioInput({ audio, audioMimeType, attachmen
             src = `data:${cleanMimeType(mime) || 'audio/ogg'};base64,${b64}`;
           }
         }
-        if (src) {
-          audioInputs.push({
-            audioSource: String(src).trim(),
-            mimeType: mime,
-          });
-        }
+        if (src) audioInputs.push(src);
       }
     } else {
       nonAudioAttachments.push(item);
@@ -858,10 +856,14 @@ async function resolveTranscriptFromAudioInput({ audio, audioMimeType, attachmen
   let lastProvider = null;
   let lastModel = null;
 
-  for (const entry of audioInputs) {
+  for (const source of audioInputs) {
+    const recording = decodeDataUrl(source);
+    if (!recording) {
+      throw new Error('Audio must be sent as a base64 recording');
+    }
     const sttRes = await transcribeAudio({
-      audioSource: entry.audioSource,
-      mimeType: entry.mimeType,
+      audioSource: recording.buffer,
+      mimeType: recording.mimeType,
       companyId,
     });
     const text = String(sttRes?.text || '').trim();

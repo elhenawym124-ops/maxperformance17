@@ -81,11 +81,11 @@ router.post('/chat', widgetChatLimiter, async (req, res) => {
           companyId,
         });
       } catch (sttErr) {
+        console.error('❌ [PUBLIC-WIDGET-CHAT] voice note failed:', sttErr.message);
         return res.status(422).json({
           success: false,
           code: 'VOICE_TRANSCRIPTION_FAILED',
           error: 'معلش، مقدرتش أسمع الفويس نوت. ممكن تبعت رسالتك كتابة؟',
-          details: sttErr.message,
         });
       }
     }
