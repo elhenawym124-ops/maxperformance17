@@ -995,8 +995,8 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             # 1. Create/Ensure the high-level task exists idempotently
             await session.execute(
                 text(
-                    'INSERT INTO public.ai_agent_tasks (id, "companyId", "agentId", title, description, status, priority) '
-                    "VALUES (:id, :cid, :aid, :title, :desc, :status, :prio) "
+                    'INSERT INTO public.ai_agent_tasks (id, "companyId", "agentId", title, description, status, priority, "createdAt", "updatedAt") '
+                    "VALUES (:id, :cid, :aid, :title, :desc, :status, :prio, NOW(), NOW()) "
                     "ON CONFLICT (id) DO NOTHING"
                 ),
                 {
@@ -1099,8 +1099,8 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
         async with async_session() as session:
             await session.execute(
                 text(
-                    'INSERT INTO public.ai_agent_tasks (id, "companyId", "agentId", title, description, status) '
-                    "VALUES (:id, :cid, :aid, :title, :desc, 'FAILED') "
+                    'INSERT INTO public.ai_agent_tasks (id, "companyId", "agentId", title, description, status, "createdAt", "updatedAt") '
+                    "VALUES (:id, :cid, :aid, :title, :desc, 'FAILED', NOW(), NOW()) "
                     "ON CONFLICT (id) DO NOTHING"
                 ),
                 {"id": task_id, "cid": company_id, "aid": agent.config.id, "title": f"Scheduled {task_type}", "desc": "Failed routine"}
