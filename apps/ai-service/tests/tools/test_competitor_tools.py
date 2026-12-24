@@ -402,3 +402,119 @@ def test_agent_manifest_tools_are_registered_and_documented():
     for tool in tools:
         assert canonical_tool_name(tool) in registered
         assert f"`{tool}`" in docs
+
+
+async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
+    from src.tools.definitions.competitor import CompetitorAutoDiscoverInput, competitor_auto_discover
+
+    calls: list[tuple] = []
+
+    class _Client:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            calls.append((method, path, params))
+            return {"success": True, "industry": "academy", "data": [{"name": "Codez Academy", "url": "https://codez.example"}]}
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _Client())
+    res = await competitor_auto_discover(CompetitorAutoDiscoverInput(company_id="mine", category="academy", max_results=5))
+    assert res["success"] is True and res["count"] == 1
+    assert res["competitors"][0]["name"] == "Codez Academy"
+    assert calls == [("GET", "/api/v1/competitors/auto-discover", {"companyId": "mine", "maxResults": 5, "category": "academy"})]
+
+
+async def test_competitor_ad_library_search_returns_live_ads_and_handles_missing_token(monkeypatch):
+    from src.tools.backend_client import BackendAPIError
+    from src.tools.definitions.competitor import CompetitorAdLibrarySearchInput, competitor_ad_library_search
+
+    class _LiveClient:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            assert method == "GET" and path == "/api/v1/facebook-ads/ad-library/search"
+            assert params["companyId"] == "mine" and params["search_terms"] == "iSchool"
+            return {
+                "success": True,
+                "data": [{
+                    "id": "ad_999",
+                    "page_id": "pg_1",
+                    "page_name": "iSchool",
+                    "ad_creative_bodies": ["تعلم البرمجة للأطفال"],
+                    "ad_creative_link_titles": ["احجز حصة مجانية"],
+                    "ad_delivery_start_time": "2026-12-01T10:00:00+0000",
+                    "ad_delivery_stop_time": None,
+                    "ad_snapshot_url": "https://www.facebook.com/ads/archive/render_ad/?id=999",
+                    "publisher_platforms": ["FACEBOOK", "INSTAGRAM"],
+                }],
+            }
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _LiveClient())
+    res = await competitor_ad_library_search(CompetitorAdLibrarySearchInput(company_id="mine", search_terms="iSchool"))
+    assert res["success"] is True and res["source"] == "meta_ad_library_live"
+    assert res["ads"][0]["isActive"] is True and res["ads"][0]["lastVerifiedAt"]
+
+    class _NoTokenClient:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            raise BackendAPIError("Facebook Ads Access Token غير موجود", status_code=401)
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _NoTokenClient())
+    no_tok = await competitor_ad_library_search(CompetitorAdLibrarySearchInput(company_id="mine", search_terms="iSchool"))
+    assert no_tok["success"] is False and no_tok["error"] == "META_ADS_TOKEN_REQUIRED"
+
+
+async def test_competitor_schedule_tracking_upserts_schedule_and_requires_approval(monkeypatch):
+    from src.tools.definitions.competitor import CompetitorScheduleTrackingInput, competitor_schedule_tracking
+    from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, get_tool
+
+    assert get_tool("competitor_schedule_tracking").approval_mode == "always_require"
+    assert "competitor_schedule_tracking" not in DIRECT_WRITE_TOOL_NAMES
+
+    executed: list[tuple[str, dict]] = []
+
+    class _MappingResult:
+        def __init__(self, row):
+            self._row = row
+
+        def first(self):
+            return self._row
+
+        def mappings(self):
+            return self
+
+    class _FakeSess:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def execute(self, sql, params=None):
+            s = str(sql)
+            executed.append((s, params or {}))
+            if "FROM ai.agents" in s:
+                return _MappingResult(("agent_comp_1",))
+            if "INSERT INTO ai_agent_schedules" in s:
+                return _MappingResult({
+                    "id": params["id"],
+                    "agentId": params["agent_id"],
+                    "taskType": "COMPETITOR",
+                    "scheduleType": params["sched_type"],
+                    "targetTime": params["target_time"],
+                    "intervalMinutes": params["interval_min"],
+                    "timezone": params["tz_name"],
+                    "enabled": params["enabled"],
+                    "nextRunAt": params["next_run"],
+                })
+            return _MappingResult(None)
+
+        async def commit(self):
+            return None
+
+    monkeypatch.setattr("src.db.session.async_session", _FakeSess)
+    res = await competitor_schedule_tracking(
+        CompetitorScheduleTrackingInput(company_id="mine", schedule_type="DAILY", target_time="09:00")
+    )
+    assert res["success"] is True and res["schedule"]["taskType"] == "COMPETITOR"
+    assert any("INSERT INTO ai_agent_schedules" in sql for sql, _ in executed)
+    assert "09:00" in res["message"]
+
+    with pytest.raises(ValueError, match="HH:MM"):
+        await competitor_schedule_tracking(
+            CompetitorScheduleTrackingInput(company_id="mine", schedule_type="DAILY", target_time="25:99")
+        )

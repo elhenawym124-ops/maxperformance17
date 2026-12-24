@@ -25,6 +25,10 @@ MAX_PAGES = 4
 _SHOPIFY_PAGE = 50  # product pages carry full descriptions: larger pages exceed the 2 MB response cap
 _WOO_PAGE = 100
 _LD_JSON = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.DOTALL | re.IGNORECASE)
+_SCHEMA_OFFER_TYPES = ("Product", "Course", "Service", "EducationalOccupationalProgram", "Event")
+_META_TAG = re.compile(r"<meta\s+[^>]*>", re.IGNORECASE)
+_META_ATTR = re.compile(r'([a-zA-Z0-9_:-]+)\s*=\s*["\']([^"\']*)["\']')
+_TITLE_TAG = re.compile(r"<title[^>]*>(.*?)</title>", re.DOTALL | re.IGNORECASE)
 
 
 class CompetitorReadStoreInput(BaseModel):
@@ -76,8 +80,36 @@ def _ld_nodes(node: Any) -> Iterator[dict[str, Any]]:
             yield from _ld_nodes(child)
 
 
+def _meta_product(body: str, page_url: str) -> dict[str, Any] | None:
+    """Fallback for pages publishing OpenGraph / product meta price tags."""
+    meta: dict[str, str] = {}
+    for tag in _META_TAG.findall(body):
+        attrs = {k.lower(): v for k, v in _META_ATTR.findall(tag)}
+        key = (attrs.get("property") or attrs.get("name") or attrs.get("itemprop") or "").strip().lower()
+        val = (attrs.get("content") or "").strip()
+        if key and val and key not in meta:
+            meta[key] = val
+    price = meta.get("product:price:amount") or meta.get("og:price:amount") or meta.get("price")
+    if not price:
+        return None
+    title = meta.get("og:title") or meta.get("twitter:title")
+    if not title:
+        match = _TITLE_TAG.search(body)
+        title = match.group(1) if match else ""
+    currency = meta.get("product:price:currency") or meta.get("og:price:currency") or meta.get("pricecurrency")
+    availability = meta.get("product:availability") or meta.get("availability") or ""
+    return _product(
+        title,
+        price,
+        currency,
+        meta.get("og:url") or page_url,
+        meta.get("product:retailer_item_id") or meta.get("sku"),
+        "out" not in availability.lower(),
+    )
+
+
 def _page_products(body: str, page_url: str) -> list[dict[str, Any]]:
-    """Products the page itself publishes as schema.org data."""
+    """Products, courses, services or offers the page itself publishes as schema.org or meta data."""
     found: dict[tuple[str, float], dict[str, Any]] = {}
     for block in _LD_JSON.findall(body):
         try:
@@ -85,20 +117,39 @@ def _page_products(body: str, page_url: str) -> list[dict[str, Any]]:
         except ValueError:
             continue
         for node in _ld_nodes(data):
-            offer = node.get("offers")
-            offer = offer[0] if isinstance(offer, list) and offer else offer
-            if "Product" not in str(node.get("@type")) or not isinstance(offer, dict):
-                continue
-            item = _product(
-                node.get("name"),
-                offer.get("price") or offer.get("lowPrice"),
-                offer.get("priceCurrency"),
-                urljoin(page_url, str(node.get("url") or offer.get("url") or page_url)),
-                node.get("sku"),
-                "OutOfStock" not in str(offer.get("availability")),
-            )
-            if item:
-                found.setdefault((item["name"], item["price"]), item)
+            node_type = str(node.get("@type") or "")
+            if any(t in node_type for t in _SCHEMA_OFFER_TYPES):
+                raw_offers = node.get("offers")
+                offers = raw_offers if isinstance(raw_offers, list) else ([raw_offers] if isinstance(raw_offers, dict) else [])
+                for offer in offers:
+                    if not isinstance(offer, dict):
+                        continue
+                    item = _product(
+                        offer.get("name") or node.get("name"),
+                        offer.get("price") or offer.get("lowPrice"),
+                        offer.get("priceCurrency"),
+                        urljoin(page_url, str(node.get("url") or offer.get("url") or page_url)),
+                        node.get("sku") or offer.get("sku"),
+                        "OutOfStock" not in str(offer.get("availability")),
+                    )
+                    if item:
+                        found.setdefault((item["name"], item["price"]), item)
+            elif "Offer" in node_type and (node.get("price") or node.get("lowPrice")):
+                offered = node.get("itemOffered") if isinstance(node.get("itemOffered"), dict) else {}
+                item = _product(
+                    node.get("name") or offered.get("name"),
+                    node.get("price") or node.get("lowPrice"),
+                    node.get("priceCurrency"),
+                    urljoin(page_url, str(node.get("url") or offered.get("url") or page_url)),
+                    node.get("sku") or offered.get("sku"),
+                    "OutOfStock" not in str(node.get("availability")),
+                )
+                if item:
+                    found.setdefault((item["name"], item["price"]), item)
+    if not found:
+        meta_item = _meta_product(body, page_url)
+        if meta_item:
+            found[(meta_item["name"], meta_item["price"])] = meta_item
     return list(found.values())
 
 
@@ -115,6 +166,7 @@ class _Store:
         self.enough = enough
         self.has_more = False
         self.error = ""
+        self.last_body = ""
 
     async def _get(self, url: str) -> dict[str, Any] | None:
         page = await fetch_page(url, company_id=self.company_id, raw=True, audit=_log_audit_call)
@@ -192,7 +244,8 @@ class _Store:
         page = await self._get(self.url)
         if page is None:
             return []
-        products = _page_products(page["body"], str(page["url"]))
+        self.last_body = str(page.get("body") or "")
+        products = _page_products(self.last_body, str(page["url"]))
         if not products:
             self.error = "NO_PRODUCT_DATA"
         words = self.query.casefold().split()
@@ -238,11 +291,36 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
     store = _Store(url, company_id, input_data.query, enough=10_000 if saved else input_data.limit)
     source, products = await store.read()
     if not products:
+        err_code = "NO_PRODUCT_DATA" if store.last_body else (store.error or "NO_PRODUCTS")
+        fallback: dict[str, Any] = {}
+        # Service/academy or JS/SPA sites rarely publish Shopify/Woo/Product JSON-LD.
+        # When the page itself loaded (NO_PRODUCT_DATA) with real HTML/script content,
+        # return clean readable text via fetch_page(render="auto") so the agent can read
+        # prices directly without burning another round on web_fetch.
+        if err_code == "NO_PRODUCT_DATA" and (
+            len(store.last_body) >= 300 or "<script" in store.last_body.lower()
+        ):
+            fetched = await fetch_page(
+                url, company_id=company_id, render="auto", max_chars=4000, audit=_log_audit_call
+            )
+            content = str(fetched.get("content") or "") if fetched.get("success") else ""
+            if len(content) >= 250:
+                fallback = {
+                    "pageTitle": fetched.get("title") or "",
+                    "render": fetched.get("render") or "static",
+                    "pageContent": content,
+                    "untrusted": True,
+                }
         return {
             "success": False,
-            "error": store.error or "NO_PRODUCTS",
-            "message": "تعذر قراءة منتجات هذا المتجر آلياً. جرّب رابط صفحة منتج أو قسم، أو استخدم web_fetch.",
+            "error": err_code,
+            "message": (
+                "الموقع لا ينشر كتالوج منتجات مهيكل (Shopify/WooCommerce/JSON-LD)، لكن تمت قراءة نص الصفحة في pageContent — استخرج الأسعار والباقات الواضحة منه فقط بدون تخمين."
+                if fallback
+                else "تعذر قراءة منتجات هذا المتجر آلياً. جرّب رابط صفحة منتج أو قسم، أو استخدم web_fetch."
+            ),
             "url": url,
+            **fallback,
         }
 
     result: dict[str, Any] = {"success": True, "url": url, "source": source, "untrusted": True}

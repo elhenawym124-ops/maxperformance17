@@ -375,6 +375,7 @@ const APPROVAL_ACTION_LABELS = {
   product_create: 'إنشاء منتج جديد',
   competitor_save: 'حفظ بيانات منافس',
   competitor_generate_report: 'تقرير المنافسين',
+  competitor_schedule_tracking: 'جدولة متابعة المنافسين الدورية',
   inventory_adjust: 'تعديل مخزون',
   record_learned_rule: 'تثبيت قاعدة تشغيلية',
   manage_agent_skill: 'تعديل مهارة الوكيل',

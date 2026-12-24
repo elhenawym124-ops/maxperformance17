@@ -201,3 +201,45 @@ async def test_step_limit_declared_in_the_manifest_reaches_the_running_agent(mon
     assert await rounds({"maxRounds": 6}) == 6
     assert await rounds({"maxToolCallsPerRun": 8}) == 4
     assert await rounds({"maxRounds": 50}) == 8
+
+
+async def test_reads_course_jsonld_and_opengraph_price_tags(site):
+    course_ld = {
+        "@type": "Course",
+        "name": "Python for Kids",
+        "url": "/courses/python-kids",
+        "offers": {"@type": "Offer", "price": "1200", "priceCurrency": "EGP"},
+    }
+    site.pages["https://academy.example/courses/"] = (
+        f'<script type="application/ld+json">{json.dumps(course_ld)}</script>'
+    )
+    res_course = await read(url="https://academy.example/courses/")
+    assert res_course["success"] is True and res_course["source"] == "page"
+    assert res_course["products"][0]["name"] == "Python for Kids"
+    assert res_course["products"][0]["price"] == 1200.0
+
+    site.pages["https://og-shop.example/track/"] = (
+        '<html><head><meta property="og:title" content="Robotics Track" />'
+        '<meta property="product:price:amount" content="950" />'
+        '<meta property="product:price:currency" content="EGP" /></head><body></body></html>'
+    )
+    res_og = await read(url="https://og-shop.example/track/")
+    assert res_og["success"] is True and res_og["source"] == "page"
+    assert res_og["products"][0]["name"] == "Robotics Track"
+    assert res_og["products"][0]["price"] == 950.0
+
+
+async def test_service_page_without_jsonld_returns_readable_page_content_fallback(site):
+    html = (
+        "<html><head><title>Codez Academy</title></head><body><main>"
+        "<h1>كورسات برمجة للأطفال في الإسكندرية</h1>"
+        "<p>باقة المبتدئين سكراتش وبايثون بسعر 1200 جنيه شهرياً وتشمل 8 حصص عملية وتدريب مستمر للطلاب.</p>"
+        "<p>باقة الروبوتيكس والذكاء الاصطناعي بسعر 1800 جنيه مع مشاريع تخرج وشهادة معتمدة للأولاد والبنات.</p>"
+        "</main></body></html>"
+    )
+    site.pages["https://codez.example/pricing"] = html
+    res = await read(url="https://codez.example/pricing")
+    assert res["success"] is False and res["error"] == "NO_PRODUCT_DATA"
+    assert "products" not in res
+    assert "pageContent" in res and "1200" in res["pageContent"]
+    assert res["untrusted"] is True

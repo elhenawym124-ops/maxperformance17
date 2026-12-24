@@ -273,20 +273,28 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     loop = asyncio.get_running_loop()
 
-    # 4. Attempt Provider Search if Vault Key exists in DB (public.ai_keys)
+    # 4. Attempt Provider Search via DB Vault Keys (public.ai_keys):
+    #    Serper (Google) -> Jina Search -> Gemini Google Search Grounding
     provider_used = "WebSearchEngine"
+    is_arabic = any("\u0600" <= c <= "\u06ff" for c in query)
+    lang = "ar" if is_arabic else "en"
+
     try:
         from src.llm.key_resolver import get_active_key
         serper_key = await get_active_key("SERPER")
         if serper_key:
-            req_data = json.dumps({"q": query, "num": limit}).encode("utf-8")
+            serper_payload: dict[str, Any] = {"q": query, "num": limit}
+            if is_arabic:
+                serper_payload["gl"] = "eg"
+                serper_payload["hl"] = "ar"
+            req_data = json.dumps(serper_payload).encode("utf-8")
             s_req = urllib.request.Request(
                 "https://google.serper.dev/search",
                 data=req_data,
-                headers={"X-API-KEY": serper_key, "Content-Type": "application/json"}
+                headers={"X-API-KEY": serper_key, "Content-Type": "application/json"},
             )
             def _run_serper():
-                with urllib.request.urlopen(s_req, timeout=6.0) as r:
+                with _safe_urlopen(s_req, timeout=6.0) as r:
                     return json.loads(r.read().decode("utf-8"))
             s_data = await loop.run_in_executor(None, _run_serper)
             for org in s_data.get("organic", [])[:limit]:
@@ -302,17 +310,132 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
     except Exception:
         pass
 
-    # 5. Fallback Multi-Engine Web Search (DuckDuckGo Lite + Wikipedia)
+    # 4b. Jina Search (s.jina.ai) when JINA vault key is configured
     if not results:
-        is_arabic = any("\u0600" <= c <= "\u06ff" for c in query)
-        lang = "ar" if is_arabic else "en"
+        try:
+            from src.llm.key_resolver import get_active_key
+            jina_key = await get_active_key("JINA")
+            if jina_key:
+                j_req = urllib.request.Request(
+                    f"https://s.jina.ai/{urllib.parse.quote(query)}",
+                    headers={
+                        "Authorization": f"Bearer {jina_key}",
+                        "Accept": "application/json",
+                        "User-Agent": BOT_USER_AGENT,
+                    },
+                )
+                def _run_jina():
+                    with _safe_urlopen(j_req, timeout=8.0) as r:
+                        return json.loads(r.read().decode("utf-8", errors="ignore"))
+                j_data = await loop.run_in_executor(None, _run_jina)
+                for row in (j_data.get("data") or [])[:limit]:
+                    link = str(row.get("url") or "").strip()
+                    title = str(row.get("title") or "").strip()
+                    if title and link:
+                        results.append({
+                            "title": title,
+                            "link": link,
+                            "snippet": str(row.get("description") or row.get("content") or "").strip()[:300],
+                            "date": None,
+                            "source": "Jina Search",
+                        })
+                if results:
+                    provider_used = "Jina Search (Vault Key)"
+        except Exception:
+            pass
 
+    # 4c. Gemini Google Search Grounding (uses existing GOOGLE vault key — reliable on datacenter IPs)
+    if not results:
+        try:
+            from src.llm.key_resolver import get_active_key
+            google_key = await get_active_key("GOOGLE")
+            if google_key:
+                g_payload = json.dumps({
+                    "contents": [{
+                        "role": "user",
+                        "parts": [{"text": (
+                            f"Search Google for: {query}\n"
+                            "List the top relevant real websites, businesses, or pages found, "
+                            "with a brief one-line factual summary for each."
+                        )}],
+                    }],
+                    "tools": [{"google_search": {}}],
+                    "generationConfig": {"temperature": 0.0, "maxOutputTokens": 600},
+                }).encode("utf-8")
+                g_req = urllib.request.Request(
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+                    data=g_payload,
+                    headers={
+                        "x-goog-api-key": google_key,
+                        "Content-Type": "application/json",
+                    },
+                )
+                def _run_gemini_search():
+                    with _safe_urlopen(g_req, timeout=12.0) as r:
+                        return json.loads(r.read().decode("utf-8", errors="ignore"))
+                g_data = await loop.run_in_executor(None, _run_gemini_search)
+                candidates = g_data.get("candidates") or []
+                if candidates:
+                    cand = candidates[0]
+                    text_parts = [
+                        str(p.get("text") or "").strip()
+                        for p in (cand.get("content") or {}).get("parts") or []
+                        if p.get("text")
+                    ]
+                    summary_text = " ".join(text_parts).strip()
+                    grounding = cand.get("groundingMetadata") or {}
+                    chunks = grounding.get("groundingChunks") or []
+                    supports = grounding.get("groundingSupports") or []
+                    chunk_snippets: dict[int, list[str]] = {}
+                    for sup in supports:
+                        seg = str((sup.get("segment") or {}).get("text") or "").strip()
+                        if not seg:
+                            continue
+                        for idx in sup.get("groundingChunkIndices") or []:
+                            if isinstance(idx, int):
+                                chunk_snippets.setdefault(idx, []).append(seg)
+                    seen_uris: set[str] = set()
+                    for idx, chunk in enumerate(chunks):
+                        web_info = chunk.get("web") or {}
+                        uri = str(web_info.get("uri") or "").strip()
+                        title = str(web_info.get("title") or "").strip()
+                        if not uri or uri in seen_uris:
+                            continue
+                        seen_uris.add(uri)
+                        snippet = " ".join(chunk_snippets.get(idx, []))[:300]
+                        if not snippet and idx == 0 and summary_text:
+                            snippet = summary_text[:300]
+                        results.append({
+                            "title": title or uri,
+                            "link": uri,
+                            "snippet": snippet,
+                            "date": None,
+                            "source": "Google Search",
+                        })
+                        if len(results) >= limit:
+                            break
+                    if not results and summary_text:
+                        results.append({
+                            "title": query,
+                            "link": "",
+                            "snippet": summary_text[:500],
+                            "date": None,
+                            "source": "Google Search Summary",
+                        })
+                if results:
+                    provider_used = "Google Search (Gemini Grounding)"
+        except Exception:
+            pass
+
+    # 5. Fallback Multi-Engine Web Search (DuckDuckGo Lite; Wikipedia ONLY when web search returns nothing)
+    if not results:
         # Source A: DuckDuckGo Lite
         def _fetch_ddg():
             try:
                 headers = {
                     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
                     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "ar-EG,ar;q=0.9,en;q=0.8" if is_arabic else "en-US,en;q=0.9",
                 }
                 status, html = _http_post_sync("https://lite.duckduckgo.com/lite/", {"q": query}, headers=headers, timeout=8.0)
                 if status != 200:
@@ -360,14 +483,14 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
         except Exception:
             pass
 
-        # Source B: Wikipedia API (for supplementary and factual queries)
-        if len(results) < limit:
+        # Source B: Wikipedia API ONLY when all web search engines returned zero results
+        if not results:
             def _fetch_wiki():
                 try:
                     def _query_wiki(q_str: str) -> list[dict[str, Any]]:
                         w_url = (
                             f"https://{lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch="
-                            f"{urllib.parse.quote(q_str)}&utf8=1&format=json&srlimit={limit - len(results)}"
+                            f"{urllib.parse.quote(q_str)}&utf8=1&format=json&srlimit={limit}"
                         )
                         status, w_html = _http_get_sync(w_url, timeout=6.0)
                         if status != 200:
@@ -399,6 +522,8 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
             try:
                 wiki_results = await loop.run_in_executor(None, _fetch_wiki)
                 results.extend(wiki_results)
+                if wiki_results:
+                    provider_used = "Wikipedia (fallback)"
             except Exception:
                 pass
 

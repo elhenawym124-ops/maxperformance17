@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+import re
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
 from agent_framework import FunctionTool
 from pydantic import AfterValidator, BaseModel, Field
+from sqlalchemy import text
 
 import src.db.session as _db_mod
 from src.agents.compactor import DEFAULT_COMPACT_FIT_CHARS
@@ -122,6 +125,31 @@ class CompetitorSaveInput(BaseModel):
 class CompetitorPriceChangesInput(BaseModel):
     competitor_id: str | None = Field(default=None, description="Limit to one competitor. Omit for all competitors")
     days: int = Field(default=30, ge=1, le=365, description="How many days back to look")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class CompetitorAutoDiscoverInput(BaseModel):
+    category: str | None = Field(default=None, description="Optional industry/category hint (e.g. 'academy', 'fashion', 'dental', 'software')")
+    max_results: int = Field(default=5, ge=1, le=15, description="Maximum number of competitor candidates to return")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class CompetitorAdLibrarySearchInput(BaseModel):
+    search_terms: str | None = Field(default=None, description="Brand name or keyword to search in Meta Ad Library")
+    page_ids: list[str] | None = Field(default=None, max_length=10, description="Up to 10 Facebook Page IDs to check live ads for")
+    countries: list[str] = Field(default_factory=lambda: ["EG"], description="ISO country codes, e.g. ['EG'] or ['EG', 'SA']")
+    ad_active_status: Literal["ACTIVE", "INACTIVE", "ALL"] = Field(default="ACTIVE", description="Filter by live status in Meta Ad Library")
+    limit: int = Field(default=15, ge=1, le=50, description="Maximum number of ads to return")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class CompetitorScheduleTrackingInput(BaseModel):
+    schedule_type: Literal["DAILY", "INTERVAL"] = Field(default="DAILY", description="DAILY at target_time or INTERVAL every N minutes")
+    target_time: str | None = Field(default="09:00", description="HH:MM (24h) for DAILY runs, e.g. '09:00'")
+    interval_minutes: int = Field(default=1440, ge=60, le=1440, description="Interval in minutes when schedule_type is INTERVAL")
+    timezone_name: str = Field(default="Africa/Cairo", description="IANA timezone name (default Africa/Cairo)")
+    prompt_instruction: str | None = Field(default=None, description="Custom routine instructions for the scheduled competitor run")
+    enabled: bool = Field(default=True, description="Whether the schedule is active")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -403,6 +431,226 @@ async def competitor_price_changes(input_data: CompetitorPriceChangesInput) -> d
     return result
 
 
+async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> dict[str, Any]:
+    """Discover untracked competitor candidates from the platform's backend auto-discover service."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required", "competitors": []}
+
+    params: dict[str, Any] = {"companyId": company_id, "maxResults": input_data.max_results}
+    if input_data.category:
+        params["category"] = input_data.category.strip()
+
+    try:
+        response = await get_backend_client().request_capability(
+            "GET", "/api/v1/competitors/auto-discover", params=params
+        )
+    except BackendAPIError as exc:
+        return {"success": False, "error": exc.message, "competitors": []}
+
+    raw = response.get("data")
+    candidates = raw if isinstance(raw, list) else (response.get("competitors") or [])
+    shown = fit_rows(candidates[: input_data.max_results])
+    return {
+        "success": True,
+        "count": len(shown),
+        "competitors": shown,
+        "industry": response.get("industry"),
+    }
+
+
+async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInput) -> dict[str, Any]:
+    """Query live Meta Ad Library (/ads_archive) via the platform's official Graph API v25.0 endpoint."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required", "ads": []}
+
+    search_terms = (input_data.search_terms or "").strip()
+    page_ids = [str(p).strip() for p in (input_data.page_ids or []) if str(p).strip()][:10]
+    if not search_terms and not page_ids:
+        return {"success": False, "error": "search_terms or page_ids is required", "ads": []}
+
+    params: dict[str, Any] = {
+        "companyId": company_id,
+        "ad_active_status": input_data.ad_active_status,
+        "countries": ",".join(c.upper() for c in (input_data.countries or ["EG"])),
+        "limit": input_data.limit,
+    }
+    if search_terms:
+        params["search_terms"] = search_terms
+    if page_ids:
+        params["search_page_ids"] = ",".join(page_ids)
+
+    verified_at = datetime.now(UTC).isoformat()
+    try:
+        response = await get_backend_client().request_capability(
+            "GET", "/api/v1/facebook-ads/ad-library/search", params=params
+        )
+    except BackendAPIError as exc:
+        if exc.status_code == 401 or "Access Token" in str(exc.message):
+            return {
+                "success": False,
+                "error": "META_ADS_TOKEN_REQUIRED",
+                "message": "البحث الحي في مكتبة إعلانات Meta يتطلب ربط حساب إعلانات فيسبوك من صفحة الإعلانات أولاً.",
+                "ads": [],
+                "lastVerifiedAt": verified_at,
+            }
+        return {"success": False, "error": exc.message, "ads": [], "lastVerifiedAt": verified_at}
+
+    raw_ads = response.get("data") or []
+    ads = []
+    for ad in raw_ads[: input_data.limit]:
+        bodies = ad.get("ad_creative_bodies") or []
+        titles = ad.get("ad_creative_link_titles") or []
+        stop_time = ad.get("ad_delivery_stop_time")
+        ads.append({
+            "adId": ad.get("id"),
+            "pageId": ad.get("page_id"),
+            "pageName": ad.get("page_name"),
+            "headline": titles[0] if titles else "",
+            "copy": (bodies[0] if bodies else "")[:400],
+            "snapshotUrl": ad.get("ad_snapshot_url"),
+            "platforms": ad.get("publisher_platforms") or [],
+            "startedAt": ad.get("ad_delivery_start_time"),
+            "stoppedAt": stop_time,
+            "isActive": stop_time is None,
+            "lastVerifiedAt": verified_at,
+        })
+    shown = fit_rows(ads)
+    return {
+        "success": True,
+        "source": "meta_ad_library_live",
+        "lastVerifiedAt": verified_at,
+        "count": len(shown),
+        "hasMore": len(shown) < len(ads),
+        "ads": shown,
+    }
+
+
+_COMPETITOR_DEFAULT_TRACKING_INSTRUCTION = (
+    "مهمة يومية تلقائية — متابعة واكتشاف المنافسين: "
+    "1) استدعِ competitor_search ثم competitor_read_store لكل منافس مسجل له رابط لرصد تغيّر الأسعار والمنتجات الجديدة والمختفية، "
+    "2) ابحث بـ web_search عن منافسين جدد في السوق المحلي واستبعد المسجلين، "
+    "3) راجع competitor_price_changes وcompetitor_get_ads، "
+    "4) اعرض ملخص التغييرات، وأي حفظ أو تحديث أسعار يكون عبر competitor_save بموافقة التاجر فقط."
+)
+
+
+def _serialize_competitor_schedule(row: Any) -> dict[str, Any]:
+    mapping = getattr(row, "_mapping", None)
+    data = dict(mapping) if mapping is not None else dict(row)
+    nxt = data.get("nextRunAt")
+    if hasattr(nxt, "isoformat"):
+        data["nextRunAt"] = nxt.isoformat()
+    return data
+
+
+async def competitor_schedule_tracking(input_data: CompetitorScheduleTrackingInput) -> dict[str, Any]:
+    """Create or update the recurring COMPETITOR tracking schedule in ai_agent_schedules."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        raise ValueError("company_id is required")
+
+    sf = _db_mod.async_session
+    if not sf:
+        raise RuntimeError("Database session unavailable")
+
+    sched_type = (input_data.schedule_type or "DAILY").upper()
+    tz_name = (input_data.timezone_name or "Africa/Cairo").strip() or "Africa/Cairo"
+    target_time = (input_data.target_time or "09:00").strip() if sched_type == "DAILY" else None
+    if sched_type == "DAILY" and (not target_time or not re.match(r"^([01]\d|2[0-3]):([0-5]\d)$", target_time)):
+        raise ValueError("الوقت اليومي يجب أن يكون بصيغة HH:MM مثل 09:00")
+    interval_min = max(60, min(1440, int(input_data.interval_minutes or 1440)))
+
+    from src.tools.definitions.growth_retention import _compute_next_run_utc
+
+    next_run_at = _compute_next_run_utc(sched_type, interval_min, target_time, tz_name)
+    instruction = (input_data.prompt_instruction or "").strip()[:1500] or _COMPETITOR_DEFAULT_TRACKING_INSTRUCTION
+    context_json = json.dumps(
+        {
+            "source": "competitor_schedule_tracking",
+            "instruction": instruction,
+            "channel": "dashboard",
+        },
+        ensure_ascii=False,
+    )
+
+    async with sf() as session:
+        agent_row = (
+            await session.execute(
+                text("""
+                    SELECT id FROM ai.agents
+                    WHERE company_id = :cid AND role = 'COMPETITOR' AND status = 'ACTIVE'
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                """),
+                {"cid": company_id},
+            )
+        ).first()
+        target_agent_id = str(agent_row[0]) if agent_row else ""
+        if not target_agent_id:
+            raise ValueError("لا يوجد وكيل محلل منافسين مفعّل للشركة حالياً")
+
+        new_id = f"comp_sched_{uuid.uuid4().hex[:16]}"
+        ins = await session.execute(
+            text("""
+                INSERT INTO ai_agent_schedules (
+                    id, "companyId", "agentId", "taskType", "scheduleType",
+                    "targetTime", "intervalMinutes", timezone, enabled,
+                    "nextRunAt", context, "createdBy", "createdAt", "updatedAt"
+                ) VALUES (
+                    :id, :cid, :agent_id, 'COMPETITOR', :sched_type,
+                    :target_time, :interval_min, :tz_name, :enabled,
+                    :next_run, CAST(:ctx AS jsonb), 'competitor_agent', NOW(), NOW()
+                )
+                ON CONFLICT ("companyId", "agentId", "taskType") DO UPDATE SET
+                    "scheduleType" = EXCLUDED."scheduleType",
+                    "targetTime" = EXCLUDED."targetTime",
+                    "intervalMinutes" = EXCLUDED."intervalMinutes",
+                    timezone = EXCLUDED.timezone,
+                    enabled = EXCLUDED.enabled,
+                    "nextRunAt" = EXCLUDED."nextRunAt",
+                    context = EXCLUDED.context,
+                    "updatedAt" = NOW()
+                RETURNING id, "agentId", "taskType", "scheduleType", "targetTime",
+                          "intervalMinutes", timezone, enabled, "nextRunAt"
+            """),
+            {
+                "id": new_id,
+                "cid": company_id,
+                "agent_id": target_agent_id,
+                "sched_type": sched_type,
+                "target_time": target_time,
+                "interval_min": interval_min,
+                "tz_name": tz_name,
+                "enabled": bool(input_data.enabled),
+                "next_run": next_run_at,
+                "ctx": context_json,
+            },
+        )
+        row = ins.mappings().first()
+        await session.commit()
+        sched = _serialize_competitor_schedule(row)
+
+    when = (
+        f"يومياً الساعة {sched.get('targetTime') or '09:00'} بتوقيت {sched.get('timezone') or 'Africa/Cairo'}"
+        if sched.get("scheduleType") == "DAILY"
+        else f"كل {sched.get('intervalMinutes') or 1440} دقيقة"
+    )
+    status_ar = "مفعّلة" if sched.get("enabled", True) else "موقوفة"
+    return {
+        "success": True,
+        "status": "EXECUTED",
+        "action": "UPSERT",
+        "schedule": sched,
+        "message": f"تم ضبط المتابعة الدورية للمنافسين ({when}) — الحالة: {status_ar}. ستظهر النتائج تلقائياً في شاشة المهام المجدولة.",
+    }
+
+
 competitor_search_tool = FunctionTool(
     name="competitor_search",
     description="Search tracked competitors by name or URL, or list all of them when query is empty.",
@@ -452,6 +700,35 @@ competitor_price_changes_tool = FunctionTool(
     input_model=CompetitorPriceChangesInput,
 )
 
+competitor_auto_discover_tool = FunctionTool(
+    name="competitor_auto_discover",
+    description="Discover untracked competitor candidates matching the company's industry specialty.",
+    func=competitor_auto_discover,
+    input_model=CompetitorAutoDiscoverInput,
+)
+
+competitor_ad_library_search_tool = FunctionTool(
+    name="competitor_ad_library_search",
+    description=(
+        "Search live competitor ads via the official Meta Ad Library API (Graph API v25.0) using a brand keyword "
+        "or Facebook Page IDs. Returns live active/stopped status, start/stop dates, snapshot URL, and lastVerifiedAt. "
+        "Requires the merchant's Facebook Ads account to be connected."
+    ),
+    func=competitor_ad_library_search,
+    input_model=CompetitorAdLibrarySearchInput,
+)
+
+competitor_schedule_tracking_tool = FunctionTool(
+    name="competitor_schedule_tracking",
+    description=(
+        "Create or update a recurring scheduled competitor monitoring routine (DAILY at HH:MM Africa/Cairo "
+        "or INTERVAL every N minutes) in ai_agent_schedules. Runs automatically via the scheduler worker. "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=competitor_schedule_tracking,
+    input_model=CompetitorScheduleTrackingInput,
+)
+
 __all_tools__ = [
     competitor_search_tool,
     competitor_get_products_tool,
@@ -460,4 +737,7 @@ __all_tools__ = [
     competitor_generate_report_tool,
     competitor_save_tool,
     competitor_price_changes_tool,
+    competitor_auto_discover_tool,
+    competitor_ad_library_search_tool,
+    competitor_schedule_tracking_tool,
 ]

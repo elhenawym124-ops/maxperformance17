@@ -119,6 +119,8 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   generate_marketing_video: "إنشاء فيديو تسويقي",
   generate_social_image: "إنشاء صورة",
   check_video_status: "حالة إنشاء الفيديو",
+  competitor_ad_library_search: "البحث الحي في مكتبة إعلانات Meta",
+  competitor_auto_discover: "اكتشاف منافسين جدد",
   competitor_generate_report: "تقرير المنافسين",
   competitor_get_ads: "إعلانات منافس",
   competitor_get_products: "منتجات منافس",
@@ -126,6 +128,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   competitor_price_compare: "مقارنة الأسعار",
   competitor_read_store: "قراءة منتجات متجر منافس",
   competitor_save: "حفظ بيانات منافس",
+  competitor_schedule_tracking: "جدولة متابعة المنافسين الدورية",
   competitor_search: "البحث عن منافس",
 
   // Agency
