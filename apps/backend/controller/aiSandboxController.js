@@ -174,6 +174,23 @@ async function resolveSandboxMessageAndAudio({ message, attachments, audio, audi
   };
 }
 
+/** A recorded question back as text, for the user to read before sending it. */
+async function transcribeDictation(req, res) {
+  const audio = req.body?.audio;
+  // A recording only: the transcriber would also fetch a URL or read a server file.
+  if (typeof audio !== 'string' || audio.length > MAX_SANDBOX_ATTACHMENT_DATA_CHARS || !/^data:audio\/[\w.+-]+[;,]/i.test(audio)) {
+    return sendCodeError(res, 400, 'INVALID_AUDIO');
+  }
+  try {
+    const { transcribeAudio } = require('../services/voice/voiceSttService');
+    const { text } = await transcribeAudio({ audioSource: audio, companyId: req.user?.companyId });
+    return res.json({ success: true, text: String(text || '').trim() });
+  } catch (error) {
+    console.error('[AI Sandbox] dictation failed:', error.message);
+    return res.status(422).json({ success: false, code: 'VOICE_TRANSCRIPTION_FAILED', message: 'تعذر تحويل التسجيل إلى نص' });
+  }
+}
+
 function parseJsonArray(value, fallback = []) {
   if (Array.isArray(value)) return value;
   if (!value) return fallback;
@@ -2963,6 +2980,7 @@ async function updateAgentAuditFinding(req, res) {
 }
 
 module.exports = {
+  transcribeDictation,
   listAgents,
   getAgentProfile,
   getAgentActivity,

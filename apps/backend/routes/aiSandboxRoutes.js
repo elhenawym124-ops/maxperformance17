@@ -15,6 +15,7 @@ const {
   renameAgentChatSession,
   deleteAgentChatSession,
   submitAgentChatFeedback,
+  transcribeDictation,
   reconcileAgentInstance,
   listModels,
   listSessions,
@@ -48,6 +49,7 @@ router.post('/agents/:agentId/chat', sendAgentChatMessage);
 router.post('/agents/:agentId/chat/stream', streamAgentChatMessage);
 router.post('/agents/:agentId/chat/stop', stopAgentChatMessage);
 router.post('/agents/:agentId/chat/feedback', submitAgentChatFeedback);
+router.post('/transcribe', transcribeDictation);
 router.post('/agents/:agentId/reconcile', reconcileAgentInstance);
 router.get('/models', listModels);
 router.get('/tools', listSandboxTools);
