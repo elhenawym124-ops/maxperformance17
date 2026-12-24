@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { extractCompanyIdFromToken } from "../utils/portalSessionManager";
+import { tokenManager } from "../utils/tokenManager";
 import { useAuth } from "./useAuthSimple";
 
 const PARAM = "switchCompany";
@@ -13,23 +15,25 @@ export function useCompanyLink(): boolean {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, switchCompany } = useAuth();
-  const movingRef = useRef(false);
+  const handledRef = useRef<string | null>(null);
   const target = new URLSearchParams(search).get(PARAM);
   const waiting = Boolean(target && isAuthenticated && user);
 
   useEffect(() => {
-    if (!waiting || !target || !user || movingRef.current) return;
+    if (!target) handledRef.current = null;
+    if (!waiting || !target || !user || handledRef.current === target) return;
+    handledRef.current = target;
     const params = new URLSearchParams(search);
     params.delete(PARAM);
     const rest = params.toString();
     const page = { pathname, search: rest ? `?${rest}` : "", hash };
-    if (target === user.companyId) {
+    // Tabs share the saved user, so it can name another tab's company: requests go where the token says.
+    const tokenCompanyId = extractCompanyIdFromToken(tokenManager.getAccessToken()) || user.companyId;
+    if (target === user.companyId && target === tokenCompanyId) {
       navigate(page, { replace: true });
       return;
     }
-    movingRef.current = true;
     void switchCompany(target).then((moved) => {
-      movingRef.current = false;
       if (moved) {
         const name = user.companies?.find((company) => company.id === target)?.name;
         if (name) toast.success(`أنت الآن في شركة ${name}`);
