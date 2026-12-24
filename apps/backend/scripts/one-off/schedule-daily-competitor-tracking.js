@@ -108,10 +108,12 @@ async function main() {
 
   let skill = null;
   try {
-    skill = await prisma.companySkill.findFirst({
-      where: { id: SKILL_ID, companyId: COMPANY_ID },
-      select: { id: true, name: true, enabled: true },
-    });
+    const rows = await prisma.$queryRawUnsafe(
+      'SELECT id, name, enabled FROM public.company_skills WHERE id = $1 AND "companyId" = $2 LIMIT 1',
+      SKILL_ID,
+      COMPANY_ID,
+    );
+    skill = Array.isArray(rows) && rows[0] ? rows[0] : null;
   } catch (err) {
     console.warn('[schedule] skill check skipped:', err.message);
   }
@@ -198,15 +200,12 @@ async function main() {
 }
 
 main()
+  .then(() => {
+    // The shared Prisma client keeps pooled handles; exit explicitly so the
+    // SSH action never waits for the 10-minute command timeout.
+    process.exit(0);
+  })
   .catch((err) => {
     console.error('[schedule] FAILED:', err);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    try {
-      const prisma = getSharedPrismaClient();
-      if (prisma && typeof prisma.$disconnect === 'function') await prisma.$disconnect();
-    } catch (_) {
-      /* ignore */
-    }
+    process.exit(1);
   });
