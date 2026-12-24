@@ -42,7 +42,7 @@ export function useUpdater(): UpdaterState {
     setChecking(true);
     try {
       const result: Result<{ updateInfo: unknown }> = await bridge().updates.check();
-      if (!result.success) setState({ stage: 'error', message: result.error });
+      if (!result.success) setState((seen) => (seen.stage === 'downloaded' ? seen : { stage: 'error', message: result.error }));
       // A null updateInfo means "current": the main process emits up-to-date right after.
     } finally {
       setChecking(false);

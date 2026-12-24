@@ -37,15 +37,47 @@ it('keeps checking while the app stays open, also after a failed check', async (
   expect(checks).toHaveBeenCalledTimes(4);
 });
 
-it('announces a downloaded version once and leaves it ready to install', async () => {
+const lastStatus = () => mocks.send.mock.calls.at(-1)?.[1];
+
+it('announces a downloaded version once, however often it is found again', async () => {
   await vi.advanceTimersByTimeAsync(5_000);
   updater.emit('update-downloaded', { version: '1.0.1' });
   updater.emit('update-downloaded', { version: '1.0.1' });
-  await vi.advanceTimersByTimeAsync(5 * HOUR);
-  expect(checks).toHaveBeenCalledTimes(1);
   expect(mocks.notify).toHaveBeenCalledTimes(1);
   expect(mocks.notify.mock.calls[0][0]).toMatchObject({ clickPayload: { open: 'updates' } });
   expect(mocks.notify.mock.calls[0][0].title).toContain('1.0.1');
+});
+
+it('finds a newer version while an older one waits for a restart', async () => {
+  updater.emit('update-downloaded', { version: '1.0.1' });
+  await vi.advanceTimersByTimeAsync(HOUR);
+  expect(checks).toHaveBeenCalled();
+  updater.emit('update-available', { version: '1.0.2' });
+  expect(lastStatus()).toEqual({ stage: 'available', version: '1.0.2' });
+  updater.emit('update-downloaded', { version: '1.0.2' });
+  expect(lastStatus()).toEqual({ stage: 'downloaded', version: '1.0.2' });
+  expect(mocks.notify).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the waiting version installable when a later check fails or finds nothing newer', () => {
+  const ready = { stage: 'downloaded', version: '1.0.1' };
+  updater.emit('update-downloaded', { version: '1.0.1' });
+  for (const [event, value] of [
+    ['checking-for-update', undefined],
+    ['error', new Error('offline')],
+    ['update-available', { version: '1.0.1' }],
+    ['update-not-available', { version: '1.0.0' }],
+  ] as const) {
+    updater.emit(event, value);
+    expect(lastStatus(), event).toEqual(ready);
+  }
+});
+
+it('stops offering the older version once downloading the newer one has failed', () => {
+  updater.emit('update-downloaded', { version: '1.0.1' });
+  updater.emit('update-available', { version: '1.0.2' });
+  updater.emit('error', new Error('download failed'));
+  expect(lastStatus()).toMatchObject({ stage: 'error' });
 });
 
 it('answers a tray check again even when the version was already announced', async () => {
