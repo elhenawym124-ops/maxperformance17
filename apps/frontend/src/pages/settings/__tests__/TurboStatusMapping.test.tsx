@@ -92,7 +92,24 @@ const mappingPayload = {
               defaultPaymentStatus: null,
             },
           ],
+          rawStatuses: [
+            {
+              key: "150",
+              statusId: "150",
+              bucket: "DELIVERED",
+              labelAr: "عنوان خطأ",
+              labelEn: "Wrong address",
+            },
+            {
+              key: "4",
+              statusId: "4",
+              bucket: "DELIVERED",
+              labelAr: "قيد التوصيل",
+              labelEn: "Out for delivery",
+            },
+          ],
           mapping: defaults,
+          rawMapping: {},
           defaults,
           customized: false,
           updatedAt: null,
@@ -298,6 +315,25 @@ describe("ShippingStatusMapping", () => {
     await waitFor(() => {
       expect(mockApiDelete).toHaveBeenCalledWith(
         "/settings/shipping-status-mappings/MEGA/accounts/carrier-mega-2",
+      );
+    });
+  });
+
+  it("saves raw Mega status overrides above the coarse bucket mapping", async () => {
+    renderPage();
+    const rawOrder = await screen.findByLabelText("حالة الطلب للحالة الخام عنوان خطأ");
+    expect((rawOrder as HTMLSelectElement).value).toBe("__inherit__");
+    fireEvent.change(rawOrder, { target: { value: "RETURNED" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /حفظ جدول الحالات/ })[0]);
+
+    await waitFor(() => {
+      expect(mockApiPut).toHaveBeenCalledWith(
+        "/settings/shipping-status-mappings/MEGA",
+        expect.objectContaining({
+          rawMapping: {
+            "150": { orderStatus: "RETURNED", paymentStatus: "COMPLETED" },
+          },
+        }),
       );
     });
   });

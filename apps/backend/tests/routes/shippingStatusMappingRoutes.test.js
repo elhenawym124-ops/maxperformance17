@@ -167,6 +167,33 @@ describe('Generic shipping status mapping routes', () => {
     expect(JSON.parse(mockCompanyRecord.settings).carrierStatusAccountMappings?.['carrier-mega']).toBeUndefined();
   });
 
+  it('saves raw Mega status overrides and rejects unknown raw keys', async () => {
+    const saved = await request(app)
+      .put('/api/v1/settings/shipping-status-mappings/MEGA')
+      .send({
+        mapping: { OUT_FOR_DELIVERY: { orderStatus: 'DELIVERED', paymentStatus: null } },
+        rawMapping: { 150: { orderStatus: 'PROCESSING', paymentStatus: null } },
+      });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.rawMapping['150']).toEqual({
+      orderStatus: 'PROCESSING',
+      paymentStatus: null,
+    });
+    const megaState = JSON.parse(mockCompanyRecord.settings).carrierStatusMappings.MEGA;
+    expect(megaState.rawMapping['150'].orderStatus).toBe('PROCESSING');
+
+    const listed = await request(app).get('/api/v1/settings/shipping-status-mappings');
+    const mega = listed.body.data.providers.find((provider) => provider.providerKey === 'MEGA');
+    expect(mega.rawStatuses).toHaveLength(50);
+    expect(mega.rawMapping['150'].orderStatus).toBe('PROCESSING');
+
+    const invalid = await request(app)
+      .put('/api/v1/settings/shipping-status-mappings/MEGA')
+      .send({ mapping: {}, rawMapping: { 99999: { orderStatus: 'PROCESSING', paymentStatus: null } } });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.code).toBe('INVALID_RAW_SHIPPING_MAPPING_KEYS');
+  });
+
   it('rejects an invalid payment target and unknown source statuses', async () => {
     const badPayment = await request(app)
       .put('/api/v1/settings/shipping-status-mappings/MEGA')

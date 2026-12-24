@@ -316,6 +316,33 @@ describe('megaWebhook', () => {
     expect(orderData.deliveredAt).toBeInstanceOf(Date);
   });
 
+  test('a raw Mega status override wins over its coarse bucket mapping', async () => {
+    const prisma = makePrisma({
+      companySettings: {
+        carrierStatusMappings: {
+          MEGA: {
+            mapping: {
+              OUT_FOR_DELIVERY: { orderStatus: 'PROCESSING', paymentStatus: null },
+            },
+            rawMapping: {
+              150: { orderStatus: 'DELIVERED', paymentStatus: null },
+            },
+          },
+        },
+      },
+    });
+
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '150' },
+      { prisma, companyId: 'comp-1' },
+    );
+
+    expect(result.success).toBe(true);
+    expect(orderService.updateOrderStatus).toHaveBeenCalled();
+    expect(orderService.updateOrderStatus.mock.calls.at(-1)[2]).toBe('DELIVERED');
+    expect(prisma.order.update.mock.calls.at(-1)[0].data.deliveredAt).toBeUndefined();
+  });
+
   test('does not regress a completed payment when a late partial-delivery event arrives', async () => {
     const prisma = makePrisma({
       companySettings: {

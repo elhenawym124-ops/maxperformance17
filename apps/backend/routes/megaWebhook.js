@@ -316,7 +316,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     providerKey: PROVIDER_KEY,
     shippingCompanyId: carrier.id || null,
   }).catch(() => null);
-  const customRule = resolveCustomCarrierRule(mappingState, carrierStatus);
+  const customRule = resolveCustomCarrierRule(mappingState, carrierStatus, mapping.rawKey);
   const targetStatus = customRule ? customRule.orderStatus ?? null : carrierStatus;
   const hasTargetStatus = Boolean(targetStatus);
   const mappedPaymentStatus = customRule

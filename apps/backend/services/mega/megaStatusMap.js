@@ -153,6 +153,12 @@ const mapMegaStatus = (input) => {
   return {
     rawStatus: rawStatus === null || rawStatus === undefined ? null : String(rawStatus),
     statusId: rawId,
+    rawKey:
+      rawId === null
+        ? null
+        : rawId === String(AMBIGUOUS_EXCHANGE_FETCH_ID)
+          ? `7:${mapsToSystem === 'RETURNED' ? 'RETURNED' : mapsToSystem === 'PROCESSING' ? 'PROCESSING' : 'UNKNOWN'}`
+          : rawId,
     normalizedText,
     mapsToSystem,
     isKnown: Boolean(mapsToSystem),
@@ -161,6 +167,7 @@ const mapMegaStatus = (input) => {
 };
 
 module.exports = {
+  MEGA_STATUS_ENTRIES,
   MEGA_STATUS_MAP,
   MEGA_STATUS_TEXT_MAP,
   FINAL_SYSTEM_STATUSES,

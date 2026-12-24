@@ -1258,7 +1258,9 @@ router.get('/shipping-status-mappings', verifyToken.authenticateToken, requireTu
           isActive: false,
           supported: Boolean(profile && state),
           statuses: profile?.statuses || [],
+          rawStatuses: profile?.rawStatuses || [],
           mapping: state?.mapping || null,
+          rawMapping: state?.rawMapping || {},
           defaults: state?.defaults || null,
           customized: Boolean(state?.customized),
           updatedAt: state?.updatedAt || null,
@@ -1277,6 +1279,7 @@ router.get('/shipping-status-mappings', verifyToken.authenticateToken, requireTu
           isActive: Boolean(carrier.isActive),
           hasOverride: Boolean(parsedSettings?.carrierStatusAccountMappings?.[carrier.id]),
           mapping: accountState?.mapping || null,
+          rawMapping: accountState?.rawMapping || {},
           customized: Boolean(accountState?.customized),
           updatedAt: accountState?.updatedAt || null,
           updatedByName: accountState?.updatedByName || null,
@@ -1330,7 +1333,7 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
       });
     }
 
-    const { mapping } = req.body || {};
+    const { mapping, rawMapping } = req.body || {};
     if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) {
       return res.status(400).json({ success: false, message: 'بيانات mapping غير صالحة' });
     }
@@ -1396,6 +1399,7 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
     };
 
     const cleanMapping = {};
+    let cleanRawMapping;
     const invalidTargets = [];
     for (const status of profile.statuses) {
       const rawValue = incoming.has(status.key)
@@ -1436,6 +1440,70 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
       }
     }
 
+    if (rawMapping !== undefined && rawMapping !== null) {
+      if (!profile.rawStatuses?.length) {
+        if (typeof rawMapping === 'object' && Object.keys(rawMapping).length > 0) {
+          return res.status(400).json({
+            success: false,
+            code: 'RAW_STATUS_MAPPING_NOT_SUPPORTED',
+            message: 'هذا المزوّد لا يدعم تخصيص الحالات الخام',
+          });
+        }
+      } else {
+        if (typeof rawMapping !== 'object' || Array.isArray(rawMapping)) {
+          return res.status(400).json({ success: false, message: 'بيانات الحالات الخام غير صالحة' });
+        }
+        const allowedRawKeys = new Set(profile.rawStatuses.map((status) => String(status.key).toUpperCase()));
+        const unknownRawKeys = Object.keys(rawMapping).filter(
+          (key) => !allowedRawKeys.has(String(key).trim().toUpperCase()),
+        );
+        if (unknownRawKeys.length > 0) {
+          return res.status(400).json({
+            success: false,
+            code: 'INVALID_RAW_SHIPPING_MAPPING_KEYS',
+            message: `حالات شحن خامة غير معروفة: ${unknownRawKeys.join(', ')}`,
+            invalidKeys: unknownRawKeys,
+          });
+        }
+        cleanRawMapping = {};
+        for (const [rawKey, rawValue] of Object.entries(rawMapping)) {
+          const key = String(rawKey).trim().toUpperCase();
+          const value = rawValue && typeof rawValue === 'object' ? rawValue : {};
+          const rawOrderStatus = value.orderStatus;
+          const normalizedOrderStatus =
+            rawOrderStatus === null || rawOrderStatus === undefined || String(rawOrderStatus).trim() === ''
+              ? null
+              : String(rawOrderStatus).trim().toUpperCase();
+          const rawPaymentStatus = value.paymentStatus;
+          const normalizedPaymentStatus =
+            rawPaymentStatus === null || rawPaymentStatus === undefined || String(rawPaymentStatus).trim() === ''
+              ? null
+              : String(rawPaymentStatus).trim().toUpperCase();
+          let normalizedTarget = normalizedOrderStatus;
+          if (normalizedOrderStatus && !isValidOrderStatusEnum(normalizedOrderStatus)) {
+            const customTargets = await loadValidCustomTargets();
+            if (customTargets.has(normalizedOrderStatus)) {
+              normalizedTarget = customTargets.get(normalizedOrderStatus);
+            } else {
+              invalidTargets.push(normalizedOrderStatus);
+              continue;
+            }
+          }
+          if (
+            normalizedPaymentStatus &&
+            !PAYMENT_STATUS_OPTIONS.some((option) => option.value === normalizedPaymentStatus)
+          ) {
+            invalidTargets.push(normalizedPaymentStatus);
+            continue;
+          }
+          cleanRawMapping[key] = {
+            orderStatus: normalizedTarget,
+            paymentStatus: normalizedPaymentStatus,
+          };
+        }
+      }
+    }
+
     if (invalidTargets.length > 0) {
       const uniqueInvalidTargets = [...new Set(invalidTargets)];
       return res.status(400).json({
@@ -1451,6 +1519,7 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
       companyId,
       providerKey,
       mapping: cleanMapping,
+      rawMapping: cleanRawMapping,
       actor: req.user,
       shippingCompanyId,
     });
@@ -1462,6 +1531,7 @@ router.put('/shipping-status-mappings/:providerKey', verifyToken.authenticateTok
         providerKey,
         shippingCompanyId,
         mapping: state.mapping,
+        rawMapping: state.rawMapping || {},
         defaults: state.defaults,
         customized: state.customized,
         updatedAt: state.updatedAt,
@@ -1506,6 +1576,7 @@ router.delete('/shipping-status-mappings/:providerKey/accounts/:shippingCompanyI
         providerKey,
         shippingCompanyId,
         mapping: state?.mapping || null,
+        rawMapping: state?.rawMapping || {},
         defaults: state?.defaults || null,
         customized: state?.customized,
         updatedAt: state?.updatedAt || null,

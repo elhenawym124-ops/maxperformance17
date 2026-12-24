@@ -42,10 +42,12 @@ interface ProviderMapping {
   name: string;
   carrierIds: string[];
   accounts?: CarrierAccountMapping[];
+  rawStatuses?: RawStatusDefinition[];
   isActive: boolean;
   supported: boolean;
   statuses: StatusDefinition[];
   mapping: StatusMapping | null;
+  rawMapping?: RawMapping;
   defaults: StatusMapping | null;
   customized: boolean;
   updatedAt: string | null;
@@ -53,12 +55,85 @@ interface ProviderMapping {
   history: HistoryEntry[];
 }
 
+interface RawStatusDefinition {
+  key: string;
+  statusId: string;
+  bucket: string;
+  labelAr: string;
+  labelEn: string;
+}
+
+interface RawMappingEntry {
+  orderStatus: string | null;
+  paymentStatus: string | null;
+}
+
+type RawMapping = Record<string, RawMappingEntry>;
+type RawDraft = Record<string, { orderStatus: string; paymentStatus: string }>;
+
+const RAW_INHERIT = "__inherit__";
+
+const buildRawDraft = (
+  rawStatuses: RawStatusDefinition[],
+  rawMapping: RawMapping | undefined,
+): RawDraft =>
+  Object.fromEntries(
+    rawStatuses.map((status) => {
+      const hasOverride = Boolean(
+        rawMapping && Object.prototype.hasOwnProperty.call(rawMapping, status.key),
+      );
+      return [
+        status.key,
+        {
+          orderStatus: hasOverride ? rawMapping?.[status.key]?.orderStatus || "" : RAW_INHERIT,
+          paymentStatus: hasOverride ? rawMapping?.[status.key]?.paymentStatus || "" : RAW_INHERIT,
+        },
+      ];
+    }),
+  );
+
+const buildRawMappingFromDraft = (
+  rawStatuses: RawStatusDefinition[],
+  rawDraft: RawDraft,
+  mapping: StatusMapping | null | undefined,
+): RawMapping => {
+  const result: RawMapping = {};
+  for (const status of rawStatuses) {
+    const entry = rawDraft[status.key];
+    if (!entry) continue;
+    const baseline = mapping?.[status.bucket] || { orderStatus: null, paymentStatus: null };
+    const orderStatus =
+      entry.orderStatus === RAW_INHERIT ? baseline.orderStatus ?? null : entry.orderStatus || null;
+    const paymentStatus =
+      entry.paymentStatus === RAW_INHERIT ? baseline.paymentStatus ?? null : entry.paymentStatus || null;
+    const next = {
+      orderStatus,
+      paymentStatus,
+    };
+    if (next.orderStatus !== (baseline.orderStatus ?? null) || next.paymentStatus !== (baseline.paymentStatus ?? null)) {
+      result[status.key] = next;
+    }
+  }
+  return result;
+};
+
+const sortRawMapping = (rawMapping: RawMapping | undefined): RawMapping =>
+  Object.fromEntries(
+    Object.entries(rawMapping || {})
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, value]) => [key, value]),
+  );
+
+const EMPTY_RAW_STATUSES: RawStatusDefinition[] = [];
+const EMPTY_RAW_MAPPING: RawMapping = {};
+
 interface CarrierAccountMapping {
   id: string;
   name: string;
   isActive: boolean;
   hasOverride: boolean;
   mapping: StatusMapping | null;
+  rawMapping?: RawMapping;
   customized: boolean;
   updatedAt: string | null;
   updatedByName: string | null;
@@ -93,6 +168,7 @@ export const ShippingStatusMapping: React.FC = () => {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [draft, setDraft] = useState<StatusMapping>({});
+  const [rawDraft, setRawDraft] = useState<RawDraft>({});
   const [canEdit, setCanEdit] = useState(true);
 
   const fetchData = useCallback(async () => {
@@ -150,23 +226,47 @@ export const ShippingStatusMapping: React.FC = () => {
     ? selectedAccount.updatedByName
     : selectedProvider?.updatedByName || null;
   const activeHistory = selectedAccount ? selectedAccount.history : selectedProvider?.history || [];
+  const rawStatuses = selectedProvider?.rawStatuses || EMPTY_RAW_STATUSES;
+  const activeRawMapping =
+    (selectedAccount ? selectedAccount.rawMapping : selectedProvider?.rawMapping) || EMPTY_RAW_MAPPING;
+  const rawInitialDraft = useMemo(
+    () => buildRawDraft(rawStatuses, activeRawMapping),
+    [rawStatuses, activeRawMapping],
+  );
+  const nextRawMapping = useMemo(
+    () => buildRawMappingFromDraft(rawStatuses, rawDraft, draft),
+    [rawStatuses, rawDraft, draft],
+  );
+  const rawHasChanges =
+    JSON.stringify(sortRawMapping(nextRawMapping)) !==
+    JSON.stringify(sortRawMapping(activeRawMapping));
 
   useEffect(() => {
     setDraft(cloneMapping(activeMapping));
+    setRawDraft(rawInitialDraft);
     setShowAllHistory(false);
-  }, [selectedProvider?.providerKey, selectedAccountId, activeMapping]);
+  }, [selectedProvider?.providerKey, selectedAccountId, activeMapping, rawInitialDraft]);
 
   const hasChanges =
     Boolean(activeMapping) &&
-    JSON.stringify(draft) !== JSON.stringify(activeMapping || {});
+    (JSON.stringify(draft) !== JSON.stringify(activeMapping || {}) || rawHasChanges);
   const changedKeys = useMemo(
-    () =>
-      new Set(
+    () => {
+      const changed = new Set(
         Object.keys(draft).filter(
           (key) => JSON.stringify(draft[key]) !== JSON.stringify(activeMapping?.[key]),
         ),
-      ),
-    [draft, activeMapping],
+      );
+      for (const status of rawStatuses) {
+        const current = rawDraft[status.key];
+        const initial = rawInitialDraft[status.key];
+        if (current && initial && (current.orderStatus !== initial.orderStatus || current.paymentStatus !== initial.paymentStatus)) {
+          changed.add(status.bucket);
+        }
+      }
+      return changed;
+    },
+    [draft, activeMapping, rawStatuses, rawDraft, rawInitialDraft],
   );
 
   useEffect(() => {
@@ -194,6 +294,23 @@ export const ShippingStatusMapping: React.FC = () => {
     };
     document.addEventListener("click", handleAnchorClick, true);
     return () => document.removeEventListener("click", handleAnchorClick, true);
+  }, [hasChanges]);
+
+  useEffect(() => {
+    if (!hasChanges) return;
+    let isRestoring = false;
+    const handleBrowserBack = (event: PopStateEvent) => {
+      if (isRestoring) {
+        isRestoring = false;
+        return;
+      }
+      if (window.confirm("عندك تغييرات غير محفوظة. تحب تسيبها وترجع؟")) return;
+      event.stopImmediatePropagation();
+      isRestoring = true;
+      window.history.forward();
+    };
+    window.addEventListener("popstate", handleBrowserBack, true);
+    return () => window.removeEventListener("popstate", handleBrowserBack, true);
   }, [hasChanges]);
 
   const getOrderStatusName = (code: string | null) => {
@@ -225,6 +342,33 @@ export const ShippingStatusMapping: React.FC = () => {
     }));
   };
 
+  const updateRawField = (rawKey: string, field: "orderStatus" | "paymentStatus", value: string) => {
+    setRawDraft((previous) => ({
+      ...previous,
+      [rawKey]: {
+        orderStatus: previous[rawKey]?.orderStatus ?? RAW_INHERIT,
+        paymentStatus: previous[rawKey]?.paymentStatus ?? RAW_INHERIT,
+        [field]: value,
+      },
+    }));
+  };
+
+  const getCoarseStatusLabel = (bucketKey: string) => {
+    const status = selectedProvider?.statuses.find((item) => item.key === bucketKey);
+    return status ? (isRtl ? status.labelAr : status.labelEn) : bucketKey;
+  };
+
+  const getHistoryKeyLabel = (key: string) => {
+    const rawStatus = rawStatuses.find((status) => status.key === key);
+    return rawStatus ? `${isRtl ? rawStatus.labelAr : rawStatus.labelEn} #${rawStatus.statusId}` : key;
+  };
+
+  const handleResetDraft = () => {
+    if (!selectedProvider?.defaults) return;
+    setDraft(cloneMapping(selectedProvider.defaults));
+    setRawDraft(buildRawDraft(rawStatuses, EMPTY_RAW_MAPPING));
+  };
+
   const handleSelectProvider = (nextKey: string) => {
     if (nextKey === selectedKey) return;
     if (hasChanges && !window.confirm("عندك تغييرات غير محفوظة. تحب تسيبها وتغيّر شركة الشحن؟")) return;
@@ -252,6 +396,7 @@ export const ShippingStatusMapping: React.FC = () => {
                 ? {
                     ...account,
                     mapping: data.mapping,
+                    rawMapping: data.rawMapping || {},
                     customized: data.customized,
                     hasOverride: true,
                     updatedAt: data.updatedAt,
@@ -265,6 +410,7 @@ export const ShippingStatusMapping: React.FC = () => {
         return {
           ...provider,
           mapping: data.mapping,
+          rawMapping: data.rawMapping || {},
           defaults: data.defaults,
           customized: data.customized,
           updatedAt: data.updatedAt,
@@ -274,6 +420,7 @@ export const ShippingStatusMapping: React.FC = () => {
       }),
     );
     setDraft(cloneMapping(data.mapping));
+    setRawDraft(buildRawDraft(rawStatuses, data.rawMapping || {}));
   };
 
   const handleSave = async () => {
@@ -283,7 +430,11 @@ export const ShippingStatusMapping: React.FC = () => {
       setSaving(true);
       const response = await apiClient.put<any>(
         `/settings/shipping-status-mappings/${encodeURIComponent(selectedProvider.providerKey)}`,
-        { mapping: draft, ...(selectedAccount ? { shippingCompanyId: selectedAccount.id } : {}) },
+        {
+          mapping: draft,
+          ...(rawStatuses.length ? { rawMapping: nextRawMapping } : {}),
+          ...(selectedAccount ? { shippingCompanyId: selectedAccount.id } : {}),
+        },
       );
       if (!response.data?.success) throw new Error("mapping save failed");
       const data = response.data.data;
@@ -324,6 +475,7 @@ export const ShippingStatusMapping: React.FC = () => {
                     ? {
                         ...account,
                         mapping: data.mapping,
+                        rawMapping: data.rawMapping || {},
                         customized: data.customized,
                         hasOverride: false,
                         updatedAt: data.updatedAt,
@@ -338,6 +490,7 @@ export const ShippingStatusMapping: React.FC = () => {
       );
       setSelectedAccountId(null);
       setDraft(cloneMapping(data.mapping));
+      setRawDraft(buildRawDraft(rawStatuses, data.rawMapping || {}));
       toast.success("تم الرجوع لإعداد المزوّد العام");
     } catch (error: unknown) {
       console.error("Error resetting account mapping:", error);
@@ -576,6 +729,97 @@ export const ShippingStatusMapping: React.FC = () => {
             </div>
           </div>
 
+          {rawStatuses.length > 0 && (
+            <details className="bg-card border border-border/70 rounded-xl overflow-hidden">
+              <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-foreground">
+                <span>تخصيص الحالات الخام ({rawStatuses.length})</span>
+                <span className="text-[11px] font-normal text-muted-foreground">اختياري</span>
+              </summary>
+              <div className="border-t border-border/60">
+                <p className="px-4 py-2 text-[11px] text-muted-foreground">
+                  الحالة الخامة المختارة هنا تسبق إعداد مجموعتها.
+                </p>
+                <div className="hidden min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,230px)_minmax(0,210px)] gap-3 border-y border-border/60 bg-muted/20 px-3 py-2 text-[11px] font-semibold text-muted-foreground sm:grid">
+                  <span>الحالة الخامة</span>
+                  <span>حالة الطلب</span>
+                  <span>حالة الدفع</span>
+                </div>
+                <div className="divide-y divide-border/60">
+                  {rawStatuses.map((rawStatus) => {
+                    const entry = rawDraft[rawStatus.key] || {
+                      orderStatus: RAW_INHERIT,
+                      paymentStatus: RAW_INHERIT,
+                    };
+                    const bucket = draft[rawStatus.bucket] || { orderStatus: null, paymentStatus: null };
+                    const initial = rawInitialDraft[rawStatus.key];
+                    const isChanged =
+                      Boolean(initial) &&
+                      (entry.orderStatus !== initial.orderStatus || entry.paymentStatus !== initial.paymentStatus);
+                    const inheritedOrder = bucket.orderStatus
+                      ? getOrderStatusName(bucket.orderStatus)
+                      : "بدون تغيير";
+                    const inheritedPayment = bucket.paymentStatus
+                      ? getPaymentStatusName(bucket.paymentStatus)
+                      : "بدون تغيير";
+                    return (
+                      <div
+                        key={rawStatus.key}
+                        className={`grid min-w-0 grid-cols-1 gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,230px)_minmax(0,210px)] sm:items-end ${isChanged ? "bg-warning/5" : ""}`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-foreground">
+                            {isRtl ? rawStatus.labelAr : rawStatus.labelEn}
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-mono text-muted-foreground">
+                            #{rawStatus.statusId} · {getCoarseStatusLabel(rawStatus.bucket)}
+                          </p>
+                        </div>
+                        <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+                          <span className="sm:sr-only">حالة الطلب للحالة الخام</span>
+                          <select
+                            aria-label={`حالة الطلب للحالة الخام ${rawStatus.labelAr}`}
+                            value={entry.orderStatus}
+                            onChange={(event) => updateRawField(rawStatus.key, "orderStatus", event.target.value)}
+                            disabled={saving || !canEdit}
+                            className="w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            <option value={RAW_INHERIT}>يتبع قاعدة المجموعة: {inheritedOrder}</option>
+                            <option value="">-- لا تغيّر حالة الطلب --</option>
+                            {orderStatuses
+                              .filter((option) => option.code !== "TRASH")
+                              .map((option) => (
+                                <option key={option.code} value={option.code}>
+                                  {getOrderStatusName(option.code)}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+                          <span className="sm:sr-only">حالة الدفع للحالة الخام</span>
+                          <select
+                            aria-label={`حالة الدفع للحالة الخام ${rawStatus.labelAr}`}
+                            value={entry.paymentStatus}
+                            onChange={(event) => updateRawField(rawStatus.key, "paymentStatus", event.target.value)}
+                            disabled={saving || !canEdit}
+                            className="w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            <option value={RAW_INHERIT}>يتبع قاعدة المجموعة: {inheritedPayment}</option>
+                            <option value="">-- لا تغيّر حالة الدفع --</option>
+                            {paymentOptions.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {isRtl ? option.labelAr : option.labelEn}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </details>
+          )}
+
           <div className="bg-primary/5 border border-primary/20 rounded-xl p-3.5 flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -602,7 +846,7 @@ export const ShippingStatusMapping: React.FC = () => {
                     <div className="mt-2 space-y-1.5">
                       {item.changes.map((change) => (
                         <div key={change.key} className="text-[11px] text-muted-foreground">
-                          <span className="font-mono text-foreground">{change.key}</span>
+                          <span className="font-mono text-foreground">{getHistoryKeyLabel(change.key)}</span>
                           {change.from.orderStatus !== change.to.orderStatus && (
                             <p>
                               {"الطلب: "}
@@ -647,7 +891,7 @@ export const ShippingStatusMapping: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setDraft(cloneMapping(selectedProvider.defaults))}
+              onClick={handleResetDraft}
               disabled={saving}
               className="rounded-lg border border-border/70 bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50 active:scale-[0.98]"
             >

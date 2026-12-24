@@ -10,6 +10,7 @@ const {
   TURBO_STATUS_DEFINITIONS,
   SYSTEM_STATUS_MAPPING,
 } = require('../../utils/statusNormalizer');
+const { MEGA_STATUS_ENTRIES } = require('../mega/megaStatusMap');
 
 const PAYMENT_STATUS_OPTIONS = Object.freeze([
   { value: 'PENDING', labelAr: 'قيد الانتظار', labelEn: 'Pending' },
@@ -62,10 +63,28 @@ const TURBO_STATUSES = Object.keys(SYSTEM_STATUS_MAPPING).map((key) => {
   );
 });
 
+// Mega reports roughly 47 distinct carrier statuses, many of which collapse into
+// the same coarse bucket above. Keep their raw identities so a merchant can
+// override one raw status (e.g. "Wrong address") without changing the whole
+// "Out for delivery" bucket.
+const MEGA_RAW_STATUSES = (() => {
+  const seen = new Set();
+  const rows = [];
+  for (const [statusId, bucket, labelAr, labelEn] of MEGA_STATUS_ENTRIES) {
+    const id = String(statusId);
+    const key = id === '7' ? `7:${bucket === 'RETURNED' ? 'RETURNED' : 'PROCESSING'}` : id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push(Object.freeze({ key, statusId: id, bucket, labelAr, labelEn }));
+  }
+  return Object.freeze(rows);
+})();
+
 const PROVIDER_PROFILES = Object.freeze({
   TURBO: Object.freeze({ providerKey: 'TURBO', statuses: Object.freeze(TURBO_STATUSES) }),
   MEGA: Object.freeze({
     providerKey: 'MEGA',
+    rawStatuses: MEGA_RAW_STATUSES,
     statuses: Object.freeze(
       fromPairs([
         ['PROCESSING', 'قيد التنفيذ', 'Processing', 'PROCESSING'],
@@ -212,6 +231,22 @@ const mergeMappingWithDefaults = (providerKey, mapping) => {
   return defaults;
 };
 
+const sanitizeRawMapping = (profile, rawMapping) => {
+  if (!profile?.rawStatuses?.length || !rawMapping || typeof rawMapping !== 'object' || Array.isArray(rawMapping)) {
+    return {};
+  }
+  const allowed = new Set(profile.rawStatuses.map((status) => status.key));
+  const clean = {};
+  for (const [key, value] of Object.entries(rawMapping)) {
+    if (!allowed.has(key)) continue;
+    clean[key] = {
+      orderStatus: value?.orderStatus ?? null,
+      paymentStatus: value?.paymentStatus ?? null,
+    };
+  }
+  return clean;
+};
+
 const getLegacyTurboMapping = (profile, defaults, legacyMapping) => {
   if (!legacyMapping || typeof legacyMapping !== 'object') return null;
   let found = false;
@@ -251,11 +286,12 @@ const getCarrierStatusMappingState = (providerKey, rawSettings, shippingCompanyI
     accountStored.mapping &&
     typeof accountStored.mapping === 'object'
   ) {
-    return {
+      return {
       providerKey: key,
       profile,
       defaults,
       mapping: mergeMappingWithDefaults(key, accountStored.mapping),
+      rawMapping: sanitizeRawMapping(profile, accountStored.rawMapping),
       customized: true,
       updatedAt: accountStored.updatedAt || null,
       updatedBy: accountStored.updatedBy || null,
@@ -272,6 +308,7 @@ const getCarrierStatusMappingState = (providerKey, rawSettings, shippingCompanyI
       profile,
       defaults,
       mapping: mergeMappingWithDefaults(key, stored.mapping),
+      rawMapping: sanitizeRawMapping(profile, stored.rawMapping),
       customized: true,
       updatedAt: stored.updatedAt || null,
       updatedBy: stored.updatedBy || null,
@@ -288,6 +325,7 @@ const getCarrierStatusMappingState = (providerKey, rawSettings, shippingCompanyI
         profile,
         defaults,
         mapping: legacyMapping,
+        rawMapping: {},
         customized: true,
         updatedAt: null,
         updatedBy: null,
@@ -302,6 +340,7 @@ const getCarrierStatusMappingState = (providerKey, rawSettings, shippingCompanyI
     profile,
     defaults,
     mapping: defaults,
+    rawMapping: {},
     customized: false,
     updatedAt: null,
     updatedBy: null,
@@ -330,6 +369,27 @@ const diffMappings = (previousMapping, nextMapping) => {
   return changes;
 };
 
+const diffRawMappings = (previousMapping, nextMapping) => {
+  const changes = [];
+  const keys = new Set([...Object.keys(previousMapping || {}), ...Object.keys(nextMapping || {})]);
+  for (const key of keys) {
+    const before = previousMapping?.[key] || {};
+    const after = nextMapping?.[key] || {};
+    const from = {
+      orderStatus: before.orderStatus ?? null,
+      paymentStatus: before.paymentStatus ?? null,
+    };
+    const to = {
+      orderStatus: after.orderStatus ?? null,
+      paymentStatus: after.paymentStatus ?? null,
+    };
+    if (from.orderStatus !== to.orderStatus || from.paymentStatus !== to.paymentStatus) {
+      changes.push({ key, from, to, raw: true });
+    }
+  }
+  return changes;
+};
+
 const toLegacyTurboOrderMapping = (mapping) =>
   Object.fromEntries(
     Object.entries(mapping || {}).map(([key, value]) => [
@@ -345,6 +405,7 @@ const saveCarrierStatusMapping = async ({
   mapping,
   actor,
   shippingCompanyId = null,
+  rawMapping = undefined,
 }) => {
   const key = normalizeKey(providerKey);
   const profile = getCarrierStatusProfile(key);
@@ -362,12 +423,18 @@ const saveCarrierStatusMapping = async ({
     : settings?.carrierStatusMappings?.[key];
   const cleanMapping = mergeMappingWithDefaults(key, mapping);
   const changes = diffMappings(previousState?.mapping, cleanMapping);
+  const previousRawMapping = previousState?.rawMapping || {};
+  const nextRawMapping = profile.rawStatuses?.length
+    ? sanitizeRawMapping(profile, rawMapping === undefined ? previousRawMapping : rawMapping)
+    : {};
+  const rawChanges = diffRawMappings(previousRawMapping, nextRawMapping);
+  const allChanges = [...changes, ...rawChanges];
 
-  if (changes.length === 0) {
+  if (allChanges.length === 0) {
     return {
       changed: false,
       state: previousState,
-      changes,
+      changes: allChanges,
     };
   }
 
@@ -379,13 +446,14 @@ const saveCarrierStatusMapping = async ({
     actor?.email ||
     null;
   const history = [
-    { at: now, by: actorId, byName: actorName, changes },
+    { at: now, by: actorId, byName: actorName, changes: allChanges },
     ...(Array.isArray(previousStored?.history) ? previousStored.history : []),
   ].slice(0, 20);
 
   const storedEntry = {
     ...(accountId ? { providerKey: key } : {}),
     mapping: cleanMapping,
+    ...(profile.rawStatuses?.length ? { rawMapping: nextRawMapping } : {}),
     updatedAt: now,
     updatedBy: actorId,
     updatedByName: actorName,
@@ -420,7 +488,7 @@ const saveCarrierStatusMapping = async ({
   return {
     changed: true,
     state: getCarrierStatusMappingState(key, nextSettings, accountId),
-    changes,
+    changes: allChanges,
   };
 };
 
@@ -457,8 +525,11 @@ const loadCarrierStatusMappingState = async ({ prisma, companyId, providerKey, s
   return getCarrierStatusMappingState(providerKey, company?.settings, shippingCompanyId);
 };
 
-const resolveCustomCarrierRule = (state, sourceStatus) => {
+const resolveCustomCarrierRule = (state, sourceStatus, rawStatusKey = null) => {
   if (!state?.customized) return null;
+  if (rawStatusKey && Object.prototype.hasOwnProperty.call(state.rawMapping || {}, rawStatusKey)) {
+    return state.rawMapping[rawStatusKey];
+  }
   return state.mapping?.[normalizeKey(sourceStatus)] || null;
 };
 

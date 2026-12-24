@@ -221,4 +221,48 @@ describe('carrierStatusMappingService', () => {
     expect(result.changed).toBe(true);
     expect(settings.carrierStatusAccountMappings['acc-1']).toBeUndefined();
   });
+
+  test('saves raw Mega overrides and resolves them before the coarse bucket rule', async () => {
+    let settings = {};
+    const prisma = {
+      company: {
+        findUnique: jest.fn(async () => ({ settings: JSON.stringify(settings) })),
+        update: jest.fn(async ({ data }) => {
+          settings = JSON.parse(data.settings);
+          return { settings: data.settings };
+        }),
+      },
+    };
+    const actor = { id: 'user-1', firstName: 'Mona', lastName: 'Ali' };
+
+    const saved = await saveCarrierStatusMapping({
+      prisma,
+      companyId: 'company-1',
+      providerKey: 'MEGA',
+      mapping: { OUT_FOR_DELIVERY: { orderStatus: 'DELIVERED', paymentStatus: null } },
+      rawMapping: { 150: { orderStatus: 'PROCESSING', paymentStatus: null } },
+      actor,
+    });
+
+    expect(saved.state.rawMapping['150']).toEqual({ orderStatus: 'PROCESSING', paymentStatus: null });
+    expect(resolveCustomCarrierRule(saved.state, 'OUT_FOR_DELIVERY', '150')).toEqual({
+      orderStatus: 'PROCESSING',
+      paymentStatus: null,
+    });
+    expect(resolveCustomCarrierRule(saved.state, 'OUT_FOR_DELIVERY', '4')).toEqual({
+      orderStatus: 'DELIVERED',
+      paymentStatus: null,
+    });
+
+    const cleared = await saveCarrierStatusMapping({
+      prisma,
+      companyId: 'company-1',
+      providerKey: 'MEGA',
+      mapping: { OUT_FOR_DELIVERY: { orderStatus: 'DELIVERED', paymentStatus: null } },
+      rawMapping: {},
+      actor,
+    });
+    expect(cleared.changed).toBe(true);
+    expect(cleared.state.rawMapping).toEqual({});
+  });
 });
