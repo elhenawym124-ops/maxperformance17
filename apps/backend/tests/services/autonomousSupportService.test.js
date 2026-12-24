@@ -478,6 +478,58 @@ async function runTests() {
     assert.match(urgent[0].message, isOther ? /MEGA/ : /طالبة كود الشحنة/);
   }
 
+  // 4i. Live tickets 3199490/3199577: once the store asks to close, Yasmin must not ask to keep it open
+  const store = (body) => ({ body, authorName: 'المتجر' });
+  const yasmin = (body) => ({ body, authorName: 'ياسمين (AI)' });
+  const closeAsk = 'نعتذر، الشحنة دي مش معاكم والتذكرة اتفتحت بالغلط. برجاء غلق التذكرة.';
+  const keepOpen = 'برجاء الاستمرار في التذكرة وعدم غلقها';
+  for (const [newestFirst, isClose] of [
+    [[store(closeAsk), yasmin(keepOpen)], true],
+    [[yasmin('تمام، شكرًا لحضرتك'), store(closeAsk)], true],
+    [[yasmin('نرجو من حضراتكم إغلاق التذكرة'), store('العميلة عايزة الشحنة السبت')], true],
+    [[store('لسه محتاجين المتابعة'), store(closeAsk)], false],
+    [[yasmin(keepOpen), store('العميلة عايزة الشحنة السبت')], false],
+    [[store('برجاء عدم غلق التذكرة')], false],
+    [[store('برجاء توضيح سبب غلق التذكرة')], false],
+    [[], false],
+  ]) {
+    let asked = null;
+    const prompts = [];
+    const alerts = [];
+    await autonomousSupportService.runCompanyCycle(
+      'comp_8',
+      { force: true, autoReturns: false },
+      {
+        prisma: {
+          carrierTicket: { findMany: async () => [{ id: 't_c', providerKey: 'TURBO', externalId: '3199577', code: '3199577', status: 'OPEN' }] },
+          carrierTicketMessage: {
+            findFirst: async () => ({ id: 'mc', externalId: 'extc', direction: 'INBOUND', body: 'هنقفل التذكرة. برجاء ارسال كود الشحنة' }),
+            findMany: async ({ where }) => { asked = where; return newestFirst; },
+          },
+          company: { findUnique: async () => null },
+          aiRuntimeLedger: { findUnique: async () => null, count: async () => 0, create: async ({ data }) => data, updateMany: async () => ({}) },
+          aiNotification: { create: async ({ data }) => alerts.push(data) },
+        },
+        ticketThreadService: {
+          getSettings: async () => ({ enabled: true, autoReply: true, autoReplyIntents: [] }),
+          applyReplyPolicy: ticketThreadService.applyReplyPolicy,
+        },
+        listAgents: async () => [{ id: 'agent_y', name: 'ياسمين', role: 'CUSTOMER_SUPPORT', status: 'ACTIVE' }],
+        chatWithAgent: async ({ message }) => {
+          prompts.push(message);
+          return { success: true, tool_calls: [executedTool('shipping_ticket_reply', true)] };
+        },
+      }
+    );
+    const label = JSON.stringify(newestFirst);
+    assert.deepEqual(asked, { ticketId: 't_c', direction: 'OUTBOUND' });
+    assert.equal(prompts.length, 1, label);
+    assert.equal(/المتجر طلب من شركة الشحن غلق التذكرة/.test(prompts[0]), isClose, label);
+    assert.equal(/يفضّلها مفتوحة/.test(prompts[0]), !isClose, label);
+    // The store already decided: do not nag it for a shipment code.
+    assert.equal(alerts.filter((alert) => alert.severity === 'high').length, isClose ? 0 : 1, label);
+  }
+
   // 5. scheduleCompanyCycle debounces duplicate triggers
   {
     let calls = 0;

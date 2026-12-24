@@ -81,6 +81,25 @@ async function findOtherCarrier(prisma, companyId, ticket) {
   return carriers.length === 0 || carriers.includes(own) || carriers.includes('MANUAL') ? null : carriers[0];
 }
 
+const CLOSE_REQUEST_RE =
+  /(?:(?:برجاء|نرجو|[أا]رجو|رجاء|ياريت|ممكن)\s+(?:من\s+\S+\s+)?(?:غلق|[إا]غلاق|قفل|تقفلوا?)|(?:^|\s)(?:[أا]قفلوا?|[أا]غلقوا?))\s+(?:ال)?تذكر/;
+const AI_MESSAGE_RE = /\(AI\)\s*$/;
+
+/** The store asked the carrier to close this ticket, and no person has written anything else since. */
+async function isCloseRequested(prisma, ticketId) {
+  if (!prisma.carrierTicketMessage?.findMany) return false;
+  const sent = await prisma.carrierTicketMessage
+    .findMany({
+      where: { ticketId, direction: 'OUTBOUND' },
+      orderBy: [{ sentAt: 'desc' }, { createdAt: 'desc' }],
+      take: 20,
+      select: { body: true, authorName: true },
+    })
+    .catch(() => []);
+  const decisive = sent.find((msg) => CLOSE_REQUEST_RE.test(msg.body || '') || !AI_MESSAGE_RE.test(msg.authorName || ''));
+  return Boolean(decisive) && CLOSE_REQUEST_RE.test(decisive.body || '');
+}
+
 async function runInBatches(items, worker) {
   for (let i = 0; i < items.length; i += REPLY_CONCURRENCY) {
     await Promise.all(items.slice(i, i + REPLY_CONCURRENCY).map(worker));
@@ -237,6 +256,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
         code: ticket.code || null,
         subject: ticket.subject || null,
         otherCarrier: await findOtherCarrier(prisma, companyId, ticket),
+        closeRequested: await isCloseRequested(prisma, ticket.id),
         latestMessagePreview: String(latestMsg.body || '').slice(0, 140),
         ledgerKey: key,
       });
@@ -386,6 +406,7 @@ function hasShipmentCode(ticket) {
 
 /** What only the merchant can settle. The agent has no conversation to escalate from in a background task. */
 function merchantActionFor(ticket) {
+  if (ticket.closeRequested) return null;
   if (ticket.otherCarrier) return `الشحنة مع شركة ${ticket.otherCarrier} والتذكرة مفتوحة عند شركة شحن تانية. تابع المشكلة مع ${ticket.otherCarrier}.`;
   if (!hasShipmentCode(ticket) && /كود|بوليص/.test(String(ticket.latestMessagePreview || ''))) {
     return 'شركة الشحن طالبة كود الشحنة، والتذكرة مفتوحة من غير كود. ابعت الكود في التذكرة.';
@@ -411,6 +432,12 @@ async function notifyMerchantAction(prisma, companyId, ticket) {
 }
 
 function buildTicketMicroPrompt(ticket) {
+  if (ticket.closeRequested) {
+    return [
+      `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}. المتجر طلب من شركة الشحن غلق التذكرة دي.`,
+      'ردّي مرة واحدة عبر shipping_ticket_reply بسطر واحد: أكّدي إن المتجر عايز التذكرة تتقفل واشكريهم. ممنوع تطلبي إنها تفضل مفتوحة، وممنوع تبعتي كود أو طلب جديد حتى لو الشركة سألت.',
+    ].join('\n');
+  }
   if (ticket.otherCarrier) {
     return [
       `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}. الشحنة مع شركة ${ticket.otherCarrier}، والتذكرة اتفتحت عند شركة شحن تانية بالغلط.`,
@@ -424,7 +451,7 @@ function buildTicketMicroPrompt(ticket) {
     `مهمة تلقائية لتذكرة شحن واحدة: تذكرة ${ticket.externalId || ticket.id}${shipment}${ticket.latestMessagePreview ? ` ("${ticket.latestMessagePreview}")` : ''}.`,
     '1) راجعي shipping_ticket_get و customer_chat_history.',
     '2) ردّي عبر shipping_ticket_reply بالمعلومات أو التأكيدات أو الاعتراض المطلوب (بدون الموافقة على أي خصم أو تعويض مالي).',
-    '3) ممنوع ترك التذكرة بدون رد: لو الشركة طلبت انتظار أو نبّهت إن التذكرة هتتقفل، ردّي بسطر متابعة واحد يفضّلها مفتوحة.',
+    '3) ممنوع ترك التذكرة بدون رد: لو الشركة طلبت انتظار أو نبّهت إن التذكرة هتتقفل، ردّي بسطر متابعة واحد يفضّلها مفتوحة. إلا لو المتجر طلب غلقها في رسايل التذكرة: ساعتها أكّدي الغلق.',
   ].join('\n');
 }
 
