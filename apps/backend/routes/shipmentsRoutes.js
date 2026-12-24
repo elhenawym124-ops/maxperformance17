@@ -13,6 +13,7 @@ const {
   CARRIER_STAGE_KEYS,
 } = require('../utils/statusNormalizer');
 const { recordShipmentEvent } = require('../services/shipping/shipmentEventService');
+const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
 const policyService = require('../services/shipping/policyService');
 const shippingPortalController = require('../controller/shippingPortalController');
 const { PUBLIC_SHIPPING_COMPANY_SELECT } = require('../services/shipping/shippingCompanySecrets');
@@ -823,28 +824,30 @@ router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken,
       const tracking = await bostaService.trackShipment(shipment.trackingNumber);
 
       if (tracking?.state) {
-        await prisma.shipment.update({
-          where: { id: shipment.id },
-          data: {
-            status: tracking.state,
-            metadata: JSON.stringify({
-              ...shippingProviderService.safeJsonParse(shipment.metadata, {}),
-              lastLiveSync: new Date().toISOString(),
-              liveStatus: tracking,
-            }),
-          },
+        const mappedStatus = bostaService.mapStatus(tracking.state);
+        const shipmentForSync = {
+          ...shipment,
+          metadata: JSON.stringify({
+            ...shippingProviderService.safeJsonParse(shipment.metadata, {}),
+            lastLiveSync: new Date().toISOString(),
+            liveStatus: tracking,
+          }),
+        };
+        const syncResult = await applyCarrierStatus({
+          providerKey: 'BOSTA',
+          shipment: shipmentForSync,
+          status: mappedStatus,
+          source: 'manual',
+          notes: `تمت المزامنة من Bosta (${tracking.state})`,
+          payload: tracking,
+        }, prisma);
+        return res.json({
+          success: true,
+          tracking,
+          status: mappedStatus,
+          changed: syncResult.changed,
+          message: 'تمت المزامنة بنجاح',
         });
-        if (tracking.state !== shipment.status) {
-          await recordShipmentEvent(prisma, {
-            companyId,
-            shipmentId: shipment.id,
-            fromStatus: shipment.status,
-            toStatus: tracking.state,
-            notes: 'تمت المزامنة من Bosta',
-            actorType: 'SYSTEM',
-          });
-        }
-        return res.json({ success: true, tracking, message: 'تمت المزامنة بنجاح' });
       }
     }
 
@@ -878,28 +881,23 @@ router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken,
       const tracking = await qpService.trackShipment(shipment.trackingNumber);
 
       if (tracking?.found) {
-        await prisma.shipment.update({
-          where: { id: shipment.id },
-          data: {
-            status: tracking.status,
-            metadata: JSON.stringify({
-              ...shippingProviderService.safeJsonParse(shipment.metadata, {}),
-              lastLiveSync: new Date().toISOString(),
-              liveStatus: tracking,
-            }),
-          },
-        });
-        if (tracking.status !== shipment.status) {
-          await recordShipmentEvent(prisma, {
-            companyId,
-            shipmentId: shipment.id,
-            fromStatus: shipment.status,
-            toStatus: tracking.status,
-            notes: 'تمت المزامنة من QP Express',
-            actorType: 'SYSTEM',
-          });
-        }
-        return res.json({ success: true, tracking, message: 'تمت المزامنة مع QP Express بنجاح' });
+        const shipmentForSync = {
+          ...shipment,
+          metadata: JSON.stringify({
+            ...shippingProviderService.safeJsonParse(shipment.metadata, {}),
+            lastLiveSync: new Date().toISOString(),
+            liveStatus: tracking,
+          }),
+        };
+        const syncResult = await applyCarrierStatus({
+          providerKey: 'QP_EXPRESS',
+          shipment: shipmentForSync,
+          status: tracking.status,
+          source: 'manual',
+          notes: `تمت المزامنة من QP Express (${tracking.status})`,
+          payload: tracking,
+        }, prisma);
+        return res.json({ success: true, tracking, changed: syncResult.changed, message: 'تمت المزامنة مع QP Express بنجاح' });
       } else {
         return res.status(404).json({
           success: false,
@@ -916,28 +914,29 @@ router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken,
 
       if (tracking?.success) {
         const rawStatus = tracking.status || tracking.raw?.status?.name || 'SHIPPED';
-        await prisma.shipment.update({
-          where: { id: shipment.id },
-          data: {
-            status: rawStatus,
-            metadata: JSON.stringify({
-              ...shippingProviderService.safeJsonParse(shipment.metadata, {}),
-              lastLiveSync: new Date().toISOString(),
-              liveStatus: tracking,
-            }),
-          },
+        const { mapLgStatus } = require('../services/shipping/lgStatusMapping');
+        const mappedLg = mapLgStatus({
+          code: tracking.raw?.status?.code,
+          name: rawStatus,
         });
-        if (rawStatus !== shipment.status) {
-          await recordShipmentEvent(prisma, {
-            companyId,
-            shipmentId: shipment.id,
-            fromStatus: shipment.status,
-            toStatus: rawStatus,
-            notes: `تمت المزامنة من LG Express (${rawStatus})`,
-            actorType: 'SYSTEM',
-          });
-        }
-        return res.json({ success: true, tracking, message: 'تمت المزامنة مع LG Express بنجاح' });
+        const shipmentForSync = {
+          ...shipment,
+          metadata: JSON.stringify({
+            ...shippingProviderService.safeJsonParse(shipment.metadata, {}),
+            lastLiveSync: new Date().toISOString(),
+            liveStatus: tracking,
+          }),
+        };
+        const syncResult = await applyCarrierStatus({
+          providerKey: 'LG_EXPRESS',
+          shipment: shipmentForSync,
+          status: mappedLg.status,
+          orderStatus: mappedLg.orderStatus,
+          source: 'manual',
+          notes: `تمت المزامنة من LG Express (${rawStatus})`,
+          payload: tracking,
+        }, prisma);
+        return res.json({ success: true, tracking, status: mappedLg.status, changed: syncResult.changed, message: 'تمت المزامنة مع LG Express بنجاح' });
       } else {
         return res.status(404).json({
           success: false,

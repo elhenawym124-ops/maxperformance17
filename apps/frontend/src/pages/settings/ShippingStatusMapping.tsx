@@ -130,6 +130,15 @@ export const ShippingStatusMapping: React.FC = () => {
   const hasChanges =
     Boolean(selectedProvider?.mapping) &&
     JSON.stringify(draft) !== JSON.stringify(selectedProvider?.mapping || {});
+  const changedKeys = useMemo(
+    () =>
+      new Set(
+        Object.keys(draft).filter(
+          (key) => JSON.stringify(draft[key]) !== JSON.stringify(selectedProvider?.mapping?.[key]),
+        ),
+      ),
+    [draft, selectedProvider?.mapping],
+  );
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -342,20 +351,33 @@ export const ShippingStatusMapping: React.FC = () => {
               <h2 className="text-xs font-semibold text-foreground">جدول ربط الحالات</h2>
               <span className="text-[11px] text-muted-foreground font-mono tabular-nums">{selectedProvider.providerKey}</span>
             </div>
+            <div className="hidden min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,230px)_minmax(0,210px)] gap-3 border-b border-border/60 bg-muted/20 px-3 py-2 text-[11px] font-semibold text-muted-foreground sm:grid">
+              <span>حالة الشحن</span>
+              <span>حالة الطلب</span>
+              <span>حالة الدفع</span>
+            </div>
             <div className="divide-y divide-border/60">
               {selectedProvider.statuses.map((status) => {
                 const entry = draft[status.key] || { orderStatus: null, paymentStatus: null };
+                const isChanged = changedKeys.has(status.key);
                 return (
                   <div
                     key={status.key}
-                    className="grid min-w-0 grid-cols-1 gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,230px)_minmax(0,210px)] sm:items-end"
+                    className={`grid min-w-0 grid-cols-1 gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,230px)_minmax(0,210px)] sm:items-end ${isChanged ? "bg-warning/5" : ""}`}
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-foreground">{isRtl ? status.labelAr : status.labelEn}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs font-medium text-foreground">{isRtl ? status.labelAr : status.labelEn}</p>
+                        {isChanged && (
+                          <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">
+                            متغير
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-muted-foreground font-mono mt-0.5">{status.key}</p>
                     </div>
                     <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
-                      حالة الطلب
+                      <span className="sm:sr-only">حالة الطلب</span>
                       <select
                         aria-label={`حالة الطلب لحالة ${status.labelAr}`}
                         value={entry.orderStatus || ""}
@@ -374,7 +396,7 @@ export const ShippingStatusMapping: React.FC = () => {
                       </select>
                     </label>
                     <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
-                      حالة الدفع
+                      <span className="sm:sr-only">حالة الدفع</span>
                       <select
                         aria-label={`حالة الدفع لحالة ${status.labelAr}`}
                         value={entry.paymentStatus || ""}

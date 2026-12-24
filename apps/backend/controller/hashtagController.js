@@ -348,7 +348,7 @@ exports.trackShipment = async (req, res) => {
     , 2);
 
     if (shipment && result.mapsToSystem) {
-      await safeQuery(() =>
+      const updatedShipment = await safeQuery(() =>
         prisma.shipment.update({
           where: { id: shipment.id },
           data: {
@@ -361,6 +361,19 @@ exports.trackShipment = async (req, res) => {
           },
         })
       , 2);
+      try {
+        const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
+        await applyCarrierStatus({
+          providerKey: 'HASHTAG',
+          shipment: updatedShipment,
+          status: result.mapsToSystem,
+          source: 'manual',
+          notes: `تمت المزامنة من هاشتاج إكسبريس (${result.providerStatus || result.mapsToSystem})`,
+          payload: result,
+        }, prisma);
+      } catch (syncError) {
+        console.warn('[HASHTAG] manual track mapping sync warning:', syncError.message);
+      }
     }
 
     res.json({ success: true, data: result });
