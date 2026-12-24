@@ -9,6 +9,9 @@ const mockPrisma = {
   shipmentEvent: {
     findMany: jest.fn(),
   },
+  order: {
+    findMany: jest.fn(),
+  },
 };
 
 jest.mock('../../services/sharedDatabase', () => ({
@@ -83,11 +86,17 @@ describe('Shipping Companies Comparison Report', () => {
     ]);
 
     mockPrisma.shipment.findMany.mockResolvedValueOnce([
-      { id: 's1', shippingCompanyId: 'carrier-turbo', createdAt: '2026-11-01T00:00:00Z', order: { deliveredAt: '2026-11-03T00:00:00Z' } },
-      { id: 's5', shippingCompanyId: 'carrier-turbo', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: '2026-11-06T06:00:00Z' } },
-      { id: 's6', shippingCompanyId: 'carrier-turbo', createdAt: '2026-11-07T00:00:00Z', order: { deliveredAt: '2026-11-08T16:00:00Z' } },
-      { id: 's7', shippingCompanyId: 'carrier-bosta', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: '2026-11-05T18:00:00Z' } },
-      { id: 's8', shippingCompanyId: 'carrier-bosta', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: null } },
+      { id: 's1', shippingCompanyId: 'carrier-turbo', orderId: 'o1', createdAt: '2026-11-01T00:00:00Z', order: { deliveredAt: '2026-11-03T00:00:00Z', shipping: 80 } },
+      { id: 's5', shippingCompanyId: 'carrier-turbo', orderId: 'o5', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: '2026-11-06T06:00:00Z', shipping: 70 } },
+      { id: 's6', shippingCompanyId: 'carrier-turbo', orderId: 'o6', createdAt: '2026-11-07T00:00:00Z', order: { deliveredAt: '2026-11-08T16:00:00Z', shipping: 90 } },
+      { id: 's7', shippingCompanyId: 'carrier-bosta', orderId: 'o7', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: '2026-11-05T18:00:00Z', shipping: 60 } },
+      { id: 's8', shippingCompanyId: 'carrier-bosta', orderId: 'o8', createdAt: '2026-11-05T00:00:00Z', order: { deliveredAt: null, shipping: 60 } },
+    ]);
+
+    mockPrisma.order.findMany.mockResolvedValueOnce([
+      { id: 'o1', turboMetadata: JSON.stringify({ actualShippingCost: 60 }) },
+      { id: 'o5', turboMetadata: JSON.stringify({ actualShippingCost: '65' }) },
+      { id: 'o6', turboMetadata: JSON.stringify({ shipping_cost: '70' }) },
     ]);
 
     const res = await request(app).get(
@@ -111,6 +120,11 @@ describe('Shipping Companies Comparison Report', () => {
       avgDeliveryHours: 25,
       avgDeliverySamples: 4,
       avgDeliveryCoveragePct: 40,
+      avgActualCost: 65,
+      avgShippingCharge: 80,
+      shippingMarginPerShipment: 15,
+      costSamples: 3,
+      costCoveragePct: 30,
       codCollected: 3500,
     });
     expect(bosta).toMatchObject({
@@ -125,6 +139,11 @@ describe('Shipping Companies Comparison Report', () => {
       avgDeliveryHours: 15,
       avgDeliverySamples: 2,
       avgDeliveryCoveragePct: 33.3,
+      avgActualCost: null,
+      avgShippingCharge: null,
+      shippingMarginPerShipment: null,
+      costSamples: 0,
+      costCoveragePct: 0,
       codCollected: 2200,
     });
     expect(qp).toMatchObject({
@@ -136,6 +155,11 @@ describe('Shipping Companies Comparison Report', () => {
       avgDeliveryHours: 0,
       avgDeliverySamples: 0,
       avgDeliveryCoveragePct: 0,
+      avgActualCost: null,
+      avgShippingCharge: null,
+      shippingMarginPerShipment: null,
+      costSamples: 0,
+      costCoveragePct: 0,
       codCollected: 0,
     });
     expect(res.body.totals).toEqual({
@@ -151,6 +175,11 @@ describe('Shipping Companies Comparison Report', () => {
       avgDeliveryHours: 21.7,
       avgDeliverySamples: 6,
       avgDeliveryCoveragePct: 37.5,
+      avgActualCost: 65,
+      avgShippingCharge: 80,
+      shippingMarginPerShipment: 15,
+      costSamples: 3,
+      costCoveragePct: 18.8,
     });
 
     expect(mockPrisma.shippingCompany.findMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -175,7 +204,14 @@ describe('Shipping Companies Comparison Report', () => {
         shippingCompanyId: { not: null },
         status: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED'], mode: 'insensitive' },
       }),
-      select: expect.objectContaining({ order: { select: { deliveredAt: true } } }),
+      select: expect.objectContaining({
+        orderId: true,
+        order: { select: { deliveredAt: true, shipping: true } },
+      }),
+    }));
+    expect(mockPrisma.order.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { companyId: 'company-a', id: { in: expect.arrayContaining(['o1', 'o5', 'o6']) } },
+      select: { id: true, turboMetadata: true },
     }));
   });
 

@@ -42,6 +42,11 @@ const mockReport = {
       avgDeliveryHours: 15,
       avgDeliverySamples: 8,
       avgDeliveryCoveragePct: 80,
+      avgActualCost: 65,
+      avgShippingCharge: 80,
+      shippingMarginPerShipment: 15,
+      costSamples: 8,
+      costCoveragePct: 80,
       codCollected: 3500,
     },
     {
@@ -60,6 +65,11 @@ const mockReport = {
       avgDeliveryHours: 12,
       avgDeliverySamples: 5,
       avgDeliveryCoveragePct: 83.3,
+      avgActualCost: null,
+      avgShippingCharge: null,
+      shippingMarginPerShipment: null,
+      costSamples: 0,
+      costCoveragePct: 0,
       codCollected: 2200,
     },
   ],
@@ -75,6 +85,11 @@ const mockReport = {
     avgDeliveryHours: 14,
     avgDeliverySamples: 13,
     avgDeliveryCoveragePct: 81.3,
+    avgActualCost: 65,
+    avgShippingCharge: 80,
+    shippingMarginPerShipment: 15,
+    costSamples: 8,
+    costCoveragePct: 50,
     codCollected: 5700,
   },
   generatedAt: '2026-12-24T00:00:00Z',
@@ -105,11 +120,14 @@ describe('ShippingCompaniesPerformance', () => {
         from: '2026-11-01',
         to: '2026-11-30',
       });
-      expect(screen.getByText('Turbo')).toBeInTheDocument();
-      expect(screen.getByText('Bosta')).toBeInTheDocument();
+      expect(screen.getAllByText('Turbo').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('Bosta').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('83.3%').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText(/3,500\.00/).length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText(/8 شحنة/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('التكلفة المسجلة وفرق الشحن')).toBeInTheDocument();
+      expect(screen.getByText('غير مسجل')).toBeInTheDocument();
+      expect(screen.getAllByText(/\+15\.00 EGP/).length).toBeGreaterThanOrEqual(1);
     });
   });
 
@@ -120,10 +138,10 @@ describe('ShippingCompaniesPerformance', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => expect(screen.getByText('Turbo')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Turbo').length).toBeGreaterThanOrEqual(1));
     fireEvent.change(screen.getByPlaceholderText('بحث بشركة الشحن...'), { target: { value: 'تربو' } });
 
-    expect(screen.getByText('Turbo')).toBeInTheDocument();
+    expect(screen.getAllByText('Turbo').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText('Bosta')).not.toBeInTheDocument();
   });
 

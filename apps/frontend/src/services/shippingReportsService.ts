@@ -160,6 +160,11 @@ export interface ShippingCompanyRow {
   avgDeliveryHours: number;
   avgDeliverySamples: number;
   avgDeliveryCoveragePct: number;
+  avgActualCost: number | null;
+  avgShippingCharge: number | null;
+  shippingMarginPerShipment: number | null;
+  costSamples: number;
+  costCoveragePct: number;
   codCollected: number;
 }
 
@@ -175,6 +180,11 @@ export interface ShippingCompanyTotals {
   avgDeliveryHours: number;
   avgDeliverySamples: number;
   avgDeliveryCoveragePct: number;
+  avgActualCost: number | null;
+  avgShippingCharge: number | null;
+  shippingMarginPerShipment: number | null;
+  costSamples: number;
+  costCoveragePct: number;
   codCollected: number;
 }
 

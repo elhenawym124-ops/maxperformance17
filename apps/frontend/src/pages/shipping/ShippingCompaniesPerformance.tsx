@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Download, RefreshCw, Search, Truck } from 'lucide-react';
+import { ArrowRight, Download, RefreshCw, Search, Truck, Wallet } from 'lucide-react';
 import PeriodSelector, { PeriodRange } from '../../components/common/PeriodSelector';
 import { Button } from '../../components/ui/button';
 import {
@@ -83,7 +83,7 @@ export const ShippingCompaniesPerformance: React.FC = () => {
     if (!data?.rows?.length) return;
     exportToCsv(
       'shipping-companies-performance',
-      ['شركة الشحن', 'المزود', 'الشحنات', 'مسلّمة', 'مرتجعة', 'قيد التنفيذ', 'فاشلة', 'ملغية', 'نسبة التسليم %', 'نسبة المرتجع %', 'متوسط زمن التسليم (ساعة)', 'شحنات محتسبة في الزمن', 'تغطية الزمن %', 'COD محصّل'],
+      ['شركة الشحن', 'المزود', 'الشحنات', 'مسلّمة', 'مرتجعة', 'قيد التنفيذ', 'فاشلة', 'ملغية', 'نسبة التسليم %', 'نسبة المرتجع %', 'متوسط زمن التسليم (ساعة)', 'شحنات محتسبة في الزمن', 'تغطية الزمن %', 'COD محصّل', 'متوسط تكلفة الشحن المسجلة', 'متوسط المحصّل من العميل', 'فرق الشحن للشحنة', 'شحنات بتكلفة مسجلة', 'تغطية التكلفة %'],
       data.rows.map((r) => [
         r.name,
         r.providerKey,
@@ -99,6 +99,11 @@ export const ShippingCompaniesPerformance: React.FC = () => {
         r.avgDeliverySamples,
         r.avgDeliveryCoveragePct,
         r.codCollected,
+        r.avgActualCost ?? '',
+        r.avgShippingCharge ?? '',
+        r.shippingMarginPerShipment ?? '',
+        r.costSamples,
+        r.costCoveragePct,
       ]),
     );
   };
@@ -115,7 +120,7 @@ export const ShippingCompaniesPerformance: React.FC = () => {
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-foreground">مقارنة أداء شركات الشحن</h1>
-            <p className="text-xs text-muted-foreground">الشحنات والتسليم والمرتجع وزمن التوصيل حسب شركة الشحن</p>
+            <p className="text-xs text-muted-foreground">الشحنات والتسليم والمرتجع وزمن التوصيل والتكلفة المسجلة حسب شركة الشحن</p>
           </div>
         </div>
 
@@ -276,6 +281,89 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                 )}
               </table>
             </div>
+            {totals && totals.costSamples > 0 && (
+              <div className="border-t border-border/70 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+                  <Wallet className="h-4 w-4 text-primary" /> التكلفة المسجلة وفرق الشحن
+                </div>
+                <div className="border border-border/70 rounded-lg overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-start text-xs">
+                      <thead className="bg-muted/40 text-muted-foreground border-b border-border/70 font-medium">
+                        <tr>
+                          <th className="py-2.5 px-4 text-start">شركة الشحن</th>
+                          <th className="py-2.5 px-4 text-center">شحنات مسلّمة</th>
+                          <th className="py-2.5 px-4 text-center">شحنات بتكلفة مسجلة</th>
+                          <th className="py-2.5 px-4 text-center">تغطية التكلفة</th>
+                          <th className="py-2.5 px-4 text-center">متوسط تكلفة الشحن</th>
+                          <th className="py-2.5 px-4 text-center">متوسط المحصّل من العميل</th>
+                          <th className="py-2.5 px-4 text-center">فرق الشحن للشحنة</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border/60">
+                        {filteredRows.filter((row) => row.delivered > 0).map((row) => (
+                          <tr key={row.shippingCompanyId} className="hover:bg-muted/20 transition-colors">
+                            <td className="py-2.5 px-4 font-semibold text-foreground">{row.name}</td>
+                            <td className="py-2.5 px-4 text-center tabular-nums">{formatNumber(row.delivered)}</td>
+                            <td className="py-2.5 px-4 text-center tabular-nums">
+                              {row.costSamples > 0 ? formatNumber(row.costSamples) : 'غير مسجل'}
+                            </td>
+                            <td className="py-2.5 px-4 text-center tabular-nums">{row.costCoveragePct}%</td>
+                            <td className="py-2.5 px-4 text-center tabular-nums">
+                              {row.avgActualCost !== null ? formatCurrency(row.avgActualCost) : '—'}
+                            </td>
+                            <td className="py-2.5 px-4 text-center tabular-nums">
+                              {row.avgShippingCharge !== null ? formatCurrency(row.avgShippingCharge) : '—'}
+                            </td>
+                            <td className={`py-2.5 px-4 text-center tabular-nums font-semibold ${
+                              row.shippingMarginPerShipment === null
+                                ? 'text-muted-foreground'
+                                : row.shippingMarginPerShipment > 0
+                                ? 'text-success'
+                                : row.shippingMarginPerShipment < 0
+                                ? 'text-destructive'
+                                : 'text-foreground'
+                            }`}>
+                              {row.shippingMarginPerShipment !== null
+                                ? `${row.shippingMarginPerShipment > 0 ? '+' : ''}${formatCurrency(row.shippingMarginPerShipment)}`
+                                : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-muted/40 text-foreground font-bold border-t-2 border-border/70">
+                        <tr>
+                          <td className="py-2.5 px-4">الإجمالي الكلي</td>
+                          <td className="py-2.5 px-4 text-center tabular-nums">{formatNumber(totals.delivered)}</td>
+                          <td className="py-2.5 px-4 text-center tabular-nums">{formatNumber(totals.costSamples)}</td>
+                          <td className="py-2.5 px-4 text-center tabular-nums">{totals.costCoveragePct}%</td>
+                          <td className="py-2.5 px-4 text-center tabular-nums">
+                            {totals.avgActualCost !== null ? formatCurrency(totals.avgActualCost) : '—'}
+                          </td>
+                          <td className="py-2.5 px-4 text-center tabular-nums">
+                            {totals.avgShippingCharge !== null ? formatCurrency(totals.avgShippingCharge) : '—'}
+                          </td>
+                          <td className={`py-2.5 px-4 text-center tabular-nums ${
+                            totals.shippingMarginPerShipment !== null && totals.shippingMarginPerShipment < 0
+                              ? 'text-destructive'
+                              : totals.shippingMarginPerShipment !== null && totals.shippingMarginPerShipment > 0
+                              ? 'text-success'
+                              : 'text-foreground'
+                          }`}>
+                            {totals.shippingMarginPerShipment !== null
+                              ? `${totals.shippingMarginPerShipment > 0 ? '+' : ''}${formatCurrency(totals.shippingMarginPerShipment)}`
+                              : '—'}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  فرق الشحن = المحصّل من العميل − تكلفة شركة الشحن، للشحنات المسلّمة اللي لها تكلفة مسجلة.
+                </p>
+              </div>
+            )}
           </>
         )}
       </div>

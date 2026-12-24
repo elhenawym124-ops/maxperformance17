@@ -692,11 +692,34 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
       select: {
         id: true,
         shippingCompanyId: true,
+        orderId: true,
         createdAt: true,
-        order: { select: { deliveredAt: true } },
+        order: { select: { deliveredAt: true, shipping: true } },
       },
     }),
   ]);
+
+  const turboCarrierIds = new Set(
+    carriers
+      .filter((carrier) => String(carrier.providerKey || '').toUpperCase() === 'TURBO')
+      .map((carrier) => carrier.id),
+  );
+  const turboOrders = turboCarrierIds.size > 0
+    ? await prisma.order.findMany({
+      where: {
+        companyId,
+        id: {
+          in: [...new Set(
+            deliveredShipments
+              .filter((shipment) => turboCarrierIds.has(shipment.shippingCompanyId) && shipment.orderId)
+              .map((shipment) => shipment.orderId),
+          )],
+        },
+      },
+      select: { id: true, turboMetadata: true },
+    })
+    : [];
+  const turboMetadataByOrderId = new Map(turboOrders.map((order) => [order.id, order.turboMetadata]));
 
   const statsByCarrier = new Map();
   const getStats = (carrierId) => {
@@ -761,11 +784,29 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
     );
   }
 
+  const costByCarrier = new Map();
+  for (const shipment of deliveredShipments) {
+    if (!turboCarrierIds.has(shipment.shippingCompanyId)) continue;
+    const rawMetadata = turboMetadataByOrderId.get(shipment.orderId);
+    if (!rawMetadata) continue;
+    let metadata;
+    try { metadata = JSON.parse(rawMetadata); } catch { continue; }
+    const actualCost = Number(metadata?.actualShippingCost ?? metadata?.shipping_cost);
+    const shippingCharge = Number(shipment.order?.shipping);
+    if (!Number.isFinite(actualCost) || actualCost <= 0 || !Number.isFinite(shippingCharge) || shippingCharge < 0) continue;
+    const cur = costByCarrier.get(shipment.shippingCompanyId) || { samples: 0, totalCost: 0, totalShipping: 0 };
+    cur.samples += 1;
+    cur.totalCost += actualCost;
+    cur.totalShipping += shippingCharge;
+    costByCarrier.set(shipment.shippingCompanyId, cur);
+  }
+
   const rows = carriers.map((carrier) => {
     const stat = statsByCarrier.get(carrier.id) || {
       shipments: 0, delivered: 0, returned: 0, failed: 0, cancelled: 0, inProgress: 0, codCollected: 0,
     };
     const duration = durationByCarrier.get(carrier.id) || { totalMs: 0, count: 0 };
+    const cost = costByCarrier.get(carrier.id) || { samples: 0, totalCost: 0, totalShipping: 0 };
     return {
       shippingCompanyId: carrier.id,
       name: carrier.name,
@@ -782,6 +823,11 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
       avgDeliveryHours: duration.count > 0 ? round1(duration.totalMs / (duration.count * 3600 * 1000)) : 0,
       avgDeliverySamples: duration.count,
       avgDeliveryCoveragePct: stat.delivered > 0 ? round1((Math.min(duration.count, stat.delivered) / stat.delivered) * 100) : 0,
+      avgActualCost: cost.samples > 0 ? round2(cost.totalCost / cost.samples) : null,
+      avgShippingCharge: cost.samples > 0 ? round2(cost.totalShipping / cost.samples) : null,
+      shippingMarginPerShipment: cost.samples > 0 ? round2((cost.totalShipping - cost.totalCost) / cost.samples) : null,
+      costSamples: cost.samples,
+      costCoveragePct: stat.delivered > 0 ? round1((Math.min(cost.samples, stat.delivered) / stat.delivered) * 100) : 0,
       codCollected: round2(stat.codCollected),
     };
   }).sort((a, b) => b.shipments - a.shipments || b.delivered - a.delivered || a.name.localeCompare(b.name, 'ar'));
@@ -802,6 +848,14 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
   totals.avgDeliveryHours = totalDurationCount > 0 ? round1(totalDurationMs / (totalDurationCount * 3600 * 1000)) : 0;
   totals.avgDeliverySamples = totalDurationCount;
   totals.avgDeliveryCoveragePct = totals.delivered > 0 ? round1((Math.min(totalDurationCount, totals.delivered) / totals.delivered) * 100) : 0;
+  const totalCostSamples = Array.from(costByCarrier.values()).reduce((s, c) => s + c.samples, 0);
+  const totalActualCost = Array.from(costByCarrier.values()).reduce((s, c) => s + c.totalCost, 0);
+  const totalShippingCharge = Array.from(costByCarrier.values()).reduce((s, c) => s + c.totalShipping, 0);
+  totals.avgActualCost = totalCostSamples > 0 ? round2(totalActualCost / totalCostSamples) : null;
+  totals.avgShippingCharge = totalCostSamples > 0 ? round2(totalShippingCharge / totalCostSamples) : null;
+  totals.shippingMarginPerShipment = totalCostSamples > 0 ? round2((totalShippingCharge - totalActualCost) / totalCostSamples) : null;
+  totals.costSamples = totalCostSamples;
+  totals.costCoveragePct = totals.delivered > 0 ? round1((Math.min(totalCostSamples, totals.delivered) / totals.delivered) * 100) : 0;
 
   return {
     range: { from: from || null, to: to || null },
