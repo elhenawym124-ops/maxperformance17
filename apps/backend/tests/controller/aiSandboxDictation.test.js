@@ -22,10 +22,19 @@ describe('transcribeDictation', () => {
   test('returns the text of a recording, on the signed-in company account', async () => {
     transcribeAudio.mockResolvedValue({ text: ' كام أوردر النهارده ' });
     expect((await call(RECORDING)).body).toEqual({ success: true, text: 'كام أوردر النهارده' });
-    expect(transcribeAudio).toHaveBeenCalledWith({ audioSource: RECORDING, companyId: 'company_1' });
+    expect(transcribeAudio).toHaveBeenCalledWith({ audioSource: Buffer.from('AAAA', 'base64'), mimeType: 'audio/webm', companyId: 'company_1' });
   });
 
-  test.each([undefined, '', 'http://169.254.169.254/latest', '/etc/passwd', 'meta-media:1', 'data:text/html;base64,AAAA', { url: 'http://x' }])(
+  test.each(['data:audio/ogg;base64,\n/etc/passwd', 'data:audio/ogg;base64,http://169.254.169.254/latest'])(
+    'never hands on text that could be read as a path or a URL: %j',
+    async (audio) => {
+      transcribeAudio.mockResolvedValue({ text: '' });
+      await call(audio);
+      for (const [{ audioSource }] of transcribeAudio.mock.calls) expect(Buffer.isBuffer(audioSource)).toBe(true);
+    },
+  );
+
+  test.each([undefined, '', 'http://169.254.169.254/latest', '/etc/passwd', 'meta-media:1', 'data:text/html;base64,AAAA', 'data:audio/ogg;base64,', { url: 'http://x' }])(
     'refuses %p',
     async (audio) => {
       expect((await call(audio)).statusCode).toBe(400);

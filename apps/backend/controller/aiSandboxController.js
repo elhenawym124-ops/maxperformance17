@@ -176,14 +176,16 @@ async function resolveSandboxMessageAndAudio({ message, attachments, audio, audi
 
 /** A recorded question back as text, for the user to read before sending it. */
 async function transcribeDictation(req, res) {
-  const audio = req.body?.audio;
-  // A recording only: the transcriber would also fetch a URL or read a server file.
-  if (typeof audio !== 'string' || audio.length > MAX_SANDBOX_ATTACHMENT_DATA_CHARS || !/^data:audio\/[\w.+-]+[;,]/i.test(audio)) {
+  const audio = String(req.body?.audio ?? '');
+  const header = audio.length <= MAX_SANDBOX_ATTACHMENT_DATA_CHARS && /^data:(audio\/[\w.+-]+)[^,]*;base64,/i.exec(audio);
+  // Decoded here: given text, the transcriber would also fetch it as a URL or read it as a server file.
+  const recording = header ? Buffer.from(audio.slice(header[0].length), 'base64') : null;
+  if (!recording?.length) {
     return sendCodeError(res, 400, 'INVALID_AUDIO');
   }
   try {
     const { transcribeAudio } = require('../services/voice/voiceSttService');
-    const { text } = await transcribeAudio({ audioSource: audio, companyId: req.user?.companyId });
+    const { text } = await transcribeAudio({ audioSource: recording, mimeType: header[1], companyId: req.user?.companyId });
     return res.json({ success: true, text: String(text || '').trim() });
   } catch (error) {
     console.error('[AI Sandbox] dictation failed:', error.message);
