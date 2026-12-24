@@ -416,6 +416,19 @@ export const ShippingStatusMapping: React.FC = () => {
           updatedAt: data.updatedAt,
           updatedByName: data.updatedByName,
           history: data.history || [],
+          accounts: (provider.accounts || []).map((account) =>
+            account.hasOverride
+              ? account
+              : {
+                  ...account,
+                  mapping: data.mapping,
+                  rawMapping: data.rawMapping || {},
+                  customized: data.customized,
+                  updatedAt: data.updatedAt,
+                  updatedByName: data.updatedByName,
+                  history: data.history || [],
+                },
+          ),
         };
       }),
     );

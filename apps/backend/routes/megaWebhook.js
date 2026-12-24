@@ -309,12 +309,16 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     return { success: false, skipped: 'STALE_WAYBILL', orderId: order.id, trackingNumber: parsed.trackingNumber };
   }
 
+  // The account that shipped it; `carrier` is only the company's first Mega account.
+  const isMegaShipment = String(shipment?.carrierType || '').toUpperCase() === PROVIDER_KEY;
+  const accountId = (isMegaShipment && shipment.shippingCompanyId) || carrier.id;
+
   const carrierStatus = mapping.mapsToSystem;
   const mappingState = await loadCarrierStatusMappingState({
     prisma,
     companyId: order.companyId,
     providerKey: PROVIDER_KEY,
-    shippingCompanyId: carrier.id || null,
+    shippingCompanyId: accountId || null,
   }).catch(() => null);
   const customRule = resolveCustomCarrierRule(mappingState, carrierStatus, mapping.rawKey);
   const targetStatus = customRule ? customRule.orderStatus ?? null : carrierStatus;
@@ -356,7 +360,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     proofImages.length > 0 ? { megaImages: mergeProofImages(existingMeta?.megaImages, proofImages) } : {};
 
   const deliveryProof = {
-    shippingCompanyId: carrier.id,
+    shippingCompanyId: accountId,
     courierId: order.courierId || null,
     trackingNumber,
     deliveredAt,
@@ -392,7 +396,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
       prisma.shipment.update({
         where: { id: shipment.id },
         data: {
-          shippingCompanyId: carrier.id,
+          shippingCompanyId: accountId,
           carrierType: PROVIDER_KEY,
           status: effectiveShipmentStatus,
           trackingNumber: trackingNumber || shipment.trackingNumber,
@@ -410,7 +414,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
         data: {
           companyId: order.companyId,
           orderId: order.id,
-          shippingCompanyId: carrier.id,
+          shippingCompanyId: accountId,
           courierId: order.courierId || null,
           carrierType: PROVIDER_KEY,
           status: carrierStatus,
@@ -565,7 +569,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     prisma.order.update({
       where: { id: order.id },
       data: {
-        shippingCompanyId: carrier.id,
+        shippingCompanyId: accountId,
         providerKey: PROVIDER_KEY,
         ...(order.courierId ? { courierId: order.courierId } : {}),
         ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),

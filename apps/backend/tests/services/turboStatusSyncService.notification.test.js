@@ -17,6 +17,7 @@ const mockPrisma = {
   },
   order: {
     findFirst: jest.fn(),
+    findUnique: jest.fn(),
     update: jest.fn(),
   },
   guestOrder: {
@@ -56,7 +57,7 @@ jest.mock('../../services/socketService', () => ({
   getIO: () => null,
 }));
 
-const { syncTurboStatusToOrder } = require('../../services/turboStatusSyncService');
+const { syncTurboStatusToOrder, getCompanyTurboMapping } = require('../../services/turboStatusSyncService');
 const orderService = require('../../services/orderService');
 
 // Swan-like custom mapping: turbo `processing` (code 3) → SHIPPED
@@ -181,5 +182,121 @@ describe('turboStatusSyncService auto status change → notification routing', (
     // direct update still applied the status (previous behavior preserved)
     const updateData = mockPrisma.order.update.mock.calls[0][0].data;
     expect(updateData.status).toBe('SHIPPED');
+  });
+});
+
+describe('turboStatusSyncService per-account mapping resolution', () => {
+  const accountSettings = JSON.stringify({
+    carrierStatusMappings: {
+      TURBO: {
+        mapping: {
+          PROCESSING: { orderStatus: 'SHIPPED', paymentStatus: null },
+        },
+      },
+    },
+    carrierStatusAccountMappings: {
+      'turbo-account-2': {
+        providerKey: 'TURBO',
+        mapping: {
+          PROCESSING: { orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' },
+        },
+      },
+    },
+  });
+
+  beforeEach(() => {
+    mockPrisma.company.findUnique.mockResolvedValue({ settings: accountSettings });
+    mockPrisma.order.findFirst.mockReset();
+    mockPrisma.order.findUnique.mockReset();
+    mockPrisma.order.findUnique.mockResolvedValue(null);
+    mockPrisma.shipment.findFirst.mockReset();
+    mockPrisma.shipment.findFirst.mockResolvedValue(null);
+  });
+
+  test('resolves the override from the TURBO shipment when orderId is the order number', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'order-real-1',
+      orderNumber: 'ORD-900',
+      shippingCompanyId: null,
+      shipments: [
+        { id: 'shipment-turbo-2', carrierType: 'TURBO', shippingCompanyId: 'turbo-account-2' },
+      ],
+    });
+
+    const mapping = await getCompanyTurboMapping('company-1', 'ORD-900');
+
+    expect(mapping?.processing).toEqual({ orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' });
+    expect(mockPrisma.order.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          companyId: 'company-1',
+          OR: expect.arrayContaining([{ id: 'ORD-900' }, { orderNumber: 'ORD-900' }]),
+        }),
+      }),
+    );
+  });
+
+  test('resolves the override from the TURBO shipment when orderId is a real order id', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'order-real-2',
+      orderNumber: 'ORD-901',
+      shippingCompanyId: null,
+      shipments: [
+        { id: 'shipment-turbo-2', carrierType: 'TURBO', shippingCompanyId: 'turbo-account-2' },
+      ],
+    });
+    mockPrisma.order.findUnique.mockResolvedValue({
+      id: 'order-real-2',
+      companyId: 'company-1',
+      shippingCompanyId: null,
+    });
+
+    const mapping = await getCompanyTurboMapping('company-1', 'order-real-2');
+
+    expect(mapping?.processing).toEqual({ orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' });
+  });
+
+  test('falls back to the Turbo shipment code when no order id or number matches', async () => {
+    mockPrisma.order.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      shippingCompanyId: null,
+      shipments: [{ shippingCompanyId: 'turbo-account-2' }],
+    });
+
+    const mapping = await getCompanyTurboMapping('company-1', '7788990');
+
+    expect(mapping?.processing).toEqual({ orderStatus: 'DELIVERED', paymentStatus: 'COMPLETED' });
+    expect(mockPrisma.order.findFirst.mock.calls[1][0].where).toMatchObject({
+      companyId: 'company-1',
+      OR: expect.arrayContaining([{ turboTrackingNumber: '7788990' }]),
+    });
+  });
+
+  test('keeps the provider mapping when the account lookup fails', async () => {
+    mockPrisma.order.findFirst.mockRejectedValue(new Error('db down'));
+
+    const mapping = await getCompanyTurboMapping('company-1', 'ORD-900');
+
+    expect(mapping?.processing).toEqual({ orderStatus: 'SHIPPED', paymentStatus: null });
+  });
+
+  test('skips the order lookup entirely when the company has no account mappings', async () => {
+    mockPrisma.company.findUnique.mockResolvedValue({
+      settings: JSON.stringify({
+        carrierStatusMappings: {
+          TURBO: {
+            mapping: {
+              PROCESSING: { orderStatus: 'SHIPPED', paymentStatus: null },
+            },
+          },
+        },
+      }),
+    });
+
+    const mapping = await getCompanyTurboMapping('company-1', 'ORD-900');
+
+    expect(mapping?.processing).toEqual({ orderStatus: 'SHIPPED', paymentStatus: null });
+    expect(mockPrisma.order.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.order.findFirst).not.toHaveBeenCalled();
+    expect(mockPrisma.shipment.findFirst).not.toHaveBeenCalled();
   });
 });

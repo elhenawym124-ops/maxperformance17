@@ -44,6 +44,47 @@ function stripReturnSuffix(code) {
 }
 
 /**
+ * The account that shipped the order. `orderRef` is an order id from the pollers, but the
+ * webhook passes the order number, or Turbo's own code when it has no order number.
+ */
+async function resolveTurboOrderAccountId(prisma, companyId, orderRef) {
+  const select = {
+    shippingCompanyId: true,
+    shipments: {
+      where: { carrierType: 'TURBO' },
+      orderBy: { createdAt: 'desc' },
+      take: 1,
+      select: { shippingCompanyId: true },
+    },
+  };
+  let order = await prisma.order.findFirst({
+    where: { companyId, OR: [{ id: orderRef }, { orderNumber: orderRef }] },
+    select,
+  });
+  if (!order) {
+    order = await prisma.order.findFirst({
+      where: {
+        companyId,
+        OR: [
+          { turboTrackingNumber: orderRef },
+          { turboShipmentId: orderRef },
+          {
+            shipments: {
+              some: {
+                carrierType: 'TURBO',
+                OR: [{ trackingNumber: orderRef }, { externalShipmentId: orderRef }],
+              },
+            },
+          },
+        ],
+      },
+      select,
+    });
+  }
+  return order?.shipments?.[0]?.shippingCompanyId || order?.shippingCompanyId || null;
+}
+
+/**
  * Fetch the effective Turbo mapping (generic provider mapping first, legacy
  * company turboStatusMapping as fallback). Returns null when no custom mapping
  * is configured so the built-in defaults keep working.
@@ -52,21 +93,35 @@ async function getCompanyTurboMapping(companyId, orderId = null) {
   if (!companyId) return null;
   try {
     const prisma = getSharedPrismaClient();
-    const [company, orderRef] = await Promise.all([
-      prisma.company.findUnique({
-        where: { id: companyId },
-        select: { settings: true }
-      }),
-      orderId && prisma.order?.findUnique
-        ? prisma.order.findUnique({
-            where: { id: String(orderId) },
-            select: { companyId: true, shippingCompanyId: true },
-          }).catch(() => null)
-        : Promise.resolve(null),
-    ]);
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { settings: true }
+    });
     if (!company?.settings) return null;
-    const shippingCompanyId =
-      orderRef && orderRef.companyId === companyId ? orderRef.shippingCompanyId || null : null;
+
+    let parsedSettings = company.settings;
+    if (typeof parsedSettings === 'string') {
+      try {
+        parsedSettings = JSON.parse(parsedSettings);
+      } catch (_) {
+        parsedSettings = null;
+      }
+    }
+    const hasAccountMappings =
+      Object.keys(parsedSettings?.carrierStatusAccountMappings || {}).length > 0;
+    const orderRef = String(orderId || '').trim();
+
+    let shippingCompanyId = null;
+    if (hasAccountMappings && orderRef) {
+      try {
+        shippingCompanyId = await resolveTurboOrderAccountId(prisma, companyId, orderRef);
+      } catch (lookupError) {
+        console.warn(
+          `⚠️ [TURBO-SYNC] Failed to resolve Turbo account for ${companyId}/${orderRef}:`,
+          lookupError.message,
+        );
+      }
+    }
     const state = getCarrierStatusMappingState('TURBO', company.settings, shippingCompanyId);
     if (!state?.customized) return null;
     return Object.fromEntries(
@@ -908,6 +963,7 @@ function emitSocketEvent(companyId, eventData) {
 
 module.exports = {
   syncTurboStatusToOrder,
+  getCompanyTurboMapping,
   getPartialReturnCode,
   isReturnOrderNumber,
   stripReturnSuffix

@@ -206,12 +206,26 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     };
   }
 
+  // Match the HASHTAG shipment only; never write HASHTAG status over another carrier's row.
+  const shipment =
+    (order.shipments || []).find(
+      (s) =>
+        String(s.carrierType || '').toUpperCase() === 'HASHTAG' ||
+        (carrier.id && s.shippingCompanyId === carrier.id),
+    ) ||
+    // Legacy rows created before carrierType/shippingCompanyId were populated.
+    (order.shipments || []).find((s) => !s.carrierType && !s.shippingCompanyId) ||
+    null;
+  // The account that shipped it; `carrier` is only the company's first Hashtag account.
+  const isHashtagShipment = String(shipment?.carrierType || '').toUpperCase() === 'HASHTAG';
+  const accountId = (isHashtagShipment && shipment.shippingCompanyId) || carrier.id;
+
   const carrierStatus = mapping.mapsToSystem;
   const mappingState = await loadCarrierStatusMappingState({
     prisma,
     companyId: order.companyId,
     providerKey: 'HASHTAG',
-    shippingCompanyId: carrier.id || null,
+    shippingCompanyId: accountId || null,
   }).catch(() => null);
   const customRule = resolveCustomCarrierRule(mappingState, carrierStatus);
   const targetStatus = customRule ? customRule.orderStatus ?? null : carrierStatus;
@@ -234,23 +248,13 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
   const trackingNumber = parsed.trackingNumber || order.trackingNumber || null;
 
   const deliveryProof = {
-    shippingCompanyId: carrier.id,
+    shippingCompanyId: accountId,
     courierId: courier?.id || order.courierId || null,
     trackingNumber,
     deliveredAt,
   };
 
   // 1) Shipment mirror (the provider-facing record).
-  // Match the HASHTAG shipment only; never write HASHTAG status over another carrier's row.
-  const shipment =
-    (order.shipments || []).find(
-      (s) =>
-        String(s.carrierType || '').toUpperCase() === 'HASHTAG' ||
-        (carrier.id && s.shippingCompanyId === carrier.id),
-    ) ||
-    // Legacy rows created before carrierType/shippingCompanyId were populated.
-    (order.shipments || []).find((s) => !s.carrierType && !s.shippingCompanyId) ||
-    null;
   const shipmentMeta = {
     ...parseMetadata(shipment?.metadata),
     hashtagProviderStatus: parsed.rawStatus ? String(parsed.rawStatus) : null,
@@ -265,7 +269,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
       prisma.shipment.update({
         where: { id: shipment.id },
         data: {
-          shippingCompanyId: carrier.id,
+          shippingCompanyId: accountId,
           courierId: courier?.id || shipment.courierId || null,
           carrierType: 'HASHTAG',
           status: carrierStatus,
@@ -282,7 +286,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
         data: {
           companyId: order.companyId,
           orderId: order.id,
-          shippingCompanyId: carrier.id,
+          shippingCompanyId: accountId,
           courierId: courier?.id || null,
           carrierType: 'HASHTAG',
           status: carrierStatus,
@@ -403,7 +407,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     prisma.order.update({
       where: { id: order.id },
       data: {
-        shippingCompanyId: carrier.id,
+        shippingCompanyId: accountId,
         providerKey: 'HASHTAG',
         ...(courier?.id ? { courierId: courier.id } : {}),
         ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),

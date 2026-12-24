@@ -152,12 +152,13 @@ describe("ShippingStatusMapping", () => {
     mockApiGet.mockImplementation((url: string) =>
       Promise.resolve(url === "/settings/shipping-status-mappings" ? mappingPayload : statusesPayload),
     );
-    mockApiPut.mockImplementation((_url: string, body: { mapping: Record<string, unknown> }) =>
+    mockApiPut.mockImplementation((_url: string, body: { mapping: Record<string, unknown>; rawMapping?: unknown }) =>
       Promise.resolve({
         data: {
           success: true,
           data: {
             mapping: body.mapping,
+            rawMapping: body.rawMapping || {},
             defaults,
             customized: true,
             updatedAt: new Date().toISOString(),
@@ -283,6 +284,44 @@ describe("ShippingStatusMapping", () => {
         "/settings/shipping-status-mappings/MEGA",
         expect.objectContaining({
           shippingCompanyId: "carrier-mega-2",
+          mapping: expect.objectContaining({
+            DELIVERED: { orderStatus: "RETURNED", paymentStatus: "REFUNDED" },
+          }),
+        }),
+      );
+    });
+  });
+
+  it("propagates a provider save to accounts without an override", async () => {
+    renderPage();
+    await screen.findByLabelText("حساب الشحن");
+
+    const providerOrderSelect = screen.getByLabelText("حالة الطلب لحالة تم التسليم") as HTMLSelectElement;
+    fireEvent.change(providerOrderSelect, { target: { value: "RETURNED" } });
+    fireEvent.change(screen.getByLabelText("حالة الطلب للحالة الخام عنوان خطأ"), { target: { value: "DELIVERED" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /حفظ جدول الحالات/ })[0]);
+
+    await waitFor(() => expect(mockApiPut).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/آخر تعديل: مدير/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("حساب الشحن"), { target: { value: "carrier-mega" } });
+
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText("حالة الطلب لحالة تم التسليم") as HTMLSelectElement).value,
+      ).toBe("RETURNED");
+    });
+    expect((screen.getByLabelText("حالة الطلب للحالة الخام عنوان خطأ") as HTMLSelectElement).value).toBe("DELIVERED");
+
+    const paymentSelect = screen.getByLabelText("حالة الدفع لحالة تم التسليم");
+    fireEvent.change(paymentSelect, { target: { value: "REFUNDED" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /حفظ جدول الحالات/ })[0]);
+
+    await waitFor(() => {
+      expect(mockApiPut).toHaveBeenLastCalledWith(
+        "/settings/shipping-status-mappings/MEGA",
+        expect.objectContaining({
+          shippingCompanyId: "carrier-mega",
           mapping: expect.objectContaining({
             DELIVERED: { orderStatus: "RETURNED", paymentStatus: "REFUNDED" },
           }),

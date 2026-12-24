@@ -288,6 +288,69 @@ describe('megaWebhook', () => {
     expect(prisma.order.update.mock.calls.at(-1)[0].data.deliveredAt).toBeUndefined();
   });
 
+  test('uses the shipment account override and keeps that account on shipment and order writes', async () => {
+    const prisma = makePrisma({
+      carrier: {
+        id: 'carrier-mega-1',
+        name: 'Mega (ميجا)',
+        settings: '{}',
+        isActive: false,
+      },
+      companySettings: {
+        carrierStatusAccountMappings: {
+          'carrier-mega-2': {
+            providerKey: 'MEGA',
+            mapping: {
+              DELIVERED: { orderStatus: 'PROCESSING', paymentStatus: 'REFUNDED' },
+            },
+          },
+        },
+      },
+      order: makeOrder({
+        status: 'CONFIRMED',
+        shipments: [
+          {
+            id: 'shipment-2',
+            carrierType: 'MEGA',
+            shippingCompanyId: 'carrier-mega-2',
+            metadata: '{}',
+            trackingNumber: 'WY1',
+            courierId: null,
+          },
+        ],
+      }),
+    });
+
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '5' },
+      { prisma, companyId: 'comp-1' },
+    );
+
+    expect(result.mapsToSystem).toBe('PROCESSING');
+    expect(prisma.shipment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ shippingCompanyId: 'carrier-mega-2' }),
+      }),
+    );
+    expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      'PROCESSING',
+      expect.any(String),
+      'SYSTEM',
+      'Mega',
+      null,
+      true,
+      expect.objectContaining({
+        deliveryProof: expect.objectContaining({ shippingCompanyId: 'carrier-mega-2' }),
+      }),
+    );
+    expect(prisma.order.update.mock.calls.at(-1)[0].data).toMatchObject({
+      shippingCompanyId: 'carrier-mega-2',
+      paymentStatus: 'REFUNDED',
+    });
+  });
+
   test('payment-only mapping keeps carrier delivery/COD facts from the carrier event', async () => {
     const prisma = makePrisma({
       companySettings: {

@@ -232,6 +232,99 @@ describe('shipping hardening regressions', () => {
     );
   });
 
+  test('hashtagWebhook uses the shipment account override and keeps that account on shipment and order writes', async () => {
+    const prisma = {
+      company: {
+        findUnique: jest.fn().mockResolvedValue({
+          settings: JSON.stringify({
+            carrierStatusAccountMappings: {
+              'carrier-ht-2': {
+                providerKey: 'HASHTAG',
+                mapping: {
+                  OUT_FOR_DELIVERY: { orderStatus: 'DELIVERED', paymentStatus: 'REFUNDED' },
+                },
+              },
+            },
+          }),
+        }),
+      },
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ord-ht-2',
+          orderNumber: 'ORD-HT-2',
+          companyId: 'comp-1',
+          status: 'SHIPPED',
+          providerKey: 'HASHTAG',
+          trackingNumber: 'HT-2',
+          deliveredAt: null,
+          metadata: '{}',
+          governorate: 'القاهرة',
+          city: 'القاهرة',
+          customerAddress: 'مدينة نصر',
+          shippingAddress: 'مدينة نصر',
+          currency: 'EGP',
+          shipments: [
+            {
+              id: 'shipment-2',
+              carrierType: 'HASHTAG',
+              shippingCompanyId: 'carrier-ht-2',
+              trackingNumber: 'HT-2',
+              metadata: '{}',
+              courierId: null,
+            },
+          ],
+        }),
+        update: jest.fn(async ({ data }) => ({ id: 'ord-ht-2', ...data })),
+      },
+      shippingCompany: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'carrier-ht-1',
+          name: 'Hashtag',
+          settings: '{}',
+          isActive: false,
+        }),
+      },
+      shipment: {
+        update: jest.fn(async ({ data }) => ({ id: 'shipment-2', ...data })),
+        create: jest.fn(async ({ data }) => ({ id: 'shipment-new', ...data })),
+      },
+      orderStatusHistory: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
+    };
+
+    const result = await processHashtagWebhook(
+      { tracking_number: 'HT-2', status: 'out_for_delivery' },
+      { prisma },
+    );
+
+    expect(result.mapsToSystem).toBe('DELIVERED');
+    expect(prisma.shipment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ shippingCompanyId: 'carrier-ht-2' }),
+      }),
+    );
+    const orderService = require('../../services/orderService');
+    expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      'DELIVERED',
+      expect.any(String),
+      'SYSTEM',
+      'Hashtag Express',
+      null,
+      true,
+      expect.objectContaining({
+        deliveryProof: expect.objectContaining({ shippingCompanyId: 'carrier-ht-2' }),
+      }),
+    );
+    expect(prisma.order.update.mock.calls.at(-1)[0].data).toMatchObject({
+      shippingCompanyId: 'carrier-ht-2',
+      paymentStatus: 'REFUNDED',
+    });
+  });
+
   test('hashtagWebhook does not let a late shipped event downgrade a delivered order', async () => {
     const prisma = {
       company: {
