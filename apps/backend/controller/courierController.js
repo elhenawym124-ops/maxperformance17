@@ -324,6 +324,8 @@ async function updateShipmentStatus(req, res) {
       collectedAmount,
       deliveryNotes,
       pin: req.body?.pin,
+      pinVerified: req.user?.role === 'COURIER' && req.user?.pinVerified === true,
+      localId: req.body?.localId,
       otp: req.body?.otp,
       failureReasonCode: req.body?.failureReasonCode,
       nextAttemptDate: req.body?.nextAttemptDate,

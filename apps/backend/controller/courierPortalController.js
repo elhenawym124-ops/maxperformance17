@@ -207,7 +207,9 @@ async function syncOffline(req, res) {
     }
 
     const events = Array.isArray(req.body) ? req.body : (req.body?.events || []);
-    const result = await courierPortalService.syncOfflineEvents(companyId, courierId, events);
+    const result = await courierPortalService.syncOfflineEvents(companyId, courierId, events, {
+      pinVerified: req.user?.pinVerified === true
+    });
 
     res.json({
       success: true,

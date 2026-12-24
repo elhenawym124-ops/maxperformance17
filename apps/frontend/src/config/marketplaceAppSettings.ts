@@ -377,6 +377,7 @@ export const DEFAULT_INTERNAL_COURIER_FLEET_SETTINGS = {
     runCodePrefix: "RUN",
     autoPrintManifestOnDispatch: false,
     includeCustomerPhoneInManifest: true,
+    allowUnverifiedCouriers: false,
   },
   remittance: {
     defaultTreasuryAccountId: "",

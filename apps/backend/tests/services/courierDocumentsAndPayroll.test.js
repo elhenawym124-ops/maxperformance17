@@ -41,7 +41,7 @@ const mockPrisma = {
   treasuryTransaction: {
     create: jest.fn(),
   },
-  installedApp: {
+  companyApp: {
     findFirst: jest.fn(),
   },
   deliveryRun: {
@@ -170,7 +170,7 @@ describe('SHIP-W15: Courier Documents, Compensation, and Payroll Engine', () => 
         name: 'أحمد سعيد',
         documentsStatus: 'INCOMPLETE',
       });
-      mockPrisma.installedApp.findFirst.mockResolvedValue({
+      mockPrisma.companyApp.findFirst.mockResolvedValue({
         settings: { general: { allowUnverifiedCouriers: false } },
       });
 
@@ -189,7 +189,7 @@ describe('SHIP-W15: Courier Documents, Compensation, and Payroll Engine', () => 
         name: 'أحمد سعيد',
         documentsStatus: 'INCOMPLETE',
       });
-      mockPrisma.installedApp.findFirst.mockResolvedValue({
+      mockPrisma.companyApp.findFirst.mockResolvedValue({
         settings: { general: { allowUnverifiedCouriers: true } },
       });
       mockPrisma.deliveryRun.count.mockResolvedValue(0);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   XMarkIcon,
   CheckCircleIcon,
@@ -7,8 +8,13 @@ import {
   CloudArrowUpIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
-import courierPortalApi, { FailureReason, FALLBACK_FAILURE_REASONS } from './services/courierPortalApi';
-import { enqueueAction } from './services/offlineQueue';
+import courierPortalApi, {
+  canSendLater,
+  FailureReason,
+  FALLBACK_FAILURE_REASONS,
+} from './services/courierPortalApi';
+import { dropRefused, enqueueAction, newLocalId } from './services/offlineQueue';
+import { recipientOf } from '../shipping/couriers/recipient';
 import { DateInput } from '../../components/ui/DateInput';
 
 export type DeliverySheetActionType = 'DELIVERED' | 'FAILED' | 'DELAYED';
@@ -35,6 +41,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
   otpRequired = false,
   onActionComplete,
 }) => {
+  const navigate = useNavigate();
   const [actionType, setActionType] = useState<DeliverySheetActionType>('DELIVERED');
   const [collectedAmount, setCollectedAmount] = useState<number>(0);
   const [otp, setOtp] = useState<string>('');
@@ -51,7 +58,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
       setCollectedAmount(orderTotal);
       setOtp('');
       setNotes('');
-      setFailureReasonCode(FALLBACK_FAILURE_REASONS[0]?.code || "CUSTOMER_UNAVAILABLE");
+      setFailureReasonCode(failureReasons[0]?.code || "CUSTOMER_UNAVAILABLE");
       // default next attempt date to tomorrow
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
@@ -68,9 +75,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
       .then((res) => {
         if (isMounted && res.data && res.data.length > 0) {
           setFailureReasons(res.data);
-          if (!failureReasonCode) {
-            setFailureReasonCode(res.data[0]?.code || "CUSTOMER_UNAVAILABLE");
-          }
+          setFailureReasonCode(res.data[0]?.code || "CUSTOMER_UNAVAILABLE");
         }
       })
       .catch(() => {
@@ -82,6 +87,8 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
   }, []);
 
   if (!isOpen || !shipment) return null;
+
+  const { name, number } = recipientOf(shipment);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,6 +119,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
     setSubmitting(true);
 
     const payload = {
+      localId: newLocalId(),
       status: actionType,
       collectedAmount: actionType === 'DELIVERED' ? Number(collectedAmount) : 0,
       otp: actionType === 'DELIVERED' && otp.trim() ? otp.trim() : undefined,
@@ -120,16 +128,10 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
       nextAttemptDate: actionType !== 'DELIVERED' ? nextAttemptDate : undefined,
     };
 
-    // If completely offline, queue immediately
-    const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
-    if (!isOnline) {
+    const saveForLater = async () => {
       try {
-        await enqueueAction({
-          runId,
-          shipmentId: shipment.id,
-          ...payload,
-        });
-        toast.info('تم حفظ العملية بدون إنترنت - سيتم المزامنة تلقائياً عند استعادة الاتصال', {
+        await enqueueAction({ runId, shipmentId: shipment.id, label: `${number} - ${name}`, ...payload });
+        toast.info('العملية محفوظة على الموبايل وستُرسل تلقائياً عند عودة الاتصال', {
           icon: <CloudArrowUpIcon className="w-5 h-5 text-warning" />,
         });
         onActionComplete({
@@ -139,17 +141,18 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
           queued: true,
         });
         onClose();
-      } catch (qErr) {
-        toast.error('تعذر حفظ العملية محلياً');
-      } finally {
-        setSubmitting(false);
+      } catch {
+        toast.error('تعذر حفظ العملية على الموبايل، لم تُسجل');
       }
-      return;
-    }
+    };
 
-    // Attempt online submission
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await saveForLater();
+        return;
+      }
       await courierPortalApi.updateDeliveryAction(runId, shipment.id, payload);
+      void dropRefused(shipment.id);
       toast.success(
         actionType === 'DELIVERED'
           ? 'تم تسجيل التسليم بنجاح'
@@ -165,34 +168,17 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
       });
       onClose();
     } catch (err: any) {
-      console.warn('Online submission failed, falling back to offline queue:', err);
-      // Fallback to offline queue on network failures
-      try {
-        await enqueueAction({
-          runId,
-          shipmentId: shipment.id,
-          ...payload,
-        });
-        toast.info('تم حفظ العملية بدون إنترنت وسيتم إعادة المحاولة تلقائياً', {
-          icon: <CloudArrowUpIcon className="w-5 h-5 text-warning" />,
-        });
-        onActionComplete({
-          status: actionType,
-          collectedAmount: payload.collectedAmount,
-          shipmentId: shipment.id,
-          queued: true,
-        });
-        onClose();
-      } catch (queueErr) {
-        toast.error(err?.message || 'تعذر تسجيل العملية');
+      if (canSendLater(err)) {
+        await saveForLater();
+        if (err?.response?.status === 401) navigate('/courier-portal/login', { replace: true });
+      } else {
+        // Refused (wrong code, already delivered…): the sheet stays open to correct it
+        toast.error(err.response.data?.message || 'تعذر تسجيل العملية');
       }
     } finally {
       setSubmitting(false);
     }
   };
-
-  const orderNum = shipment.order?.orderNumber || shipment.trackingNumber || shipment.id;
-  const customerName = shipment.order?.customerName || 'عميل';
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-muted backdrop-blur-sm p-0 sm:p-4">
@@ -207,7 +193,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
               تحديث حالة الشحنة
             </h3>
             <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5">
-              طلب <span className="font-mono font-semibold">{orderNum}</span> - {customerName}
+              طلب <span className="font-mono font-semibold">{number}</span> - {name}
             </p>
           </div>
           <button

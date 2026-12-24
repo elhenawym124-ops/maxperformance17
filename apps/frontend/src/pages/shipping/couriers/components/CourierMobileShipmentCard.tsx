@@ -8,6 +8,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { DeliveryRunItem } from '../../../../services/courierService';
 import { codDue } from '../codDue';
+import { recipientOf } from '../recipient';
 import { useCurrency } from '../../../../hooks/useCurrency';
 
 interface CourierMobileShipmentCardProps {
@@ -28,7 +29,7 @@ export const CourierMobileShipmentCard: React.FC<CourierMobileShipmentCardProps>
   formatWhatsAppUrl,
 }) => {
   const { formatPrice } = useCurrency();
-  const phone = s.order?.customerPhone || '';
+  const { name, phone, number } = recipientOf(s);
   const address = s.order?.customerAddress || s.destinationAddress || '';
   const total = codDue(s);
 
@@ -39,7 +40,7 @@ export const CourierMobileShipmentCard: React.FC<CourierMobileShipmentCardProps>
         <div>
           <div className="flex items-center gap-1.5">
             <span className="font-mono font-bold text-xs text-foreground dark:text-muted-foreground">
-              {s.order?.orderNumber}
+              {number}
             </span>
             <button
               onClick={() => onViewWaybill(s)}
@@ -51,7 +52,7 @@ export const CourierMobileShipmentCard: React.FC<CourierMobileShipmentCardProps>
             </button>
           </div>
           <h4 className="font-bold text-sm text-foreground dark:text-muted-foreground mt-0.5">
-            {s.order?.customerName}
+            {name}
           </h4>
         </div>
         <div className="text-left">
@@ -97,9 +98,7 @@ export const CourierMobileShipmentCard: React.FC<CourierMobileShipmentCardProps>
           <a
             href={formatWhatsAppUrl(
               phone,
-              `مرحباً ${s.order?.customerName || ''}، أنا كابتن ${runCourierName || ''} ومعي طلبك رقم ${
-                s.order?.orderNumber || ''
-              }`
+              `مرحباً ${name}، أنا كابتن ${runCourierName || ''} ومعي طلبك رقم ${number}`
             )}
             target="_blank"
             rel="noopener noreferrer"

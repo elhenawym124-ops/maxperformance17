@@ -91,6 +91,16 @@ export const InternalCourierFleetSettingsTab: React.FC<InternalCourierFleetSetti
                 </span>
               </div>
             </label>
+
+            <label className="flex items-start gap-3 p-3 rounded-xl border border-border/40 bg-muted/20 hover:bg-muted/40 cursor-pointer transition">
+              <input
+                type="checkbox"
+                checked={Boolean(courierGeneral["allowUnverifiedCouriers"] ?? false)}
+                onChange={(e) => updateAtPath("general.allowUnverifiedCouriers", e.target.checked)}
+                className="mt-0.5 rounded border-border text-primary focus:ring-primary"
+              />
+              <span className="text-xs font-medium text-foreground">السماح بإسناد مأموريات لمندوب لم تُعتمد مستنداته</span>
+            </label>
           </div>
         </div>
       </div>

@@ -6,10 +6,13 @@ import {
   ChatBubbleLeftRightIcon,
   ArrowRightCircleIcon,
   XMarkIcon,
-  NoSymbolIcon
+  NoSymbolIcon,
+  KeyIcon
 } from '@heroicons/react/24/outline';
-import { DeliveryRun, DeliveryRunItem } from '../../../../services/courierService';
+import { toast } from 'sonner';
+import courierService, { DeliveryRun, DeliveryRunItem } from '../../../../services/courierService';
 import { codDue } from '../codDue';
+import { recipientOf } from '../recipient';
 
 interface DeliveryRunDetailModalProps {
   selectedRun: DeliveryRun;
@@ -36,6 +39,16 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
   formatDate,
   formatPrice
 }) => {
+  const resendCode = async (shipment: DeliveryRunItem) => {
+    try {
+      const res = await courierService.resendDeliveryCode(shipment.id);
+      if (res.data.sent) toast.success(res.message);
+      else toast.warning(res.message);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'تعذر إرسال كود الاستلام');
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm print:p-0 print:bg-white">
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-[1200px] max-h-[90vh] shadow-xl flex flex-col overflow-hidden print:border-none print:shadow-none print:max-h-none">
@@ -139,10 +152,10 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
                 {selectedRun.shipments?.map((s, idx) => (
                   <tr key={s.id}>
                     <td className="py-2.5 px-3 tabular-nums font-mono text-muted-foreground">{idx + 1}</td>
-                    <td className="py-2.5 px-3 font-mono font-medium">{s.order?.orderNumber}</td>
+                    <td className="py-2.5 px-3 font-mono font-medium">{recipientOf(s).number}</td>
                     <td className="py-2.5 px-3">
-                      <div className="font-medium">{s.order?.customerName}</div>
-                      <div className="text-[11px] text-muted-foreground font-mono" dir="ltr">{s.order?.customerPhone}</div>
+                      <div className="font-medium">{recipientOf(s).name}</div>
+                      <div className="text-[11px] text-muted-foreground font-mono" dir="ltr">{recipientOf(s).phone}</div>
                     </td>
                     <td className="py-2.5 px-3 max-w-[200px] truncate">
                       {s.order?.governorate ? `${s.order.governorate} - ` : ''}
@@ -178,6 +191,17 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
                           >
                             <ArrowRightCircleIcon className="w-3.5 h-3.5 text-warning" />
                             نقل
+                          </button>
+                        )}
+                        {selectedRun.otpRequired && s.status !== 'DELIVERED' &&
+                         !['SETTLED', 'CANCELLED'].includes(selectedRun.status) && (
+                          <button
+                            onClick={() => void resendCode(s)}
+                            title="إرسال كود استلام جديد للعميل"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
+                          >
+                            <KeyIcon className="w-3.5 h-3.5 text-primary" />
+                            كود جديد
                           </button>
                         )}
                       </div>

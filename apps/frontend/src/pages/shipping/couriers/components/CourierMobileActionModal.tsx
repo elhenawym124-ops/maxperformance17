@@ -1,5 +1,6 @@
 import React from 'react';
 import { DeliveryRun, DeliveryRunItem } from '../../../../services/courierService';
+import { recipientOf } from '../recipient';
 
 interface CourierMobileActionModalProps {
   selectedShipment: DeliveryRunItem | null;
@@ -56,13 +57,13 @@ export const CourierMobileActionModal: React.FC<CourierMobileActionModalProps> =
           <div>
             الطلب:{' '}
             <span className="font-semibold text-foreground dark:text-muted-foreground font-mono">
-              {selectedShipment.order?.orderNumber}
+              {recipientOf(selectedShipment).number}
             </span>
           </div>
           <div>
             العميل:{' '}
             <span className="font-semibold text-foreground dark:text-muted-foreground">
-              {selectedShipment.order?.customerName}
+              {recipientOf(selectedShipment).name}
             </span>
           </div>
         </div>

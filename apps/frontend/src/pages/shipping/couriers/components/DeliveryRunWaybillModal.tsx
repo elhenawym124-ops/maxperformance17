@@ -2,6 +2,7 @@ import React from 'react';
 import { PrinterIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { DeliveryRun, DeliveryRunItem } from '../../../../services/courierService';
 import { codDue } from '../codDue';
+import { recipientOf } from '../recipient';
 
 interface DeliveryRunWaybillModalProps {
   viewingWaybill: { run: DeliveryRun; shipment?: DeliveryRunItem };
@@ -72,7 +73,7 @@ export const DeliveryRunWaybillModal: React.FC<DeliveryRunWaybillModalProps> = (
                 <div className="text-left font-mono">
                   <div className="text-[11px] text-muted-foreground">BARCODE / REF</div>
                   <div className="text-sm font-black border border-border dark:border-border px-2.5 py-1 rounded mt-0.5">
-                    *{s.order?.orderNumber}*
+                    *{recipientOf(s).number}*
                   </div>
                   <div className="text-[10px] text-muted-foreground mt-0.5">طرد رقم {idx + 1}</div>
                 </div>
@@ -83,10 +84,10 @@ export const DeliveryRunWaybillModal: React.FC<DeliveryRunWaybillModalProps> = (
                 <div>
                   <div className="font-bold text-[11px] text-muted-foreground mb-1">بيانات العميل والمستلم:</div>
                   <div className="font-bold text-sm text-foreground dark:text-muted-foreground">
-                    {s.order?.customerName}
+                    {recipientOf(s).name}
                   </div>
                   <div className="font-mono font-semibold mt-0.5" dir="ltr">
-                    {s.order?.customerPhone}
+                    {recipientOf(s).phone}
                   </div>
                   <div className="mt-1 text-foreground dark:text-muted-foreground">
                     {s.order?.governorate ? `${s.order.governorate} - ` : ''}

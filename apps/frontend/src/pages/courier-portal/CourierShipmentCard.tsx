@@ -5,7 +5,9 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   ClockIcon,
+  CloudArrowUpIcon,
 } from '@heroicons/react/24/outline';
+import { recipientOf } from '../shipping/couriers/recipient';
 
 interface CourierShipmentCardProps {
   shipment: any;
@@ -20,9 +22,7 @@ export const CourierShipmentCard: React.FC<CourierShipmentCardProps> = ({
   formatWhatsAppUrl,
   getMapUrl,
 }) => {
-  const customerName = shipment.order?.customerName || 'عميل';
-  const customerPhone = shipment.order?.customerPhone || '';
-  const orderNum = shipment.order?.orderNumber || shipment.trackingNumber || shipment.id;
+  const { name: customerName, phone: customerPhone, number: orderNum } = recipientOf(shipment);
   const address = shipment.destinationAddress || shipment.order?.customerAddress || 'عنوان غير محدد';
   const city = shipment.destinationCity || shipment.destinationGovernorate || shipment.order?.governorate || '';
   const totalCod = Number(shipment.order?.total ?? shipment.codAmount ?? 0);
@@ -57,6 +57,12 @@ export const CourierShipmentCard: React.FC<CourierShipmentCardProps> = ({
               </span>
             )}
           </div>
+          {shipment.queued && (
+            <p className="flex items-center gap-1 text-[11px] font-semibold text-warning mt-1">
+              <CloudArrowUpIcon className="w-3.5 h-3.5" />
+              لم تُرسل بعد
+            </p>
+          )}
           <h3 className="font-bold text-xs text-foreground dark:text-muted-foreground mt-1">
             {customerName}
           </h3>

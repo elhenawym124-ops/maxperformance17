@@ -197,6 +197,7 @@ const DEFAULT_MARKETPLACE_APP_SETTINGS = {
       runCodePrefix: 'RUN',
       autoPrintManifestOnDispatch: false,
       includeCustomerPhoneInManifest: true,
+      allowUnverifiedCouriers: false,
     },
     remittance: {
       defaultTreasuryAccountId: '',

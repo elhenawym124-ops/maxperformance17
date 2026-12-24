@@ -210,7 +210,8 @@ async function getCourierMe(courierId, companyId) {
     where: {
       courierId,
       companyId,
-      status: { in: ['DISPATCHED', 'IN_PROGRESS', 'DRAFT'] }
+      // COMPLETED: every parcel is reported, but the cash is still with the courier until it is settled
+      status: { in: ['DISPATCHED', 'IN_PROGRESS', 'DRAFT', 'COMPLETED'] }
     },
     orderBy: { createdAt: 'desc' },
     select: {
@@ -220,14 +221,19 @@ async function getCourierMe(courierId, companyId) {
       dispatchDate: true,
       totalShipments: true,
       totalCODExpected: true,
-      totalCODCollected: true,
-      totalReturnedCount: true
+      shipments: { select: { status: true, collectedAmount: true } }
     }
   });
 
   return {
     courier,
-    activeRuns
+    // The run's own totals are only written at settlement, so count from the parcels
+    activeRuns: activeRuns.map(({ shipments, ...run }) => ({
+      ...run,
+      deliveredCount: shipments.filter((s) => s.status === 'DELIVERED').length,
+      totalReturnedCount: shipments.filter((s) => ['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)).length,
+      totalCODCollected: shipments.reduce((sum, s) => sum + Number(s.collectedAmount || 0), 0)
+    }))
   };
 }
 
@@ -309,7 +315,7 @@ async function verifyLinkPin({ runId, pin, token }) {
 /**
  * Synchronize offline field delivery updates in batch with idempotency and conflict resolution
  */
-async function syncOfflineEvents(companyId, courierId, events = []) {
+async function syncOfflineEvents(companyId, courierId, events = [], { pinVerified = false } = {}) {
   if (!Array.isArray(events)) {
     throw serviceError('قائمة الأحداث يجب أن تكون مصفوفة', 400, 'INVALID_EVENTS_ARRAY');
   }
@@ -425,6 +431,7 @@ async function syncOfflineEvents(companyId, courierId, events = []) {
         deliveryNotes: notes,
         courierId,
         pin,
+        pinVerified,
         otp,
         failureReasonCode,
         nextAttemptDate,
@@ -433,7 +440,16 @@ async function syncOfflineEvents(companyId, courierId, events = []) {
 
       results.push({ localId, status: 'accepted' });
     } catch (err) {
-      results.push({ localId, status: 'rejected', reason: err.message || 'خطأ أثناء مزامنة الشحنة' });
+      // An unexpected failure may pass on the next try; a refusal needs the courier to act
+      const retryable = !err.statusCode || err.statusCode >= 500;
+      if (retryable) console.error('❌ [COURIER-PORTAL] Sync event failed:', err);
+      results.push({
+        localId,
+        status: 'rejected',
+        code: err.code,
+        retryable,
+        reason: retryable ? 'خطأ أثناء مزامنة الشحنة' : err.message
+      });
     }
   }
 

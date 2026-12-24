@@ -120,6 +120,9 @@ export interface DeliveryRunItem {
   settlementStatus: string;
   collectedAmount?: number | null;
   codAmount?: number | string | null;
+  trackingNumber?: string | null;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
   destinationGovernorate?: string | null;
   destinationCity?: string | null;
   destinationAddress?: string | null;
@@ -323,6 +326,10 @@ const courierService = {
     }
     return api.patch(`/couriers/runs/${runId}/shipments/${shipmentId}`, payload, requestConfig).then((r) => r.data);
   },
+
+  /** Sends the customer a new delivery code and voids the old one */
+  resendDeliveryCode: (shipmentId: string): Promise<{ success: boolean; data: { sent: boolean }; message: string }> =>
+    api.post<{ success: boolean; data: { sent: boolean }; message: string }>(`/couriers/shipments/${shipmentId}/resend-otp`).then((r) => r.data),
 
   settleDeliveryRun: (runId: string, payload: { treasuryAccountId?: string; actualCashReceived: number; notes?: string }): Promise<{ success: boolean; data: any; message: string }> =>
     api.post(`/couriers/runs/${runId}/settle`, payload).then((r) => r.data),

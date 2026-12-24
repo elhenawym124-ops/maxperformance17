@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowRightIcon,
@@ -12,15 +12,15 @@ import courierPortalApi, { getCourierToken } from './services/courierPortalApi';
 import CourierDeliverySheet from './CourierDeliverySheet';
 import CourierShipmentCard from './CourierShipmentCard';
 import CourierBarcodeScannerModal from './CourierBarcodeScannerModal';
+import CourierRefusedActions from './CourierRefusedActions';
 import { useOfflineQueue } from './services/offlineQueue';
+import { recipientOf } from '../shipping/couriers/recipient';
 
 type FilterTab = 'ALL' | 'PENDING' | 'DELIVERED' | 'RETURNED';
 
 export const CourierRunPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { queueCount } = useOfflineQueue();
-
   const [run, setRun] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
@@ -59,48 +59,51 @@ export const CourierRunPage: React.FC = () => {
     fetchRun();
   }, [fetchRun]);
 
-  const shipments: any[] = useMemo(() => run?.shipments || [], [run]);
+  const { pending, refused } = useOfflineQueue(fetchRun);
+  const refusedHere = refused.filter((action) => action.runId === id);
 
-  const filteredShipments = useMemo(() => {
-    return shipments.filter((s) => {
-      const isDelivered = s.status === 'DELIVERED';
-      const isReturned = ['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status);
-      const isPending = !isDelivered && !isReturned;
+  // What is still on the phone wins over the server's older status
+  const shipments: any[] = (run?.shipments || []).map((s: any) => {
+    const waiting = pending.filter((action) => action.shipmentId === s.id).pop();
+    return waiting ? { ...s, status: waiting.status, collectedAmount: waiting.collectedAmount, queued: true } : s;
+  });
 
-      if (tab === 'PENDING' && !isPending) return false;
-      if (tab === 'DELIVERED' && !isDelivered) return false;
-      if (tab === 'RETURNED' && !isReturned) return false;
+  const filteredShipments = shipments.filter((s) => {
+    const isDelivered = s.status === 'DELIVERED';
+    const isReturned = ['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status);
+    const isPending = !isDelivered && !isReturned;
 
-      if (search.trim()) {
-        const query = search.trim().toLowerCase();
-        const customerName = (s.order?.customerName || '').toLowerCase();
-        const customerPhone = (s.order?.customerPhone || '').toLowerCase();
-        const orderNumber = (s.order?.orderNumber || s.trackingNumber || '').toLowerCase();
-        const address = (s.destinationAddress || s.order?.customerAddress || '').toLowerCase();
+    if (tab === 'PENDING' && !isPending) return false;
+    if (tab === 'DELIVERED' && !isDelivered) return false;
+    if (tab === 'RETURNED' && !isReturned) return false;
 
-        return (
-          customerName.includes(query) ||
-          customerPhone.includes(query) ||
-          orderNumber.includes(query) ||
-          address.includes(query)
-        );
-      }
+    if (search.trim()) {
+      const query = search.trim().toLowerCase();
+      const { name, phone, number } = recipientOf(s);
+      const address = (s.destinationAddress || s.order?.customerAddress || '').toLowerCase();
 
-      return true;
-    });
-  }, [shipments, tab, search]);
+      return (
+        name.toLowerCase().includes(query) ||
+        phone.includes(query) ||
+        number.toLowerCase().includes(query) ||
+        address.includes(query)
+      );
+    }
 
-  const counts = useMemo(() => {
-    let pending = 0;
+    return true;
+  });
+
+  const counts = (() => {
+    let remaining = 0;
     let delivered = 0;
     let returned = 0;
     for (const s of shipments) {
       if (s.status === 'DELIVERED') delivered++;
       else if (['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)) returned++;
-      else pending++;
+      else remaining++;
     }
-    return { all: shipments.length, pending, delivered, returned };
-  }, [shipments]);
+    return { all: shipments.length, pending: remaining, delivered, returned };
+  })();
 
   const formatWhatsAppUrl = (phone: string, text?: string) => {
     let clean = (phone || '').replace(/[^0-9]/g, '');
@@ -139,9 +142,7 @@ export const CourierRunPage: React.FC = () => {
       });
       setRun({ ...run, shipments: updatedShipments });
     }
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
-      fetchRun();
-    }
+    if (!result.queued) fetchRun();
   };
 
   if (loading && !run) {
@@ -197,9 +198,9 @@ export const CourierRunPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1">
-            {queueCount > 0 && (
+            {pending.length > 0 && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning text-warning font-mono">
-                {queueCount} أوفلاين
+                {pending.length} لم تُرسل
               </span>
             )}
             <button
@@ -229,7 +230,7 @@ export const CourierRunPage: React.FC = () => {
           <button
             onClick={() => setIsScannerOpen(true)}
             aria-label="مسح الباركود بالكاميرا"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-info hover:bg-info text-white rounded-xl text-xs font-bold transition shadow-xs whitespace-nowrap active:scale-95"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-bold transition shadow-xs whitespace-nowrap active:scale-95"
           >
             <CameraIcon className="w-4 h-4" />
             <span>مسح باركود</span>
@@ -287,6 +288,14 @@ export const CourierRunPage: React.FC = () => {
 
       {/* Shipments List */}
       <main className="w-full max-w-[1800px] mx-auto p-3.5 sm:p-6 space-y-3">
+        <CourierRefusedActions
+          actions={refusedHere}
+          onFix={(action) => {
+            const shipment = shipments.find((s) => s.id === action.shipmentId);
+            if (shipment) handleOpenSheet(shipment);
+            else toast.error('الطرد لم يعد ضمن هذه المأمورية');
+          }}
+        />
         {filteredShipments.length === 0 ? (
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-8 text-center text-xs text-muted-foreground">
             لا توجد شحنات تطابق هذا البحث أو الفلتر

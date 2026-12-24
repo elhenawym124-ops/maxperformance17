@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRightCircleIcon } from '@heroicons/react/24/outline';
 import { DeliveryRunItem, DeliveryRun, Courier } from '../../../../services/courierService';
+import { recipientOf } from '../recipient';
 
 interface DeliveryRunReassignModalProps {
   reassigningShipment: DeliveryRunItem;
@@ -32,10 +33,10 @@ export const DeliveryRunReassignModal: React.FC<DeliveryRunReassignModalProps> =
         </div>
         <div className="text-xs text-muted-foreground space-y-1">
           <div>
-            الطلب: <span className="font-semibold font-mono text-foreground dark:text-muted-foreground">{reassigningShipment.order?.orderNumber}</span>
+            الطلب: <span className="font-semibold font-mono text-foreground dark:text-muted-foreground">{recipientOf(reassigningShipment).number}</span>
           </div>
           <div>
-            العميل: <span className="font-semibold text-foreground dark:text-muted-foreground">{reassigningShipment.order?.customerName}</span>
+            العميل: <span className="font-semibold text-foreground dark:text-muted-foreground">{recipientOf(reassigningShipment).name}</span>
           </div>
           <div className="text-[11px] text-warning dark:text-warning">
             سيتم نقل الطرد من المانيفست الحالي إلى عهدة المندوب الجديد، مع بقاء كود الاستلام صالحاً.

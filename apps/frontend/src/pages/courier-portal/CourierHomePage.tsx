@@ -20,6 +20,7 @@ import courierPortalApi, {
   getCourierToken,
   getCourierUser,
 } from './services/courierPortalApi';
+import CourierRefusedActions from './CourierRefusedActions';
 import { useOfflineQueue } from './services/offlineQueue';
 import { resolveBrandingLogoUrl, useCompanyBranding } from '../../hooks/useCompanyBranding';
 import { extractCompanyIdFromToken } from '../../utils/portalSessionManager';
@@ -37,8 +38,6 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 
 export const CourierHomePage: React.FC = () => {
   const navigate = useNavigate();
-  const { queueCount, isSyncing, isOnline, syncNow } = useOfflineQueue();
-
   const [courier, setCourier] = useState<CourierUser | null>(getCourierUser());
   const [runs, setRuns] = useState<DeliveryRunSummary[]>([]);
   const [kpis, setKpis] = useState<CourierKPIs>({
@@ -91,6 +90,8 @@ export const CourierHomePage: React.FC = () => {
     void loadData();
   }, [loadData]);
 
+  const { pending, refused, isSyncing, isOnline, syncNow } = useOfflineQueue(() => void loadData());
+
   const handleLogout = async () => {
     await courierPortalApi.logout();
     navigate('/courier-portal/login', { replace: true });
@@ -99,12 +100,14 @@ export const CourierHomePage: React.FC = () => {
   const handleManualSync = async () => {
     try {
       const result = await syncNow();
-      if (!result) return;
-      if (result.failed === 0) toast.success(`تم مزامنة ${result.synced} عملية بنجاح`);
-      else toast.warning(`تم مزامنة ${result.synced}، وتعذر ${result.failed} عمليات`);
-      void loadData();
-    } catch {
-      toast.error('فشلت محاولة المزامنة، تحقق من الاتصال بالشبكة');
+      if (result.refused + result.waiting === 0) toast.success(`تم إرسال ${result.synced} عملية`);
+      else toast.warning(`تم إرسال ${result.synced}، ولم تُسجل ${result.refused + result.waiting}`);
+    } catch (err: unknown) {
+      if ((err as { response?: { status?: number } })?.response?.status === 401) {
+        navigate('/courier-portal/login', { replace: true });
+        return;
+      }
+      toast.error('تعذر الإرسال، العمليات ما زالت محفوظة على الموبايل');
     }
   };
 
@@ -177,13 +180,17 @@ export const CourierHomePage: React.FC = () => {
           accentColor={accentColor}
         />
 
-        {queueCount > 0 ? (
+        <CourierRefusedActions
+          actions={refused}
+          onFix={(action) => navigate(`/courier-portal/runs/${action.runId}`)}
+        />
+
+        {pending.length > 0 ? (
           <div className="bg-amber-50 dark:bg-warning/40 border border-warning dark:border-warning rounded-xl p-3 flex items-center justify-between gap-2 text-xs text-warning dark:text-warning shadow-xs">
             <div className="flex min-w-0 items-center gap-2">
               <CloudArrowUpIcon className="w-5 h-5 text-warning flex-shrink-0" />
               <div className="min-w-0">
-                <p className="font-semibold truncate">يوجد <span className="font-mono tabular-nums">{queueCount}</span> عمليات أوفلاين معلقة</p>
-                <p className="text-[11px] text-warning dark:text-warning truncate">تم حفظها محلياً وسيتم رفعها للسيرفر</p>
+                <p className="font-semibold truncate"><span className="font-mono tabular-nums">{pending.length}</span> عمليات لم تُرسل بعد</p>
               </div>
             </div>
             <button

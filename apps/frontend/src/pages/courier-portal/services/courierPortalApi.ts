@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { config } from '../../../config';
-import courierService, { DeliveryRun } from '../../../services/courierService';
+import type { DeliveryRun } from '../../../services/courierService';
 import {
   portalSessionManager,
   type PortalCompanyOption,
@@ -141,6 +141,21 @@ courierClient.interceptors.request.use((reqConfig) => {
   return reqConfig;
 });
 
+export interface SyncAnswer {
+  localId: string;
+  status: 'accepted' | 'rejected';
+  reason?: string;
+  /** The server failed rather than refused: sending the same action again may work */
+  retryable?: boolean;
+}
+
+/** False when the server read the request and refused it, so sending it again changes nothing */
+export const canSendLater = (err: any): boolean => {
+  const status = err?.response?.status;
+  // 401: the session ended; the action is sent after the courier signs in again
+  return !status || status === 401 || status >= 500;
+};
+
 export const FALLBACK_FAILURE_REASONS: FailureReason[] = [
   { code: 'CUSTOMER_ABSENT', label: 'العميل غير متواجد' },
   { code: 'WRONG_ADDRESS', label: 'العنوان غير صحيح / غير واضح' },
@@ -267,8 +282,8 @@ export const courierPortalApi = {
   },
 
   getRun: async (runId: string): Promise<{ success: boolean; data: DeliveryRun }> => {
-    const token = getCourierToken() || undefined;
-    return courierService.getDeliveryRun(runId, token);
+    const res = await courierClient.get(`/couriers/runs/${runId}`);
+    return res.data;
   },
 
   getFailureReasons: async (): Promise<{ success: boolean; data: FailureReason[] }> => {
@@ -301,33 +316,17 @@ export const courierPortalApi = {
       failureReasonCode?: string;
       notes?: string;
       nextAttemptDate?: string;
+      localId?: string;
     }
-  ): Promise<{ success: boolean; data?: any; message?: string }> => {
-    const token = getCourierToken() || undefined;
-    return courierService.updateShipmentStatus(
-      runId,
-      shipmentId,
-      {
-        status: payload.status,
-        collectedAmount: payload.collectedAmount,
-        deliveryNotes: payload.notes || payload.failureReasonCode,
-        otp: payload.otp,
-      },
-      token
-    );
+  ): Promise<void> => {
+    const { notes, ...rest } = payload;
+    await courierClient.patch(`/couriers/runs/${runId}/shipments/${shipmentId}`, { ...rest, deliveryNotes: notes });
   },
 
-  syncDeliveryActions: async (
-    actions: any[]
-  ): Promise<{ success: boolean; synced: number; results?: any[]; message?: string }> => {
+  /** One answer per action. An action without an answer was not handled and must be kept. */
+  syncDeliveryActions: async (actions: unknown[]): Promise<SyncAnswer[]> => {
     const res = await courierClient.post('/courier-portal/sync', { events: actions });
-    const data = res.data?.data || res.data || {};
-    const synced =
-      data.accepted ??
-      (Array.isArray(data.results)
-        ? data.results.filter((r: any) => r.status === 'accepted').length
-        : actions.length);
-    return { success: true, synced, results: data.results };
+    return res.data?.data?.results || [];
   },
 
   verifyLinkPin: async (payload: {

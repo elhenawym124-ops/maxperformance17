@@ -20,15 +20,13 @@ const NOTIFICATION_TEMPLATES = {
 
   [COURIER_NOTIFICATION_EVENTS.DELIVERED]: `تم تسليم طلبك ✅
 
-أهلاً {customerName}، تم تسليم طلبك رقم {orderNumber} بنجاح وتحصيل مبلغ {amount}.
+أهلاً {customerName}، تم تسليم طلبك رقم {orderNumber} بنجاح{collectedLine}.
 
 شكرًا لثقتك في {storeName}! 🌟`,
 
   [COURIER_NOTIFICATION_EVENTS.RETURNED]: `تعذّر تسليم طلبك
 
-أهلاً {customerName}، لم نتمكن من تسليم طلبك رقم {orderNumber} في محاولة اليوم.
-
-السبب: {reason}
+أهلاً {customerName}، لم نتمكن من تسليم طلبك رقم {orderNumber} في محاولة اليوم.{reasonLine}
 
 هنتواصل معك قريبًا لإعادة ترتيب التسليم. نعتذر عن الإزعاج.`,
 };
@@ -82,14 +80,20 @@ async function sendCourierNotification({ companyId, eventType, order, courier, a
     const template = NOTIFICATION_TEMPLATES[eventType];
     if (!template) return { success: false, reason: 'no_template' };
 
+    const company = storeName
+      ? { name: storeName }
+      : await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } });
+
     const vars = {
       customerName: order?.customerName || 'عميلنا العزيز',
       orderNumber: order?.orderNumber || '',
       courierName: courier?.name || 'مندوب التوصيل',
       courierPhone: courier?.phone || '',
       amount: formatAmount(amount),
+      collectedLine: Number(amount) > 0 ? ` وتحصيل مبلغ ${formatAmount(amount)}` : '',
+      reasonLine: reason ? `\n\nالسبب: ${reason}` : '',
       reason: reason || '',
-      storeName: storeName || '',
+      storeName: company?.name || 'خدمتنا',
       otpLine: otpLine || ''
     };
     const content = replaceVariables(template, vars);
@@ -197,13 +201,14 @@ function notifyRunDispatched(companyId, { run, shipments, courier, otpByShipment
 
 /**
  * Fire-and-forget delivery/return notifications after a field update commits.
+ * A failed attempt is only announced when another one is planned, as the message promises.
  */
-function notifyFieldUpdate(companyId, { status, order, courier, collectedAmount, reason }) {
+function notifyFieldUpdate(companyId, { status, order, courier, collectedAmount, reason, willRetry }) {
   if (!order) return;
   const eventType =
     status === 'DELIVERED'
       ? COURIER_NOTIFICATION_EVENTS.DELIVERED
-      : status === 'RETURNED'
+      : status === 'RETURNED' || (status === 'FAILED' && willRetry)
       ? COURIER_NOTIFICATION_EVENTS.RETURNED
       : null;
   if (!eventType) return;

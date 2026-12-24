@@ -208,7 +208,7 @@ export const CourierBarcodeScannerModal: React.FC<CourierBarcodeScannerModalProp
       {/* Top Header */}
       <div className="w-full max-w-md flex items-center justify-between text-white pt-2 px-2">
         <div className="flex items-center gap-2">
-          <CameraIcon className="w-6 h-6 text-info" />
+          <CameraIcon className="w-6 h-6 text-primary" />
           <h2 className="text-sm font-bold">ماسح بوالص الشحن السريع</h2>
         </div>
         <div className="flex items-center gap-2">
@@ -232,7 +232,7 @@ export const CourierBarcodeScannerModal: React.FC<CourierBarcodeScannerModalProp
       </div>
 
       {/* Viewfinder Target */}
-      <div className="relative w-full max-w-xs aspect-square my-auto rounded-xl overflow-hidden border-2 border-info/80 shadow-2xl bg-muted flex items-center justify-center">
+      <div className="relative w-full max-w-xs aspect-square my-auto rounded-xl overflow-hidden border-2 border-primary/80 shadow-2xl bg-muted flex items-center justify-center">
         {hasCamera ? (
           <video
             ref={videoRef}
@@ -248,13 +248,13 @@ export const CourierBarcodeScannerModal: React.FC<CourierBarcodeScannerModalProp
         )}
 
         {/* Animated Scan Line */}
-        <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-transparent via-info to-transparent shadow-[0_0_12px_#38bdf8] animate-pulse pointer-events-none" />
+        <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_12px_#38bdf8] animate-pulse pointer-events-none" />
 
         {/* Corner Guides */}
-        <div className="absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-info rounded-tr-lg" />
-        <div className="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-info rounded-tl-lg" />
-        <div className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-info rounded-br-lg" />
-        <div className="absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-info rounded-bl-lg" />
+        <div className="absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-primary rounded-tr-lg" />
+        <div className="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-primary rounded-tl-lg" />
+        <div className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-primary rounded-br-lg" />
+        <div className="absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-primary rounded-bl-lg" />
       </div>
 
       {/* Manual Input Footer */}
@@ -273,11 +273,11 @@ export const CourierBarcodeScannerModal: React.FC<CourierBarcodeScannerModalProp
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             placeholder="رقم البوليصة أو كود الطلب..."
-            className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-muted text-white focus:outline-none focus:ring-2 focus:ring-info font-mono"
+            className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-muted text-white focus:outline-none focus:ring-2 focus:ring-primary font-mono"
           />
           <button
             type="submit"
-            className="px-4 py-2 bg-info hover:bg-info text-white rounded-xl text-xs font-bold transition flex items-center gap-1"
+            className="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-bold transition flex items-center gap-1"
           >
             <CheckCircleIcon className="w-4 h-4" />
             تأكيد

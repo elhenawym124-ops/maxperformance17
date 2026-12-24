@@ -1,6 +1,7 @@
 import React from 'react';
 import { DeliveryRunItem } from '../../../../services/courierService';
 import { codDue } from '../codDue';
+import { recipientOf } from '../recipient';
 import { useCurrency } from '../../../../hooks/useCurrency';
 
 interface CourierMobileWaybillModalProps {
@@ -23,7 +24,7 @@ export const CourierMobileWaybillModal: React.FC<CourierMobileWaybillModalProps>
           <div>
             <span className="text-[10px] font-bold text-muted-foreground uppercase">بوليصة شحن الكابتن</span>
             <h3 className="font-bold text-base text-foreground dark:text-muted-foreground font-mono">
-              {shipment.order?.orderNumber}
+              {recipientOf(shipment).number}
             </h3>
           </div>
           <button onClick={onClose} className="text-muted-foreground p-1">
@@ -35,10 +36,10 @@ export const CourierMobileWaybillModal: React.FC<CourierMobileWaybillModalProps>
           <div className="p-3 rounded-xl bg-muted dark:bg-muted border border-border dark:border-border space-y-1">
             <div className="text-muted-foreground text-[11px]">المستلم</div>
             <div className="font-bold text-sm text-foreground dark:text-muted-foreground">
-              {shipment.order?.customerName}
+              {recipientOf(shipment).name}
             </div>
             <div className="font-mono text-xs text-muted-foreground tabular-nums" dir="ltr">
-              {shipment.order?.customerPhone}
+              {recipientOf(shipment).phone}
             </div>
             <div className="mt-1 text-foreground dark:text-muted-foreground">
               {shipment.order?.customerAddress || shipment.destinationAddress || 'العنوان غير مدون'}

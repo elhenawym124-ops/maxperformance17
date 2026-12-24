@@ -37,6 +37,16 @@ const collectedOrDue = (shipment) =>
     ? normalizeAmount(shipment.collectedAmount)
     : codDue(shipment);
 
+// The person at the door: the store order's customer, or a client parcel's recipient (it has no order)
+const parcelContact = (shipment) =>
+  shipment.order || {
+    id: null,
+    orderNumber: shipment.trackingNumber,
+    customerName: shipment.recipientName,
+    customerPhone: shipment.recipientPhone,
+    total: codDue(shipment)
+  };
+
 /** What a courier reports as collected, never negative and never above the amount due */
 function resolveCollectedCash(shipment, collectedAmount) {
   const due = codDue(shipment);
@@ -456,8 +466,8 @@ async function createDeliveryRun(companyId, { courierId, shipmentIds, orderIds, 
   // Resolve target shipments: either directly by shipmentIds or by orderIds
   // 🛡️ Business Rule: Documents verification check before field assignment
   if (courier.documentsStatus !== 'VERIFIED') {
-    const fleetApp = await prisma.installedApp.findFirst({
-      where: { companyId, appId: 'internal-courier-fleet' },
+    const fleetApp = await prisma.companyApp.findFirst({
+      where: { companyId, app: { slug: 'internal-courier-fleet' } },
       select: { settings: true }
     });
     const installed = buildInstalledMarketplaceAppSettings('internal-courier-fleet', fleetApp?.settings || {}, {});
@@ -609,7 +619,7 @@ async function createDeliveryRun(companyId, { courierId, shipmentIds, orderIds, 
     // 🔑 OTP delivery proof: a 4-digit code texted to the customer on dispatch;
     // marking the parcel DELIVERED requires this code when the setting is on.
     for (const s of shipments) {
-      if (!s.order?.customerPhone) continue;
+      if (!parcelContact(s).customerPhone) continue;
       const otp = String(crypto.randomInt(1000, 10000));
       otpByShipment.set(s.id, otp);
       await tx.shipment.update({
@@ -641,7 +651,12 @@ async function createDeliveryRun(companyId, { courierId, shipmentIds, orderIds, 
 
   // 📣 Customer WhatsApp notifications after the dispatch commits — fire-and-forget,
   // gated by fleet settings + the company's WhatsApp notification settings.
-  notifyRunDispatched(companyId, { run: deliveryRun, shipments, courier, otpByShipment });
+  notifyRunDispatched(companyId, {
+    run: deliveryRun,
+    shipments: shipments.map((s) => ({ ...s, order: parcelContact(s) })),
+    courier,
+    otpByShipment
+  });
 
   return deliveryRun;
 }
@@ -854,7 +869,7 @@ function withoutOtpHash({ otpHash: _otpHash, ...shipment }) {
  * - runId and courierId (when the caller is a field courier) are enforced as ownership filters
  * - shipments of SETTLED/CANCELLED runs are locked
  */
-async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status, collectedAmount, deliveryNotes, userId, courierId, pin, otp, failureReasonCode, nextAttemptDate, localId }) {
+async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status, collectedAmount, deliveryNotes, userId, courierId, pin, pinVerified, otp, failureReasonCode, nextAttemptDate, localId }) {
   const prisma = getSharedPrismaClient();
 
   const normalizedStatus = String(status || '').toUpperCase();
@@ -899,8 +914,8 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
 
   // 🔐 Field PIN: when the fleet setting requires it and the courier has a PIN set,
   // every field status update must carry the matching PIN — a leaked run link alone
-  // can no longer flip deliveries.
-  if (shipment.courierId && shipment.courier?.pinHash) {
+  // can no longer flip deliveries. A session opened with the PIN already proved it.
+  if (!pinVerified && shipment.courierId && shipment.courier?.pinHash) {
     const pinRequired = await isCourierPinRequired(companyId, shipment.courierId);
     if (pinRequired) {
       const provided = String(pin || '').trim();
@@ -915,11 +930,15 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
   };
 
   const isDelivered = DELIVERED_STATUSES.includes(normalizedStatus) || normalizedStatus === 'PARTIALLY_DELIVERED';
+  let failureLabel = '';
 
   // 🔑 OTP delivery proof (SHIP-W11 / SHP-21/22)
   if (isDelivered) {
     const otpRequired = await isDeliveryOtpRequired(companyId);
     if (otpRequired) {
+      if (!shipment.otpHash) {
+        throw serviceError('لم يُرسل كود استلام لهذا الطرد — اطلب من الإدارة إرسال كود جديد', 409, 'OTP_NOT_SENT');
+      }
       const providedOtp = String(otp || '').trim();
       if (!providedOtp) {
         throw serviceError('كود الاستلام مطلوب لإتمام التسليم', 400, 'OTP_REQUIRED');
@@ -938,7 +957,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
           shipment.otpAttempts = 0;
           shipment.otpLockedUntil = null;
         } else {
-          throw serviceError('تم قفل إدخال الكود لتجاوز 5 محاولات خاطئة (OTP_LOCKED)', 429, 'OTP_LOCKED');
+          throw serviceError('تم قفل إدخال الكود بعد 5 محاولات خاطئة — حاول بعد 30 دقيقة أو اطلب من الإدارة إرسال كود جديد', 429, 'OTP_LOCKED');
         }
       }
 
@@ -947,7 +966,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
         throw serviceError('انتهت صلاحية كود الاستلام — اطلب من المدير إعادة إرسال كود جديد', 409, 'OTP_EXPIRED');
       }
 
-      const isMatch = Boolean(shipment.otpHash && bcrypt.compareSync(providedOtp, shipment.otpHash));
+      const isMatch = bcrypt.compareSync(providedOtp, shipment.otpHash);
       if (!isMatch) {
         const newAttempts = (shipment.otpAttempts || 0) + 1;
         const isNowLocked = newAttempts >= 5;
@@ -962,11 +981,11 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
         });
 
         if (isNowLocked) {
-          throw serviceError('تم قفل إدخال الكود لتجاوز 5 محاولات خاطئة (OTP_LOCKED)', 429, 'OTP_LOCKED');
+          throw serviceError('تم قفل إدخال الكود بعد 5 محاولات خاطئة — حاول بعد 30 دقيقة أو اطلب من الإدارة إرسال كود جديد', 429, 'OTP_LOCKED');
         }
 
         const attemptsLeft = Math.max(0, 5 - newAttempts);
-        throw serviceError(`كود الاستلام غير صحيح (OTP_INVALID) — متبقي ${attemptsLeft} محاولة`, 400, 'OTP_INVALID');
+        throw serviceError(`كود الاستلام غير صحيح — متبقي ${attemptsLeft} محاولة`, 400, 'OTP_INVALID');
       }
 
       updateData.otpAttempts = 0;
@@ -1009,19 +1028,14 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
       updateData.failureReasonCode = cleanReason;
       updateData.attemptCount = { increment: 1 };
 
+      const reason = await prisma.deliveryFailureReason.findFirst({
+        where: { companyId, code: cleanReason }
+      });
+      failureLabel = reason?.labelAr || '';
+
       let calculatedNextAttempt = nextAttemptDate ? new Date(nextAttemptDate) : null;
       if (!calculatedNextAttempt) {
-        let requiresReschedule = true;
-        if (failureReasonCode) {
-          const reason = await prisma.deliveryFailureReason.findFirst({
-            where: { companyId, code: String(failureReasonCode).trim() }
-          });
-          if (reason) {
-            requiresReschedule = Boolean(reason.requiresReschedule);
-          } else if (String(failureReasonCode).trim() === 'REFUSED') {
-            requiresReschedule = false;
-          }
-        }
+        const requiresReschedule = reason ? Boolean(reason.requiresReschedule) : cleanReason !== 'REFUSED';
         if (requiresReschedule) {
           calculatedNextAttempt = new Date(Date.now() + 24 * 3600 * 1000);
         }
@@ -1034,7 +1048,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
     updateData.status = 'DELAYED';
   }
 
-  return prisma.$transaction(async (tx) => {
+  const savedShipment = await prisma.$transaction(async (tx) => {
     const updatedShipment = await tx.shipment.update({
       where: { id: shipmentId },
       data: updateData
@@ -1188,16 +1202,20 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
     return withoutOtpHash(updatedShipment);
   });
 
-  // 📣 Customer WhatsApp notification for delivery/return — post-commit, fire-and-forget
-  notifyFieldUpdate(companyId, {
-    status: updateData.status,
-    order: shipment.order,
-    courier: shipment.courier,
-    collectedAmount: updateData.collectedAmount,
-    reason: deliveryNotes?.trim() || ''
-  });
+  // 📣 Customer WhatsApp notification — post-commit, fire-and-forget. The courier's own notes
+  // stay internal: the customer only gets the reason picked from the list.
+  if (updateData.status !== shipment.status || updateData.status === 'FAILED') {
+    notifyFieldUpdate(companyId, {
+      status: updateData.status,
+      order: parcelContact(shipment),
+      courier: shipment.courier,
+      collectedAmount: updateData.collectedAmount,
+      reason: failureLabel,
+      willRetry: Boolean(updateData.nextAttemptDate)
+    });
+  }
 
-  return updatedShipment;
+  return savedShipment;
 }
 
 /**
@@ -1931,7 +1949,8 @@ async function resendShipmentOtp(companyId, { shipmentId, userId }) {
   if (DELIVERED_STATUSES.includes(shipment.status)) {
     throw serviceError('الطرد تم تسليمه بالفعل — لا حاجة لكود جديد', 409);
   }
-  if (!shipment.order?.customerPhone) {
+  const contact = parcelContact(shipment);
+  if (!contact.customerPhone) {
     throw serviceError('الطلب بلا رقم هاتف — لا يمكن إرسال كود استلام', 400);
   }
 
@@ -1950,9 +1969,9 @@ async function resendShipmentOtp(companyId, { shipmentId, userId }) {
   const sendResult = await sendCourierNotification({
     companyId,
     eventType: COURIER_NOTIFICATION_EVENTS.OUT_FOR_DELIVERY,
-    order: shipment.order,
+    order: contact,
     courier: shipment.courier,
-    amount: shipment.order?.total,
+    amount: contact.total,
     otpLine: `🔑 كود الاستلام الجديد: ${otp} — اعرضه للكابتن عند استلام الطلب`
   });
 

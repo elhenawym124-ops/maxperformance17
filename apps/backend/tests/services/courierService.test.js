@@ -221,6 +221,7 @@ describe('Courier Service Module Unit Tests', () => {
         id: 'courier-9',
         companyId,
         name: 'كابتن تجريبي',
+        documentsStatus: 'VERIFIED',
         commissionType: 'FIXED_PER_ORDER',
         commissionAmount: 35
       });
@@ -281,7 +282,7 @@ describe('Courier Service Module Unit Tests', () => {
     });
 
     it('6. refuses to dispatch parcels that are already settled or delivered', async () => {
-      prisma.courier.findFirst.mockResolvedValueOnce({ id: 'courier-9', companyId, name: 'كابتن' });
+      prisma.courier.findFirst.mockResolvedValueOnce({ id: 'courier-9', companyId, name: 'كابتن', documentsStatus: 'VERIFIED' });
       prisma.shipment.findMany.mockResolvedValueOnce([
         { id: 'ship-settled', settlementStatus: 'SETTLED', status: 'DELIVERED', order: { id: 'o1', total: 100 } }
       ]);
