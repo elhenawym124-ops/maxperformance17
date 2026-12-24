@@ -141,6 +141,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
             </Button>
           </span>
         </Row>
+        {app.shortcutActive === false && (
+          <p className="pt-2 text-[11px] text-warning">الاختصار غير مفعّل: محجوز لبرنامج آخر.</p>
+        )}
       </Section>
 
       <Section title="التحديثات">

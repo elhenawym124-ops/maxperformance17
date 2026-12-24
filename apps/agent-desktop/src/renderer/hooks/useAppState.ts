@@ -12,6 +12,8 @@ export interface AppState {
   settings: AppSettings;
   branding: CompanyBranding | null;
   version: string;
+  /** False when another program holds the show/hide shortcut. */
+  shortcutActive: boolean;
   /** Set when a dead refresh token ended the session, so the login screen can say why. */
   expired: boolean;
   login(payload: LoginPayload): Promise<LoginResult>;
@@ -29,6 +31,7 @@ export function useAppState(): AppState {
   const [branding, setBranding] = useState<CompanyBranding | null>(null);
   const [version, setVersion] = useState('');
   const [expired, setExpired] = useState(false);
+  const [shortcutActive, setShortcutActive] = useState(true);
 
   const reloadBranding = useCallback(async () => {
     try {
@@ -43,16 +46,18 @@ export function useAppState(): AppState {
     let alive = true;
     void (async () => {
       const api = bridge();
-      const [auth, stored, appVersion] = await Promise.all([
+      const [auth, stored, appVersion, shortcutOk] = await Promise.all([
         api.auth.getState(),
         api.settings.get(),
         api.app.getVersion(),
+        api.app.isShortcutActive(),
       ]);
       if (!alive) return;
       setUser(auth.user);
       setServerUrl(auth.serverUrl);
       setSettings(stored);
       setVersion(appVersion);
+      setShortcutActive(shortcutOk);
       setStatus(auth.isLoggedIn ? 'loggedIn' : 'loggedOut');
     })();
     const unsubscribe = bridge().auth.onExpired(() => {
@@ -92,8 +97,12 @@ export function useAppState(): AppState {
 
   const updateSettings = useCallback(async (patch: Partial<AppSettings>) => {
     const next = await bridge().settings.set(patch);
-    if ('success' in next) toast.error(next.error);
-    else setSettings(next);
+    if ('success' in next) {
+      toast.error(next.error);
+      return;
+    }
+    setSettings(next);
+    setShortcutActive(await bridge().app.isShortcutActive());
   }, []);
 
   return {
@@ -109,6 +118,7 @@ export function useAppState(): AppState {
     },
     branding,
     version,
+    shortcutActive,
     expired,
     login,
     logout,

@@ -1,6 +1,13 @@
 import { app, BrowserWindow, globalShortcut } from 'electron';
 import { initStore, session, settings } from './store';
-import { createMainWindow, focusMainWindow, markQuitting, registerToggleShortcut, sendToRenderer } from './window';
+import {
+  createMainWindow,
+  focusMainWindow,
+  installMenu,
+  markQuitting,
+  registerToggleShortcut,
+  sendToRenderer,
+} from './window';
 import { createTray } from './tray';
 import { initAutoUpdater } from './updater';
 import { abortAllStreams, registerIpcHandlers } from './ipc';
@@ -21,6 +28,7 @@ if (!gotTheLock) {
   app.whenReady().then(() => {
     initStore();
     registerIpcHandlers();
+    installMenu();
     createMainWindow();
     createTray();
     if (!registerToggleShortcut(settings.get().globalShortcut)) {

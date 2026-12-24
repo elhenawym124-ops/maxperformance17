@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { ErrorBoundary } from './components/shell/ErrorBoundary';
+import { applyTheme } from './lib/theme';
 import './index.css';
 
 /** Keeps the last runtime/console errors so the diagnostics screenshot can report them. */
@@ -23,9 +25,13 @@ function captureDiagnostics(): void {
 }
 
 captureDiagnostics();
+// The main process knows the saved theme before the settings reach this page.
+applyTheme(new URLSearchParams(window.location.search).get('theme') === 'dark' ? 'dark' : 'light');
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </React.StrictMode>,
 );

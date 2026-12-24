@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { LogOut, Plus, Search, Settings } from 'lucide-react';
+import { Loader2, LogOut, Plus, Search, Settings } from 'lucide-react';
 import type { AgentRecord, AuthUser, CompanyBranding } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { agentPresentation, resolveLogoUrl } from '@/lib/agentPresentation';
@@ -15,6 +15,9 @@ export interface SidebarProps {
   agents: AgentRecord[];
   activeAgentId: string | null;
   agentsError: string | null;
+  agentsLoading: boolean;
+  /** Agents still working on a message, in any conversation. */
+  runningIds: string[];
   sessions: UnifiedChatSession[];
   activeSessionId: string | null;
   sessionsLoading: boolean;
@@ -27,6 +30,9 @@ export interface SidebarProps {
   onLogout: () => void;
 }
 
+/** The server lists an agent's latest conversations only. */
+const SESSIONS_SHOWN = 20;
+
 const SESSION_BUCKET_ORDER: SessionBucket[] = ['today', 'yesterday', 'week', 'older'];
 
 /** Right-hand rail (RTL): company identity, the company's agents, and the active agent's sessions. */
@@ -37,6 +43,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   agents,
   activeAgentId,
   agentsError,
+  agentsLoading,
+  runningIds,
   sessions,
   activeSessionId,
   sessionsLoading,
@@ -141,7 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {agentsError}
             </p>
           )}
-          {!agentsError && agents.length === 0 && (
+          {!agentsError && !agentsLoading && agents.length === 0 && (
             <p className="px-1 py-1 text-[11px] text-muted-foreground">لا يوجد وكلاء مفعّلون لشركتك.</p>
           )}
           {!collapsed && (
@@ -173,6 +181,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <span className="block truncate text-xs font-medium">{agent.name}</span>
                         <span className="block truncate text-[10px] text-muted-foreground">{label}</span>
                       </span>
+                      {runningIds.includes(agent.id) && (
+                        <Loader2 role="img" aria-label="يعمل الآن" className="size-3.5 shrink-0 animate-spin text-primary" />
+                      )}
                     </button>
                   </li>
                 );
@@ -183,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <section className="border-t border-border/70 px-2 pt-2">
           <div className="flex items-center justify-between px-1 py-1 text-[10px] font-semibold text-muted-foreground">
-            <span>المحادثات</span>
+            <span>{sessions.length >= SESSIONS_SHOWN ? `آخر ${SESSIONS_SHOWN} محادثة` : 'المحادثات'}</span>
             <span className="font-mono tabular-nums">{sessions.length}</span>
           </div>
           {sessionsLoading ? (

@@ -24,11 +24,21 @@ const SELF_EDIT_TOOLS = new Set([
   "record_learned_rule",
 ]);
 
+/** The server writes an approval's outcome into the history as if the agent had said it. */
+export const APPROVAL_NOTE = "[بوابة الموافقات]";
+const approvalNoteRole = (text: string): "note" | "error" => (text.includes("لكن التنفيذ فشل") ? "error" : "note");
+
+/** Unsent text and files, kept per conversation until the app closes. */
+const drafts = new Map<string, { input: string; attachments: UnifiedAttachment[] }>();
+
 const uid = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
+
+/** Technical errors arrive in English; only a message written for the merchant is shown. */
+const readable = (raw: unknown, fallback: string): string => (/[\u0600-\u06FF]/.test(String(raw ?? "")) ? String(raw) : fallback);
 
 function parseArgs(raw: unknown): Record<string, unknown> {
   if (typeof raw === "string") {
@@ -153,6 +163,13 @@ export function useAgentChat({
   }, [onSessionIdChange]);
 
   const storageKey = `${storagePrefix || "agent-chat"}-session:${agentId}`;
+  const draftKey = useCallback((sessionId: string | null) => `${storageKey}:${sessionId ?? "new"}`, [storageKey]);
+
+  useEffect(() => {
+    if (!historyReady) return;
+    if (input || attachments.length) drafts.set(draftKey(activeId), { input, attachments });
+    else drafts.delete(draftKey(activeId));
+  }, [activeId, attachments, draftKey, historyReady, input]);
 
   const notifySessionId = useCallback((sessionId: string | null) => {
     onSessionIdChangeRef.current?.(sessionId);
@@ -164,13 +181,14 @@ export function useAgentChat({
       setFailedText(null);
       setInterrupted(null);
       // An unsent draft or file belongs to the conversation it was written in.
-      setInput("");
-      setAttachments([]);
+      const draft = drafts.get(draftKey(session?.id ?? null));
+      setInput(draft?.input ?? "");
+      setAttachments(draft?.attachments ?? []);
       setActiveId(session?.id ?? null);
       setMessages(
         (session?.messages ?? []).map((msg) => ({
           id: msg.id,
-          role: msg.role,
+          role: msg.role === "agent" && msg.text.startsWith(APPROVAL_NOTE) ? approvalNoteRole(msg.text) : msg.role,
           text: msg.text,
           at: msg.createdAt ?? null,
           toolCalls: normalizeToolCalls(msg.toolCalls),
@@ -182,7 +200,7 @@ export function useAgentChat({
       else localStorage.removeItem(storageKey);
       notifySessionId(session?.id ?? null);
     },
-    [notifySessionId, storageKey],
+    [draftKey, notifySessionId, storageKey],
   );
 
   const loadSessions = useCallback(
@@ -255,8 +273,9 @@ export function useAgentChat({
     return () => window.clearInterval(id);
   }, [sending]);
 
-  // Load pending approvals scoped to this agent (survives reload for ALL write tools via agentId)
-  const loadPending = useCallback(async () => {
+  // Load pending approvals scoped to this agent (survives reload for ALL write tools via agentId).
+  // Resolves to the ids still waiting, or null when the server did not say.
+  const loadPending = useCallback(async (): Promise<string[] | null> => {
     try {
       const rows: ApprovalRecord[] = (await transport.listPendingApprovals()) || [];
       const forAgent: UnifiedApprovalDraft[] = rows
@@ -265,12 +284,16 @@ export function useAgentChat({
           id: String(row.id || row.draft_id || ""),
           tool: approvalTool(row),
           args: asRecord(row.action_args || row.params),
+          reason: String(row.reasoning || "").trim(),
+          createdAt: row.created_at,
+          expiresAt: row.expiresAt ? String(row.expiresAt) : null,
         }))
         .filter((row) => row.id);
-      // Keep what is already on screen: a row's own thread_id is not a chat session id.
-      setPending((prev) => forAgent.map((row) => prev.find((shown) => shown.id === row.id) ?? row));
+      // A row's own thread_id is not a chat session id: keep the one known here.
+      setPending((prev) => forAgent.map((row) => ({ ...row, threadId: prev.find((shown) => shown.id === row.id)?.threadId })));
+      return forAgent.map((row) => row.id);
     } catch {
-      // best-effort
+      return null;
     }
   }, [agentId, transport]);
 
@@ -301,7 +324,8 @@ export function useAgentChat({
     if (!fresh.length) return;
     setPending((prev) => {
       const unique = fresh.filter((a) => !prev.some((p) => p.id === a.id));
-      return unique.length ? [...prev, ...unique] : prev;
+      // A row the server listed first does not know its conversation; the turn that raised it does.
+      return [...prev.map((p) => ({ ...p, threadId: p.threadId ?? fresh.find((a) => a.id === p.id)?.threadId })), ...unique];
     });
   }, []);
 
@@ -369,6 +393,7 @@ export function useAgentChat({
       /** Pins the turn's conversation, unless the user has opened another one meanwhile. */
       const pinSession = (sessionId: string) => {
         turnSessionId = sessionId;
+        drafts.delete(draftKey(null));
         // A new conversation shows in the list as soon as the server confirms it, not when the turn ends.
         void refreshSessions();
         if (!onScreen()) return;
@@ -435,7 +460,7 @@ export function useAgentChat({
                       finalReply ||
                       (status === "awaiting_approval"
                         ? "اقتراح تعديل مستني موافقتك"
-                        : String(evt.error || "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
+                        : readable(evt.error, "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
                     streaming: false,
                     toolCalls: finalTools,
                   }
@@ -446,7 +471,7 @@ export function useAgentChat({
           if (!finalReply && status !== "awaiting_approval" && onScreen()) setFailedText(text);
         } else if (evt.type === "run_error") {
           gotFinished = true;
-          patchReply({ role: "error", text: String(evt.error || "تعذر إرسال الرسالة للوكيل"), streaming: false });
+          patchReply({ role: "error", text: readable(evt.error, "تعذر إرسال الرسالة للوكيل"), streaming: false });
           if (onScreen()) setFailedText(text);
         }
       };
@@ -463,7 +488,7 @@ export function useAgentChat({
         const awaiting = result.status === "awaiting_approval";
         patchReply({
           role: reply ? "agent" : awaiting ? "note" : "error",
-          text: reply || (awaiting ? "اقتراح تعديل مستني موافقتك" : result.error || "الوكيل لم يرد هذه المرة — أعد المحاولة."),
+          text: reply || (awaiting ? "اقتراح تعديل مستني موافقتك" : readable(result.error, "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
           streaming: false,
           toolCalls: normalizeToolCalls(result.toolCalls),
         });
@@ -501,9 +526,7 @@ export function useAgentChat({
           interrupt();
         } else {
           const raw = err instanceof Error ? err.message : "";
-          // Technical errors arrive in English; only a message written for the merchant is shown.
-          const readable = /[\u0600-\u06FF]/.test(raw);
-          patchReply({ role: "error", text: readable ? raw : "تعذر إرسال الرسالة للوكيل", streaming: false });
+          patchReply({ role: "error", text: readable(raw, "تعذر إرسال الرسالة للوكيل"), streaming: false });
           if (onScreen()) setFailedText(text);
         }
       } finally {
@@ -527,6 +550,7 @@ export function useAgentChat({
       agentId,
       applySession,
       attachments,
+      draftKey,
       input,
       mergeApprovals,
       mode,
@@ -584,18 +608,23 @@ export function useAgentChat({
           agentId,
         };
         const res = await transport.decideApproval(request);
+        const report = (role: "note" | "error", text: string) =>
+          setMessages((prev) => [...prev, { id: uid(), role, text, at: new Date().toISOString() }]);
         if (!res.success) {
-          throw new Error(String(res.error || res.note || "تعذر تنفيذ القرار"));
+          // No clear answer: the list says whether the decision went through, so it is never sent twice blindly.
+          const waiting = res.uncertain ? await loadPending() : null;
+          if (!waiting) throw new Error(res.error || "تعذر تنفيذ القرار");
+          if (waiting.includes(approval.id)) throw new Error("لم يصل رد من الخادم، والطلب ما زال بانتظارك");
+          report("note", "سُجّل قرارك، لكن نتيجة التنفيذ لم تصل. راجعها قبل تكرار الطلب.");
+          return true;
         }
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: uid(),
-            role: "note",
-            text: String(res.note || (approved ? "تم اعتماد التعديل وتطبيقه" : "تم رفض التعديل ولم يُطبَّق")),
-            at: new Date().toISOString(),
-          },
-        ]);
+        if (res.failed) {
+          report("error", res.note || "تم الاعتماد، لكن التنفيذ فشل");
+          // The server may have put it back in the queue.
+          if (!(await loadPending())) setPending((prev) => prev.filter((item) => item.id !== approval.id));
+          return false;
+        }
+        report("note", res.note || (approved ? "تم اعتماد التعديل وتطبيقه" : "تم رفض التعديل ولم يُطبَّق"));
         setPending((prev) => prev.filter((item) => item.id !== approval.id));
         return true;
       } catch (err) {
@@ -606,7 +635,7 @@ export function useAgentChat({
         setDecidingId(null);
       }
     },
-    [activeId, agentId, transport],
+    [agentId, loadPending, transport],
   );
 
   const renameSession = useCallback(

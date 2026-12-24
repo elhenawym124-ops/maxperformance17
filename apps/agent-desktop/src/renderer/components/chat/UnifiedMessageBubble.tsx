@@ -21,6 +21,7 @@ import AgentChatMessageBody from "./AgentChatMessageBody";
 import { LiveToolSteps } from "./LiveToolSteps";
 import { extractQuickActions } from "./roleStarters";
 import type { UnifiedChatMessage } from "./types";
+import { APPROVAL_NOTE } from "./useAgentChat";
 
 const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -58,7 +59,8 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
 
   if (message.role === "note" || message.role === "error") {
     const isError = message.role === "error";
-    const isApproval = message.text.startsWith("[بوابة الموافقات]");
+    const isApproval = message.text.startsWith(APPROVAL_NOTE);
+    const text = isApproval ? message.text.slice(APPROVAL_NOTE.length).trim() : message.text;
     const Icon = isError ? AlertTriangle : isApproval ? ShieldCheck : Info;
     return (
       <div
@@ -69,7 +71,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
       >
         <Icon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 flex-1">
-          {isError ? <span className="whitespace-pre-wrap">{message.text}</span> : <AgentChatMessageBody text={message.text} />}
+          {isError ? <span className="whitespace-pre-wrap">{text}</span> : <AgentChatMessageBody text={text} />}
         </div>
         {message.at && (
           <time dir="ltr" className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">

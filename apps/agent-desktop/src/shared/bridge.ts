@@ -1,5 +1,6 @@
 import type {
   AgentChatSession,
+  AgentInstructions,
   AgentRecord,
   AppSettings,
   ApprovalDecision,
@@ -37,6 +38,10 @@ export interface ElectronAPI {
   app: {
     getVersion(): Promise<string>;
     getPlatform(): Promise<string>;
+    /** False when another program holds the show/hide shortcut. */
+    isShortcutActive(): Promise<boolean>;
+    /** Whether the last request got an answer from the server. */
+    onServerReachable(callback: (reachable: boolean) => void): Unsubscribe;
   };
   settings: {
     get(): Promise<AppSettings>;
@@ -50,6 +55,7 @@ export interface ElectronAPI {
   };
   agents: {
     list(): Promise<Result<{ agents: AgentRecord[] }>>;
+    instructions(agentId: string): Promise<Result<{ files: AgentInstructions }>>;
     sessions(agentId: string, pinnedSessionId?: string | null): Promise<Result<{ sessions: AgentChatSession[] }>>;
     renameSession(agentId: string, sessionId: string, title: string): Promise<Result<Record<string, never>>>;
     deleteSession(agentId: string, sessionId: string): Promise<Result<Record<string, never>>>;

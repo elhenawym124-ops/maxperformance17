@@ -40,7 +40,10 @@ export function initAutoUpdater(): void {
         clickPayload: { open: 'updates' },
       });
     });
-    autoUpdater.on('error', (err) => publish({ stage: 'error', message: err?.message || 'تعذر التحقق من التحديثات' }));
+    autoUpdater.on('error', (err) => {
+      console.warn('[Updater]', err?.message);
+      publish({ stage: 'error', message: 'تعذر التحقق من التحديثات' });
+    });
 
     const check = () => {
       if (app.isPackaged) autoUpdater.checkForUpdates().then((found) => found?.downloadPromise).catch(() => {});

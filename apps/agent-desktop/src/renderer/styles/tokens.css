@@ -57,8 +57,8 @@
   --border: var(--p-border);
   --input: var(--p-border);
   --ring: var(--petrol);
-  --success: #1f8f6b;
-  --warning: #b7791f;
+  --success: #187a5a;
+  --warning: #8a5a12;
   --info: #0d7fc4;
 
   /* Company branding, applied at runtime (empty = MaxP identity) */

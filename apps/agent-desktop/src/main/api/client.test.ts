@@ -94,6 +94,30 @@ describe('ApiClient.request on a bad line', () => {
     expect(requestMock).toHaveBeenCalledTimes(3);
   });
 
+  it('shows a readable reason, never a technical one', async () => {
+    const answer = (status: number, data: unknown) =>
+      requestMock.mockRejectedValueOnce(Object.assign(new Error(`Request failed with status code ${status}`), { response: { status, data } }));
+    answer(502, { error: 'AI service approval failed' });
+    await expect(client().request('POST', '/api/v1/x')).rejects.toThrow('الخادم لا يستجيب الآن');
+    answer(403, { message: 'هذا الإجراء للمالك فقط' });
+    await expect(client().request('POST', '/api/v1/x')).rejects.toThrow('هذا الإجراء للمالك فقط');
+    requestMock.mockRejectedValueOnce(Object.assign(new Error('timeout of 20000ms exceeded'), { code: 'ECONNABORTED' }));
+    await expect(client().request('POST', '/api/v1/x')).rejects.toThrow('الخادم تأخر في الرد');
+  });
+
+  it('says whether the server is answering', async () => {
+    const api = client();
+    const seen = vi.fn();
+    api.onReachable = seen;
+    dropConnection();
+    await api.request('POST', '/api/v1/x').catch(() => {});
+    requestMock.mockRejectedValueOnce(Object.assign(new Error('x'), { response: { status: 502, data: '<html>' } }));
+    await api.request('POST', '/api/v1/x').catch(() => {});
+    requestMock.mockRejectedValueOnce(Object.assign(new Error('x'), { response: { status: 409, data: { message: 'لا' } } }));
+    await api.request('POST', '/api/v1/x').catch(() => {});
+    expect(seen.mock.calls.flat()).toEqual([false, false, true]);
+  });
+
   it('does not keep an idle connection that may have died', async () => {
     requestMock.mockResolvedValue({ data: {} });
     await client().request('GET', '/api/v1/x');

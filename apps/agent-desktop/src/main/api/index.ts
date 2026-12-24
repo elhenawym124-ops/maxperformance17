@@ -3,6 +3,7 @@ import { brandingCache, session } from '../store';
 import { describeDevice } from '../device';
 import type {
   AgentChatSession,
+  AgentInstructions,
   AgentRecord,
   ApprovalDecision,
   ApprovalDecisionRequest,
@@ -88,9 +89,11 @@ export const api = {
       const reason =
         apiError.status === 0
           ? 'NETWORK'
-          : apiError.code === 'DEVICE_BLOCKED' || apiError.status === 403
+          : apiError.code === 'DEVICE_BLOCKED'
             ? 'DEVICE_BLOCKED'
-            : 'INVALID_CREDENTIALS';
+            : apiError.status === 401
+              ? 'INVALID_CREDENTIALS'
+              : 'UNKNOWN';
       return { success: false, error: apiError.message, reason };
     }
   },
@@ -134,6 +137,13 @@ export const api = {
     return client.request('DELETE', `${agentPath(agentId)}/chat/sessions/${encodeURIComponent(sessionId)}`);
   },
 
+  /** The instruction files as they are now, so an edit can be read against what it replaces. */
+  async getInstructions(agentId: string): Promise<AgentInstructions> {
+    const files = (await client.request<Json>('GET', `${agentPath(agentId)}/profile`))?.files ?? {};
+    const text = (name: string) => String(files[`${name}.md`] ?? '');
+    return { SOUL: text('SOUL'), AGENTS: text('AGENTS'), TOOLS: text('TOOLS'), PERSONA: text('PERSONA') };
+  },
+
   streamChat(
     request: { agentId: string; sessionId?: string | null; message: string; mode: ChatMode; attachments?: ChatAttachment[] },
     onEvent: (event: ChatStreamEvent) => void,
@@ -169,6 +179,7 @@ export const api = {
   async decideApproval(request: ApprovalDecisionRequest): Promise<ApprovalDecision> {
     const action = request.approved ? 'approve' : 'reject';
     try {
+      // The server runs the action before it answers, and gives it up to a minute.
       const data = await client.request<Json>('POST', `/api/v1/agent-approvals/${encodeURIComponent(request.id)}/${action}`, {
         body: {
           threadId: request.threadId || undefined,
@@ -176,11 +187,15 @@ export const api = {
           agentId: request.agentId,
           reason: request.reason?.trim() || (request.approved ? 'اعتماد من محادثة الوكيل' : 'رفض من محادثة الوكيل'),
         },
+        timeout: 75_000,
       });
       if (data?.success === false) return { success: false, error: String(data.message || data.error || 'تعذر تسجيل القرار') };
-      return { success: true, note: data?.note ? String(data.note) : undefined };
+      // An approved action that then failed to run still comes back as a success.
+      const failed = request.approved && Boolean(data?.approvalStatus) && data.approvalStatus !== 'ok';
+      return { success: true, failed, note: data?.note ? String(data.note) : undefined };
     } catch (err) {
-      return { success: false, error: toApiError(err).message };
+      const { message, status } = toApiError(err);
+      return { success: false, error: message, uncertain: status === 0 || status >= 500 };
     }
   },
 

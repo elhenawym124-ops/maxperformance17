@@ -1,36 +1,46 @@
-import { app, BrowserWindow, globalShortcut, shell } from 'electron';
+import { app, BrowserWindow, globalShortcut, Menu, nativeTheme, screen, shell } from 'electron';
 import path from 'path';
 import fs from 'fs';
-import { session, settings } from './store';
+import { session, settings, windowPlace } from './store';
 import { IPC_EVENTS } from '../shared/contract';
-
-const PLATFORM_HOST = 'maxp.online';
 
 let mainWindow: BrowserWindow | null = null;
 let quitting = false;
 
-/** Only MaxP hosts (the platform or the configured server) may leave the app for the browser. */
+/** Web pages open in the user's browser; nothing that could start a program or open a file does. */
 export function isAllowedExternalUrl(rawUrl: string): boolean {
   try {
     const { protocol, hostname } = new URL(rawUrl);
-    if (protocol !== 'https:' && protocol !== 'http:') return false;
-    const serverHost = new URL(session.serverUrl).hostname;
-    return hostname === serverHost || hostname === PLATFORM_HOST || hostname.endsWith(`.${PLATFORM_HOST}`);
+    return protocol === 'https:' || (protocol === 'http:' && hostname === new URL(session.serverUrl).hostname);
   } catch {
     return false;
   }
 }
 
+/** Where the window was last left, unless that screen is gone. */
+function savedPlace(): { x: number; y: number; width: number; height: number } | null {
+  const place = windowPlace.get();
+  if (!place) return null;
+  const onScreen = screen.getAllDisplays().some(({ workArea }) => {
+    const across = Math.min(place.x + place.width, workArea.x + workArea.width) - Math.max(place.x, workArea.x);
+    return across > 100 && place.y >= workArea.y - 10 && place.y < workArea.y + workArea.height - 40;
+  });
+  return onScreen ? { x: place.x, y: place.y, width: place.width, height: place.height } : null;
+}
+
 export function createMainWindow(): BrowserWindow {
+  const { theme } = settings.get();
+  const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
   mainWindow = new BrowserWindow({
     width: 1240,
     height: 820,
+    ...savedPlace(),
     minWidth: 960,
     minHeight: 640,
     frame: false,
     titleBarStyle: 'hidden',
-    // Matches the light canvas token so the first paint is not a flash of another colour.
-    backgroundColor: '#f4f6f5',
+    // Matches the canvas token so the first paint is not a flash of another colour.
+    backgroundColor: dark ? '#0b1413' : '#f4f6f5',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -42,7 +52,16 @@ export function createMainWindow(): BrowserWindow {
   });
 
   const windowRef = mainWindow;
+  if (windowPlace.get()?.maximized) windowRef.maximize();
+  const rememberPlace = () =>
+    windowPlace.set({ ...windowRef.getNormalBounds(), maximized: windowRef.isMaximized() });
+  windowRef.on('resized', rememberPlace);
+  windowRef.on('moved', rememberPlace);
+  windowRef.on('maximize', rememberPlace);
+  windowRef.on('unmaximize', rememberPlace);
+
   const distIndex = path.resolve(__dirname, '../../renderer/index.html');
+  const loadInterface = () => windowRef.loadFile(distIndex, { query: { theme: dark ? 'dark' : 'light' } });
 
   windowRef.webContents.on('did-finish-load', () => {
     windowRef.show();
@@ -52,7 +71,7 @@ export function createMainWindow(): BrowserWindow {
 
   windowRef.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
     console.error(`[Window] failed to load UI: ${errorCode} - ${errorDescription}`);
-    if (!windowRef.isDestroyed()) windowRef.loadFile(distIndex).catch(() => {});
+    if (!windowRef.isDestroyed()) loadInterface().catch(() => {});
   });
 
   // The renderer is our own bundled code: nothing may open a new window or navigate away.
@@ -69,9 +88,9 @@ export function createMainWindow(): BrowserWindow {
   windowRef.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 
   if (process.env.NODE_ENV === 'development') {
-    windowRef.loadURL('http://localhost:5175').catch(() => windowRef.loadFile(distIndex));
+    windowRef.loadURL('http://localhost:5175').catch(loadInterface);
   } else {
-    windowRef.loadFile(distIndex);
+    void loadInterface();
   }
 
   // Closing hides to the tray (unless the user turned that off); the tray keeps the agent one hotkey away.
@@ -125,6 +144,19 @@ export function registerToggleShortcut(accelerator: string): boolean {
   if (toggleShortcut) globalShortcut.unregister(toggleShortcut);
   toggleShortcut = accelerator;
   return true;
+}
+
+export const isToggleShortcutActive = (): boolean => toggleShortcut !== '';
+
+/** Electron's default menu carries reload and the developer tools; customers get editing and zoom only. */
+export function installMenu(): void {
+  if (!app.isPackaged) return;
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: 'editMenu' },
+      { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
+    ]),
+  );
 }
 
 export function sendToRenderer(channel: string, payload?: unknown): void {

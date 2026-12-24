@@ -27,6 +27,7 @@ export const SessionList: React.FC<SessionListProps> = ({
 }) => {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   if (sessions.length === 0) {
     return <p className="px-2 py-3 text-center text-[11px] text-muted-foreground">{emptyText}</p>;
@@ -58,7 +59,10 @@ export const SessionList: React.FC<SessionListProps> = ({
                   autoFocus
                   value={renameDraft}
                   onChange={(event) => setRenameDraft(event.target.value)}
-                  onKeyDown={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => {
+                    event.stopPropagation();
+                    if (event.key === "Escape") setRenamingId(null);
+                  }}
                   aria-label="عنوان المحادثة"
                   className="h-6 min-w-0 flex-1 rounded border border-border/70 bg-card px-1.5 text-xs text-foreground"
                 />
@@ -66,6 +70,28 @@ export const SessionList: React.FC<SessionListProps> = ({
                   <Check className="size-3.5" />
                 </button>
               </form>
+            ) : deletingId === session.id ? (
+              <>
+                <span className="min-w-0 flex-1 truncate">حذف «{session.title}»؟</span>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setDeletingId(null)}
+                  className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeletingId(null);
+                    void onDelete(session.id);
+                  }}
+                  className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-semibold text-destructive hover:bg-destructive/20 cursor-pointer"
+                >
+                  حذف
+                </button>
+              </>
             ) : (
               <>
                 <button
@@ -77,7 +103,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                 >
                   {session.title}
                 </button>
-                <span className="shrink-0 text-[10px] text-muted-foreground font-mono tabular-nums">
+                <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
                   {relativeAr(session.updatedAt)}
                 </span>
                 <button
@@ -96,7 +122,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                   type="button"
                   onClick={(event) => {
                     event.stopPropagation();
-                    void onDelete(session.id);
+                    setDeletingId(session.id);
                   }}
                   className="p-0.5 text-muted-foreground opacity-60 hover:text-destructive hover:opacity-100 cursor-pointer"
                   aria-label="حذف المحادثة"

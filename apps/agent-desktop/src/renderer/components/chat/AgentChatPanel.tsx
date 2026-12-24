@@ -82,6 +82,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Another conversation opens on its latest message, wherever the last one was left.
+  useEffect(() => {
+    stickRef.current = true;
+  }, [activeId]);
+
   useEffect(() => {
     if (!stickRef.current || !scrollRef.current) return;
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -223,11 +228,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
           {activeSession && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">{activeSession.messageCount} رسالة</span>
+              <span className="tabular-nums">{activeSession.messageCount} رسالة</span>
             </>
           )}
           {pending.length > 0 && (
-            <span className="ms-auto rounded-full bg-warning/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-warning">
+            <span className="ms-auto rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-warning">
               {pending.length} بانتظار الاعتماد
             </span>
           )}

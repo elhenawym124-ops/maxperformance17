@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { approvalDetails, approvalToolLabel, describeApproval } from "./approvalDetails";
+import { relativeAr } from "./relativeTime";
 import type { UnifiedApprovalDraft, UnifiedInstructionSnapshot } from "./types";
 
 interface UnifiedApprovalCardProps {
@@ -40,7 +41,9 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
     isInstructionEdit && currentInstructions?.[targetKey]
       ? String(currentInstructions[targetKey]).trim()
       : String(args["previous_excerpt"] || "").trim();
-  const rationale = String(args["rationale"] || "").trim();
+  const rationale = String(args["rationale"] || approval.reason || "").trim();
+  const asked = approval.createdAt ? relativeAr(approval.createdAt) : "";
+  const closes = approval.expiresAt ? relativeAr(approval.expiresAt) : "";
   const conflictWarnings = Array.isArray(args["conflict_warnings"])
     ? (args["conflict_warnings"] as Array<{ message?: string }>).filter((w) => w && w.message)
     : [];
@@ -93,6 +96,12 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
           {rationale && (
             <p className="break-words text-[11px] text-muted-foreground">
               السبب: {rationale}
+            </p>
+          )}
+
+          {(asked || closes) && (
+            <p className="text-[11px] text-muted-foreground">
+              {[asked && `طُلب ${asked}`, closes && `ينتهي ${closes}`].filter(Boolean).join("، ")}
             </p>
           )}
 

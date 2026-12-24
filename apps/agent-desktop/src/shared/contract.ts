@@ -63,6 +63,14 @@ export interface AgentRecord {
   allowedTools?: string[];
 }
 
+/** The agent's own files (GET /ai-sandbox/agents/:agentId/profile). */
+export interface AgentInstructions {
+  SOUL: string;
+  AGENTS: string;
+  TOOLS: string;
+  PERSONA: string;
+}
+
 // ── Sessions (GET /ai-sandbox/agents/:agentId/chat/sessions) ─────────────────
 export interface AgentChatMessage {
   id: string;
@@ -179,6 +187,10 @@ export interface ApprovalDecisionRequest {
 
 export interface ApprovalDecision {
   success: boolean;
+  /** Approved, but running it failed. */
+  failed?: boolean;
+  /** No clear answer came back: the action may have run. */
+  uncertain?: boolean;
   /** Outcome text the backend wrote into the session ledger (shown as a note). */
   note?: string;
   error?: string;
@@ -218,6 +230,7 @@ export interface IpcResult<T> {
 export const IPC = {
   APP_GET_VERSION: 'app:get-version',
   APP_GET_PLATFORM: 'app:get-platform',
+  APP_SHORTCUT_ACTIVE: 'app:shortcut-active',
   SETTINGS_GET: 'settings:get',
   SETTINGS_SET: 'settings:set',
 
@@ -226,6 +239,7 @@ export const IPC = {
   AUTH_GET_STATE: 'auth:get-state',
 
   AGENTS_LIST: 'agents:list',
+  AGENTS_INSTRUCTIONS: 'agents:instructions',
   AGENTS_SESSIONS: 'agents:sessions',
   AGENTS_SESSION_RENAME: 'agents:sessions:rename',
   AGENTS_SESSION_DELETE: 'agents:sessions:delete',
@@ -259,6 +273,7 @@ export const IPC_EVENTS = {
   CHAT_STREAM_END: 'chat:stream:end',
   UPDATE_STATUS: 'update:status',
   AUTH_EXPIRED: 'auth:expired',
+  SERVER_REACHABLE: 'server:reachable',
   NOTIFICATION_CLICKED: 'notification:clicked',
   APPROVALS_CHANGED: 'approvals:changed',
 } as const;

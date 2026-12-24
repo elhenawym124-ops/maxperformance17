@@ -35,6 +35,10 @@ export interface UnifiedApprovalDraft {
   args: Record<string, unknown>;
   /** The conversation that raised it, when it was raised here: its history gets the outcome. */
   threadId?: string | null;
+  /** Why the agent asked, and how long the request stays open. */
+  reason?: string;
+  createdAt?: string | null;
+  expiresAt?: string | null;
 }
 
 export interface UnifiedInstructionSnapshot {

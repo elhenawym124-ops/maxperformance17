@@ -60,7 +60,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       >
         <Bell className="size-4" />
         {pendingApprovals > 0 && (
-          <span className="absolute -end-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-persimmon px-1 font-mono text-[10px] font-semibold tabular-nums text-on-persimmon">
+          <span className="absolute -end-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-persimmon-ink px-1 font-mono text-[10px] font-semibold tabular-nums text-on-persimmon">
             {pendingApprovals > 9 ? '9+' : pendingApprovals}
           </span>
         )}

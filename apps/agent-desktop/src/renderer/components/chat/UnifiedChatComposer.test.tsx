@@ -15,6 +15,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const onSend = vi.fn();
+
 function Harness() {
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<UnifiedAttachment[]>([]);
@@ -27,7 +29,7 @@ function Harness() {
         attachments={attachments}
         setAttachments={setAttachments}
         sending={false}
-        onSend={() => {}}
+        onSend={onSend}
         onStop={() => {}}
       />
       <pre data-testid="attachments">
@@ -73,5 +75,36 @@ describe("UnifiedChatComposer Excel/Word attachments", () => {
       expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(".xlsx"));
     });
     expect(screen.getByTestId("attachments").textContent).toBe("[]");
+  });
+});
+
+describe("quick commands and long text", () => {
+  const field = () => screen.getByRole("textbox") as HTMLTextAreaElement;
+  const write = (value: string) => fireEvent.change(field(), { target: { value } });
+
+  it("Enter picks the highlighted command instead of sending the slash", () => {
+    render(<Harness />);
+    write("/");
+    fireEvent.keyDown(field(), { key: "ArrowDown" });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(onSend).not.toHaveBeenCalled();
+    expect(field().value).toContain("راجع محادثاتك");
+  });
+
+  it("a command keeps what was already written", () => {
+    render(<Harness />);
+    write("ركز على القاهرة");
+    fireEvent.click(screen.getByLabelText("أوامر سريعة"));
+    fireEvent.click(screen.getByText("/تقرير"));
+    expect(field().value).toMatch(/^ركز على القاهرة\n.+/);
+  });
+
+  it("keeps text over the limit whole, and says so instead of sending it", () => {
+    render(<Harness />);
+    write("ا".repeat(12_500));
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(field().value).toHaveLength(12_500);
+    expect(screen.getByRole("alert")).toHaveTextContent("500");
+    expect(onSend).not.toHaveBeenCalled();
   });
 });

@@ -5,7 +5,13 @@ import { session, settings } from './store';
 import { getAppVersion } from './version';
 import { getPlatform } from './device';
 import { checkForUpdates, quitAndInstall } from './updater';
-import { getMainWindow, isAllowedExternalUrl, registerToggleShortcut, sendToRenderer } from './window';
+import {
+  getMainWindow,
+  isAllowedExternalUrl,
+  isToggleShortcutActive,
+  registerToggleShortcut,
+  sendToRenderer,
+} from './window';
 import { notify } from './notifier';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { refreshTrayLabel } from './tray';
@@ -81,17 +87,32 @@ function startStream(request: ChatStreamRequest): { success: boolean; requestId:
   return { success: true, requestId };
 }
 
+/** The screen this window is on, at its real size and without the window itself. */
 async function captureScreen(): Promise<{ success: true; dataUrl: string } | Failure> {
-  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1280, height: 720 } });
-  const primaryDisplay = screen.getPrimaryDisplay();
-  const primary = sources.find((source) => String(source.display_id) === String(primaryDisplay.id)) || sources[0];
-  if (!primary) return { success: false, error: 'No screen found' };
-  return { success: true, dataUrl: primary.thumbnail.toDataURL() };
+  const windowRef = getMainWindow();
+  const display = windowRef ? screen.getDisplayMatching(windowRef.getBounds()) : screen.getPrimaryDisplay();
+  const { width, height } = display.size;
+  const scale = Math.min(display.scaleFactor, 2560 / width);
+  windowRef?.setOpacity(0);
+  try {
+    // Lets the desktop redraw what was behind the window.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const sources = await desktopCapturer.getSources({
+      types: ['screen'],
+      thumbnailSize: { width: Math.round(width * scale), height: Math.round(height * scale) },
+    });
+    const source = sources.find((item) => item.display_id === String(display.id)) || sources[0];
+    if (!source) return { success: false, error: 'تعذر التقاط الشاشة' };
+    return { success: true, dataUrl: `data:image/jpeg;base64,${source.thumbnail.toJPEG(85).toString('base64')}` };
+  } finally {
+    windowRef?.setOpacity(1);
+  }
 }
 
 export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.APP_GET_VERSION, () => getAppVersion());
   ipcMain.handle(IPC.APP_GET_PLATFORM, () => getPlatform());
+  ipcMain.handle(IPC.APP_SHORTCUT_ACTIVE, () => isToggleShortcutActive());
 
   handle(IPC.SETTINGS_GET, () => settings.get());
   handle(IPC.SETTINGS_SET, (patch: Partial<AppSettings>) => {
@@ -118,6 +139,10 @@ export function registerIpcHandlers(): void {
   handle(IPC.AUTH_GET_STATE, () => api.getAuthState());
 
   handle(IPC.AGENTS_LIST, () => api.listAgents());
+  handle(IPC.AGENTS_INSTRUCTIONS, async (agentId: string) => ({
+    success: true,
+    files: await api.getInstructions(String(agentId)),
+  }));
   handle(IPC.AGENTS_SESSIONS, async (agentId: string, pinnedSessionId?: string | null) => ({
     success: true,
     sessions: await api.listSessions(String(agentId), pinnedSessionId),
@@ -183,14 +208,17 @@ export function registerIpcHandlers(): void {
     windowRef.maximize();
     return true;
   });
+  // Hides to the tray or quits: the window's own close handler follows the setting.
   handle(IPC.WINDOW_CLOSE, () => {
-    getMainWindow()?.hide();
+    getMainWindow()?.close();
     return true;
   });
   handle(IPC.WINDOW_IS_MAXIMIZED, () => getMainWindow()?.isMaximized() || false);
 
   handle(IPC.UPDATE_CHECK, async () => ({ success: true, ...(await checkForUpdates()) }));
   handle(IPC.UPDATE_QUIT_AND_INSTALL, () => quitAndInstall());
+
+  client.onReachable = (reachable) => sendToRenderer(IPC_EVENTS.SERVER_REACHABLE, reachable);
 
   // A rejected refresh token ends the session everywhere at once.
   client.onSessionExpired = () => {

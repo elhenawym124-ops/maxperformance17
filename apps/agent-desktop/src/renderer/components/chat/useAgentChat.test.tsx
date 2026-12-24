@@ -472,4 +472,66 @@ describe("useAgentChat", () => {
     expect(hook.result.current.input).toBe("");
     expect(hook.result.current.attachments).toEqual([]);
   });
+
+  it("keeps an unsent draft for when its conversation is opened again, also from another agent", async () => {
+    const transport = makeTransport(controllableStream());
+    const open = () => renderHook(() => useAgentChat({ agentId: "a-draft", agentName: "وكيل", transport }));
+    const first = open();
+    await waitFor(() => expect(first.result.current.historyReady).toBe(true));
+    act(() => first.result.current.setInput("مسودة"));
+    act(() => first.result.current.applySession(first.result.current.sessions[1]));
+    expect(first.result.current.input).toBe("");
+    act(() => first.result.current.applySession(first.result.current.sessions[0]));
+    expect(first.result.current.input).toBe("مسودة");
+    first.unmount();
+    const second = open();
+    await waitFor(() => expect(second.result.current.input).toBe("مسودة"));
+  });
+
+  it("shows an approval's outcome from the history as a note, and a failed run as an error", async () => {
+    const transport = makeTransport(controllableStream());
+    const outcome = (id: string, text: string) => ({ id, role: "agent" as const, text: `[بوابة الموافقات] ${text}`, createdAt: null });
+    transport.listSessions = vi.fn(async () => [
+      { ...sessions[0], messages: [outcome("1", "تم التنفيذ"), outcome("2", "تم اعتماد «رسائل» لكن التنفيذ فشل (القناة)")] },
+    ]);
+    const { result } = renderHook(() => useAgentChat({ agentId: "a-notes", agentName: "وكيل", transport }));
+    await waitFor(() => expect(result.current.messages.map((m) => m.role)).toEqual(["note", "error"]));
+  });
+
+  describe("a decision", () => {
+    const row = { id: "d-1", tool: "", action_type: "order_cancel", action_args: {}, agentId: "a-dec", reasoning: "طلب العميل", expiresAt: "2030-01-01T00:00:00Z" };
+    const open = async (decision: object, listed: object[][]) => {
+      const transport = makeTransport(controllableStream());
+      const lists = vi.fn();
+      listed.forEach((rows) => lists.mockResolvedValueOnce(rows));
+      transport.listPendingApprovals = lists;
+      transport.decideApproval = vi.fn(async () => decision as { success: boolean });
+      const hook = renderHook(() => useAgentChat({ agentId: "a-dec", agentName: "وكيل", transport }));
+      await waitFor(() => expect(hook.result.current.historyReady && hook.result.current.pending.length).toBe(1));
+      await act(async () => void (await hook.result.current.decideApproval(hook.result.current.pending[0], true)));
+      return hook.result.current;
+    };
+
+    it("carries the agent's reason and when the request closes", async () => {
+      const { pending } = await open({ success: false, error: "لا" }, [[row]]);
+      expect(pending[0]).toMatchObject({ reason: "طلب العميل", expiresAt: row.expiresAt });
+    });
+
+    it("without an answer is looked up: gone from the queue means it was taken", async () => {
+      const chat = await open({ success: false, uncertain: true, error: "x" }, [[row], []]);
+      expect(chat.pending).toEqual([]);
+      expect(chat.messages[chat.messages.length - 1]).toMatchObject({ role: "note" });
+    });
+
+    it("without an answer stays open while the server still lists it", async () => {
+      const chat = await open({ success: false, uncertain: true, error: "x" }, [[row], [row]]);
+      expect(chat.pending).toHaveLength(1);
+    });
+
+    it("that failed to run is shown as an error", async () => {
+      const chat = await open({ success: true, failed: true, note: "التنفيذ فشل" }, [[row], [row]]);
+      expect(chat.messages[chat.messages.length - 1]).toMatchObject({ role: "error", text: "التنفيذ فشل" });
+      expect(chat.pending).toHaveLength(1);
+    });
+  });
 });

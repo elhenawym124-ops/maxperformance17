@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AgentRecord, AuthUser, CompanyBranding } from '@shared/contract';
+import type { AgentInstructions, AgentRecord, AuthUser } from '@shared/contract';
 import { AgentChatPanel, approvalBelongsTo, relativeAr, useAgentChat } from '@/components/chat';
 import type { AgentChatController, SessionListProps, UnifiedChatSession } from '@/components/chat';
 import { CommandPalette } from '@/components/shell/CommandPalette';
+import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
 import type { PaletteItem } from '@/components/shell/CommandPalette';
 import { Sidebar } from '@/components/shell/Sidebar';
 import { StatusBar } from '@/components/shell/StatusBar';
@@ -26,12 +27,17 @@ interface ChatSnapshot {
 
 const lastAgentKey = (userId: string) => `agent-studio:last-agent:${userId}`;
 
-/** One agent = one hook instance, so switching agents never leaks the previous transcript. */
+/**
+ * One agent = one hook instance, so switching agents never leaks the previous transcript.
+ * It stays mounted, undrawn, while its agent is still working: the reply lands where it was asked.
+ */
 const AgentWorkspace: React.FC<{
   agent: AgentRecord;
   userId: string;
+  active: boolean;
   onSnapshot: (snapshot: ChatSnapshot) => void;
-}> = ({ agent, userId, onSnapshot }) => {
+  onRunningChange: (agentId: string, running: boolean) => void;
+}> = ({ agent, userId, active, onSnapshot, onRunningChange }) => {
   const chat = useAgentChat({
     agentId: agent.id,
     agentName: agent.name,
@@ -39,7 +45,19 @@ const AgentWorkspace: React.FC<{
     storagePrefix: `agent-studio:${userId}`,
   });
 
-  const { sessions, activeId, historyReady, applySession, newSession, renameSession, deleteSession, reloadPending } = chat;
+  const { sessions, activeId, historyReady, applySession, newSession, renameSession, deleteSession, reloadPending, sending } = chat;
+  useEffect(() => onRunningChange(agent.id, sending), [agent.id, onRunningChange, sending]);
+
+  // What an instruction edit would replace, read when such an edit is waiting.
+  const [instructions, setInstructions] = useState<AgentInstructions>();
+  const edits = chat.pending.filter((item) => item.tool === 'update_agent_instructions').map((item) => item.id).join();
+  useEffect(() => {
+    if (!edits) return;
+    void bridge()
+      .agents.instructions(agent.id)
+      .then((result) => result.success && setInstructions(result.files));
+  }, [agent.id, edits]);
+
   // An approval can be raised or decided anywhere (WhatsApp, the web): keep the cards current.
   useEffect(() => bridge().approvals.onChanged(() => void reloadPending()), [reloadPending]);
 
@@ -47,6 +65,7 @@ const AgentWorkspace: React.FC<{
   const reportRef = useRef(onSnapshot);
   reportRef.current = onSnapshot;
   useEffect(() => {
+    if (!active) return;
     reportRef.current({
       sessions,
       activeId,
@@ -56,9 +75,18 @@ const AgentWorkspace: React.FC<{
       renameSession,
       deleteSession,
     });
-  }, [sessions, activeId, historyReady, applySession, newSession, renameSession, deleteSession]);
+  }, [active, sessions, activeId, historyReady, applySession, newSession, renameSession, deleteSession]);
 
-  return <AgentChatPanel chat={chat} agentName={agent.name} agentRole={agent.role} showHistory={false} />;
+  if (!active) return null;
+  return (
+    <AgentChatPanel
+      chat={chat}
+      agentName={agent.name}
+      agentRole={agent.role}
+      showHistory={false}
+      currentInstructions={instructions}
+    />
+  );
 };
 
 export interface WorkspacePageProps {
@@ -87,6 +115,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [activeAgentId, setActiveAgentId] = useState<string | null>(() => localStorage.getItem(lastAgentKey(user.id)));
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
+  const [serverUp, setServerUp] = useState(true);
+  const [runningIds, setRunningIds] = useState<string[]>([]);
   const [snapshot, setSnapshot] = useState<ChatSnapshot | null>(null);
 
   useEffect(() => {
@@ -98,6 +128,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       window.removeEventListener('offline', setFromNavigator);
     };
   }, []);
+
+  useEffect(() => api.app.onServerReachable(setServerUp), [api]);
+
+  const onRunningChange = useCallback(
+    (agentId: string, running: boolean) =>
+      setRunningIds((prev) => (running ? [...prev.filter((id) => id !== agentId), agentId] : prev.filter((id) => id !== agentId))),
+    [],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -137,21 +175,24 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     if (activeAgent) localStorage.setItem(lastAgentKey(user.id), activeAgent.id);
   }, [activeAgent, user.id]);
 
-  /** Takes the user to a chat that shows a waiting approval; ones no agent owns are decided on the platform. */
+  /** Each click moves to the next agent with a waiting approval; ones no agent owns are decided on the platform. */
   const openApprovals = useCallback(async () => {
     const result = await api.approvals.list('pending');
     if (!result.success) {
       toast.error(result.error);
       return;
     }
-    const waitingIn = (agent: AgentRecord) => result.approvals.some((row) => approvalBelongsTo(row, agent.id));
-    if (result.approvals.length === 0) toast.info('لا توجد موافقات بانتظارك');
-    else if (activeAgent && waitingIn(activeAgent)) return;
-    else {
-      const next = agents.find(waitingIn);
-      if (next) setActiveAgentId(next.id);
-      else void api.os.openExternal(`${app.serverUrl}/admin/agent-approvals`);
+    if (result.approvals.length === 0) {
+      toast.info('لا توجد موافقات بانتظارك');
+      return;
     }
+    const waiting = agents.filter((agent) => result.approvals.some((row) => approvalBelongsTo(row, agent.id)));
+    const ownerless = result.approvals.some((row) => !agents.some((agent) => approvalBelongsTo(row, agent.id)));
+    const here = waiting.findIndex((agent) => agent.id === activeAgent?.id);
+    if (waiting[here + 1]) setActiveAgentId(waiting[here + 1].id);
+    else if (ownerless) void api.os.openExternal(`${app.serverUrl}/admin/agent-approvals`);
+    else if (waiting.length > 1) setActiveAgentId(waiting[0].id);
+    else toast.info('كل الموافقات المنتظرة معروضة في هذه المحادثة');
   }, [activeAgent, agents, api, app.serverUrl]);
 
   useEffect(
@@ -216,6 +257,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           agents={agents}
           activeAgentId={activeAgent?.id ?? null}
           agentsError={agentsError}
+          agentsLoading={agentsLoading}
+          runningIds={runningIds}
           sessions={snapshot?.sessions || []}
           activeSessionId={snapshot?.activeId ?? null}
           sessionsLoading={!snapshot?.historyReady}
@@ -234,7 +277,19 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               جارٍ تحميل وكلاء شركتك…
             </p>
           ) : activeAgent ? (
-            <AgentWorkspace key={activeAgent.id} agent={activeAgent} userId={user.id} onSnapshot={onSnapshot} />
+            agents
+              .filter((agent) => agent.id === activeAgent.id || runningIds.includes(agent.id))
+              .map((agent) => (
+                <ErrorBoundary key={agent.id}>
+                  <AgentWorkspace
+                    agent={agent}
+                    userId={user.id}
+                    active={agent.id === activeAgent.id}
+                    onSnapshot={onSnapshot}
+                    onRunningChange={onRunningChange}
+                  />
+                </ErrorBoundary>
+              ))
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center" role="status">
               <span className="flex size-10 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground">
@@ -271,6 +326,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
       <StatusBar
         online={online}
+        serverUp={serverUp}
         pendingApprovals={pendingApprovals}
         version={app.version}
         serverUrl={app.serverUrl}

@@ -149,6 +149,23 @@ export const settings = {
   },
 };
 
+export interface WindowPlace {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  maximized: boolean;
+}
+
+export const windowPlace = {
+  get(): WindowPlace | null {
+    return store.get<WindowPlace | null>('windowPlace', null);
+  },
+  set(value: WindowPlace): void {
+    store.set('windowPlace', value);
+  },
+};
+
 /** Last known company branding, so the tray and offline screens keep the company's identity. */
 export const brandingCache = {
   get(): CompanyBranding | null {

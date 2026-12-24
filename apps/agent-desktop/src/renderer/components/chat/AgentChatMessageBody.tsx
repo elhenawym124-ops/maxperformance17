@@ -2,10 +2,11 @@ import React from "react";
 
 /**
  * Minimal renderer for agent replies: Arabic prose with the occasional `**bold**`,
- * `` `code` ``, bullet or numbered list, or pipe table. Enough to keep raw markdown
+ * `` `code` ``, link, code block, bullet or numbered list, or pipe table. Enough to keep raw markdown
  * marks off a merchant screen without pulling a markdown parser into the admin bundle.
  */
-const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+const INLINE = /(!?\[[^\]\n]*\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>"'`،؛]+|\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+const LINK = /^(!?)\[([^\]]*)\]\((.+)\)$/;
 
 /**
  * Latin/digit runs inside Arabic prose. A phone number or `WhatsApp Business API`
@@ -68,6 +69,34 @@ function Bidi({ text }: { text: string }) {
   return <>{nodes}</>;
 }
 
+const isPlatformHost = (host: string) => host === "maxp.online" || host.endsWith(".maxp.online");
+
+/**
+ * Opens in the user's browser. A renamed link also names its site, and a picture is drawn only
+ * from the platform: an agent repeats what customers write, and a picture's address can carry data out.
+ */
+function WebLink({ href, label, image }: { href: string; label: string; image?: boolean }) {
+  let host = "";
+  try {
+    host = new URL(href).hostname.replace(/^www\./, "");
+  } catch {
+    return <Bidi text={label || href} />;
+  }
+  const named = Boolean(label) && label !== href;
+  return (
+    <a href={href} target="_blank" rel="noreferrer" title={href} className="break-words text-primary underline underline-offset-2">
+      {image && isPlatformHost(host) ? (
+        <img src={href} alt={label} loading="lazy" className="my-1 max-h-72 max-w-full rounded-lg border border-border/70" />
+      ) : (
+        <>
+          {named ? <Bidi text={label} /> : <bdi dir="ltr">{href}</bdi>}
+          {named && !label.includes(host) && <bdi dir="ltr"> ({host})</bdi>}
+        </>
+      )}
+    </a>
+  );
+}
+
 function Inline({ text }: { text: string }) {
   return (
     <>
@@ -78,7 +107,7 @@ function Inline({ text }: { text: string }) {
           if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
             return (
               <strong key={index} className="font-semibold">
-                <Bidi text={part.slice(2, -2)} />
+                <Inline text={part.slice(2, -2)} />
               </strong>
             );
           }
@@ -91,6 +120,17 @@ function Inline({ text }: { text: string }) {
               >
                 {part.slice(1, -1)}
               </code>
+            );
+          }
+          const link = LINK.exec(part);
+          if (link) return <WebLink key={index} href={link[3]} label={link[2].trim()} image={link[1] === "!"} />;
+          if (/^https?:\/\//.test(part)) {
+            const href = part.replace(/[.,:;!?)\]»]+$/, "");
+            return (
+              <React.Fragment key={index}>
+                <WebLink href={href} label="" />
+                {part.slice(href.length)}
+              </React.Fragment>
             );
           }
           return <Bidi key={index} text={part} />;
@@ -185,6 +225,22 @@ function AgentChatMessageBody({ text }: { text: string }) {
       continue;
     }
     flushList();
+    if (trimmed.startsWith("```")) {
+      const code: string[] = [];
+      for (index += 1; index < lines.length && !(lines[index] ?? "").trim().startsWith("```"); index += 1) {
+        code.push(lines[index] ?? "");
+      }
+      blocks.push(
+        <pre key={index} dir="auto" className="my-2 overflow-x-auto rounded-md bg-muted/70 p-2 font-mono text-[11.5px]">
+          {code.join("\n")}
+        </pre>,
+      );
+      continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      blocks.push(<hr key={index} className="my-2 border-border/70" />);
+      continue;
+    }
     if (!trimmed) {
       blocks.push(<div key={index} className="h-2" />);
       continue;

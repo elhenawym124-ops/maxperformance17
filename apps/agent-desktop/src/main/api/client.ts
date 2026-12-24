@@ -29,14 +29,22 @@ export class ApiError extends Error {
 
 type Json = Record<string, unknown>;
 
+/** Only a message written for the merchant is shown; technical ones arrive in English. */
+const isReadable = (value: unknown): value is string => typeof value === 'string' && /[\u0600-\u06FF]/.test(value);
+
 function pickMessage(data: unknown, fallback: string): string {
   if (!data || typeof data !== 'object') return fallback;
-  const record = data as Json;
-  for (const key of ['message', 'error']) {
-    const value = record[key];
-    if (typeof value === 'string' && value.trim()) return value;
-  }
-  return fallback;
+  const { message, error } = data as Json;
+  return [message, error].find(isReadable) ?? fallback;
+}
+
+function fallbackMessage(status: number, timedOut: boolean): string {
+  if (timedOut) return 'الخادم تأخر في الرد — أعد المحاولة';
+  if (status === 0) return 'تعذر الاتصال بالخادم';
+  if (status === 401) return 'بيانات الدخول غير صحيحة';
+  if (status === 403) return 'ليس لديك صلاحية لهذا الإجراء';
+  if (status >= 500) return 'الخادم لا يستجيب الآن — أعد المحاولة بعد قليل';
+  return 'حدث خطأ غير متوقع';
 }
 
 function pickCode(data: unknown): string | undefined {
@@ -48,11 +56,18 @@ function pickCode(data: unknown): string | undefined {
 
 export function toApiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;
-  const source = err as { response?: { status?: number; data?: unknown }; message?: string } | null;
+  const source = err as { response?: { status?: number; data?: unknown }; message?: string; code?: string } | null;
   const status = source?.response?.status ?? 0;
   const data = source?.response?.data;
-  const fallback = status ? 'حدث خطأ غير متوقع' : 'تعذر الاتصال بالخادم';
-  return new ApiError(pickMessage(data, source?.message || fallback), status, pickCode(data));
+  const fallback = isReadable(source?.message) ? source.message : fallbackMessage(status, source?.code === 'ECONNABORTED');
+  if (source?.message && !isReadable(source.message)) console.warn('[Api]', status, source.message);
+  return new ApiError(pickMessage(data, fallback), status, pickCode(data));
+}
+
+/** No answer at all, or a proxy answering in place of our backend. */
+function serverIsDown(err: unknown): boolean {
+  const response = (err as { response?: { status: number; data?: unknown } } | null)?.response;
+  return !response || (response.status >= 502 && response.status <= 504 && typeof response.data !== 'object');
 }
 
 function baseHeaders(token: string | null): Record<string, string> {
@@ -130,11 +145,10 @@ async function withNetworkRetry<T>(run: () => Promise<T>, delays: readonly numbe
   try {
     return await run();
   } catch (err) {
-    const apiError = toApiError(err);
     // A slow answer is the server's, not the line's: repeating it would only wait again.
     // ETIMEDOUT is not one: it means an address never connected.
-    const timedOut = (err as { code?: unknown } | null)?.code === 'ECONNABORTED';
-    if (apiError.status !== 0 || timedOut || delays.length === 0) throw apiError;
+    const { response, code } = (err ?? {}) as { response?: unknown; code?: unknown };
+    if (response || code === 'ECONNABORTED' || delays.length === 0) throw err;
     await new Promise((resolve) => setTimeout(resolve, delays[0]));
     return withNetworkRetry(run, delays.slice(1));
   }
@@ -144,6 +158,8 @@ export class ApiClient {
   private refreshing: Promise<boolean> | null = null;
   /** Set by the app shell so a dead session reaches the renderer. */
   onSessionExpired: (() => void) | null = null;
+  /** Hears after every request whether the server answered it. */
+  onReachable: ((reachable: boolean) => void) | null = null;
 
   constructor(private readonly retryDelays: readonly number[] = NETWORK_RETRY_DELAYS_MS) {}
 
@@ -169,6 +185,15 @@ export class ApiClient {
             })
             .then((res) => res.data),
         delays,
+      ).then(
+        (data) => {
+          this.onReachable?.(true);
+          return data;
+        },
+        (err) => {
+          this.onReachable?.(!serverIsDown(err));
+          throw err;
+        },
       );
 
     try {

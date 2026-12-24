@@ -3,7 +3,6 @@ import {
   FileSpreadsheet,
   FileText,
   Mic,
-  MicOff,
   Monitor,
   Paperclip,
   Send,
@@ -62,17 +61,13 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   inputRef,
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const recognitionRef = useRef<any>(null);
-  const [listening, setListening] = useState(false);
   const [showSlash, setShowSlash] = useState(false);
+  const [slashCursor, setSlashCursor] = useState(0);
   const [capturing, setCapturing] = useState(false);
-
-  const hasSpeechApi =
-    typeof window !== "undefined" &&
-    Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 
   useEffect(() => {
     setShowSlash(input.startsWith("/") && !input.includes(" "));
+    setSlashCursor(0);
   }, [input]);
 
   // Grows with the text up to a comfortable cap, so there is no manual resize grip.
@@ -82,16 +77,6 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [input, inputRef]);
-
-  useEffect(() => {
-    return () => {
-      try {
-        recognitionRef.current?.stop?.();
-      } catch {
-        // ignore
-      }
-    };
-  }, []);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -174,55 +159,36 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
     }
   };
 
-  const toggleVoiceInput = () => {
-    if (!hasSpeechApi) return;
-    if (listening) {
-      try {
-        recognitionRef.current?.stop?.();
-      } catch {
-        // ignore
-      }
-      setListening(false);
-      return;
-    }
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    const rec = new SpeechRec();
-    rec.lang = "ar-EG";
-    rec.interimResults = false;
-    rec.onresult = (evt: any) => {
-      const transcript = evt?.results?.[0]?.[0]?.transcript || "";
-      if (transcript) {
-        setInput(input ? `${input} ${transcript}` : transcript);
-      }
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
-  };
-
   const filteredCommands = SLASH_COMMANDS.filter(
     (c) => !input.startsWith("/") || c.command.includes(input) || c.label.includes(input.slice(1)),
   );
 
-  const canSend = !sending && (input.trim().length > 0 || attachments.length > 0);
+  const slashOpen = showSlash && filteredCommands.length > 0;
+  /** Replaces a typed "/command"; adds to anything else that was already written. */
+  const pickCommand = (template: string) => {
+    setInput(input.trim() && !input.startsWith("/") ? `${input.trimEnd()}\n${template}` : template);
+    setShowSlash(false);
+    inputRef?.current?.focus();
+  };
+
+  const excess = input.trim().length - MAX_MESSAGE_CHARS;
+  const canSend = !sending && excess <= 0 && (input.trim().length > 0 || attachments.length > 0);
 
   return (
     <div className="relative space-y-2">
       {/* Slash Command Picker */}
-      {showSlash && filteredCommands.length > 0 && (
+      {slashOpen && (
         <div className="rounded-lg border border-border/70 bg-card p-1 shadow-sm">
-          {filteredCommands.map((cmd) => (
+          {filteredCommands.map((cmd, index) => (
             <button
               key={cmd.command}
               type="button"
-              onClick={() => {
-                setInput(cmd.template);
-                setShowSlash(false);
-                inputRef?.current?.focus();
-              }}
-              className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-start text-xs hover:bg-muted cursor-pointer"
+              onClick={() => pickCommand(cmd.template)}
+              onMouseEnter={() => setSlashCursor(index)}
+              className={cn(
+                "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-start text-xs cursor-pointer",
+                index === slashCursor && "bg-muted",
+              )}
             >
               <span className="font-semibold text-primary">{cmd.command}</span>
               <span className="truncate text-muted-foreground">{cmd.label}</span>
@@ -274,6 +240,23 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => {
+          if (slashOpen && !e.nativeEvent.isComposing) {
+            const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+            if (step) {
+              e.preventDefault();
+              setSlashCursor((slashCursor + step + filteredCommands.length) % filteredCommands.length);
+              return;
+            }
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              pickCommand((filteredCommands[slashCursor] ?? filteredCommands[0]).template);
+              return;
+            }
+            if (e.key === "Escape") {
+              setShowSlash(false);
+              return;
+            }
+          }
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             if (canSend) onSend();
@@ -281,9 +264,14 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         }}
         placeholder={`اكتب رسالة أو وجّه ${agentName}… (اكتب / للأوامر السريعة)`}
         aria-label={`اكتب رسالة إلى ${agentName}`}
-        maxLength={MAX_MESSAGE_CHARS}
         className="min-h-[64px] max-h-[200px] resize-none overflow-y-auto text-sm leading-relaxed"
       />
+
+      {excess > 0 && (
+        <p role="alert" className="text-[11px] text-destructive">
+          النص أطول من المسموح بـ {excess.toLocaleString("en-US")} حرف
+        </p>
+      )}
 
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
@@ -329,23 +317,6 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             <span className="hidden sm:inline">أوامر</span>
           </button>
 
-          {hasSpeechApi && (
-            <button
-              type="button"
-              onClick={toggleVoiceInput}
-              className={cn(
-                "inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] transition-colors cursor-pointer",
-                listening
-                  ? "bg-destructive/15 text-destructive font-semibold"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-              title={listening ? "إيقاف التسجيل الصوتي" : "توجيه صوتي"}
-              aria-label="توجيه صوتي"
-            >
-              {listening ? <MicOff className="size-3.5 animate-pulse" /> : <Mic className="size-3.5" />}
-              <span className="hidden sm:inline">{listening ? "يستمع..." : "صوت"}</span>
-            </button>
-          )}
         </div>
 
         {sending ? (

@@ -15,6 +15,8 @@ const electronAPI: ElectronAPI = {
   app: {
     getVersion: () => invoke(IPC.APP_GET_VERSION),
     getPlatform: () => invoke(IPC.APP_GET_PLATFORM),
+    isShortcutActive: () => invoke(IPC.APP_SHORTCUT_ACTIVE),
+    onServerReachable: (callback) => subscribe(IPC_EVENTS.SERVER_REACHABLE, callback),
   },
   settings: {
     get: () => invoke(IPC.SETTINGS_GET),
@@ -28,6 +30,7 @@ const electronAPI: ElectronAPI = {
   },
   agents: {
     list: () => invoke(IPC.AGENTS_LIST),
+    instructions: (agentId) => invoke(IPC.AGENTS_INSTRUCTIONS, agentId),
     sessions: (agentId, pinnedSessionId) => invoke(IPC.AGENTS_SESSIONS, agentId, pinnedSessionId ?? null),
     renameSession: (agentId, sessionId, title) => invoke(IPC.AGENTS_SESSION_RENAME, agentId, sessionId, title),
     deleteSession: (agentId, sessionId) => invoke(IPC.AGENTS_SESSION_DELETE, agentId, sessionId),
