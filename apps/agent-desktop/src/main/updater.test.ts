@@ -14,6 +14,9 @@ vi.mock('electron-updater', () => ({
 }));
 
 let checks: ReturnType<typeof vi.fn>;
+let request: EventEmitter & { abort: ReturnType<typeof vi.fn> };
+let failed: ReturnType<typeof vi.fn>;
+let send: () => void;
 let updater: EventEmitter;
 let bus: EventEmitter;
 
@@ -22,10 +25,18 @@ beforeEach(async () => {
   vi.resetModules();
   vi.clearAllMocks();
   checks = vi.fn().mockResolvedValue(null);
-  updater = Object.assign(new EventEmitter(), { checkForUpdates: checks, setFeedURL: vi.fn() });
+  failed = vi.fn();
+  const httpExecutor = {
+    createRequest: () => {
+      request = Object.assign(new EventEmitter(), { abort: vi.fn() });
+      return request.on('error', failed);
+    },
+  };
+  updater = Object.assign(new EventEmitter(), { checkForUpdates: checks, setFeedURL: vi.fn(), httpExecutor });
   mocks.updater = updater as never;
   bus = (await import('./bus')).bus;
   (await import('./updater')).initAutoUpdater();
+  send = () => httpExecutor.createRequest();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -78,6 +89,51 @@ it('stops offering the older version once downloading the newer one has failed',
   updater.emit('update-available', { version: '1.0.2' });
   updater.emit('error', new Error('download failed'));
   expect(lastStatus()).toMatchObject({ stage: 'error' });
+});
+
+it('drops a check or a download that has gone silent, and only then', async () => {
+  updater.emit('checking-for-update');
+  send();
+  await vi.advanceTimersByTimeAsync(59_000);
+  expect(failed).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(failed).toHaveBeenCalledTimes(1);
+  expect(request.abort).toHaveBeenCalledTimes(1);
+
+  updater.emit('update-available', { version: '1.0.1' });
+  send();
+  for (let minute = 0; minute < 10; minute += 1) {
+    await vi.advanceTimersByTimeAsync(50_000);
+    updater.emit('download-progress', { percent: minute * 10 });
+  }
+  expect(failed).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(failed).toHaveBeenCalledTimes(2);
+});
+
+it('leaves requests that have finished alone', async () => {
+  updater.emit('checking-for-update');
+  send();
+  const response = new EventEmitter();
+  request.emit('close');
+  request.emit('response', response);
+  response.emit('end');
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(failed).not.toHaveBeenCalled();
+});
+
+it('stops the wait once a check or a download has ended', async () => {
+  for (const [event, value] of [
+    ['update-not-available', { version: '1.0.0' }],
+    ['update-downloaded', { version: '1.0.1' }],
+    ['error', new Error('offline')],
+  ] as const) {
+    updater.emit('checking-for-update');
+    send();
+    updater.emit(event, value);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(failed, event).not.toHaveBeenCalled();
+  }
 });
 
 it('answers a tray check again even when the version was already announced', async () => {

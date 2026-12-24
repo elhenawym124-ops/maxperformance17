@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { app, type ClientRequest } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { sendToRenderer } from './window';
 import { bus } from './bus';
@@ -10,10 +10,17 @@ const FEED_URL = 'https://maxp.online/download/agent-studio/';
 const FIRST_CHECK_DELAY_MS = 5_000;
 // Closing the window only hides it, so one check at launch would leave a running app outdated for weeks.
 const RECHECK_INTERVAL_MS = 60 * 60_000;
+const STALL_LIMIT_MS = 60_000;
 
 /** Downloaded and waiting for a restart. */
 let readyVersion = '';
 let announcedVersion = '';
+let stallTimer: NodeJS.Timeout | undefined;
+const openRequests = new Set<ClientRequest>();
+
+interface RequestMaker {
+  createRequest(...args: unknown[]): ClientRequest;
+}
 
 function publish(payload: UpdateStatusPayload): void {
   sendToRenderer(IPC_EVENTS.UPDATE_STATUS, payload);
@@ -24,11 +31,50 @@ function settle(payload: UpdateStatusPayload): void {
   publish(readyVersion ? { stage: 'downloaded', version: readyVersion } : payload);
 }
 
+/**
+ * The library's own time limit never fires on Electron's requests, and it answers every new check with the
+ * one still running: a single unanswered request would block updates until a restart.
+ * Each sign of progress starts the wait again.
+ */
+function watchForStall(waiting: boolean): void {
+  clearInterval(stallTimer);
+  stallTimer = waiting ? setInterval(failOpenRequests, STALL_LIMIT_MS) : undefined;
+}
+
+/** The library only stops waiting on an "error": aborting the request, or closing its connection, is not enough. */
+function failOpenRequests(): void {
+  for (const request of openRequests) {
+    request.emit('error', new Error('The update server went silent'));
+    request.abort();
+  }
+}
+
+function trackRequests(): void {
+  const { httpExecutor } = autoUpdater as unknown as { httpExecutor: RequestMaker };
+  const createRequest = httpExecutor.createRequest.bind(httpExecutor);
+  httpExecutor.createRequest = (...args) => {
+    const request = createRequest(...args);
+    const forget = () => openRequests.delete(request);
+    openRequests.add(request);
+    // Not "close": Electron sends that as soon as the request is sent, before any answer.
+    request.on('response', (response) => response.on('end', forget));
+    request.on('abort', forget);
+    request.on('error', forget);
+    return request;
+  };
+}
+
 export function initAutoUpdater(): void {
   try {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.setFeedURL({ provider: 'generic', url: FEED_URL });
+
+    trackRequests();
+    for (const event of ['checking-for-update', 'update-available', 'download-progress'] as const)
+      autoUpdater.on(event, () => watchForStall(true));
+    for (const event of ['update-not-available', 'update-downloaded', 'error'] as const)
+      autoUpdater.on(event, () => watchForStall(false));
 
     autoUpdater.on('checking-for-update', () => settle({ stage: 'checking' }));
     autoUpdater.on('update-available', (info) => {
