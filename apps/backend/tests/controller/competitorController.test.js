@@ -158,7 +158,7 @@ describe('CompetitorController', () => {
 
       await controller.updateProductPrice(request('90'), res);
 
-      expect(CompetitorService.updateProductPrice).toHaveBeenCalledWith('company-1', 'p1', 90, 'EGP');
+      expect(CompetitorService.updateProductPrice).toHaveBeenCalledWith('company-1', 'p1', 90, 'EGP', undefined);
       expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
     });
 

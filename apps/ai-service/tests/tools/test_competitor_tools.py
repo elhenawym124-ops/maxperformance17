@@ -35,7 +35,7 @@ SCHEMA = [
     ' slug TEXT, logo TEXT, "isActive" BOOLEAN DEFAULT TRUE)',
     'CREATE TABLE competitor_price_history ("productId" TEXT, price NUMERIC, currency TEXT, "recordedAt" TEXT)',
     'CREATE TABLE competitor_products ("competitorId" TEXT, name TEXT, price NUMERIC, currency TEXT,'
-    ' sku TEXT, barcode TEXT, "isAvailable" BOOLEAN, "lastSeen" TEXT, id TEXT, url TEXT)',
+    ' sku TEXT, barcode TEXT, "isAvailable" BOOLEAN, "lastSeen" TEXT, id TEXT, url TEXT, metadata TEXT)',
     'CREATE TABLE competitor_ads (id TEXT, "competitorId" TEXT, platform TEXT, "adId" TEXT, "creativeUrl" TEXT,'
     ' copy TEXT, headline TEXT, cta TEXT, "destinationUrl" TEXT, status TEXT, "firstSeen" TEXT,'
     ' "lastSeen" TEXT, "createdAt" TEXT, metadata TEXT)',
@@ -161,6 +161,27 @@ async def test_one_call_returns_every_competitors_products_of_this_company_only(
     assert (result["competitorsWithProducts"], result["totalProducts"], result["hasMore"]) == (2, 6, False)
     assert {p["competitorName"] for p in result["products"]} == {"Rival", "Academy"}
     assert "Hidden" not in {p["name"] for p in result["products"]}
+
+
+def _set_cycle(conn, product_id: str, cycle: str) -> None:
+    """As the backend writes it: a JSON string inside a JSON column."""
+    conn.execute(text("UPDATE competitor_products SET metadata = :m WHERE id = :id"),
+                 {"m": json.dumps(json.dumps({"cycle": cycle})), "id": product_id})
+
+
+async def test_every_price_says_what_it_covers(db):
+    for column in ("image", "category", "description"):
+        db.execute(text(f"ALTER TABLE competitor_products ADD COLUMN {column} TEXT"))
+    _set_cycle(db, "p1", "monthly")
+    db.execute(text("UPDATE competitor_products SET metadata = 'not json' WHERE id = 'p2'"))
+
+    every = await competitor_get_products(CompetitorGetProductsInput(company_id="mine"))
+    one = await competitor_get_products(CompetitorGetProductsInput(company_id="mine", competitor_id="c1"))
+    compared = await competitor_price_compare(CompetitorPriceCompareInput(company_id="mine", competitor_id="c1"))
+    for rows, key in ((every, "name"), (one, "name"), (compared, "productName")):
+        billing = {p[key]: p.get("billing") for p in rows["products"]}
+        assert (billing["Leather Bag"], billing["حذاء رياضي أبيض"], billing["Imported Watch"]) == ("monthly", None, None)
+        assert all("metadata" not in p for p in rows["products"])
 
 
 async def test_price_compare_uses_the_merchants_own_products():
@@ -298,6 +319,30 @@ async def test_saved_products_sharing_a_page_are_updated_by_name(backend, db):
     assert (result["pricesUpdated"], result["productsAdded"]) == (1, 1)
 
 
+async def test_save_records_what_a_price_covers(backend, db):
+    _set_cycle(db, "p1", "monthly")
+    result = await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c1", products=[
+        {"name": "Course", "price": 750, "currency": "EGP", "billing": "one_time"},
+        {"name": "حذاء رياضي أبيض", "price": 400, "currency": "EGP", "billing": "one_time"},  # saved without a period
+        {"name": "Leather Bag", "price": 200, "currency": "EGP", "billing": "monthly"},  # already recorded
+        {"name": "شنطة سفر كبيرة", "price": 950, "currency": "EGP"},  # a new price keeps the recorded period
+    ]))
+    assert [(m, p, b.get("metadata"), b.get("cycle")) for m, p, b in backend.calls] == [
+        ("POST", "/c1/products", {"cycle": "one_time"}, None),
+        ("PUT", "/c1/products/p2/price", None, "one_time"),
+        ("PUT", "/c1/products/p3/price", None, None),
+    ]
+    assert (result["productsAdded"], result["billingUpdated"], result["pricesUpdated"], result["unchanged"]) == (1, 1, 1, 1)
+
+
+async def test_monthly_and_yearly_prices_of_one_plan_stay_separate(backend):
+    plan = {"name": "Plus", "currency": "EGP"}
+    result = await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c1", products=[
+        {**plan, "price": 100, "billing": "monthly"}, {**plan, "price": 1000, "billing": "yearly"},
+    ]))
+    assert (result["productsAdded"], result["pricesUpdated"]) == (2, 0)
+
+
 async def test_save_never_writes_to_another_companys_competitor(backend):
     with pytest.raises(ValueError, match="غير موجود"):
         await competitor_save(CompetitorSaveInput(company_id="mine", competitor_id="c2", products=[{"name": "X", "price": 1, "currency": "EGP"}]))
@@ -321,6 +366,7 @@ async def test_save_reports_partial_failure_and_fails_when_nothing_was_saved(mon
     {"products": [{"name": "X", "price": 1}]},  # no currency
     {"products": [{"name": "X", "price": 1, "currency": "$"}]},
     {"products": [{"name": "X", "price": 0, "currency": "EGP"}]},
+    {"products": [{"name": "X", "price": 1, "currency": "EGP", "billing": "per session"}]},
     {"products": [{"name": "X", "price": 1, "currency": "EGP", "url": "file:///etc/passwd"}]},
     {"products": [{"name": str(i), "price": 1, "currency": "EGP"} for i in range(21)]},
 ])

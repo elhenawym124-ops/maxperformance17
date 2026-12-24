@@ -297,6 +297,18 @@ describe('CompetitorService', () => {
       );
     });
 
+    it('records the billing period and keeps the other saved details', async () => {
+      mockPrisma.competitorProduct.findFirst.mockResolvedValue({ id: 'p1', price: 750, metadata: '{"seats":4}' });
+      mockPrisma.competitorProduct.update.mockResolvedValue({ id: 'p1' });
+      mockPrisma.competitorPriceHistory.create.mockResolvedValue({});
+
+      await CompetitorService.updateProductPrice('company-1', 'p1', 750, 'EGP', 'one_time');
+      expect(mockPrisma.competitorProduct.update.mock.lastCall[0].data.metadata).toBe('{"seats":4,"cycle":"one_time"}');
+
+      await CompetitorService.updateProductPrice('company-1', 'p1', 750, 'EGP');
+      expect(mockPrisma.competitorProduct.update.mock.lastCall[0].data).not.toHaveProperty('metadata');
+    });
+
     it('returns null if product not found', async () => {
       mockPrisma.competitorProduct.findFirst.mockResolvedValue(null);
       const result = await CompetitorService.updateProductPrice('company-1', 'p1', 200);

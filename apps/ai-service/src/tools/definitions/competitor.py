@@ -90,6 +90,11 @@ class CompetitorProductItem(BaseModel):
         min_length=3, max_length=3,
         description="ISO code of the currency the price is stated in: EGP, USD, SAR... Never guess it: ask the merchant when it is not stated",
     )
+    billing: Literal["monthly", "yearly", "one_time"] | None = Field(
+        default=None,
+        description="What the price of a subscription, course or package covers: monthly, yearly, or one_time for all of it. "
+        "Omit it when the page or the merchant does not say",
+    )
     url: WebUrl = Field(default=None, description="The product's own page. Omit it when the page lists several products")
     sku: str | None = Field(default=None, description="Competitor SKU, if shown")
 
@@ -274,6 +279,8 @@ def _shared_urls(*groups: list[dict[str, Any]], home: str | None) -> set[str]:
 
 def _same_product(a: dict[str, Any], b: dict[str, Any], shared_urls: set[str]) -> bool:
     """SKU or product page decides when both sides have one; otherwise the name does."""
+    if a.get("billing") and b.get("billing") and a["billing"] != b["billing"] and float(a["price"] or 0) != float(b["price"] or 0):
+        return False  # the monthly and yearly prices of one plan, not a price change
     for key in ("sku", "url", "name"):
         left, right = identity_key(a.get(key)), identity_key(b.get(key))
         if key == "url" and shared_urls & {left, right}:
@@ -320,7 +327,7 @@ async def competitor_save(input_data: CompetitorSaveInput) -> dict[str, Any]:
         })
     base = f"/{competitor['id']}"
 
-    counts = {"productsAdded": 0, "pricesUpdated": 0, "unchanged": 0, "adsAdded": 0}
+    counts = {"productsAdded": 0, "pricesUpdated": 0, "billingUpdated": 0, "unchanged": 0, "adsAdded": 0}
     failed: list[str] = []
     requested = [item.model_dump() for item in input_data.products]
     shared_urls = _shared_urls(products, requested, home=competitor.get("url") or input_data.url)
@@ -328,14 +335,19 @@ async def competitor_save(input_data: CompetitorSaveInput) -> dict[str, Any]:
         saved = next((p for p in products if _same_product(p, product, shared_urls)), None)
         try:
             if saved is None:
-                products.append({**product, "id": (await call("POST", f"{base}/products", product)).get("id")})
+                body = {**product, "metadata": {"cycle": item.billing}} if item.billing else product
+                products.append({**product, "id": (await call("POST", f"{base}/products", body)).get("id")})
                 counts["productsAdded"] += 1
-            elif float(saved["price"] or 0) == item.price and saved["currency"] == item.currency:
+                continue
+            same_price = float(saved["price"] or 0) == item.price and saved["currency"] == item.currency
+            if same_price and item.billing in (None, saved["billing"]):
                 counts["unchanged"] += 1
-            else:
-                await call("PUT", f"{base}/products/{saved['id']}/price", {"price": item.price, "currency": item.currency})
-                saved.update(price=item.price, currency=item.currency)
-                counts["pricesUpdated"] += 1
+                continue
+            await call("PUT", f"{base}/products/{saved['id']}/price", {
+                "price": item.price, "currency": item.currency, "cycle": item.billing,
+            })
+            saved.update(price=item.price, currency=item.currency, billing=item.billing or saved["billing"])
+            counts["billingUpdated" if same_price else "pricesUpdated"] += 1
         except BackendAPIError as exc:
             failed.append(f"{item.name}: {exc.message}")
 
@@ -360,6 +372,7 @@ async def competitor_save(input_data: CompetitorSaveInput) -> dict[str, Any]:
         "تمت إضافة المنافس" if created else "",
         f"{counts['productsAdded']} منتج جديد" if counts["productsAdded"] else "",
         f"{counts['pricesUpdated']} سعر اتحدّث" if counts["pricesUpdated"] else "",
+        f"مدة السعر اتسجّلت لـ {counts['billingUpdated']}" if counts["billingUpdated"] else "",
         f"{counts['adsAdded']} إعلان جديد" if counts["adsAdded"] else "",
         f"{counts['unchanged']} موجود من غير تغيير" if counts["unchanged"] else "",
         f"{len(failed)} لم يُحفظ ({'، '.join(failed)})" if failed else "",
@@ -399,7 +412,7 @@ competitor_search_tool = FunctionTool(
 
 competitor_get_products_tool = FunctionTool(
     name="competitor_get_products",
-    description="List a competitor's saved products, or every tracked competitor's products in one call when competitor_id is omitted. Use the single call for any report on all competitors.",
+    description="List a competitor's saved products, or every tracked competitor's products in one call when competitor_id is omitted. Use the single call for any report on all competitors. billing says what a price covers: monthly, yearly, or one_time for the whole course or package; without it the period was never recorded.",
     func=competitor_get_products,
     input_model=CompetitorGetProductsInput,
 )

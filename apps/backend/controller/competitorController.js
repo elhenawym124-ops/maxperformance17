@@ -202,7 +202,7 @@ exports.updateProductPrice = async (req, res) => {
     if (!Number.isFinite(price) || price <= 0) {
       return res.status(400).json({ success: false, error: 'السعر لازم يكون رقم أكبر من صفر' });
     }
-    const product = await CompetitorService.updateProductPrice(companyId, req.params.productId, price, req.body.currency || 'EGP');
+    const product = await CompetitorService.updateProductPrice(companyId, req.params.productId, price, req.body.currency || 'EGP', req.body.cycle);
     if (!product) return res.status(404).json({ success: false, error: t('competitor.product_not_found') });
     res.json({ success: true, data: product });
   } catch (error) {

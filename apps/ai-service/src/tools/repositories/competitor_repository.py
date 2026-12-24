@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Any
 from urllib.parse import unquote
@@ -14,6 +15,24 @@ def identity_key(value: Any) -> str:
     """Comparable form of a name or URL: no scheme, www, percent-encoding, trailing slash, or case."""
     key = unquote(str(value or "")).strip().casefold()
     return key.removeprefix("https://").removeprefix("http://").removeprefix("www.").rstrip("/")
+
+
+def _billing(metadata: Any) -> str | None:
+    """What a saved price covers. The backend keeps product metadata as a JSON string inside a JSON column."""
+    for _ in range(2):
+        if isinstance(metadata, str):
+            try:
+                metadata = json.loads(metadata)
+            except ValueError:
+                return None
+    cycle = metadata.get("cycle") if isinstance(metadata, dict) else None
+    return cycle if cycle in ("monthly", "yearly", "one_time") else None
+
+
+def _product_row(row: Any) -> dict[str, Any]:
+    product = dict(row._mapping)
+    product["billing"] = _billing(product.pop("metadata"))
+    return product
 
 
 def _match_own_product(
@@ -54,6 +73,7 @@ def _compare_product(
         "productName": product["name"],
         "price": price,
         "currency": currency,
+        "billing": product["billing"],
         "isAvailable": bool(product.get("isAvailable")),
         "yourProduct": own["name"] if own else None,
         "yourPrice": own_price,
@@ -120,7 +140,7 @@ class CompetitorRepository(BaseRepository):
         if not company_id:
             return []
         sql = text("""
-            SELECT cp.id, cp.name, cp.price, cp.currency, cp.image, cp.url, cp.sku, cp."isAvailable", cp.category, cp.description
+            SELECT cp.id, cp.name, cp.price, cp.currency, cp.image, cp.url, cp.sku, cp."isAvailable", cp.category, cp.description, cp.metadata
             FROM competitor_products cp
             JOIN competitors c ON c.id = cp."competitorId"
             WHERE cp."competitorId" = :comp_id AND c."companyId" = :cid
@@ -128,20 +148,20 @@ class CompetitorRepository(BaseRepository):
             LIMIT :lim
         """)
         rows = await self._session.execute(sql, {"comp_id": competitor_id, "cid": company_id, "lim": limit})
-        return [dict(r._mapping) for r in rows]
+        return [_product_row(r) for r in rows]
 
     async def get_all_products(self, company_id: str) -> list[dict[str, Any]]:
         """Every tracked competitor's products, so a full report needs one call instead of one per competitor."""
         rows = await self._session.execute(text("""
             SELECT c.id AS "competitorId", c.name AS "competitorName", p.name, p.price, p.currency,
-                   p."isAvailable", p.category, p.description
+                   p."isAvailable", p.category, p.description, p.metadata
             FROM competitor_products p
             JOIN competitors c ON c.id = p."competitorId"
             WHERE c."companyId" = :cid
             ORDER BY c.name, p.name
             LIMIT 500
         """), {"cid": company_id})
-        products = [dict(r._mapping) for r in rows]
+        products = [_product_row(r) for r in rows]
         for product in products:
             product["description"] = (product["description"] or "")[:80]
         return [{k: v for k, v in p.items() if v not in (None, "")} for p in products]
@@ -159,13 +179,13 @@ class CompetitorRepository(BaseRepository):
             return {"found": False, "error": "Competitor not found"}
 
         products_row = await self._session.execute(text("""
-            SELECT name, price, currency, sku, barcode, "isAvailable"
+            SELECT name, price, currency, sku, barcode, "isAvailable", metadata
             FROM competitor_products
             WHERE "competitorId" = :cid
             ORDER BY "lastSeen" DESC
             LIMIT 50
         """), {"cid": competitor_id})
-        products = [dict(r._mapping) for r in products_row]
+        products = [_product_row(r) for r in products_row]
 
         own_rows = await self._session.execute(text("""
             SELECT name, price, sku, barcode
@@ -220,7 +240,7 @@ class CompetitorRepository(BaseRepository):
         """All saved products and ads of one competitor, for duplicate detection."""
         params = {"cid": competitor_id, "coid": company_id}
         products = await self._session.execute(text("""
-            SELECT p.id, p.name, p.price, p.currency, p.url, p.sku
+            SELECT p.id, p.name, p.price, p.currency, p.url, p.sku, p.metadata
             FROM competitor_products p
             JOIN competitors c ON c.id = p."competitorId"
             WHERE c.id = :cid AND c."companyId" = :coid
@@ -231,7 +251,7 @@ class CompetitorRepository(BaseRepository):
             JOIN competitors c ON c.id = a."competitorId"
             WHERE c.id = :cid AND c."companyId" = :coid
         """), params)
-        return [dict(r._mapping) for r in products], [dict(r._mapping) for r in ads]
+        return [_product_row(r) for r in products], [dict(r._mapping) for r in ads]
 
     async def get_price_changes(
         self, company_id: str, since: datetime, competitor_id: str | None = None, limit: int = 50

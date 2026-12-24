@@ -119,7 +119,7 @@ describe("UnifiedApprovalCard", () => {
             name: "نون",
             products: [
               { name: "شنطة", price: 300 },
-              { name: "Watch", price: 90, currency: "USD" },
+              { name: "Watch", price: 90, currency: "USD", billing: "monthly" },
             ],
             ads: [{ text: "خصم 20%" }],
           },
@@ -128,7 +128,7 @@ describe("UnifiedApprovalCard", () => {
     );
 
     expect(
-      screen.getByText("حفظ بيانات منافس «نون» شنطة (300) Watch (90 USD) إعلان: خصم 20%"),
+      screen.getByText("حفظ بيانات منافس «نون» شنطة (300) Watch (90 USD، شهري) إعلان: خصم 20%"),
     ).toBeTruthy();
   });
 });

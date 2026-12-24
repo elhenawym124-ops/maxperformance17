@@ -431,7 +431,7 @@ class CompetitorService {
     return product;
   }
 
-  static async updateProductPrice(companyId, productId, price, currency = 'EGP') {
+  static async updateProductPrice(companyId, productId, price, currency = 'EGP', cycle) {
     const product = await getPrisma().competitorProduct.findFirst({
       where: { id: productId, competitor: { companyId } },
       include: { competitor: true },
@@ -444,7 +444,15 @@ class CompetitorService {
     const [updated] = await Promise.all([
       getPrisma().competitorProduct.update({
         where: { id: productId },
-        data: { price, currency, lastSeen: new Date() },
+        data: {
+          price,
+          currency,
+          lastSeen: new Date(),
+          ...(cycle && { metadata: JSON.stringify({
+            ...(typeof product.metadata === 'string' ? JSON.parse(product.metadata) : product.metadata),
+            cycle,
+          }) }),
+        },
       }),
       getPrisma().competitorPriceHistory.create({
         data: { price, currency, productId },
