@@ -37,6 +37,9 @@ const mockPrisma = {
     findMany: jest.fn(),
     update: jest.fn(),
   },
+  userCompany: {
+    findMany: jest.fn().mockResolvedValue([]),
+  },
   notificationPreference: {
     findMany: jest.fn(),
   },

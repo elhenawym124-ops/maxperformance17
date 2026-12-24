@@ -144,13 +144,13 @@ class PushNotificationService {
 
       if (destination.startsWith("/")) {
         window.dispatchEvent(new CustomEvent("maxp:navigate", { detail: destination }));
-        if (window.location.pathname + window.location.search !== destination) {
-          setTimeout(() => {
-            if (window.location.pathname + window.location.search !== destination) {
-              window.location.href = destination;
-            }
-          }, 100);
-        }
+        // By then the app may have dropped `switchCompany` from the address, so only the page counts.
+        const page = new URL(destination, window.location.origin).pathname;
+        setTimeout(() => {
+          if (window.location.pathname !== page) {
+            window.location.href = destination;
+          }
+        }, 100);
       } else {
         window.open(destination, "_blank");
       }

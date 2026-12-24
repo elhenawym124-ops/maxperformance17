@@ -3,6 +3,8 @@ const path = require("path");
 const dotenv = require("dotenv");
 const webPush = require("web-push");
 const { getSharedPrismaClient } = require("./sharedDatabase");
+const tenantContext = require("./tenantContext");
+const { inCompany } = require("../utils/companyLink");
 const {
   buildDefaultSettings,
   isQuietHoursActive,
@@ -480,6 +482,50 @@ const sendNotificationToSubscription = async (record, payload) => {
   }
 };
 
+/**
+ * A device is registered in the company it was last opened in, but its user may work in several:
+ * alerts go to every member's devices. The caller's tenant scope would hide those rows.
+ */
+const findStaffSubscriptions = (prisma, companyId, userId = null) =>
+  tenantContext.bypass(async () => {
+    const members = await prisma.userCompany.findMany({
+      where: { companyId, isActive: true, user: { isActive: true }, ...(userId ? { userId } : {}) },
+      select: { userId: true },
+    });
+    const subscriptions = await prisma.browserPushSubscription.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { companyId, ...(userId ? { userId } : {}) },
+          { userId: { in: members.map((member) => member.userId) } },
+        ],
+      },
+      include: { user: { select: { id: true, email: true, timezone: true } } },
+    });
+
+    const userIds = [...new Set(subscriptions.map((subscription) => subscription.userId).filter(Boolean))];
+    const memberships = userIds.length
+      ? await prisma.userCompany.findMany({ where: { userId: { in: userIds }, isActive: true }, select: { userId: true, companyId: true } })
+      : [];
+    const inSeveral = new Set(memberships.filter((row) => row.companyId !== companyId).map((row) => row.userId));
+    const company = inSeveral.size
+      ? await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } })
+      : null;
+
+    return { subscriptions, userIds, companyId, inSeveral, companyName: company?.name || "" };
+  });
+
+/** Someone who works in several companies has to see which one this is, and land in it. */
+const addressAlert = (subscription, { companyId, companyName, inSeveral }, { typeId, title, url, tag }) => {
+  const several = inSeveral.has(subscription.userId);
+  return {
+    title: several && companyName ? `${companyName} · ${title}` : title,
+    url: several ? inCompany(url || "/", companyId) : url || "/",
+    // Alerts with one tag replace each other: two companies must not share it.
+    tag: tag || [typeId, subscription.userId, ...(several ? [companyId] : [])].join("-"),
+  };
+};
+
 const isPushDeliveryAvailable = () => {
   const hasVapid = Boolean(getOptionalVapidConfiguration());
   if (hasVapid) return true;
@@ -518,21 +564,8 @@ const sendBrowserPushToCompany = async ({
   }
 
   const prisma = getSharedPrismaClient();
-  const subscriptions = await prisma.browserPushSubscription.findMany({
-    where: {
-      companyId: String(companyId),
-      isActive: true,
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          email: true,
-          timezone: true,
-        },
-      },
-    },
-  });
+  const staff = await findStaffSubscriptions(prisma, String(companyId));
+  const { subscriptions, userIds } = staff;
 
   if (!subscriptions.length) {
     return {
@@ -543,9 +576,6 @@ const sendBrowserPushToCompany = async ({
     };
   }
 
-  const userIds = Array.from(
-    new Set(subscriptions.map((subscription) => subscription.userId).filter(Boolean)),
-  );
   const preferenceRecords =
     userIds.length > 0
       ? await prisma.notificationPreference.findMany({
@@ -582,7 +612,7 @@ const sendBrowserPushToCompany = async ({
       subscription.user?.email === "ahmedfares61994@gmail.com";
 
     const shouldDeliver =
-      isAmeerelle ||
+      (isAmeerelle && subscription.companyId === String(companyId)) ||
       shouldDeliverSubscriptionNotification({
         subscription,
         settings,
@@ -595,16 +625,17 @@ const sendBrowserPushToCompany = async ({
     }
 
     attempted += 1;
+    const address = addressAlert(subscription, staff, { typeId, title, url, tag });
 
     const delivered = await sendNotificationToSubscription(subscription, {
-      title,
+      title: address.title,
       body:
         settings?.channels?.browser?.showPreview === false && compactBody
           ? compactBody
           : body,
       icon,
       badge,
-      tag: tag || `${typeId}-${subscription.userId}`,
+      tag: address.tag,
       requireInteraction:
         typeof requireInteraction === "boolean"
           ? requireInteraction
@@ -616,9 +647,9 @@ const sendBrowserPushToCompany = async ({
         ...data,
         typeId,
         companyId: String(companyId),
-        url: url || "/",
+        url: address.url,
       },
-      url: url || "/",
+      url: address.url,
     });
 
     if (delivered) {
@@ -663,7 +694,7 @@ const sendBrowserPushToUser = async ({
   }
 
   const prisma = getSharedPrismaClient();
-  const [user, preferenceRecord, subscriptions] = await Promise.all([
+  const [user, preferenceRecord, staff] = await Promise.all([
     prisma.user.findUnique({
       where: { id: String(userId) },
       select: {
@@ -680,14 +711,9 @@ const sendBrowserPushToUser = async ({
         },
       },
     }),
-    prisma.browserPushSubscription.findMany({
-      where: {
-        companyId: String(companyId),
-        userId: String(userId),
-        isActive: true,
-      },
-    }),
+    findStaffSubscriptions(prisma, String(companyId), String(userId)),
   ]);
+  const { subscriptions } = staff;
 
   if (!user || !subscriptions.length) {
     return {
@@ -724,7 +750,7 @@ const sendBrowserPushToUser = async ({
 
   for (const subscription of subscriptions) {
     const shouldDeliver =
-      isAmeerelle ||
+      (isAmeerelle && subscription.companyId === String(companyId)) ||
       shouldDeliverSubscriptionNotification({
         subscription,
         settings,
@@ -737,15 +763,16 @@ const sendBrowserPushToUser = async ({
     }
 
     attempted += 1;
+    const address = addressAlert(subscription, staff, { typeId, title, url, tag });
     const delivered = await sendNotificationToSubscription(subscription, {
-      title,
+      title: address.title,
       body:
         settings?.channels?.browser?.showPreview === false && compactBody
           ? compactBody
           : body,
       icon,
       badge,
-      tag: tag || `${typeId}-${subscription.userId}`,
+      tag: address.tag,
       requireInteraction:
         typeof requireInteraction === "boolean"
           ? requireInteraction
@@ -755,9 +782,9 @@ const sendBrowserPushToUser = async ({
         ...data,
         typeId,
         companyId: String(companyId),
-        url: url || "/",
+        url: address.url,
       },
-      url: url || "/",
+      url: address.url,
     });
 
     if (delivered) {

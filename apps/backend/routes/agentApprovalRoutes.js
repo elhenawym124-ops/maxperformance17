@@ -11,6 +11,7 @@ const aiSdkClient = require('../services/aiSdkClient');
 const aiSessionService = require('../services/aiSessionService');
 const agentStudioSessionService = require('../services/agentStudioSessionService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const { inCompany } = require('../utils/companyLink');
 
 router.use(verifyToken.authenticateToken);
 
@@ -438,14 +439,16 @@ router.post('/internal/notify', async (req, res) => {
       return res.json({ success: true, notified: 0, reason: 'no owner/admin phone on file' });
     }
 
+    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } });
     const label = APPROVAL_ACTION_LABELS[actionType] || actionType;
     const detail = summarizeApprovalArgs(actionType, actionArgs || {});
     const message = [
       '🔔 *طلب اعتماد جديد من مساعدك الذكي*',
+      ...(company?.name ? [`الشركة: ${company.name}`] : []),
       `الإجراء: ${label}${detail ? ` — ${detail}` : ''}`,
       '',
       'اعتماده أو رفضه من مركز الموافقات في الداشبورد:',
-      'https://maxp.online/admin/agent-approvals',
+      `https://maxp.online${inCompany('/admin/agent-approvals', companyId)}`,
     ].join('\n');
 
     const whatsappNotificationService = require('../services/whatsapp/WhatsAppNotificationService');

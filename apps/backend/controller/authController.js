@@ -1725,6 +1725,20 @@ const refresh = async (req, res) => {
       });
     }
 
+    // Browser tabs share the cookie, so it names the company switched to last in any of them.
+    // Each tab says which company it works in, and stays there while the user may enter it.
+    let companyId = decoded.companyId || user.companyId;
+    const askedCompanyId = typeof req.body?.companyId === 'string' ? req.body.companyId.trim() : '';
+    if (askedCompanyId && askedCompanyId !== companyId) {
+      const allowed =
+        user.companyId === askedCompanyId ||
+        user.role === 'SUPER_ADMIN' ||
+        (await getSharedPrismaClient().userCompany.count({
+          where: { userId: user.id, companyId: askedCompanyId, isActive: true }
+        })) > 0;
+      if (allowed) companyId = askedCompanyId;
+    }
+
     const sessionConfig = getSessionExpiryConfig(req);
 
     // Generate NEW tokens
@@ -1734,7 +1748,7 @@ const refresh = async (req, res) => {
         email: user.email,
         role: user.role,
         merchantId: user.merchantId || decoded.merchantId || null,
-        companyId: decoded.companyId || user.companyId
+        companyId
       },
       getJwtSecret(),
       { expiresIn: sessionConfig.tokenExpiry }
@@ -1745,7 +1759,7 @@ const refresh = async (req, res) => {
         userId: user.id,
         role: user.role,
         merchantId: user.merchantId || decoded.merchantId || null,
-        companyId: decoded.companyId || user.companyId
+        companyId
       },
       getJwtRefreshSecret(),
       { expiresIn: sessionConfig.refreshTokenExpiry }

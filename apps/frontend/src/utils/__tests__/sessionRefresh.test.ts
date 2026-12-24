@@ -1,9 +1,11 @@
 jest.mock("../../config/environment", () => ({
   getApiUrl: () => "http://localhost:3007/api/v1",
+  isCapacitorNative: () => false,
 }));
 
 jest.mock("../tokenManager", () => ({
   tokenManager: {
+    getAccessToken: jest.fn(),
     getRefreshToken: jest.fn(),
     setAccessToken: jest.fn(),
     setRefreshToken: jest.fn(),
@@ -43,6 +45,15 @@ describe("sessionRefresh helpers", () => {
     });
     expect(mockedTokenManager.setAccessToken).toHaveBeenCalledWith("new-access-token");
     expect(mockedTokenManager.setRefreshToken).toHaveBeenCalledWith("new-refresh-token");
+  });
+
+  it("says which company this tab works in, since the cookie is shared by all tabs", async () => {
+    mockedTokenManager.getAccessToken.mockReturnValue(`x.${btoa(JSON.stringify({ companyId: "company-a" }))}.y`);
+    const fetchMock = jest.fn().mockResolvedValue({ ok: false, status: 503, json: jest.fn() });
+
+    await refreshSessionTokens(fetchMock as unknown as typeof fetch);
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ refreshToken: "refresh-token", companyId: "company-a" });
   });
 
   it("treats 401 refresh rejection as an auth failure that should clear the session", async () => {

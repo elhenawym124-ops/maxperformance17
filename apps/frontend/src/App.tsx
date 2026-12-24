@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate, useParams, Outlet } 
 import { toast } from "sonner";
 import { supportsAppSettings, APP_SETTINGS_SLUGS } from "./config/appSettingsSupport";
 import { useAuth } from "./hooks/useAuthSimple";
+import { useCompanyLink } from "./hooks/useCompanyLink";
 import tokenManager from "./utils/tokenManager";
 import { shouldBootstrapStorefront, isCustomDomain, isDeveloperPortalHost } from "./bootstrap/requestTarget";
 import {
@@ -2272,6 +2273,7 @@ const AppContent = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const isOpeningCompany = useCompanyLink();
   const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
 
   const [activeLpSlugs, setActiveLpSlugs] = useState<Set<string> | null>(null);
@@ -2532,7 +2534,7 @@ const AppContent = () => {
   }
 
   // Only show loading for non-public routes
-  if (isLoading && !isPublicRoute) {
+  if ((isLoading && !isPublicRoute) || isOpeningCompany) {
     return <LoadingFallback />;
   }
 

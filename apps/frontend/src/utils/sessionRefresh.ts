@@ -1,4 +1,5 @@
 import { getApiUrl, isCapacitorNative } from "../config/environment";
+import { extractCompanyIdFromToken } from "./portalSessionManager";
 import { tokenManager } from "./tokenManager";
 
 export type SessionRefreshResult =
@@ -40,13 +41,21 @@ export const refreshSessionTokens = async (
 
   try {
     const fallbackRefreshToken = tokenManager.getRefreshToken();
+    // The cookie is shared by every tab: without this, a tab would wake up in the company another one switched to.
+    const companyId = extractCompanyIdFromToken(tokenManager.getAccessToken());
     const response = await fetchImpl(`${getApiUrl()}/auth/refresh`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(isCapacitorNative() ? { "X-Platform": "capacitor" } : {}),
       },
-      body: fallbackRefreshToken ? JSON.stringify({ refreshToken: fallbackRefreshToken }) : undefined,
+      body:
+        fallbackRefreshToken || companyId
+          ? JSON.stringify({
+              ...(fallbackRefreshToken ? { refreshToken: fallbackRefreshToken } : {}),
+              ...(companyId ? { companyId } : {}),
+            })
+          : undefined,
       credentials: "include",
     });
 

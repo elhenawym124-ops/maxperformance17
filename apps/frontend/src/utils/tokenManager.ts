@@ -1,5 +1,6 @@
 import { Preferences } from "@capacitor/preferences";
 import { isCapacitorNative } from "../config/environment";
+import { extractCompanyIdFromToken } from "./portalSessionManager";
 
 const ACCESS_TOKEN_KEY = "accessToken";
 const LEGACY_ACCESS_TOKEN_KEY = "token";
@@ -62,6 +63,19 @@ const clearToken = (key: string): void => {
     if (typeof localStorage !== "undefined") localStorage?.removeItem(key);
   } catch {}
 };
+
+// Another tab moved to another company. This page still shows the previous one, so it keeps that
+// company's tokens for itself instead of reading the shared ones: a reply must not leave from the wrong company.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", ({ key, oldValue, newValue }) => {
+    if (key !== ACCESS_TOKEN_KEY && key !== LEGACY_ACCESS_TOKEN_KEY && key !== REFRESH_TOKEN_KEY) return;
+    const companyId = extractCompanyIdFromToken(oldValue);
+    if (!companyId || !newValue || companyId === extractCompanyIdFromToken(newValue)) return;
+    try {
+      if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, oldValue as string);
+    } catch {}
+  });
+}
 
 export const tokenManager = {
   restoreNativeTokens,
