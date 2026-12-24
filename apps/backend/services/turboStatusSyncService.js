@@ -8,7 +8,10 @@ const { getSystemStatusFromTurbo, getSystemStatusFromTurboWithCustomMapping } = 
 const { GUEST_ORDER_STATUS_MAP } = require('../utils/turbo/constants');
 const { ensureReturnOrder } = require('./partialReturnService');
 const { isValidOrderStatusEnum, resolveOrderStatusForStorage } = require('../utils/orderStatusEnum');
-const { getCarrierStatusMappingState } = require('./shipping/carrierStatusMappingService');
+const {
+  getCarrierStatusMappingState,
+  canApplyMappedPaymentStatus,
+} = require('./shipping/carrierStatusMappingService');
 const orderService = require('./orderService');
 
 function getPartialReturnCode(payload = {}) {
@@ -643,7 +646,7 @@ async function syncTurboStatusToOrder({
     );
   }
 
-  if (paymentStatus) {
+  if (paymentStatus && canApplyMappedPaymentStatus(existingOrder.paymentStatus, paymentStatus)) {
     updateData.paymentStatus = paymentStatus;
   }
 

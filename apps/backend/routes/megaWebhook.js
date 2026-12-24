@@ -24,7 +24,9 @@ const {
   PAYMENT_STATUSES,
   loadCarrierStatusMappingState,
   resolveCustomCarrierRule,
+  canApplyMappedPaymentStatus,
 } = require('../services/shipping/carrierStatusMappingService');
+const { resolveOrderStatusForStorage } = require('../utils/orderStatusEnum');
 
 const PROVIDER_KEY = 'MEGA';
 const DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED']);
@@ -320,9 +322,17 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     ? String(customRule.paymentStatus || '').toUpperCase()
     : (carrierStatus === 'DELIVERED' ? 'COMPLETED' : '');
   const targetPaymentStatus = PAYMENT_STATUSES.has(mappedPaymentStatus) ? mappedPaymentStatus : null;
-  const isDelivery = DELIVERED_STATUSES.has(targetStatus);
+  let systemTargetStatus = targetStatus;
+  if (targetStatus) {
+    const resolvedTarget = await resolveOrderStatusForStorage(prisma, order.companyId, targetStatus);
+    systemTargetStatus = resolvedTarget?.stored || targetStatus;
+  }
+  const isOrderTargetDelivery = Boolean(systemTargetStatus) && DELIVERED_STATUSES.has(systemTargetStatus);
+  const isCarrierDelivery = DELIVERED_STATUSES.has(carrierStatus);
+  const targetCustomCode =
+    targetStatus && targetStatus !== systemTargetStatus ? String(targetStatus).toUpperCase() : null;
   const parsedDeliveredDate = parsed.rawDeliveredAt ? new Date(parsed.rawDeliveredAt) : null;
-  const deliveredAt = isDelivery
+  const deliveredAt = isCarrierDelivery
     ? (parsedDeliveredDate && !Number.isNaN(parsedDeliveredDate.getTime()) ? parsedDeliveredDate : new Date())
     : null;
   const trackingNumber = parsed.trackingNumber || order.trackingNumber || null;
@@ -354,10 +364,10 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     parsed.actualCod !== null &&
     parsed.actualCod !== undefined &&
     !Number.isNaN(Number(parsed.actualCod));
-  const collectedAmount = isDelivery
+  const collectedAmount = isCarrierDelivery
     ? (hasExplicitActualCod
         ? Number(parsed.actualCod)
-        : (targetStatus === 'DELIVERED' ? (Number(order.total) || 0) : null))
+        : (carrierStatus === 'DELIVERED' ? (Number(order.total) || 0) : null))
     : null;
 
   // 1) Shipment mirror (the provider-facing record).
@@ -387,7 +397,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
           trackingNumber: trackingNumber || shipment.trackingNumber,
           externalShipmentId: parsed.trackingNumber || shipment.externalShipmentId,
           metadata: JSON.stringify(shipmentMeta),
-          ...(isDelivery
+          ...(isCarrierDelivery
             ? { collectedAt: deliveredAt, ...(collectedAmount !== null && collectedAmount > 0 ? { collectedAmount } : {}) }
             : {}),
         },
@@ -410,7 +420,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
           destinationAddress: order.customerAddress || order.shippingAddress || null,
           currency: order.currency || 'EGP',
           metadata: JSON.stringify(shipmentMeta),
-          ...(isDelivery
+          ...(isCarrierDelivery
             ? { collectedAt: deliveredAt, ...(collectedAmount !== null && collectedAmount > 0 ? { collectedAmount } : {}) }
             : {}),
         },
@@ -440,28 +450,36 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
   // old booking alive): keep that shipment's history, leave the order alone.
   if (parsed.trackingNumber && order.trackingNumber && order.trackingNumber !== parsed.trackingNumber) {
     console.warn(`[MEGA-WEBHOOK] order=${order.orderNumber} now on ${order.trackingNumber}; ${parsed.trackingNumber} updated on its shipment only.`);
-    return { success: true, orderId: order.id, shipmentId, skipped: 'ORDER_ON_NEWER_WAYBILL', mapsToSystem: targetStatus };
+    return { success: true, orderId: order.id, shipmentId, skipped: 'ORDER_ON_NEWER_WAYBILL', mapsToSystem: systemTargetStatus };
   }
 
   // 2) Order status via the canonical path (history + notifications + side effects).
   const currentStatus = String(order.status || '').toUpperCase();
+  const currentCustomCode = order.customStatusCode ? String(order.customStatusCode).toUpperCase() : null;
   const alreadyDeliveredByMega =
-    isDelivery && currentStatus === 'DELIVERED' && order.providerKey === PROVIDER_KEY && order.deliveredAt;
+    isOrderTargetDelivery && currentStatus === 'DELIVERED' && order.providerKey === PROVIDER_KEY && order.deliveredAt;
   // Webhooks arrive out of order: an "in transit" event after delivery/return/cancel,
   // or a warehouse/call scan (PROCESSING) after SHIPPED/OUT_FOR_DELIVERY, is history —
   // never downgrade the order status.
-  const blockedTerminalRegression = hasTargetStatus && LOCKED_ORDER_STATUSES.has(currentStatus) && !FINAL_SYSTEM_STATUSES.has(targetStatus);
-  const blockedStageDowngrade = hasTargetStatus && isStageDowngrade(currentStatus, targetStatus);
-  const blockedRegression = blockedTerminalRegression || blockedStageDowngrade;
+  const blockedTerminalRegression = hasTargetStatus && LOCKED_ORDER_STATUSES.has(currentStatus) && !FINAL_SYSTEM_STATUSES.has(systemTargetStatus);
+  const blockedStageDowngrade = hasTargetStatus && isStageDowngrade(currentStatus, systemTargetStatus);
+  const blockedDeliveredRegression =
+    hasTargetStatus && currentStatus === 'DELIVERED' && !['DELIVERED', 'PARTIALLY_DELIVERED'].includes(systemTargetStatus);
+  const blockedRegression = blockedTerminalRegression || blockedStageDowngrade || blockedDeliveredRegression;
   if (blockedRegression) {
     console.warn(`[MEGA-WEBHOOK] order=${order.orderNumber} is ${currentStatus}; ignoring regressive ${targetStatus} for the order status.`);
   }
-  const statusChanged = hasTargetStatus && currentStatus !== targetStatus && !alreadyDeliveredByMega && !blockedRegression;
+  const hasCustomChange = Boolean(targetCustomCode) && currentCustomCode !== targetCustomCode;
+  const statusChanged =
+    hasTargetStatus &&
+    (currentStatus !== systemTargetStatus || hasCustomChange) &&
+    !alreadyDeliveredByMega &&
+    !blockedRegression;
 
   if (statusChanged) {
     const orderService = require('../services/orderService');
     const providerLabel = carrier.name || 'ميجا (Mega)';
-    const reason = isDelivery
+    const reason = isOrderTargetDelivery
       ? `تم التسليم بواسطة: ${providerLabel} — بوليصة ${trackingNumber || 'غير متوفرة'}`
       : `تحديث حالة شحنة ميجا إلى ${targetStatus} (${parsed.rawStatus || parsed.statusId})`;
 
@@ -483,20 +501,20 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
           source: 'mega_webhook',
         },
       );
-      await tagLatestHistoryProvider(prisma, order.id, targetStatus);
+      await tagLatestHistoryProvider(prisma, order.id, systemTargetStatus);
     } catch (error) {
       console.warn(`[MEGA-WEBHOOK] orderService status update failed, applying direct update: ${error.message}`);
       await safeQuery(() =>
         prisma.order.update({
           where: { id: order.id },
           data: {
-            status: targetStatus,
-            customStatusCode: null,
+            status: systemTargetStatus,
+            customStatusCode: targetCustomCode,
             ...deliveryProof,
             providerKey: PROVIDER_KEY,
             statusHistory: {
               create: {
-                status: targetStatus,
+                status: systemTargetStatus,
                 oldStatus: order.status,
                 providerKey: PROVIDER_KEY,
                 reason,
@@ -508,14 +526,14 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
         })
       , 2);
     }
-  } else if (isDelivery && !(await hasMegaDeliveryHistory(prisma, order.id))) {
+  } else if (isOrderTargetDelivery && !(await hasMegaDeliveryHistory(prisma, order.id))) {
     // Order was already DELIVERED for another reason: never add a second delivery
     // status row, but the provider proof must still be traceable.
     await safeQuery(() =>
       prisma.orderStatusHistory.create({
         data: {
           orderId: order.id,
-          status: targetStatus,
+          status: systemTargetStatus,
           oldStatus: order.status,
           providerKey: PROVIDER_KEY,
           reason: `تم التسليم بواسطة: ${carrier.name || 'ميجا (Mega)'} — بوليصة ${trackingNumber || 'غير متوفرة'}`,
@@ -537,6 +555,11 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     ...withImages(existingOrderMeta),
   };
 
+  const shouldWritePaymentStatus =
+    Boolean(targetPaymentStatus) &&
+    !blockedRegression &&
+    canApplyMappedPaymentStatus(order.paymentStatus, targetPaymentStatus);
+
   await safeQuery(() =>
     prisma.order.update({
       where: { id: order.id },
@@ -546,11 +569,36 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
         ...(order.courierId ? { courierId: order.courierId } : {}),
         ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),
         ...(deliveredAt ? { deliveredAt } : {}),
-        ...(targetPaymentStatus ? { paymentStatus: targetPaymentStatus } : {}),
+        ...(shouldWritePaymentStatus ? { paymentStatus: targetPaymentStatus } : {}),
         metadata: JSON.stringify(orderMetadata),
       },
     })
   , 2);
+
+  if (shouldWritePaymentStatus) {
+    try {
+      const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../services/orderEventLogger');
+      await logOrderEvent({
+        prisma,
+        companyId: order.companyId,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        action: ORDER_EVENT_ACTIONS.ORDER_UPDATED,
+        userName: 'Mega',
+        description: `تحديث حالة الدفع تلقائياً من ميجا: ${order.paymentStatus || 'بدون حالة'} ← ${targetPaymentStatus}`,
+        before: { paymentStatus: order.paymentStatus || null },
+        after: { paymentStatus: targetPaymentStatus },
+        metadata: {
+          source: 'carrier_status_mapping',
+          providerKey: PROVIDER_KEY,
+          carrierStatus,
+          orderStatus: systemTargetStatus,
+        },
+      });
+    } catch (auditError) {
+      console.warn(`[MEGA-WEBHOOK] payment audit warning: ${auditError.message}`);
+    }
+  }
 
   console.log(
     `[MEGA-WEBHOOK] company=${companyId} order=${order.orderNumber} statusId=${parsed.statusId || '-'} providerStatus="${parsed.rawStatus || '-'}" -> ${targetStatus} tracking=${trackingNumber || '-'} deliveredAt=${deliveredAt ? deliveredAt.toISOString() : '-'}`,
@@ -562,7 +610,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     orderNumber: order.orderNumber,
     providerStatus: parsed.rawStatus,
     statusId: parsed.statusId,
-    mapsToSystem: targetStatus,
+    mapsToSystem: systemTargetStatus,
     trackingNumber,
     deliveredAt: deliveredAt ? deliveredAt.toISOString() : null,
   };

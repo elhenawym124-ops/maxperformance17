@@ -170,4 +170,40 @@ describe("ShippingStatusMapping", () => {
 
     expect(await screen.findByRole("button", { name: /حفظ جدول الحالات/ })).toBeInTheDocument();
   });
+
+  it("disables the mapping controls while a save is in flight", async () => {
+    let resolveSave: ((value: unknown) => void) | undefined;
+    mockApiPut.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    renderPage();
+
+    const orderSelect = await screen.findByLabelText("حالة الطلب لحالة تم التسليم");
+    fireEvent.change(orderSelect, { target: { value: "RETURNED" } });
+    fireEvent.click(screen.getByRole("button", { name: /حفظ جدول الحالات/ }));
+
+    expect(await screen.findByText("جاري الحفظ...")).toBeInTheDocument();
+    expect(orderSelect).toBeDisabled();
+    expect(screen.getByLabelText("حالة الدفع لحالة تم التسليم")).toBeDisabled();
+
+    resolveSave?.({
+      data: {
+        success: true,
+        data: {
+          mapping: { ...defaults, DELIVERED: { orderStatus: "RETURNED", paymentStatus: "COMPLETED" } },
+          defaults,
+          customized: true,
+          updatedAt: new Date().toISOString(),
+          updatedByName: "مدير",
+          history: [],
+          changed: true,
+          changes: [],
+        },
+      },
+    });
+    await waitFor(() => expect(screen.queryByText("جاري الحفظ...")).not.toBeInTheDocument());
+  });
 });

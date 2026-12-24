@@ -283,6 +283,68 @@ describe('megaWebhook', () => {
         data: expect.objectContaining({ paymentStatus: 'REFUNDED' }),
       }),
     );
+    const mappedShipmentData = prisma.shipment.update.mock.calls.at(-1)[0].data;
+    expect(mappedShipmentData.collectedAt).toBeUndefined();
+    expect(prisma.order.update.mock.calls.at(-1)[0].data.deliveredAt).toBeUndefined();
+  });
+
+  test('payment-only mapping keeps carrier delivery/COD facts from the carrier event', async () => {
+    const prisma = makePrisma({
+      companySettings: {
+        carrierStatusMappings: {
+          MEGA: {
+            mapping: {
+              DELIVERED: { orderStatus: null, paymentStatus: 'COMPLETED' },
+            },
+          },
+        },
+      },
+    });
+
+    const result = await processMegaWebhook(
+      { waybill: 'WY1', status_id: '5' },
+      { prisma, companyId: 'comp-1' },
+    );
+
+    expect(result.success).toBe(true);
+    expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+    const shipmentData = prisma.shipment.update.mock.calls.at(-1)[0].data;
+    expect(shipmentData.status).toBe('DELIVERED');
+    expect(shipmentData.collectedAt).toBeInstanceOf(Date);
+    const orderData = prisma.order.update.mock.calls.at(-1)[0].data;
+    expect(orderData.paymentStatus).toBe('COMPLETED');
+    expect(orderData.deliveredAt).toBeInstanceOf(Date);
+  });
+
+  test('does not regress a completed payment when a late partial-delivery event arrives', async () => {
+    const prisma = makePrisma({
+      companySettings: {
+        carrierStatusMappings: {
+          MEGA: {
+            mapping: {
+              PARTIALLY_DELIVERED: {
+                orderStatus: 'PARTIALLY_DELIVERED',
+                paymentStatus: 'PARTIALLY_PAID',
+              },
+            },
+          },
+        },
+      },
+      order: makeOrder({
+        status: 'DELIVERED',
+        paymentStatus: 'COMPLETED',
+        deliveredAt: new Date('2026-12-24T08:00:00.000Z'),
+      }),
+    });
+
+    await processMegaWebhook(
+      { waybill: 'WY1', status_id: '18' },
+      { prisma, companyId: 'comp-1' },
+    );
+
+    expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+    const orderData = prisma.order.update.mock.calls.at(-1)[0].data;
+    expect(orderData.paymentStatus).toBeUndefined();
   });
 
   test('falls back to direct order update when orderService fails', async () => {

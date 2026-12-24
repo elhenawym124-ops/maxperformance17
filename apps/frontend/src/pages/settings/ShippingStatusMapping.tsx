@@ -205,7 +205,7 @@ export const ShippingStatusMapping: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="p-4 sm:p-6 max-w-5xl mx-auto" dir="rtl">
+      <div className="p-4 sm:p-6 w-full min-w-0 max-w-5xl mx-auto" dir="rtl">
         <div className="bg-card border border-border/70 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
@@ -227,7 +227,7 @@ export const ShippingStatusMapping: React.FC = () => {
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5" dir="rtl">
+    <div className="p-4 sm:p-6 w-full min-w-0 max-w-6xl mx-auto space-y-5" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
         <div className="flex items-center gap-2.5">
           <Link
@@ -277,7 +277,7 @@ export const ShippingStatusMapping: React.FC = () => {
           value={selectedKey}
           onChange={(event) => handleSelectProvider(event.target.value)}
           disabled={saving}
-          className="min-w-56 rounded-lg border border-border/70 bg-background px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
+          className="w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer sm:w-auto sm:min-w-56"
         >
           {providers.map((provider) => (
             <option key={provider.providerKey} value={provider.providerKey}>
@@ -320,19 +320,20 @@ export const ShippingStatusMapping: React.FC = () => {
                 return (
                   <div
                     key={status.key}
-                    className="grid gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,230px)_minmax(0,210px)] sm:items-end"
+                    className="grid min-w-0 grid-cols-1 gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,230px)_minmax(0,210px)] sm:items-end"
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-foreground">{isRtl ? status.labelAr : status.labelEn}</p>
                       <p className="text-[11px] text-muted-foreground font-mono mt-0.5">{status.key}</p>
                     </div>
-                    <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+                    <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
                       حالة الطلب
                       <select
                         aria-label={`حالة الطلب لحالة ${status.labelAr}`}
                         value={entry.orderStatus || ""}
                         onChange={(event) => updateField(status.key, "orderStatus", event.target.value)}
-                        className="w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
+                        disabled={saving}
+                        className="w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <option value="">-- لا تغيّر حالة الطلب --</option>
                         {orderStatuses
@@ -344,13 +345,14 @@ export const ShippingStatusMapping: React.FC = () => {
                           ))}
                       </select>
                     </label>
-                    <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+                    <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
                       حالة الدفع
                       <select
                         aria-label={`حالة الدفع لحالة ${status.labelAr}`}
                         value={entry.paymentStatus || ""}
                         onChange={(event) => updateField(status.key, "paymentStatus", event.target.value)}
-                        className="w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
+                        disabled={saving}
+                        className="w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <option value="">-- لا تغيّر حالة الدفع --</option>
                         {paymentOptions.map((option) => (

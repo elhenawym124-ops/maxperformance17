@@ -21,6 +21,16 @@ const PAYMENT_STATUS_OPTIONS = Object.freeze([
 
 const PAYMENT_STATUSES = new Set(PAYMENT_STATUS_OPTIONS.map((item) => item.value));
 
+// A mapping may move payment forward, but a late/duplicate carrier event must
+// never turn an already-paid or refunded order back into unpaid/partially paid.
+const ALLOWED_PAYMENT_TRANSITIONS = Object.freeze({
+  PENDING: new Set(['PARTIALLY_PAID', 'COMPLETED', 'FAILED', 'REFUNDED']),
+  PARTIALLY_PAID: new Set(['COMPLETED', 'REFUNDED']),
+  COMPLETED: new Set(['REFUNDED']),
+  FAILED: new Set(['PENDING', 'PARTIALLY_PAID', 'COMPLETED', 'REFUNDED']),
+  REFUNDED: new Set(),
+});
+
 const makeStatus = (
   key,
   labelAr,
@@ -397,6 +407,14 @@ const resolveCustomCarrierRule = (state, sourceStatus) => {
   return state.mapping?.[normalizeKey(sourceStatus)] || null;
 };
 
+const canApplyMappedPaymentStatus = (currentStatus, nextStatus) => {
+  const current = String(currentStatus || '').trim().toUpperCase();
+  const next = String(nextStatus || '').trim().toUpperCase();
+  if (!PAYMENT_STATUSES.has(next) || current === next) return false;
+  if (!ALLOWED_PAYMENT_TRANSITIONS[current]) return true;
+  return ALLOWED_PAYMENT_TRANSITIONS[current].has(next);
+};
+
 module.exports = {
   PAYMENT_STATUS_OPTIONS,
   PAYMENT_STATUSES,
@@ -407,6 +425,7 @@ module.exports = {
   getCarrierStatusMappingState,
   loadCarrierStatusMappingState,
   resolveCustomCarrierRule,
+  canApplyMappedPaymentStatus,
   diffMappings,
   saveCarrierStatusMapping,
   toLegacyTurboOrderMapping,

@@ -4,6 +4,7 @@ const {
   getCarrierStatusMappingState,
   getDefaultCarrierMapping,
   resolveCustomCarrierRule,
+  canApplyMappedPaymentStatus,
   saveCarrierStatusMapping,
 } = require('../../services/shipping/carrierStatusMappingService');
 
@@ -87,6 +88,17 @@ describe('carrierStatusMappingService', () => {
     expect(state.customized).toBe(false);
     expect(resolveCustomCarrierRule(state, 'DELIVERED')).toBeNull();
     expect(resolveCustomCarrierRule(null, 'DELIVERED')).toBeNull();
+  });
+
+  test('payment mapping never regresses a paid or refunded order', () => {
+    expect(canApplyMappedPaymentStatus('PENDING', 'COMPLETED')).toBe(true);
+    expect(canApplyMappedPaymentStatus('PARTIALLY_PAID', 'COMPLETED')).toBe(true);
+    expect(canApplyMappedPaymentStatus('COMPLETED', 'REFUNDED')).toBe(true);
+    expect(canApplyMappedPaymentStatus('COMPLETED', 'PARTIALLY_PAID')).toBe(false);
+    expect(canApplyMappedPaymentStatus('COMPLETED', 'PENDING')).toBe(false);
+    expect(canApplyMappedPaymentStatus('REFUNDED', 'COMPLETED')).toBe(false);
+    expect(canApplyMappedPaymentStatus('COMPLETED', 'COMPLETED')).toBe(false);
+    expect(canApplyMappedPaymentStatus('PENDING', 'NOT_A_STATUS')).toBe(false);
   });
 
   test('saving a mapping merges defaults, records history, and mirrors legacy Turbo order statuses', async () => {

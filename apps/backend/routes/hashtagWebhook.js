@@ -11,15 +11,34 @@ const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
-const { mapHashtagStatus } = require('../services/hashtag/hashtagStatusMap');
+const { mapHashtagStatus, FINAL_SYSTEM_STATUSES } = require('../services/hashtag/hashtagStatusMap');
 const { parseSettings } = require('../services/hashtag/hashtagCredentials');
 const {
   PAYMENT_STATUSES,
   loadCarrierStatusMappingState,
   resolveCustomCarrierRule,
+  canApplyMappedPaymentStatus,
 } = require('../services/shipping/carrierStatusMappingService');
+const { resolveOrderStatusForStorage } = require('../utils/orderStatusEnum');
 
 const DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED']);
+const LOCKED_ORDER_STATUSES = new Set([...FINAL_SYSTEM_STATUSES, 'TRASH', 'DUPLICATE_ORDER']);
+const STAGE_PROGRESS_RANK = {
+  PENDING: 0,
+  CREATED: 0,
+  CONFIRMED: 0,
+  PROCESSING: 0,
+  SHIPPED: 1,
+  OUT_FOR_DELIVERY: 2,
+  DELIVERED: 3,
+};
+const isStageDowngrade = (currentStatus, nextStatus) => {
+  const cur = String(currentStatus || '').toUpperCase();
+  const next = String(nextStatus || '').toUpperCase();
+  if (!Object.prototype.hasOwnProperty.call(STAGE_PROGRESS_RANK, cur)) return false;
+  if (!Object.prototype.hasOwnProperty.call(STAGE_PROGRESS_RANK, next)) return false;
+  return STAGE_PROGRESS_RANK[next] < STAGE_PROGRESS_RANK[cur];
+};
 
 const firstValue = (payload, keys) => {
   for (const key of keys) {
@@ -198,9 +217,17 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
   const hasTargetStatus = Boolean(targetStatus);
   const mappedPaymentStatus = String(customRule?.paymentStatus || '').toUpperCase();
   const targetPaymentStatus = PAYMENT_STATUSES.has(mappedPaymentStatus) ? mappedPaymentStatus : null;
-  const isDelivery = DELIVERED_STATUSES.has(targetStatus);
+  let systemTargetStatus = targetStatus;
+  if (targetStatus) {
+    const resolvedTarget = await resolveOrderStatusForStorage(prisma, order.companyId, targetStatus);
+    systemTargetStatus = resolvedTarget?.stored || targetStatus;
+  }
+  const isOrderTargetDelivery = Boolean(systemTargetStatus) && DELIVERED_STATUSES.has(systemTargetStatus);
+  const isCarrierDelivery = DELIVERED_STATUSES.has(carrierStatus);
+  const targetCustomCode =
+    targetStatus && targetStatus !== systemTargetStatus ? String(targetStatus).toUpperCase() : null;
   const courier = await resolveCourier(prisma, order.companyId, parsed);
-  const deliveredAt = isDelivery
+  const deliveredAt = isCarrierDelivery
     ? (parsed.rawDeliveredAt ? new Date(parsed.rawDeliveredAt) : new Date())
     : null;
   const trackingNumber = parsed.trackingNumber || order.trackingNumber || null;
@@ -244,7 +271,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
           trackingNumber: trackingNumber || shipment.trackingNumber,
           externalShipmentId: parsed.trackingNumber || shipment.externalShipmentId,
           metadata: JSON.stringify(shipmentMeta),
-          ...(isDelivery ? { collectedAt: deliveredAt } : {}),
+          ...(isCarrierDelivery ? { collectedAt: deliveredAt } : {}),
         },
       })
     , 2);
@@ -265,7 +292,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
           destinationAddress: order.customerAddress || order.shippingAddress || null,
           currency: order.currency || 'EGP',
           metadata: JSON.stringify(shipmentMeta),
-          ...(isDelivery ? { collectedAt: deliveredAt } : {}),
+          ...(isCarrierDelivery ? { collectedAt: deliveredAt } : {}),
         },
       })
     , 2);
@@ -273,14 +300,25 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
 
   // 2) Order status via the canonical path (history + notifications + side effects).
   const currentStatus = String(order.status || '').toUpperCase();
+  const currentCustomCode = order.customStatusCode ? String(order.customStatusCode).toUpperCase() : null;
   const alreadyDeliveredByHashtag =
-    isDelivery && currentStatus === 'DELIVERED' && order.providerKey === 'HASHTAG' && order.deliveredAt;
-  const statusChanged = hasTargetStatus && currentStatus !== targetStatus && !alreadyDeliveredByHashtag;
+    isOrderTargetDelivery && currentStatus === 'DELIVERED' && order.providerKey === 'HASHTAG' && order.deliveredAt;
+  const blockedTerminalRegression = hasTargetStatus && LOCKED_ORDER_STATUSES.has(currentStatus) && !FINAL_SYSTEM_STATUSES.has(systemTargetStatus);
+  const blockedStageDowngrade = hasTargetStatus && isStageDowngrade(currentStatus, systemTargetStatus);
+  const blockedDeliveredRegression =
+    hasTargetStatus && currentStatus === 'DELIVERED' && !['DELIVERED', 'PARTIALLY_DELIVERED'].includes(systemTargetStatus);
+  const blockedRegression = blockedTerminalRegression || blockedStageDowngrade || blockedDeliveredRegression;
+  const hasCustomChange = Boolean(targetCustomCode) && currentCustomCode !== targetCustomCode;
+  const statusChanged =
+    hasTargetStatus &&
+    (currentStatus !== systemTargetStatus || hasCustomChange) &&
+    !alreadyDeliveredByHashtag &&
+    !blockedRegression;
 
   if (statusChanged) {
     const orderService = require('../services/orderService');
     const providerLabel = carrier.name || 'هاشتاج إكسبريس';
-    const reason = isDelivery
+    const reason = isOrderTargetDelivery
       ? `تم التسليم بواسطة: ${providerLabel} — بوليصة ${trackingNumber || 'غير متوفرة'}`
       : `تحديث حالة شحنة هاشتاج إكسبريس إلى ${targetStatus} (${parsed.rawStatus})`;
 
@@ -307,12 +345,12 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
         prisma.order.update({
           where: { id: order.id },
           data: {
-            status: targetStatus,
-            customStatusCode: null,
+            status: systemTargetStatus,
+            customStatusCode: targetCustomCode,
             ...deliveryProof,
             statusHistory: {
               create: {
-                status: targetStatus,
+                status: systemTargetStatus,
                 oldStatus: order.status,
                 providerKey: 'HASHTAG',
                 reason,
@@ -324,14 +362,14 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
         })
       , 2);
     }
-  } else if (isDelivery && !(await hasHashtagDeliveryHistory(prisma, order.id))) {
+  } else if (isOrderTargetDelivery && !(await hasHashtagDeliveryHistory(prisma, order.id))) {
     // Order was already DELIVERED for another reason: never add a second delivery
     // status row, but the provider proof must still be traceable.
     await safeQuery(() =>
       prisma.orderStatusHistory.create({
         data: {
           orderId: order.id,
-          status: 'DELIVERED',
+          status: systemTargetStatus,
           oldStatus: order.status,
           providerKey: 'HASHTAG',
           reason: `تم التسليم بواسطة: ${carrier.name || 'هاشتاج إكسبريس'} — بوليصة ${trackingNumber || 'غير متوفرة'}`,
@@ -355,6 +393,11 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     hashtagSyncedAt: new Date().toISOString(),
   };
 
+  const shouldWritePaymentStatus =
+    Boolean(targetPaymentStatus) &&
+    !blockedRegression &&
+    canApplyMappedPaymentStatus(order.paymentStatus, targetPaymentStatus);
+
   await safeQuery(() =>
     prisma.order.update({
       where: { id: order.id },
@@ -364,11 +407,36 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
         ...(courier?.id ? { courierId: courier.id } : {}),
         ...(trackingNumber ? { trackingNumber: String(trackingNumber) } : {}),
         ...(deliveredAt ? { deliveredAt } : {}),
-        ...(targetPaymentStatus ? { paymentStatus: targetPaymentStatus } : {}),
+        ...(shouldWritePaymentStatus ? { paymentStatus: targetPaymentStatus } : {}),
         metadata: JSON.stringify(orderMetadata),
       },
     })
   , 2);
+
+  if (shouldWritePaymentStatus) {
+    try {
+      const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../services/orderEventLogger');
+      await logOrderEvent({
+        prisma,
+        companyId: order.companyId,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        action: ORDER_EVENT_ACTIONS.ORDER_UPDATED,
+        userName: 'Hashtag Express',
+        description: `تحديث حالة الدفع تلقائياً من هاشتاج إكسبريس: ${order.paymentStatus || 'بدون حالة'} ← ${targetPaymentStatus}`,
+        before: { paymentStatus: order.paymentStatus || null },
+        after: { paymentStatus: targetPaymentStatus },
+        metadata: {
+          source: 'carrier_status_mapping',
+          providerKey: 'HASHTAG',
+          carrierStatus,
+          orderStatus: systemTargetStatus,
+        },
+      });
+    } catch (auditError) {
+      console.warn(`[HASHTAG-WEBHOOK] payment audit warning: ${auditError.message}`);
+    }
+  }
 
   console.log(
     `[HASHTAG-WEBHOOK] order=${order.orderNumber} providerStatus=${parsed.rawStatus} -> ${targetStatus} tracking=${trackingNumber || '-'} courier=${courier?.id || '-'} deliveredAt=${deliveredAt ? deliveredAt.toISOString() : '-'}`,
@@ -379,7 +447,7 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     orderId: order.id,
     orderNumber: order.orderNumber,
     providerStatus: parsed.rawStatus,
-    mapsToSystem: targetStatus,
+    mapsToSystem: systemTargetStatus,
     trackingNumber,
     courierId: courier?.id || null,
     deliveredAt: deliveredAt ? deliveredAt.toISOString() : null,

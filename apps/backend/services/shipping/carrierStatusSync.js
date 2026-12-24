@@ -14,6 +14,7 @@ const {
   PAYMENT_STATUSES,
   loadCarrierStatusMappingState,
   resolveCustomCarrierRule,
+  canApplyMappedPaymentStatus,
 } = require('./carrierStatusMappingService');
 
 // ترتيب المراحل — يمنع push متأخر من إرجاع الشحنة لمرحلة أدنى
@@ -263,12 +264,34 @@ async function applyCarrierStatus(params = {}, prismaClient = null) {
       }
     }
 
-    if (order && targetPaymentStatus && String(order.paymentStatus || '').toUpperCase() !== targetPaymentStatus) {
+    if (order && targetPaymentStatus && canApplyMappedPaymentStatus(order.paymentStatus, targetPaymentStatus)) {
+      const previousPaymentStatus = order.paymentStatus || null;
       try {
         await prisma.order.update({
           where: { id: order.id },
           data: { paymentStatus: targetPaymentStatus },
         });
+        try {
+          const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../orderEventLogger');
+          await logOrderEvent({
+            prisma,
+            companyId: order.companyId,
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            action: ORDER_EVENT_ACTIONS.ORDER_UPDATED,
+            userName: `${providerKey} Sync`,
+            description: `تحديث حالة الدفع تلقائياً من ${providerKey}: ${previousPaymentStatus || 'بدون حالة'} ← ${targetPaymentStatus}`,
+            before: { paymentStatus: previousPaymentStatus },
+            after: { paymentStatus: targetPaymentStatus },
+            metadata: {
+              source: 'carrier_status_mapping',
+              providerKey,
+              carrierStatus: nextStatus,
+            },
+          });
+        } catch (auditError) {
+          console.warn('⚠️ [CARRIER-SYNC] Payment audit warning:', auditError.message);
+        }
       } catch (paymentErr) {
         console.warn('⚠️ [CARRIER-SYNC] Payment sync warning:', paymentErr.message);
       }

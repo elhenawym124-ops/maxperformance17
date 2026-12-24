@@ -232,6 +232,54 @@ describe('shipping hardening regressions', () => {
     );
   });
 
+  test('hashtagWebhook does not let a late shipped event downgrade a delivered order', async () => {
+    const prisma = {
+      company: {
+        findUnique: jest.fn().mockResolvedValue({ settings: '{}' }),
+      },
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ord-ht-2',
+          orderNumber: 'ORD-HT-2',
+          companyId: 'comp-1',
+          status: 'DELIVERED',
+          providerKey: 'HASHTAG',
+          trackingNumber: 'HT-2',
+          deliveredAt: new Date('2026-12-24T08:00:00.000Z'),
+          paymentStatus: 'COMPLETED',
+          metadata: '{}',
+          shipments: [],
+        }),
+        update: jest.fn(async ({ data }) => ({ id: 'ord-ht-2', ...data })),
+      },
+      shippingCompany: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'carrier-ht',
+          name: 'Hashtag',
+          settings: '{}',
+          isActive: true,
+        }),
+      },
+      shipment: {
+        update: jest.fn(),
+        create: jest.fn(async ({ data }) => ({ id: 'shipment-new', ...data })),
+      },
+      orderStatusHistory: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
+    };
+
+    await processHashtagWebhook(
+      { tracking_number: 'HT-2', status: 'shipped' },
+      { prisma },
+    );
+
+    const orderService = require('../../services/orderService');
+    expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+    expect(prisma.order.update.mock.calls.at(-1)[0].data.status).toBeUndefined();
+  });
+
   test('lgController.handleWebhook rejects unsigned webhook in production when no token is configured', async () => {
     process.env.NODE_ENV = 'production';
     delete process.env.LG_WEBHOOK_TOKEN;

@@ -10,7 +10,7 @@ jest.mock('../../services/sharedDatabase', () => ({
 const orderService = require('../../services/orderService');
 const { applyCarrierStatus } = require('../../services/shipping/carrierStatusSync');
 
-const makePrisma = (settings) => ({
+const makePrisma = (settings, orderOverrides = {}) => ({
   company: {
     findUnique: jest.fn(async () => ({ settings: JSON.stringify(settings) })),
   },
@@ -26,6 +26,7 @@ const makePrisma = (settings) => ({
       orderNumber: 'ORD-1',
       companyId: 'company-1',
       paymentStatus: 'PENDING',
+      ...orderOverrides,
     })),
     update: jest.fn(async ({ data }) => ({ id: 'order-1', ...data })),
   },
@@ -109,5 +110,29 @@ describe('applyCarrierStatus — generic merchant mapping', () => {
     expect(orderService.updateOrderStatus).toHaveBeenCalled();
     expect(orderService.updateOrderStatus.mock.calls[0][2]).toBe('DELIVERED');
     expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  test('does not downgrade an already completed payment from a duplicate delivery', async () => {
+    const prisma = makePrisma(
+      {
+        carrierStatusMappings: {
+          MEGA: {
+            mapping: {
+              DELIVERED: { orderStatus: 'DELIVERED', paymentStatus: 'PARTIALLY_PAID' },
+            },
+          },
+        },
+      },
+      { paymentStatus: 'COMPLETED' },
+    );
+
+    await applyCarrierStatus(
+      { providerKey: 'MEGA', shipment: makeShipment('OUT_FOR_DELIVERY'), status: 'DELIVERED' },
+      prisma,
+    );
+
+    expect(prisma.order.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ paymentStatus: 'PARTIALLY_PAID' }) }),
+    );
   });
 });
