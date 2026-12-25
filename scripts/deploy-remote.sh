@@ -368,7 +368,11 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
     [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "⚠️ uv sync failed (non-fatal)"; AI_STEPS_OK=false; }
 
     echo "🗄️ Running ai-service database migrations..."
-    "$UV_BIN" run alembic upgrade head 2>&1 || { echo "⚠️ Migration failed (non-fatal)"; AI_STEPS_OK=false; }
+    "$UV_BIN" run alembic upgrade head 2>&1 || {
+      echo "❌ [FATAL] ai-service database migration failed — aborting deployment"
+      rm -f .last_ai_service_hash # retry on the next deploy
+      false # not `exit 1`, which would skip the rollback trap
+    }
 
     # NOTE: agent-template seeding intentionally runs AFTER the backend tarball is
     # synced (search "🌱 Seeding agent templates"). Seeding here reads
