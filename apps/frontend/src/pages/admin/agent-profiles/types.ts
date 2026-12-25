@@ -1,4 +1,5 @@
 import tokenManager from "../../../utils/tokenManager";
+import { extractCompanyIdFromToken } from "../../../utils/portalSessionManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 
 /** "general" = platform-wide settings; every other non-chat tab is a section of the open agent. */
@@ -50,14 +51,8 @@ export async function tryApiFetch<T>(
   init?: RequestInit,
 ): Promise<T | null> {
   try {
-    let companyId = "";
-    try {
-      const userStr =
-        typeof window !== "undefined" ? localStorage.getItem("user") : null;
-      if (userStr) companyId = JSON.parse(userStr).companyId || "";
-    } catch {
-      // ignore JSON parse error
-    }
+    // The token, not the saved user: tabs share that one, so it can name another tab's company.
+    const companyId = extractCompanyIdFromToken(tokenManager.getAccessToken());
     const res = await fetch(buildApiUrl(path), {
       ...init,
       headers: {

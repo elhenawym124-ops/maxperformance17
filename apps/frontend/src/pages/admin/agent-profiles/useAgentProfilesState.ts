@@ -247,7 +247,7 @@ export function useAgentProfilesState() {
       return selectedAgent.allowedChannels;
     }
     // Instance truth from ai-service (ai.agents.channels)
-    if (profile?.agent.channels && profile.agent.channels.length > 0) {
+    if (Array.isArray(profile?.agent.channels)) {
       return profile.agent.channels;
     }
     const text = [

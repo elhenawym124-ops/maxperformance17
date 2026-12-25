@@ -1,17 +1,11 @@
 import { buildApiUrl } from "../../../../utils/urlHelper";
 import { tokenManager } from "../../../../utils/tokenManager";
 import type { ChatMessage, MessageAttachment, ToolCall, StreamEvent } from "../types/sandbox.types";
+import { extractCompanyIdFromToken } from "../../../../utils/portalSessionManager";
 
 const getAuthHeaders = () => {
-  let companyId = "";
-  try {
-    const userStr = typeof window !== "undefined" ? localStorage.getItem("user") : null;
-    if (userStr) {
-      companyId = JSON.parse(userStr).companyId || "";
-    }
-  } catch {
-    // ignore JSON parse error
-  }
+  // The token, not the saved user: tabs share that one, so it can name another tab's company.
+  const companyId = extractCompanyIdFromToken(tokenManager.getAccessToken());
   return tokenManager.createAuthHeaders(companyId ? { "X-Company-Id": companyId } : {});
 };
 
