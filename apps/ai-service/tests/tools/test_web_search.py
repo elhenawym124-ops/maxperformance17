@@ -67,7 +67,7 @@ async def test_web_search_uses_gemini_google_search_grounding_when_serper_absent
 
     res = await web.web_search(web.WebSearchInput(query="أكاديمية برمجة أطفال الإسكندرية", limit=5))
     assert res["success"] is True
-    assert res["provider"] == "Google Search (Gemini Grounding)"
+    assert res["provider"].startswith("Google Search (Gemini Grounding")
     assert [r["title"] for r in res["results"]] == ["Codez Academy", "أكاديمية الذكي"]
     assert all("wikipedia.org" not in r["link"] for r in res["results"])
     assert any("generativelanguage.googleapis.com" in u for u in seen_urls)
@@ -104,7 +104,7 @@ async def test_web_search_does_not_pollute_ddg_results_with_wikipedia(monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_web_search_falls_back_to_wikipedia_only_when_all_web_engines_return_zero(monkeypatch):
+async def test_web_search_falls_back_to_wikipedia_only_when_relevant(monkeypatch):
     async def _no_keys(provider: str = "GOOGLE") -> str | None:
         return None
 
@@ -113,9 +113,16 @@ async def test_web_search_falls_back_to_wikipedia_only_when_all_web_engines_retu
     monkeypatch.setattr(
         web,
         "_http_get_sync",
-        lambda *a, **k: (200, json.dumps({"query": {"search": [{"title": "برمجة", "snippet": "مقالة"}]}})),
+        lambda *a, **k: (200, json.dumps({"query": {"search": [
+            {"title": "عمران خان", "snippet": "ممثل هندي"},
+            {"title": "تعريف البرمجة", "snippet": "البرمجة هي عملية كتابة التعليمات البرمجية"},
+        ]}})),
     )
 
     res = await web.web_search(web.WebSearchInput(query="تعريف البرمجة", limit=3))
     assert res["success"] is True and res["provider"] == "Wikipedia (fallback)"
-    assert res["count"] == 1 and "wikipedia.org" in res["results"][0]["link"]
+    assert res["count"] == 1 and res["results"][0]["title"] == "تعريف البرمجة"
+
+    web._SEARCH_CACHE.clear()
+    unrelated = await web.web_search(web.WebSearchInput(query="أكاديمية برمجة أطفال الإسكندرية", limit=3))
+    assert unrelated["success"] is True and unrelated["count"] == 0 and unrelated["provider"] == "none"

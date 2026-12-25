@@ -2212,7 +2212,10 @@ async def _build_followup_messages(
                     }
                 )
             else:
-                err_dict = {"error": error or "Execution failed"}
+                if isinstance(result, dict) and result:
+                    err_dict = _compact_for_llm(result, tool_name=item.get("tool", ""))
+                else:
+                    err_dict = {"error": error or "Execution failed"}
                 err_str = json.dumps(err_dict, ensure_ascii=False, cls=DecimalEncoder, default=str)
                 if is_last and followup_directive:
                     err_str += f"\n\n[Directive]: {followup_directive}"

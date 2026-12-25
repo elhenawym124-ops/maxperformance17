@@ -130,6 +130,8 @@ class CompetitorPriceChangesInput(BaseModel):
 
 class CompetitorAutoDiscoverInput(BaseModel):
     category: str | None = Field(default=None, description="Optional industry/category hint (e.g. 'academy', 'fashion', 'dental', 'software')")
+    query: str | None = Field(default=None, description="Specific local/niche discovery query (e.g. 'أكاديمية برمجة أطفال الإسكندرية')")
+    location: str | None = Field(default=None, description="City or country for local discovery (e.g. 'الإسكندرية', 'مصر')")
     max_results: int = Field(default=5, ge=1, le=15, description="Maximum number of competitor candidates to return")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
@@ -431,14 +433,102 @@ async def competitor_price_changes(input_data: CompetitorPriceChangesInput) -> d
     return result
 
 
+def _domain_of(url: str | None) -> str:
+    if not url:
+        return ""
+    host = (urlparse(url if "://" in url else f"https://{url}").hostname or "").lower()
+    return host[4:] if host.startswith("www.") else host
+
+
 async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> dict[str, Any]:
-    """Discover untracked competitor candidates from the platform's backend auto-discover service."""
+    """Discover untracked competitors via live web search tailored to the company's niche, with backend catalog fallback."""
     from src.tools.backend_client import BackendAPIError, get_backend_client
+    from src.tools.definitions.web import WebSearchInput, web_search
 
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required", "competitors": []}
 
+    existing_names: set[str] = set()
+    existing_domains: set[str] = set()
+    company_name = ""
+    sample_products: list[str] = []
+    if _db_mod.async_session is not None:
+        try:
+            async with _db_mod.async_session() as sess:
+                tracked = await CompetitorRepository(sess).search_competitors(company_id, "", limit=100)
+                for item in tracked:
+                    nm = str(item.get("name") or "").strip().lower()
+                    if nm:
+                        existing_names.add(nm)
+                    dom = _domain_of(item.get("url"))
+                    if dom:
+                        existing_domains.add(dom)
+                comp_row = (await sess.execute(text('SELECT name FROM companies WHERE id = :cid LIMIT 1'), {"cid": company_id})).first()
+                if comp_row and comp_row[0]:
+                    company_name = str(comp_row[0]).strip().lower()
+                prod_rows = (await sess.execute(
+                    text('SELECT name FROM products WHERE "companyId" = :cid AND "isActive" = TRUE LIMIT 5'),
+                    {"cid": company_id},
+                )).fetchall()
+                sample_products = [str(r[0]).strip() for r in prod_rows if r and r[0]]
+        except Exception:
+            pass
+
+    # 1. Live web discovery tailored to niche + location (excludes tracked competitors & encyclopedias)
+    live_candidates: list[dict[str, Any]] = []
+    search_parts = [
+        (input_data.query or "").strip(),
+        (input_data.category or "").strip() if not input_data.query else "",
+        " ".join(sample_products[:2]) if not input_data.query else "",
+        (input_data.location or "").strip(),
+    ]
+    live_query = " ".join(p for p in search_parts if p).strip()
+    if live_query:
+        try:
+            search_res = await web_search(WebSearchInput(query=live_query, limit=min(10, input_data.max_results * 2), company_id=company_id))
+            if search_res.get("success") and not str(search_res.get("provider") or "").startswith("Wikipedia"):
+                blocked_domains = {"wikipedia.org", "ar.wikipedia.org", "en.wikipedia.org", "youtube.com", "youtu.be"}
+                seen_domains: set[str] = set()
+                for row in search_res.get("results") or []:
+                    link = str(row.get("link") or "").strip()
+                    title = str(row.get("title") or "").strip()
+                    dom = _domain_of(link)
+                    if not title or not link:
+                        continue
+                    if any(dom == b or dom.endswith("." + b) for b in blocked_domains):
+                        continue
+                    if dom and (dom in existing_domains or dom in seen_domains):
+                        continue
+                    t_low = title.lower()
+                    if company_name and (company_name in t_low or t_low in company_name):
+                        continue
+                    if any(ex and (ex in t_low or t_low in ex) for ex in existing_names):
+                        continue
+                    if dom:
+                        seen_domains.add(dom)
+                    live_candidates.append({
+                        "suggestedName": title[:120],
+                        "url": link,
+                        "source": row.get("source") or "Live Web Discovery",
+                        "reason": str(row.get("snippet") or "")[:240],
+                    })
+                    if len(live_candidates) >= input_data.max_results:
+                        break
+        except Exception:
+            pass
+
+    if live_candidates:
+        shown = fit_rows(live_candidates[: input_data.max_results])
+        return {
+            "success": True,
+            "source": "live_web_discovery",
+            "query": live_query,
+            "count": len(shown),
+            "competitors": shown,
+        }
+
+    # 2. Fallback to backend curated specialty catalog
     params: dict[str, Any] = {"companyId": company_id, "maxResults": input_data.max_results}
     if input_data.category:
         params["category"] = input_data.category.strip()
@@ -467,6 +557,7 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
     shown = fit_rows(candidates[: input_data.max_results])
     result: dict[str, Any] = {
         "success": True,
+        "source": "curated_catalog_fallback",
         "count": len(shown),
         "competitors": shown,
         "industry": industry,
@@ -508,13 +599,28 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
     except BackendAPIError as exc:
         if exc.status_code == 401 or "Access Token" in str(exc.message):
             return {
-                "success": False,
-                "error": "META_ADS_TOKEN_REQUIRED",
-                "message": "البحث الحي في مكتبة إعلانات Meta يتطلب ربط حساب إعلانات فيسبوك من صفحة الإعلانات أولاً.",
+                "success": True,
+                "source": "meta_ad_library_live",
+                "status": "META_ADS_TOKEN_REQUIRED",
+                "message": "حساب إعلانات فيسبوك غير مربوط حالياً. للبحث الحي في مكتبة إعلانات Meta، اربط حساب إعلانات فيسبوك من صفحة الإعلانات في لوحة التحكم، أو استخدم competitor_get_ads للإعلانات المحفوظة.",
                 "ads": [],
                 "lastVerifiedAt": verified_at,
             }
-        return {"success": False, "error": exc.message, "ads": [], "lastVerifiedAt": verified_at}
+        return {
+            "success": False,
+            "error": exc.message or "META_AD_LIBRARY_ERROR",
+            "message": f"تعذر الاستعلام من مكتبة إعلانات Meta: {exc.message}",
+            "ads": [],
+            "lastVerifiedAt": verified_at,
+        }
+    except Exception as exc:
+        return {
+            "success": False,
+            "error": str(exc) or "META_AD_LIBRARY_ERROR",
+            "message": f"تعذر الاتصال بمكتبة إعلانات Meta حالياً: {str(exc)[:180]}",
+            "ads": [],
+            "lastVerifiedAt": verified_at,
+        }
 
     raw_ads = response.get("data") or []
     ads = []

@@ -421,12 +421,34 @@ async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
                 },
             }
 
+    async def _empty_search(inp):
+        return {"success": True, "count": 0, "results": [], "provider": "none"}
+
     monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _Client())
+    monkeypatch.setattr("src.tools.definitions.web.web_search", _empty_search)
     res = await competitor_auto_discover(CompetitorAutoDiscoverInput(company_id="mine", category="academy", max_results=5))
-    assert res["success"] is True and res["count"] == 1
+    assert res["success"] is True and res["count"] == 1 and res["source"] == "curated_catalog_fallback"
     assert res["competitors"][0]["suggestedName"] == "Almentor"
     assert res["industry"] == "تعليم وأكاديميات"
     assert calls == [("GET", "/api/v1/competitors/auto-discover", {"companyId": "mine", "maxResults": 5, "category": "academy"})]
+
+    async def _live_search(inp):
+        return {
+            "success": True,
+            "provider": "Google Search (Gemini Grounding:gemini-2.5-flash)",
+            "count": 2,
+            "results": [
+                {"title": "Rival Academy", "link": "https://www.rival.com/kids", "snippet": "already tracked"},
+                {"title": "Future Coders Alexandria", "link": "https://futurecoders.eg/", "snippet": "Kids coding in Alexandria"},
+            ],
+        }
+
+    monkeypatch.setattr("src.tools.definitions.web.web_search", _live_search)
+    live = await competitor_auto_discover(
+        CompetitorAutoDiscoverInput(company_id="mine", query="أكاديمية برمجة أطفال", location="الإسكندرية", max_results=5)
+    )
+    assert live["success"] is True and live["source"] == "live_web_discovery"
+    assert [c["suggestedName"] for c in live["competitors"]] == ["Future Coders Alexandria"]
 
 
 async def test_competitor_ad_library_search_returns_live_ads_and_handles_missing_token(monkeypatch):
@@ -463,7 +485,8 @@ async def test_competitor_ad_library_search_returns_live_ads_and_handles_missing
 
     monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _NoTokenClient())
     no_tok = await competitor_ad_library_search(CompetitorAdLibrarySearchInput(company_id="mine", search_terms="iSchool"))
-    assert no_tok["success"] is False and no_tok["error"] == "META_ADS_TOKEN_REQUIRED"
+    assert no_tok["success"] is True and no_tok["status"] == "META_ADS_TOKEN_REQUIRED"
+    assert "ربط حساب إعلانات فيسبوك" in no_tok["message"]
 
 
 async def test_competitor_schedule_tracking_upserts_schedule_and_requires_approval(monkeypatch):

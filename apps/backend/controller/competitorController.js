@@ -888,10 +888,11 @@ exports.autoDiscover = async (req, res) => {
       industryKey = 'software';
     }
 
-    // 4. Gather candidates from target industry and general retail
+    // 4. Gather candidates from target industry (append general retail marketplaces only for retail sectors)
+    const nonRetailIndustries = new Set(['academy', 'dental', 'software']);
     const candidates = [
       ...(INDUSTRY_COMPETITORS_CATALOG[industryKey] || []),
-      ...(INDUSTRY_COMPETITORS_CATALOG.general || []),
+      ...(nonRetailIndustries.has(industryKey) ? [] : (INDUSTRY_COMPETITORS_CATALOG.general || [])),
     ];
 
     const discovered = [];
