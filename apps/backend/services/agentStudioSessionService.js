@@ -121,8 +121,9 @@ class AgentStudioSessionService {
 
   /**
    * List sessions for a company and domain with their active messages.
+   * `viewerId` narrows them to the ones that user started.
    */
-  async listSessions(companyId, domain = 'inventory', limit = 50) {
+  async listSessions(companyId, domain = 'inventory', limit = 50, viewerId = null) {
     if (!companyId) return [];
 
     return this._executeWithRetry(async () => {
@@ -130,9 +131,10 @@ class AgentStudioSessionService {
         SELECT id, "companyId", domain, "userId", title, status, context, "createdAt", "updatedAt"
         FROM public.agent_studio_sessions
         WHERE "companyId" = $1 AND domain = $2 AND status != 'DELETED'
+          AND ($4::text IS NULL OR "userId" = $4)
         ORDER BY "updatedAt" DESC
         LIMIT $3
-      `, companyId, domain, limit);
+      `, companyId, domain, limit, viewerId);
 
       if (!sessions || sessions.length === 0) {
         return [];
@@ -165,6 +167,7 @@ class AgentStudioSessionService {
 
       return sessions.map(s => ({
         id: s.id,
+        userId: s.userId || null,
         title: s.title || 'جلسة جديدة',
         domain: s.domain,
         createdAt: s.createdAt ? new Date(s.createdAt).toISOString() : new Date().toISOString(),
@@ -176,9 +179,29 @@ class AgentStudioSessionService {
   }
 
   /**
-   * Get single session by ID, optionally validating domain.
+   * The latest conversations with any agent, each with its last line but without its messages.
    */
-  async getSession(companyId, sessionId, domain = null) {
+  async listRecentAgentChats(companyId, viewerId = null, limit = 60) {
+    if (!companyId) return [];
+
+    return this._executeWithRetry(() => this.prisma.$queryRawUnsafe(`
+      SELECT s.id, s."userId", s.title, s."updatedAt", s.context->>'managerName' AS "startedBy",
+             substring(s.domain from 15) AS "agentId",
+             (SELECT left(m.content, 140) FROM public.agent_studio_messages m
+              WHERE m."sessionId" = s.id AND m."isDeleted" IS NOT TRUE AND m.content <> ''
+              ORDER BY m."createdAt" DESC LIMIT 1) AS preview
+      FROM public.agent_studio_sessions s
+      WHERE s."companyId" = $1 AND s.domain LIKE 'agent-profile:%' AND s.status != 'DELETED'
+        AND ($2::text IS NULL OR s."userId" = $2)
+      ORDER BY s."updatedAt" DESC
+      LIMIT $3
+    `, companyId, viewerId, limit));
+  }
+
+  /**
+   * Get single session by ID, optionally validating domain and who started it.
+   */
+  async getSession(companyId, sessionId, domain = null, viewerId = null) {
     if (!companyId || !sessionId) return null;
 
     return this._executeWithRetry(async () => {
@@ -188,8 +211,9 @@ class AgentStudioSessionService {
           SELECT id, "companyId", domain, "userId", title, status, context, "createdAt", "updatedAt"
           FROM public.agent_studio_sessions
           WHERE "companyId" = $1 AND id = $2 AND domain = $3 AND status != 'DELETED'
+            AND ($4::text IS NULL OR "userId" = $4)
           LIMIT 1
-        `, companyId, sessionId, domain);
+        `, companyId, sessionId, domain, viewerId);
       } else {
         rows = await this.prisma.$queryRawUnsafe(`
           SELECT id, "companyId", domain, "userId", title, status, context, "createdAt", "updatedAt"
@@ -201,6 +225,7 @@ class AgentStudioSessionService {
 
       if (!rows || rows.length === 0) return null;
       const s = rows[0];
+      if (viewerId && s.userId !== viewerId) return null;
 
       const messages = await this.prisma.$queryRawUnsafe(`
         SELECT id, role, content, images, "toolCalls", "toolResults", "createdAt"
@@ -211,6 +236,7 @@ class AgentStudioSessionService {
 
       return {
         id: s.id,
+        userId: s.userId || null,
         title: s.title || 'جلسة جديدة',
         domain: s.domain,
         createdAt: s.createdAt ? new Date(s.createdAt).toISOString() : new Date().toISOString(),

@@ -4,6 +4,7 @@ jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: jest.fn(() => ({ $queryRawUnsafe: jest.fn(async () => []) })),
 }));
 jest.mock('../../services/aiServiceAdminClient', () => ({ stopAgentChat: jest.fn() }));
+jest.mock('../../services/agentStudioSessionService', () => ({ getSession: async () => ({ id: 's1' }) }));
 
 const { stopAgentChat } = require('../../services/aiServiceAdminClient');
 const { stopAgentChatMessage } = require('../../controller/aiSandboxController');

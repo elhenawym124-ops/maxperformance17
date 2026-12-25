@@ -2413,6 +2413,13 @@ async function buildManagerContext(req, companyId) {
 /** Domain keeps each agent's chat history separate inside the shared session store. */
 const agentChatDomain = (agentId) => `agent-profile:${agentId}`;
 
+const SEES_EVERY_CHAT = new Set(['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN']);
+/** Whose agent chats this user may open: null for the company's owner (everyone's), otherwise only their own. */
+const chatViewer = (req) =>
+  SEES_EVERY_CHAT.has(String(req.user?.role || '').toUpperCase()) ? null : String(req.user?.id || 'nobody');
+/** Named only on a chat that someone else started: the owner reads it among their own. */
+const startedBySomeoneElse = (req, userId, name) => (userId !== req.user?.id && name ? { startedBy: name } : {});
+
 /**
  * Ground-truth capability inventory for the manager chat.
  *
@@ -2513,7 +2520,7 @@ async function listAgentChatSessions(req, res) {
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
 
     const agentStudioSessionService = require('../services/agentStudioSessionService');
-    const sessions = await agentStudioSessionService.listSessions(companyId, agentChatDomain(agentId), 20);
+    const sessions = await agentStudioSessionService.listSessions(companyId, agentChatDomain(agentId), 20, chatViewer(req));
 
     // A shared ?chat=<id> link must open even when the conversation fell out of
     // the recent-20 window — pull that one session explicitly (same tenant/domain).
@@ -2523,6 +2530,7 @@ async function listAgentChatSessions(req, res) {
         companyId,
         requestedId,
         agentChatDomain(agentId),
+        chatViewer(req),
       );
       if (requested) sessions.unshift(requested);
     }
@@ -2536,6 +2544,7 @@ async function listAgentChatSessions(req, res) {
           title: session.title,
           updatedAt: session.updatedAt,
           messageCount: session.messages.length,
+          ...startedBySomeoneElse(req, session.userId, session.context?.managerName),
           preview: lastUser?.text?.slice(0, 90) || '',
           messages: session.messages.map((message) => ({
             id: message.id,
@@ -2551,6 +2560,30 @@ async function listAgentChatSessions(req, res) {
   } catch (error) {
     console.error('[AI-SANDBOX] listAgentChatSessions error:', error);
     return res.status(500).json({ success: false, error: 'AGENT_CHAT_SESSIONS_FAILED' });
+  }
+}
+
+/** GET /api/v1/ai-sandbox/chat/recent: the latest conversations across every agent, newest first. */
+async function listRecentAgentChats(req, res) {
+  try {
+    const companyId = await resolveEffectiveCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+    const agentStudioSessionService = require('../services/agentStudioSessionService');
+    const chats = await agentStudioSessionService.listRecentAgentChats(companyId, chatViewer(req));
+    return res.json({
+      success: true,
+      chats: chats.map(({ id, agentId, userId, title, updatedAt, preview, startedBy }) => ({
+        id,
+        agentId,
+        title: title || 'جلسة جديدة',
+        updatedAt: new Date(updatedAt).toISOString(),
+        preview: preview || '',
+        ...startedBySomeoneElse(req, userId, startedBy),
+      })),
+    });
+  } catch (error) {
+    console.error('[AI-SANDBOX] listRecentAgentChats error:', error);
+    return res.status(500).json({ success: false, error: 'AGENT_RECENT_CHATS_FAILED' });
   }
 }
 
@@ -2585,7 +2618,7 @@ async function sendAgentChatMessage(req, res) {
 
     let sessionId = String(req.body?.sessionId || '').trim();
     if (sessionId) {
-      const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain);
+      const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain, chatViewer(req));
       if (!existing) sessionId = '';
     }
     if (!sessionId) {
@@ -2680,6 +2713,9 @@ async function stopAgentChatMessage(req, res) {
     if (!sessionId || !companyId) {
       return res.status(400).json({ success: false, error: 'sessionId and companyId required' });
     }
+    const agentStudioSessionService = require('../services/agentStudioSessionService');
+    const own = await agentStudioSessionService.getSession(companyId, sessionId, agentChatDomain(req.params.agentId), chatViewer(req));
+    if (!own) return res.status(404).json({ success: false, error: 'SESSION_NOT_FOUND' });
     const result = await aiServiceAdminClient.stopAgentChat({ companyId, threadId: sessionId });
     return res.json({ success: true, stopped: result?.stopped === true });
   } catch (error) {
@@ -2724,7 +2760,7 @@ async function streamAgentChatMessage(req, res) {
 
     let sessionId = String(req.body?.sessionId || '').trim();
     if (sessionId) {
-      const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain);
+      const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain, chatViewer(req));
       if (!existing) sessionId = '';
     }
     if (!sessionId) {
@@ -2859,7 +2895,7 @@ async function renameAgentChatSession(req, res) {
 
     const domain = agentChatDomain(agentId);
     const agentStudioSessionService = require('../services/agentStudioSessionService');
-    const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain);
+    const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain, chatViewer(req));
     if (!existing) return res.status(404).json({ success: false, error: 'SESSION_NOT_FOUND' });
 
     await agentStudioSessionService.saveSession(companyId, req.user?.id || null, domain, {
@@ -2885,6 +2921,8 @@ async function deleteAgentChatSession(req, res) {
 
     const domain = agentChatDomain(agentId);
     const agentStudioSessionService = require('../services/agentStudioSessionService');
+    const existing = await agentStudioSessionService.getSession(companyId, sessionId, domain, chatViewer(req));
+    if (!existing) return res.status(404).json({ success: false, error: 'SESSION_NOT_FOUND' });
     await agentStudioSessionService.deleteSession(companyId, sessionId, domain);
     return res.json({ success: true, sessionId });
   } catch (error) {
@@ -2993,6 +3031,7 @@ module.exports = {
   __agentCapabilityManifest: agentCapabilityManifest,
   __sessionChatAttachments: sessionChatAttachments,
   listAgentChatSessions,
+  listRecentAgentChats,
   sendAgentChatMessage,
   streamAgentChatMessage,
   stopAgentChatMessage,
