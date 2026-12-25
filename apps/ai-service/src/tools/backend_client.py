@@ -878,9 +878,29 @@ class BackendClient:
     async def track_shipment_by_code(
         self, company_id: str, order_or_tracking_code: str
     ) -> dict[str, Any]:
-        """Track a shipment in real-time by order number or tracking code."""
+        """Track a Turbo shipment in real-time by order number or tracking code."""
         return await self._request(
             "GET", f"/api/v1/turbo/orders/{order_or_tracking_code}/track",
+            params={"companyId": company_id},
+            headers={"x-company-id": company_id},
+        )
+
+    async def track_bosta_shipment(
+        self, company_id: str, tracking_number: str
+    ) -> dict[str, Any]:
+        """Track a Bosta shipment in real-time by tracking number."""
+        return await self._request(
+            "GET", f"/api/v1/bosta/track/{str(tracking_number).strip()}",
+            params={"companyId": company_id},
+            headers={"x-company-id": company_id},
+        )
+
+    async def track_qp_express_shipment(
+        self, company_id: str, tracking_number: str
+    ) -> dict[str, Any]:
+        """Track a QP Express shipment in real-time by serial / tracking number."""
+        return await self._request(
+            "GET", f"/api/v1/qp-express/track/{str(tracking_number).strip()}",
             params={"companyId": company_id},
             headers={"x-company-id": company_id},
         )

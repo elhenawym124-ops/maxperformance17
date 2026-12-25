@@ -372,6 +372,20 @@ async def test_competitor_check_page_changes_baseline_and_diff(site, db):  # noq
     assert len(res_item["recentChanges"]) == 1 and res_item["recentChanges"][0]["type"] == "PRICE_CHANGE"
 
 
+def test_normalize_competitor_url_unwraps_meta_strips_fbclid_and_rejects_junk():
+    from src.tools.definitions.competitor_store import _normalize_competitor_url
+
+    assert (
+        _normalize_competitor_url(
+            "https://l.facebook.com/l.php?u=http%3A%2F%2Fwww.ellenstores.com%2F%3Futm_id%3D97758%26fbclid%3DIwZXh0&h=AUAK"
+        )
+        == "http://www.ellenstores.com/"
+    )
+    assert _normalize_competitor_url("https://topshoes.store/?fbclid=IwY2xjawSo") == "https://topshoes.store/"
+    assert _normalize_competitor_url("https://t.me/my_shoes_channel") == "https://t.me/s/my_shoes_channel"
+    assert _normalize_competitor_url("IwY2xjawSou9hleHRuA2FlbQIx") is None
+
+
 async def test_competitor_check_page_changes_emits_alert_and_preserves_snapshot_on_fetch_error(site, db):  # noqa: F811
     from sqlalchemy import text
     from src.tools.definitions.competitor_store import (

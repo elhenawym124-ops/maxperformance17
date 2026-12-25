@@ -319,9 +319,10 @@ async def init_registry_from_db(session_factory) -> None:
                     _agent_config_json = db_agent.config or {}
                     persona = dict(db_agent.persona or {})
                     # Only backfill template instructions when merchant hasn't customized them
+                    from src.agents.loader import get_template, own_rules
+                    template = None
                     if db_agent.template_slug:
                         try:
-                            from src.agents.loader import get_template
                             template = await get_template(db_agent.template_slug, session)
                             if template:
                                 if template.instructions_soul and not persona.get("soulInstructions"):
@@ -360,7 +361,11 @@ async def init_registry_from_db(session_factory) -> None:
                         config=dict(_agent_config_json),
                     )
                     agent = BaseAgent(config)
-                    agent._db_rules = db_agent.rules or ""
+                    agent._db_rules = own_rules(
+                        db_agent.rules,
+                        persona.get("agentInstructions"),
+                        template.instructions_agents if template else None,
+                    )
 
                     registry.register(company_id, db_agent.id, agent, tool_names=tool_names)
                 except Exception as exc:

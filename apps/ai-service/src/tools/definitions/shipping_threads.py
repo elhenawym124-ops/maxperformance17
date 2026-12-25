@@ -193,16 +193,50 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
         local_carrier_code = str(local_order.get("shippingCarrier") or "").upper()
         local_turbo_tracking = str(local_order.get("turboTrackingNumber") or "").strip()
         if local_carrier_code and local_carrier_code != "TURBO" and not local_turbo_tracking:
-            carrier = str(local_order.get("shippingCompany") or local_carrier_code or "شركة الشحن").strip()
-            raw_status = str(local_order.get("shipmentStatus") or local_order.get("status") or "PROCESSING").strip()
-            status_ar = status_translations.get(raw_status.upper(), raw_status)
-            captain_name = local_order.get("captainName") or None
-            captain_phone = local_order.get("captainPhone") or None
+            live_carrier_data: dict[str, Any] | None = None
+            tracking_num = str(local_order.get("trackingNumber") or "").strip()
+            if tracking_num and local_carrier_code in ("BOSTA", "QP_EXPRESS", "QPEXPRESS"):
+                try:
+                    from src.tools.definitions.shipping import (
+                        _normalize_bosta_tracking,
+                        _normalize_qp_express_tracking,
+                    )
+
+                    live_client = get_backend_client()
+                    if local_carrier_code == "BOSTA":
+                        live_carrier_data = _normalize_bosta_tracking(
+                            await live_client.track_bosta_shipment(company_id, tracking_num)
+                        )
+                    else:
+                        live_carrier_data = _normalize_qp_express_tracking(
+                            await live_client.track_qp_express_shipment(company_id, tracking_num)
+                        )
+                except Exception:
+                    live_carrier_data = None
+
+            carrier = str(
+                local_order.get("shippingCompany")
+                or (live_carrier_data and live_carrier_data.get("shippingCompany"))
+                or local_carrier_code
+                or "شركة الشحن"
+            ).strip()
+            raw_status = str(
+                (live_carrier_data and (live_carrier_data.get("internalStatus") or live_carrier_data.get("status")))
+                or local_order.get("shipmentStatus")
+                or local_order.get("status")
+                or "PROCESSING"
+            ).strip()
+            status_ar = status_translations.get(raw_status.upper(), (live_carrier_data and live_carrier_data.get("status")) or raw_status)
+            captain_name = (live_carrier_data and live_carrier_data.get("captainName")) or local_order.get("captainName") or None
+            captain_phone = (live_carrier_data and live_carrier_data.get("captainPhone")) or local_order.get("captainPhone") or None
+            last_update = (live_carrier_data and live_carrier_data.get("lastUpdate")) or ""
             courier_part = f" مع المندوب {captain_name}" if captain_name else ""
             if captain_phone:
                 courier_part += f" (هاتف: {captain_phone})"
-            display_code = str(local_order.get("trackingNumber") or local_order.get("orderNumber") or code)
+            display_code = str(tracking_num or local_order.get("orderNumber") or code)
             answer = f"شحنتك رقم {display_code} تابعة لـ {carrier}. حالتها الحالية هي: {status_ar}{courier_part}."
+            if last_update:
+                answer += f" (آخر تحديث: {last_update})."
             appointment = appointment_info(local_order)
             if appointment["isScheduled"] and appointment["scheduledDeliveryDate"]:
                 appt_label = appointment["scheduledDeliveryLabel"] or appointment["scheduledDeliveryDate"]
@@ -218,6 +252,7 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
                 "statusArabic": status_ar,
                 "courier": courier_part.strip(),
                 "answer": answer,
+                "liveTracked": live_carrier_data is not None,
                 "isScheduled": appointment["isScheduled"],
                 "scheduledDeliveryDate": appointment["scheduledDeliveryDate"],
                 "scheduledDeliveryLabel": appointment["scheduledDeliveryLabel"],
