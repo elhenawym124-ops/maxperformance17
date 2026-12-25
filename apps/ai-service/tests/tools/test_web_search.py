@@ -126,3 +126,49 @@ async def test_web_search_falls_back_to_wikipedia_only_when_relevant(monkeypatch
     web._SEARCH_CACHE.clear()
     unrelated = await web.web_search(web.WebSearchInput(query="أكاديمية برمجة أطفال الإسكندرية", limit=3))
     assert unrelated["success"] is True and unrelated["count"] == 0 and unrelated["provider"] == "none"
+
+
+@pytest.mark.asyncio
+async def test_web_search_resolves_grounding_redirects_and_deduplicates(monkeypatch):
+    async def _fake_key(provider: str = "GOOGLE") -> str | None:
+        return "test-google-key" if provider == "GOOGLE" else None
+
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", _fake_key)
+
+    def _fake_urlopen(req, timeout=8.0):
+        return _FakeHttpResp({
+            "candidates": [{
+                "content": {"parts": [{"text": "Academies in Alexandria"}]},
+                "groundingMetadata": {
+                    "groundingChunks": [
+                        {"web": {"uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AAA", "title": "megaminds-academy.com"}},
+                        {"web": {"uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/BBB", "title": "metanoiaplanet.org"}},
+                        {"web": {"uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/CCC", "title": "metanoiaplanet.org"}},
+                    ],
+                    "groundingSupports": [
+                        {"segment": {"text": "Megaminds Academy — robotics and programming"}, "groundingChunkIndices": [0]},
+                        {"segment": {"text": "Metanoia Planet — robotics for children"}, "groundingChunkIndices": [1, 2]},
+                    ],
+                },
+            }],
+        })
+
+    def _fake_resolve(url: str, fallback_title: str = "", timeout: float = 3.0) -> str:
+        if url.endswith("/AAA"):
+            return "https://megaminds-academy.com/programs"
+        if url.endswith("/BBB"):
+            return "https://metanoiaplanet.org/"
+        if url.endswith("/CCC"):
+            return "https://metanoiaplanet.org/kids"
+        return url
+
+    monkeypatch.setattr(web, "_safe_urlopen", _fake_urlopen)
+    monkeypatch.setattr(web, "_resolve_grounding_redirect_sync", _fake_resolve)
+
+    res = await web.web_search(web.WebSearchInput(query="أكاديمية برمجة أطفال الإسكندرية", limit=5))
+    assert res["success"] is True and res["count"] == 2
+    assert [r["link"] for r in res["results"]] == [
+        "https://megaminds-academy.com/programs",
+        "https://metanoiaplanet.org/",
+    ]
+    assert all("vertexaisearch.cloud.google.com" not in r["link"] for r in res["results"])

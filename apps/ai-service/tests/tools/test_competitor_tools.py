@@ -436,9 +436,11 @@ async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
         return {
             "success": True,
             "provider": "Google Search (Gemini Grounding:gemini-2.5-flash)",
-            "count": 2,
+            "count": 4,
             "results": [
                 {"title": "Rival Academy", "link": "https://www.rival.com/kids", "snippet": "already tracked"},
+                {"title": "alexschools.info", "link": "https://alexschools.info/coding", "snippet": "Directory listing"},
+                {"title": "megaminds-academy.com", "link": "https://megaminds-academy.com/", "snippet": "Megaminds Academy — robotics and programming for kids"},
                 {"title": "Future Coders Alexandria", "link": "https://futurecoders.eg/", "snippet": "Kids coding in Alexandria"},
             ],
         }
@@ -448,7 +450,8 @@ async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
         CompetitorAutoDiscoverInput(company_id="mine", query="أكاديمية برمجة أطفال", location="الإسكندرية", max_results=5)
     )
     assert live["success"] is True and live["source"] == "live_web_discovery"
-    assert [c["suggestedName"] for c in live["competitors"]] == ["Future Coders Alexandria"]
+    assert [c["suggestedName"] for c in live["competitors"]] == ["Megaminds Academy", "Future Coders Alexandria"]
+    assert all("alexschools.info" not in c["url"] for c in live["competitors"])
 
 
 async def test_competitor_ad_library_search_returns_live_ads_and_handles_missing_token(monkeypatch):
@@ -486,7 +489,19 @@ async def test_competitor_ad_library_search_returns_live_ads_and_handles_missing
     monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _NoTokenClient())
     no_tok = await competitor_ad_library_search(CompetitorAdLibrarySearchInput(company_id="mine", search_terms="iSchool"))
     assert no_tok["success"] is True and no_tok["status"] == "META_ADS_TOKEN_REQUIRED"
-    assert "ربط حساب إعلانات فيسبوك" in no_tok["message"]
+    assert "اربط حساب إعلانات فيسبوك" in no_tok["message"]
+    assert "facebook.com/ads/library/" in no_tok["adLibraryWebUrl"]
+
+    class _PermissionDeniedClient:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            raise BackendAPIError("Application does not have permission for this action", status_code=400)
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _PermissionDeniedClient())
+    no_perm = await competitor_ad_library_search(CompetitorAdLibrarySearchInput(company_id="mine", search_terms="iSchool"))
+    assert no_perm["success"] is True and no_perm["status"] == "META_AD_LIBRARY_PERMISSION_REQUIRED"
+    assert no_perm["metaError"] == "Application does not have permission for this action"
+    assert "facebook.com/ads/library/" in no_perm["adLibraryWebUrl"]
+    assert "iSchool" in no_perm["adLibraryWebUrl"]
 
 
 async def test_competitor_schedule_tracking_upserts_schedule_and_requires_approval(monkeypatch):

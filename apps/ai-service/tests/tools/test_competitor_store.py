@@ -243,8 +243,8 @@ async def test_service_page_without_jsonld_returns_readable_page_content_fallbac
     )
     site.pages["https://codez.example/pricing-home"] = html
     res = await read(url="https://codez.example/pricing-home")
-    assert res["success"] is False and res["error"] == "NO_PRODUCT_DATA"
-    assert "products" not in res
+    assert res["success"] is True and res["source"] == "page_text" and res["structuredCatalog"] is False
+    assert res["products"] == [] and res["found"] == 0
     assert "pageContent" in res and "740" in res["pageContent"] and "4050" in res["pageContent"]
     assert res["untrusted"] is True
     assert any(link["url"] == "https://codez.example/pricing" for link in res.get("pricingLinks", []))

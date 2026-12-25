@@ -440,6 +440,60 @@ def _domain_of(url: str | None) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
+def _alnum_key(text_val: str | None) -> str:
+    return re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", (text_val or "").lower())
+
+
+_DISCOVERY_BLOCKED_DOMAINS = {
+    "wikipedia.org",
+    "ar.wikipedia.org",
+    "en.wikipedia.org",
+    "youtube.com",
+    "youtu.be",
+    "tiktok.com",
+    "pinterest.com",
+    "linkedin.com",
+    "wuzzuf.net",
+    "yellowpages.com.eg",
+    "alexschools.info",
+    "elmenus.com",
+}
+
+
+def _clean_discovered_name(title: str, dom: str, snippet: str) -> str:
+    """Turn a bare hostname title (e.g. megaminds-academy.com) into a readable business name."""
+    t = (title or "").strip()
+    t_low = t.lower()
+    if t and not re.match(r"^[a-z0-9-]+(\.[a-z0-9-]+)+$", t_low):
+        return t[:120]
+    # Try leading entity phrase in snippet before common separators
+    m = re.match(r"^([^\.\-—–:\|،]{3,55}?)(?:\s*[\-—–:\|،]|\s+(?:is|offers|provides|هي|تقدم|تعد|أكاديمية)\b)", (snippet or "").strip())
+    if m:
+        candidate = m.group(1).strip(" \"'«»()")
+        if 3 <= len(candidate) <= 55:
+            return candidate
+    stem = (dom or t_low).split(".")[0]
+    pretty = re.sub(r"[-_]+", " ", stem).strip().title()
+    return (pretty or t or dom)[:120]
+
+
+def _meta_ad_library_web_url(search_terms: str, page_ids: list[str], countries: list[str], active_status: str) -> str:
+    country = (countries[0] if countries else "EG").upper()
+    active_map = {"ACTIVE": "active", "INACTIVE": "inactive", "ALL": "all"}
+    active_q = active_map.get((active_status or "ALL").upper(), "all")
+    params: dict[str, str] = {
+        "active_status": active_q,
+        "ad_type": "all",
+        "country": country,
+    }
+    if page_ids:
+        params["view_all_page_id"] = page_ids[0]
+    elif search_terms:
+        params["q"] = search_terms
+    from urllib.parse import urlencode
+    return f"https://www.facebook.com/ads/library/?{urlencode(params)}"
+
+
 async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> dict[str, Any]:
     """Discover untracked competitors via live web search tailored to the company's niche, with backend catalog fallback."""
     from src.tools.backend_client import BackendAPIError, get_backend_client
@@ -450,8 +504,10 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
         return {"success": False, "error": "company_id is required", "competitors": []}
 
     existing_names: set[str] = set()
+    existing_keys: set[str] = set()
     existing_domains: set[str] = set()
     company_name = ""
+    company_key = ""
     sample_products: list[str] = []
     if _db_mod.async_session is not None:
         try:
@@ -461,12 +517,19 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
                     nm = str(item.get("name") or "").strip().lower()
                     if nm:
                         existing_names.add(nm)
+                        k = _alnum_key(nm)
+                        if len(k) >= 3:
+                            existing_keys.add(k)
                     dom = _domain_of(item.get("url"))
                     if dom:
                         existing_domains.add(dom)
+                        stem_k = _alnum_key(dom.split(".")[0])
+                        if len(stem_k) >= 3:
+                            existing_keys.add(stem_k)
                 comp_row = (await sess.execute(text('SELECT name FROM companies WHERE id = :cid LIMIT 1'), {"cid": company_id})).first()
                 if comp_row and comp_row[0]:
                     company_name = str(comp_row[0]).strip().lower()
+                    company_key = _alnum_key(company_name)
                 prod_rows = (await sess.execute(
                     text('SELECT name FROM products WHERE "companyId" = :cid AND "isActive" = TRUE LIMIT 5'),
                     {"cid": company_id},
@@ -475,7 +538,7 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
         except Exception:
             pass
 
-    # 1. Live web discovery tailored to niche + location (excludes tracked competitors & encyclopedias)
+    # 1. Live web discovery tailored to niche + location (excludes tracked competitors, own company & directories)
     live_candidates: list[dict[str, Any]] = []
     search_parts = [
         (input_data.query or "").strip(),
@@ -488,30 +551,55 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
         try:
             search_res = await web_search(WebSearchInput(query=live_query, limit=min(10, input_data.max_results * 2), company_id=company_id))
             if search_res.get("success") and not str(search_res.get("provider") or "").startswith("Wikipedia"):
-                blocked_domains = {"wikipedia.org", "ar.wikipedia.org", "en.wikipedia.org", "youtube.com", "youtu.be"}
                 seen_domains: set[str] = set()
                 for row in search_res.get("results") or []:
                     link = str(row.get("link") or "").strip()
                     title = str(row.get("title") or "").strip()
+                    snippet = str(row.get("snippet") or "").strip()
                     dom = _domain_of(link)
+                    # Defense-in-depth if a grounding redirect URL ever slips through unresolved
+                    if dom == "vertexaisearch.cloud.google.com":
+                        dom_from_title = _domain_of(title)
+                        if dom_from_title and "." in dom_from_title:
+                            dom = dom_from_title
+                            link = f"https://{dom}"
                     if not title or not link:
                         continue
-                    if any(dom == b or dom.endswith("." + b) for b in blocked_domains):
+                    if any(dom == b or dom.endswith("." + b) for b in _DISCOVERY_BLOCKED_DOMAINS):
                         continue
                     if dom and (dom in existing_domains or dom in seen_domains):
                         continue
                     t_low = title.lower()
-                    if company_name and (company_name in t_low or t_low in company_name):
-                        continue
+                    s_low = snippet.lower()
+                    dom_stem_key = _alnum_key(dom.split(".")[0]) if dom else ""
+                    t_key = _alnum_key(title)
+                    # Never suggest the merchant's own company or a directory snippet about it
+                    if company_key and len(company_key) >= 3:
+                        if (
+                            company_key in t_key
+                            or (dom_stem_key and company_key in dom_stem_key)
+                            or company_key in _alnum_key(snippet)
+                        ):
+                            continue
+                    # Exclude already-tracked competitors by name, domain stem, or title match
                     if any(ex and (ex in t_low or t_low in ex) for ex in existing_names):
+                        continue
+                    if any(
+                        ek and (
+                            (t_key and (ek in t_key or t_key in ek))
+                            or (dom_stem_key and (ek == dom_stem_key or ek in dom_stem_key))
+                        )
+                        for ek in existing_keys
+                    ):
                         continue
                     if dom:
                         seen_domains.add(dom)
                     live_candidates.append({
-                        "suggestedName": title[:120],
+                        "suggestedName": _clean_discovered_name(title, dom, snippet),
                         "url": link,
+                        "domain": dom,
                         "source": row.get("source") or "Live Web Discovery",
-                        "reason": str(row.get("snippet") or "")[:240],
+                        "reason": snippet[:240],
                     })
                     if len(live_candidates) >= input_data.max_results:
                         break
@@ -580,10 +668,11 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
     if not search_terms and not page_ids:
         return {"success": False, "error": "search_terms or page_ids is required", "ads": []}
 
+    countries_norm = [c.upper() for c in (input_data.countries or ["EG"])]
     params: dict[str, Any] = {
         "companyId": company_id,
         "ad_active_status": input_data.ad_active_status,
-        "countries": ",".join(c.upper() for c in (input_data.countries or ["EG"])),
+        "countries": ",".join(countries_norm),
         "limit": input_data.limit,
     }
     if search_terms:
@@ -591,25 +680,61 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
     if page_ids:
         params["search_page_ids"] = ",".join(page_ids)
 
+    ad_library_web_url = _meta_ad_library_web_url(search_terms, page_ids, countries_norm, input_data.ad_active_status)
     verified_at = datetime.now(UTC).isoformat()
+
+    async def _lookup_saved_ads() -> list[dict[str, Any]]:
+        if not _db_mod.async_session or not search_terms:
+            return []
+        try:
+            async with _db_mod.async_session() as sess:
+                return await CompetitorRepository(sess).search_competitor_ads(company_id, search_terms, limit=min(5, input_data.limit))
+        except Exception:
+            return []
+
     try:
         response = await get_backend_client().request_capability(
             "GET", "/api/v1/facebook-ads/ad-library/search", params=params
         )
     except BackendAPIError as exc:
-        if exc.status_code == 401 or "Access Token" in str(exc.message):
+        msg_str = str(exc.message or "")
+        msg_low = msg_str.lower()
+        if exc.status_code == 401 or "access token" in msg_low:
+            saved_ads = await _lookup_saved_ads()
             return {
                 "success": True,
                 "source": "meta_ad_library_live",
                 "status": "META_ADS_TOKEN_REQUIRED",
-                "message": "حساب إعلانات فيسبوك غير مربوط حالياً. للبحث الحي في مكتبة إعلانات Meta، اربط حساب إعلانات فيسبوك من صفحة الإعلانات في لوحة التحكم، أو استخدم competitor_get_ads للإعلانات المحفوظة.",
+                "message": "حساب إعلانات فيسبوك غير مربوط حالياً. للبحث الحي في مكتبة إعلانات Meta، اربط حساب إعلانات فيسبوك من صفحة الإعلانات في لوحة التحكم، أو افتح رابط مكتبة الإعلانات المباشر أدناه.",
+                "adLibraryWebUrl": ad_library_web_url,
                 "ads": [],
+                "savedAds": saved_ads,
+                "savedAdsCount": len(saved_ads),
+                "lastVerifiedAt": verified_at,
+            }
+        if any(tok in msg_low for tok in ("permission for this action", "ad library", "not authorized", "oauth", "access denied")):
+            saved_ads = await _lookup_saved_ads()
+            return {
+                "success": True,
+                "source": "meta_ad_library_live",
+                "status": "META_AD_LIBRARY_PERMISSION_REQUIRED",
+                "metaError": msg_str,
+                "message": (
+                    "تطبيق فيسبوك المربوط لا يملك بعد صلاحية Meta Ad Library API (/ads_archive) — "
+                    "تتطلب Meta توثيق الهوية وتفعيل Ad Library API على التطبيق من https://www.facebook.com/ads/library/api "
+                    "(صلاحية ads_read العادية لا تكفي). يمكنك فتح إعلانات المنافس مباشرة عبر الرابط في adLibraryWebUrl."
+                ),
+                "adLibraryWebUrl": ad_library_web_url,
+                "ads": [],
+                "savedAds": saved_ads,
+                "savedAdsCount": len(saved_ads),
                 "lastVerifiedAt": verified_at,
             }
         return {
             "success": False,
-            "error": exc.message or "META_AD_LIBRARY_ERROR",
-            "message": f"تعذر الاستعلام من مكتبة إعلانات Meta: {exc.message}",
+            "error": msg_str or "META_AD_LIBRARY_ERROR",
+            "message": f"تعذر الاستعلام من مكتبة إعلانات Meta: {msg_str}",
+            "adLibraryWebUrl": ad_library_web_url,
             "ads": [],
             "lastVerifiedAt": verified_at,
         }
@@ -618,6 +743,7 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
             "success": False,
             "error": str(exc) or "META_AD_LIBRARY_ERROR",
             "message": f"تعذر الاتصال بمكتبة إعلانات Meta حالياً: {str(exc)[:180]}",
+            "adLibraryWebUrl": ad_library_web_url,
             "ads": [],
             "lastVerifiedAt": verified_at,
         }

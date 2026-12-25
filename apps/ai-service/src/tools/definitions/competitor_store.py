@@ -408,16 +408,25 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
                 }
                 if pricing_links:
                     fallback["pricingLinks"] = pricing_links
+        if fallback:
+            return {
+                "success": True,
+                "source": "page_text",
+                "structuredCatalog": False,
+                "found": 0,
+                "products": [],
+                "message": (
+                    "تمت قراءة نص صفحة المنافس في pageContent (الموقع لا ينشر كتالوج منتجات مهيكل Shopify/WooCommerce/JSON-LD) "
+                    "— استخرج الأسعار والباقات الواضحة منه فقط بدون تخمين."
+                ),
+                "url": url,
+                **fallback,
+            }
         return {
             "success": False,
             "error": err_code,
-            "message": (
-                "الموقع لا ينشر كتالوج منتجات مهيكل (Shopify/WooCommerce/JSON-LD)، لكن تمت قراءة نص الصفحة في pageContent — استخرج الأسعار والباقات الواضحة منه فقط بدون تخمين."
-                if fallback
-                else "تعذر قراءة منتجات هذا المتجر آلياً. جرّب رابط صفحة منتج أو قسم، أو استخدم web_fetch."
-            ),
+            "message": "تعذر قراءة منتجات هذا المتجر آلياً. جرّب رابط صفحة منتج أو قسم، أو استخدم web_fetch.",
             "url": url,
-            **fallback,
         }
 
     result: dict[str, Any] = {"success": True, "url": url, "source": source, "untrusted": True}

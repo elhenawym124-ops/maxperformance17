@@ -61,6 +61,69 @@ def _safe_urlopen(req: urllib.request.Request, timeout: float = 8.0):
             return urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context())
         raise
 
+
+_GROUNDING_REDIRECT_HOST = "vertexaisearch.cloud.google.com"
+_DOMAIN_LIKE_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$", re.IGNORECASE)
+
+
+class _CaptureRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _is_grounding_redirect(url: str) -> bool:
+    try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+        return host == _GROUNDING_REDIRECT_HOST
+    except Exception:
+        return False
+
+
+def _domain_fallback_url(title: str) -> str:
+    candidate = (title or "").strip().lower()
+    if candidate.startswith("http://") or candidate.startswith("https://"):
+        candidate = (urllib.parse.urlparse(candidate).hostname or "").lower()
+    if _DOMAIN_LIKE_RE.match(candidate) and not _is_private_host(candidate):
+        return f"https://{candidate}"
+    return ""
+
+
+def _resolve_grounding_redirect_sync(url: str, fallback_title: str = "", timeout: float = 3.0) -> str:
+    """Resolve a Gemini vertexaisearch redirect URL to the real destination URL without fetching its body."""
+    if not _is_grounding_redirect(url):
+        return url
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=_get_ssl_context()),
+        _CaptureRedirectHandler(),
+    )
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(
+            url,
+            method=method,
+            headers={"User-Agent": BOT_USER_AGENT},
+        )
+        try:
+            with opener.open(req, timeout=timeout) as resp:
+                loc = resp.headers.get("Location") or ""
+                if loc:
+                    parsed = urllib.parse.urlparse(loc)
+                    if parsed.scheme in ("http", "https") and parsed.hostname and not _is_private_host(parsed.hostname):
+                        if parsed.hostname.lower() != _GROUNDING_REDIRECT_HOST:
+                            return loc
+        except urllib.error.HTTPError as he:
+            if he.code in (301, 302, 303, 307, 308):
+                loc = (he.headers.get("Location") or "").strip()
+                parsed = urllib.parse.urlparse(loc)
+                if parsed.scheme in ("http", "https") and parsed.hostname and not _is_private_host(parsed.hostname):
+                    if parsed.hostname.lower() != _GROUNDING_REDIRECT_HOST:
+                        return loc
+            if method == "HEAD" and he.code in (403, 405):
+                continue
+            break
+        except Exception:
+            break
+    return _domain_fallback_url(fallback_title) or url
+
 try:
     from agent_framework import FunctionTool
 except ImportError:
@@ -417,20 +480,51 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                             for idx in sup.get("groundingChunkIndices") or []:
                                 if isinstance(idx, int):
                                     chunk_snippets.setdefault(idx, []).append(seg)
-                        seen_uris: set[str] = set()
+                        raw_items: list[tuple[str, str, str]] = []
+                        seen_raw_uris: set[str] = set()
                         for idx, chunk in enumerate(chunks):
                             web_info = chunk.get("web") or {}
                             uri = str(web_info.get("uri") or "").strip()
                             title = str(web_info.get("title") or "").strip()
-                            if not uri or uri in seen_uris:
+                            if not uri or uri in seen_raw_uris:
                                 continue
-                            seen_uris.add(uri)
+                            seen_raw_uris.add(uri)
                             snippet = " ".join(chunk_snippets.get(idx, []))[:300]
                             if not snippet and idx == 0 and summary_text:
                                 snippet = summary_text[:300]
+                            raw_items.append((uri, title, snippet))
+                            if len(raw_items) >= limit * 2:
+                                break
+
+                        async def _resolve_one(uri_val: str, title_val: str) -> str:
+                            if not _is_grounding_redirect(uri_val):
+                                return uri_val
+                            return await loop.run_in_executor(
+                                None, _resolve_grounding_redirect_sync, uri_val, title_val, 3.0
+                            )
+
+                        resolved_urls = await asyncio.gather(
+                            *(_resolve_one(u, t) for u, t, _ in raw_items),
+                            return_exceptions=True,
+                        )
+                        seen_final_urls: set[str] = set()
+                        seen_domain_sigs: set[tuple[str, str]] = set()
+                        for (raw_uri, title, snippet), resolved in zip(raw_items, resolved_urls):
+                            final_uri = resolved if isinstance(resolved, str) and resolved else raw_uri
+                            norm_uri = final_uri.rstrip("/").lower()
+                            parsed_final = urllib.parse.urlparse(final_uri)
+                            host = (parsed_final.hostname or "").lower()
+                            if host.startswith("www."):
+                                host = host[4:]
+                            sig = (host, re.sub(r"\s+", " ", snippet[:100]).strip().lower())
+                            if norm_uri in seen_final_urls or (host and sig in seen_domain_sigs):
+                                continue
+                            seen_final_urls.add(norm_uri)
+                            if host:
+                                seen_domain_sigs.add(sig)
                             results.append({
-                                "title": title or uri,
-                                "link": uri,
+                                "title": title or host or final_uri,
+                                "link": final_uri,
                                 "snippet": snippet,
                                 "date": None,
                                 "source": "Google Search",
