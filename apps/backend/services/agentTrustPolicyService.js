@@ -35,41 +35,47 @@ const NEVER_AUTO_APPROVE_TOOLS = new Set([
   'email_send',
 ]);
 
-let ensured = false;
+let ensurePromise = null;
 
 async function ensureTables() {
-  if (ensured) return;
-  const prisma = getSharedPrismaClient();
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS public.agent_approval_policies (
-      id TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "agentId" TEXT,
-      tool TEXT NOT NULL,
-      "maxValue" DOUBLE PRECISION,
-      "dailyLimit" INTEGER NOT NULL DEFAULT 20,
-      enabled BOOLEAN NOT NULL DEFAULT TRUE,
-      "createdBy" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS agent_approval_policies_company_idx
-      ON public.agent_approval_policies ("companyId", tool, enabled);
-  `);
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS public.agent_auto_approved_log (
-      id TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "policyId" TEXT NOT NULL,
-      tool TEXT NOT NULL,
-      "draftId" TEXT,
-      summary TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-  ensured = true;
+  if (!ensurePromise) {
+    ensurePromise = (async () => {
+      const prisma = getSharedPrismaClient();
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS public.agent_approval_policies (
+          id TEXT PRIMARY KEY,
+          "companyId" TEXT NOT NULL,
+          "agentId" TEXT,
+          tool TEXT NOT NULL,
+          "maxValue" DOUBLE PRECISION,
+          "dailyLimit" INTEGER NOT NULL DEFAULT 20,
+          enabled BOOLEAN NOT NULL DEFAULT TRUE,
+          "createdBy" TEXT,
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE INDEX IF NOT EXISTS agent_approval_policies_company_idx
+          ON public.agent_approval_policies ("companyId", tool, enabled);
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS public.agent_auto_approved_log (
+          id TEXT PRIMARY KEY,
+          "companyId" TEXT NOT NULL,
+          "policyId" TEXT NOT NULL,
+          tool TEXT NOT NULL,
+          "draftId" TEXT,
+          summary TEXT,
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+    })().catch((err) => {
+      ensurePromise = null;
+      throw err;
+    });
+  }
+  return ensurePromise;
 }
 
 async function listPolicies(companyId) {

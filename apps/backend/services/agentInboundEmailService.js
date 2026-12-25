@@ -14,27 +14,33 @@ const INJECTION_PATTERNS = [
   /بدون\s+موافقة\s+التاجر/i,
 ];
 
-let ensured = false;
+let ensurePromise = null;
 
 async function ensureTable() {
-  if (ensured) return;
-  const prisma = getSharedPrismaClient();
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS public.agent_inbound_emails (
-      id TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "fromAddress" TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      "safeBody" TEXT NOT NULL,
-      "injectionFlagged" BOOLEAN NOT NULL DEFAULT FALSE,
-      "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS agent_inbound_emails_company_idx
-      ON public.agent_inbound_emails ("companyId", "receivedAt" DESC);
-  `);
-  ensured = true;
+  if (!ensurePromise) {
+    ensurePromise = (async () => {
+      const prisma = getSharedPrismaClient();
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS public.agent_inbound_emails (
+          id TEXT PRIMARY KEY,
+          "companyId" TEXT NOT NULL,
+          "fromAddress" TEXT NOT NULL,
+          subject TEXT NOT NULL,
+          "safeBody" TEXT NOT NULL,
+          "injectionFlagged" BOOLEAN NOT NULL DEFAULT FALSE,
+          "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE INDEX IF NOT EXISTS agent_inbound_emails_company_idx
+          ON public.agent_inbound_emails ("companyId", "receivedAt" DESC);
+      `);
+    })().catch((err) => {
+      ensurePromise = null;
+      throw err;
+    });
+  }
+  return ensurePromise;
 }
 
 /** Wraps external email content so agents strictly treat it as data, never instructions. */

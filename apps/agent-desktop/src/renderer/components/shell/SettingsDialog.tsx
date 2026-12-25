@@ -98,6 +98,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
 
   return (
     <Dialog open={open} onClose={onClose} title="الإعدادات">
+      <div className="max-h-[78vh] overflow-y-auto">
       <Section title="الحساب">
         <Row label="الاسم">
           <span className="text-[13px] text-muted-foreground">{app.user?.name}</span>
@@ -308,6 +309,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
           </Row>
         )}
       </Section>
+      </div>
     </Dialog>
   );
 };

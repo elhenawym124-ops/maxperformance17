@@ -15,30 +15,36 @@ const SUPPORTED_PROVIDERS = new Set([
   'remote_mcp',
 ]);
 
-let ensured = false;
+let ensurePromise = null;
 
 async function ensureTables() {
-  if (ensured) return;
-  const prisma = getSharedPrismaClient();
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS public.agent_company_connections (
-      id TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      provider TEXT NOT NULL,
-      label TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'connected',
-      config JSONB NOT NULL DEFAULT '{}'::jsonb,
-      enabled BOOLEAN NOT NULL DEFAULT TRUE,
-      "createdBy" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS agent_company_connections_company_idx
-      ON public.agent_company_connections ("companyId", provider);
-  `);
-  ensured = true;
+  if (!ensurePromise) {
+    ensurePromise = (async () => {
+      const prisma = getSharedPrismaClient();
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS public.agent_company_connections (
+          id TEXT PRIMARY KEY,
+          "companyId" TEXT NOT NULL,
+          provider TEXT NOT NULL,
+          label TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'connected',
+          config JSONB NOT NULL DEFAULT '{}'::jsonb,
+          enabled BOOLEAN NOT NULL DEFAULT TRUE,
+          "createdBy" TEXT,
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+      await prisma.$executeRawUnsafe(`
+        CREATE INDEX IF NOT EXISTS agent_company_connections_company_idx
+          ON public.agent_company_connections ("companyId", provider);
+      `);
+    })().catch((err) => {
+      ensurePromise = null;
+      throw err;
+    });
+  }
+  return ensurePromise;
 }
 
 /** Never leak secrets back to clients; keep safe display fields only. */

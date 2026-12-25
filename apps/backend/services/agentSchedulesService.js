@@ -19,26 +19,32 @@ const EVENT_TRIGGER_TYPES = new Set([
   'competitor.price_changed',
 ]);
 
-let triggersEnsured = false;
+let triggersEnsurePromise = null;
 async function ensureEventTriggersTable() {
-  if (triggersEnsured) return;
-  const prisma = getSharedPrismaClient();
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS public.agent_event_triggers (
-      id TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "agentId" TEXT,
-      "eventType" TEXT NOT NULL,
-      instruction TEXT NOT NULL,
-      threshold DOUBLE PRECISION,
-      enabled BOOLEAN NOT NULL DEFAULT TRUE,
-      "lastRunAt" TIMESTAMP(3),
-      "lastStatus" TEXT,
-      "lastResult" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-  triggersEnsured = true;
+  if (!triggersEnsurePromise) {
+    triggersEnsurePromise = (async () => {
+      const prisma = getSharedPrismaClient();
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS public.agent_event_triggers (
+          id TEXT PRIMARY KEY,
+          "companyId" TEXT NOT NULL,
+          "agentId" TEXT,
+          "eventType" TEXT NOT NULL,
+          instruction TEXT NOT NULL,
+          threshold DOUBLE PRECISION,
+          enabled BOOLEAN NOT NULL DEFAULT TRUE,
+          "lastRunAt" TIMESTAMP(3),
+          "lastStatus" TEXT,
+          "lastResult" TEXT,
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+    })().catch((err) => {
+      triggersEnsurePromise = null;
+      throw err;
+    });
+  }
+  return triggersEnsurePromise;
 }
 
 async function eventTriggers(companyId) {

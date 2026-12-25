@@ -327,7 +327,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
               busy={isBusy(chosen)}
               onDecide={tab === 'pending' ? (_draft, approved, reason) => onDecide([chosen], approved, reason) : undefined}
             />
-            {tab === 'pending' && (chosen.agent || (chosen.companyId && onSwitchAndAsk)) && (
+            {tab === 'pending' && (chosen.agent || (!chosen.elsewhere && agents[0]) || (chosen.elsewhere && chosen.companyId && onSwitchAndAsk)) && (
               <div className="space-y-2 px-4 pb-5">
                 {chosen.drafts[0]?.tool && (
                   <button
@@ -339,15 +339,19 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
                     اعتمد هذا النوع تلقائيًا ضمن حد…
                   </button>
                 )}
-                {chosen.agent ? (
+                {chosen.agent || (!chosen.elsewhere && agents[0]) ? (
                   <button
                     type="button"
-                    onClick={() => chosen.agent && onAsk(chosen.agent, `بخصوص طلبك «${chosen.label}: ${chosen.subject.slice(0, 80)}»: `)}
+                    onClick={() => {
+                      const targetAgent = chosen.agent ?? agents[0];
+                      if (targetAgent) onAsk(targetAgent, `بخصوص طلبك «${chosen.label}: ${chosen.subject.slice(0, 80)}»: `);
+                    }}
                     className="text-sm text-petrol underline underline-offset-4 cursor-pointer hover:text-petrol-hover"
                   >
-                    اسأل {agentTitle(chosen.agent).name} قبل القرار
+                    {chosen.agent ? `اسأل ${agentTitle(chosen.agent).name} قبل القرار` : 'اسأل الوكيل قبل القرار'}
                   </button>
                 ) : (
+                  chosen.elsewhere &&
                   chosen.companyId &&
                   onSwitchAndAsk && (
                     <button
