@@ -87,7 +87,7 @@
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
       "shortcutName": "MaxP Agent Studio",
-      "artifactName": "MaxP-Agent-Studio-Setup-${version}.${ext}",
+      "artifactName": "MaxP-Agent-Studio-Setup.exe",
       "runAfterFinish": true
     }
   }
