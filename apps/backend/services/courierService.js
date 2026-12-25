@@ -10,6 +10,7 @@ const { notifyRunDispatched, notifyFieldUpdate, sendCourierNotification, COURIER
 const { currentStatus, RETURN_STATUSES, WITH_COURIER_STATUSES } = require('./shipping/parcelStatuses');
 const { validateTransition, getCustomerFacingStatus } = require('./shipping/shippingStatusMachine');
 const { saveMegaProofImages } = require('./mega/megaProofImages');
+const redisCacheService = require('./redisCacheService');
 
 const DELIVERED_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED'];
 
@@ -24,6 +25,8 @@ const LOCKED_RUN_STATUSES = ['SETTLED', 'CANCELLED'];
 
 // A courier's position is only followed while the run is out
 const TRACKED_RUN_STATUSES = ['DISPATCHED', 'IN_PROGRESS'];
+// Only the last position is kept, in Redis, and it expires on its own
+const courierLocationKey = (companyId, courierId) => `courier:location:${companyId}:${courierId}`;
 
 const serviceError = (message, statusCode, code) => {
   const err = new Error(message);
@@ -803,9 +806,7 @@ async function getDeliveryRunById(companyId, runId) {
   // OTP delivery proof gating: exposed so the mobile page collects the customer's code
   const otpRequired = await isDeliveryOtpRequired(companyId);
   const fieldWorkflow = await getFieldWorkflow(companyId);
-  const lastLocation = await prisma.courierLocation
-    ?.findFirst({ where: { courierId: run.courierId, runId: run.id } })
-    .catch(() => null);
+  const position = await redisCacheService.get(courierLocationKey(companyId, run.courierId)).catch(() => null);
 
   let mobileToken = null;
   try {
@@ -837,7 +838,7 @@ async function getDeliveryRunById(companyId, runId) {
     otpRequired,
     photoRequired: Boolean(fieldWorkflow.requirePhotoProofOnReturn),
     trackLocation: Boolean(fieldWorkflow.trackCourierLocation) && TRACKED_RUN_STATUSES.includes(run.status),
-    lastLocation: lastLocation || null,
+    lastLocation: position?.runId === run.id ? position : null,
     totalCODExpected: normalizeAmount(run.totalCODExpected),
     totalCODCollected: normalizeAmount(run.totalCODCollected),
     courier: {
@@ -2357,6 +2358,7 @@ module.exports = {
   resendShipmentOtp,
   getFieldWorkflow,
   TRACKED_RUN_STATUSES,
+  courierLocationKey,
   revokeDeliveryRunLink,
   ensureCourierTables,
   uploadCourierDocument,

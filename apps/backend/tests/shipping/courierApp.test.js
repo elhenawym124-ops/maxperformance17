@@ -19,6 +19,12 @@ const mockSaveImages = jest.fn(async ({ companyId, images }) =>
   images.filter((i) => i.startsWith('data:image/jpeg')).map(() => ({ url: `/uploads/shipping-proof/${companyId}/x.jpg` })));
 jest.mock('../../services/mega/megaProofImages', () => ({ saveMegaProofImages: mockSaveImages }));
 
+const mockCache = new Map();
+jest.mock('../../services/redisCacheService', () => ({
+  get: jest.fn(async (key) => mockCache.get(key) ?? null),
+  set: jest.fn(async (key, value) => { mockCache.set(key, JSON.parse(JSON.stringify(value))); return true; }),
+}));
+
 const bcrypt = require('bcryptjs');
 const courier = require('../../services/courierService');
 const portal = require('../../services/courierPortalService');
@@ -251,17 +257,28 @@ describe('proof photo', () => {
 
 describe('courier position', () => {
   function trackingDb({ on = true, status = 'DISPATCHED' } = {}) {
-    const upsert = jest.fn(async () => ({}));
+    mockCache.clear();
     const findFirst = jest.fn(async ({ where }) => (where.courierId === 'k1' && where.id === 'r1' ? { id: 'r1', status } : null));
-    mockDb = { deliveryRun: { findFirst }, companyApp: { findFirst: async () => ({ settings: { fieldWorkflow: { trackCourierLocation: on } } }) }, courierLocation: { upsert } };
-    return upsert;
+    mockDb = { deliveryRun: { findFirst }, companyApp: { findFirst: async () => ({ settings: { fieldWorkflow: { trackCourierLocation: on } } }) } };
   }
   const here = { runId: 'r1', latitude: 30.04, longitude: 31.23, accuracy: 12 };
 
-  test('is replaced on every report during the courier\'s own run', async () => {
-    const upsert = trackingDb();
+  test('is replaced on every report, shown on that run only, and expires on its own', async () => {
+    trackingDb();
     await portal.saveLocation(companyId, 'k1', here);
-    expect(upsert.mock.calls[0][0]).toMatchObject({ where: { courierId: 'k1' }, update: { companyId, runId: 'r1', latitude: 30.04, longitude: 31.23 } });
+    await portal.saveLocation(companyId, 'k1', { ...here, latitude: 30.05 });
+    expect(mockCache.size).toBe(1);
+    expect(require('../../services/redisCacheService').set.mock.calls.at(-1)[2]).toBe(12 * 60 * 60);
+
+    const open = async (id, company = companyId) => {
+      mockDb.deliveryRun.findFirst = async () => ({ id, companyId: company, courierId: 'k1', status: 'DISPATCHED', courier: { id: 'k1' }, shipments: [] });
+      mockDb.courier = { findFirst: async () => null };
+      mockDb.shippingPolicySettings = { findUnique: async () => null };
+      return courier.getDeliveryRunById(company, id);
+    };
+    expect(await open('r1')).toMatchObject({ trackLocation: true, lastLocation: { latitude: 30.05, longitude: 31.23, recordedAt: expect.any(String) } });
+    expect((await open('r2')).lastLocation).toBeNull();
+    expect((await open('r1', 'c2')).lastLocation).toBeNull();
   });
 
   test.each([
@@ -271,9 +288,9 @@ describe('courier position', () => {
     ['the position is empty', {}, 'k1', { runId: 'r1', latitude: null, longitude: null }, 'INVALID_LOCATION'],
     ['the position is impossible', {}, 'k1', { ...here, latitude: 200 }, 'INVALID_LOCATION'],
   ])('is not kept when %s', async (_why, setup, who, position, code) => {
-    const upsert = trackingDb(setup);
+    trackingDb(setup);
     await expect(portal.saveLocation(companyId, who, position)).rejects.toMatchObject({ code });
-    expect(upsert).not.toHaveBeenCalled();
+    expect(mockCache.size).toBe(0);
   });
 
   test('is off unless the company turns it on', () => {

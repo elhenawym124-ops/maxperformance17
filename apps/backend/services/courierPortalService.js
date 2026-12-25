@@ -6,6 +6,9 @@ const { getPhoneVariants } = require('../utils/phoneNormalization');
 const { recordShipmentEvent } = require('./shipping/shipmentEventService');
 const courierService = require('./courierService');
 const { RETURN_STATUSES } = require('./shipping/parcelStatuses');
+const redisCacheService = require('./redisCacheService');
+
+const LOCATION_TTL_SECONDS = 12 * 60 * 60;
 
 const DEFAULT_FAILURE_REASONS = [
   { code: 'CUSTOMER_ABSENT', labelAr: 'العميل غير متواجد', labelEn: 'Customer Absent', requiresReschedule: true },
@@ -479,18 +482,13 @@ async function saveLocation(companyId, courierId, { runId, latitude, longitude, 
   }
 
   const position = {
-    companyId,
     runId: run.id,
     latitude: lat,
     longitude: lng,
     accuracy: Number.isFinite(Number(accuracy)) ? Number(accuracy) : null,
-    recordedAt: new Date()
+    recordedAt: new Date().toISOString()
   };
-  await prisma.courierLocation.upsert({
-    where: { courierId },
-    create: { courierId, ...position },
-    update: position
-  });
+  await redisCacheService.set(courierService.courierLocationKey(companyId, courierId), position, LOCATION_TTL_SECONDS);
 }
 
 module.exports = {
