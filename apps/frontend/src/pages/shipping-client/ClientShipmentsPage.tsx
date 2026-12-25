@@ -92,7 +92,7 @@ export default function ClientShipmentsPage() {
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white rounded-lg border border-border p-3 space-y-3">
+      <div className="bg-card rounded-lg border border-border p-3 space-y-3">
         <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2">
           {/* Search Input */}
           <div className="flex-1 min-w-[200px]">
@@ -109,7 +109,7 @@ export default function ClientShipmentsPage() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="text-xs px-3 py-1.5 border border-border rounded bg-white text-foreground"
+            className="text-xs px-3 py-1.5 border border-border rounded bg-card text-foreground"
           >
             {STATUS_FILTERS.map((f) => (
               <option key={f.value} value={f.value}>
@@ -152,7 +152,7 @@ export default function ClientShipmentsPage() {
       )}
 
       {/* Data Table */}
-      <div className="bg-white rounded-lg border border-border overflow-hidden">
+      <div className="bg-card rounded-lg border border-border overflow-hidden">
         {loading ? (
           <div className="py-16 text-center text-xs text-muted-foreground">جاري تحميل الشحنات...</div>
         ) : shipments.length === 0 ? (

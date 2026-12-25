@@ -106,7 +106,7 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
                 onClick={() => onCategoryChange(cat)}
                 className={`px-2.5 py-1 rounded-md font-mono transition-all flex-shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-foreground font-semibold shadow-2xs'
+                    ? 'bg-foreground text-background font-semibold shadow-2xs'
                     : 'bg-white dark:bg-muted border border-border dark:border-border text-foreground dark:text-muted-foreground hover:border-border'
                 }`}
               >

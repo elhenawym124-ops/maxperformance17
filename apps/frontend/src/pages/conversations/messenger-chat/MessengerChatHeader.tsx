@@ -26,7 +26,7 @@ export const MessengerChatHeader: React.FC<MessengerChatHeaderProps> = ({
   onRequestDelete,
 }) => {
   return (
-    <div className="bg-white border-b border-border p-4 flex justify-between items-center">
+    <div className="bg-card border-b border-border p-4 flex justify-between items-center">
       <div className="flex items-center">
         {conversation.customerAvatar ? (
           <img

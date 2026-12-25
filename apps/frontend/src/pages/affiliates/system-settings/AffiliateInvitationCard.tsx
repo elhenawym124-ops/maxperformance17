@@ -76,7 +76,7 @@ export const AffiliateInvitationCard: React.FC<AffiliateInvitationCardProps> = (
               value={getInviteLink()}
               className={`flex-1 px-4 py-3 border rounded-lg text-sm font-mono ${
                 isDark
-                  ? "bg-foreground border-border text-muted-foreground"
+                  ? "bg-muted border-border text-muted-foreground"
                   : "bg-card border-border text-foreground"
               }`}
             />

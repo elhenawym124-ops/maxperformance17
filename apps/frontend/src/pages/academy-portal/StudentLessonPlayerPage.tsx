@@ -196,7 +196,7 @@ const StudentLessonPlayerPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Bar Navigation */}
-      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-border/70 shadow-sm">
+      <div className="flex items-center justify-between gap-4 bg-card p-4 rounded-2xl border border-border/70 shadow-sm">
         <Link
           to={`/portal/course/${courseId || FALLBACK_COURSE_ID}`}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground hover:text-indigo-600 transition-colors"
@@ -261,7 +261,7 @@ const StudentLessonPlayerPage: React.FC = () => {
           </div>
 
           {/* Action Row: Mark Complete & Status */}
-          <div className="bg-white rounded-2xl border border-border/70 p-4 flex items-center justify-between gap-4">
+          <div className="bg-card rounded-2xl border border-border/70 p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 min-w-0">
               <span className={`w-3 h-3 rounded-full shrink-0 ${isCompleted ? "bg-emerald-500" : "bg-amber-400"}`} />
               <span className="text-xs font-bold text-foreground truncate">

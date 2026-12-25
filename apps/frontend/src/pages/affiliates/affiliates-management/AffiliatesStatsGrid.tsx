@@ -16,7 +16,7 @@ export const AffiliatesStatsGrid: React.FC<AffiliatesStatsGridProps> = ({
 }) => {
   const cardClass = `p-3.5 sm:p-6 rounded-xl sm:rounded-xl shadow-sm border ${
     isDark
-      ? "bg-foreground border-border text-white"
+      ? "bg-card border-border text-white"
       : "bg-card border-border text-foreground"
   }`;
 

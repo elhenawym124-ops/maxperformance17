@@ -62,7 +62,7 @@ export default function PublicThemeDemo() {
 
   if (loading) {
     return (
-      <div dir="rtl" className="grid min-h-screen place-items-center bg-white px-4 text-center">
+      <div dir="rtl" className="grid min-h-screen place-items-center bg-card px-4 text-center">
         <div className="text-sm text-muted-foreground">جارٍ تجهيز استوديو المعاينة المباشرة…</div>
       </div>
     );

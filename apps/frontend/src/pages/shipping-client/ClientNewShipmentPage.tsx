@@ -147,7 +147,7 @@ export default function ClientNewShipmentPage() {
 
   if (createdSuccess) {
     return (
-      <div className="max-w-xl mx-auto bg-white rounded-lg border border-border p-6 text-center space-y-4">
+      <div className="max-w-xl mx-auto bg-card rounded-lg border border-border p-6 text-center space-y-4">
         <div className="w-12 h-12 mx-auto rounded-full bg-success/10 text-success flex items-center justify-center text-xl font-bold">
           ✓
         </div>
@@ -172,7 +172,7 @@ export default function ClientNewShipmentPage() {
           </button>
           <button
             onClick={() => navigate(`/client-portal/shipping/shipments/${createdSuccess.id}`)}
-            className="px-4 py-2 bg-white border border-border text-foreground rounded text-xs font-medium hover:bg-muted transition-colors"
+            className="px-4 py-2 bg-card border border-border text-foreground rounded text-xs font-medium hover:bg-muted transition-colors"
           >
             عرض التفاصيل
           </button>
@@ -198,7 +198,7 @@ export default function ClientNewShipmentPage() {
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Form Fields (2 Cols) */}
-        <div className="md:col-span-2 bg-white rounded-lg border border-border p-5 space-y-4">
+        <div className="md:col-span-2 bg-card rounded-lg border border-border p-5 space-y-4">
           <h2 className="text-sm font-semibold text-foreground pb-2 border-b border-border">
             بيانات المستلم والتسليم
           </h2>
@@ -363,7 +363,7 @@ export default function ClientNewShipmentPage() {
 
         {/* Live Rate Card Preview (1 Col) */}
         <div className="space-y-4">
-          <div className="bg-white rounded-lg border border-border p-4">
+          <div className="bg-card rounded-lg border border-border p-4">
             <h3 className="text-xs font-bold text-foreground pb-2 border-b border-border">
               تسعير لحظي (بطاقة الأسعار)
             </h3>

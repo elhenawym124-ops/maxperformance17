@@ -73,7 +73,7 @@ export const WholesalePricesPage: React.FC = () => {
   return (
     <div dir="rtl" className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-border shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-6 rounded-xl border border-border shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Tag className="text-indigo-600" size={26} />
@@ -104,7 +104,7 @@ export const WholesalePricesPage: React.FC = () => {
       </div>
 
       {/* Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-border shadow-sm">
+      <div className="bg-card p-4 rounded-xl border border-border shadow-sm">
         <div className="relative">
           <Search size={18} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -119,7 +119,7 @@ export const WholesalePricesPage: React.FC = () => {
 
       {/* Products Grid */}
       {loading ? (
-        <div className="flex justify-center items-center py-20 bg-white rounded-xl border border-border">
+        <div className="flex justify-center items-center py-20 bg-card rounded-xl border border-border">
           <div className="text-center text-muted-foreground">
             <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-primary mb-2" />
             <p className="text-sm">جاري تحميل قائمة الأسعار المخصصة...</p>
@@ -131,7 +131,7 @@ export const WholesalePricesPage: React.FC = () => {
           <span>{error}</span>
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-border">
+        <div className="p-12 text-center bg-card rounded-xl border border-border">
           <Package className="mx-auto text-muted-foreground mb-3" size={48} />
           <h3 className="text-lg font-bold text-foreground">لا توجد منتجات مطابقة</h3>
           <p className="text-sm text-muted-foreground mt-1">
@@ -149,7 +149,7 @@ export const WholesalePricesPage: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-xl border border-border shadow-sm hover:border-primary hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
+                className="bg-card rounded-xl border border-border shadow-sm hover:border-primary hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
               >
                 <div className="p-5 space-y-4">
                   {/* Image & Badges */}

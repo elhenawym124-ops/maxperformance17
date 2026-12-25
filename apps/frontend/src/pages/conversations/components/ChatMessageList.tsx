@@ -41,7 +41,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
               <div
                 className={`message-bubble relative max-w-xs lg:max-w-md px-5 py-3 rounded-xl shadow-lg backdrop-blur-sm ${
                   message.isFromCustomer
-                    ? "bg-white/90 text-foreground border border-border"
+                    ? "bg-card/90 text-foreground border border-border"
                     : "bg-gradient-to-r from-primary to-primary text-white shadow-primary/25"
                 }`}
               >

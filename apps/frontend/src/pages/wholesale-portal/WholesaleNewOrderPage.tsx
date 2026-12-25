@@ -174,7 +174,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
   // Order Success Screen
   if (createdOrderResult) {
     return (
-      <div dir="rtl" className="max-w-2xl mx-auto my-8 p-8 bg-white rounded-xl shadow-sm border border-border text-center space-y-6">
+      <div dir="rtl" className="max-w-2xl mx-auto my-8 p-8 bg-card rounded-xl shadow-sm border border-border text-center space-y-6">
         <div className="w-16 h-16 rounded-full bg-success/10 text-success flex items-center justify-center mx-auto">
           <CheckCircle size={36} />
         </div>
@@ -229,7 +229,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
   return (
     <div dir="rtl" className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-border shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-6 rounded-xl border border-border shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <ShoppingCart className="text-indigo-600" size={26} />
@@ -282,7 +282,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
         {/* Left Column: Cart & Checkout Form */}
         <div className="lg:col-span-2 space-y-6">
           {/* Cart Table */}
-          <div className="bg-white rounded-xl border border-border shadow-sm overflow-hidden">
+          <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <h3 className="font-bold text-foreground text-sm">سلة منتجات الطلب</h3>
               <span className="text-xs text-muted-foreground">{cart.length} أصناف مضافة</span>
@@ -371,7 +371,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
           </div>
 
           {/* Shipping & Notes Form */}
-          <form onSubmit={handleSubmitOrder} className="bg-white p-6 rounded-xl border border-border shadow-sm space-y-4">
+          <form onSubmit={handleSubmitOrder} className="bg-card p-6 rounded-xl border border-border shadow-sm space-y-4">
             <h3 className="font-bold text-foreground text-sm">بيانات التسليم والملاحظات</h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -447,7 +447,7 @@ export const WholesaleNewOrderPage: React.FC = () => {
 
         {/* Right Column: Catalog Quick Selector */}
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-border shadow-sm">
+          <div className="bg-card p-4 rounded-xl border border-border shadow-sm">
             <h3 className="font-bold text-foreground text-sm mb-3 flex items-center justify-between">
               <span>قائمة منتجاتك بالجملة</span>
               <span className="text-xs text-muted-foreground">{catalog.length} صنف</span>

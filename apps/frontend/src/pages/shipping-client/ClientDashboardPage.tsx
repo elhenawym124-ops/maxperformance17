@@ -89,13 +89,13 @@ export default function ClientDashboardPage() {
           </button>
           <button
             onClick={() => navigate('/client-portal/shipping/pickups')}
-            className="px-3.5 py-2 bg-white hover:bg-muted text-foreground border border-border text-xs font-medium rounded-md shadow-sm transition-colors"
+            className="px-3.5 py-2 bg-card hover:bg-muted text-foreground border border-border text-xs font-medium rounded-md shadow-sm transition-colors"
           >
             طلب بيكاب
           </button>
           <button
             onClick={() => navigate('/client-portal/shipping/bulk')}
-            className="px-3.5 py-2 bg-white hover:bg-muted text-foreground border border-border text-xs font-medium rounded-md shadow-sm transition-colors"
+            className="px-3.5 py-2 bg-card hover:bg-muted text-foreground border border-border text-xs font-medium rounded-md shadow-sm transition-colors"
           >
             رفع ملف CSV
           </button>
@@ -105,7 +105,7 @@ export default function ClientDashboardPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Total Shipments */}
-        <div className="bg-white rounded-lg border border-border p-4">
+        <div className="bg-card rounded-lg border border-border p-4">
           <span className="text-xs font-medium text-muted-foreground">إجمالي الشحنات</span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-bold text-foreground tabular-nums">
@@ -116,7 +116,7 @@ export default function ClientDashboardPage() {
         </div>
 
         {/* Delivery Rate */}
-        <div className="bg-white rounded-lg border border-border p-4">
+        <div className="bg-card rounded-lg border border-border p-4">
           <span className="text-xs font-medium text-muted-foreground">نسبة التسليم</span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-bold text-success tabular-nums">
@@ -127,7 +127,7 @@ export default function ClientDashboardPage() {
         </div>
 
         {/* Returns */}
-        <div className="bg-white rounded-lg border border-border p-4">
+        <div className="bg-card rounded-lg border border-border p-4">
           <span className="text-xs font-medium text-muted-foreground">المرتجعات والمحاولات</span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-bold text-destructive tabular-nums">
@@ -138,7 +138,7 @@ export default function ClientDashboardPage() {
         </div>
 
         {/* Pending COD */}
-        <div className="bg-white rounded-lg border border-border p-4">
+        <div className="bg-card rounded-lg border border-border p-4">
           <span className="text-xs font-medium text-muted-foreground">رصيد COD التقديري</span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-bold text-primary tabular-nums">
@@ -150,7 +150,7 @@ export default function ClientDashboardPage() {
       </div>
 
       {/* Recent Shipments */}
-      <div className="bg-white rounded-lg border border-border overflow-hidden">
+      <div className="bg-card rounded-lg border border-border overflow-hidden">
         <div className="px-4 py-3.5 border-b border-border flex items-center justify-between">
           <h2 className="text-sm font-semibold text-foreground">آخر ٥ شحنات</h2>
           <button

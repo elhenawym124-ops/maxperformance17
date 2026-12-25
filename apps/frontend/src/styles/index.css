@@ -147,7 +147,10 @@ html *::after {
 }
 
 /* CSS Variables for theming */
-:root {
+/* Paper stays white in dark mode, so everything on it keeps the light tokens */
+:root,
+.dark .printable-commercial-sheet,
+.dark .paper-sheet {
   /* MaxP Constitutional Design Tokens (Petrol & Persimmon Law) */
   --petrol: #013735;
   --petrol-hover: #014744;

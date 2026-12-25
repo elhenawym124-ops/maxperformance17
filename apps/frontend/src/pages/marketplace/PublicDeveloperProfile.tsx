@@ -43,8 +43,8 @@ export default function PublicDeveloperProfile() {
   const safeWebsite = developer?.website ? safeExternalUrl(developer.website) : "";
 
   return (
-    <div dir="rtl" className="min-h-screen bg-white text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-white/95 backdrop-blur">
+    <div dir="rtl" className="min-h-screen bg-card text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-6">
             <Link to="/themes" className="text-xl font-semibold tracking-tight">
@@ -150,7 +150,7 @@ export default function PublicDeveloperProfile() {
                   ].map(([label, value]) => (
                     <div
                       key={String(label)}
-                      className="rounded-xl border border-border/60 bg-white px-4 py-3 text-center"
+                      className="rounded-xl border border-border/60 bg-card px-4 py-3 text-center"
                     >
                       <div className="text-lg font-semibold tabular-nums">{value}</div>
                       <div className="text-[11px] text-muted-foreground">{label}</div>
@@ -168,7 +168,7 @@ export default function PublicDeveloperProfile() {
               </div>
 
               {themes.length === 0 ? (
-                <div className="rounded-xl border border-border/60 bg-white p-12 text-center">
+                <div className="rounded-xl border border-border/60 bg-card p-12 text-center">
                   <Store className="mx-auto size-8 text-muted-foreground/50" />
                   <div className="mt-3 text-sm font-medium">لا توجد قوالب منشورة حالياً</div>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -181,7 +181,7 @@ export default function PublicDeveloperProfile() {
                     <Link
                       key={theme.themeId}
                       to={`/themes/${encodeURIComponent(theme.themeId)}`}
-                      className="group flex flex-col overflow-hidden rounded-lg border border-border/60 bg-white transition-shadow hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)]"
+                      className="group flex flex-col overflow-hidden rounded-lg border border-border/60 bg-card transition-shadow hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)]"
                     >
                       <div className="relative aspect-[4/3] overflow-hidden bg-muted/40">
                         {theme.preview?.imageUrl ? (

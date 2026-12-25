@@ -64,7 +64,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
   formatTime,
 }) => {
   return (
-    <div className="w-1/3 bg-white/80 backdrop-blur-sm border-r border-border flex flex-col shadow-xl">
+    <div className="w-1/3 bg-card/80 backdrop-blur-sm border-r border-border flex flex-col shadow-xl">
       {/* Header */}
       <div className="flex-shrink-0 p-6 border-b border-border bg-gradient-to-r from-primary to-primary">
         <div className="flex items-center justify-between mb-4">

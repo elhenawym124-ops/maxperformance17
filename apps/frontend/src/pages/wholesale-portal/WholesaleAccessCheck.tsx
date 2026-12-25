@@ -11,7 +11,7 @@ export const WholesaleAccessCheck: React.FC<WholesaleAccessCheckProps> = ({ erro
   const isInactive = errorCode === 'WHOLESALE_INACTIVE' || error?.includes('معطل') || error?.includes('موقوف');
 
   return (
-    <div dir="rtl" className="max-w-2xl mx-auto my-12 p-8 bg-white rounded-xl shadow-sm border border-border text-center">
+    <div dir="rtl" className="max-w-2xl mx-auto my-12 p-8 bg-card rounded-xl shadow-sm border border-border text-center">
       <div className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4 ${isInactive ? 'bg-amber-100 text-warning' : 'bg-red-100 text-destructive'}`}>
         {isInactive ? <AlertTriangle size={32} /> : <ShieldAlert size={32} />}
       </div>

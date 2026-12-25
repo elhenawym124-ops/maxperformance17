@@ -47,7 +47,7 @@ export const AdBreakdownsGrid: React.FC<AdBreakdownsGridProps> = ({
         {rows.slice(0, 5).map((row: FacebookPerformanceBreakdownRow) => (
           <div
             key={row.key}
-            className="rounded-lg border border-border bg-white px-3 py-2"
+            className="rounded-lg border border-border bg-card px-3 py-2"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -81,7 +81,7 @@ export const AdBreakdownsGrid: React.FC<AdBreakdownsGridProps> = ({
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
       {/* Age & Gender */}
-      <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <div className="flex items-center gap-2">
           <CursorArrowRaysIcon className="h-5 w-5 text-foreground" />
           <h2 className="text-base font-black text-foreground">
@@ -99,7 +99,7 @@ export const AdBreakdownsGrid: React.FC<AdBreakdownsGridProps> = ({
       </div>
 
       {/* Platform & Placement */}
-      <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <div className="flex items-center gap-2">
           <ChartBarIcon className="h-5 w-5 text-foreground" />
           <h2 className="text-base font-black text-foreground">
@@ -117,7 +117,7 @@ export const AdBreakdownsGrid: React.FC<AdBreakdownsGridProps> = ({
       </div>
 
       {/* Devices */}
-      <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <div className="flex items-center gap-2">
           <BoltIcon className="h-5 w-5 text-foreground" />
           <h2 className="text-base font-black text-foreground">

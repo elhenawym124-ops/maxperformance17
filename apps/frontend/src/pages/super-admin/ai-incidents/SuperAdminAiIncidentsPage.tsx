@@ -167,7 +167,7 @@ export default function SuperAdminAiIncidentsPage() {
                 onClick={() => setTimeHorizon(hz)}
                 className={`px-2.5 py-1 text-[11px] rounded-md font-mono transition-all cursor-pointer ${
                   timeHorizon === hz
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-foreground font-semibold shadow-2xs'
+                    ? 'bg-foreground text-background font-semibold shadow-2xs'
                     : 'text-slate-600 dark:text-muted-foreground hover:text-foreground dark:hover:text-white'
                 }`}
               >

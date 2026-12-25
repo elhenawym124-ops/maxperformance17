@@ -111,7 +111,7 @@ const PageCommentsManagement = () => {
 
         {/* Pages List */}
         {loading ? (
-          <div className="bg-white rounded-xl shadow-xl p-12 text-center">
+          <div className="bg-card rounded-xl shadow-xl p-12 text-center">
             <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
             <p className="mt-4 text-foreground font-medium">
               {t("pageComments.loadingPages")}
@@ -122,7 +122,7 @@ const PageCommentsManagement = () => {
             {pages.map((page) => (
               <div
                 key={page.pageId}
-                className="bg-white rounded-xl shadow-xl overflow-hidden border border-white/20"
+                className="bg-card rounded-xl shadow-xl overflow-hidden border border-white/20"
               >
                 {/* Page Header */}
                 <div className="p-6 bg-gradient-to-r from-slate-50 to-slate-100">
@@ -238,7 +238,7 @@ const PageCommentsManagement = () => {
             ))}
 
             {pages.length === 0 && (
-              <div className="bg-white rounded-xl shadow-xl p-12 text-center">
+              <div className="bg-card rounded-xl shadow-xl p-12 text-center">
                 <Facebook className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                 <p className="text-slate-500 text-lg font-medium">
                   {t("pageComments.noPages")}
@@ -299,7 +299,7 @@ const PageSettingsModal = ({ page, settings, onClose, onSave }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-card rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b border-border">
           <h2 className="text-2xl font-bold text-foreground">
             {t("pageComments.pageSettings")}: {page.pageName}

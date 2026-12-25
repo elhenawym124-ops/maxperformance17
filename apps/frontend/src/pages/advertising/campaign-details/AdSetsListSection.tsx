@@ -59,7 +59,7 @@ export const AdSetsListSection: React.FC<AdSetsListSectionProps> = ({
   const campaignAdSets = campaign.adSets || [];
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-black text-foreground">

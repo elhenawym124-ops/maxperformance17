@@ -65,7 +65,7 @@ export const WholesaleStatementPage: React.FC = () => {
   return (
     <div dir="rtl" className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-border shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-6 rounded-xl border border-border shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <FileText className="text-indigo-600" size={26} />
@@ -89,7 +89,7 @@ export const WholesaleStatementPage: React.FC = () => {
       {/* Credit Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Current Balance */}
-        <div className="bg-white p-5 rounded-xl border border-border shadow-sm flex items-center justify-between">
+        <div className="bg-card p-5 rounded-xl border border-border shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
               الرصيد المستحق (المديونية)
@@ -105,7 +105,7 @@ export const WholesaleStatementPage: React.FC = () => {
         </div>
 
         {/* Credit Limit */}
-        <div className="bg-white p-5 rounded-xl border border-border shadow-sm flex items-center justify-between">
+        <div className="bg-card p-5 rounded-xl border border-border shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
               الحد الائتماني الكلي
@@ -127,7 +127,7 @@ export const WholesaleStatementPage: React.FC = () => {
         </div>
 
         {/* Available Credit */}
-        <div className="bg-white p-5 rounded-xl border border-border shadow-sm flex items-center justify-between">
+        <div className="bg-card p-5 rounded-xl border border-border shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
               المتاح للطلب فوراً
@@ -146,7 +146,7 @@ export const WholesaleStatementPage: React.FC = () => {
       </div>
 
       {/* Date Filter & Turnover Metrics */}
-      <div className="bg-white p-5 rounded-xl border border-border shadow-sm space-y-4">
+      <div className="bg-card p-5 rounded-xl border border-border shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
@@ -189,7 +189,7 @@ export const WholesaleStatementPage: React.FC = () => {
       </div>
 
       {/* Transactions Table */}
-      <div className="bg-white rounded-xl border border-border shadow-sm overflow-hidden">
+      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h3 className="font-bold text-foreground text-sm">حركات الحساب في الفترة المحددة</h3>
           <span className="text-xs text-muted-foreground font-mono">

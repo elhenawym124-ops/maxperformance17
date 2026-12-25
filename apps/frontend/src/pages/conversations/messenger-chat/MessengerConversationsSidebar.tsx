@@ -34,7 +34,7 @@ export const MessengerConversationsSidebar: React.FC<
   ];
 
   return (
-    <div className="w-80 bg-white border-l border-border flex flex-col">
+    <div className="w-80 bg-card border-l border-border flex flex-col">
       <div className="p-4 border-b border-border">
         <h2 className="text-lg font-semibold text-foreground">المحادثات</h2>
 

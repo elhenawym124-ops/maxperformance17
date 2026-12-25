@@ -22,7 +22,7 @@ export const AdCard: React.FC<AdCardProps> = ({
   const status = ad.effectiveStatus || ad.status;
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-white p-3 hover:border-primary hover:bg-primary/20 transition">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary hover:bg-primary/20 transition">
       <div className="flex items-center gap-3 min-w-0">
         {ad.imageUrl ? (
           <img

@@ -138,7 +138,7 @@ export default function PublicThemes() {
       <Link
         key={theme.themeId}
         to={detailHref}
-        className="group flex flex-col overflow-hidden rounded-lg border border-border/60 bg-white transition-shadow hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)]"
+        className="group flex flex-col overflow-hidden rounded-lg border border-border/60 bg-card transition-shadow hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)]"
       >
         <div className={`relative overflow-hidden bg-muted/40 ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
           {cardImageUrl ? (
@@ -158,7 +158,7 @@ export default function PublicThemes() {
               </span>
             )}
             {presets.length > 0 && (
-              <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-medium text-foreground shadow-sm">
+              <span className="rounded-full bg-card/95 px-2.5 py-1 text-[10px] font-medium text-foreground shadow-sm">
                 {presets.length} أنماط
               </span>
             )}
@@ -241,8 +241,8 @@ export default function PublicThemes() {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-white text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-white/95 backdrop-blur">
+    <div dir="rtl" className="min-h-screen bg-card text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-6">
             <Link to="/themes" className="text-xl font-semibold tracking-tight">
@@ -337,7 +337,7 @@ export default function PublicThemes() {
               />
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-white px-2.5 py-1.5 text-xs">
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs">
               <SlidersHorizontal className="size-3.5 text-muted-foreground" />
               <select
                 value={sortBy}
@@ -400,7 +400,7 @@ export default function PublicThemes() {
                 onClick={() => updateFilterParam("price", opt.id)}
                 className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
                   price === opt.id
-                    ? "bg-white font-medium text-foreground shadow-sm border border-border/80"
+                    ? "bg-card font-medium text-foreground shadow-sm border border-border/80"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -418,7 +418,7 @@ export default function PublicThemes() {
                 onClick={() => updateFilterParam("feature", opt.id)}
                 className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
                   feature === opt.id
-                    ? "bg-white font-medium text-foreground shadow-sm border border-border/80"
+                    ? "bg-card font-medium text-foreground shadow-sm border border-border/80"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -450,7 +450,7 @@ export default function PublicThemes() {
         )}
       </main>
 
-      <footer className="border-t border-border/60 bg-white">
+      <footer className="border-t border-border/60 bg-card">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-10 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
           <span>MaxP themes — قوالب متجر عربية.</span>
           <div className="flex flex-wrap items-center gap-4">

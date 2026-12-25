@@ -123,7 +123,7 @@ const DentalPortalCartPage: React.FC = () => {
             {createdList.map((item, i) => (
               <li
                 key={item.id ?? i}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-white px-4 py-3 text-sm"
+                className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-card px-4 py-3 text-sm"
               >
                 <span className="text-muted-foreground">
                   {item.workTypeName || t("dentalPortal.cart.title")}
@@ -161,7 +161,7 @@ const DentalPortalCartPage: React.FC = () => {
           </Link>
           <Link
             to="/dental-portal/catalog"
-            className="rounded-lg border border-border bg-white px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+            className="rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
           >
             {t("dentalPortal.newOrder.backToStore")}
           </Link>
@@ -202,7 +202,7 @@ const DentalPortalCartPage: React.FC = () => {
         </div>
         <Link
           to="/dental-portal/catalog"
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+          className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
         >
           <ShoppingBag size={16} />
           {t("dentalPortal.newOrder.backToStore")}
@@ -232,7 +232,7 @@ const DentalPortalCartPage: React.FC = () => {
         className="grid grid-cols-1 gap-6 lg:grid-cols-3"
       >
         <div className="space-y-4 lg:col-span-2">
-          <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <div className="rounded-xl border bg-card p-5 shadow-sm">
             <h2 className="mb-2 font-semibold text-foreground">
               {t("dentalPortal.cart.items")}
             </h2>
@@ -344,7 +344,7 @@ const DentalPortalCartPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <div className="rounded-xl border bg-card p-5 shadow-sm">
             <h2 className="mb-4 font-semibold text-foreground">
               {t("dentalPortal.cart.patientInfo")}
             </h2>
@@ -404,7 +404,7 @@ const DentalPortalCartPage: React.FC = () => {
         </div>
 
         <div>
-          <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <div className="rounded-xl border bg-card p-5 shadow-sm">
             <h2 className="mb-3 font-semibold text-foreground">
               {t("dentalPortal.newOrder.summary")}
             </h2>

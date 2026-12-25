@@ -92,11 +92,11 @@ const CommentDetails = () => {
   if (!comment) {
     return (
       <div className="p-6">
-        <div className="bg-white rounded-lg shadow p-6 text-center">
+        <div className="bg-card rounded-lg shadow p-6 text-center">
           <h2 className="text-xl font-bold text-foreground mb-2">
             {t("commentDetails.notFoundTitle")}
           </h2>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted-foreground mb-4">
             {t("commentDetails.notFoundDesc")}
           </p>
           <button
@@ -140,7 +140,7 @@ const CommentDetails = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Comment Details */}
         <div className="lg:col-span-2">
-          <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <div className="bg-card rounded-lg shadow p-6 mb-6">
             <h2 className="text-xl font-bold text-foreground mb-4">
               {t("commentDetails.infoTitle")}
             </h2>
@@ -218,7 +218,7 @@ const CommentDetails = () => {
 
         {/* Response Section */}
         <div className="lg:col-span-1">
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-card rounded-lg shadow p-6">
             <h2 className="text-xl font-bold text-foreground mb-4">
               {t("commentDetails.replySectionTitle")}
             </h2>

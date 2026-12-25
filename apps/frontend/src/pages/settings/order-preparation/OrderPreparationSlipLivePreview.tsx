@@ -27,7 +27,7 @@ export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLiveP
       </CardHeader>
       <CardContent>
         <div
-          className="overflow-hidden rounded-xl border border-border bg-white p-6 shadow-xs"
+          className="overflow-hidden rounded-xl border border-border bg-card p-6 shadow-xs"
           style={{
             backgroundColor: "#ffffff",
             color: "#1e293b",

@@ -46,7 +46,7 @@ export const AffiliatesTable: React.FC<AffiliatesTableProps> = ({
           <table className="block min-w-full md:table md:divide-y md:divide-border dark:md:divide-border">
             <thead
               className={`hidden md:table-header-group ${
-                isDark ? "bg-foreground" : "bg-muted/30"
+                isDark ? "bg-muted" : "bg-muted/30"
               }`}
             >
               <tr>
@@ -76,7 +76,7 @@ export const AffiliatesTable: React.FC<AffiliatesTableProps> = ({
             <tbody
               className={`block space-y-3 md:table-row-group md:space-y-0 ${
                 isDark
-                  ? "md:bg-foreground md:divide-border"
+                  ? "md:bg-card md:divide-border"
                   : "md:bg-card md:divide-border"
               } md:divide-y`}
             >

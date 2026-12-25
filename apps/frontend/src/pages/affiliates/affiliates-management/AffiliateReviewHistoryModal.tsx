@@ -39,7 +39,7 @@ export const AffiliateReviewHistoryModal: React.FC<
       <div
         className={`w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl shadow-xl ${
           isDark
-            ? "bg-foreground border border-border"
+            ? "bg-card border border-border"
             : "bg-card border border-border"
         }`}
       >
@@ -65,7 +65,7 @@ export const AffiliateReviewHistoryModal: React.FC<
             onClick={onClose}
             className={`rounded-xl px-4 py-2 text-sm font-medium ${
               isDark
-                ? "bg-foreground text-muted-foreground hover:bg-muted"
+                ? "bg-muted text-muted-foreground hover:bg-muted"
                 : "bg-muted text-foreground hover:bg-muted"
             }`}
           >
@@ -262,7 +262,7 @@ export const AffiliateReviewHistoryModal: React.FC<
                               <span
                                 className={`rounded-full px-2 py-1 ${
                                   isDark
-                                    ? "bg-foreground text-muted-foreground"
+                                    ? "bg-muted text-muted-foreground"
                                     : "bg-card text-foreground"
                                 }`}
                               >
@@ -275,7 +275,7 @@ export const AffiliateReviewHistoryModal: React.FC<
                                 <span
                                   className={`rounded-full px-2 py-1 ${
                                     isDark
-                                      ? "bg-foreground text-muted-foreground"
+                                      ? "bg-muted text-muted-foreground"
                                       : "bg-card text-foreground"
                                   }`}
                                 >

@@ -227,7 +227,7 @@ export default function SkillDetailPage() {
   return (
     <div className="flex flex-col w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#f8fafc]" dir="rtl">
       {/* Sticky top nav with high-end glass effect */}
-      <div className="shrink-0 border-b border-border bg-white/80 px-6 py-4 backdrop-blur-md sticky top-0 z-10 shadow-sm">
+      <div className="shrink-0 border-b border-border bg-card/80 px-6 py-4 backdrop-blur-md sticky top-0 z-10 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm" onClick={() => navigate("/admin/ai-hub?tab=skills")} className="h-8 border-border hover:bg-muted transition-colors">
@@ -248,7 +248,7 @@ export default function SkillDetailPage() {
 
       {/* Stats Cards Section */}
       <div className="grid shrink-0 grid-cols-2 gap-3 border-b border-border bg-muted px-6 py-5 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm transition-all duration-200 hover:shadow-md">
+        <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm transition-all duration-200 hover:shadow-md">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Package className="size-5" />
@@ -260,7 +260,7 @@ export default function SkillDetailPage() {
           </div>
         </div>
         
-        <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm transition-all duration-200 hover:shadow-md">
+        <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm transition-all duration-200 hover:shadow-md">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-xl bg-success/10 text-success">
               <UserPlus className="size-5" />
@@ -272,7 +272,7 @@ export default function SkillDetailPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm transition-all duration-200 hover:shadow-md">
+        <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm transition-all duration-200 hover:shadow-md">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-xl bg-warning/10 text-warning">
               <Shield className="size-5" />
@@ -286,7 +286,7 @@ export default function SkillDetailPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm transition-all duration-200 hover:shadow-md">
+        <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm transition-all duration-200 hover:shadow-md">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-xl bg-info/10 text-info">
               <FileText className="size-5" />
@@ -305,7 +305,7 @@ export default function SkillDetailPage() {
           
           {/* Main Content Pane (Left on LTR, Right/Left based on RTL): SKILL.md Reader (Takes 2 Columns) */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="rounded-xl border border-border bg-white shadow-sm overflow-hidden">
+            <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
               <div className="border-b border-border bg-muted px-5 py-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <BookOpen className="size-5 text-primary" />
@@ -318,7 +318,7 @@ export default function SkillDetailPage() {
                       onClick={() => setDocTab("preview")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                         docTab === "preview"
-                          ? "bg-white text-foreground shadow-sm"
+                          ? "bg-card text-foreground shadow-sm"
                           : "text-slate-500 hover:text-foreground"
                       }`}
                     >
@@ -329,7 +329,7 @@ export default function SkillDetailPage() {
                       onClick={() => setDocTab("raw")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                         docTab === "raw"
-                          ? "bg-white text-foreground shadow-sm"
+                          ? "bg-card text-foreground shadow-sm"
                           : "text-slate-500 hover:text-foreground"
                       }`}
                     >
@@ -395,7 +395,7 @@ export default function SkillDetailPage() {
           <div className="space-y-6">
             
             {/* Metadata Card */}
-            <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-2 pb-3 border-b border-border">
                 <Info className="size-4.5 text-primary" />
                 <h3 className="text-sm font-bold text-foreground">بيانات المهارة الأساسية</h3>
@@ -425,7 +425,7 @@ export default function SkillDetailPage() {
             </div>
 
             {/* Allowed Tools list */}
-            <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-2 pb-3 border-b border-border">
                 <Layers className="size-4.5 text-primary" />
                 <h3 className="text-sm font-bold text-foreground">الأدوات المصرحة ({s.allowedTools?.length || 0})</h3>
@@ -436,7 +436,7 @@ export default function SkillDetailPage() {
                   {(s.allowedTools || []).map((tn) => {
                     const toolDef = toolMap.get(tn);
                     return (
-                      <div key={tn} className="group relative overflow-hidden rounded-xl border border-border bg-white p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:border-border">
+                      <div key={tn} className="group relative overflow-hidden rounded-xl border border-border bg-card p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:border-border">
                         <div className="flex items-start gap-3">
                           <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/20">
                             <Zap className="size-4.5 animate-pulse" />
@@ -472,7 +472,7 @@ export default function SkillDetailPage() {
 
             {/* Active Agents list */}
             {agents.length > 0 && (
-              <div className="rounded-xl border border-border bg-white p-5 shadow-sm">
+              <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
                 <div className="mb-4 flex items-center gap-2 pb-3 border-b border-border">
                   <UserPlus className="size-4.5 text-primary" />
                   <h3 className="text-sm font-bold text-foreground">الوكلاء المشتركين ({agentCount})</h3>
@@ -481,7 +481,7 @@ export default function SkillDetailPage() {
                 {agentCount > 0 ? (
                   <div className="space-y-2.5">
                     {agents.filter((a) => a.allowedSkills?.includes(s.id)).map((agent) => (
-                      <div key={agent.id} className="flex items-center gap-3 rounded-xl border border-border bg-white p-3 shadow-sm transition-all hover:border-border hover:shadow-md">
+                      <div key={agent.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm transition-all hover:border-border hover:shadow-md">
                         <div className="flex size-9 items-center justify-center rounded-xl bg-muted text-lg border border-border shadow-inner shrink-0">
                           {agent.icon || "🤖"}
                         </div>

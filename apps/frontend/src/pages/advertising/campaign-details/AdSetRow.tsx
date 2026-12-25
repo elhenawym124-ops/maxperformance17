@@ -129,7 +129,7 @@ export const AdSetRow: React.FC<AdSetRowProps> = ({
                   type="number"
                   value={editBudgetValue}
                   onChange={(e) => setEditBudgetValue(e.target.value)}
-                  className="w-20 rounded border border-primary bg-white px-1.5 py-0.5 text-xs font-bold text-foreground"
+                  className="w-20 rounded border border-primary bg-card px-1.5 py-0.5 text-xs font-bold text-foreground"
                   placeholder="الميزانية"
                   autoFocus
                 />
@@ -196,7 +196,7 @@ export const AdSetRow: React.FC<AdSetRowProps> = ({
           <button
             onClick={() => onDuplicateAdSet(adSet)}
             disabled={duplicatingAdSetId === adSet.id}
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted hover:border-border transition disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted hover:border-border transition disabled:opacity-50"
             title={
               isEn
                 ? "Duplicate Ad Set (1-Click)"

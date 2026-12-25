@@ -243,7 +243,7 @@ const CustomerListsManager: React.FC = () => {
             {filteredLists.map((list) => (
               <div
                 key={list.id}
-                className="bg-white overflow-hidden shadow rounded-lg hover:shadow-md transition-shadow"
+                className="bg-card overflow-hidden shadow rounded-lg hover:shadow-md transition-shadow"
               >
                 <div className="p-5">
                   <div className="flex items-center justify-between mb-3">
@@ -278,7 +278,7 @@ const CustomerListsManager: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <button
                       onClick={() => handleViewList(list)}
-                      className="inline-flex items-center px-3 py-1.5 border border-border shadow-sm text-xs font-medium rounded text-foreground bg-white hover:bg-muted"
+                      className="inline-flex items-center px-3 py-1.5 border border-border shadow-sm text-xs font-medium rounded text-foreground bg-card hover:bg-muted"
                     >
                       <EyeIcon className="h-4 w-4 ms-1" />
                       عرض
@@ -349,11 +349,11 @@ const CustomerListsManager: React.FC = () => {
               </div>
             </div>
             <div className="flex items-center space-x-2 space-x-reverse">
-              <button className="inline-flex items-center px-3 py-2 border border-border shadow-sm text-sm font-medium rounded text-foreground bg-white hover:bg-muted">
+              <button className="inline-flex items-center px-3 py-2 border border-border shadow-sm text-sm font-medium rounded text-foreground bg-card hover:bg-muted">
                 <ArrowDownTrayIcon className="h-4 w-4 ms-2" />
                 تصدير
               </button>
-              <button className="inline-flex items-center px-3 py-2 border border-border shadow-sm text-sm font-medium rounded text-foreground bg-white hover:bg-muted">
+              <button className="inline-flex items-center px-3 py-2 border border-border shadow-sm text-sm font-medium rounded text-foreground bg-card hover:bg-muted">
                 <FunnelIcon className="h-4 w-4 ms-2" />
                 تصفية
               </button>
@@ -366,7 +366,7 @@ const CustomerListsManager: React.FC = () => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
           ) : customers.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-lg shadow">
+            <div className="text-center py-12 bg-card rounded-lg shadow">
               <UserGroupIcon className="mx-auto h-12 w-12 text-muted-foreground" />
               <h3 className="mt-2 text-sm font-medium text-foreground">
                 لا يوجد عملاء في هذه القائمة
@@ -374,7 +374,7 @@ const CustomerListsManager: React.FC = () => {
             </div>
           ) : (
             /* Customers Table */
-            <div className="bg-white shadow overflow-hidden sm:rounded-md">
+            <div className="bg-card shadow overflow-hidden sm:rounded-md">
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-border">
                   <thead className="bg-muted/30">
@@ -402,7 +402,7 @@ const CustomerListsManager: React.FC = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-border">
+                  <tbody className="bg-card divide-y divide-border">
                     {customers.map((customer) => (
                       <tr key={customer.id} className="hover:bg-muted/30">
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -466,7 +466,7 @@ const CustomerListsManager: React.FC = () => {
       {/* Edit Modal */}
       {showEditModal && (
         <div className="fixed inset-0 bg-muted bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
-          <div className="relative p-5 border w-96 shadow-lg rounded-md bg-white">
+          <div className="relative p-5 border w-96 shadow-lg rounded-md bg-card">
             <div className="mt-3 text-center">
               <h3 className="text-lg font-medium text-foreground">
                 تعديل القائمة

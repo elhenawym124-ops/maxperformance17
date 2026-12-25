@@ -158,7 +158,7 @@ export const LessonCoachChat: React.FC<Props> = ({ lessonId }) => {
                     ? "bg-indigo-600 text-white rounded-tr-xs"
                     : msg.isError
                     ? "bg-rose-50 border border-rose-200 text-rose-800 rounded-tl-xs"
-                    : "bg-white border border-border/70 text-foreground rounded-tl-xs"
+                    : "bg-card border border-border/70 text-foreground rounded-tl-xs"
                 }`}
               >
                 {msg.text}
@@ -214,7 +214,7 @@ export const LessonCoachChat: React.FC<Props> = ({ lessonId }) => {
               ? "سجّل الدخول للمتابعة مع الكوتش..."
               : "اسأل الكوتش عن أي خطوة أو مفهوم في هذا الدرس..."
           }
-          className="flex-1 px-3.5 py-2.5 rounded-xl border border-border/70 bg-white text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50"
+          className="flex-1 px-3.5 py-2.5 rounded-xl border border-border/70 bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50"
           disabled={loading || isPreviewLimitReached}
         />
         <button

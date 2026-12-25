@@ -122,7 +122,7 @@ const PublicCompanyLinks = () => {
           لا توجد روابط
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-3xl border border-border/70 bg-white shadow-sm">
+        <div className="mt-6 overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
           <div className="border-b border-border/70 bg-muted/30 px-5 py-4 text-sm leading-6 text-muted-foreground">
             هذه صفحة عامة لفتح الروابط ونسخ اليوزر. كلمة المرور لا تظهر هنا حفاظًا على الأمان.
           </div>

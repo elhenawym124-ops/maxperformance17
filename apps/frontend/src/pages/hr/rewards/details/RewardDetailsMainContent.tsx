@@ -49,7 +49,7 @@ export const RewardDetailsMainContent: React.FC<
   return (
     <>
       {/* Status Banner */}
-      <div className="bg-white rounded-lg shadow p-6">
+      <div className="bg-card rounded-lg shadow p-6">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-foreground mb-2">
@@ -78,7 +78,7 @@ export const RewardDetailsMainContent: React.FC<
         {/* Main Info Column */}
         <div className="lg:col-span-2 space-y-6">
         {/* Employee Info */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-card rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
             <User className="w-5 h-5 text-primary" />
             معلومات الموظف
@@ -122,7 +122,7 @@ export const RewardDetailsMainContent: React.FC<
         </div>
 
         {/* Reward Info */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-card rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
             <Award className="w-5 h-5 text-primary" />
             تفاصيل المكافأة
@@ -167,7 +167,7 @@ export const RewardDetailsMainContent: React.FC<
         </div>
 
         {/* Period Info */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-card rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
             <Calendar className="w-5 h-5 text-primary" />
             الفترة الزمنية

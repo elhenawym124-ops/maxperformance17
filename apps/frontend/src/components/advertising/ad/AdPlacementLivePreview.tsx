@@ -185,7 +185,7 @@ export const AdPlacementLivePreview: React.FC<AdPlacementLivePreviewProps> = ({
               <p className="text-xs font-semibold text-white line-clamp-2 drop-shadow-md">
                 {primaryText}
               </p>
-              <div className="rounded-xl bg-white/95 text-foreground p-2.5 flex items-center justify-between shadow-md">
+              <div className="rounded-xl bg-card/95 text-foreground p-2.5 flex items-center justify-between shadow-md">
                 <span className="text-xs font-bold truncate pe-1 text-foreground">{headline}</span>
                 <span className="shrink-0 rounded-lg bg-primary text-primary-foreground px-2.5 py-1 text-[11px] font-bold font-mono tabular-nums">
                   {ctaLabel.replace(/_/g, " ")}

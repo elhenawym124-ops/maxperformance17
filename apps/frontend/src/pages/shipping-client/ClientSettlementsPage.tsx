@@ -103,19 +103,19 @@ export const ClientSettlementsPage: React.FC = () => {
 
       {/* Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="bg-white p-3 rounded-lg border border-border">
+        <div className="bg-card p-3 rounded-lg border border-border">
           <span className="text-muted-foreground block text-[11px]">عدد الكشوف</span>
           <span className="text-base font-bold text-foreground tabular-nums">
             {settlements.length}
           </span>
         </div>
-        <div className="bg-white p-3 rounded-lg border border-border">
+        <div className="bg-card p-3 rounded-lg border border-border">
           <span className="text-muted-foreground block text-[11px]">إجمالي COD المحصّل</span>
           <span className="text-base font-bold text-foreground tabular-nums">
             {formatEgp(totalGross)}
           </span>
         </div>
-        <div className="bg-white p-3 rounded-lg border border-border">
+        <div className="bg-card p-3 rounded-lg border border-border">
           <span className="text-muted-foreground block text-[11px]">رسوم الشحن والمرتجعات</span>
           <span className="text-base font-bold text-destructive tabular-nums">
             -{formatEgp(totalGross - totalNet)}
@@ -134,7 +134,7 @@ export const ClientSettlementsPage: React.FC = () => {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="text-xs border border-border rounded-lg px-3 py-1.5 bg-white text-foreground"
+          className="text-xs border border-border rounded-lg px-3 py-1.5 bg-card text-foreground"
         >
           <option value="">جميع الحالات</option>
           <option value="ISSUED">تم الإصدار</option>
@@ -144,7 +144,7 @@ export const ClientSettlementsPage: React.FC = () => {
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-border rounded-lg overflow-hidden shadow-sm">
+      <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
         <table className="w-full text-right text-xs">
           <thead className="bg-muted/30 text-muted-foreground border-b border-border">
             <tr>

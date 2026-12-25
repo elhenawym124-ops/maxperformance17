@@ -211,7 +211,7 @@ export const ServiceOrderMediaCard: React.FC<ServiceOrderMediaCardProps> = ({
                         href={file.url}
                         download
                         onClick={(e) => e.stopPropagation()}
-                        className="p-1.5 bg-white/90 text-foreground rounded-full"
+                        className="p-1.5 bg-card/90 text-foreground rounded-full"
                       >
                         <Download className="w-3.5 h-3.5" />
                       </a>

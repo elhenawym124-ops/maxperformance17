@@ -184,8 +184,8 @@ export default function PublicThemeDetails() {
     : "/themes";
 
   return (
-    <div dir="rtl" className="min-h-screen bg-white pb-24 text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-white/95 backdrop-blur">
+    <div dir="rtl" className="min-h-screen bg-card pb-24 text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
           <Link to="/themes" className="text-xl font-semibold tracking-tight">
             MaxP <span className="font-normal text-muted-foreground">themes</span>
@@ -332,7 +332,7 @@ export default function PublicThemeDetails() {
                           ["المنتج", theme.pageStats?.pdpSections ?? 0],
                           ["السلة", theme.pageStats?.cartSections ?? 0],
                         ].map(([label, value]) => (
-                          <div key={String(label)} className="rounded-lg border border-border/60 bg-white p-3 text-center">
+                          <div key={String(label)} className="rounded-lg border border-border/60 bg-card p-3 text-center">
                             <div className="text-lg font-semibold tabular-nums text-foreground">{value}</div>
                             <div className="text-[11px]">{label}</div>
                           </div>
@@ -350,7 +350,7 @@ export default function PublicThemeDetails() {
                                 href={url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-white px-3 py-1.5 text-xs text-foreground hover:bg-muted/30"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-3 py-1.5 text-xs text-foreground hover:bg-muted/30"
                                 dir="ltr"
                               >
                                 <span>{url.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</span>
@@ -386,7 +386,7 @@ export default function PublicThemeDetails() {
 
                   {tab === "reviews" && (
                     reviews.length === 0 ? (
-                      <div className="rounded-lg border border-border/60 bg-white p-8 text-center">
+                      <div className="rounded-lg border border-border/60 bg-card p-8 text-center">
                         <div className="text-lg font-semibold">لا توجد مراجعات بعد</div>
                         <p className="mt-1 text-sm text-muted-foreground">كن أول من يقيّم هذا القالب بعد استخدامه.</p>
                       </div>
@@ -423,7 +423,7 @@ export default function PublicThemeDetails() {
 
                         <div className="space-y-3">
                           {reviews.map((review) => (
-                          <div key={review.id} className="rounded-lg border border-border/60 bg-white p-4">
+                          <div key={review.id} className="rounded-lg border border-border/60 bg-card p-4">
                             <div className="flex items-center justify-between gap-3">
                               <div className="flex items-center gap-2">
                                 <Stars rating={review.rating} />
@@ -462,7 +462,7 @@ export default function PublicThemeDetails() {
                   {tab === "releases" && (
                     <div className="space-y-4">
                       {versions.length === 0 ? (
-                        <div className="rounded-lg border border-border/60 bg-white p-4">
+                        <div className="rounded-lg border border-border/60 bg-card p-4">
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-medium">الإصدار 1.0.0</span>
                             <span className="text-xs text-muted-foreground">الإصدار الحالي</span>
@@ -471,7 +471,7 @@ export default function PublicThemeDetails() {
                         </div>
                       ) : (
                         versions.map((version, index) => (
-                          <div key={version.id} className="rounded-lg border border-border/60 bg-white p-4">
+                          <div key={version.id} className="rounded-lg border border-border/60 bg-card p-4">
                             <div className="flex items-center justify-between">
                               <span className="text-sm font-medium">الإصدار {version.version}</span>
                               <span className="text-xs text-muted-foreground">
@@ -589,7 +589,7 @@ export default function PublicThemeDetails() {
 
               <aside className="space-y-4">
                 {presets.length > 0 && (
-                  <div className="rounded-xl border border-border/60 bg-white p-5">
+                  <div className="rounded-xl border border-border/60 bg-card p-5">
                     <div className="text-sm font-medium">أنماط القالب (Presets)</div>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       اختر النمط قبل المعاينة المباشرة
@@ -630,7 +630,7 @@ export default function PublicThemeDetails() {
                   </div>
                 )}
 
-                <div className="rounded-xl border border-border/60 bg-white p-5">
+                <div className="rounded-xl border border-border/60 bg-card p-5">
                   <div className="flex items-end justify-between">
                     <div>
                       <div className="text-2xl font-semibold">
@@ -672,7 +672,7 @@ export default function PublicThemeDetails() {
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-border/60 bg-white p-5 text-sm">
+                <div className="rounded-xl border border-border/60 bg-card p-5 text-sm">
                   <div className="font-medium">يشمل</div>
                   <ul className="mt-3 space-y-2 text-muted-foreground">
                     {["تحديثات مجانية", "دعم فني", "توثيق كامل", "تخصيص من محرر المتجر"].map((item) => (
@@ -690,7 +690,7 @@ export default function PublicThemeDetails() {
       </main>
 
       {theme && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-white/95 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
             <div className="min-w-0">
               <div className="truncate text-sm font-medium">{theme.name}</div>

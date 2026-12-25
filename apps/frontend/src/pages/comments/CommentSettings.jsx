@@ -79,19 +79,19 @@ const CommentSettings = () => {
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-lg shadow p-6 text-center">
+        <div className="bg-card rounded-lg shadow p-6 text-center">
           <div className="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600"></div>
           <p className="mt-2 text-foreground">
             {t("commentSettings.loadingSettings")}
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-card rounded-lg shadow p-6">
           <div className="mb-6">
             <h2 className="text-lg font-medium text-foreground mb-4">
               {t("commentSettings.autoReplyTemplateTitle")}
             </h2>
-            <p className="text-gray-600 mb-4">
+            <p className="text-muted-foreground mb-4">
               {t("commentSettings.autoReplyTemplateDesc")}
             </p>
 
@@ -122,7 +122,7 @@ const CommentSettings = () => {
             <h2 className="text-lg font-medium text-foreground mb-4">
               {t("commentSettings.fixedMessagesTitle")}
             </h2>
-            <p className="text-gray-600 mb-4">
+            <p className="text-muted-foreground mb-4">
               {t("commentSettings.fixedMessagesDesc")}
             </p>
 
@@ -168,7 +168,7 @@ const CommentSettings = () => {
             <h2 className="text-lg font-medium text-foreground mb-4">
               {t("commentSettings.messengerVariationsTitle")}
             </h2>
-            <p className="text-gray-600 mb-4">
+            <p className="text-muted-foreground mb-4">
               {t("commentSettings.messengerVariationsDesc")}
             </p>
 

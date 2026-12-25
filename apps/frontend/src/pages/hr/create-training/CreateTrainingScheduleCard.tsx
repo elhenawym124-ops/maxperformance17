@@ -83,7 +83,7 @@ export const CreateTrainingScheduleCard: React.FC<
                         className={`px-3 py-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                           field.value === opt.value
                             ? `${opt.color} shadow-sm ring-2 ring-offset-1 ring-primary`
-                            : "bg-white text-muted-foreground border-border hover:border-primary"
+                            : "bg-card text-muted-foreground border-border hover:border-primary"
                         }`}
                       >
                         {field.value === opt.value && (

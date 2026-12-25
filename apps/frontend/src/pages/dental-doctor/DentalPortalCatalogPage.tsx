@@ -103,7 +103,7 @@ const DentalPortalCatalogPage: React.FC = () => {
         {workTypes.map((workType) => (
           <div
             key={workType.id}
-            className="flex flex-col rounded-xl border bg-white p-5 shadow-sm"
+            className="flex flex-col rounded-xl border bg-card p-5 shadow-sm"
           >
             <div className="mb-3 flex items-start justify-between gap-2">
               <h3 className="font-bold text-foreground">{workType.name}</h3>
@@ -147,7 +147,7 @@ const DentalPortalCatalogPage: React.FC = () => {
               <button
                 onClick={() => handleAddToCart(workType)}
                 title={t("dentalPortal.catalog.addToCart")}
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted/30"
               >
                 <ShoppingCart size={16} />
                 <span className="hidden sm:inline">

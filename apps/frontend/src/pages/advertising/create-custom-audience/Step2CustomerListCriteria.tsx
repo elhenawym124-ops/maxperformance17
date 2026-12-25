@@ -23,7 +23,7 @@ export const Step2CustomerListCriteria: React.FC<Step2CustomerListCriteriaProps>
           onClick={() => onInputChange("sourceType", "STORE_CUSTOMERS")}
           className={`flex-1 py-2 rounded-md transition-all ${
             formData.sourceType === "STORE_CUSTOMERS"
-              ? "bg-white text-primary shadow-sm"
+              ? "bg-card text-primary shadow-sm"
               : "text-foreground hover:text-foreground"
           }`}
         >
@@ -34,7 +34,7 @@ export const Step2CustomerListCriteria: React.FC<Step2CustomerListCriteriaProps>
           onClick={() => onInputChange("sourceType", "MANUAL")}
           className={`flex-1 py-2 rounded-md transition-all ${
             formData.sourceType === "MANUAL"
-              ? "bg-white text-primary shadow-sm"
+              ? "bg-card text-primary shadow-sm"
               : "text-foreground hover:text-foreground"
           }`}
         >
@@ -45,7 +45,7 @@ export const Step2CustomerListCriteria: React.FC<Step2CustomerListCriteriaProps>
           onClick={() => onInputChange("sourceType", "CSV_IMPORT")}
           className={`flex-1 py-2 rounded-md transition-all ${
             formData.sourceType === "CSV_IMPORT"
-              ? "bg-white text-primary shadow-sm"
+              ? "bg-card text-primary shadow-sm"
               : "text-foreground hover:text-foreground"
           }`}
         >

@@ -22,7 +22,7 @@ export const AdFunnelRecommendations: React.FC<AdFunnelRecommendationsProps> = (
   return (
     <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
       {/* Funnel Diagnosis */}
-      <div className="rounded-lg border border-border bg-white p-3 shadow-sm xl:col-span-2">
+      <div className="rounded-lg border border-border bg-card p-3 shadow-sm xl:col-span-2">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-black text-foreground">
@@ -67,7 +67,7 @@ export const AdFunnelRecommendations: React.FC<AdFunnelRecommendationsProps> = (
       </div>
 
       {/* Recommendations */}
-      <div className="rounded-lg border border-border bg-white p-3 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
         <div className="flex items-center gap-2">
           <SparklesIcon className="h-5 w-5 text-primary" />
           <h2 className="text-base font-black text-foreground">

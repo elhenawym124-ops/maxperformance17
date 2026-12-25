@@ -155,7 +155,7 @@ export const NotificationTypesTab: React.FC<NotificationTypesTabProps> = ({
                           className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
                             displayChecked
                               ? "border-blue-200 bg-blue-50 text-info"
-                              : "border-border/70 bg-white text-foreground"
+                              : "border-border/70 bg-card text-foreground"
                           } ${isBrowserOption ? "opacity-80" : ""}`}
                         >
                           <input

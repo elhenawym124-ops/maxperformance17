@@ -100,7 +100,7 @@ export default function ClientShipmentDetailsPage() {
         {/* Main Details (2 Cols) */}
         <div className="md:col-span-2 space-y-5">
           {/* Recipient & Destination Card */}
-          <div className="bg-white rounded-lg border border-border p-4 space-y-3">
+          <div className="bg-card rounded-lg border border-border p-4 space-y-3">
             <h2 className="text-xs font-bold text-foreground pb-2 border-b border-border">
               بيانات المستلم والتوصيل
             </h2>
@@ -133,7 +133,7 @@ export default function ClientShipmentDetailsPage() {
           </div>
 
           {/* Shipment Specs Card */}
-          <div className="bg-white rounded-lg border border-border p-4 space-y-3">
+          <div className="bg-card rounded-lg border border-border p-4 space-y-3">
             <h2 className="text-xs font-bold text-foreground pb-2 border-b border-border">
               مواصفات الطرد
             </h2>
@@ -166,7 +166,7 @@ export default function ClientShipmentDetailsPage() {
           </div>
 
           {/* Timeline Events */}
-          <div className="bg-white rounded-lg border border-border p-4 space-y-3">
+          <div className="bg-card rounded-lg border border-border p-4 space-y-3">
             <h2 className="text-xs font-bold text-foreground pb-2 border-b border-border">
               سجل التتبع والمحطات (Timeline)
             </h2>
@@ -193,7 +193,7 @@ export default function ClientShipmentDetailsPage() {
 
         {/* COD & Summary Side Card (1 Col) */}
         <div className="space-y-4">
-          <div className="bg-white rounded-lg border border-border p-4 space-y-3">
+          <div className="bg-card rounded-lg border border-border p-4 space-y-3">
             <h2 className="text-xs font-bold text-foreground pb-2 border-b border-border">
               التحصيل المالي (COD)
             </h2>

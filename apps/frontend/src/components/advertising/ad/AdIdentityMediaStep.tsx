@@ -163,7 +163,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
             value={formData.name}
             onChange={(e) => updateFormData({ name: e.target.value })}
             placeholder={isEn ? "e.g. Summer Promo - Video 1" : "مثال: عرض الصيف - فيديو رقم 1"}
-            className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm font-semibold text-foreground placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm font-semibold text-foreground placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
@@ -179,7 +179,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
               className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition ${
                 formData.status === "ACTIVE"
                   ? "border-emerald-600 bg-success/10 text-success ring-1 ring-success shadow-sm"
-                  : "border-slate-200 bg-white text-foreground hover:border-border"
+                  : "border-slate-200 bg-card text-foreground hover:border-border"
               }`}
             >
               <span className="h-2 w-2 rounded-full bg-success" />
@@ -191,7 +191,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
               className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition ${
                 formData.status === "PAUSED"
                   ? "border-amber-600 bg-warning/10 text-warning ring-1 ring-warning shadow-sm"
-                  : "border-slate-200 bg-white text-foreground hover:border-border"
+                  : "border-slate-200 bg-card text-foreground hover:border-border"
               }`}
             >
               <span className="h-2 w-2 rounded-full bg-warning" />
@@ -226,7 +226,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
                   className={`flex items-center justify-between p-3 rounded-xl border text-right transition ${
                     formData.pageId === page.pageId
                       ? "border-indigo-600 bg-primary/10 text-primary font-bold"
-                      : "border-slate-200 bg-white text-foreground hover:border-border"
+                      : "border-slate-200 bg-card text-foreground hover:border-border"
                   }`}
                 >
                   <div className="min-w-0 pe-2">
@@ -276,7 +276,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
               className={`flex flex-col items-start p-3.5 rounded-xl border text-right transition ${
                 formData.creativeType === item.type
                   ? "border-indigo-600 bg-primary/10 text-primary ring-1 ring-primary font-bold"
-                  : "border-slate-200 bg-white text-foreground hover:border-border"
+                  : "border-slate-200 bg-card text-foreground hover:border-border"
               }`}
             >
               <div className="flex items-center gap-2 mb-1">
@@ -421,7 +421,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
             {formData.carouselCardsList.map((card, idx) => (
               <div
                 key={card.id}
-                className="rounded-xl border border-border bg-white p-3 space-y-2 relative"
+                className="rounded-xl border border-border bg-card p-3 space-y-2 relative"
               >
                 <div className="flex items-center justify-between border-b border-border pb-2">
                   <span className="text-xs font-black text-foreground">

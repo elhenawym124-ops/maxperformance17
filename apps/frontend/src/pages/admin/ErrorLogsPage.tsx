@@ -98,7 +98,7 @@ const ErrorLogsPage: React.FC = () => {
           </button>
 
           <div className="relative group">
-            <button className="flex items-center gap-2 px-4 py-2 bg-white border border-border rounded-lg hover:bg-muted text-foreground">
+            <button className="flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg hover:bg-muted text-foreground">
               <ArrowDownTrayIcon className="w-5 h-5" />
               تصدير
             </button>
@@ -131,19 +131,19 @@ const ErrorLogsPage: React.FC = () => {
       {/* Stats Cards */}
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-border">
+          <div className="bg-card p-4 rounded-xl shadow-sm border border-border">
             <div className="text-muted-foreground text-sm mb-1">إجمالي الأخطاء</div>
             <div className="text-2xl font-bold text-foreground">
               {stats.total}
             </div>
           </div>
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-border">
+          <div className="bg-card p-4 rounded-xl shadow-sm border border-border">
             <div className="text-muted-foreground text-sm mb-1">أخطاء آخر 24 ساعة</div>
             <div className="text-2xl font-bold text-primary">
               {stats.last24Hours}
             </div>
           </div>
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-border">
+          <div className="bg-card p-4 rounded-xl shadow-sm border border-border">
             <div className="text-muted-foreground text-sm mb-1">
               أكثر مسار فيه أخطاء
             </div>
@@ -154,7 +154,7 @@ const ErrorLogsPage: React.FC = () => {
               {stats.mostCommonEndpoint || "-"}
             </div>
           </div>
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-border">
+          <div className="bg-card p-4 rounded-xl shadow-sm border border-border">
             <div className="text-muted-foreground text-sm mb-1">
               نوع الخطأ الأكثر شيوعاً
             </div>
@@ -170,7 +170,7 @@ const ErrorLogsPage: React.FC = () => {
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[600px]">
         {/* Logs List */}
-        <div className="lg:col-span-1 bg-white rounded-xl shadow-sm border border-border flex flex-col overflow-hidden">
+        <div className="lg:col-span-1 bg-card rounded-xl shadow-sm border border-border flex flex-col overflow-hidden">
           <div className="p-4 border-b border-border flex justify-between items-center">
             <h2 className="font-semibold text-foreground">سجل العمليات</h2>
             <div className="flex items-center gap-2">
@@ -202,7 +202,7 @@ const ErrorLogsPage: React.FC = () => {
                   className={`p-3 rounded-lg border cursor-pointer transition-all ${
                     selectedLog === log
                       ? "bg-primary/10 border-primary shadow-sm"
-                      : "bg-white border-border hover:bg-muted"
+                      : "bg-card border-border hover:bg-muted"
                   }`}
                 >
                   <div className="flex justify-between items-start mb-1">
@@ -239,7 +239,7 @@ const ErrorLogsPage: React.FC = () => {
         </div>
 
         {/* Log Details */}
-        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-border overflow-hidden flex flex-col">
+        <div className="lg:col-span-2 bg-card rounded-xl shadow-sm border border-border overflow-hidden flex flex-col">
           {selectedLog ? (
             <div className="flex-1 flex flex-col h-full overflow-hidden">
               <div className="p-4 border-b border-border bg-muted">

@@ -124,7 +124,7 @@ export const DeliveryRunWaybillModal: React.FC<DeliveryRunWaybillModalProps> = (
               </div>
 
               {/* Cash Collection Block */}
-              <div className="bg-slate-900 text-white dark:bg-white dark:text-foreground p-4 rounded-xl flex items-center justify-between">
+              <div className="bg-foreground text-background p-4 rounded-xl flex items-center justify-between">
                 <div>
                   <div className="text-[11px] font-medium opacity-80">المبلغ المطلوب تحصيله نقداً (COD)</div>
                   <div className="text-2xl font-black tabular-nums font-mono tracking-tight">

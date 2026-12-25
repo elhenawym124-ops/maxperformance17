@@ -95,7 +95,7 @@ export const ReceiptDocumentPreview: React.FC<ReceiptDocumentPreviewProps> = ({
 
       {/* THE FORM CONTAINER */}
       <div
-        className={`bg-white text-foreground p-8 sm:p-12 shadow-2xl rounded-sm border border-border mx-auto max-w-[800px] font-sans relative ${
+        className={`paper-sheet bg-white text-foreground p-8 sm:p-12 shadow-2xl rounded-sm border border-border mx-auto max-w-[800px] font-sans relative ${
           isPrinting ? "print:shadow-none print:border-none print:p-0" : ""
         }`}
         id="printable-receipt"

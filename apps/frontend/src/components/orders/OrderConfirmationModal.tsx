@@ -120,7 +120,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationProps> = ({
 
             {/* Modal Container */}
             <div className="relative min-h-screen flex items-center justify-center p-4">
-                <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+                <div className="relative bg-card rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-300">
 
                     {/* Success Header with Gradient */}
                     <div className="relative bg-gradient-to-r from-success to-success p-6 text-white">

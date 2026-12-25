@@ -130,7 +130,7 @@ const ListItemsEditor: React.FC<ListItemsEditorProps> = ({
 
                     {/* Item Content (Expanded) */}
                     {expandedIndex === index && (
-                        <div className="p-4 bg-white space-y-4 border-t border-border">
+                        <div className="p-4 bg-card space-y-4 border-t border-border">
                             {fields.map((field) => (
                                 <div key={field.key}>
                                     <label className="block text-xs font-bold text-muted-foreground mb-1">
@@ -175,7 +175,7 @@ const ListItemsEditor: React.FC<ListItemsEditorProps> = ({
                                                 </div>
                                             )}
                                             <div className="flex items-center gap-2">
-                                                <label className="cursor-pointer bg-white px-3 py-1.5 text-xs border border-border rounded shadow-sm hover:bg-muted flex items-center gap-2">
+                                                <label className="cursor-pointer bg-card px-3 py-1.5 text-xs border border-border rounded shadow-sm hover:bg-muted flex items-center gap-2">
                                                     {uploadingIndex === index ? (
                                                         <span className="text-muted-foreground">جاري الرفع...</span>
                                                     ) : (

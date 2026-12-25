@@ -29,7 +29,7 @@ export const AdCreativeQualityPanel: React.FC<AdCreativeQualityPanelProps> = ({
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
       {/* Creative & Message */}
-      <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <h2 className="text-base font-black text-foreground">
           {isEn ? "Creative & Message" : "الكريتيف والرسالة"}
         </h2>
@@ -82,7 +82,7 @@ export const AdCreativeQualityPanel: React.FC<AdCreativeQualityPanelProps> = ({
       </div>
 
       {/* Ad Quality from Meta */}
-      <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <h2 className="text-base font-black text-foreground">
           {isEn ? "Ad Quality from Meta" : "جودة الإعلان من Meta"}
         </h2>
@@ -114,7 +114,7 @@ export const AdCreativeQualityPanel: React.FC<AdCreativeQualityPanelProps> = ({
       </div>
 
       {/* In-Group Comparison */}
-      <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <h2 className="text-base font-black text-foreground">
           {isEn ? "In-Group Comparison" : "مقارنة داخل المجموعة"}
         </h2>
@@ -141,7 +141,7 @@ export const AdCreativeQualityPanel: React.FC<AdCreativeQualityPanelProps> = ({
               } text-sm hover:bg-muted transition-colors ${
                 sibling.id === details.ad.id
                   ? "border-primary bg-primary/10"
-                  : "border-border bg-white"
+                  : "border-border bg-card"
               }`}
             >
               <div className="flex items-center justify-between gap-3">
