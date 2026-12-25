@@ -4,6 +4,8 @@ const couponsController = require('../controller/couponsController');
 const verifyToken = require("../utils/verifyToken");
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 
+const manageCoupons = verifyToken.requireRole(['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'AI_SERVICE'], ['marketing.coupons', 'settings.manage']);
+
 /**
  * 🎟️ Coupons Routes
  * مسارات إدارة الكوبونات والخصومات
@@ -29,15 +31,15 @@ router.post('/apply', couponsController.applyCoupon);
 router.get('/:id', checkAppAccess('coupons-pro'), couponsController.getCoupon);
 
 // ✅ إنشاء كوبونات جماعية فريدة (Win-back)
-router.post('/bulk/generate', checkAppAccess('coupons-pro'), couponsController.bulkGenerateCoupons);
+router.post('/bulk/generate', manageCoupons, checkAppAccess('coupons-pro'), couponsController.bulkGenerateCoupons);
 
 // ✅ إنشاء كوبون جديد (يتطلب coupons-pro)
-router.post('/', checkAppAccess('coupons-pro'), couponsController.createCoupon);
+router.post('/', manageCoupons, checkAppAccess('coupons-pro'), couponsController.createCoupon);
 
 // ✅ تحديث كوبون (يتطلب coupons-pro)
-router.put('/:id', checkAppAccess('coupons-pro'), couponsController.updateCoupon);
+router.put('/:id', manageCoupons, checkAppAccess('coupons-pro'), couponsController.updateCoupon);
 
 // ✅ حذف كوبون (يتطلب coupons-pro)
-router.delete('/:id', checkAppAccess('coupons-pro'), couponsController.deleteCoupon);
+router.delete('/:id', manageCoupons, checkAppAccess('coupons-pro'), couponsController.deleteCoupon);
 
 module.exports = router;
