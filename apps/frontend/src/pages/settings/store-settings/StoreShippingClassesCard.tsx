@@ -44,7 +44,7 @@ export const StoreShippingClassesCard: React.FC<StoreShippingClassesCardProps> =
   const { t } = useTranslation();
 
   return (
-    <div className="/50/50bg-muted dark:bg-muted rounded-xl p-6 border border-border dark:border-border">
+    <div className="bg-muted/50 dark:bg-muted rounded-xl p-6 border border-border dark:border-border">
       <div>
         <h3 className="text-lg font-semibold text-foreground">
           {t("storeSettings.shippingClassFeesTitle")}

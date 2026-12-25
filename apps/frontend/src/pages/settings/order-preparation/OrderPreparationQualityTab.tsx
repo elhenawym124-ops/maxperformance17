@@ -38,7 +38,7 @@ export const OrderPreparationQualityTab: React.FC<OrderPreparationQualityTabProp
   return (
     <div className="space-y-6">
       {/* Stock Policies Card */}
-      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
+      <Card className="border-border/80 bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             سياسات المخزون
@@ -82,7 +82,7 @@ export const OrderPreparationQualityTab: React.FC<OrderPreparationQualityTabProp
       </Card>
 
       {/* QC Checklist Card */}
-      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
+      <Card className="border-border/80 bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             فحص الجودة
@@ -121,7 +121,7 @@ export const OrderPreparationQualityTab: React.FC<OrderPreparationQualityTabProp
       </Card>
 
       {/* Bulk Actions Policies Card */}
-      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
+      <Card className="border-border/80 bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             الإجراءات الجماعية
@@ -153,7 +153,7 @@ export const OrderPreparationQualityTab: React.FC<OrderPreparationQualityTabProp
       </Card>
 
       {/* Notifications & SLAs Card */}
-      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
+      <Card className="border-border/80 bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             الإشعارات ومؤشرات التأخير

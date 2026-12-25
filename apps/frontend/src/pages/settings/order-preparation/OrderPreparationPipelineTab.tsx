@@ -47,7 +47,7 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
   return (
     <div className="space-y-6">
       {/* Pipeline Stages Card */}
-      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
+      <Card className="border-border/80 bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             مسار التجهيز
@@ -142,7 +142,7 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
       </Card>
 
       {/* Warehouse Assignment Card */}
-      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
+      <Card className="border-border/80 bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             المخزن

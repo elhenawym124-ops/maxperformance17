@@ -43,7 +43,7 @@ export const OrdersMetricsNorthStar: React.FC<OrdersMetricsNorthStarProps> = Rea
     formatPrice,
   }) => {
     return (
-      <div className="lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between min-w-0 /50/50bg-muted dark:bg-white/[0.02]">
+      <div className="lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between min-w-0 bg-muted/50 dark:bg-white/[0.02]">
         <div>
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2">
@@ -54,7 +54,7 @@ export const OrdersMetricsNorthStar: React.FC<OrdersMetricsNorthStarProps> = Rea
                 إجمالي الطلبات المسجلة
               </span>
             </div>
-            <span className="text-[11px] font-semibold text-muted-foreground dark:dark:text-muted-foreground /60/60bg-muted dark:dark:bg-muted px-2 py-0.5 rounded-md tabular-nums">
+            <span className="text-[11px] font-semibold text-muted-foreground dark:dark:text-muted-foreground bg-muted/60 dark:dark:bg-muted px-2 py-0.5 rounded-md tabular-nums">
               الفترة المحددة
             </span>
           </div>
@@ -90,14 +90,14 @@ export const OrdersMetricsNorthStar: React.FC<OrdersMetricsNorthStarProps> = Rea
         </div>
 
         {/* Full Distribution Segmented Progress Bar */}
-        <div className="mt-4 pt-3 border-t /70/70border-border dark:border-white/[0.06] space-y-1.5">
+        <div className="mt-4 pt-3 border-t border-border/70 dark:border-white/[0.06] space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
             <span>توزيع مسار الطلبات (100%)</span>
             <span className="tabular-nums font-semibold text-foreground dark:dark:text-muted-foreground">
               {totalOrders} طلب
             </span>
           </div>
-          <div className="h-2 w-full /70/70bg-muted dark:dark:bg-muted rounded-full overflow-hidden flex">
+          <div className="h-2 w-full bg-muted/70 dark:dark:bg-muted rounded-full overflow-hidden flex">
             <div
               className="h-full bg-success transition-all duration-300"
               style={{ width: `${deliveredPct}%` }}

@@ -107,7 +107,7 @@ export const ShippingReportsClientTab: React.FC<Props> = ({ data, loading }) => 
               ))}
             </tbody>
             {/* Totals Footer */}
-            <tfoot className="/75/75bg-muted dark:bg-muted text-foreground dark:text-muted-foreground font-bold border-t-2 border-border dark:border-border">
+            <tfoot className="bg-muted/75 dark:bg-muted text-foreground dark:text-muted-foreground font-bold border-t-2 border-border dark:border-border">
               <tr>
                 <td className="py-3 px-4">الإجمالي الكلي</td>
                 <td className="py-3 px-4 text-center tabular-nums font-extrabold">

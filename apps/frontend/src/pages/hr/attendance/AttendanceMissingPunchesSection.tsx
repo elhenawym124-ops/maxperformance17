@@ -220,7 +220,7 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border dark:border-border">
             <table className="w-full text-right text-xs">
-              <thead className="/75/75bg-muted dark:bg-muted text-foreground font-semibold border-b border-border dark:border-border">
+              <thead className="bg-muted/75 dark:bg-muted text-foreground font-semibold border-b border-border dark:border-border">
                 <tr>
                   <th className="py-2.5 px-3">الموظف</th>
                   <th className="py-2.5 px-3">تاريخ ووقت المحاولة</th>

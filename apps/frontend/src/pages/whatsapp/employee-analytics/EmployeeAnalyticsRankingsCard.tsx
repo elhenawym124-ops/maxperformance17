@@ -37,7 +37,7 @@ export const RankingRow: React.FC<{
   const medalColors = isTop
     ? [
         "bg-warning/20 text-warning",
-        "/20/20bg-muted text-foreground",
+        "bg-muted text-foreground",
         "bg-warning/20 text-warning",
       ]
     : [];

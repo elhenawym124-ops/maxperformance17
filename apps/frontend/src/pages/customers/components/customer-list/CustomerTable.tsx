@@ -51,7 +51,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
     <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl shadow-2xs overflow-hidden mb-6">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border dark:divide-border">
-          <thead className="/80/80bg-muted dark:bg-muted border-b border-border dark:border-border">
+          <thead className="bg-muted/80 dark:bg-muted border-b border-border dark:border-border">
             <tr>
               <th className="px-4 py-3.5 text-center">
                 <input
@@ -90,7 +90,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                 key={customer.id}
                 className={`hover:bg-zinc-50/70 dark:hover:bg-muted transition-colors ${
                   selectedIds.has(customer.id)
-                    ? "/70/70bg-muted dark:bg-muted"
+                    ? "bg-muted/70 dark:bg-muted"
                     : ""
                 }`}
               >

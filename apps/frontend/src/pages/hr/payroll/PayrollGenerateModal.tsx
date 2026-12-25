@@ -104,7 +104,7 @@ export const PayrollGenerateModal: React.FC<PayrollGenerateModalProps> = ({
           {/* Force Regenerate Tooltip-like Warning */}
           <motion.div
             animate={forceRegenerate ? { scale: [1, 1.02, 1], borderColor: '#f97316' } : {}}
-            className={`p-4 rounded-xl border-dashed transition-all ${forceRegenerate ? 'bg-warning/10 border-2 border-warning' : '/50/50bg-muted border border-border dark:border-border'}`}
+            className={`p-4 rounded-xl border-dashed transition-all ${forceRegenerate ? 'bg-warning/10 border-2 border-warning' : 'bg-muted/50 border border-border dark:border-border'}`}
           >
             <div className="flex gap-3">
               <Checkbox

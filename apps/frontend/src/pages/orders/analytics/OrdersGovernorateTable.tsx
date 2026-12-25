@@ -52,10 +52,10 @@ export const OrdersGovernorateTable: React.FC<OrdersGovernorateTableProps> = ({
   };
 
   return (
-    <div className="border-b /80/80border-border dark:border-white/[0.08] p-3.5 sm:p-4 bg-white dark:bg-[#070709]">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2.5 border-b /60/60border-border dark:border-white/[0.06] gap-2.5 mb-3">
+    <div className="border-b border-border/80 dark:border-white/[0.08] p-3.5 sm:p-4 bg-white dark:bg-[#070709]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2.5 border-b border-border/60 dark:border-white/[0.06] gap-2.5 mb-3">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md /10/10bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-md bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
             <MapPinIcon className="h-3.5 w-3.5" />
           </div>
           <div>
@@ -73,7 +73,7 @@ export const OrdersGovernorateTable: React.FC<OrdersGovernorateTableProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           {/* Sort Switcher including Loss / Bleed */}
-          <div className="flex items-center gap-0.5 bg-muted dark:dark:bg-muted p-0.5 rounded-md border /50/50border-border dark:border-white/[0.05] text-[11px]">
+          <div className="flex items-center gap-0.5 bg-muted dark:dark:bg-muted p-0.5 rounded-md border border-border/50 dark:border-white/[0.05] text-[11px]">
             <button
               type="button"
               onClick={() => setSortBy("orders")}
@@ -129,7 +129,7 @@ export const OrdersGovernorateTable: React.FC<OrdersGovernorateTableProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث في المحافظات..."
-              className="ps-8 pe-6 py-1 text-xs rounded-md border /80/80border-border dark:border-white/10 bg-muted dark:dark:bg-muted text-foreground dark:dark:text-muted-foreground placeholder-muted w-36 sm:w-48 focus:outline-hidden focus:focus:border-border"
+              className="ps-8 pe-6 py-1 text-xs rounded-md border border-border/80 dark:border-white/10 bg-muted dark:dark:bg-muted text-foreground dark:dark:text-muted-foreground placeholder-muted w-36 sm:w-48 focus:outline-hidden focus:focus:border-border"
             />
             {search && (
               <button
@@ -156,7 +156,7 @@ export const OrdersGovernorateTable: React.FC<OrdersGovernorateTableProps> = ({
         <div className="overflow-x-auto -mx-3.5 sm:mx-0">
           <table className="w-full text-xs min-w-[760px]">
             <thead>
-              <tr className="border-b /60/60border-border dark:border-white/[0.06] text-muted-foreground dark:dark:text-muted-foreground /50/50bg-muted dark:dark:bg-muted text-[11px]">
+              <tr className="border-b border-border/60 dark:border-white/[0.06] text-muted-foreground dark:dark:text-muted-foreground bg-muted/50 dark:dark:bg-muted text-[11px]">
                 <th className="py-2 px-3 text-start font-semibold">المحافظة</th>
                 <th className="py-2 px-3 text-start font-semibold">الطلبات</th>
                 <th className="py-2 px-3 text-start font-semibold">الحصة %</th>
@@ -207,7 +207,7 @@ export const OrdersGovernorateTable: React.FC<OrdersGovernorateTableProps> = ({
                         >
                           {gov.deliveryRate}%
                         </span>
-                        <div className="h-1 flex-1 /60/60bg-muted dark:dark:bg-muted rounded-full overflow-hidden">
+                        <div className="h-1 flex-1 bg-muted/60 dark:dark:bg-muted rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
                               gov.deliveryRate >= 70

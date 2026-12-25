@@ -85,7 +85,7 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
       {/* Desktop View: Table */}
       <div className="hidden md:block overflow-x-auto">
         <Table>
-          <TableHeader className="/50/50bg-muted dark:bg-muted">
+          <TableHeader className="bg-muted/50 dark:bg-muted">
             <TableRow className="border-none">
               {!isMyPermissions && (
                 <TableHead className="text-right font-bold py-4">

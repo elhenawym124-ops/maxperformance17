@@ -43,7 +43,7 @@ export const statusBadge: Record<string, string> = {
   REJECTED:
     "border-destructive/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/[0.08] dark:text-destructive",
   DISABLED:
-    "/70/70border-border bg-muted text-foreground dark:border-border dark:bg-muted/[0.08] dark:text-muted-foreground",
+    "border-border/70 bg-muted text-foreground dark:border-border dark:bg-muted/[0.08] dark:text-muted-foreground",
   PAUSED:
     "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/[0.08] dark:text-primary",
 };

@@ -200,7 +200,7 @@ export default function DentalCaseAssignStageModal({
         </div>
 
         {/* Add new technician to stage section */}
-        <div className="/80/80bg-muted dark:bg-muted p-4 rounded-xl border dark:border-border space-y-3.5">
+        <div className="bg-muted/80 dark:bg-muted p-4 rounded-xl border dark:border-border space-y-3.5">
           <h4 className="text-xs font-bold text-foreground dark:text-muted-foreground flex items-center gap-1.5">
             <UserPlus className="w-4 h-4 text-primary dark:text-primary" />
             إضافة فني جديد إلى المرحلة

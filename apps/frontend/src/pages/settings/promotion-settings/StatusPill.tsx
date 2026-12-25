@@ -22,7 +22,7 @@ export function StatusPill({
           ? warn
             ? "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning"
             : "bg-success/10 text-success dark:bg-success/15 dark:text-success"
-          : "/80/80bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
+          : "bg-muted/80 text-foreground dark:bg-muted dark:text-muted-foreground",
       )}
     >
       <span

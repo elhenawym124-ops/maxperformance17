@@ -18,7 +18,7 @@ export const OrderPreparationHeader: React.FC<OrderPreparationHeaderProps> = ({
   defaultWarehouseName,
 }) => {
   return (
-    <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
+    <Card className="border-border/80 bg-white dark:border-border dark:bg-muted">
       <CardHeader className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-warning bg-warning/10 px-3 py-1 text-xs font-semibold text-warning dark:border-warning/60 dark:bg-warning/15 dark:text-warning">

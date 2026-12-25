@@ -163,7 +163,7 @@ export const statusBadgeClasses: Record<string, string> = {
   RECONNECTING:
     "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   DISCONNECTED:
-    "/70/70border-border bg-muted text-foreground dark:border-border dark:text-muted-foreground",
+    "border-border/70 bg-muted text-foreground dark:border-border dark:text-muted-foreground",
 };
 
 export const quickReplyCategoryKeys = [

@@ -18,7 +18,7 @@ export const CustomerListStatusTabs: React.FC<CustomerListStatusTabsProps> = ({
   ];
 
   return (
-    <div className="/80/80bg-muted dark:bg-muted p-1 rounded-lg border border-border dark:border-border flex items-center gap-1 overflow-x-auto no-scrollbar">
+    <div className="bg-muted/80 dark:bg-muted p-1 rounded-lg border border-border dark:border-border flex items-center gap-1 overflow-x-auto no-scrollbar">
       {tabs.map((tab) => {
         const isActive = currentStatus === tab.id;
         return (

@@ -201,7 +201,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
       <div className="rounded-xl border border-border dark:border-border bg-white dark:bg-muted shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="/70/70bg-muted dark:bg-muted border-b border-border dark:border-border">
+            <thead className="bg-muted/70 dark:bg-muted border-b border-border dark:border-border">
               <tr>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">العميل</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">مستوى الجودة</th>
@@ -230,7 +230,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
                       onClick={() => onSelectCustomer(isSelected ? null : c.id)}
                       className={`cursor-pointer transition-colors ${
                         isSelected
-                          ? "/80/80bg-muted dark:bg-muted"
+                          ? "bg-muted/80 dark:bg-muted"
                           : "hover:hover:bg-muted dark:hover:bg-muted"
                       } border-b border-border dark:border-border last:border-0`}
                     >

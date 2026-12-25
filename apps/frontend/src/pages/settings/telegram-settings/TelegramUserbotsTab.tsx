@@ -135,7 +135,7 @@ export function TelegramUserbotsTab({
             className={`flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border p-4 shadow-xs transition-colors ${
               derivedTheme === "dark"
                 ? "border-border bg-muted"
-                : "/80/80border-border bg-white"
+                : "border-border/80 bg-white"
             }`}
           >
             <div className="flex items-center gap-3.5">

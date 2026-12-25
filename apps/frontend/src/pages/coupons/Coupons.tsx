@@ -16,7 +16,7 @@ const Coupons: React.FC = () => {
   const ctrl = useCouponsController();
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 /50/50bg-muted dark:dark:bg-muted min-h-screen space-y-4" dir="rtl">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 bg-muted/50 dark:dark:bg-muted min-h-screen space-y-4" dir="rtl">
       {/* Header */}
       <CouponsHeader
         loading={ctrl.loading}
@@ -35,7 +35,7 @@ const Coupons: React.FC = () => {
       />
 
       {/* Table Chassis with integrated control bar */}
-      <div className="rounded-xl border /80/80border-border dark:dark:border-border bg-white dark:dark:bg-muted shadow-2xs overflow-hidden">
+      <div className="rounded-xl border border-border/80 dark:dark:border-border bg-white dark:dark:bg-muted shadow-2xs overflow-hidden">
         <CouponsFilterBar
           searchQuery={ctrl.searchQuery}
           onSearchChange={ctrl.setSearchQuery}

@@ -118,7 +118,7 @@ export const TemplateCardsGrid: React.FC<TemplateCardsGridProps> = ({
                     className={
                       template.isActive !== false
                         ? "border-success/70 bg-success/10 text-success dark:border-success/40 dark:bg-success/[0.08] dark:text-success"
-                        : "/70/70border-border bg-muted text-foreground dark:border-border dark:bg-muted/[0.08] dark:text-muted-foreground"
+                        : "border-border/70 bg-muted text-foreground dark:border-border dark:bg-muted/[0.08] dark:text-muted-foreground"
                     }
                   >
                     {template.isActive !== false

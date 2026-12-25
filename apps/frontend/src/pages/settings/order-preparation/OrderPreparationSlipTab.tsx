@@ -75,7 +75,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       {/* Settings Form Column */}
-      <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted">
+      <Card className="border-border/80 bg-white dark:border-border dark:bg-muted">
         <CardHeader>
           <CardTitle className="text-lg font-bold text-foreground dark:text-white">
             إعدادات ورقة التجهيز
@@ -105,7 +105,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
             />
           </div>
 
-          <Separator className="/80/80border-border dark:border-border" />
+          <Separator className="border-border/80 dark:border-border" />
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -166,7 +166,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
             </div>
           </div>
 
-          <Separator className="/80/80border-border dark:border-border" />
+          <Separator className="border-border/80 dark:border-border" />
 
           <div className="space-y-3">
             <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">
@@ -185,7 +185,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
             </div>
           </div>
 
-          <Separator className="/80/80border-border dark:border-border" />
+          <Separator className="border-border/80 dark:border-border" />
 
           <div className="space-y-2">
             <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">
@@ -207,7 +207,7 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
             </div>
           </div>
 
-          <Separator className="/80/80border-border dark:border-border" />
+          <Separator className="border-border/80 dark:border-border" />
 
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">

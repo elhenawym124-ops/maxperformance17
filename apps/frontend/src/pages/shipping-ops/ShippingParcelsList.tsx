@@ -270,7 +270,7 @@ export const ShippingParcelsList: React.FC = () => {
                   className={`px-1.5 py-0.5 rounded-full text-[11px] tabular-nums font-bold ${
                     isSelected
                       ? 'bg-white/20 text-white'
-                      : '/80/80bg-muted dark:bg-muted text-foreground dark:text-muted-foreground'
+                      : 'bg-muted/80 dark:bg-muted text-foreground dark:text-muted-foreground'
                   }`}
                 >
                   {count}

@@ -18,7 +18,7 @@ export const OrdersTopProductsTable: React.FC<OrdersTopProductsTableProps> = ({
     <div className="p-3 sm:p-4 bg-white dark:bg-[#0a0a0c]">
       <div className="flex items-center justify-between pb-2.5 border-b border-border dark:border-white/[0.06] mb-3">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md /10/10bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-md bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
             <CubeIcon className="h-3.5 w-3.5" />
           </div>
           <div>
@@ -45,7 +45,7 @@ export const OrdersTopProductsTable: React.FC<OrdersTopProductsTableProps> = ({
         <div className="overflow-x-auto -mx-3.5 sm:mx-0">
           <table className="w-full text-xs min-w-[640px]">
             <thead>
-              <tr className="border-b /60/60border-border dark:border-white/[0.06] text-muted-foreground dark:dark:text-muted-foreground /50/50bg-muted dark:dark:bg-muted text-[11px]">
+              <tr className="border-b border-border/60 dark:border-white/[0.06] text-muted-foreground dark:dark:text-muted-foreground bg-muted/50 dark:dark:bg-muted text-[11px]">
                 <th className="py-2 px-3 text-start font-semibold">المنتج</th>
                 <th className="py-2 px-3 text-start font-semibold">الكمية المباعة</th>
                 <th className="py-2 px-3 text-start font-semibold">عدد الطلبات</th>
@@ -66,7 +66,7 @@ export const OrdersTopProductsTable: React.FC<OrdersTopProductsTableProps> = ({
                           loading="lazy"
                         />
                       ) : (
-                        <div className="h-6 w-6 rounded bg-muted dark:dark:bg-muted text-muted-foreground flex items-center justify-center shrink-0 border /60/60border-border dark:border-white/10">
+                        <div className="h-6 w-6 rounded bg-muted dark:dark:bg-muted text-muted-foreground flex items-center justify-center shrink-0 border border-border/60 dark:border-white/10">
                           <CubeIcon className="h-3 w-3" />
                         </div>
                       )}

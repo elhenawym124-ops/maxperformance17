@@ -35,7 +35,7 @@ export const StorePromotionRelatedNav: React.FC<StorePromotionRelatedNavProps> =
               "group flex min-w-[240px] shrink-0 items-start gap-2.5 rounded-xl border px-3.5 py-3 transition hover:-translate-y-px sm:min-w-0",
               isCurrent
                 ? "border-warning/80 bg-warning/10 shadow-xs dark:border-warning/70 dark:bg-warning/15"
-                : "/70/70border-border bg-white/85 hover:border-border hover:shadow-sm dark:border-border dark:bg-muted dark:hover:border-border"
+                : "border-border/70 bg-white/85 hover:border-border hover:shadow-sm dark:border-border dark:bg-muted dark:hover:border-border"
             )}
           >
             <span

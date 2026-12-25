@@ -102,6 +102,6 @@ export const CREATIVE_STUDIO_PRESETS: CreativePreset[] = [
       "clean minimalist product podium, matte sand architectural geometric block, soft diffused studio daylight, aesthetic editorial studio, ultra sharp, contemporary design",
     lightingStyle: "إضاءة سوفت بوكس بيضاء متوازنة",
     previewGradient: "from-stone-700/30 via-stone-800 to-neutral-900",
-    badgeColor: "/20/20bg-muted text-muted-foreground border-border",
+    badgeColor: "bg-muted text-muted-foreground border-border",
   },
 ];

@@ -32,9 +32,9 @@ export const OrderLifecycleColumn: React.FC<OrderLifecycleColumnProps> = ({
 
   return (
     <div className="p-3.5 sm:p-4 flex flex-col min-w-0">
-      <div className="flex items-center justify-between pb-2 mb-2 border-b /60/60border-border dark:border-white/[0.06]">
+      <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/60 dark:border-white/[0.06]">
         <div className="flex items-center gap-1.5">
-          <div className="w-6 h-6 rounded-md /10/10bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-md bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
             <ChartBarIcon className="h-3.5 w-3.5" />
           </div>
           <h3 className="text-xs font-bold text-foreground dark:text-white uppercase tracking-wider">

@@ -296,7 +296,7 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="/80/80bg-muted dark:bg-muted font-bold border-t-2 border-border dark:border-border text-foreground dark:text-muted-foreground">
+              <tfoot className="bg-muted/80 dark:bg-muted font-bold border-t-2 border-border dark:border-border text-foreground dark:text-muted-foreground">
                 <tr>
                   <td className="py-3 px-4">الإجمالي الكلي</td>
                   <td className="py-3 px-4 text-center tabular-nums">{formatNumber(totals.shipments)}</td>

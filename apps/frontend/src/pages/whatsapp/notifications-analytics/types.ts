@@ -47,5 +47,5 @@ export const STATUS_BADGE_CLASSES: Record<string, string> = {
   FAILED:
     "border-destructive/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:text-destructive",
   CANCELLED:
-    "/70/70border-border bg-muted text-foreground dark:border-border dark:text-muted-foreground",
+    "border-border/70 bg-muted text-foreground dark:border-border dark:text-muted-foreground",
 };

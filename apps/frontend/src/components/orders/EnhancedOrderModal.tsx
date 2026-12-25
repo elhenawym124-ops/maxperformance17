@@ -61,7 +61,7 @@ export const EnhancedOrderModal: React.FC<EnhancedOrderModalProps> = (props) => 
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="relative flex max-h-[calc(100vh-0.5rem)] flex-col overflow-hidden rounded-t-[28px] border /70/70border-border bg-white/96 shadow-2xl dark:dark:border-border dark:dark:bg-muted sm:max-h-[calc(100vh-2rem)] sm:rounded-[24px] modal-panel"
+        className="relative flex max-h-[calc(100vh-0.5rem)] flex-col overflow-hidden rounded-t-[28px] border border-border/70 bg-white/96 shadow-2xl dark:dark:border-border dark:dark:bg-muted sm:max-h-[calc(100vh-2rem)] sm:rounded-[24px] modal-panel"
       >
         <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-muted dark:dark:bg-muted sm:hidden" />
         <div className="flex-1 overflow-y-auto px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3">
