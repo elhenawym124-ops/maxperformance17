@@ -261,3 +261,77 @@ async def test_get_company_carrier_capabilities_reads_db_and_caches(monkeypatch)
     assert calls["n"] == 2
 
     invalidate_company_carriers("comp_cache_test")
+
+
+def test_base_agent_dedupes_db_rules_matching_agents_md_and_renders_distinct_rules():
+    from src.agents.base import BaseAgent, BaseAgentConfig
+
+    agents_md = "# قواعد التنسيق\nقاعدة قياسية من القالب"
+    # Case 1: spawn_agent copied AGENTS.md verbatim into db_agent.rules -> must NOT duplicate into <merchant_rules>
+    agent_dup = BaseAgent(
+        BaseAgentConfig(
+            id="a1",
+            name="سارة — خدمة العملاء",
+            role="SUPPORT",
+            company_id="c1",
+            template_slug="whatsapp-support-agent",
+            persona={"company_name": "متجر النور"},
+            instructions={"soul": "أهلاً أنا {{ agent_display_name }}", "agents": agents_md},
+        )
+    )
+    agent_dup._db_rules = agents_md
+    prompt_dup = agent_dup._get_system_prompt()
+    assert "<merchant_rules>" not in prompt_dup
+
+    # Case 2: distinct merchant rule overlay -> rendered cleanly inside <merchant_rules>
+    agent_custom = BaseAgent(
+        BaseAgentConfig(
+            id="a2",
+            name="سارة — خدمة العملاء",
+            role="SUPPORT",
+            company_id="c1",
+            template_slug="whatsapp-support-agent",
+            persona={
+                "company_name": "متجر النور",
+                "merchantRules": "ممنوع تأكيد تأجيل المندوب بدون موافقة العميل في {{ company_name }}.",
+            },
+            instructions={"soul": "أهلاً أنا {{ agent_display_name }}", "agents": agents_md},
+        )
+    )
+    prompt_custom = agent_custom._get_system_prompt()
+    assert "<merchant_rules>" in prompt_custom
+    assert "ممنوع تأكيد تأجيل المندوب بدون موافقة العميل في متجر النور." in prompt_custom
+
+
+@pytest.mark.asyncio
+async def test_channel_profile_preserves_load_skill_when_agent_has_skills():
+    from unittest.mock import AsyncMock
+    from pydantic import BaseModel
+
+    class _LoadSkillInput(BaseModel):
+        skill_id: str
+
+    agent = _support_agent()
+    wa_ctx = PipelineContext(
+        message="عايز ألغي الأوردر",
+        thread_id="t_skill_loader",
+        company_id="comp_1",
+        customer_id="cust_1",
+        agent=agent,
+        channel="whatsapp",
+        is_customer_channel=True,
+    )
+    fake_load = AsyncMock(return_value={"skill": "order-cancellation", "loaded": True})
+    fake_registry = SimpleNamespace(
+        resolve=lambda name: SimpleNamespace(name=name, func=fake_load, input_model=_LoadSkillInput)
+        if name == "load_skill"
+        else None,
+        get_all_tools=lambda: [SimpleNamespace(name="load_skill"), SimpleNamespace(name="whatsapp_send")],
+    )
+    res = await _execute_one_tool(
+        wa_ctx,
+        fake_registry,
+        {"function": {"name": "load_skill", "arguments": '{"skill_id":"order-cancellation"}'}},
+    )
+    assert res["status"] == "success"
+    fake_load.assert_awaited_once()

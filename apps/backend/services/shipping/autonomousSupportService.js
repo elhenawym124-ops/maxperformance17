@@ -12,6 +12,25 @@ const { getSharedPrismaClient } = require('../sharedDatabase');
 const aiServiceAdminClient = require('../aiServiceAdminClient');
 const ticketThreadService = require('./ticketThreadService');
 
+let _cachedShippingProvider = null;
+function supportsCarrierTicketReply(providerKey) {
+  if (!providerKey) return true; // legacy rows/tests without providerKey default to supported
+  const key = String(providerKey).trim().toUpperCase();
+  if (key === 'TURBO' || key === 'DEMO' || key.endsWith('_DEMO')) return true;
+  try {
+    if (!_cachedShippingProvider) {
+      _cachedShippingProvider = {
+        getTicketAdapter: require('../shippingProviderService').getTicketAdapter,
+        manualTicketAdapter: require('./adapters/manualTicketAdapter'),
+      };
+    }
+    const adapter = _cachedShippingProvider.getTicketAdapter({ providerKey: key });
+    return Boolean(adapter && adapter !== _cachedShippingProvider.manualTicketAdapter);
+  } catch {
+    return false;
+  }
+}
+
 let _cachedTurboService = null;
 function getTurboServiceClass() {
   if (!_cachedTurboService) {
@@ -226,6 +245,9 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
 
     for (const ticket of openTickets) {
       if (tickets.length >= MAX_TICKETS_PER_CYCLE) break;
+      // Skip tickets belonging to carriers without a live ticket-reply API (e.g. BOSTA/MEGA/MANUAL)
+      // so the autonomous runner never wastes LLM cycles on guaranteed PROVIDER_UNSUPPORTED calls.
+      if (!supportsCarrierTicketReply(ticket.providerKey)) continue;
       const latestMsg = prisma.carrierTicketMessage?.findFirst
         ? await prisma.carrierTicketMessage.findFirst({
             where: { ticketId: ticket.id },

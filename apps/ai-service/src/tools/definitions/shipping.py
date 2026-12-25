@@ -551,6 +551,9 @@ async def shipping_company_connect(input_data: ShippingCompanyConnectInput) -> d
             name=input_data.name,
         )
 
+    from src.tools.carrier_scope import invalidate_company_carriers
+    invalidate_company_carriers(company_id)
+
     return _executed_result("SHIPPING_COMPANY_CONNECTED", res)
 
 
@@ -579,6 +582,9 @@ async def shipping_company_toggle(input_data: ShippingCompanyToggleInput) -> dic
             carrier_slug_or_id=input_data.carrier_slug_or_id,
             is_active=input_data.is_active,
         )
+
+    from src.tools.carrier_scope import invalidate_company_carriers
+    invalidate_company_carriers(company_id)
 
     return _executed_result("SHIPPING_COMPANY_TOGGLED", res)
 

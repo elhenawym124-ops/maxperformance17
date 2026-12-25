@@ -172,3 +172,28 @@ async def test_blocks_non_turbo_shipped_order_via_generic_tracking_number():
     res = await OrderRepository(session).cancel_order("c_bosta", "ORD-B1", "01037771603")
     assert res["blockedReason"] == "ALREADY_SHIPPED"
     assert "BOSTA-882199" in res["error"]
+
+
+@pytest.mark.asyncio
+async def test_zero_company_cancel_limit_disables_auto_cancel():
+    company_zero_val = SimpleNamespace(
+        currency="EGP",
+        settings='{"shipping_agent_threads":{"cancelMaxTotal":0}}',
+    )
+    res1 = await OrderRepository(_FakeSession(order=_order(total=50.0), company=company_zero_val)).cancel_order(
+        "c_no_cancel", "ORD-Z1", "01037771603"
+    )
+    assert res1["success"] is False
+    assert res1["blockedReason"] == "VALUE_LIMIT"
+    assert res1["limit"] == 0.0
+
+    company_zero_daily = SimpleNamespace(
+        currency="EGP",
+        settings='{"shipping_agent_threads":{"cancelDailyLimit":0}}',
+    )
+    res2 = await OrderRepository(_FakeSession(order=_order(total=50.0), today_count=0, company=company_zero_daily)).cancel_order(
+        "c_no_cancel_2", "ORD-Z2", "01037771603"
+    )
+    assert res2["success"] is False
+    assert res2["blockedReason"] == "DAILY_LIMIT"
+    assert res2["limit"] == 0

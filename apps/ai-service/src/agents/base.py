@@ -304,7 +304,10 @@ class BaseAgent:
             output_schema=overrides.get("output_schema") or profile.output_schema,
             status=overrides.get("status", "ACTIVE"),
             handoffs=overrides.get("handoffs") or profile.handoffs,
-            config=overrides.get("config") or {},
+            config={
+                **(getattr(template, "config", None) if isinstance(getattr(template, "config", None), dict) else {}),
+                **(overrides.get("config") or {}),
+            },
         )
         # Load agent-specific hooks based on template slug
         config.hooks = _load_hooks_for_template(template_slug)
@@ -820,12 +823,19 @@ class BaseAgent:
         Subclasses may override this to provide role-specific prompts.
         """
         now = _utcnow().timestamp()
-        merchant_rules_text = str(
+        explicit_merchant_rules = str(
             self.persona.get("merchantRules")
             or self.persona.get("merchant_rules")
-            or getattr(self, "_db_rules", "")
             or ""
         ).strip()
+        # Avoid duplicating AGENTS.md: spawn_agent historically copied template.rules
+        # (== instructions_agents) into agent.rules. Only treat _db_rules as a separate
+        # merchant overlay when it genuinely differs from instructions["agents"].
+        raw_db_rules = str(getattr(self, "_db_rules", "") or "").strip()
+        agents_text = str(self._instructions.get("agents") or "").strip()
+        merchant_rules_text = explicit_merchant_rules or (
+            raw_db_rules if (raw_db_rules and raw_db_rules != agents_text) else ""
+        )
         cache_key = (
             hash(json.dumps(self._instructions, sort_keys=True, default=str)),
             self.model,
