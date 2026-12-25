@@ -308,7 +308,7 @@ export default function ThemeDetails() {
             {theme.canPurchase ? (
               <>
                 <button
-                  className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
+                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 active:scale-[0.97]"
                   disabled={busy}
                   onClick={purchase}
                 >
@@ -326,7 +326,7 @@ export default function ThemeDetails() {
               </>
             ) : (
               <button
-                className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]"
+                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 active:scale-[0.97]"
                 disabled={busy || !theme.canActivate}
                 onClick={() => activate()}
               >
@@ -405,7 +405,7 @@ export default function ThemeDetails() {
                   className="min-h-[80px] rounded-lg border border-border/70 bg-background px-3 py-2 text-sm"
                 />
                 <button
-                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white active:scale-[0.97] disabled:opacity-60"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 active:scale-[0.97] disabled:opacity-60"
                   disabled={reviewBusy}
                   onClick={submitReview}
                 >
