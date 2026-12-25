@@ -50,6 +50,8 @@ jobs:
           # Catches undeclared imports (the jinja2 class of breakage) and any
           # module that stopped importing — blocking gate.
           uv run pytest --collect-only -q
+          # Two migration heads make every deploy skip its migrations.
+          uv run pytest tests/integration/test_migrations.py -q
 
       - name: Framework and mcp compatibility (blocking)
         working-directory: apps/ai-service

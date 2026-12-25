@@ -20,6 +20,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     # Step 1: Add CompanyAgent fields to ai.agents
+    # channels was added by hand on the live database, never by a migration
+    op.execute("ALTER TABLE ai.agents ADD COLUMN IF NOT EXISTS channels JSONB")
+    op.execute("ALTER TABLE ai.company_agents ADD COLUMN IF NOT EXISTS channels JSONB")
     op.add_column("agents", sa.Column("description", sa.String(500), nullable=True), schema="ai")
     op.add_column("agents", sa.Column("icon", sa.String(50), nullable=True), schema="ai")
     op.add_column("agents", sa.Column("soul", sa.Text(), nullable=True), schema="ai")

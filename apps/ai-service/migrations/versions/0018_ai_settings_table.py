@@ -41,6 +41,9 @@ def upgrade() -> None:
     )
     op.create_index(None, "ai_settings", ["companyId"], schema="ai")
 
+    # public.ai_settings is owned by the backend and absent on a fresh database
+    if not sa.inspect(op.get_bind()).has_table("ai_settings", schema="public"):
+        return
     op.execute(
         """
         INSERT INTO ai.ai_settings (id, "companyId", "autoReplyEnabled", "promptTemplate",

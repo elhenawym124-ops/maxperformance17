@@ -14,9 +14,7 @@ from __future__ import annotations
 
 from typing import Sequence, Union
 
-import sqlalchemy as sa
 from alembic import op
-from sqlalchemy.dialects.postgresql import JSONB
 
 revision: str = "0035"
 down_revision: Union[str, None] = "0034"
@@ -25,15 +23,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "agent_templates",
-        sa.Column(
-            "forbidden_tools",
-            JSONB,
-            nullable=False,
-            server_default=sa.text("'[]'::jsonb"),
-        ),
-        schema="ai",
+    op.execute(
+        "ALTER TABLE ai.agent_templates "
+        "ADD COLUMN IF NOT EXISTS forbidden_tools JSONB NOT NULL DEFAULT '[]'::jsonb"
     )
 
 

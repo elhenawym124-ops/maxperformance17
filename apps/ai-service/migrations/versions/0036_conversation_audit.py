@@ -79,6 +79,24 @@ def upgrade() -> None:
         ON ai.conversation_audit_findings (company_id, agent_id, status, occurrence_count DESC);
         """
     )
+    # The service creates these tables itself (ensure_audit_tables) without this
+    # index, so repeated OPEN rows may exist: keep the most-seen one open.
+    op.execute(
+        """
+        UPDATE ai.conversation_audit_findings f
+        SET status = 'DISMISSED', resolved_by = 'migration-0036', resolved_at = NOW(),
+            resolution_note = 'Duplicate of an open finding', updated_at = NOW()
+        FROM (
+            SELECT id, ROW_NUMBER() OVER (
+                PARTITION BY company_id, agent_id, issue_key
+                ORDER BY occurrence_count DESC, last_seen_at DESC, id
+            ) AS n
+            FROM ai.conversation_audit_findings
+            WHERE status = 'OPEN'
+        ) d
+        WHERE f.id = d.id AND d.n > 1;
+        """
+    )
     op.execute(
         """
         CREATE UNIQUE INDEX IF NOT EXISTS uq_conv_audit_findings_open_key

@@ -709,6 +709,7 @@ async def upsert_audit_finding(
                     1, CAST(:samples AS jsonb), 'OPEN',
                     :now, :now, :now, :now
                 )
+                ON CONFLICT DO NOTHING
                 """
             ),
             {

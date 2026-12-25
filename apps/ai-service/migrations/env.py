@@ -2,7 +2,7 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import pool
+from sqlalchemy import inspect, pool, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.config import get_settings
@@ -30,6 +30,10 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection):
+    # alembic_version lives in the ai schema, so it must exist before revision 0001
+    if not inspect(connection).has_schema("ai"):
+        connection.execute(text("CREATE SCHEMA ai"))
+    connection.commit()  # alembic only commits a transaction it opened itself
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
