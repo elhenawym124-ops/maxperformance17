@@ -74,7 +74,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({
         };
       case "warning":
         return {
-          icon: <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />,
+          icon: <AlertTriangle className="w-4 h-4 text-warning shrink-0" />,
           border: "border-amber-500/30",
         };
       case "info":

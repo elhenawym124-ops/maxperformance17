@@ -33,12 +33,12 @@ interface CheckNumberDialogProps {
 
 const providerBadge: Record<WhatsAppProvider, { label: string; className: string }> = {
   META_CLOUD: { label: "Cloud API", className: "border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-400" },
-  BAILEYS: { label: "Baileys", className: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  BAILEYS: { label: "Baileys", className: "border-amber-500/20 bg-amber-500/10 text-warning dark:text-amber-400" },
 };
 
 const statusBadge: Record<string, { label: string; className: string }> = {
   connected: { label: "متصل", className: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  connecting: { label: "جاري الاتصال", className: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  connecting: { label: "جاري الاتصال", className: "border-amber-500/20 bg-amber-500/10 text-warning dark:text-amber-400" },
   disconnected: { label: "غير متصل", className: "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400" },
 };
 

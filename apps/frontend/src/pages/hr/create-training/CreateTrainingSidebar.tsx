@@ -141,7 +141,7 @@ export const CreateTrainingSidebar: React.FC<CreateTrainingSidebarProps> = ({
         </div>
         <CardContent className="p-6 space-y-4">
           <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center">
-            <Lightbulb className="h-6 w-6 text-warning" />
+            <Lightbulb className="h-6 w-6 text-[color:var(--color-warning)]" />
           </div>
           <h3 className="text-xl font-black">نصيحة التدريب</h3>
           <p className="text-white/90 text-sm leading-relaxed font-medium">

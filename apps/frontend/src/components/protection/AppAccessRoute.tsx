@@ -203,7 +203,7 @@ export const AppAccessRoute: React.FC<AppAccessRouteProps> = ({
               {/* Lock Badge */}
               <div className={`mx-auto w-14 h-14 rounded-2xl flex items-center justify-center shadow-inner ${
                 isKnownApp 
-                  ? "bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400"
+                  ? "bg-amber-500/10 border border-amber-500/20 text-warning dark:text-amber-400"
                   : "bg-destructive/10 border border-destructive/20 text-destructive"
               }`}>
                 {isKnownApp ? <Lock className="w-7 h-7" /> : <AlertCircle className="w-7 h-7" />}

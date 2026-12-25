@@ -29,7 +29,7 @@ const statusColor = (status?: string) => {
   return "bg-rose-500/10 text-destructive dark:text-destructive border-destructive/20";
 };
 
-const latencyColor = (ms: number) => ms < 1000 ? "text-emerald-600 dark:text-success" : ms < 5000 ? "text-amber-600 dark:text-warning" : "text-rose-600 dark:text-destructive";
+const latencyColor = (ms: number) => ms < 1000 ? "text-emerald-600 dark:text-success" : ms < 5000 ? "text-warning dark:text-warning" : "text-rose-600 dark:text-destructive";
 
 function formatTime(iso: string) {
   const d = new Date(iso);

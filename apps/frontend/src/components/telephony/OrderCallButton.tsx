@@ -220,7 +220,7 @@ export const OrderCallButton: React.FC<OrderCallButtonProps> = ({
         isNativeApp
           ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
           : isBrowserDevice
-          ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
+          ? "bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/30"
           : "bg-muted/50 text-muted-foreground border-border/60"
       }`}
       title={
@@ -244,7 +244,7 @@ export const OrderCallButton: React.FC<OrderCallButtonProps> = ({
           }`}
         />
       )}
-      <Smartphone className={`size-3 shrink-0 ${isNativeApp ? "text-emerald-500" : isBrowserDevice ? "text-amber-500" : "text-muted-foreground"}`} />
+      <Smartphone className={`size-3 shrink-0 ${isNativeApp ? "text-emerald-500" : isBrowserDevice ? "text-warning" : "text-muted-foreground"}`} />
       <span className="truncate max-w-[125px]">
         {isNativeApp
           ? `${presence.device?.deviceName || "أندرويد"} (مباشر)`

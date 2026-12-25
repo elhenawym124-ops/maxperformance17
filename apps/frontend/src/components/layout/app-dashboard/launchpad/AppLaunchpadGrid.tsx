@@ -28,7 +28,7 @@ export const AppLaunchpadGrid: React.FC<AppLaunchpadGridProps> = ({
         <section aria-label="التطبيقات المفضلة" className="pb-4 border-b border-slate-200/60 dark:border-slate-800/60">
           <div className="flex items-center justify-between mb-3 px-1">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-              <Star className="size-3.5 text-amber-500 fill-amber-500" />
+              <Star className="size-3.5 text-warning fill-warning" />
               <span>المثبتة في المفضلة</span>
             </div>
             <span className="text-[11px] text-slate-400 font-medium">وصول فوري</span>

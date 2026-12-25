@@ -225,7 +225,7 @@ const OrderNotificationBell: React.FC = () => {
         title="الطلبات الجديدة"
         aria-label="الطلبات الجديدة"
       >
-        <Bell className={`size-4.5 transition-colors ${hasNew ? "fill-amber-500/20 text-amber-500" : "text-muted-foreground"}`} />
+        <Bell className={`size-4.5 transition-colors ${hasNew ? "fill-amber-500/20 text-warning" : "text-muted-foreground"}`} />
         {hasNew && (
           <span className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-background bg-rose-500 px-1 font-mono text-[10px] font-bold text-white tabular-nums shadow-xs">
             {newOrdersCount > 99 ? "99+" : newOrdersCount}

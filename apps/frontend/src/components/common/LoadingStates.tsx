@@ -102,7 +102,7 @@ export const RetryIndicator: React.FC<RetryIndicatorProps> = ({
   return (
     <div className="flex items-center justify-center p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-amber-700 dark:text-amber-300">
       <div className="flex items-center gap-2.5">
-        <RotateCw className="w-4 h-4 animate-spin text-amber-600 shrink-0" />
+        <RotateCw className="w-4 h-4 animate-spin text-warning shrink-0" />
         <div className="text-xs leading-normal">
           <p className="font-semibold">
             جاري إعادة المحاولة... <span className="font-mono tabular-nums">({retryCount}/{maxRetries})</span>

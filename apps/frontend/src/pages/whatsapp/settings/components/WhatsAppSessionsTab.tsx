@@ -86,7 +86,7 @@ export const WhatsAppSessionsTab: React.FC<WhatsAppSessionsTabProps> = ({
       {sessions.length === 0 ? (
         <WhatsAppSurfaceCard contentClassName="p-4 sm:p-6">
           <Alert className="rounded-xl border-border/70 bg-[color:var(--color-card)]">
-            <AlertCircle className="size-4 text-[color:var(--color-warning)]" />
+            <AlertCircle className="size-4 text-warning" />
             <AlertTitle>لا توجد جلسات بعد</AlertTitle>
             <AlertDescription>{t("whatsappSettings.noSessions")}</AlertDescription>
           </Alert>

@@ -96,11 +96,11 @@ const CommentStatsWidget = () => {
           </div>
 
           <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2.5">
-            <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+            <div className="flex items-center gap-1.5 text-xs text-warning dark:text-amber-400">
               <Clock className="size-3.5" />
               <span>قيد الانتظار</span>
             </div>
-            <p className="mt-1 font-mono text-lg font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+            <p className="mt-1 font-mono text-lg font-bold text-warning dark:text-amber-400 tabular-nums">
               {stats.pending.toLocaleString()}
             </p>
           </div>

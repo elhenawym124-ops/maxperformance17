@@ -35,7 +35,7 @@ const CompanyProtectedRoute: React.FC<CompanyProtectedRouteProps> = ({
     return (
       <div className="flex items-center justify-center min-h-screen bg-background/95 p-4 text-foreground" dir="rtl">
         <div className="text-center bg-card border border-border/80 rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-xl space-y-4">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-warning dark:text-amber-400 flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
           <div className="space-y-1.5">
@@ -76,7 +76,7 @@ const CompanyProtectedRoute: React.FC<CompanyProtectedRouteProps> = ({
     return (
       <div className="flex items-center justify-center min-h-screen bg-background/95 p-4 text-foreground" dir="rtl">
         <div className="text-center bg-card border border-border/80 rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-xl space-y-4">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-warning dark:text-amber-400 flex items-center justify-center">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div className="space-y-1.5">
@@ -144,7 +144,7 @@ export const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({
     return (
       <div className="flex items-center justify-center min-h-screen bg-background/95 p-4 text-foreground" dir="rtl">
         <div className="text-center bg-card border border-border/80 rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-warning dark:text-amber-400 flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
           <div className="space-y-1.5">
@@ -196,7 +196,7 @@ export const PermissionProtectedRoute: React.FC<PermissionProtectedRouteProps> =
     return (
       <div className="flex items-center justify-center min-h-screen bg-background/95 p-4 text-foreground" dir="rtl">
         <div className="text-center bg-card border border-border/80 rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-warning dark:text-amber-400 flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
           <div className="space-y-1.5">

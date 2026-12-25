@@ -64,7 +64,7 @@ export const CopilotActionCard: React.FC<CopilotActionCardProps> = ({ card, onDe
           className={cn(
             "rounded-md px-2 py-0.5 text-[10px] font-semibold font-mono tabular-nums shrink-0 border",
             card.status === 'pending'
-              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+              ? 'bg-amber-500/10 text-warning dark:text-amber-400 border-amber-500/20'
               : card.status === 'approved'
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
               : 'bg-muted text-muted-foreground border-border/60',

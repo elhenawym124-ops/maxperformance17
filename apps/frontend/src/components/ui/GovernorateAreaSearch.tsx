@@ -294,7 +294,7 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
                           <span className="truncate">{result.area}</span>
                         </div>
                         {result.confidence < 0.7 && (
-                          <span className="text-[10px] text-amber-500 font-medium shrink-0">
+                          <span className="text-[10px] text-warning font-medium shrink-0">
                             تأكيد
                           </span>
                         )}

@@ -605,7 +605,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   const getIcon = (type: string) => {
     const t = String(type || "").toLowerCase();
     if (t.includes("stoppage") || t.includes("order_sync")) {
-      return <ExclamationTriangleIcon className="w-5 h-5 text-amber-500 animate-pulse" />;
+      return <ExclamationTriangleIcon className="w-5 h-5 text-warning animate-pulse" />;
     }
     if (t.includes("ad_campaign") || t.includes("ads_stopped")) {
       return <XCircleIcon className="w-5 h-5 text-rose-500 animate-pulse" />;
@@ -623,7 +623,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
       case "error":
         return <XCircleIcon className="w-5 h-5 text-red-500 dark:text-red-400" />;
       case "warning":
-        return <ExclamationTriangleIcon className="w-5 h-5 text-yellow-500 dark:text-yellow-400" />;
+        return <ExclamationTriangleIcon className="w-5 h-5 text-warning dark:text-yellow-400" />;
       case "info":
         return <InformationCircleIcon className="w-5 h-5 text-blue-500 dark:text-blue-400" />;
       case "success":

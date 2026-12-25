@@ -33,7 +33,7 @@ const PendingApprovalsBadge: React.FC = () => {
   const label = `${count} مسودة اعتماد معلقة`;
   return (
     <span
-      className="inline-flex items-center rounded-full bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.2 text-[10px] font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400"
+      className="inline-flex items-center rounded-full bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.2 text-[10px] font-semibold font-mono tabular-nums text-warning dark:text-amber-400"
       title={label}
       aria-label={label}
     >

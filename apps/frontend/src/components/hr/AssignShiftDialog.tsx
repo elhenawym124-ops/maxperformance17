@@ -295,7 +295,7 @@ const AssignShiftDialog: React.FC<AssignShiftDialogProps> = ({
           {existingAssignments.length > 0 && (
             <div className="bg-amber-50/50 border border-amber-100 rounded-2xl p-4 animate-in fade-in zoom-in-95">
               <div className="flex items-start gap-3">
-                <div className="p-2 bg-amber-100 rounded-xl text-amber-600">
+                <div className="p-2 bg-amber-100 rounded-xl text-warning">
                   <AlertTriangle className="h-5 w-5" />
                 </div>
                 <div className="pt-0.5">

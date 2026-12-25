@@ -201,7 +201,7 @@ export const FacebookChatHeaderMobileMenu: React.FC<FacebookChatHeaderMobileMenu
         >
           <Star
             className={`h-4 w-4 ${
-              isPriority ? 'fill-amber-500 text-warning' : 'text-muted-foreground'
+              isPriority ? 'fill-warning text-warning' : 'text-muted-foreground'
             }`}
           />
           <span>

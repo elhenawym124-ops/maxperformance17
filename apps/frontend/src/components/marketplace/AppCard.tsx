@@ -133,7 +133,7 @@ export function AppCard({
               {app.name}
             </h3>
             {showRating && app.rating != null && app.rating > 0 && (
-              <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] text-amber-500 shrink-0 font-bold">
+              <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] text-warning shrink-0 font-bold">
                 <Star size={10} className="fill-current" />
                 {app.rating.toFixed(1)}
               </span>

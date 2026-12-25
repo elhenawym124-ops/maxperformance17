@@ -97,7 +97,7 @@ export const DesktopToolsRow: React.FC<DesktopToolsRowProps> = ({
       show: Boolean(onOpenPoll),
       label: "استطلاع رأي",
       icon: ChartBarIcon,
-      color: "text-amber-500",
+      color: "text-warning",
       action: onOpenPoll,
     },
     {

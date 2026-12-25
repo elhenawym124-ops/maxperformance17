@@ -139,7 +139,7 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
               </div>
               {customer.customerRating && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning border border-warning dark:border-warning">
-                  <Star size={11} className="text-amber-500 fill-warning" />
+                  <Star size={11} className="text-warning fill-warning" />
                   {customer.customerRating}
                 </span>
               )}
@@ -158,7 +158,7 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
 
             {customer.notes && (
               <div className="flex items-start gap-1.5 text-muted-foreground">
-                <FileText size={13} className="text-amber-500 shrink-0 mt-0.5" />
+                <FileText size={13} className="text-warning shrink-0 mt-0.5" />
                 <span className="leading-snug">{customer.notes}</span>
               </div>
             )}

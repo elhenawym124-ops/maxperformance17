@@ -69,7 +69,7 @@ export const VideoBlock: React.FC<{
 
       {embedUrl && embedFailed && (
         <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-300/70 bg-amber-50 p-3.5 dark:border-amber-500/40 dark:bg-amber-500/10">
-          <VideoOff className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+          <VideoOff className="h-4 w-4 shrink-0 text-warning dark:text-amber-400 mt-0.5" />
           <div className="text-xs leading-relaxed">
             <span className="block font-bold text-foreground">
               {t("explanations.videoUnavailable", "الفيديو التوضيحي مش متاح حاليًا")}

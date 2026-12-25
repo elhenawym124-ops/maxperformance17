@@ -151,8 +151,8 @@ export const AppVersionSettingsCard: React.FC = () => {
             <div className="flex items-center gap-1.5 mt-1">
               {hasUpdate ? (
                 <>
-                  <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
-                  <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                  <AlertCircle className="w-4 h-4 text-warning shrink-0" />
+                  <span className="text-xs font-semibold text-warning dark:text-amber-400">
                     يتوفر إصدار أحدث جاهز
                   </span>
                 </>

@@ -162,7 +162,7 @@ export const ROLES = [
 
 export const toneColors: Record<string, string> = {
   empathetic: "text-pink-600 bg-primary/10 dark:bg-primary/15 dark:text-primary",
-  persuasive: "text-amber-600 bg-warning/10 dark:bg-warning/15 dark:text-warning",
+  persuasive: "text-warning bg-warning/10 dark:bg-warning/15 dark:text-warning",
   professional: "text-blue-600 bg-primary/10 dark:bg-primary/15 dark:text-primary",
   analytical: "text-slate-600 bg-muted dark:bg-muted dark:text-muted-foreground",
   creative: "text-violet-600 bg-primary/10 dark:bg-primary/15 dark:text-primary",

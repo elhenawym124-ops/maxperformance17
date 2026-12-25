@@ -635,7 +635,7 @@ export const PurchaseOrderDetail: React.FC = () => {
                         </TableCell>
                         <TableCell className="text-center font-mono font-semibold">{reqQty}</TableCell>
                         <TableCell className="text-center font-mono font-bold">
-                          <span className={isFullyReceived ? "text-emerald-600" : recQty > 0 ? "text-amber-600" : "text-muted-foreground"}>
+                          <span className={isFullyReceived ? "text-emerald-600" : recQty > 0 ? "text-warning" : "text-muted-foreground"}>
                             {recQty}
                           </span>
                         </TableCell>

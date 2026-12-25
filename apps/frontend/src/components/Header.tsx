@@ -135,7 +135,7 @@ const GlobalTimer: React.FC = () => {
                           {formatTime(secs)}
                         </span>
                         {timer.isPaused && (
-                          <span className="text-[10px] text-yellow-500">⏸️</span>
+                          <span className="text-[10px] text-warning">⏸️</span>
                         )}
                       </div>
                       <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate">
@@ -154,7 +154,7 @@ const GlobalTimer: React.FC = () => {
                       ) : (
                         <button
                           onClick={() => pauseTimer(timer.taskId!, timer.id || undefined)}
-                          className="p-1 rounded hover:bg-yellow-100 dark:hover:bg-yellow-900/30 text-yellow-600"
+                          className="p-1 rounded hover:bg-yellow-100 dark:hover:bg-yellow-900/30 text-warning"
                           title="إيقاف مؤقت"
                         >
                           <PauseIcon className="w-3.5 h-3.5" />
@@ -416,7 +416,7 @@ const Header: React.FC = () => {
                       className="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                       onClick={() => setIsProfileMenuOpen(false)}
                     >
-                      <LightBulbIcon className="h-4 w-4 ml-2 text-amber-500" />
+                      <LightBulbIcon className="h-4 w-4 ml-2 text-warning" />
                       {t("header.suggestions", "اقتراحاتك")}
                     </Link>
 

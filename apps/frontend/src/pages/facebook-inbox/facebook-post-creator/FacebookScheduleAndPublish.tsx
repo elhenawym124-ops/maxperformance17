@@ -67,7 +67,7 @@ export const FacebookScheduleAndPublish: React.FC<
               />
               <p
                 className="mt-1 text-xs"
-                style={{ color: "var(--business-warning)" }}
+                style={{ color: "var(--color-warning-text)" }}
               >
                 {t("facebookPostCreator.scheduleHint")}
               </p>

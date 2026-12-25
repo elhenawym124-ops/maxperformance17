@@ -269,7 +269,7 @@ export const InvoicePaymentSection: React.FC<InvoicePaymentSectionProps> = ({
 
                 <div className="flex justify-between items-center text-xs pt-1 border-t border-border/40 font-mono">
                   <span className="text-muted-foreground">المتبقي على الحساب:</span>
-                  <strong className="text-amber-600 font-bold tabular-nums">
+                  <strong className="text-warning font-bold tabular-nums">
                     {formatCurrency(totals.remainingAmount)}
                   </strong>
                 </div>

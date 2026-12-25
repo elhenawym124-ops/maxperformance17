@@ -168,7 +168,7 @@ export default function ReplyGuardPatternsPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">حارس الردود</h1>
-              {dirty && <span className="text-[11px] text-amber-600">تغييرات غير محفوظة</span>}
+              {dirty && <span className="text-[11px] text-warning">تغييرات غير محفوظة</span>}
             </div>
             <p className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
               <span>آخر تحديث</span>

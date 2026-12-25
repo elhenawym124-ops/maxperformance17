@@ -39,7 +39,7 @@ export const WhatsAppQuickRepliesTab: React.FC<WhatsAppQuickRepliesTabProps> = (
     >
       {quickReplies.length === 0 ? (
         <Alert className="rounded-xl border-border/70 bg-[color:var(--color-card)]">
-          <AlertCircle className="size-4 text-[color:var(--color-warning)]" />
+          <AlertCircle className="size-4 text-warning" />
           <AlertTitle>{t("whatsappSettings.quickReplies")}</AlertTitle>
           <AlertDescription>{t("whatsappSettings.noQuickReplies")}</AlertDescription>
         </Alert>

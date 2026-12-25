@@ -190,7 +190,7 @@ const CompanyActivity = () => {
                 <span className="font-medium text-[11px]">{t("companyActivity.stats.highSeverity")}</span>
                 <span className="size-1.5 rounded-full bg-amber-500" />
               </div>
-              <div className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 font-mono tabular-nums">
+              <div className="text-2xl font-bold tracking-tight text-warning dark:text-amber-400 font-mono tabular-nums">
                 {formatNumber(stats.severityStats?.find(s => s._id === "HIGH")?.count || 0)}
               </div>
             </div>

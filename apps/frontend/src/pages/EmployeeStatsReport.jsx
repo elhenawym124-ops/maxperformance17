@@ -427,7 +427,7 @@ const EmployeeStatsReport = () => {
             <span className="size-1.5 rounded-full bg-amber-500" />
           </div>
           <div className="mt-2">
-            <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-amber-600 dark:text-amber-400">
+            <span className="text-xl font-bold font-mono tabular-nums tracking-tight text-warning dark:text-amber-400">
               {totals.revenue.toLocaleString()} <span className="text-xs font-sans text-muted-foreground font-normal">ج.م</span>
             </span>
           </div>

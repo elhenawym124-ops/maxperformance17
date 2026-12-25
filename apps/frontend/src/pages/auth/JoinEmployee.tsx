@@ -370,7 +370,7 @@ export const JoinEmployee: React.FC = () => {
         description="الرابط غير صالح أو انتهت صلاحيته أو تم إلغاؤه من قِبل إدارة الشركة."
         eyebrow="رابط غير صالح"
         brandHref={null}
-        icon={<ExclamationTriangleIcon className="h-7 w-7 text-amber-500" />}
+        icon={<ExclamationTriangleIcon className="h-7 w-7 text-warning" />}
         visualContent={
           <div className="visual-content animate-fade-up">
             <span className="visual-badge">رابط الدعوة</span>

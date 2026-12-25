@@ -282,7 +282,7 @@ const DatabaseMigration: React.FC = () => {
               <div
                 key={i}
                 className={`flex gap-2 ${
-                  log.level === "error" ? "text-destructive" : log.level === "warn" ? "text-amber-500" : "text-emerald-500/90"
+                  log.level === "error" ? "text-destructive" : log.level === "warn" ? "text-warning" : "text-emerald-500/90"
                 }`}
               >
                 <span className="text-muted-foreground/60 select-none">[{new Date(log.timestamp).toLocaleTimeString()}]</span>

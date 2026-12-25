@@ -40,7 +40,7 @@ const toneStyles: Record<
   },
   warning: {
     iconBg: "bg-amber-500/10",
-    iconColor: "text-amber-500",
+    iconColor: "text-warning",
     borderFocus: "hover:border-amber-500/40",
   },
   success: {

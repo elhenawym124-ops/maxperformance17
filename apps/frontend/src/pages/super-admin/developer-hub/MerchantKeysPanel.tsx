@@ -625,7 +625,7 @@ export const MerchantKeysPanel: React.FC<MerchantKeysPanelProps> = ({
             <DialogTitle>تم إصدار المفتاح — انسخه الآن</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2 text-xs">
-            <p className="text-amber-600 dark:text-amber-400">
+            <p className="text-warning dark:text-amber-400">
               يُعرض هذا المفتاح مرة واحدة فقط ولن يتمكن النظام من إظهاره مجدداً.
             </p>
             <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 p-2.5">

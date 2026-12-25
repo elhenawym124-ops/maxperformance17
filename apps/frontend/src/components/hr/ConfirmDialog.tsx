@@ -68,9 +68,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     warning: {
       bg: 'bg-amber-500/10',
       border: 'border-amber-500/20',
-      text: 'text-amber-600 dark:text-amber-400',
-      title: 'text-amber-600 dark:text-amber-400',
-      icon: 'text-amber-500',
+      text: 'text-warning dark:text-amber-400',
+      title: 'text-warning dark:text-amber-400',
+      icon: 'text-warning',
       button: 'default' as const,
     },
     info: {
@@ -109,7 +109,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
           {consequences.length > 0 && (
             <div className="bg-amber-500/10 border border-amber-500/20 p-3.5 rounded-xl space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-warning dark:text-amber-400">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>تحذير: هذا الإجراء سيؤدي إلى:</span>
               </div>

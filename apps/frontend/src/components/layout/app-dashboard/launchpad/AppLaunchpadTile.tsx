@@ -21,7 +21,7 @@ export const TILE_COLORS: Record<string, TileColor> = {
   emerald: { bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 dark:bg-emerald-500/20 group-hover:bg-emerald-600 group-hover:text-white', shadow: 'group-hover:shadow-emerald-500/25' },
   sky: { bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 dark:bg-sky-500/20 group-hover:bg-sky-600 group-hover:text-white', shadow: 'group-hover:shadow-sky-500/25' },
   orange: { bg: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 dark:bg-orange-500/20 group-hover:bg-orange-600 group-hover:text-white', shadow: 'group-hover:shadow-orange-500/25' },
-  amber: { bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 dark:bg-amber-500/20 group-hover:bg-amber-600 group-hover:text-white', shadow: 'group-hover:shadow-amber-500/25' },
+  amber: { bg: 'bg-amber-500/10 text-warning dark:text-amber-400 dark:bg-amber-500/20 group-hover:bg-amber-600 group-hover:text-white', shadow: 'group-hover:shadow-amber-500/25' },
   pink: { bg: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 dark:bg-pink-500/20 group-hover:bg-pink-600 group-hover:text-white', shadow: 'group-hover:shadow-pink-500/25' },
   purple: { bg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 dark:bg-purple-500/20 group-hover:bg-purple-600 group-hover:text-white', shadow: 'group-hover:shadow-purple-500/25' },
   violet: { bg: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 dark:bg-violet-500/20 group-hover:bg-violet-600 group-hover:text-white', shadow: 'group-hover:shadow-violet-500/25' },
@@ -118,8 +118,8 @@ export const AppLaunchpadTile: React.FC<AppLaunchpadTileProps> = ({
             "absolute top-1 z-10 size-6 rounded-full flex items-center justify-center transition-all",
             isRtl ? "left-1" : "right-1",
             isFavorite
-              ? "text-amber-500 bg-amber-500/10 opacity-100"
-              : "text-slate-400 hover:text-amber-500 hover:bg-slate-200 dark:hover:bg-slate-700 opacity-0 group-hover:opacity-100",
+              ? "text-warning bg-amber-500/10 opacity-100"
+              : "text-slate-400 hover:text-warning hover:bg-slate-200 dark:hover:bg-slate-700 opacity-0 group-hover:opacity-100",
           )}
           title={String(isFavorite ? t('appDashboard.removeFromFavorites') : t('appDashboard.addToFavorites'))}
         >

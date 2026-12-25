@@ -419,7 +419,7 @@ export const getApiErrorMessage = (error: unknown, fallback: string) => {
 export const getRoasColor = (roas: number) => {
   if (!roas || roas <= 0) return "text-slate-500 dark:text-slate-400";
   if (roas >= 2) return "text-emerald-600 dark:text-emerald-400";
-  if (roas >= 1) return "text-amber-600 dark:text-amber-400";
+  if (roas >= 1) return "text-warning dark:text-amber-400";
   return "text-red-600 dark:text-red-400";
 };
 

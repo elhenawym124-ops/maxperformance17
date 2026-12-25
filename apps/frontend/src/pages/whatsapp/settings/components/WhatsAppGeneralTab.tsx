@@ -31,7 +31,7 @@ export const WhatsAppGeneralTab: React.FC<WhatsAppGeneralTabProps> = ({
   if (!settings) {
     return (
       <Alert className="rounded-xl border-border/70 bg-[color:var(--color-card)]">
-        <AlertCircle className="size-4 text-[color:var(--color-warning)]" />
+        <AlertCircle className="size-4 text-warning" />
         <AlertTitle>{t("whatsappSettings.generalSettings")}</AlertTitle>
         <AlertDescription>{t("whatsappSettings.dialogs.errorLoading")}</AlertDescription>
       </Alert>

@@ -327,7 +327,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
               metrics.ctr >= 1.5
                 ? "text-emerald-600 dark:text-success"
                 : metrics.ctr > 0 && metrics.ctr < 1.0
-                ? "text-amber-600 dark:text-warning"
+                ? "text-warning dark:text-warning"
                 : "text-slate-900 dark:text-white"
             }`}
           >
@@ -348,7 +348,7 @@ export const CampaignOverviewTab: React.FC<CampaignOverviewTabProps> = ({
               metrics.frequency >= 2.8
                 ? "text-red-600 dark:text-destructive"
                 : metrics.frequency >= 2.0
-                ? "text-amber-600 dark:text-warning"
+                ? "text-warning dark:text-warning"
                 : "text-slate-900 dark:text-white"
             }`}
           >

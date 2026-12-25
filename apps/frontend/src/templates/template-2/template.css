@@ -24,6 +24,7 @@
   --color-destructive-foreground: #ffffff;
   --color-warning: #f59e0b;
   --color-warning-foreground: #ffffff;
+  --color-warning-text: var(--color-warning);
   --color-success: #14b87a;
   --color-success-foreground: #ffffff;
   --color-card: #0f1011;

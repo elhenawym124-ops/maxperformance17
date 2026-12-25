@@ -107,8 +107,8 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
                 }}
                 className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 ${
                   myReaction
-                    ? "text-amber-600 bg-warning/20 border-warning"
-                    : "text-amber-500 dark:text-warning bg-warning/10 dark:bg-warning/15 hover:bg-warning/20 dark:hover:bg-warning/25 border-warning/80 dark:border-warning/80"
+                    ? "text-warning bg-warning/20 border-warning"
+                    : "text-warning dark:text-warning bg-warning/10 dark:bg-warning/15 hover:bg-warning/20 dark:hover:bg-warning/25 border-warning/80 dark:border-warning/80"
                 }`}
                 title="إضافة تفاعل"
               >
@@ -148,7 +148,7 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
               className={`${actionButtonClassName} w-8 h-8 sm:w-7 sm:h-7 ${
                 isStarred
                   ? "text-white bg-warning hover:bg-warning border-warning shadow-sm"
-                  : "text-amber-500 dark:text-warning bg-warning/10 dark:bg-warning/15 hover:bg-warning/20 dark:hover:bg-warning/25 border-warning/80 dark:border-warning/80"
+                  : "text-warning dark:text-warning bg-warning/10 dark:bg-warning/15 hover:bg-warning/20 dark:hover:bg-warning/25 border-warning/80 dark:border-warning/80"
               }`}
               title={isStarred ? "إلغاء التمييز" : "تمييز الرسالة"}
             >

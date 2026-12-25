@@ -98,7 +98,7 @@ export const ResilientUpdateFallback: React.FC<{
   return (
     <div className="min-h-[60vh] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm text-center">
-        <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+        <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-warning dark:text-amber-400 flex items-center justify-center">
           <svg
             className="w-6 h-6 animate-spin-reverse"
             fill="none"

@@ -60,7 +60,7 @@ function fmtTime(iso: string) {
 
 function latencyColor(ms: number) {
   if (ms < 500) return "text-emerald-600 dark:text-success";
-  if (ms < 2000) return "text-amber-600 dark:text-warning";
+  if (ms < 2000) return "text-warning dark:text-warning";
   return "text-destructive";
 }
 

@@ -37,7 +37,7 @@ export const CompanyInfo: React.FC = () => {
     return (
       <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-foreground">
         <div className="flex items-center gap-3">
-          <div className="size-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
+          <div className="size-9 rounded-xl bg-amber-500/15 text-warning dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
             <AlertTriangle className="size-4" />
           </div>
           <div className="min-w-0 flex-1">

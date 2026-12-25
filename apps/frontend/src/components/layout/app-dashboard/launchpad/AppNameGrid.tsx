@@ -89,8 +89,8 @@ export const AppNameGrid: React.FC<AppNameGridProps> = ({ apps, favorites, onTog
                 'absolute top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full transition-opacity',
                 isRtl ? 'left-1' : 'right-1',
                 isFavorite
-                  ? 'bg-amber-500/10 text-amber-500 opacity-100'
-                  : 'text-slate-400 opacity-0 hover:text-amber-500 group-hover:opacity-100 focus-visible:opacity-100',
+                  ? 'bg-amber-500/10 text-warning opacity-100'
+                  : 'text-slate-400 opacity-0 hover:text-warning group-hover:opacity-100 focus-visible:opacity-100',
               )}
             >
               <Star className={cn('size-3.5', isFavorite && 'fill-amber-500')} />

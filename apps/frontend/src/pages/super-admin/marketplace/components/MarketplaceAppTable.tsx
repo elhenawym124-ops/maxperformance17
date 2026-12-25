@@ -214,7 +214,7 @@ export const MarketplaceAppTable: React.FC<MarketplaceAppTableProps> = ({
                         <span
                           className={
                             app.isFeatured
-                              ? "text-amber-500 font-medium"
+                              ? "text-warning font-medium"
                               : "text-muted-foreground"
                           }
                         >

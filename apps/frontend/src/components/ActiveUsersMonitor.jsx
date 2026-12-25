@@ -91,8 +91,8 @@ const ActiveUsersMonitor = ({ isOpen, onClose }) => {
   const getPriorityBadge = (priority) => {
     const configs = {
       URGENT: "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
-      HIGH: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
-      MEDIUM: "text-yellow-600 dark:text-yellow-400 bg-yellow-500/10 border-yellow-500/20",
+      HIGH: "text-warning dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+      MEDIUM: "text-warning dark:text-yellow-400 bg-yellow-500/10 border-yellow-500/20",
       LOW: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
     };
     return configs[priority] || "text-muted-foreground bg-muted border-border/60";

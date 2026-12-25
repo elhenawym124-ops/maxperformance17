@@ -216,7 +216,7 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                   Media Buyer Copilot
                 </span>
               </div>
-              <Sparkles className="hidden sm:inline h-3.5 w-3.5 text-warning animate-pulse" />
+              <Sparkles className="hidden sm:inline h-3.5 w-3.5 text-[color:var(--color-warning)] animate-pulse" />
             </button>
           )}
         </div>

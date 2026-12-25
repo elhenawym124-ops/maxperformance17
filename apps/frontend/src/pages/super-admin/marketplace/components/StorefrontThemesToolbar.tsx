@@ -333,7 +333,7 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
                 <Button
                   size="sm"
                   variant="outline"
-                  className="text-amber-500 border-warning"
+                  className="text-warning border-warning"
                   disabled={bulkSaving}
                   onClick={() =>
                     onPersistThemePatch(

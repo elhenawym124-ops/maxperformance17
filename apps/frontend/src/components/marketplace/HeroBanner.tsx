@@ -80,7 +80,7 @@ export function HeroBanner({ featuredApps, className }: HeroBannerProps) {
               {t('marketplace.featured')}
             </span>
             {app.rating && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-600">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-bold text-warning">
                 <Star size={12} className="fill-current" />
                 {app.rating.toFixed(1)}
               </span>

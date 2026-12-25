@@ -30,13 +30,13 @@ const COLOR_MAP: Record<string, AppCardColor> = {
   purple: { bg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20', text: 'text-purple-600 dark:text-purple-400', ring: 'ring-purple-400' },
   teal: { bg: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20', text: 'text-teal-600 dark:text-teal-400', ring: 'ring-teal-400' },
   cyan: { bg: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20', text: 'text-cyan-600 dark:text-cyan-400', ring: 'ring-cyan-400' },
-  yellow: { bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20', text: 'text-amber-600 dark:text-amber-400', ring: 'ring-yellow-400' },
+  yellow: { bg: 'bg-amber-500/10 text-warning dark:text-amber-400 border border-amber-500/20', text: 'text-warning dark:text-amber-400', ring: 'ring-yellow-400' },
   slate: { bg: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20', text: 'text-slate-600 dark:text-slate-400', ring: 'ring-slate-400' },
   red: { bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20', text: 'text-rose-600 dark:text-rose-400', ring: 'ring-red-400' },
   gray: { bg: 'bg-muted text-muted-foreground border border-border/60', text: 'text-muted-foreground', ring: 'ring-gray-400' },
   violet: { bg: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20', text: 'text-violet-600 dark:text-violet-400', ring: 'ring-violet-400' },
   emerald: { bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', ring: 'ring-emerald-400' },
-  amber: { bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20', text: 'text-amber-600 dark:text-amber-400', ring: 'ring-amber-400' },
+  amber: { bg: 'bg-amber-500/10 text-warning dark:text-amber-400 border border-amber-500/20', text: 'text-warning dark:text-amber-400', ring: 'ring-amber-400' },
   fuchsia: { bg: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border border-fuchsia-500/20', text: 'text-fuchsia-600 dark:text-fuchsia-400', ring: 'ring-fuchsia-400' },
   rose: { bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20', text: 'text-rose-600 dark:text-rose-400', ring: 'ring-rose-400' },
   zinc: { bg: 'bg-muted text-muted-foreground border border-border/60', text: 'text-muted-foreground', ring: 'ring-zinc-400' },
@@ -119,8 +119,8 @@ export const AppCard: React.FC<AppCardProps> = ({ app, isFavorite, onToggleFavor
             "absolute top-2.5 z-10 flex size-7 items-center justify-center rounded-lg transition-all",
             isRtl ? "left-2.5" : "right-2.5",
             isFavorite
-              ? "text-amber-500 bg-amber-500/10"
-              : "text-muted-foreground/40 hover:text-amber-500 hover:bg-muted/60 opacity-0 group-hover:opacity-100",
+              ? "text-warning bg-amber-500/10"
+              : "text-muted-foreground/40 hover:text-warning hover:bg-muted/60 opacity-0 group-hover:opacity-100",
           )}
           title={String(isFavorite ? t('appDashboard.removeFromFavorites') : t('appDashboard.addToFavorites'))}
         >

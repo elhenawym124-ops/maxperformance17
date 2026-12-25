@@ -25,7 +25,7 @@ const colorStyles: Record<
     border: "border-emerald-500/20",
   },
   yellow: {
-    text: "text-amber-600 dark:text-amber-400",
+    text: "text-warning dark:text-amber-400",
     bg: "bg-amber-500/10",
     border: "border-amber-500/20",
   },

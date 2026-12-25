@@ -689,7 +689,7 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
             )}
 
             <div className="px-2.5 py-0.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-[10px] font-bold text-white/90 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-warning" />
+              <Sparkles className="w-3 h-3 text-[color:var(--color-warning)]" />
               <span>{selectedPreset.labelAr}</span>
             </div>
           </div>

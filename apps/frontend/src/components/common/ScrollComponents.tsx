@@ -180,7 +180,7 @@ export const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
       >
         {isReconnecting ? (
           <div className="flex items-center justify-center gap-1.5">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-warning" />
             <span>جاري إعادة الاتصال بالخادم...</span>
           </div>
         ) : (

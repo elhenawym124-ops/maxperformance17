@@ -224,7 +224,7 @@ const noticeVariants = {
     icon: Info,
   },
   warning: {
-    container: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    container: "border-amber-500/20 bg-amber-500/10 text-warning dark:text-amber-400",
     icon: AlertTriangle,
   },
 };

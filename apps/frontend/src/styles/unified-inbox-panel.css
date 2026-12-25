@@ -69,7 +69,7 @@
 .mp-panel-order-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--mp-ink-muted); }
 .mp-panel-order-status { display: inline-flex; align-items: center; height: 20px; padding-inline: 7px; border-radius: 6px; background: var(--mp-hover); color: var(--mp-ink-muted); font-size: 10.5px; font-weight: 600; line-height: 1; white-space: nowrap; }
 .mp-panel-order-status[data-tone='success'] { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 11%, transparent); }
-.mp-panel-order-status[data-tone='warning'] { color: var(--color-warning); background: color-mix(in srgb, var(--color-warning) 14%, transparent); }
+.mp-panel-order-status[data-tone='warning'] { color: var(--color-warning-text); background: color-mix(in srgb, var(--color-warning) 14%, transparent); }
 .mp-panel-order-status[data-tone='danger'] { color: var(--color-destructive); background: color-mix(in srgb, var(--color-destructive) 10%, transparent); }
 .mp-panel-order-date, .mp-panel-order-items { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mp-panel-order-link { display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; padding: 2px 0; border: 0; background: transparent; color: var(--mp-primary); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
@@ -89,7 +89,7 @@
 .mp-panel-timeline-text.is-empty { opacity: 0.72; }
 .mp-panel-timeline-status { align-self: flex-start; display: inline-flex; align-items: center; height: 18px; padding-inline: 6px; border-radius: 5px; background: var(--mp-hover); color: var(--mp-ink-muted); font-size: 10px; font-weight: 600; line-height: 1; }
 .mp-panel-timeline-status[data-status='active'] { color: var(--mp-primary); background: color-mix(in srgb, var(--mp-primary) 9%, transparent); }
-.mp-panel-timeline-status[data-status='pending'] { color: var(--color-warning); background: color-mix(in srgb, var(--color-warning) 13%, transparent); }
+.mp-panel-timeline-status[data-status='pending'] { color: var(--color-warning-text); background: color-mix(in srgb, var(--color-warning) 13%, transparent); }
 .mp-panel-timeline-status[data-status='resolved'] { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 10%, transparent); }
 
 /* ── Notes ──────────────────────────────────────────────────────────── */
@@ -121,7 +121,7 @@
 /* ── Status menu ────────────────────────────────────────────────────── */
 .mp-status, .mp-assign { position: relative; display: inline-flex; max-width: 100%; }
 .mp-status-chip[data-status='active'] { color: var(--mp-primary); border-color: color-mix(in srgb, var(--mp-primary) 26%, transparent); background: color-mix(in srgb, var(--mp-primary) 9%, transparent); }
-.mp-status-chip[data-status='pending'] { color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 32%, transparent); background: color-mix(in srgb, var(--color-warning) 13%, transparent); }
+.mp-status-chip[data-status='pending'] { color: var(--color-warning-text); border-color: color-mix(in srgb, var(--color-warning) 32%, transparent); background: color-mix(in srgb, var(--color-warning) 13%, transparent); }
 .mp-status-chip[data-status='resolved'] { color: var(--color-success); border-color: color-mix(in srgb, var(--color-success) 30%, transparent); background: color-mix(in srgb, var(--color-success) 10%, transparent); }
 .mp-status-chip[data-status='closed'] { color: var(--mp-ink-muted); border-color: var(--mp-line-strong); background: var(--mp-hover); }
 .mp-status-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }

@@ -787,7 +787,7 @@ const SuperAdminCompanyDetails = () => {
                   <span
                     className={cn(
                       "text-sm font-black",
-                      dormantUsersCount > 0 ? "text-amber-600 dark:text-warning" : "text-foreground",
+                      dormantUsersCount > 0 ? "text-warning dark:text-warning" : "text-foreground",
                     )}
                   >
                     {formatNumber(dormantUsersCount)}
@@ -812,7 +812,7 @@ const SuperAdminCompanyDetails = () => {
                     data-testid="health-open-tickets-count"
                     className={cn(
                       "text-sm font-black",
-                      openTicketsCount > 0 ? "text-amber-600 dark:text-warning" : "text-foreground",
+                      openTicketsCount > 0 ? "text-warning dark:text-warning" : "text-foreground",
                     )}
                   >
                     {formatNumber(openTicketsCount)}

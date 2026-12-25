@@ -45,7 +45,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
         return (
           <div className="min-h-screen flex items-center justify-center bg-background/95 p-4" dir="rtl">
             <div className="text-center p-6 bg-card border border-border/80 rounded-2xl shadow-xl max-w-md w-full space-y-4">
-              <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-warning dark:text-amber-400 flex items-center justify-center">
                 <Lock className="w-6 h-6" />
               </div>
               <div className="space-y-1.5">

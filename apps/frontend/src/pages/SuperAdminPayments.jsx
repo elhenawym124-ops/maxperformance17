@@ -182,7 +182,7 @@ const SuperAdminPayments = () => {
             <span className="font-medium text-[11px]">المدفوعات المعلقة</span>
             <span className="size-1.5 rounded-full bg-amber-500" />
           </div>
-          <div className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 font-mono tabular-nums">
+          <div className="text-2xl font-bold tracking-tight text-warning dark:text-amber-400 font-mono tabular-nums">
             {stats.byStatus?.PENDING?.count || 0}
           </div>
           <p className="mt-0.5 text-[10px] font-mono text-muted-foreground">بانتظار المراجعة والاعتماد</p>

@@ -80,7 +80,7 @@ const AIIgnoreListPage: React.FC<AIIgnoreListPageProps> = ({ companyId: propComp
     <div className="space-y-4">
       {!companyId && (
         <Alert className="rounded-xl border-border/70 bg-[color:var(--color-card)]">
-          <AlertCircle className="size-4 text-[color:var(--color-warning)]" />
+          <AlertCircle className="size-4 text-warning" />
           <AlertTitle>{t("aiHub.ignoreList.tabLabel")}</AlertTitle>
           <AlertDescription>{t("aiHub.ignoreList.companyRequired")}</AlertDescription>
         </Alert>

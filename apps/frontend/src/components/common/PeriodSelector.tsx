@@ -329,13 +329,13 @@ const PeriodSelector: React.FC<PeriodSelectorProps> = ({
               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium ${
                 validationType === "error"
                   ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25"
-                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25"
+                  : "bg-amber-500/10 text-warning dark:text-amber-400 border border-amber-500/25"
               }`}
             >
               {validationType === "error" ? (
                 <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-500" />
               ) : (
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-warning" />
               )}
               <span>{validationError}</span>
             </div>

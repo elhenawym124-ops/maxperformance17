@@ -68,7 +68,7 @@ export const SupervisorDispatchStrip: React.FC<SupervisorDispatchStripProps> = (
           {isDistributing ? (
             <RefreshCw size={13} className="animate-spin" />
           ) : (
-            <Zap size={13} className="text-warning" />
+            <Zap size={13} className="text-[color:var(--color-warning)]" />
           )}
           <span>{isArabic ? 'توزيع تلقائي' : 'Auto-Distribute'}</span>
         </button>

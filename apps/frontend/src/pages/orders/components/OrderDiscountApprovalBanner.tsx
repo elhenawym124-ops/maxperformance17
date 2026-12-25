@@ -272,7 +272,7 @@ export const OrderDiscountApprovalBanner: React.FC<OrderDiscountApprovalBannerPr
         className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 flex items-center justify-between text-xs text-amber-800 dark:text-amber-300 shadow-none"
       >
         <div className="flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-warning dark:text-amber-400 shrink-0" />
           <span>
             خصم الدفع الإلكتروني معلّق (<span className="font-mono font-semibold tabular-nums">{pendingOnlineAmt.toLocaleString("en-US", { minimumFractionDigits: 2 })} {order.currency || "ج.م"}</span> — {discountReason}): لا يُخصم من الإجمالي إلا بعد تأكيد الدفع من البوابة.
           </span>

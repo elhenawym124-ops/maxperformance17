@@ -504,7 +504,7 @@ function SortableStep({
                         "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium",
                         issue.severity === "error"
                           ? "bg-[color:color-mix(in_srgb,var(--color-destructive)_10%,transparent)] text-[color:var(--color-destructive)]"
-                          : "bg-[color:color-mix(in_srgb,var(--color-warning)_10%,transparent)] text-[color:var(--color-warning)]",
+                          : "bg-[color:color-mix(in_srgb,var(--color-warning)_10%,transparent)] text-warning",
                       )}
                     >
                       {issue.severity === "error" ? (

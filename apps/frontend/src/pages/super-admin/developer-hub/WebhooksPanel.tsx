@@ -218,7 +218,7 @@ export const WebhooksPanel: React.FC<WebhooksPanelProps> = ({
                         ناجح: {row.successCount} · فاشل: {row.failureCount}
                       </div>
                       {row.consecutiveFailures > 0 && (
-                        <div className="text-[10px] font-medium text-amber-600">
+                        <div className="text-[10px] font-medium text-warning">
                           أعطال متتالية: {row.consecutiveFailures}
                         </div>
                       )}

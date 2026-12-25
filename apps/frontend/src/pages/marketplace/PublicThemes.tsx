@@ -14,7 +14,7 @@ import {
 const Stars = ({ rating }: { rating: number }) => {
   const rounded = Math.round(rating);
   return (
-    <span className="inline-flex items-center gap-0.5 text-[11px] text-amber-500" aria-label={`${rating} من 5`}>
+    <span className="inline-flex items-center gap-0.5 text-[11px] text-warning" aria-label={`${rating} من 5`}>
       {Array.from({ length: 5 }).map((_, index) => (
         <span key={index} className={index < rounded ? "opacity-100" : "opacity-25"}>★</span>
       ))}

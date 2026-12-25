@@ -80,7 +80,7 @@ export class RouteErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex h-full min-h-[420px] w-full items-center justify-center p-4 sm:p-8">
           <div className="w-full max-w-lg rounded-xl border border-border/70 bg-card p-6 shadow-xl sm:p-8 text-center space-y-4 animate-in fade-in zoom-in-95 duration-100">
-            <div className="mx-auto flex size-11 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="mx-auto flex size-11 items-center justify-center rounded-lg bg-amber-500/10 text-warning dark:text-amber-400">
               <AlertTriangle className="size-5" />
             </div>
 

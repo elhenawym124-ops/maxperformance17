@@ -134,7 +134,7 @@ const getScoreColor = (score: number) => {
 
 const getScoreTextClass = (score: number) => {
   if (score >= 80) return "text-emerald-600 dark:text-success";
-  if (score >= 60) return "text-amber-600 dark:text-warning";
+  if (score >= 60) return "text-warning dark:text-warning";
   return "text-rose-600 dark:text-destructive";
 };
 

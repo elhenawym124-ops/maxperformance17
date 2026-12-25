@@ -184,6 +184,8 @@ html *::after {
   --color-destructive: oklch(0.577 0.215 27.3);
   --color-destructive-foreground: oklch(1.000 0.000 0.0);
   --color-warning: oklch(0.769 0.165 70.1);
+  /* Amber is 2:1 on light surfaces, so text uses this darker shade (5.5:1) */
+  --color-warning-text: oklch(0.51 0.12 57);
   --color-warning-foreground: oklch(0.25 0.045 70);
   --color-success: oklch(0.52 0.13 160);
   --color-success-foreground: oklch(1.000 0.000 0.0);
@@ -443,6 +445,7 @@ html *::after {
   --color-success-foreground: var(--color-success-foreground);
   --color-warning: var(--color-warning);
   --color-warning-foreground: var(--color-warning-foreground);
+  --text-color-warning: var(--color-warning-text);
   --color-info: var(--color-info);
   --color-info-foreground: var(--color-info-foreground);
   --color-gray-50: oklch(0.985 0.002 247.8);
@@ -610,6 +613,7 @@ html *::after {
   --color-success: oklch(0.72 0.15 160);
   --color-success-foreground: oklch(0.15 0.04 160);
   --color-warning: oklch(0.80 0.15 70);
+  --color-warning-text: var(--color-warning);
   --color-warning-foreground: oklch(0.25 0.045 70);
   --color-destructive: oklch(0.65 0.21 25);
   --color-destructive-foreground: oklch(0.15 0.03 25);
@@ -1505,6 +1509,13 @@ select {
 @keyframes journey-dot-ring {
   0% { transform: scale(1); opacity: 0.6; }
   100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Filled amber icons (rating stars) keep the bright amber outline */
+@layer utilities {
+  svg.fill-warning {
+    color: var(--color-warning);
+  }
 }
 
 /* Scrollbar utilities — migrated from tailwind.config.cjs */
@@ -5101,7 +5112,7 @@ select {
 
 [data-theme="business-os-enterprise"]
   .business-icon-button[data-tone="warning"] {
-  color: var(--business-warning);
+  color: var(--color-warning-text);
   background: color-mix(in srgb, var(--business-warning) 8%, white);
 }
 
@@ -6418,7 +6429,7 @@ select {
 }
 
 [data-theme="business-os-enterprise"] .business-hover-warning-text:hover {
-  color: var(--business-warning);
+  color: var(--color-warning-text);
 }
 
 [data-theme="business-os-enterprise"] .business-hover-border-primary:hover {

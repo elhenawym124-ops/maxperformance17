@@ -113,7 +113,7 @@ export const QuickCallDispositionModal: React.FC<QuickCallDispositionModalProps>
               onNoAnswer();
               onClose();
             }}
-            className="flex w-full items-center justify-between rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs font-semibold text-amber-600 transition-colors hover:bg-amber-500/20 active:scale-[0.98] dark:text-amber-400"
+            className="flex w-full items-center justify-between rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs font-semibold text-warning transition-colors hover:bg-amber-500/20 active:scale-[0.98] dark:text-amber-400"
           >
             <div className="flex items-center gap-2">
               <PhoneOff className="size-4" />

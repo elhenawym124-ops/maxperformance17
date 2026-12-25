@@ -431,7 +431,7 @@ const TaskSidebar: React.FC<TaskSidebarProps> = ({
                 task.actualHours < task.estimatedHours && (
                   <div className="mt-3 p-3 bg-warning/10 dark:bg-warning/20 border border-warning dark:border-warning rounded-lg">
                     <div className="flex items-center gap-2">
-                      <span className="text-yellow-600 dark:text-warning text-lg">
+                      <span className="text-warning dark:text-warning text-lg">
                         ⚠️
                       </span>
                       <div className="flex-1">

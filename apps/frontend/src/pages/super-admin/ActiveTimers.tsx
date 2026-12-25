@@ -223,7 +223,7 @@ const ActiveTimers: React.FC = () => {
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary/10 text-primary border border-primary/20">{timer.taskStatus}</span>
                     </div>
 
-                    <span className={`inline-flex items-center gap-1 text-[11px] font-mono ${timer.isPaused ? "text-amber-600 dark:text-warning" : "text-emerald-600 dark:text-success"}`}>
+                    <span className={`inline-flex items-center gap-1 text-[11px] font-mono ${timer.isPaused ? "text-warning dark:text-warning" : "text-emerald-600 dark:text-success"}`}>
                       <span className={`size-1.5 rounded-full ${timer.isPaused ? "bg-amber-500" : "bg-emerald-500 animate-pulse"}`} />
                       {timer.isPaused ? "متوقف مؤقتاً" : "نشط"}
                     </span>

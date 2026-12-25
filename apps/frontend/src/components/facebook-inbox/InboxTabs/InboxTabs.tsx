@@ -115,7 +115,7 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
                 {tab.id === "priority" && (
                   <Star
                     className={`w-3.5 h-3.5 ${
-                      isActive ? "fill-primary-foreground" : "text-amber-500"
+                      isActive ? "fill-primary-foreground" : "text-warning"
                     }`}
                   />
                 )}
@@ -175,7 +175,7 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
             >
               <Star
                 className={`w-3.5 h-3.5 ${
-                  isPriorityOnly ? "fill-amber-500 text-warning" : ""
+                  isPriorityOnly ? "fill-warning text-warning" : ""
                 }`}
               />
               {typeof priorityCount === "number" && priorityCount > 0 && (

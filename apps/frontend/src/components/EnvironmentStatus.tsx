@@ -52,7 +52,7 @@ const EnvironmentStatus: React.FC = () => {
   const getStatusIcon = (st: "loading" | "success" | "error") => {
     switch (st) {
       case "loading":
-        return <Clock className="h-4 w-4 text-amber-500 animate-spin shrink-0" />;
+        return <Clock className="h-4 w-4 text-warning animate-spin shrink-0" />;
       case "success":
         return <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />;
       case "error":
@@ -123,7 +123,7 @@ const EnvironmentStatus: React.FC = () => {
                   ? "text-emerald-600 dark:text-emerald-400"
                   : status.apiConnection === "error"
                   ? "text-destructive"
-                  : "text-amber-600 dark:text-amber-400"
+                  : "text-warning dark:text-amber-400"
               }
             >
               {getStatusText(status.apiConnection)}

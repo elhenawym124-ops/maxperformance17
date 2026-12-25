@@ -311,7 +311,7 @@ export const CommercialFactoryTemplate: React.FC<ProcurementTemplateProps> = ({
 
         {/* Grand Total Card */}
         <div className="bg-[#1E293B] text-white rounded-lg p-2.5 flex items-center justify-between shadow-xs print:shadow-none">
-          <div className="size-8 rounded-md bg-white/10 flex items-center justify-center text-warning">
+          <div className="size-8 rounded-md bg-white/10 flex items-center justify-center text-[color:var(--color-warning)]">
             <Coins className="size-4" />
           </div>
           <div className="text-end">

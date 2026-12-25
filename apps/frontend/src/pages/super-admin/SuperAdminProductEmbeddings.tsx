@@ -218,7 +218,7 @@ export default function SuperAdminProductEmbeddings() {
           <div className="p-3 rounded-lg border border-border/70 bg-card/60 flex items-center justify-between">
             <div>
               <p className="text-[11px] text-warning dark:text-warning">مفقودة التضمين</p>
-              <p className={cn("text-xl font-bold tracking-tight font-mono tabular-nums mt-0.5", summary.total_missing > 0 ? "text-amber-600 dark:text-warning" : "text-emerald-600 dark:text-success")}>
+              <p className={cn("text-xl font-bold tracking-tight font-mono tabular-nums mt-0.5", summary.total_missing > 0 ? "text-warning dark:text-warning" : "text-emerald-600 dark:text-success")}>
                 {summary.total_missing.toLocaleString()}
               </p>
               <p className="text-[10px] text-muted-foreground mt-0.5 font-mono">تتطلب مزامنة</p>

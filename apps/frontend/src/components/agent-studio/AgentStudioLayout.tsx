@@ -134,7 +134,7 @@ export const AgentStudioLayout: React.FC<AgentStudioLayoutProps> = ({
                       <span
                         className={`text-[10px] px-1.5 py-0.5 rounded font-mono tabular-nums font-semibold ${
                           selectedEntity.stock < 10
-                            ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25"
+                            ? "bg-amber-500/15 text-warning dark:text-amber-400 border border-amber-500/25"
                             : "bg-muted text-muted-foreground border border-border/50"
                         }`}
                       >

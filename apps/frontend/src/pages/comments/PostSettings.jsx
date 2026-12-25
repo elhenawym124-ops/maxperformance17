@@ -75,7 +75,7 @@ function MethodCard({ selected, onClick, icon: Icon, title, description, accent 
       )}
       <div className="flex items-center gap-3 mb-2">
         <div className={cn("p-2 rounded-lg", selected ? (accent === "green" ? "bg-emerald-100 dark:bg-success/15" : "bg-amber-100 dark:bg-warning/15") : "bg-gray-100 dark:bg-muted")}>
-          <Icon className={cn("w-5 h-5", selected ? (accent === "green" ? "text-emerald-600 dark:text-success" : "text-amber-600 dark:text-warning") : "text-gray-500")} />
+          <Icon className={cn("w-5 h-5", selected ? (accent === "green" ? "text-emerald-600 dark:text-success" : "text-warning dark:text-warning") : "text-gray-500")} />
         </div>
         <span className={cn("font-semibold text-sm", selected ? "text-foreground" : "text-foreground")}>{title}</span>
       </div>
@@ -206,7 +206,7 @@ const PostSettings = () => {
               <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-xs">{postId}</span>
             </p>
             {isFallbackMode && (
-              <div className="mt-4 inline-flex items-center gap-2 bg-warning/20 backdrop-blur border border-warning/30 text-warning px-4 py-2 rounded-xl text-sm">
+              <div className="mt-4 inline-flex items-center gap-2 bg-warning/20 backdrop-blur border border-warning/30 text-white px-4 py-2 rounded-xl text-sm">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 {t("postSettings.fallbackWarning")}
               </div>

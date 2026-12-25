@@ -123,9 +123,9 @@ export const BrowserPushBanner: React.FC = () => {
     return (
       <div className="z-50 flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2.5 text-xs text-foreground shadow-none">
         <div className="flex items-start gap-2.5 font-medium sm:items-center">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500 sm:mt-0" />
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning sm:mt-0" />
           <div className="leading-relaxed">
-            <span className="font-semibold text-amber-600 dark:text-amber-400">تنبيه صلاحيات الإشعارات:</span>{" "}
+            <span className="font-semibold text-warning dark:text-amber-400">تنبيه صلاحيات الإشعارات:</span>{" "}
             لتصلك الطلبات والرسائل والمتصفح مغلق، اضغط على علامة القفل <Lock className="-mt-0.5 inline-block size-3" /> بجانب رابط الموقع في شريط العنوان بالأعلى، واضبط الإشعارات على <span className="font-semibold underline">"سماح" (Allow)</span> ثم أعد تحميل الصفحة.
           </div>
         </div>

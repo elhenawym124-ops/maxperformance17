@@ -113,7 +113,7 @@ export const PolarisHeader: React.FC<PolarisHeaderProps> = ({
             className="inline-flex items-center gap-1.5 h-7 px-2 text-[11px] font-semibold rounded-md border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 shadow-2xs transition-all shrink-0"
             title="التبديل إلى إدارة المنصة المركزية"
           >
-            <ShieldCheckIcon className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <ShieldCheckIcon className="h-3.5 w-3.5 text-warning dark:text-amber-400 shrink-0" />
             <span className="hidden sm:inline">إدارة المنصة</span>
           </button>
         )}

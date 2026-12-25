@@ -148,7 +148,7 @@ export function EmptyScopedSessionAlert({
 }) {
   return (
     <Alert className="rounded-xl border-border/70 bg-[color:var(--color-card)]">
-      <AlertCircle className="size-4 text-[color:var(--color-warning)]" />
+      <AlertCircle className="size-4 text-warning" />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>{message}</AlertDescription>
     </Alert>

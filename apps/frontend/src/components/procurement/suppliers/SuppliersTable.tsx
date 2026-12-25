@@ -96,7 +96,7 @@ export const SuppliersTable: React.FC<SuppliersTableProps> = ({
                 <TableCell className="text-end tabular-nums font-medium">
                   {Number(supplier.currentBalance) > 0 ? (
                     <div className="flex flex-col items-end">
-                      <span className="text-amber-500 font-semibold">
+                      <span className="text-warning font-semibold">
                         {formatCurrency(supplier.currentBalance, { locale: i18n.language })}
                       </span>
                       <span className="text-[10px] text-warning/80 font-normal">مستحق للمورد</span>

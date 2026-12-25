@@ -230,7 +230,7 @@ export const WhatsAppBusinessTab: React.FC<WhatsAppBusinessTabProps> = ({
                     ))
                   ) : (
                     <Alert className="rounded-xl border-border/70 bg-[color:var(--color-card)]">
-                      <AlertCircle className="size-4 text-[color:var(--color-warning)]" />
+                      <AlertCircle className="size-4 text-warning" />
                       <AlertTitle>{t("whatsappSettings.websites")}</AlertTitle>
                       <AlertDescription>
                         {t("whatsappSettings.addWebsite")}
@@ -274,7 +274,7 @@ export const WhatsAppBusinessTab: React.FC<WhatsAppBusinessTabProps> = ({
           </div>
         ) : (
           <Alert className="rounded-xl border-border/70 bg-[color:var(--color-card)]">
-            <AlertCircle className="size-4 text-[color:var(--color-warning)]" />
+            <AlertCircle className="size-4 text-warning" />
             <AlertTitle>{t("whatsappSettings.businessProfile")}</AlertTitle>
             <AlertDescription>
               {t("whatsappSettings.noBusinessProfile")}

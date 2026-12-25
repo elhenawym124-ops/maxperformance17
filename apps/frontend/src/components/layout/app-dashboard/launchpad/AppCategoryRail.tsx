@@ -69,7 +69,7 @@ export const AppCategoryRail: React.FC<AppCategoryRailProps> = ({
               )}
             >
               {item.value === 'favorites' && (
-                <Star className={cn('size-3', isActive ? 'fill-current' : 'fill-amber-500 text-amber-500')} />
+                <Star className={cn('size-3', isActive ? 'fill-current' : 'fill-warning text-warning')} />
               )}
               <span className="whitespace-nowrap">{item.label}</span>
               <span

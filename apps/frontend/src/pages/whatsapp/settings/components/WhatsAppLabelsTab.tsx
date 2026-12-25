@@ -82,7 +82,7 @@ export const WhatsAppLabelsTab: React.FC<WhatsAppLabelsTabProps> = ({
         <Skeleton className="h-72 rounded-xl" />
       ) : labels.length === 0 ? (
         <Alert className="rounded-xl border-border/70 bg-[color:var(--color-card)]">
-          <AlertCircle className="size-4 text-[color:var(--color-warning)]" />
+          <AlertCircle className="size-4 text-warning" />
           <AlertTitle>{t("whatsappSettings.labels")}</AlertTitle>
           <AlertDescription>{t("whatsappSettings.noLabels")}</AlertDescription>
         </Alert>

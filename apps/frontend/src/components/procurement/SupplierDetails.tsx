@@ -409,7 +409,7 @@ export default function SupplierDetails() {
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">الرصيد الحالي المستحق</span>
           <div className={`mt-2 text-2xl font-bold tabular-nums ${
             supplier.currentBalance > 0 
-              ? 'text-amber-500' 
+              ? 'text-warning' 
               : supplier.currentBalance < 0 
                 ? 'text-sky-500' 
                 : 'text-zinc-600 dark:text-muted-foreground'
@@ -418,7 +418,7 @@ export default function SupplierDetails() {
           </div>
           <span className="text-xs mt-1">
             {supplier.currentBalance > 0 ? (
-              <span className="text-amber-500 font-medium">مستحق للمورد (مديونية على الشركة)</span>
+              <span className="text-warning font-medium">مستحق للمورد (مديونية على الشركة)</span>
             ) : supplier.currentBalance < 0 ? (
               <span className="text-sky-500 font-medium">دفعة مقدمة / رصيد لصالح الشركة</span>
             ) : (

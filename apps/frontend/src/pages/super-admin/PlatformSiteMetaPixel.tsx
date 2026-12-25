@@ -131,7 +131,7 @@ export default function PlatformSiteMetaPixel() {
     if (!settings.isEnabled && hasValidPixelId) {
       return {
         title: "جاهز للتفعيل",
-        tone: "text-amber-600 dark:text-warning",
+        tone: "text-warning dark:text-warning",
         dot: "bg-amber-500",
       };
     }

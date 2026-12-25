@@ -55,16 +55,16 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
           icon: ShieldAlert,
           title: "مشكلة في المصادقة والصلاحيات",
           border: "border-amber-500/30",
-          iconColor: "text-amber-500",
-          badgeBg: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+          iconColor: "text-warning",
+          badgeBg: "bg-amber-500/10 text-warning dark:text-amber-400",
         };
       case "validation":
         return {
           icon: AlertTriangle,
           title: "تنبيه في صحة البيانات المدخلة",
           border: "border-amber-500/30",
-          iconColor: "text-amber-500",
-          badgeBg: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+          iconColor: "text-warning",
+          badgeBg: "bg-amber-500/10 text-warning dark:text-amber-400",
         };
       default:
         return {
@@ -138,7 +138,7 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
 
           {error.details?.userMessage && (
             <div className="mt-3 flex items-start gap-2 text-xs text-foreground bg-muted/40 px-3 py-2.5 rounded-xl border border-border/70">
-              <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+              <Lightbulb className="w-4 h-4 text-warning shrink-0 mt-0.5" />
               <div className="flex-1 leading-relaxed">
                 <span className="font-semibold text-foreground">إرشاد: </span>
                 <span className="text-muted-foreground">{error.details.userMessage}</span>
@@ -181,7 +181,7 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
                       <div className="flex items-center gap-2">
                         <Link2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                         <span className="text-muted-foreground">المسار:</span>
-                        <span className="text-amber-600 dark:text-amber-400 font-semibold truncate">
+                        <span className="text-warning dark:text-amber-400 font-semibold truncate">
                           {error.details.method} {error.details.endpoint}
                         </span>
                       </div>

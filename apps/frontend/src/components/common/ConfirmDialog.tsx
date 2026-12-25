@@ -67,7 +67,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 isDestructive
                   ? "bg-rose-500/10 text-rose-500"
                   : isWarning
-                    ? "bg-amber-500/10 text-amber-500"
+                    ? "bg-amber-500/10 text-warning"
                     : isSuccess
                       ? "bg-emerald-500/10 text-emerald-500"
                       : "bg-primary/10 text-primary"

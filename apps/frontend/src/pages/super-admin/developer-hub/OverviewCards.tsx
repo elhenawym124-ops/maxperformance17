@@ -134,7 +134,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({
       {hasAlerts && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-500" />
+            <AlertTriangle className="h-4 w-4 text-warning" />
             <span className="font-semibold text-foreground">تنبيهات التشغيل والاعتمادات:</span>
             {overview.webhooks.autoDisabled > 0 && (
               <button
