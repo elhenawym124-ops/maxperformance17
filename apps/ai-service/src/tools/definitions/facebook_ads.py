@@ -737,6 +737,133 @@ async def facebook_ad_publish_draft(input_data: FacebookAdPublishDraftInput) -> 
         }
 
 
+_DECISION_DAYS = 30
+# The daily sync starts at 5:00 in Cairo (apps/backend/services/facebookAdInsightsSyncService.js).
+_STALE_AFTER_HOURS = 30
+
+# The product an ad sells: the one it was published for, or the one its link opens.
+_SELLS_PRODUCT = """pr."companyId" = {ad}."companyId" AND pr."deletedAt" IS NULL
+                      AND (pr.id = {ad}."productId" OR pr.slug = substring({ad}."linkUrl" from '/products?/([^/?#]+)'))"""
+
+_INSIGHT_TOTALS = f"""COALESCE(SUM(i.spend), 0) AS total_spend,
+                   COALESCE(SUM(i.impressions), 0) AS total_impressions,
+                   COALESCE(SUM(i.clicks), 0) AS total_clicks,
+                   COALESCE(SUM(i.purchases), 0) AS total_purchases,
+                   COALESCE(SUM(i."purchaseValue"), 0) AS total_revenue"""
+
+_JOIN_INSIGHTS = (
+    f"""LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id AND i.date >= NOW() - INTERVAL '{_DECISION_DAYS} days'"""
+)
+
+
+def _campaigns_sql(filters: str = "") -> str:
+    return f"""
+            SELECT c.id, c."facebookCampaignId", c.name, c.status, c."budgetType", c."budgetAmount", c."createdAt",
+                   acc.currency AS account_currency, acc.settings AS account_settings,
+                   p.name AS product_name, p.price AS product_price, p.cost AS product_cost,
+                   {_INSIGHT_TOTALS},
+                   COUNT(DISTINCT a.id) AS ads_count
+            FROM public.facebook_campaigns c
+            LEFT JOIN public.facebook_ad_accounts acc ON acc.id = c."adAccountId"
+            LEFT JOIN public.facebook_adsets s ON s."campaignId" = c.id
+            LEFT JOIN public.facebook_ads a ON a."adSetId" = s.id
+            {_JOIN_INSIGHTS}
+            LEFT JOIN LATERAL (
+                SELECT pr.name, pr.price, pr.cost
+                FROM public.facebook_adsets ps
+                JOIN public.facebook_ads pa ON pa."adSetId" = ps.id
+                JOIN public.products pr ON {_SELLS_PRODUCT.format(ad="pa")}
+                WHERE ps."campaignId" = c.id
+                ORDER BY (pa.status = 'ACTIVE') DESC, pa."createdAt" DESC
+                LIMIT 1
+            ) p ON true
+            WHERE c."companyId" = :cid{_NOT_ON_HIDDEN_ACCOUNT}{filters}
+            GROUP BY c.id, acc.currency, acc.settings, p.name, p.price, p.cost
+            ORDER BY (CASE WHEN c.status = 'ACTIVE' THEN 0 ELSE 1 END), total_spend DESC, c."createdAt" DESC
+            LIMIT :limit
+        """
+
+
+def _ads_sql(filters: str = "") -> str:
+    return f"""
+            SELECT a.id, a."facebookAdId", a.name, a.status, a."createdAt",
+                   c.name AS campaign_name, c."facebookCampaignId" AS campaign_meta_id,
+                   (
+                       SELECT COALESCE(SUM(ci.purchases), 0)
+                       FROM public.facebook_ad_insights ci
+                       JOIN public.facebook_ads ca ON ca.id = ci."adId"
+                       JOIN public.facebook_adsets cs ON cs.id = ca."adSetId"
+                       WHERE cs."campaignId" = c.id AND ci.date >= NOW() - INTERVAL '{_DECISION_DAYS} days'
+                   ) AS campaign_purchases,
+                   acc.currency AS account_currency, acc.settings AS account_settings,
+                   p.name AS product_name, p.price AS product_price, p.cost AS product_cost,
+                   {_INSIGHT_TOTALS}
+            FROM public.facebook_ads a
+            LEFT JOIN public.facebook_adsets s ON s.id = a."adSetId"
+            LEFT JOIN public.facebook_campaigns c ON c.id = s."campaignId"
+            LEFT JOIN public.facebook_ad_accounts acc ON acc.id = c."adAccountId"
+            {_JOIN_INSIGHTS}
+            LEFT JOIN LATERAL (
+                SELECT pr.name, pr.price, pr.cost
+                FROM public.products pr
+                WHERE {_SELLS_PRODUCT.format(ad="a")}
+                ORDER BY COALESCE(pr.id = a."productId", false) DESC
+                LIMIT 1
+            ) p ON true
+            WHERE a."companyId" = :cid{_NOT_ON_HIDDEN_ACCOUNT}{filters}
+            GROUP BY a.id, c.id, acc.currency, acc.settings, p.name, p.price, p.cost
+            ORDER BY (CASE WHEN a.status = 'ACTIVE' THEN 0 ELSE 1 END), total_spend DESC, a."createdAt" DESC
+            LIMIT :limit
+        """
+
+
+async def _order_outcomes(session: Any, company_id: str, recent: bool) -> dict[str, Any]:
+    """How the store's orders ended. An order still on its way is neither delivered nor failed."""
+    row = (
+        await session.execute(
+            text(f"""
+                SELECT
+                    COUNT(id) AS total_orders,
+                    COUNT(id) FILTER (WHERE status::text IN ('DELIVERED', 'COMPLETED')) AS delivered_orders,
+                    COUNT(id) FILTER (WHERE status::text IN ('CANCELLED', 'CANCELED', 'RETURNED', 'REJECTED', 'REFUNDED', 'LOST')) AS cancelled_orders,
+                    AVG(total) AS average_order
+                FROM public.orders
+                WHERE "companyId" = :cid
+                  AND status::text NOT IN ('DRAFT', 'TRASH', 'DUPLICATE_ORDER')
+                  {f'''AND "createdAt" >= NOW() - INTERVAL '{_DECISION_DAYS} days' ''' if recent else ""}
+            """),
+            {"cid": company_id},
+        )
+    ).first()
+    found = dict(row._mapping) if row else {}
+    delivered = int(found.get("delivered_orders") or 0)
+    cancelled = int(found.get("cancelled_orders") or 0)
+    return {
+        "total": int(found.get("total_orders") or 0),
+        "delivered": delivered,
+        "cancelled": cancelled,
+        "decided": delivered + cancelled,
+        "average_order": float(found.get("average_order") or 0),
+    }
+
+
+def _insights_synced_at(account_settings: Any) -> datetime | None:
+    try:
+        return datetime.fromisoformat(json.loads(account_settings)["insightsSyncedAt"])
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def _is_recent(value: datetime | None) -> bool:
+    return value is not None and datetime.now(timezone.utc) - value <= timedelta(hours=_STALE_AFTER_HOURS)
+
+
 def _evaluate_performance_item(
     item_type: Literal["CAMPAIGN", "AD"],
     item_id: str,
@@ -747,9 +874,8 @@ def _evaluate_performance_item(
     clicks: int,
     purchases: int,
     revenue: float,
-    ctr: float,
-    price: float,
-    cost: float,
+    price: float | None,
+    cost: float | None,
     currency: str,
     budget_amount: float = 0.0,
     budget_type: str | None = None,
@@ -758,32 +884,64 @@ def _evaluate_performance_item(
     ads_count: int | None = None,
     delivery_rate: float = 1.0,
     cancellation_rate: float = 0.0,
-    store_orders_count: int = 0,
+    decided_orders: int = 0,
+    average_order: float = 0.0,
+    store_sales: int = 0,
+    store_sales_revenue: float = 0.0,
+    untracked_sales: int = 0,
+    synced: bool = True,
+    same_currency: bool = True,
 ) -> dict[str, Any]:
-    margin = price - cost if price > 0 else 0
+    """Judge one campaign or ad. `store_sales` are its orders in the store that were not cancelled or returned.
+
+    `untracked_sales` are store orders of a campaign whose pixel recorded none. They clear its ads too.
+    """
+    ctr = clicks / impressions if impressions > 0 else 0.0
+
+    # Sales the store recorded and the pixel missed: judge by the store.
+    from_store = purchases == 0 and store_sales > 0 and same_currency
+    if from_store:
+        purchases, revenue = store_sales, store_sales_revenue
+
+    cost_known = bool(price and cost)
+    if not price:
+        price = revenue / purchases if purchases > 0 else average_order
+    if not cost_known:
+        cost = price * 0.5
+    margin = price - cost
     cpa = round(spend / purchases, 2) if purchases > 0 else 0.0
     roas = round(revenue / spend, 2) if spend > 0 else 0.0
     breakeven_roas = round(price / margin, 2) if margin > 0 else 2.0
-    target_cpa = round(margin * 0.45, 2) if margin > 0 else round(price * 0.25, 2)
+    # A price in another currency says nothing about this spend, so only the ROAS is judged then.
+    target_cpa = round(margin * 0.45, 2) if margin > 0 and same_currency else 0.0
+    store_roas = round(store_sales_revenue / spend, 2) if spend > 0 and same_currency else 0.0
 
     # 2026 Delivery-Adjusted Net CPA (COD Reality)
     effective_delivery = max(delivery_rate, 0.05)
     net_cpa = round(spend / (purchases * effective_delivery), 2) if purchases > 0 else 0.0
     est_delivered_purchases = round(purchases * effective_delivery, 1) if purchases > 0 else 0
 
-    decision = "WATCH"
-    rationale = ""
-    action_plan = ""
-
-    if spend == 0 or impressions < 500:
+    if spend == 0 and not synced:
+        decision = "NO_DATA"
+        rationale = "أرقام الحملة دي لسه ماتزامنتش من فيسبوك، فمفيش أساس للحكم عليها."
+        action_plan = "مزامنة الحملات من صفحة الإعلانات، أو انتظار المزامنة اليومية."
+    elif spend == 0:
+        decision = "NO_SPEND"
+        rationale = f"مفيش أي صرف خلال آخر {_DECISION_DAYS} يوم."
+        action_plan = "لو المفروض إنها شغالة: مراجعة حالة الإعلانات والموافقة عليها ووسيلة الدفع في مدير الإعلانات."
+    elif impressions < 500:
         decision = "LEARNING"
         budget_info = f"، الميزانية اليومية: {budget_amount} {currency}" if budget_amount > 0 else ""
         rationale = f"في مرحلة الاستكشاف والتعلم الأولى (الظهور: {impressions}، الإنفاق: {spend} {currency}{budget_info})."
         action_plan = "ترك الحملة/الإعلان يعمل لمدة 24-48 ساعة بدون تعديل لإعطاء خوارزمية ميتا فرصة تثبيت مرحلة التعلم."
+    elif cost_known and margin <= 0:
+        decision = "FIX_OFFER"
+        rationale = f"سعر بيع المنتج ({price}) مش بيغطي تكلفته ({cost})، فكل طلب خسارة مهما كان الـ ROAS."
+        action_plan = "مراجعة سعر المنتج أو تكلفته المسجلة قبل أي صرف إضافي."
     elif purchases > 0:
         if roas >= breakeven_roas and (target_cpa == 0 or cpa <= target_cpa):
             # 2026 COD Gating Guard: Check real store delivery and cancellation rate
-            if store_orders_count >= 10 and (delivery_rate < 0.50 or cancellation_rate > 0.35):
+            if decided_orders >= 10 and (delivery_rate < 0.50 or cancellation_rate > 0.35):
                 decision = "RISKY_SCALE"
                 rationale = (
                     f"تحذير أمان كاش (2026 COD Gating): الأداء الاسمي على ميتا يبدو رابحاً (ROAS: {roas}x, CPA: {cpa} {currency})، "
@@ -791,37 +949,51 @@ def _evaluate_performance_item(
                     f"هذا يرفع التكلفة الحقيقية للطلب المُسلّم Net CPA إلى {net_cpa} {currency}. التوسع بالميزانية الآن سيحرق كاش في شحنات مرتجعة."
                 )
                 action_plan = "تجميد الميزانية حالياً وتفعيل التأكيد الهاتفي الفوري للطلبات لرفع معدل التسليم فوق 60% قبل تنفيذ أي Scale."
+            elif store_sales > 0 and same_currency and store_roas < breakeven_roas:
+                decision = "RISKY_SCALE"
+                rationale = (
+                    f"ميتا بتقول ROAS {roas}x، لكن أوردرات المتجر المنسوبة للحملة بتقول {store_roas}x، "
+                    f"وده أقل من نقطة التعادل ({breakeven_roas}x)."
+                )
+                action_plan = "تثبيت الميزانية ومراجعة ربط الأوردرات بالحملة قبل أي زيادة."
             else:
                 decision = "SCALE"
-                rationale = f"أداء رابح وممتاز: العائد ROAS ({roas}x) يتفوق على نقطة التعادل ({breakeven_roas}x)، وتكلفة الشراء CPA ({cpa} {currency}) ممتازة وضمن المستهدف ({target_cpa} {currency})."
+                target_info = f" وضمن المستهدف ({target_cpa} {currency})" if target_cpa else ""
+                rationale = f"أداء رابح وممتاز: العائد ROAS ({roas}x) يتفوق على نقطة التعادل ({breakeven_roas}x)، وتكلفة الشراء CPA ({cpa} {currency}){target_info}."
                 action_plan = "زيادة الميزانية اليومية بنسبة 20% تدريجياً وتجهيز كرييتف بديل لتفادي تشبع الجمهور."
         elif roas >= 1.0:
             decision = "WATCH"
-            rationale = f"تحقق مبيعات بعائد ROAS ({roas}x) يقترب من التعادل ({breakeven_roas}x)، لكن الهامش ضيق."
+            rationale = f"تحقق مبيعات بعائد ROAS ({roas}x) مقابل نقطة تعادل ({breakeven_roas}x)، لكن الهامش ضيق."
             action_plan = "مراقبة معدل التحويل CR وسرعة صفحة الهبوط على الهاتف لتحسين الـ CPA."
         else:
             decision = "FIX_OFFER"
             rationale = f"العائد ROAS ({roas}x) أقل من نقطة التعادل ({breakeven_roas}x)، وتكلفة الاكتساب CPA ({cpa} {currency}) تلتهم الربحية."
             action_plan = "تطوير العرض التجاري (عرض قطعتين بخصم إضافي أو شحن مجاني) لرفع متوسط قيمة الطلب AOV."
+    elif untracked_sales > 0:
+        decision = "WATCH"
+        rationale = f"البيكسل مش مسجل أي شراء للحملة، لكن المتجر عنده {untracked_sales} أوردر منها، فمفيش أساس للإيقاف."
+        action_plan = "مراجعة تتبع الشراء في البيكسل قبل أي قرار إيقاف."
+    elif same_currency and price > 0 and spend > price * 1.5:
+        decision = "KILL"
+        rationale = f"تجاوز الإنفاق ({spend} {currency}) حاجز الأمان المالي (1.5x سعر المنتج) دون تسجيل أي طلب شراء مؤكد."
+        action_plan = "إيقاف الإعلان/الحملة فوراً لوقف الهدر المالي واختبار زاوية تسويقية جديدة."
+    elif impressions > 2000 and ctr < 0.01:
+        decision = "FIX_CREATIVE"
+        rationale = f"نسبة النقر CTR ({round(ctr * 100, 2)}%) منخفضة جداً (أقل من 1%) رغم تسجيل {impressions} ظهور."
+        action_plan = "تغيير الكرييتف الإعلاني (الصورة/الفيديو) وتجديد الهوك (Hook) في أول سطرين."
+    elif clicks > 40:
+        decision = "FIX_LANDING"
+        rationale = f"يجلب نقرات مهتمة ({clicks} نقرة) دون تحويلها لطلبات على صفحة المتجر."
+        action_plan = "فحص تجربة الشراء بصفحة الهبوط وسرعة التحميل وتسهيل خيار الدفع عند الاستلام."
     else:
-        # 0 Purchases
-        price_limit = price if price > 0 else 500.0
-        if spend > (price_limit * 1.5):
-            decision = "KILL"
-            rationale = f"تجاوز الإنفاق ({spend} {currency}) حاجز الأمان المالي (1.5x سعر المنتج) دون تسجيل أي طلب شراء مؤكد."
-            action_plan = "إيقاف الإعلان/الحملة فوراً لوقف الهدر المالي واختبار زاوية تسويقية جديدة."
-        elif impressions > 2000 and ctr < 0.01:
-            decision = "FIX_CREATIVE"
-            rationale = f"نسبة النقر CTR ({round(ctr * 100, 2)}%) منخفضة جداً (أقل من 1%) رغم تسجيل {impressions} ظهور."
-            action_plan = "تغيير الكرييتف الإعلاني (الصورة/الفيديو) وتجديد الهوك (Hook) في أول سطرين."
-        elif clicks > 40 and purchases == 0:
-            decision = "FIX_LANDING"
-            rationale = f"يجلب نقرات مهتمة ({clicks} نقرة) دون تحويلها لطلبات على صفحة المتجر."
-            action_plan = "فحص تجربة الشراء بصفحة الهبوط وسرعة التحميل وتسهيل خيار الدفع عند الاستلام."
-        else:
-            decision = "WATCH"
-            rationale = f"البيانات قيد الجمع والتحليل الأولي (الإنفاق: {spend} {currency}، النقرات: {clicks})."
-            action_plan = "الانتظار حتى بلوغ 50 نقرة على الأقل قبل اتخاذ قرار حاسم."
+        decision = "WATCH"
+        rationale = f"البيانات قيد الجمع والتحليل الأولي (الإنفاق: {spend} {currency}، النقرات: {clicks})."
+        action_plan = "الانتظار حتى بلوغ 50 نقرة على الأقل قبل اتخاذ قرار حاسم."
+
+    if from_store:
+        rationale += " المبيعات من أوردرات المتجر لأن البيكسل مش مسجل أي شراء."
+    if not cost_known and decision in ("SCALE", "RISKY_SCALE", "WATCH", "FIX_OFFER", "KILL"):
+        rationale += " الحساب تقديري: الإعلان مش مربوط بمنتج أو تكلفة المنتج مش متسجلة."
 
     item_dict: dict[str, Any] = {
         "type": item_type,
@@ -841,10 +1013,12 @@ def _evaluate_performance_item(
         "breakeven_roas": f"{breakeven_roas}x",
         "target_cpa": target_cpa,
         "currency": currency,
+        "product_name": product_name,
+        "economics": "product" if cost_known else "estimated",
         "decision": decision,
         "analysis": rationale,
         "recommendation": action_plan,
-        "store_delivery_rate": f"{round(delivery_rate * 100, 1)}%" if store_orders_count > 0 else "غير محدد",
+        "store_delivery_rate": f"{round(delivery_rate * 100, 1)}%" if decided_orders > 0 else "غير محدد",
     }
     if item_type == "CAMPAIGN":
         item_dict["budget_amount"] = budget_amount
@@ -852,13 +1026,12 @@ def _evaluate_performance_item(
         item_dict["ads_count"] = ads_count or 0
     else:
         item_dict["campaign_name"] = campaign_name or "غير محدد"
-        item_dict["product_name"] = product_name
 
     return item_dict
 
 
 async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> dict[str, Any]:
-    """Retrieve dynamic Media Buyer performance decisions (SCALE, KILL, FIX_CREATIVE, FIX_OFFER, WATCH) based on live ad insights & unit economics."""
+    """Retrieve dynamic Media Buyer performance decisions (SCALE, KILL, FIX_CREATIVE, FIX_OFFER, WATCH) based on the last 30 days of ad insights & unit economics."""
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
@@ -868,239 +1041,89 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         return {"success": False, "error": "Database session unavailable"}
 
     async with sf() as session:
-        # 1. Fetch store baseline economics (currency, default price, cost, sample product)
+        # 1. Store currency, and its newest product to suggest when there are no campaigns
         baseline_row = await session.execute(
-            text('SELECT c.currency, p.name, p.price, p.cost FROM public.companies c LEFT JOIN public.products p ON p."companyId" = c.id AND p."deletedAt" IS NULL WHERE c.id = :cid ORDER BY p."createdAt" DESC LIMIT 1'),
+            text('SELECT c.currency, p.name, p.price FROM public.companies c LEFT JOIN public.products p ON p."companyId" = c.id AND p."deletedAt" IS NULL WHERE c.id = :cid ORDER BY p."createdAt" DESC LIMIT 1'),
             {"cid": company_id}
         )
         base_match = baseline_row.first()
-        default_currency = str(base_match.currency if base_match and base_match.currency else "EGP").upper()
-        default_price = float(base_match.price) if base_match and base_match.price else 500.0
-        default_cost = float(base_match.cost) if base_match and base_match.cost else (default_price * 0.5)
-        default_prod_name = base_match.name if base_match and base_match.name else None
+        store_currency = str(base_match.currency if base_match and base_match.currency else "EGP").upper()
 
-        # 1.1 Fetch 30-day store COD health (Delivery rate & Cancellation rate)
-        cod_stats_row = await session.execute(
-            text("""
-                SELECT 
-                    COUNT(id) AS total_orders,
-                    COUNT(id) FILTER (WHERE status::text IN ('DELIVERED', 'COMPLETED')) AS delivered_orders,
-                    COUNT(id) FILTER (WHERE status::text IN ('CANCELLED', 'CANCELED', 'RETURNED', 'REJECTED', 'REFUNDED', 'LOST')) AS cancelled_orders
-                FROM public.orders
-                WHERE "companyId" = :cid
-                  AND "createdAt" >= NOW() - INTERVAL '30 days'
-            """),
-            {"cid": company_id}
-        )
-        cod_match = cod_stats_row.first()
-        store_orders_count = int(cod_match.total_orders or 0) if cod_match else 0
-        store_delivered_count = int(cod_match.delivered_orders or 0) if cod_match else 0
-        store_cancelled_count = int(cod_match.cancelled_orders or 0) if cod_match else 0
+        # 1.1 COD health over 30 days, or over all time while too few orders have ended
+        outcomes = await _order_outcomes(session, company_id, recent=True)
+        if outcomes["decided"] < 10:
+            all_time = await _order_outcomes(session, company_id, recent=False)
+            if all_time["decided"] >= 10:
+                outcomes = all_time
+        store_delivery_rate = outcomes["delivered"] / outcomes["decided"] if outcomes["decided"] else 1.0
+        store_cancellation_rate = outcomes["cancelled"] / outcomes["decided"] if outcomes["decided"] else 0.0
 
-        # Fallback to all-time orders if 30-day window has fewer than 10 orders
-        if store_orders_count < 10:
-            cod_all_row = await session.execute(
-                text("""
-                    SELECT 
-                        COUNT(id) AS total_orders,
-                        COUNT(id) FILTER (WHERE status::text IN ('DELIVERED', 'COMPLETED')) AS delivered_orders,
-                        COUNT(id) FILTER (WHERE status::text IN ('CANCELLED', 'CANCELED', 'RETURNED', 'REJECTED', 'REFUNDED', 'LOST')) AS cancelled_orders
-                    FROM public.orders
-                    WHERE "companyId" = :cid
-                """),
-                {"cid": company_id}
-            )
-            cod_all = cod_all_row.first()
-            if cod_all and int(cod_all.total_orders or 0) >= 10:
-                store_orders_count = int(cod_all.total_orders or 0)
-                store_delivered_count = int(cod_all.delivered_orders or 0)
-                store_cancelled_count = int(cod_all.cancelled_orders or 0)
+        # 1.2 Real store attribution over the same days as the insights
+        store_attribution = await _load_store_attribution_by_campaign(session, company_id, days=_DECISION_DAYS)
 
-        store_delivery_rate = (store_delivered_count / store_orders_count) if store_orders_count > 0 else 1.0
-        store_cancellation_rate = (store_cancelled_count / store_orders_count) if store_orders_count > 0 else 0.0
-
-        # 1.2 Real store attribution (30-day) matched to campaigns via order UTM metadata
-        store_attr_30d = await _load_store_attribution_by_campaign(session, company_id, days=30)
-        store_by_campaign = store_attr_30d["by_campaign"]
-
-        # 1.3 Insights freshness (latest insight date + last sync timestamp)
-        freshness_res = await session.execute(
-            text("""
-                SELECT MAX(i.date) AS latest_date, MAX(i."createdAt") AS latest_synced
-                FROM public.facebook_ad_insights i
-                JOIN public.facebook_ads a ON a.id = i."adId"
-                WHERE a."companyId" = :cid
-            """),
-            {"cid": company_id},
-        )
-        freshness_row = freshness_res.first()
-        latest_date_raw = freshness_row.latest_date if freshness_row else None
-        latest_synced_raw = freshness_row.latest_synced if freshness_row else None
-
-        def _as_utc(value: Any) -> Any:
-            if value is None:
-                return None
-            if getattr(value, "tzinfo", None) is None:
-                return value.replace(tzinfo=timezone.utc)
-            return value.astimezone(timezone.utc)
-
-        latest_date_utc = _as_utc(latest_date_raw)
-        latest_synced_utc = _as_utc(latest_synced_raw)
-        stale_reference = latest_synced_utc or latest_date_utc
-        is_stale = stale_reference is None or (datetime.now(timezone.utc) - stale_reference) > timedelta(hours=24)
-        data_freshness = {
-            "latest_insight_date": latest_date_utc.isoformat() if latest_date_utc else None,
-            "latest_insight_synced_at": latest_synced_utc.isoformat() if latest_synced_utc else None,
-            "stale": is_stale,
-            "stale_after_hours": 24,
-            "note": (
-                "بيانات Insights قديمة أو غير متزامنة — انسخ أحدث الأرقام من صفحة الإعلانات (مزامنة) قبل أي قرار قاطع."
-                if is_stale
-                else "بيانات Insights محدثة خلال آخر 24 ساعة."
-            ),
-        }
-
+        # 2. Campaigns and ads with their insights
         limit = min(max(input_data.limit or 10, 1), 50)
         status_filter = input_data.status if input_data.status and input_data.status != "ALL" else None
 
-        # 2. Query Campaigns (facebook_campaigns)
-        camp_query = """
-            SELECT c.id, c."facebookCampaignId", c.name, c.status, c."budgetType", c."budgetAmount", c."createdAt",
-                   COALESCE(SUM(i.spend), 0) AS total_spend,
-                   COALESCE(SUM(i.impressions), 0) AS total_impressions,
-                   COALESCE(SUM(i.clicks), 0) AS total_clicks,
-                   COALESCE(SUM(i.purchases), 0) AS total_purchases,
-                   COALESCE(SUM(i."purchaseValue"), 0) AS total_revenue,
-                   COALESCE(AVG(i.ctr), 0) AS avg_ctr,
-                   COUNT(DISTINCT a.id) AS ads_count
-            FROM public.facebook_campaigns c
-            LEFT JOIN public.facebook_adsets s ON s."campaignId" = c.id
-            LEFT JOIN public.facebook_ads a ON a."adSetId" = s.id
-            LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id
-            WHERE c."companyId" = :cid
-        """
-        camp_query += _NOT_ON_HIDDEN_ACCOUNT
+        camp_filters, ads_filters = "", ""
         camp_params: dict[str, Any] = {"cid": company_id, "limit": limit}
-        if status_filter:
-            camp_query += " AND c.status = :status_filter"
-            camp_params["status_filter"] = status_filter
-        if input_data.campaign_id:
-            camp_query += ' AND (c.id = :camp_id OR c."facebookCampaignId" = :camp_id)'
-            camp_params["camp_id"] = input_data.campaign_id
-
-        camp_query += """
-            GROUP BY c.id, c."facebookCampaignId", c.name, c.status, c."budgetType", c."budgetAmount", c."createdAt"
-            ORDER BY (CASE WHEN c.status = 'ACTIVE' THEN 0 ELSE 1 END), c."createdAt" DESC
-            LIMIT :limit
-        """
-        camp_result = await session.execute(text(camp_query), camp_params)
-        camp_rows = camp_result.fetchall()
-
-        # If filtered by ACTIVE but none returned, retry without status filter to show available campaigns
-        if not camp_rows and status_filter and not input_data.campaign_id:
-            camp_fallback = await session.execute(
-                text(f"""
-                    SELECT c.id, c."facebookCampaignId", c.name, c.status, c."budgetType", c."budgetAmount", c."createdAt",
-                           COALESCE(SUM(i.spend), 0) AS total_spend,
-                           COALESCE(SUM(i.impressions), 0) AS total_impressions,
-                           COALESCE(SUM(i.clicks), 0) AS total_clicks,
-                           COALESCE(SUM(i.purchases), 0) AS total_purchases,
-                           COALESCE(SUM(i."purchaseValue"), 0) AS total_revenue,
-                           COALESCE(AVG(i.ctr), 0) AS avg_ctr,
-                           COUNT(DISTINCT a.id) AS ads_count
-                    FROM public.facebook_campaigns c
-                    LEFT JOIN public.facebook_adsets s ON s."campaignId" = c.id
-                    LEFT JOIN public.facebook_ads a ON a."adSetId" = s.id
-                    LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id
-                    WHERE c."companyId" = :cid{_NOT_ON_HIDDEN_ACCOUNT}
-                    GROUP BY c.id, c."facebookCampaignId", c.name, c.status, c."budgetType", c."budgetAmount", c."createdAt"
-                    ORDER BY c."createdAt" DESC
-                    LIMIT :limit
-                """),
-                {"cid": company_id, "limit": limit}
-            )
-            camp_rows = camp_fallback.fetchall()
-
-        # 3. Query Ads (facebook_ads)
-        ads_query = """
-            SELECT a.id, a."facebookAdId", a.name, a.status, a."createdAt", a."productId",
-                   c.name AS campaign_name,
-                   c.id AS campaign_id,
-                   COALESCE(SUM(i.spend), 0) AS total_spend,
-                   COALESCE(SUM(i.impressions), 0) AS total_impressions,
-                   COALESCE(SUM(i.clicks), 0) AS total_clicks,
-                   COALESCE(SUM(i.purchases), 0) AS total_purchases,
-                   COALESCE(SUM(i."purchaseValue"), 0) AS total_revenue,
-                   COALESCE(AVG(i.ctr), 0) AS avg_ctr,
-                   COALESCE(AVG(i.cpc), 0) AS avg_cpc,
-                   p.name AS product_name,
-                   p.price AS product_price,
-                   p.cost AS product_cost
-            FROM public.facebook_ads a
-            LEFT JOIN public.facebook_adsets s ON s.id = a."adSetId"
-            LEFT JOIN public.facebook_campaigns c ON c.id = s."campaignId"
-            LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id
-            LEFT JOIN public.products p ON p.id = a."productId"
-            WHERE a."companyId" = :cid
-        """
-        ads_query += _NOT_ON_HIDDEN_ACCOUNT
         ads_params: dict[str, Any] = {"cid": company_id, "limit": limit}
         if status_filter:
-            ads_query += " AND a.status = :status_filter"
-            ads_params["status_filter"] = status_filter
-        if input_data.ad_id:
-            ads_query += ' AND (a."facebookAdId" = :aid OR a.id = :aid)'
-            ads_params["aid"] = input_data.ad_id
+            camp_filters += " AND c.status = :status_filter"
+            ads_filters += " AND a.status = :status_filter"
+            camp_params["status_filter"] = ads_params["status_filter"] = status_filter
         if input_data.campaign_id:
-            ads_query += ' AND (c."facebookCampaignId" = :camp_id OR c.id = :camp_id)'
-            ads_params["camp_id"] = input_data.campaign_id
+            camp_filters += ' AND (c.id = :camp_id OR c."facebookCampaignId" = :camp_id)'
+            ads_filters += ' AND (c."facebookCampaignId" = :camp_id OR c.id = :camp_id)'
+            camp_params["camp_id"] = ads_params["camp_id"] = input_data.campaign_id
+        if input_data.ad_id:
+            ads_filters += ' AND (a."facebookAdId" = :aid OR a.id = :aid)'
+            ads_params["aid"] = input_data.ad_id
 
-        ads_query += """
-            GROUP BY a.id, a."facebookAdId", a.name, a.status, a."createdAt", a."productId",
-                     c.name, c.id, p.name, p.price, p.cost
-            ORDER BY (CASE WHEN a.status = 'ACTIVE' THEN 0 ELSE 1 END), a."createdAt" DESC
-            LIMIT :limit
-        """
-        ads_result = await session.execute(text(ads_query), ads_params)
-        ads_rows = ads_result.fetchall()
+        camp_rows = (await session.execute(text(_campaigns_sql(camp_filters)), camp_params)).fetchall()
+        # If filtered by ACTIVE but none returned, retry without status filter to show available campaigns
+        if not camp_rows and status_filter and not input_data.campaign_id:
+            camp_rows = (await session.execute(text(_campaigns_sql()), {"cid": company_id, "limit": limit})).fetchall()
 
-        # If filtered by ACTIVE but none returned, retry without status filter
-        if not ads_rows and status_filter and not input_data.ad_id:
-            ads_fallback = await session.execute(
-                text(f"""
-                    SELECT a.id, a."facebookAdId", a.name, a.status, a."createdAt", a."productId",
-                           c.name AS campaign_name,
-                           c.id AS campaign_id,
-                           COALESCE(SUM(i.spend), 0) AS total_spend,
-                           COALESCE(SUM(i.impressions), 0) AS total_impressions,
-                           COALESCE(SUM(i.clicks), 0) AS total_clicks,
-                           COALESCE(SUM(i.purchases), 0) AS total_purchases,
-                           COALESCE(SUM(i."purchaseValue"), 0) AS total_revenue,
-                           COALESCE(AVG(i.ctr), 0) AS avg_ctr,
-                           COALESCE(AVG(i.cpc), 0) AS avg_cpc,
-                           p.name AS product_name,
-                           p.price AS product_price,
-                           p.cost AS product_cost
-                    FROM public.facebook_ads a
-                    LEFT JOIN public.facebook_adsets s ON s.id = a."adSetId"
-                    LEFT JOIN public.facebook_campaigns c ON c.id = s."campaignId"
-                    LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id
-                    LEFT JOIN public.products p ON p.id = a."productId"
-                    WHERE a."companyId" = :cid{_NOT_ON_HIDDEN_ACCOUNT}
-                    GROUP BY a.id, a."facebookAdId", a.name, a.status, a."createdAt", a."productId",
-                             c.name, c.id, p.name, p.price, p.cost
-                    ORDER BY a."createdAt" DESC
-                    LIMIT :limit
+        ads_rows = (await session.execute(text(_ads_sql(ads_filters)), ads_params)).fetchall()
+        if not ads_rows and status_filter and not input_data.ad_id and not input_data.campaign_id:
+            ads_rows = (await session.execute(text(_ads_sql()), {"cid": company_id, "limit": limit})).fetchall()
+
+        # 3. Insights freshness: the last saved row, or the last sync that found nothing to save
+        freshness_row = (
+            await session.execute(
+                text("""
+                    SELECT MAX(i.date) AS latest_date, MAX(i."createdAt") AS latest_synced
+                    FROM public.facebook_ad_insights i
+                    JOIN public.facebook_ads a ON a.id = i."adId"
+                    WHERE a."companyId" = :cid
                 """),
-                {"cid": company_id, "limit": limit}
+                {"cid": company_id},
             )
-            ads_rows = ads_fallback.fetchall()
+        ).first()
+        latest_date = _as_utc(freshness_row.latest_date) if freshness_row else None
+        sync_times = [_as_utc(freshness_row.latest_synced)] if freshness_row else []
+        sync_times += [_insights_synced_at(r._mapping.get("account_settings")) for r in camp_rows]
+        latest_synced = max((t for t in sync_times if t), default=None)
+        is_stale = not _is_recent(latest_synced)
+        data_freshness = {
+            "period_days": _DECISION_DAYS,
+            "latest_insight_date": latest_date.isoformat() if latest_date else None,
+            "latest_insight_synced_at": latest_synced.isoformat() if latest_synced else None,
+            "stale": is_stale,
+            "stale_after_hours": _STALE_AFTER_HOURS,
+            "note": (
+                "بيانات Insights قديمة أو غير متزامنة: زامن الحملات من صفحة الإعلانات قبل أي قرار قاطع."
+                if is_stale
+                else "بيانات Insights متزامنة خلال آخر يوم."
+            ),
+        }
 
         # Fallback if no campaigns or ads exist:
         if not camp_rows and not ads_rows:
             rec_text = (
-                f"لا توجد حملات أو إعلانات مسجلة حالياً. يمكنك البدء فوراً بإنشاء 3 زوايا إعلانية لمنتج '{default_prod_name}' بسعر {default_price} باستخدام أمر إنشاء المسودة."
-                if default_prod_name else
+                f"لا توجد حملات أو إعلانات مسجلة حالياً. يمكنك البدء فوراً بإنشاء 3 زوايا إعلانية لمنتج '{base_match.name}' بسعر {base_match.price} باستخدام أمر إنشاء المسودة."
+                if base_match and base_match.name else
                 "لا توجد حملات إعلانية نشطة أو إعلانات مسجلة حالياً. يُرجى رفع منتجات بالمتجر أولاً للبدء في توليد الحملات."
             )
             return {
@@ -1111,99 +1134,82 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                 "message": rec_text,
                 "data_freshness": data_freshness,
                 "rules": [
-                    "SCALE: تكلفة الاقتناء أقل من الهدف والـ ROAS أعلى من نقطة التعادل بمقدار 20%+ مع ضمان معدل تسليم COD فوق 50%.",
-                    "RISKY_SCALE: مؤشرات ميتا رابحة لكن نسبة تسليم المتجر ضعيفة (<50%) أو نسبة الإلغاء مرتفعة (>35%)، مما يهدد بحرق كاش في المرتجعات.",
-                    "KILL: تجاوز الإنفاق ضعف سعر المنتج دون تحقيق مبيعات.",
+                    "SCALE: تكلفة الاقتناء ضمن المستهدف والـ ROAS أعلى من نقطة التعادل، مع معدل تسليم COD فوق 50%.",
+                    "RISKY_SCALE: مؤشرات ميتا رابحة لكن تسليم المتجر ضعيف (<50%) أو الإلغاء مرتفع (>35%) أو أوردرات المتجر المنسوبة أقل من التعادل.",
+                    "KILL: تجاوز الإنفاق مرة ونصف سعر المنتج دون أي مبيعات على ميتا أو في المتجر.",
                     "FIX_CREATIVE: تجاوز 2000 ظهور بنسبة نقر (CTR) أقل من 1%.",
                     "FIX_LANDING: نقرات مرتفعة وزيارات للموقع دون إتمام الطلب."
                 ]
             }
 
-        # 4. Evaluate each campaign
+        def _evaluate(row: dict[str, Any], **extra: Any) -> dict[str, Any]:
+            currency = str(row.get("account_currency") or store_currency).upper()
+            return _evaluate_performance_item(
+                name=str(row.get("name") or "حملة إعلانية"),
+                status=str(row.get("status") or "ACTIVE"),
+                spend=round(float(row.get("total_spend") or 0), 2),
+                impressions=int(row.get("total_impressions") or 0),
+                clicks=int(row.get("total_clicks") or 0),
+                purchases=int(row.get("total_purchases") or 0),
+                revenue=round(float(row.get("total_revenue") or 0), 2),
+                price=float(row.get("product_price") or 0) or None,
+                cost=float(row.get("product_cost") or 0) or None,
+                product_name=row.get("product_name"),
+                currency=currency,
+                delivery_rate=store_delivery_rate,
+                cancellation_rate=store_cancellation_rate,
+                decided_orders=outcomes["decided"],
+                average_order=outcomes["average_order"],
+                synced=_is_recent(_insights_synced_at(row.get("account_settings"))),
+                same_currency=currency == store_currency,
+                **extra,
+            )
+
+        def _store_orders(name: Any, meta_id: Any) -> dict[str, Any] | None:
+            return _match_store_campaign(
+                store_attribution["by_campaign"], name, store_attribution["by_campaign_id"].get(str(meta_id or ""))
+            )
+
+        # 4. Evaluate each campaign against Meta and against its orders in the store
         campaign_evaluations: list[dict[str, Any]] = []
         for r in camp_rows:
             row = dict(r._mapping)
-            c_spend = float(row.get("total_spend") or 0)
-            c_impressions = int(row.get("total_impressions") or 0)
-            c_clicks = int(row.get("total_clicks") or 0)
-            c_purchases = int(row.get("total_purchases") or 0)
-            c_revenue = float(row.get("total_revenue") or 0)
-            c_ctr = float(row.get("avg_ctr") or (c_clicks / c_impressions if c_impressions > 0 else 0))
-            c_budget = float(row.get("budgetAmount") or 0)
-
-            c_eval = _evaluate_performance_item(
+            store_row = _store_orders(row.get("name"), row.get("facebookCampaignId"))
+            store_sales = store_row["orders_count"] - store_row["cancelled_orders"] if store_row else 0
+            c_eval = _evaluate(
+                row,
                 item_type="CAMPAIGN",
                 item_id=str(row.get("facebookCampaignId") or row.get("id")),
-                name=str(row.get("name") or "حملة إعلانية"),
-                status=str(row.get("status") or "ACTIVE"),
-                spend=c_spend,
-                impressions=c_impressions,
-                clicks=c_clicks,
-                purchases=c_purchases,
-                revenue=c_revenue,
-                ctr=c_ctr,
-                price=default_price,
-                cost=default_cost,
-                currency=default_currency,
-                budget_amount=c_budget,
+                budget_amount=float(row.get("budgetAmount") or 0),
                 budget_type=row.get("budgetType"),
                 ads_count=int(row.get("ads_count") or 0),
-                delivery_rate=store_delivery_rate,
-                cancellation_rate=store_cancellation_rate,
-                store_orders_count=store_orders_count,
+                store_sales=store_sales,
+                untracked_sales=store_sales,
+                store_sales_revenue=store_row["revenue"] - store_row["cancelled_revenue"] if store_row else 0.0,
             )
-            store_row = _match_store_campaign(store_by_campaign, row.get("name"))
-            store_revenue = float(store_row["revenue"]) if store_row else 0.0
-            store_delivered_revenue = float(store_row["delivered_revenue"]) if store_row else 0.0
-            c_eval["store_orders"] = int(store_row["orders_count"]) if store_row else 0
-            c_eval["store_revenue"] = store_revenue
-            c_eval["store_delivered_revenue"] = store_delivered_revenue
-            c_eval["real_roas"] = round(store_revenue / c_spend, 2) if (store_row and c_spend > 0) else 0.0
-            c_eval["net_roas"] = round(store_delivered_revenue / c_spend, 2) if (store_row and c_spend > 0) else 0.0
+            c_eval["store_orders"] = store_row["orders_count"] if store_row else 0
+            c_eval["store_revenue"] = round(store_row["revenue"] - store_row["cancelled_revenue"], 2) if store_row else 0.0
+            c_eval["store_delivered_revenue"] = store_row["delivered_revenue"] if store_row else 0.0
+            # Money in two currencies does not divide into a ROAS.
+            comparable = c_eval["currency"] == store_currency
+            for field, amount in (("real_roas", c_eval["store_revenue"]), ("net_roas", c_eval["store_delivered_revenue"])):
+                c_eval[field] = (round(amount / c_eval["spend"], 2) if c_eval["spend"] > 0 else 0.0) if comparable else None
             campaign_evaluations.append(c_eval)
 
-        # 5. Evaluate each ad
+        # 5. Evaluate each ad. Orders carry their campaign, not their ad, so store sales stay on the campaign.
         ad_evaluations: list[dict[str, Any]] = []
         for r in ads_rows:
             row = dict(r._mapping)
-            a_spend = float(row.get("total_spend") or 0)
-            a_impressions = int(row.get("total_impressions") or 0)
-            a_clicks = int(row.get("total_clicks") or 0)
-            a_purchases = int(row.get("total_purchases") or 0)
-            a_revenue = float(row.get("total_revenue") or 0)
-            a_ctr = float(row.get("avg_ctr") or (a_clicks / a_impressions if a_impressions > 0 else 0))
-            a_price = float(row.get("product_price") or default_price)
-            a_cost = float(row.get("product_cost") or default_cost)
-
-            a_eval = _evaluate_performance_item(
-                item_type="AD",
-                item_id=str(row.get("facebookAdId") or row.get("id")),
-                name=str(row.get("name") or "إعلان فيسبوك"),
-                status=str(row.get("status") or "ACTIVE"),
-                spend=a_spend,
-                impressions=a_impressions,
-                clicks=a_clicks,
-                purchases=a_purchases,
-                revenue=a_revenue,
-                ctr=a_ctr,
-                price=a_price,
-                cost=a_cost,
-                currency=default_currency,
-                campaign_name=row.get("campaign_name"),
-                product_name=row.get("product_name"),
-                delivery_rate=store_delivery_rate,
-                cancellation_rate=store_cancellation_rate,
-                store_orders_count=store_orders_count,
+            store_row = None if row.get("campaign_purchases") else _store_orders(row.get("campaign_name"), row.get("campaign_meta_id"))
+            ad_evaluations.append(
+                _evaluate(
+                    row,
+                    item_type="AD",
+                    item_id=str(row.get("facebookAdId") or row.get("id")),
+                    campaign_name=row.get("campaign_name"),
+                    untracked_sales=store_row["orders_count"] - store_row["cancelled_orders"] if store_row else 0,
+                )
             )
-            store_row = _match_store_campaign(store_by_campaign, row.get("campaign_name") or row.get("name"))
-            store_revenue = float(store_row["revenue"]) if store_row else 0.0
-            store_delivered_revenue = float(store_row["delivered_revenue"]) if store_row else 0.0
-            a_eval["store_orders"] = int(store_row["orders_count"]) if store_row else 0
-            a_eval["store_revenue"] = store_revenue
-            a_eval["store_delivered_revenue"] = store_delivered_revenue
-            a_eval["real_roas"] = round(store_revenue / a_spend, 2) if (store_row and a_spend > 0) else 0.0
-            a_eval["net_roas"] = round(store_delivered_revenue / a_spend, 2) if (store_row and a_spend > 0) else 0.0
-            ad_evaluations.append(a_eval)
 
         # Primary representative item (prefer requested or top campaign/ad)
         primary_item = campaign_evaluations[0] if campaign_evaluations else ad_evaluations[0]
@@ -1215,37 +1221,28 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
             "ad_id": primary_item.get("id"),
             "ad_name": primary_item.get("name"),
             "metrics": {
-                "spend": primary_item.get("spend"),
-                "impressions": primary_item.get("impressions"),
-                "clicks": primary_item.get("clicks"),
-                "purchases": primary_item.get("purchases"),
-                "revenue": primary_item.get("revenue"),
-                "ctr": primary_item.get("ctr"),
-                "cpa": primary_item.get("cpa"),
-                "net_cpa": primary_item.get("net_cpa"),
-                "est_delivered_purchases": primary_item.get("est_delivered_purchases"),
-                "store_delivery_rate": primary_item.get("store_delivery_rate"),
-                "roas": primary_item.get("roas"),
-                "real_roas": primary_item.get("real_roas"),
-                "net_roas": primary_item.get("net_roas"),
-                "breakeven_roas": primary_item.get("breakeven_roas"),
-                "target_cpa": primary_item.get("target_cpa"),
-                "currency": primary_item.get("currency"),
+                key: primary_item.get(key)
+                for key in (
+                    "spend", "impressions", "clicks", "purchases", "revenue", "ctr", "cpa", "net_cpa",
+                    "est_delivered_purchases", "store_delivery_rate", "roas", "real_roas", "net_roas",
+                    "breakeven_roas", "target_cpa", "currency",
+                )
             },
             "data_freshness": data_freshness,
             "store_attribution": {
-                "period_days": store_attr_30d["period_days"],
-                "total_orders": store_attr_30d["total_orders"],
-                "total_revenue": store_attr_30d["total_revenue"],
-                "delivered_orders": store_attr_30d["delivered_orders"],
-                "delivered_revenue": store_attr_30d["delivered_revenue"],
-                "cancelled_orders": store_attr_30d["cancelled_orders"],
-                "matched_campaigns_count": len(store_by_campaign),
+                "period_days": store_attribution["period_days"],
+                "total_orders": store_attribution["total_orders"],
+                "total_revenue": store_attribution["total_revenue"],
+                "delivered_orders": store_attribution["delivered_orders"],
+                "delivered_revenue": store_attribution["delivered_revenue"],
+                "cancelled_orders": store_attribution["cancelled_orders"],
+                "matched_campaigns_count": len(store_attribution["by_campaign"]),
             },
             "store_cod_health": {
-                "total_orders_sample": store_orders_count,
-                "delivered_orders": store_delivered_count,
-                "cancelled_orders": store_cancelled_count,
+                "total_orders_sample": outcomes["total"],
+                "finished_orders": outcomes["decided"],
+                "delivered_orders": outcomes["delivered"],
+                "cancelled_orders": outcomes["cancelled"],
                 "delivery_rate": f"{round(store_delivery_rate * 100, 1)}%",
                 "cancellation_rate": f"{round(store_cancellation_rate * 100, 1)}%",
                 "status": "HEALTHY" if store_delivery_rate >= 0.60 and store_cancellation_rate <= 0.25 else ("CRITICAL" if store_delivery_rate < 0.40 else "WARNING"),
@@ -1266,8 +1263,12 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
             },
         }
 
-        # Hermes Autonomous Learning: Automatically distill high-confidence decisions into the merchant's playbook
-        if primary_item.get("decision") in ("SCALE", "KILL", "FIX_OFFER", "FIX_CREATIVE"):
+        # Hermes Autonomous Learning: a rule outlives this answer, so only current numbers and a known cost make one
+        if (
+            primary_item.get("decision") in ("SCALE", "KILL", "FIX_OFFER", "FIX_CREATIVE")
+            and not is_stale
+            and primary_item.get("economics") == "product"
+        ):
             try:
                 from src.skills.learner import autonomous_skill_learner
                 distill_res = await autonomous_skill_learner.distill_ad_performance(
@@ -1275,6 +1276,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                     ad_metrics={
                         "ad_name": primary_item.get("name"),
                         "product_name": primary_item.get("product_name"),
+                        "format": "غير محدد",
                         "spend": primary_item.get("spend"),
                         "revenue": primary_item.get("revenue"),
                         "purchases": primary_item.get("purchases"),
@@ -1377,27 +1379,51 @@ def _parse_period_days(raw: Any) -> int:
     return min(max(days, 1), 365)
 
 
+_FAILED_ORDERS = ("CANCELLED", "CANCELED", "RETURNED", "REJECTED", "REFUNDED", "LOST")
+_MAX_REPORT_ORDERS = 5000
+
+
 async def _load_store_attribution_by_campaign(session: Any, company_id: str, days: int = 30) -> dict[str, Any]:
-    """Aggregate real store orders by campaign name from orders.metadata.attribution (UTM)."""
+    """Aggregate real store orders by campaign name and by Meta campaign ID from orders.metadata.attribution (UTM)."""
     orders_res = await session.execute(
         text("""
             SELECT "orderNumber", status, total, metadata, "createdAt"
             FROM public.orders
             WHERE "companyId" = :cid
-              AND status NOT IN ('DRAFT', 'TRASH')
+              AND status NOT IN ('DRAFT', 'TRASH', 'DUPLICATE_ORDER')
               AND "createdAt" >= NOW() - (:days || ' days')::interval
+              AND metadata LIKE '%ampaign%'
             ORDER BY "createdAt" DESC
-            LIMIT 500
+            LIMIT :max_orders
         """),
-        {"cid": company_id, "days": str(days)},
+        {"cid": company_id, "days": str(days), "max_orders": _MAX_REPORT_ORDERS},
     )
     orders = orders_res.fetchall()
     by_campaign: dict[str, dict[str, Any]] = {}
-    total_orders = 0
-    total_revenue = 0.0
-    delivered_orders = 0
-    delivered_revenue = 0.0
-    cancelled_orders = 0
+    by_campaign_id: dict[str, dict[str, Any]] = {}
+    totals: dict[str, Any] = {}
+
+    def _add(groups: dict[str, dict[str, Any]], key: str, order: dict[str, Any]) -> None:
+        bucket = groups.setdefault(
+            key,
+            {
+                "campaign_name": order["campaign_name"],
+                "source": order["source"],
+                "orders_count": 0,
+                "revenue": 0.0,
+                "delivered_orders": 0,
+                "delivered_revenue": 0.0,
+                "cancelled_orders": 0,
+                "cancelled_revenue": 0.0,
+            },
+        )
+        bucket["orders_count"] += 1
+        bucket["revenue"] = round(bucket["revenue"] + order["total"], 2)
+        for outcome in ("delivered", "cancelled"):
+            if order[outcome]:
+                bucket[f"{outcome}_orders"] += 1
+                bucket[f"{outcome}_revenue"] = round(bucket[f"{outcome}_revenue"] + order["total"], 2)
+
     for o in orders:
         meta = o.metadata
         if isinstance(meta, str):
@@ -1405,75 +1431,62 @@ async def _load_store_attribution_by_campaign(session: Any, company_id: str, day
                 meta = json.loads(meta)
             except Exception:
                 meta = {}
-        elif not isinstance(meta, dict):
-            meta = {}
         attr = meta.get("attribution") if isinstance(meta, dict) else {}
         if isinstance(attr, str):
             try:
                 attr = json.loads(attr)
             except Exception:
                 attr = {}
-        elif not isinstance(attr, dict):
+        if not isinstance(attr, dict):
             attr = {}
         campaign_name = str(attr.get("campaignName") or attr.get("utm_campaign") or "").strip()
-        if not campaign_name:
+        campaign_id = str(attr.get("campaignId") or attr.get("campaign_id") or attr.get("utm_id") or "").strip()
+        if not campaign_name and not campaign_id:
             continue
-        source = str(attr.get("source") or attr.get("utm_source") or "").strip().lower()
-        rev = float(o.total or 0)
         status_val = str(o.status or "").upper()
-        is_delivered = status_val in ("DELIVERED", "COMPLETED")
-        is_cancelled = status_val in ("CANCELLED", "CANCELED", "RETURNED", "REJECTED", "REFUNDED", "LOST")
-        total_orders += 1
-        total_revenue += rev
-        if is_delivered:
-            delivered_orders += 1
-            delivered_revenue += rev
-        elif is_cancelled:
-            cancelled_orders += 1
-        key = campaign_name.lower()
-        bucket = by_campaign.setdefault(
-            key,
-            {
-                "campaign_name": campaign_name,
-                "source": source,
-                "orders_count": 0,
-                "revenue": 0.0,
-                "delivered_orders": 0,
-                "delivered_revenue": 0.0,
-                "cancelled_orders": 0,
-            },
-        )
-        bucket["orders_count"] += 1
-        bucket["revenue"] = round(bucket["revenue"] + rev, 2)
-        if is_delivered:
-            bucket["delivered_orders"] += 1
-            bucket["delivered_revenue"] = round(bucket["delivered_revenue"] + rev, 2)
-        elif is_cancelled:
-            bucket["cancelled_orders"] += 1
+        order = {
+            "campaign_name": campaign_name,
+            "source": str(attr.get("source") or attr.get("utm_source") or "").strip().lower(),
+            "total": float(o.total or 0),
+            "delivered": status_val in ("DELIVERED", "COMPLETED"),
+            "cancelled": status_val in _FAILED_ORDERS,
+        }
+        _add(totals, "all", order)
+        if campaign_name:
+            _add(by_campaign, campaign_name.lower(), order)
+        if campaign_id:
+            _add(by_campaign_id, campaign_id, order)
+
+    total = totals.get("all") or {}
     return {
         "period_days": days,
-        "total_orders": total_orders,
-        "total_revenue": round(total_revenue, 2),
-        "delivered_orders": delivered_orders,
-        "delivered_revenue": round(delivered_revenue, 2),
-        "cancelled_orders": cancelled_orders,
+        "total_orders": total.get("orders_count", 0),
+        "total_revenue": total.get("revenue", 0.0),
+        "delivered_orders": total.get("delivered_orders", 0),
+        "delivered_revenue": total.get("delivered_revenue", 0.0),
+        "cancelled_orders": total.get("cancelled_orders", 0),
         "by_campaign": by_campaign,
+        "by_campaign_id": by_campaign_id,
     }
 
 
-def _match_store_campaign(store_by_campaign: dict[str, dict[str, Any]], campaign_name: str | None) -> dict[str, Any] | None:
-    """Match a Meta campaign/ad name against stored UTM campaign names (exact first, then substring)."""
-    if not campaign_name:
-        return None
-    needle = str(campaign_name).strip().lower()
-    if not needle:
-        return None
-    if needle in store_by_campaign:
-        return store_by_campaign[needle]
-    for key, row in store_by_campaign.items():
-        if key and (key in needle or needle in key):
-            return row
-    return None
+def _match_store_campaign(
+    store_by_campaign: dict[str, dict[str, Any]],
+    campaign_name: str | None,
+    by_id: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """The store orders of a Meta campaign: those that carry its ID or its name, whichever found more.
+
+    A name matches whole, or followed by a separator ("X - angle 1" is X). "X 2" is another campaign.
+    """
+    needle = str(campaign_name or "").strip().lower()
+    by_name = store_by_campaign.get(needle) if needle else None
+    if needle and by_name is None:
+        by_name = next(
+            (row for key, row in store_by_campaign.items() if key and needle.startswith((f"{key} - ", f"{key} | "))),
+            None,
+        )
+    return max((row for row in (by_id, by_name) if row), key=lambda row: row["orders_count"], default=None)
 
 
 async def facebook_ad_account_info(input_data: FacebookAdAccountInfoInput) -> dict[str, Any]:
@@ -1586,12 +1599,12 @@ async def orders_campaign_attribution_report(input_data: OrdersCampaignAttributi
                 SELECT "orderNumber", status, total, metadata, "createdAt"
                 FROM public.orders
                 WHERE "companyId" = :cid 
-                  AND status NOT IN ('DRAFT', 'TRASH')
+                  AND status NOT IN ('DRAFT', 'TRASH', 'DUPLICATE_ORDER')
                   AND "createdAt" >= NOW() - (:days || ' days')::interval
                 ORDER BY "createdAt" DESC
-                LIMIT 500
+                LIMIT :max_orders
             """),
-            {"cid": company_id, "days": str(days)}
+            {"cid": company_id, "days": str(days), "max_orders": _MAX_REPORT_ORDERS}
         )
         orders = orders_res.fetchall()
 
@@ -1637,7 +1650,7 @@ async def orders_campaign_attribution_report(input_data: OrdersCampaignAttributi
             if status == "DELIVERED":
                 delivered_cnt += 1
                 delivered_rev += rev
-            elif status in ("CANCELLED", "RETURNED", "DUPLICATE_ORDER"):
+            elif status in _FAILED_ORDERS:
                 cancelled_cnt += 1
 
             if src not in source_map:
@@ -1653,6 +1666,7 @@ async def orders_campaign_attribution_report(input_data: OrdersCampaignAttributi
         return {
             "success": True,
             "period_days": days,
+            "truncated": len(orders) >= _MAX_REPORT_ORDERS,
             "summary": {
                 "total_orders": total_cnt,
                 "total_revenue": round(total_rev, 2),
@@ -1660,7 +1674,8 @@ async def orders_campaign_attribution_report(input_data: OrdersCampaignAttributi
                 "delivered_revenue": round(delivered_rev, 2),
                 "cancelled_orders": cancelled_cnt,
                 "average_order_value": round(total_rev / total_cnt, 2) if total_cnt > 0 else 0.0,
-                "delivery_rate": f"{round((delivered_cnt / total_cnt) * 100, 1)}%" if total_cnt > 0 else "0.0%",
+                # Of the orders that ended. The ones still on their way have no result yet.
+                "delivery_rate": f"{round(delivered_cnt / (delivered_cnt + cancelled_cnt) * 100, 1)}%" if delivered_cnt + cancelled_cnt > 0 else "غير محدد",
                 "tracked_campaigns_count": len(campaign_map),
                 "tracked_sources_count": len(source_map),
             },
@@ -1831,11 +1846,11 @@ def _format_facebook_ad_get_decision(result: dict[str, Any]) -> str:
         spend = d.get("spend", 0)
         real_roas = d.get("real_roas")
         real_part = f"، ROAS المتجر: {real_roas}x" if real_roas else ""
-        summary_parts.append(f"{c_name}: [{dec}] (الإنفاق: {spend} ج.م{real_part})")
+        summary_parts.append(f"{c_name}: [{dec}] (الإنفاق: {spend} {d.get('currency') or 'ج.م'}{real_part})")
     freshness = res.get("data_freshness") or {}
     stale_warning = ""
     if freshness.get("stale"):
-        stale_warning = " [تنبيه: بيانات Insights أقدم من 24 ساعة أو غير متزامنة — انسخ الأرقام من صفحة الإعلانات قبل قرار قاطع]"
+        stale_warning = " [تنبيه: بيانات Insights قديمة أو غير متزامنة، زامن الحملات من صفحة الإعلانات قبل قرار قاطع]"
     return f"قرارات أداء الحملات ({len(decisions)} حملة): " + " | ".join(summary_parts) + stale_warning
 
 

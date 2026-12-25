@@ -3029,6 +3029,32 @@ class FacebookAdsService {
     }
   }
 
+  /** The numbers of every ad, one row per ad per day. nodeId is an ad, or an account (act_...). All pages or nothing. */
+  async getDailyAdInsights(nodeId, { since, until }) {
+    try {
+      const data = [];
+      let url = `${this.baseUrl}/${nodeId}/insights`;
+      let params = {
+        access_token: this.accessToken,
+        level: 'ad',
+        time_increment: 1,
+        time_range: JSON.stringify({ since, until }),
+        fields: 'ad_id,impressions,clicks,ctr,cpc,spend,reach,frequency,actions,cost_per_action_type,action_values,purchase_roas,inline_link_clicks,cost_per_inline_link_click',
+        limit: 500
+      };
+      while (url) {
+        const response = await axios.get(url, { params, timeout: 60000 });
+        data.push(...(response.data.data || []));
+        url = response.data.paging?.next;
+        params = undefined; // the next link carries them
+      }
+      return { success: true, data };
+    } catch (error) {
+      console.error('❌ Error getting daily ad insights:', error.response?.data || error.message);
+      return { success: false, error: error.response?.data || error.message };
+    }
+  }
+
   /**
    * جلب ملخص أداء الحملات من حساب الإعلانات دفعة واحدة
    */

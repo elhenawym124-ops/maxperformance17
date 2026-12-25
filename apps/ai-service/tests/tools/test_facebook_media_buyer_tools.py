@@ -371,3 +371,53 @@ async def test_agent_does_not_read_ad_accounts_the_company_hid(monkeypatch):
     assert len(reads) == 6
     for sql in reads:
         assert """.settings, '') LIKE '%"hidden":true%'""" in sql
+
+
+def _judge(**over: Any) -> dict[str, Any]:
+    """A campaign that spent 1000 and brought 8 purchases worth 8000, for a product sold at 1000 that costs 400."""
+    item: dict[str, Any] = {
+        "item_type": "CAMPAIGN", "item_id": "1", "name": "حملة", "status": "ACTIVE", "currency": "EGP",
+        "spend": 1000.0, "impressions": 10000, "clicks": 200, "purchases": 8, "revenue": 8000.0,
+        "price": 1000.0, "cost": 400.0,
+    }
+    return fb._evaluate_performance_item(**{**item, **over})
+
+
+@pytest.mark.parametrize(
+    ("over", "decision"),
+    [
+        ({}, "SCALE"),
+        # The store's own orders for the campaign do not cover the product's cost.
+        ({"store_sales": 1, "store_sales_revenue": 1000.0}, "RISKY_SCALE"),
+        ({"decided_orders": 20, "delivery_rate": 0.4, "cancellation_rate": 0.6}, "RISKY_SCALE"),
+        ({"cost": 1200.0}, "FIX_OFFER"),
+        ({"purchases": 0, "revenue": 0.0, "spend": 1600.0}, "KILL"),
+        # Sales the pixel missed: never KILL, neither the campaign nor its ad.
+        ({"purchases": 0, "revenue": 0.0, "spend": 1600.0, "store_sales": 5, "store_sales_revenue": 5000.0}, "WATCH"),
+        ({"item_type": "AD", "purchases": 0, "revenue": 0.0, "spend": 1600.0, "untracked_sales": 5}, "WATCH"),
+        # A price in pounds is no limit for spend in dollars.
+        ({"purchases": 0, "revenue": 0.0, "spend": 1600.0, "clicks": 30, "currency": "USD", "same_currency": False}, "FIX_CREATIVE"),
+        ({"purchases": 0, "revenue": 0.0, "spend": 500.0, "clicks": 90}, "FIX_CREATIVE"),
+        ({"purchases": 0, "revenue": 0.0, "spend": 500.0, "clicks": 110}, "FIX_LANDING"),
+        ({"spend": 0.0, "impressions": 0, "purchases": 0, "revenue": 0.0, "synced": False}, "NO_DATA"),
+        ({"spend": 0.0, "impressions": 0, "purchases": 0, "revenue": 0.0}, "NO_SPEND"),
+    ],
+)
+def test_decision_rules(over, decision):
+    assert _judge(**over)["decision"] == decision
+
+
+def test_click_rate_comes_from_the_counts_and_an_unknown_cost_is_said():
+    assert _judge()["ctr"] == "2.0%"
+    assert _judge()["breakeven_roas"] == "1.67x"
+    guess = _judge(price=None, cost=None)
+    assert guess["economics"] == "estimated"
+    assert "تقديري" in guess["analysis"]
+
+
+def test_store_orders_match_by_id_or_whole_name():
+    named = {"حملة كوتشي": {"orders_count": 4}}
+    assert fb._match_store_campaign(named, "حملة كوتشي - زاوية 1")["orders_count"] == 4
+    assert fb._match_store_campaign(named, "حملة كوتشي 2") is None
+    assert fb._match_store_campaign(named, "حملة كوتشي", {"orders_count": 9})["orders_count"] == 9
+    assert fb._match_store_campaign({}, "أي حملة", {"orders_count": 1})["orders_count"] == 1
