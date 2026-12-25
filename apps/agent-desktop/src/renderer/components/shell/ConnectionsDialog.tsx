@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, FileSpreadsheet, FolderOpen, Globe, Loader2, Mail, Plug, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Calendar, Copy, FileSpreadsheet, FolderOpen, Globe, Loader2, Mail, Plug, Plus, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { CompanyConnectionItem, ConnectionProvider } from '@shared/contract';
+import type { CompanyConnectionItem, ConnectionProvider, InboundEmailRecord } from '@shared/contract';
 import { Dialog } from '@/components/shell/Dialog';
 import { Button } from '@/components/ui/button';
 import { bridge } from '@/lib/desktopTransport';
@@ -52,6 +52,15 @@ const PROVIDERS: Array<{
     icon: Mail,
   },
   {
+    id: 'email_smtp',
+    label: 'البريد الصادر (SMTP — بموافقة إلزامية)',
+    hint: 'إرسال رسائل باسم شركتك (كل إرسال يمر إلزاميًا ببوابة الموافقات)',
+    fieldKey: 'host',
+    fieldLabel: 'خادم SMTP (مثل smtp.gmail.com)',
+    placeholder: 'smtp.gmail.com',
+    icon: Send,
+  },
+  {
     id: 'remote_mcp',
     label: 'خادم MCP سحابي (Streamable HTTP)',
     hint: 'ربط Notion أو Slack أو ERP خارجي عبر بوابة الموافقات',
@@ -64,20 +73,43 @@ const PROVIDERS: Array<{
 
 export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   const [items, setItems] = useState<CompanyConnectionItem[]>([]);
+  const [forwardingAddress, setForwardingAddress] = useState('');
+  const [emails, setEmails] = useState<InboundEmailRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [provider, setProvider] = useState<ConnectionProvider>('google_sheets');
   const [label, setLabel] = useState('');
   const [fieldValue, setFieldValue] = useState('');
   const [saving, setSaving] = useState(false);
+  const [pingingId, setPingingId] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await bridge().control.listConnections();
+      const [res, emailRes] = await Promise.all([
+        bridge().control.listConnections(),
+        bridge().control.getInboundEmails?.().catch(() => ({ success: false as const, error: '' })) ?? Promise.resolve({ success: false as const, error: '' }),
+      ]);
       if (res.success) setItems(res.connections);
       else toast.error(res.error || 'تعذر تحميل الاتصالات');
+      if (emailRes.success) {
+        setForwardingAddress(emailRes.forwardingAddress);
+        setEmails(emailRes.emails);
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePingMcp = async (item: CompanyConnectionItem) => {
+    const url = String(item.config?.url || '').trim();
+    if (!url || !bridge().control.pingRemoteMcp) return;
+    setPingingId(item.id);
+    try {
+      const res = await bridge().control.pingRemoteMcp(url);
+      if (res.success) toast.success(`خادم MCP يستجيب (${res.latencyMs}ms)`);
+      else toast.error(res.error || 'تعذر الوصول إلى خادم MCP');
+    } finally {
+      setPingingId(null);
     }
   };
 
@@ -204,6 +236,16 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
                       </p>
                     )}
                   </div>
+                  {item.provider === 'remote_mcp' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={pingingId === item.id}
+                      onClick={() => void handlePingMcp(item)}
+                    >
+                      {pingingId === item.id ? <Loader2 className="size-3 animate-spin" /> : 'اختبار Ping'}
+                    </Button>
+                  )}
                   <button
                     type="button"
                     onClick={() => void handleDelete(item.id)}
@@ -217,6 +259,49 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
             })
           )}
         </div>
+
+        {forwardingAddress && (
+          <div className="space-y-2 rounded-xl border border-border/70 bg-surface-subtle p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
+                <Mail className="size-3.5 text-petrol" />
+                عنوان البريد الوارد المعزول للشركة
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard.writeText(forwardingAddress);
+                  toast.success('تم نسخ عنوان التحويل المعزول');
+                }}
+                className="inline-flex items-center gap-1 rounded border border-border/70 bg-surface px-2 py-0.5 text-[11px] hover:bg-surface-hover cursor-pointer"
+              >
+                <Copy className="size-3" />
+                نسخ
+              </button>
+            </div>
+            <code dir="ltr" className="block truncate rounded border border-border/60 bg-surface px-2.5 py-1.5 font-mono text-[12px] text-foreground">
+              {forwardingAddress}
+            </code>
+            {emails.length > 0 && (
+              <ul className="max-h-24 space-y-1 overflow-y-auto pt-1">
+                {emails.slice(0, 4).map((em) => (
+                  <li key={em.id} className="flex items-center justify-between gap-2 rounded border border-border/50 bg-surface px-2 py-1 text-[11px]">
+                    <span className="truncate font-medium text-foreground">{em.subject}</span>
+                    <span className="flex items-center gap-1 shrink-0 text-muted-foreground">
+                      {em.injectionFlagged && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] text-destructive">
+                          <AlertTriangle className="size-2.5" />
+                          مشبوه
+                        </span>
+                      )}
+                      <span dir="ltr">{em.fromAddress}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
     </Dialog>
   );

@@ -202,10 +202,110 @@ remote_mcp_call_tool_def = FunctionTool(
     approval_mode="always_require",
 )
 
+class EmailSendInput(BaseModel):
+    to: str = Field(description="Recipient email address")
+    subject: str = Field(description="Email subject line")
+    body: str = Field(description="Plain-text email body")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class GoogleDriveListInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class GoogleCalendarListInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def email_send(input_data: EmailSendInput) -> dict[str, Any]:
+    """Send an outbound email on behalf of the company (always requires explicit merchant approval)."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    try:
+        return await get_backend_client().request_capability(
+            "POST",
+            "/api/v1/agent/connections/execute/email-send",
+            json_body={"to": input_data.to, "subject": input_data.subject, "body": input_data.body},
+            headers={"X-Company-Id": company_id},
+        )
+    except BackendAPIError as exc:
+        return {"success": False, "error": exc.message}
+    except Exception as exc:
+        return {"success": False, "error": str(exc)[:180]}
+
+
+async def google_drive_list(input_data: GoogleDriveListInput) -> dict[str, Any]:
+    """List authorized Google Drive folders (drive.file scope) connected to this company."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    try:
+        return await get_backend_client().request_capability(
+            "POST",
+            "/api/v1/agent/connections/execute/drive-list",
+            json_body={},
+            headers={"X-Company-Id": company_id},
+        )
+    except BackendAPIError as exc:
+        return {"success": False, "error": exc.message}
+    except Exception as exc:
+        return {"success": False, "error": str(exc)[:180]}
+
+
+async def google_calendar_list(input_data: GoogleCalendarListInput) -> dict[str, Any]:
+    """List company-connected Google Calendars and upcoming iCal events."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    try:
+        return await get_backend_client().request_capability(
+            "POST",
+            "/api/v1/agent/connections/execute/calendar-list",
+            json_body={},
+            headers={"X-Company-Id": company_id},
+        )
+    except BackendAPIError as exc:
+        return {"success": False, "error": exc.message}
+    except Exception as exc:
+        return {"success": False, "error": str(exc)[:180]}
+
+
+email_send_tool = FunctionTool(
+    name="email_send",
+    description="Send an outbound email from the company SMTP account (always requires explicit merchant approval).",
+    func=email_send,
+    input_model=EmailSendInput,
+    approval_mode="always_require",
+)
+
+google_drive_list_tool = FunctionTool(
+    name="google_drive_list",
+    description="List company-authorized Google Drive folders (drive.file scope) for product assets and reports.",
+    func=google_drive_list,
+    input_model=GoogleDriveListInput,
+)
+
+google_calendar_list_tool = FunctionTool(
+    name="google_calendar_list",
+    description="List company-connected Google Calendars and upcoming events for clinics, courses, HR, and agencies.",
+    func=google_calendar_list,
+    input_model=GoogleCalendarListInput,
+)
+
 __all_tools__ = [
     company_connections_list_tool,
     google_sheets_read_tool,
+    google_drive_list_tool,
+    google_calendar_list_tool,
     inbound_email_list_tool,
+    email_send_tool,
     remote_mcp_tools_list_tool,
     remote_mcp_call_tool_def,
 ]

@@ -28,6 +28,7 @@ import type {
   ConnectionProvider,
   CopyAgentPreview,
   CreateScheduleInput,
+  InboundEmailRecord,
   KnowledgeOverview,
   KnowledgeQuestionItem,
   LearnedRuleItem,
@@ -675,6 +676,19 @@ export const api = {
 
   deleteConnection(id: string): Promise<unknown> {
     return client.request('DELETE', `/api/v1/agent/connections/${encodeURIComponent(id)}`);
+  },
+
+  async getInboundEmails(): Promise<{ forwardingAddress: string; emails: InboundEmailRecord[] }> {
+    const data = await client.request<Json>('GET', '/api/v1/agent/inbound-emails?limit=10');
+    return {
+      forwardingAddress: String(data?.forwardingAddress || ''),
+      emails: Array.isArray(data?.emails) ? (data.emails as InboundEmailRecord[]) : [],
+    };
+  },
+
+  async pingRemoteMcp(url: string): Promise<{ status: number; latencyMs: number }> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/mcp/ping', { body: { url } });
+    return { status: Number(data?.status || 200), latencyMs: Number(data?.latencyMs || 0) };
   },
 
   setScheduleEnabled(source: ScheduleSource, id: string, enabled: boolean): Promise<unknown> {

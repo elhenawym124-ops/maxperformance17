@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
 
-type ConnectionProvider = "google_sheets" | "google_drive" | "google_calendar" | "email_inbound" | "remote_mcp";
+type ConnectionProvider = "google_sheets" | "google_drive" | "google_calendar" | "email_inbound" | "email_smtp" | "remote_mcp";
 
 interface CompanyConnectionItem {
   id: string;
@@ -80,6 +80,15 @@ const PROVIDERS: Array<{
     fieldKey: "forwardEmail",
     fieldLabel: "البريد المصدر للتحويل",
     placeholder: "invoices@company.com",
+    icon: Mail,
+  },
+  {
+    id: "email_smtp",
+    label: "البريد الصادر (SMTP)",
+    hint: "خادم SMTP لإرسال البريد باسم الشركة (كل إرسال يمر بموافقة إلزامية)",
+    fieldKey: "host",
+    fieldLabel: "خادم SMTP (مثل smtp.gmail.com)",
+    placeholder: "smtp.gmail.com",
     icon: Mail,
   },
   {

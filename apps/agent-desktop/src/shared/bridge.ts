@@ -27,6 +27,7 @@ import type {
   ConnectionProvider,
   CopyAgentPreview,
   CreateScheduleInput,
+  InboundEmailRecord,
   KnowledgeOverview,
   LearnedRuleItem,
   LocalMcpServerConfig,
@@ -121,6 +122,8 @@ export interface ElectronAPI {
     listConnections(): Promise<Result<{ connections: CompanyConnectionItem[] }>>;
     saveConnection(input: { id?: string; provider: ConnectionProvider; label: string; config: Record<string, unknown>; enabled?: boolean }): Promise<Result<{ connection: CompanyConnectionItem }>>;
     deleteConnection(id: string): Promise<Result<Record<string, never>>>;
+    getInboundEmails(): Promise<Result<{ forwardingAddress: string; emails: InboundEmailRecord[] }>>;
+    pingRemoteMcp(url: string): Promise<Result<{ status: number; latencyMs: number }>>;
     onRealtimeEvent(callback: (event: RealtimeEventPayload) => void): Unsubscribe;
   };
   knowledge: {

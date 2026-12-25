@@ -62,6 +62,8 @@ const electronAPI: ElectronAPI = {
     listConnections: () => invoke(IPC.CONNECTIONS_LIST),
     saveConnection: (input) => invoke(IPC.CONNECTIONS_SAVE, input),
     deleteConnection: (id) => invoke(IPC.CONNECTIONS_DELETE, id),
+    getInboundEmails: () => invoke(IPC.CONNECTIONS_INBOUND_EMAILS),
+    pingRemoteMcp: (url) => invoke(IPC.CONNECTIONS_PING_MCP, url),
     onRealtimeEvent: (callback) => subscribe(IPC_EVENTS.REALTIME_EVENT, callback),
   },
   knowledge: {

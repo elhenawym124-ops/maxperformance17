@@ -1342,6 +1342,101 @@ router.post('/connections/execute/mcp-call', async (req, res) => {
   }
 });
 
+router.post('/connections/execute/email-send', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const to = String(req.body?.to || '').trim();
+    const subject = String(req.body?.subject || '').trim().slice(0, 200);
+    const body = String(req.body?.body || '').trim().slice(0, 10_000);
+    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+      return res.status(400).json({ success: false, error: 'عنوان البريد الإلكتروني للمستلم غير صالح' });
+    }
+    if (!subject || !body) {
+      return res.status(400).json({ success: false, error: 'العنوان ونص الرسالة مطلوبان' });
+    }
+
+    const smtpRows = await agentConnectionsService.listConnectionsRaw(companyId, 'email_smtp');
+    const smtpConn = smtpRows[0]?.config;
+    const nodemailer = require('nodemailer');
+    const transporter = smtpConn?.host
+      ? nodemailer.createTransport({
+          host: String(smtpConn.host),
+          port: Number(smtpConn.port) || 587,
+          secure: Number(smtpConn.port) === 465,
+          auth: smtpConn.user ? { user: String(smtpConn.user), pass: String(smtpConn.pass || '') } : undefined,
+        })
+      : nodemailer.createTransport({
+          host: process.env.SMTP_HOST || 'smtp.gmail.com',
+          port: parseInt(process.env.SMTP_PORT || '587', 10),
+          secure: false,
+          auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+        });
+
+    const from = String(smtpConn?.from || smtpConn?.user || process.env.SMTP_USER || 'no-reply@maxp.online');
+    const info = await transporter.sendMail({ from, to, subject, text: body });
+    return res.json({ success: true, messageId: info?.messageId || null, to, subject });
+  } catch (error) {
+    return res.status(502).json({ success: false, error: error.message || 'تعذر إرسال البريد الإلكتروني' });
+  }
+});
+
+router.post('/connections/execute/drive-list', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const rows = await agentConnectionsService.listConnectionsRaw(companyId, 'google_drive');
+    if (!rows.length) {
+      return res.status(404).json({ success: false, error: 'لا يوجد مجلد Google Drive مربوط لهذه الشركة' });
+    }
+    return res.json({
+      success: true,
+      folders: rows.map((r) => ({
+        id: r.id,
+        label: r.label,
+        folderUrl: r.config?.folderUrl || r.config?.folderId || '',
+        scope: 'drive.file',
+      })),
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/connections/execute/calendar-list', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const rows = await agentConnectionsService.listConnectionsRaw(companyId, 'google_calendar');
+    if (!rows.length) {
+      return res.status(404).json({ success: false, error: 'لا يوجد تقويم Google Calendar مربوط لهذه الشركة' });
+    }
+    const conn = rows[0];
+    const calRef = String(conn.config?.calendarId || '').trim();
+    const events = [];
+    if (/^https:\/\/.*\.ics(\?.*)?$/i.test(calRef)) {
+      try {
+        await assertSafeOutboundUrl(calRef);
+        const axios = require('axios');
+        const ics = await axios.get(calRef, { timeout: 8_000, maxContentLength: 256 * 1024, responseType: 'text' });
+        const blocks = String(ics.data || '').split('BEGIN:VEVENT').slice(1, 25);
+        for (const blk of blocks) {
+          const summary = /SUMMARY[^:]*:([^\r\n]+)/.exec(blk)?.[1]?.trim() || 'موعد';
+          const dtstart = /DTSTART[^:]*:([^\r\n]+)/.exec(blk)?.[1]?.trim() || '';
+          events.push({ summary, start: dtstart });
+        }
+      } catch (_) {}
+    }
+    return res.json({
+      success: true,
+      calendars: rows.map((r) => ({ id: r.id, label: r.label, calendarId: r.config?.calendarId || 'primary' })),
+      events,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 router.post('/mcp/ping', requireOwnerOrAdmin, async (req, res) => {
   try {
     const url = String(req.body?.url || '').trim();

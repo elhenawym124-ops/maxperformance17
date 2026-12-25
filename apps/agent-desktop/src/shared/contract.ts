@@ -394,6 +394,14 @@ export type ConnectionProvider =
   | 'email_smtp'
   | 'remote_mcp';
 
+export interface InboundEmailRecord {
+  id: string;
+  fromAddress: string;
+  subject: string;
+  injectionFlagged: boolean;
+  receivedAt: string;
+}
+
 export interface CompanyConnectionItem {
   id: string;
   companyId: string;
@@ -574,6 +582,8 @@ export const IPC = {
   CONNECTIONS_LIST: 'connections:list',
   CONNECTIONS_SAVE: 'connections:save',
   CONNECTIONS_DELETE: 'connections:delete',
+  CONNECTIONS_INBOUND_EMAILS: 'connections:inbound-emails',
+  CONNECTIONS_PING_MCP: 'connections:ping-mcp',
 
   KNOWLEDGE_LIST_ALL: 'knowledge:list-all',
   KNOWLEDGE_ANSWER: 'knowledge:answer',

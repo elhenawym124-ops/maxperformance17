@@ -307,6 +307,8 @@ export function registerIpcHandlers(): void {
     await api.deleteConnection(String(id));
     return { success: true };
   });
+  handle(IPC.CONNECTIONS_INBOUND_EMAILS, async () => ({ success: true, ...(await api.getInboundEmails()) }));
+  handle(IPC.CONNECTIONS_PING_MCP, async (url: string) => ({ success: true, ...(await api.pingRemoteMcp(String(url))) }));
 
   handle(IPC.KNOWLEDGE_LIST_ALL, async (status?: string) => ({
     success: true,

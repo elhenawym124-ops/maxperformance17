@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { Loader2, PanelLeft, RotateCcw } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Layers, Loader2, PanelLeft, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AgentRecord, CompanyOption } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
@@ -7,6 +7,7 @@ import type { Grace } from "@/hooks/useGrace";
 import { approvalToolLabel } from "./approvalDetails";
 import { AgentPanel } from "./AgentPanel";
 import { ApprovalsBar, ApprovalsPanel } from "./ApprovalsPanel";
+import { ArtifactsPane, extractArtifacts } from "./ArtifactsPane";
 import { FileDrop } from "./FileDrop";
 import { getStartersForAgent } from "./roleStarters";
 import { TimelineRail } from "./TimelineRail";
@@ -105,6 +106,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   } = chat;
 
   const { addFiles } = useAttachments(attachments, setAttachments);
+  const [artifactsOpen, setArtifactsOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickRef = useRef(true);
@@ -132,8 +134,10 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   const starters = useMemo(() => getStartersForAgent(agent.role, mode), [agent.role, mode]);
   const lastAgentMsgId = useMemo(() => [...messages].reverse().find((m) => m.role === "agent")?.id ?? null, [messages]);
   const turns = useMemo(() => toTurns(messages), [messages]);
+  const artifacts = useMemo(() => extractArtifacts(messages), [messages]);
   const questions = useMemo(() => turns.flatMap(({ question }) => (question ? [{ id: question.id, text: question.text }] : [])), [turns]);
   const panelOpen = approvalsOpen && pending.length > 0;
+  const showArtifacts = !panelOpen && artifactsOpen && artifacts.length > 0;
   const mood = sending ? "busy" : pending.length ? "waiting" : "ready";
 
   return (
@@ -141,16 +145,31 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
       <div className="relative flex min-h-0 flex-1">
         <FileDrop onFiles={(files) => void addFiles(files)} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {!panelOpen && (
-            <button
-              type="button"
-              onClick={() => onAboutOpenChange(!aboutOpen)}
-              aria-label={`${aboutOpen ? "إخفاء" : "عرض"} معلومات ${agentName}`}
-              aria-pressed={aboutOpen}
-              title="معلومات الوكيل (Ctrl I)"
-              className="absolute end-2 top-2 z-20 inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground max-[1180px]:hidden"
-            >
-              <PanelLeft className="size-4" />
-            </button>
+            <div className="absolute end-2 top-2 z-20 flex items-center gap-1 max-[1180px]:hidden">
+              {artifacts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setArtifactsOpen((v) => !v)}
+                  aria-label="المخرجات والملفات"
+                  aria-pressed={showArtifacts}
+                  title="لوحة المخرجات (Artifacts)"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground"
+                >
+                  <Layers className="size-4" />
+                  <span>{artifacts.length}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onAboutOpenChange(!aboutOpen)}
+                aria-label={`${aboutOpen ? "إخفاء" : "عرض"} معلومات ${agentName}`}
+                aria-pressed={aboutOpen}
+                title="معلومات الوكيل (Ctrl I)"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground"
+              >
+                <PanelLeft className="size-4" />
+              </button>
+            </div>
           )}
           <TimelineRail questions={questions} scrollRef={scrollRef} />
           <div ref={scrollRef} role="region" aria-label="رسائل المحادثة" className="min-h-0 flex-1 overflow-y-auto px-12">
@@ -267,7 +286,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             onClose={() => onApprovalsOpenChange(false)}
           />
         )}
-        {!panelOpen && aboutOpen && (
+        {showArtifacts && <ArtifactsPane artifacts={artifacts} onClose={() => setArtifactsOpen(false)} />}
+        {!panelOpen && !showArtifacts && aboutOpen && (
           <AgentPanel
             agent={agent}
             name={agentName}
