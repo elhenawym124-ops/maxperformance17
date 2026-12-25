@@ -2707,10 +2707,8 @@ export const StorefrontPageSectionsEditor: React.FC<
       ) || null
     );
   }, [currentSections.display, selectedPage]);
-  const isPdpCheckoutVisible = useMemo(
-    () => selectedPage === "pdp" && pdpCheckoutDisplayEntry !== null,
-    [pdpCheckoutDisplayEntry, selectedPage],
-  );
+  // The entry also exists while the section is hidden, so read its own flag.
+  const isPdpCheckoutVisible = pdpCheckoutDisplayEntry?.enabled === true;
 
   const effectiveFocusedSectionType =
     focusedSectionTarget.type || focusedSectionType || "";

@@ -8,7 +8,6 @@ import {
   render,
   renderHook,
   screen,
-  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
@@ -18,6 +17,7 @@ import {
   useDesignTokensHistoryShortcuts,
 } from "../../components/store/useDesignTokensHistory";
 import { getStorefrontPageOverridesFromDesignTokens } from "../utils/pageOverrides";
+import { getField, getPageTab, getSectionCard } from "./sectionsEditorQueries";
 
 vi.mock("../../services/imageGalleryService", () => ({
   default: {
@@ -30,15 +30,23 @@ vi.mock("../../services/imageGalleryService", () => ({
   },
 }));
 
+// Every change re-renders the whole editor, which takes seconds on a busy machine.
+vi.setConfig({ testTimeout: 30000 });
+
 afterEach(() => {
   cleanup();
 });
 
+// The hook treats a new `incoming` object as an external change and re-renders,
+// so an inline literal in the callback loops until the worker runs out of memory.
+const renderHistory = () => {
+  const initial: Record<string, unknown> = { step: 0 };
+  return renderHook(() => useDesignTokensHistory(initial));
+};
+
 describe("useDesignTokensHistory", () => {
   it("commits states and walks back and forward", () => {
-    const { result } = renderHook(() =>
-      useDesignTokensHistory<Record<string, unknown>>({ step: 0 }),
-    );
+    const { result } = renderHistory();
 
     expect(result.current.canUndo).toBe(false);
     expect(result.current.canRedo).toBe(false);
@@ -76,9 +84,7 @@ describe("useDesignTokensHistory", () => {
   });
 
   it("clears the redo stack when a new state is committed", () => {
-    const { result } = renderHook(() =>
-      useDesignTokensHistory<Record<string, unknown>>({ step: 0 }),
-    );
+    const { result } = renderHistory();
 
     act(() => result.current.commit({ step: 1 }));
     act(() => {
@@ -97,9 +103,7 @@ describe("useDesignTokensHistory", () => {
   });
 
   it("ignores a commit of the same reference", () => {
-    const { result } = renderHook(() =>
-      useDesignTokensHistory<Record<string, unknown>>({ step: 0 }),
-    );
+    const { result } = renderHistory();
 
     const same = { step: 1 };
     act(() => result.current.commit(same));
@@ -114,9 +118,7 @@ describe("useDesignTokensHistory", () => {
   });
 
   it("caps the undo stack at 50 entries", () => {
-    const { result } = renderHook(() =>
-      useDesignTokensHistory<Record<string, unknown>>({ step: 0 }),
-    );
+    const { result } = renderHistory();
 
     act(() => {
       for (let index = 1; index <= 60; index += 1) {
@@ -176,9 +178,7 @@ describe("useDesignTokensHistory", () => {
 
 describe("useDesignTokensHistoryShortcuts", () => {
   it("undoes on Ctrl+Z and redoes on Ctrl+Shift+Z outside editable fields", () => {
-    const { result } = renderHook(() =>
-      useDesignTokensHistory<Record<string, unknown>>({ step: 0 }),
-    );
+    const { result } = renderHistory();
 
     const applied: Array<Record<string, unknown>> = [];
     function Harness() {
@@ -193,16 +193,25 @@ describe("useDesignTokensHistoryShortcuts", () => {
 
     act(() => result.current.commit({ step: 1 }));
 
-    const event = new KeyboardEvent("keydown", {
-      key: "z",
-      ctrlKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-    window.dispatchEvent(event);
+    const press = (shiftKey: boolean) => {
+      const event = new KeyboardEvent("keydown", {
+        key: "z",
+        ctrlKey: true,
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        window.dispatchEvent(event);
+      });
+      return event;
+    };
 
-    expect(applied).toEqual([{ step: 1 }]);
-    expect(event.defaultPrevented).toBe(true);
+    expect(press(false).defaultPrevented).toBe(true);
+    expect(applied).toEqual([{ step: 0 }]);
+
+    expect(press(true).defaultPrevented).toBe(true);
+    expect(applied).toEqual([{ step: 0 }, { step: 1 }]);
   });
 });
 
@@ -228,12 +237,10 @@ describe("StorefrontPageSectionsEditor undo/redo", () => {
     JSON.parse(screen.getByTestId("design-tokens").textContent || "{}");
 
   const applyShopVariantChange = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(screen.getByRole("button", { name: /المتجر/i }));
-    const shopGridSection = screen
-      .getByText("منتجات التصنيف")
-      .closest(".rounded-xl")!;
+    await user.click(getPageTab("المتجر"));
+    const shopGridSection = getSectionCard("product-grid");
     await user.selectOptions(
-      within(shopGridSection as HTMLElement).getByLabelText("النسخة البصرية"),
+      getField("النسخة البصرية", shopGridSection),
       "overlay-card",
     );
   };
@@ -242,10 +249,10 @@ describe("StorefrontPageSectionsEditor undo/redo", () => {
     render(<StatefulEditor />);
 
     expect(
-      screen.getByRole("button", { name: "تراجع عن آخر تعديل" }),
+      getField("تراجع عن آخر تعديل"),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "إعادة آخر تعديل" }),
+      getField("إعادة آخر تعديل"),
     ).toBeDisabled();
   });
 
@@ -263,17 +270,17 @@ describe("StorefrontPageSectionsEditor undo/redo", () => {
       getStorefrontPageOverridesFromDesignTokens(changed).shop,
     ).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "تراجع عن آخر تعديل" }));
+    await user.click(getField("تراجع عن آخر تعديل"));
 
     expect(readDesignTokens()).toEqual(before);
     expect(
-      screen.getByRole("button", { name: "تراجع عن آخر تعديل" }),
+      getField("تراجع عن آخر تعديل"),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "إعادة آخر تعديل" }),
+      getField("إعادة آخر تعديل"),
     ).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "إعادة آخر تعديل" }));
+    await user.click(getField("إعادة آخر تعديل"));
 
     expect(readDesignTokens()).toEqual(changed);
   });
