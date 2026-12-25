@@ -90,7 +90,7 @@ export const DepartmentDetailsDialog: React.FC<DepartmentDetailsDialogProps> = (
           </DialogDescription>
         </DialogHeader>
 
-        <div className="bg-gradient-to-br from-primary via-primary to-primary dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 p-6">
+        <div className="bg-gradient-to-br from-primary/10 via-primary/10 to-primary/10 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 p-6">
           <div className="flex flex-col gap-4">
             {/* Header section */}
             <div className="flex items-center justify-between">

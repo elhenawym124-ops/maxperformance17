@@ -105,7 +105,7 @@ export const AvailableReportsGrid: React.FC<AvailableReportsGridProps> = ({
               className={`rounded-xl border p-4 text-right transition-all active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
                 isSelected
                   ? "border-indigo-500 bg-primary/10 shadow-sm ring-2 ring-primary dark:border-primary dark:bg-primary/20 dark:ring-primary/40"
-                  : "border-border/70 bg-white hover:border-primary hover:bg-primary/60 dark:border-border dark:bg-muted dark:hover:border-primary/50 dark:hover:bg-muted"
+                  : "border-border/70 bg-white hover:border-primary hover:bg-primary/5 dark:border-border dark:bg-muted dark:hover:border-primary/50 dark:hover:bg-muted"
               }`}
             >
               <div className="flex items-start gap-3">

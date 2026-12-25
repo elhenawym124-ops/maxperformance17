@@ -232,7 +232,7 @@ export const MyDashboardGoalsAndFooterSection: React.FC<{ t: TFunction }> = ({
               </div>
               <Progress
                 value={75}
-                className="h-1.5 bg-primary dark:bg-primary/30"
+                className="h-1.5 bg-primary/10 dark:bg-primary/15"
               />
             </div>
 
@@ -254,7 +254,7 @@ export const MyDashboardGoalsAndFooterSection: React.FC<{ t: TFunction }> = ({
               </div>
               <Progress
                 value={40}
-                className="h-1.5 bg-primary dark:bg-primary/30"
+                className="h-1.5 bg-primary/10 dark:bg-primary/15"
               />
             </div>
 

@@ -85,7 +85,7 @@ export const UpsellPostPurchaseSection: React.FC<UpsellPostPurchaseSectionProps>
             badge={<PreviewPill label="Thank You" tone="green" />}
           >
             <div className="space-y-4">
-              <div className="rounded-xl border border-success bg-success/80 p-4 dark:border-success/30 dark:bg-success/20">
+              <div className="rounded-xl border border-success bg-success/10 p-4 dark:border-success/30 dark:bg-success/20">
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5 rounded-xl bg-success p-2 text-white">
                     <CheckCircle2 size={18} />
@@ -101,7 +101,7 @@ export const UpsellPostPurchaseSection: React.FC<UpsellPostPurchaseSectionProps>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-primary bg-primary/80 p-4 dark:border-primary/40 dark:bg-primary/20">
+              <div className="rounded-xl border border-primary bg-primary/10 p-4 dark:border-primary/40 dark:bg-primary/20">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">

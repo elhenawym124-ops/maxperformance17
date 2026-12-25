@@ -24,7 +24,7 @@ export const DevTaskAttachmentsTab: React.FC<DevTaskAttachmentsTabProps> = ({
   return (
     <div>
       <div className="mb-6">
-        <label className="block w-full cursor-pointer bg-gradient-to-br from-primary to-primary dark:from-primary/20 dark:to-primary/20 border-2 border-dashed border-primary dark:border-primary rounded-xl p-8 text-center hover:from-primary hover:to-primary dark:hover:from-primary/30 dark:hover:to-primary/30 transition-all group">
+        <label className="block w-full cursor-pointer bg-gradient-to-br from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/15 border-2 border-dashed border-primary dark:border-primary rounded-xl p-8 text-center hover:from-primary/20 hover:to-primary/20 dark:hover:from-primary/25 dark:hover:to-primary/25 transition-all group">
           <input
             type="file"
             className="hidden"

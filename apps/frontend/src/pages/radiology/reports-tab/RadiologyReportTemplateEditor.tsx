@@ -107,7 +107,7 @@ export const RadiologyReportTemplateEditor: React.FC<RadiologyReportTemplateEdit
                     key={p}
                     type="button"
                     onClick={() => appendText(p)}
-                    className="px-2.5 py-1 text-xs border dark:border-border rounded-full hover:bg-primary/10 dark:hover:bg-primary/30 text-foreground cursor-pointer"
+                    className="px-2.5 py-1 text-xs border dark:border-border rounded-full hover:bg-primary/10 dark:hover:bg-primary/20 text-foreground cursor-pointer"
                   >
                     {p}
                   </button>
@@ -124,7 +124,7 @@ export const RadiologyReportTemplateEditor: React.FC<RadiologyReportTemplateEdit
                     key={p}
                     type="button"
                     onClick={() => appendText(p)}
-                    className="px-2.5 py-1 text-xs border dark:border-border rounded-full hover:bg-primary/10 dark:hover:bg-primary/30 text-foreground cursor-pointer"
+                    className="px-2.5 py-1 text-xs border dark:border-border rounded-full hover:bg-primary/10 dark:hover:bg-primary/20 text-foreground cursor-pointer"
                   >
                     {p}
                   </button>

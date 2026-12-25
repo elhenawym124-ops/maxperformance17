@@ -70,7 +70,7 @@ export const QuickAddCategoryWarehouseSection: React.FC<QuickAddCategoryWarehous
         </div>
 
         {isQuickAddingCategory ? (
-          <div className="space-y-2 p-2 bg-primary/60 dark:bg-primary/30 border border-primary dark:border-primary/60 rounded-xl">
+          <div className="space-y-2 p-2 bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/60 rounded-xl">
             <div className="flex items-center gap-1.5">
               <input
                 type="text"

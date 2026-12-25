@@ -505,7 +505,7 @@ export const CreativeStudioInteractiveCanvas: React.FC<CreativeStudioInteractive
                   onClick={() => handleSelectAngle(item.url)}
                   className={`group relative flex items-center gap-1.5 p-1 rounded-xl border transition-all cursor-pointer flex-shrink-0 ${
                     isActive
-                      ? "bg-primary/80 dark:bg-primary/60 border-primary dark:border-primary shadow-xs ring-2 ring-primary/30"
+                      ? "bg-primary/10 dark:bg-primary/15 border-primary dark:border-primary shadow-xs ring-2 ring-primary/30"
                       : "bg-white/60 dark:bg-muted border-border dark:border-border hover:border-border opacity-80 hover:opacity-100"
                   }`}
                   title={item.label}

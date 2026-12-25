@@ -114,7 +114,7 @@ const renderMarkdown = (text: string) => {
     // Blockquotes/Alerts
     if (line.startsWith("> ")) {
       renderedElements.push(
-        <blockquote key={`bq-${i}`} className="border-r-4 border-primary bg-primary/50 px-4 py-3 rounded-l-lg my-4 text-sm text-foreground italic">
+        <blockquote key={`bq-${i}`} className="border-r-4 border-primary bg-primary/10 dark:bg-primary/15 px-4 py-3 rounded-l-lg my-4 text-sm text-foreground italic">
           {parseInlineMarkdown(line.substring(2))}
         </blockquote>
       );

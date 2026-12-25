@@ -197,7 +197,7 @@ const WarningDetails: React.FC = () => {
               </div>
             </CardHeader>
             <CardContent className="p-8">
-              <div className="bg-info/30 dark:bg-primary/5 p-6 rounded-xl border border-primary/50 dark:border-primary/20 overflow-hidden">
+              <div className="bg-info/10 dark:bg-primary/5 p-6 rounded-xl border border-primary/50 dark:border-primary/20 overflow-hidden">
                 <p
                   className="text-foreground leading-relaxed whitespace-pre-wrap text-lg"
                   style={{ wordBreak: 'break-all', overflowWrap: 'anywhere' }}
@@ -223,7 +223,7 @@ const WarningDetails: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent className="p-8">
-                <div className="bg-warning/50 dark:bg-warning/5 p-6 rounded-xl border border-warning/50 dark:border-warning/20 overflow-hidden w-full">
+                <div className="bg-warning/10 dark:bg-warning/5 p-6 rounded-xl border border-warning/50 dark:border-warning/20 overflow-hidden w-full">
                   <p
                     className="text-foreground leading-relaxed whitespace-pre-wrap text-lg font-bold italic"
                     style={{ wordBreak: 'break-all', overflowWrap: 'anywhere' }}
@@ -250,7 +250,7 @@ const WarningDetails: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent className="p-8">
-                <div className="bg-primary/50 dark:bg-primary/5 p-6 rounded-xl border border-primary/50 dark:border-primary/20 overflow-hidden">
+                <div className="bg-primary/10 dark:bg-primary/5 p-6 rounded-xl border border-primary/50 dark:border-primary/20 overflow-hidden">
                   <p className="text-foreground leading-relaxed whitespace-pre-wrap text-lg italic break-all">
                     {warning.employeeResponse}
                   </p>

@@ -45,7 +45,7 @@ export const OwnerAttendanceEmployeeViews: React.FC<
               key={`${item.user.id}-${item.company.id}`}
               className="bg-card rounded-xl border border-border dark:border-border shadow-sm hover:shadow-md transition-all overflow-hidden"
             >
-              <div className="p-5 bg-gradient-to-r from-primary to-primary dark:from-primary/20 dark:to-primary/20 border-b border-border dark:border-border">
+              <div className="p-5 bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/20 dark:to-primary/20 border-b border-border dark:border-border">
                 <div className="flex items-start gap-4">
                   <div className="w-16 h-16 bg-card rounded-xl flex items-center justify-center overflow-hidden border-2 border-white dark:border-border shadow-md flex-shrink-0">
                     {item.user.avatar ? (

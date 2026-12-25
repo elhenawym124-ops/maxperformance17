@@ -88,7 +88,7 @@ export const CampaignLiveInputsCard: React.FC<CampaignLiveInputsCardProps> = ({
                   successfulMessages: parseInt(e.target.value) || 0,
                 })
               }
-              className="w-full px-4 py-2 border business-control-border rounded-lg bg-success/10 dark:bg-success text-foreground focus:ring-2 focus:ring-success focus:border-success font-bold"
+              className="w-full px-4 py-2 border business-control-border rounded-lg bg-success/10 dark:bg-success/15 text-foreground focus:ring-2 focus:ring-success focus:border-success font-bold"
             />
           </div>
           <div>
@@ -104,7 +104,7 @@ export const CampaignLiveInputsCard: React.FC<CampaignLiveInputsCardProps> = ({
                   failedMessages: parseInt(e.target.value) || 0,
                 })
               }
-              className="w-full px-4 py-2 border business-control-border rounded-lg bg-destructive/10 dark:bg-destructive text-foreground focus:ring-2 focus:ring-destructive focus:border-destructive font-bold"
+              className="w-full px-4 py-2 border business-control-border rounded-lg bg-destructive/10 dark:bg-destructive/15 text-foreground focus:ring-2 focus:ring-destructive focus:border-destructive font-bold"
             />
           </div>
           <div className="col-span-2">
@@ -137,7 +137,7 @@ export const CampaignLiveInputsCard: React.FC<CampaignLiveInputsCardProps> = ({
                 currentOrders: parseInt(e.target.value) || 0,
               })
             }
-            className="w-full px-4 py-2 border business-control-border rounded-lg bg-primary/10 dark:bg-primary text-foreground focus:ring-2 focus:ring-primary focus:border-primary font-bold text-xl"
+            className="w-full px-4 py-2 border business-control-border rounded-lg bg-primary/10 dark:bg-primary/15 text-foreground focus:ring-2 focus:ring-primary focus:border-primary font-bold text-xl"
           />
         </div>
         <button

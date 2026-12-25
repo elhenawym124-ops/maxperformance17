@@ -64,7 +64,7 @@ export const Step1AudienceInfo: React.FC<Step1AudienceInfoProps> = ({
                 key={type.value}
                 className={`cursor-pointer p-4 border rounded-xl transition-all duration-150 flex items-start gap-3.5 ${
                   isSelected
-                    ? "border-primary bg-primary/70 shadow-sm ring-1 ring-primary/20"
+                    ? "border-primary bg-primary/10 dark:bg-primary/15 shadow-sm ring-1 ring-primary/20"
                     : "border-border hover:border-border bg-white hover:bg-muted"
                 }`}
               >

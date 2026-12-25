@@ -53,7 +53,7 @@ export const DepartmentAssignEmployeesForm: React.FC<DepartmentAssignEmployeesFo
                   key={emp.id}
                   className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors ${
                     assignEmployeesSelection.includes(emp.id)
-                      ? "bg-primary/10 dark:bg-primary/30"
+                      ? "bg-primary/10 dark:bg-primary/15"
                       : "hover:hover:bg-muted dark:hover:bg-muted"
                   }`}
                   onClick={() => toggleAssignEmployeeSelection(emp.id)}

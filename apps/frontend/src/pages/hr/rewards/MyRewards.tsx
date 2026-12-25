@@ -117,7 +117,7 @@ const MyRewards: React.FC = () => {
                   className="flex flex-col md:flex-row items-start md:items-center justify-between p-4 border rounded-lg hover:bg-muted transition-colors"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="h-10 w-10 rounded-full bg-success flex items-center justify-center shrink-0">
+                    <div className="h-10 w-10 rounded-full bg-success/10 dark:bg-success/15 flex items-center justify-center shrink-0">
                       <GiftIcon category={reward.rewardCategory} />
                     </div>
                     <div>

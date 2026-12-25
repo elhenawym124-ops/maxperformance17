@@ -316,7 +316,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 <button
                   key={chip.label}
                   onClick={() => onSendMessage(chip.label)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border dark:border-border bg-white dark:bg-muted text-xs text-foreground dark:text-muted-foreground hover:border-primary dark:hover:border-primary hover:bg-primary/10 dark:hover:bg-primary/30 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border dark:border-border bg-white dark:bg-muted text-xs text-foreground dark:text-muted-foreground hover:border-primary dark:hover:border-primary hover:bg-primary/10 dark:hover:bg-primary/20 transition-colors"
                 >
                   <span>{chip.icon}</span>
                   <span>{chip.label}</span>

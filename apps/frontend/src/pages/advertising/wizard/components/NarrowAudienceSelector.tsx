@@ -177,7 +177,7 @@ export const NarrowAudienceSelector: React.FC<NarrowAudienceSelectorProps> = ({
                   key={result.id}
                   type="button"
                   onClick={() => handleSelect(result)}
-                  className={`w-full px-3 py-2 ${isEn ? "text-left" : "text-right"} hover:bg-primary/50 dark:hover:bg-primary/30 border-b border-border dark:border-border last:border-b-0 flex items-center justify-between text-xs`}
+                  className={`w-full px-3 py-2 ${isEn ? "text-left" : "text-right"} hover:bg-primary/20 dark:hover:bg-primary/20 border-b border-border dark:border-border last:border-b-0 flex items-center justify-between text-xs`}
                 >
                   <span className="font-medium text-foreground dark:text-muted-foreground">{result.name}</span>
                   {result.audience_size && (

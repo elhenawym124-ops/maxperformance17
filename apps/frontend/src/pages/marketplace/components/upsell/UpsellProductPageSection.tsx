@@ -93,7 +93,7 @@ export const UpsellProductPageSection: React.FC<UpsellProductPageSectionProps> =
                   <div className="h-24 rounded-xl bg-gradient-to-br from-muted via-card to-muted/50" />
                   <div className="space-y-3">
                     <div className="space-y-2">
-                      <div className="h-3 w-24 rounded-full bg-primary dark:bg-primary/40" />
+                      <div className="h-3 w-24 rounded-full bg-primary/10 dark:bg-primary/15" />
                       <div className="h-4 w-3/4 rounded-full bg-muted dark:bg-muted" />
                       <div className="h-3 w-1/2 rounded-full bg-muted dark:bg-muted" />
                     </div>
@@ -105,7 +105,7 @@ export const UpsellProductPageSection: React.FC<UpsellProductPageSectionProps> =
                 </div>
               </div>
 
-              <div className="rounded-xl border border-primary bg-primary/80 p-4 dark:border-primary/40 dark:bg-primary/20">
+              <div className="rounded-xl border border-primary bg-primary/10 p-4 dark:border-primary/40 dark:bg-primary/20">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="text-sm font-bold text-foreground">
@@ -143,7 +143,7 @@ export const UpsellProductPageSection: React.FC<UpsellProductPageSectionProps> =
                 </div>
               </div>
 
-              <div className="rounded-xl border border-warning bg-warning/80 p-4 dark:border-warning/30 dark:bg-warning/20">
+              <div className="rounded-xl border border-warning bg-warning/10 p-4 dark:border-warning/30 dark:bg-warning/20">
                 <div className="flex items-center justify-between gap-3">
                   <div className="text-sm font-bold text-foreground">
                     {String(copySettings["boughtTogetherTitle"] || "Frequently bought together")}

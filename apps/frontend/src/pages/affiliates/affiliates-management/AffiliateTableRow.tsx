@@ -127,13 +127,13 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
               {Number(affiliate.totalEarnings).toFixed(2)}
             </span>
           </div>
-          <div className="flex flex-col md:flex-row md:justify-between md:max-w-[120px] bg-success/60 dark:bg-success/20 md:bg-transparent md:dark:bg-transparent p-2 md:p-0 rounded-lg text-center md:text-right">
+          <div className="flex flex-col md:flex-row md:justify-between md:max-w-[120px] bg-success/10 dark:bg-success/20 md:bg-transparent md:dark:bg-transparent p-2 md:p-0 rounded-lg text-center md:text-right">
             <span className="text-muted-foreground text-[10px] md:text-xs">المدفوع</span>
             <span className="text-success font-bold tabular-nums text-xs md:text-xs">
               {Number(affiliate.paidEarnings).toFixed(2)}
             </span>
           </div>
-          <div className="flex flex-col md:flex-row md:justify-between md:max-w-[120px] bg-warning/60 dark:bg-warning/20 md:bg-transparent md:dark:bg-transparent p-2 md:p-0 rounded-lg text-center md:text-right">
+          <div className="flex flex-col md:flex-row md:justify-between md:max-w-[120px] bg-warning/10 dark:bg-warning/20 md:bg-transparent md:dark:bg-transparent p-2 md:p-0 rounded-lg text-center md:text-right">
             <span className="text-muted-foreground text-[10px] md:text-xs">المعلق</span>
             <span className="text-warning font-bold tabular-nums text-xs md:text-xs">
               {Number(affiliate.pendingEarnings).toFixed(2)}

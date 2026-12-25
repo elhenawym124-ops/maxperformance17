@@ -137,7 +137,7 @@ export function QuickOrderStepWorkType({
                 "px-2.5 py-1 rounded text-xs font-mono font-bold transition",
                 shade === s && !customShade
                   ? "bg-warning text-white shadow-sm ring-1 ring-warning"
-                  : "bg-muted text-foreground hover:bg-warning dark:hover:bg-warning/30",
+                  : "bg-muted text-foreground hover:bg-warning/20 dark:hover:bg-warning/20",
               ].join(" ")}
             >
               {s}

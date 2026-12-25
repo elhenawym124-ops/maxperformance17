@@ -36,7 +36,7 @@ export function OrderConfirmationEligibleUsersCard({
   onToggleEligibleUser,
 }: OrderConfirmationEligibleUsersCardProps) {
   return (
-    <div className="rounded-xl border border-primary bg-primary/60 p-4 space-y-4 dark:border-primary/60 dark:bg-primary/20">
+    <div className="rounded-xl border border-primary bg-primary/10 p-4 space-y-4 dark:border-primary/60 dark:bg-primary/20">
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div className="max-w-3xl">
           <h4 className="font-semibold text-foreground">الموظفون المؤهلون للتوزيع</h4>

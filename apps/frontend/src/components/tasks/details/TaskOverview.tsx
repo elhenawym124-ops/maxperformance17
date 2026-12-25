@@ -146,7 +146,7 @@ const TaskOverview: React.FC<TaskOverviewProps> = ({
               AI
             </span>
           </div>
-          <div className="prose max-w-none text-foreground whitespace-pre-wrap leading-relaxed font-mono text-sm bg-primary/40 dark:bg-primary/20 p-4 rounded-lg border border-primary dark:border-primary/30">
+          <div className="prose max-w-none text-foreground whitespace-pre-wrap leading-relaxed font-mono text-sm bg-primary/10 dark:bg-primary/20 p-4 rounded-lg border border-primary dark:border-primary/30">
             {task.aiDescription}
           </div>
         </div>
@@ -169,7 +169,7 @@ const TaskOverview: React.FC<TaskOverviewProps> = ({
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3 bg-primary/50 dark:bg-primary/20 rounded-lg border border-primary dark:border-primary hover:bg-primary dark:hover:bg-primary/40 transition-all group"
+                className="flex items-center gap-3 p-3 bg-primary/10 dark:bg-primary/15 rounded-lg border border-primary dark:border-primary hover:bg-primary/20 dark:hover:bg-primary/25 transition-all group"
               >
                 <div className="p-2 bg-card rounded-lg shadow-sm group-hover:scale-110 transition-transform">
                   <LinkIcon className="h-4 w-4 text-primary" />
@@ -194,7 +194,7 @@ const TaskOverview: React.FC<TaskOverviewProps> = ({
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3 bg-primary/30 dark:bg-primary/10 rounded-lg border border-primary dark:border-primary/20 hover:bg-primary/10 dark:hover:bg-primary/20 transition-all group"
+                className="flex items-center gap-3 p-3 bg-primary/10 dark:bg-primary/10 rounded-lg border border-primary dark:border-primary/20 hover:bg-primary/20 dark:hover:bg-primary/20 transition-all group"
               >
                 <div className="p-2 bg-card rounded-lg shadow-sm group-hover:scale-110 transition-transform">
                   <LinkIcon className="h-4 w-4 text-primary" />

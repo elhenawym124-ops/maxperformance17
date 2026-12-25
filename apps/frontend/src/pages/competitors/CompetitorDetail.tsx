@@ -609,13 +609,13 @@ const CompetitorDetail: React.FC = () => {
       <div className="flex flex-wrap items-center gap-2">
         {competitor._count && (
           <div className="flex items-center gap-3 text-xs sm:text-sm text-muted-foreground flex-wrap">
-            <span className="bg-primary/10 dark:bg-primary/30 px-2.5 py-1 rounded-full text-foreground">
+            <span className="bg-primary/10 dark:bg-primary/15 px-2.5 py-1 rounded-full text-foreground">
               {competitor._count.products} {t('competitors.products')}
             </span>
-            <span className="bg-success/10 dark:bg-success/30 px-2.5 py-1 rounded-full text-foreground">
+            <span className="bg-success/10 dark:bg-success/15 px-2.5 py-1 rounded-full text-foreground">
               {competitor._count.ads} {t('competitors.adsTab')}
             </span>
-            <span className="bg-primary/10 dark:bg-primary/30 px-2.5 py-1 rounded-full text-foreground">
+            <span className="bg-primary/10 dark:bg-primary/15 px-2.5 py-1 rounded-full text-foreground">
               {competitor._count.reports} {t('competitors.reports')}
             </span>
           </div>

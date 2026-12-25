@@ -97,7 +97,7 @@ const PreparationBulkActions = ({
       )}
 
       {compact && selectedOrdersCount > 0 && (
-        <span className="inline-flex items-center gap-1.5 rounded-xl border border-warning bg-warning/80 px-2.5 py-1 text-xs font-bold tabular-nums text-warning-foreground dark:border-warning/60 dark:bg-warning/15 dark:text-warning">
+        <span className="inline-flex items-center gap-1.5 rounded-xl border border-warning bg-warning/10 px-2.5 py-1 text-xs font-bold tabular-nums text-warning-foreground dark:border-warning/60 dark:bg-warning/15 dark:text-warning">
           <CheckCircleIcon className="h-3.5 w-3.5 text-warning-foreground dark:text-warning" />
           {selectedOrdersCount} {t("preparation.bulkActions.selected_plural", { count: selectedOrdersCount })}
         </span>

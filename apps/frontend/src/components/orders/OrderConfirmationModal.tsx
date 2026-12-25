@@ -52,13 +52,13 @@ interface OrderConfirmationProps {
     onNewOrder?: () => void;
 }
 
-const statusConfig: Record<string, { label: string; color: string; bgColor: string; icon: any }> = {
-    'PENDING': { label: 'جديد - قيد الانتظار', color: 'text-warning-foreground', bgColor: 'bg-warning', icon: ClockIcon },
-    'CONFIRMED': { label: 'تم التأكيد', color: 'text-primary-foreground', bgColor: 'bg-primary', icon: CheckCircleIcon },
-    'PROCESSING': { label: 'جاري التجهيز', color: 'text-primary-foreground', bgColor: 'bg-primary', icon: ShoppingBagIcon },
-    'SHIPPED': { label: 'تم الشحن', color: 'text-primary-foreground', bgColor: 'bg-primary', icon: TruckIcon },
-    'OUT_FOR_DELIVERY': { label: 'في الطريق', color: 'text-warning-foreground', bgColor: 'bg-warning', icon: TruckIcon },
-    'DELIVERED': { label: 'تم التوصيل', color: 'text-success-foreground', bgColor: 'bg-success', icon: CheckCircleIcon },
+const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
+    'PENDING': { label: 'جديد - قيد الانتظار', color: 'text-warning-foreground dark:text-warning', icon: ClockIcon },
+    'CONFIRMED': { label: 'تم التأكيد', color: 'text-primary', icon: CheckCircleIcon },
+    'PROCESSING': { label: 'جاري التجهيز', color: 'text-primary', icon: ShoppingBagIcon },
+    'SHIPPED': { label: 'تم الشحن', color: 'text-primary', icon: TruckIcon },
+    'OUT_FOR_DELIVERY': { label: 'في الطريق', color: 'text-warning-foreground dark:text-warning', icon: TruckIcon },
+    'DELIVERED': { label: 'تم التوصيل', color: 'text-success', icon: CheckCircleIcon },
 };
 
 const paymentMethodLabels: Record<string, string> = {
@@ -179,7 +179,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationProps> = ({
                                     )}
                                 </button>
                             </div>
-                            <div className={`${statusInfo?.bgColor} ${statusInfo?.color} px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1`}>
+                            <div className={`bg-card ${statusInfo?.color} px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1`}>
                                 <StatusIcon className="w-4 h-4" />
                                 {statusInfo?.label}
                             </div>

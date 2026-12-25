@@ -2211,7 +2211,7 @@ const SortableSection: React.FC<SortableSectionProps> = ({
         enabled
           ? sectionTone
             ? `${getIssueContainerClassName(sectionTone)} shadow-sm`
-            : "border-indigo-200 bg-primary/50 dark:border-primary dark:bg-primary/20 shadow-sm"
+            : "border-indigo-200 bg-primary/10 dark:border-primary dark:bg-primary/20 shadow-sm"
           : "border-gray-200 bg-muted dark:border-border dark:bg-muted"
       }`}
     >

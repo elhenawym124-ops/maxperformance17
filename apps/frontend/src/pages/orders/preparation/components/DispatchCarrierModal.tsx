@@ -137,7 +137,7 @@ export const DispatchCarrierModal: React.FC<DispatchCarrierModalProps> = ({
                     onClick={() => setSelectedCarrierId(carrier.id)}
                     className={
                       isSelected
-                        ? "flex items-center justify-between p-3 rounded-xl border cursor-pointer transition border-primary bg-primary/70 dark:bg-primary/15 dark:border-primary ring-2 ring-primary/20"
+                        ? "flex items-center justify-between p-3 rounded-xl border cursor-pointer transition border-primary bg-primary/10 dark:bg-primary/15 dark:border-primary ring-2 ring-primary/20"
                         : "flex items-center justify-between p-3 rounded-xl border cursor-pointer transition border-border dark:dark:border-border bg-card hover:border-border"
                     }
                   >

@@ -50,7 +50,7 @@ export const ManualAttendanceTableRow: React.FC<ManualAttendanceTableRowProps> =
     <TableRow
       className={
         editing
-          ? "bg-primary/70 dark:bg-primary/10"
+          ? "bg-primary/10 dark:bg-primary/10"
           : record.isNew
             ? "bg-warning/10 dark:bg-warning/10"
             : ""

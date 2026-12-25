@@ -110,7 +110,7 @@ export const UpsellCartDrawerSection: React.FC<UpsellCartDrawerSectionProps> = (
                 </div>
               </div>
 
-              <div className="rounded-xl border border-primary bg-primary/80 p-4 dark:border-primary/40 dark:bg-primary/20">
+              <div className="rounded-xl border border-primary bg-primary/10 p-4 dark:border-primary/40 dark:bg-primary/20">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">

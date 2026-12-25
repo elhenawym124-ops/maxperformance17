@@ -531,7 +531,7 @@ const TaskSidebar: React.FC<TaskSidebarProps> = ({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-2 bg-primary/50 dark:bg-primary/10 rounded-lg hover:bg-primary dark:hover:bg-primary/20 transition-all border border-primary/60 dark:border-primary/60 group"
+                  className="flex items-center gap-3 p-2 bg-primary/10 dark:bg-primary/10 rounded-lg hover:bg-primary/20 dark:hover:bg-primary/20 transition-all border border-primary/60 dark:border-primary/60 group"
                 >
                   <div className="p-1.5 bg-card rounded shadow-sm text-primary group-hover:scale-110 transition-transform">
                     <LinkIcon className="w-3.5 h-3.5" />
@@ -556,7 +556,7 @@ const TaskSidebar: React.FC<TaskSidebarProps> = ({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-2 bg-primary/50 dark:bg-primary/10 rounded-lg hover:bg-primary dark:hover:bg-primary/20 transition-all border border-primary/50 dark:border-primary/30 group"
+                  className="flex items-center gap-3 p-2 bg-primary/10 dark:bg-primary/10 rounded-lg hover:bg-primary/20 dark:hover:bg-primary/20 transition-all border border-primary/50 dark:border-primary/30 group"
                 >
                   <div className="p-1.5 bg-card rounded shadow-sm text-primary group-hover:scale-110 transition-transform">
                     <LinkIcon className="w-3.5 h-3.5" />

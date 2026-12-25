@@ -57,7 +57,7 @@ export const CustomerWhatsAppChatPreview: React.FC<CustomerWhatsAppChatPreviewPr
         </div>
 
         {/* Message Bubble */}
-        <div className="max-w-[85%] rounded-lg bg-white dark:bg-success/40 border border-success/20 p-2.5 shadow-sm space-y-2">
+        <div className="max-w-[85%] rounded-lg bg-white dark:bg-success/15 border border-success/20 p-2.5 shadow-sm space-y-2">
           {mediaUrl && (
             <div className="overflow-hidden rounded-md border border-border/40">
               <img

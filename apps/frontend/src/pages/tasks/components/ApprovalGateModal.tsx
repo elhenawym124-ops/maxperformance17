@@ -204,7 +204,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                       value={ownerOverrideReason}
                       onChange={(e) => setOwnerOverrideReason(e.target.value)}
                       placeholder="سبب التجاوز الاستثنائي (يسجّل في سجل التدقيق)..."
-                      className="w-full h-8 px-2.5 rounded-lg text-xs border border-destructive dark:border-destructive bg-destructive/30 dark:bg-destructive/20"
+                      className="w-full h-8 px-2.5 rounded-lg text-xs border border-destructive dark:border-destructive bg-destructive/10 dark:bg-destructive/20"
                     />
                     <p className="text-[10px] text-muted-foreground">
                       سيتم تسجيل التجاوز باسمك في سجل التدقيق غير القابل للتعديل.

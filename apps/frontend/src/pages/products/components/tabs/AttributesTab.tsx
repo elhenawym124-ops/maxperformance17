@@ -108,7 +108,7 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
           onClick={() => setAttributeMode("templates")}
           className={`flex-1 p-4 rounded-lg border-2 transition-all ${
             attributeMode === "templates"
-              ? "border-primary bg-primary/10 dark:bg-primary/30 dark:border-primary"
+              ? "border-primary bg-primary/10 dark:bg-primary/15 dark:border-primary"
               : "border-border dark:border-border hover:border-border"
           }`}
         >
@@ -125,7 +125,7 @@ export const AttributesTab: React.FC<AttributesTabProps> = ({
           onClick={() => setAttributeMode("custom")}
           className={`flex-1 p-4 rounded-lg border-2 transition-all ${
             attributeMode === "custom"
-              ? "border-primary bg-primary/10 dark:bg-primary/30 dark:border-primary"
+              ? "border-primary bg-primary/10 dark:bg-primary/15 dark:border-primary"
               : "border-border dark:border-border hover:border-border"
           }`}
         >

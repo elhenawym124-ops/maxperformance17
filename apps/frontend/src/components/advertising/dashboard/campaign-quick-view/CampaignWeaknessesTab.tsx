@@ -80,10 +80,10 @@ export const CampaignWeaknessesTab: React.FC<CampaignWeaknessesTabProps> = ({
                 key={w.id}
                 className={`rounded-xl border p-4 transition-all ${
                   isCritical
-                    ? "border-red-200 bg-destructive/40 dark:border-destructive/60 dark:bg-destructive/20"
+                    ? "border-red-200 bg-destructive/10 dark:border-destructive/60 dark:bg-destructive/20"
                     : isOpportunity
-                    ? "border-emerald-200 bg-success/40 dark:border-success/60 dark:bg-success/20"
-                    : "border-amber-200 bg-warning/40 dark:border-warning/60 dark:bg-warning/20"
+                    ? "border-emerald-200 bg-success/10 dark:border-success/60 dark:bg-success/20"
+                    : "border-amber-200 bg-warning/10 dark:border-warning/60 dark:bg-warning/20"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">

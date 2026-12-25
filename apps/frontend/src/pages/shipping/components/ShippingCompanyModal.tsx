@@ -215,7 +215,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
           />
 
           {/* Active Status Checkbox */}
-          <div className="flex items-start gap-2 p-2.5 rounded-lg bg-primary/50 dark:bg-primary/30 border border-primary dark:border-primary/40">
+          <div className="flex items-start gap-2 p-2.5 rounded-lg bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/40">
             <input
               type="checkbox"
               id="modalIsActive"

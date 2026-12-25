@@ -268,7 +268,7 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
                   }}
                   className={`w-full text-right p-3 rounded-xl transition-all border flex items-center gap-3 cursor-pointer group ${
                     isSelected
-                      ? "bg-primary/10 dark:bg-primary/40 border-primary dark:border-primary shadow-sm ring-1 ring-primary"
+                      ? "bg-primary/10 dark:bg-primary/15 border-primary dark:border-primary shadow-sm ring-1 ring-primary"
                       : "bg-white dark:bg-muted border-border dark:border-border hover:border-primary dark:hover:border-primary hover:bg-muted dark:hover:bg-muted"
                   }`}
                 >

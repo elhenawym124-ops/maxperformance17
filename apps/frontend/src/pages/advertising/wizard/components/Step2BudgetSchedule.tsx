@@ -360,7 +360,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                 key={goal.value}
                 className={`flex items-start p-4 border-2 rounded-xl cursor-pointer transition-all ${
                   formData.performanceGoal === goal.value
-                    ? "border-success bg-success/10 dark:bg-success/30"
+                    ? "border-success bg-success/10 dark:bg-success/15"
                     : "border-border dark:border-border hover:border-border bg-card"
                 }`}
               >
@@ -507,7 +507,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                 key={window.value}
                 className={`flex items-start p-3 border-2 rounded-lg cursor-pointer transition-all ${
                   formData.attributionWindow === window.value
-                    ? "border-warning bg-warning/10 dark:bg-warning/30"
+                    ? "border-warning bg-warning/10 dark:bg-warning/15"
                     : "border-border dark:border-border hover:border-border bg-card"
                 }`}
               >
@@ -733,7 +733,7 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
               key={strategy.value}
               className={`flex items-start p-4 border-2 rounded-xl cursor-pointer transition-all ${
                 formData.bidStrategy === strategy.value
-                  ? "border-primary bg-primary/10 dark:bg-primary/30"
+                  ? "border-primary bg-primary/10 dark:bg-primary/15"
                   : "border-border dark:border-border hover:border-border bg-card"
               }`}
             >

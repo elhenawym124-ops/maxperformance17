@@ -205,7 +205,7 @@ export const StoreWalletPaymentSection: React.FC<StoreWalletPaymentSectionProps>
 
   return (
     <div className={PAYMENT_CARD_CLS}>
-      <div className="flex flex-col gap-3 rounded-xl border border-primary bg-primary/60 p-4 dark:border-primary/50 dark:bg-primary/20 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-primary bg-primary/10 p-4 dark:border-primary/50 dark:bg-primary/20 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-foreground">
             تفعيل طريقة الدفع بالمحفظة

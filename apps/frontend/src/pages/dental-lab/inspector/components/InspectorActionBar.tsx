@@ -46,7 +46,7 @@ export function InspectorActionBar({
   const next = nextStatusOf(caseData.status);
 
   return (
-    <div className="p-3 bg-primary/40 dark:bg-primary/20 border-b border-primary dark:border-primary/40 flex flex-wrap items-center gap-1.5">
+    <div className="p-3 bg-primary/10 dark:bg-primary/20 border-b border-primary dark:border-primary/40 flex flex-wrap items-center gap-1.5">
       {next && (
         <button
           type="button"

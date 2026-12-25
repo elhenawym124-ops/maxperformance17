@@ -225,7 +225,7 @@ export const DisplayTab: React.FC<DisplayTabProps> = ({
                       {currentStyle === "circles" &&
                         getVariantDisplaySupport(attr, variantSettings, variants)
                           .isColorAttribute && (
-                          <div className="mb-6 rounded-xl border border-primary bg-primary/50 p-4 dark:border-primary/20 dark:bg-primary/10">
+                          <div className="mb-6 rounded-xl border border-primary bg-primary/10 p-4 dark:border-primary/20 dark:bg-primary/10">
                             {(() => {
                               const attributeColorsKey =
                                 getVariantSettingKey(

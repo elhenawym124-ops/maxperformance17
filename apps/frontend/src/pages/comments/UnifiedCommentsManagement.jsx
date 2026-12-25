@@ -291,7 +291,7 @@ const UnifiedCommentsManagement = () => {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <button
                 onClick={handleBackToPosts}
-                className="group flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-slate-100 to-slate-200 dark:from-gray-700 dark:to-gray-600 rounded-xl hover:from-blue-50 hover:to-primary dark:hover:from-blue-900/30 dark:hover:to-primary/10 transition-all duration-300 shadow-md hover:shadow-lg font-semibold text-foreground dark:text-muted-foreground"
+                className="group flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-slate-100 to-slate-200 dark:from-gray-700 dark:to-gray-600 rounded-xl hover:from-blue-50 hover:to-primary/20 dark:hover:from-blue-900/30 dark:hover:to-primary/10 transition-all duration-300 shadow-md hover:shadow-lg font-semibold text-foreground dark:text-muted-foreground"
               >
                 <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform duration-300" />
                 العودة إلى المنشورات
@@ -758,7 +758,7 @@ const UnifiedCommentsManagement = () => {
                       posts.map((post) => (
                         <tr
                           key={post.postId}
-                          className="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-primary/50 dark:hover:bg-muted transition-all duration-300 border-l-4 border-transparent hover:border-blue-500"
+                          className="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-primary/20 dark:hover:bg-muted transition-all duration-300 border-l-4 border-transparent hover:border-blue-500"
                         >
                           <td className="px-6 py-4">
                             <div className="text-sm font-semibold text-foreground font-mono">

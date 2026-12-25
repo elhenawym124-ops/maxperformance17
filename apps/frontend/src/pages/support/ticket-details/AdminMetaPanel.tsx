@@ -33,7 +33,7 @@ export const AdminMetaPanel: React.FC<AdminMetaPanelProps> = ({
     <div className="w-80 bg-white dark:bg-muted border-r border-border dark:border-border flex flex-col flex-shrink-0">
       <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
         {/* Customer Card */}
-        <div className="bg-gradient-to-br from-slate-50 to-primary/30 dark:from-slate-800/50 dark:to-primary/20 rounded-xl p-5 border border-border dark:border-border">
+        <div className="bg-gradient-to-br from-slate-50 to-primary/10 dark:from-slate-800/50 dark:to-primary/20 rounded-xl p-5 border border-border dark:border-border">
           <h3 className="text-sm font-bold text-muted-foreground uppercase mb-4 tracking-wider">
             بيانات العميل
           </h3>

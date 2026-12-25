@@ -302,7 +302,7 @@ export const ShippingSettingsPage: React.FC = () => {
                   <label
                     className={`p-3.5 border rounded-xl cursor-pointer flex flex-col justify-between transition ${
                       openMode === 'ALWAYS_ALLOW'
-                        ? 'border-primary bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
+                        ? 'border-primary bg-primary/10 dark:bg-primary/15 ring-1 ring-primary'
                         : 'border-border dark:border-border hover:bg-muted dark:hover:bg-muted'
                     }`}
                   >
@@ -329,7 +329,7 @@ export const ShippingSettingsPage: React.FC = () => {
                   <label
                     className={`p-3.5 border rounded-xl cursor-pointer flex flex-col justify-between transition ${
                       openMode === 'ASK_EACH'
-                        ? 'border-primary bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
+                        ? 'border-primary bg-primary/10 dark:bg-primary/15 ring-1 ring-primary'
                         : 'border-border dark:border-border hover:bg-muted dark:hover:bg-muted'
                     }`}
                   >
@@ -356,7 +356,7 @@ export const ShippingSettingsPage: React.FC = () => {
                   <label
                     className={`p-3.5 border rounded-xl cursor-pointer flex flex-col justify-between transition ${
                       openMode === 'ALWAYS_DENY'
-                        ? 'border-primary bg-primary/50 dark:bg-primary/30 ring-1 ring-primary'
+                        ? 'border-primary bg-primary/10 dark:bg-primary/15 ring-1 ring-primary'
                         : 'border-border dark:border-border hover:bg-muted dark:hover:bg-muted'
                     }`}
                   >

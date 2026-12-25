@@ -90,7 +90,7 @@ const PageCommentsManagement = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-primary p-4 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-primary/10 dark:from-background dark:via-background dark:to-primary/15 p-4 md:p-8">
       <div className="w-full">
         {/* Header */}
         <div className="mb-8">
@@ -102,7 +102,7 @@ const PageCommentsManagement = () => {
               <h1 className="text-3xl font-bold text-foreground">
                 {t("pageComments.pageTitle")}
               </h1>
-              <p className="text-slate-600 mt-1">
+              <p className="text-slate-600 dark:text-muted-foreground mt-1">
                 {t("pageComments.pageSubtitle")}
               </p>
             </div>

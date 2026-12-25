@@ -120,7 +120,7 @@ export function OrderConfirmationRulesSection({
                 key={mode.value}
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
                   isSelected
-                    ? "border-primary bg-primary/40 dark:border-primary dark:bg-primary/20"
+                    ? "border-primary bg-primary/10 dark:border-primary dark:bg-primary/20"
                     : "/80/80border-border bg-white hover:bg-muted dark:border-border dark:bg-muted dark:hover:bg-muted"
                 }`}
               >

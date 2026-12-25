@@ -212,7 +212,7 @@ export const WarningsCardGrid: React.FC<WarningsCardGridProps> = ({
                     <span>الإجراء المتخذ:</span>
                   </div>
                   <p
-                    className="text-sm text-foreground leading-relaxed whitespace-pre-wrap bg-warning/50 dark:bg-warning/10 p-4 rounded-xl border border-warning dark:border-warning/20"
+                    className="text-sm text-foreground leading-relaxed whitespace-pre-wrap bg-warning/10 dark:bg-warning/10 p-4 rounded-xl border border-warning dark:border-warning/20"
                     style={{ wordBreak: "break-all", overflowWrap: "anywhere" }}
                   >
                     {warning.actionTaken}

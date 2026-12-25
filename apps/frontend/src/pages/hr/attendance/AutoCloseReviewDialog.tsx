@@ -67,7 +67,7 @@ export const AutoCloseReviewDialog: React.FC<AutoCloseReviewDialogProps> = ({
         </DialogHeader>
         <div className="space-y-4 py-2" dir="rtl">
           {selectedAutoCloseRecord && (
-            <div className="rounded-xl border border-warning bg-warning/60 dark:bg-warning/20 dark:border-warning/30 p-4 space-y-2">
+            <div className="rounded-xl border border-warning bg-warning/10 dark:bg-warning/20 dark:border-warning/30 p-4 space-y-2">
               <div className="font-bold text-foreground">
                 {selectedAutoCloseRecord.employee?.firstName}{" "}
                 {selectedAutoCloseRecord.employee?.lastName}

@@ -195,7 +195,7 @@ export const OwnerAttendanceReportModal: React.FC<
               </div>
             </label>
 
-            <label className="flex items-center gap-3 p-4 bg-warning/10 dark:bg-warning/20 rounded-xl cursor-pointer hover:bg-warning dark:hover:bg-warning/30 transition-colors border border-warning dark:border-warning/30">
+            <label className="flex items-center gap-3 p-4 bg-warning/10 dark:bg-warning/15 rounded-xl cursor-pointer hover:bg-warning/20 dark:hover:bg-warning/25 transition-colors border border-warning dark:border-warning/30">
               <input
                 type="checkbox"
                 checked={reportOptions.showOnlyIssues}

@@ -99,7 +99,7 @@ export const CampaignAdvancedSettings: React.FC<CampaignAdvancedSettingsProps> =
             </p>
           </div>
           {/* Use Historical Data Toggle */}
-          <div className="mt-6 p-4 bg-primary/10 dark:bg-primary rounded-lg">
+          <div className="mt-6 p-4 bg-primary/10 dark:bg-primary/15 rounded-lg">
             <label className="flex items-center gap-3 cursor-pointer">
               <input
                 type="checkbox"

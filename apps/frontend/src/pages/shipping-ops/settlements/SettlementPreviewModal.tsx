@@ -273,7 +273,7 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
                             key={l.shipmentId}
                             onClick={() => toggleShipment(l.shipmentId)}
                             className={`hover:bg-muted/30 dark:hover:bg-muted cursor-pointer ${
-                              selectedShipmentIds.includes(l.shipmentId) ? 'bg-primary/40 dark:bg-primary/20' : ''
+                              selectedShipmentIds.includes(l.shipmentId) ? 'bg-primary/10 dark:bg-primary/20' : ''
                             }`}
                           >
                             <td className="p-2 text-center" onClick={(e) => e.stopPropagation()}>

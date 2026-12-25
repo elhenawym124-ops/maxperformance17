@@ -11,20 +11,20 @@ function getUsageTone(percentage: number): { bar: string; text: string; track: s
     return {
       bar: "bg-rose-500",
       text: "text-rose-700 dark:text-destructive",
-      track: "bg-rose-100 dark:bg-destructive/40",
+      track: "bg-rose-100 dark:bg-destructive/15",
     }
   }
   if (percentage >= 80) {
     return {
       bar: "bg-amber-500",
       text: "text-amber-700 dark:text-warning",
-      track: "bg-amber-100 dark:bg-warning/40",
+      track: "bg-amber-100 dark:bg-warning/15",
     }
   }
   return {
     bar: "bg-emerald-500",
     text: "text-emerald-700 dark:text-success",
-    track: "bg-emerald-100 dark:bg-success/40",
+    track: "bg-emerald-100 dark:bg-success/15",
   }
 }
 

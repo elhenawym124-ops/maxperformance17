@@ -60,7 +60,7 @@ export const DepartmentEmployeePicker: React.FC<DepartmentEmployeePickerProps> =
                 key={emp.id}
                 className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors ${
                   selectedEmployees.includes(emp.id)
-                    ? "bg-primary/10 dark:bg-primary/30"
+                    ? "bg-primary/10 dark:bg-primary/15"
                     : "hover:hover:bg-muted dark:hover:bg-muted"
                 }`}
                 onClick={() => toggleEmployeeSelection(emp.id)}

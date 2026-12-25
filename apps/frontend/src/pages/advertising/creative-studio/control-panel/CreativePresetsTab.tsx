@@ -155,7 +155,7 @@ export const CreativePresetsTab: React.FC<CreativePresetsTabProps> = ({
               }}
               className={`text-right p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                 isSelected
-                  ? "border-primary dark:border-primary bg-primary/60 dark:bg-primary/40 shadow-xs ring-1 ring-primary"
+                  ? "border-primary dark:border-primary bg-primary/10 dark:bg-primary/15 shadow-xs ring-1 ring-primary"
                   : "border-border dark:border-border bg-white dark:bg-muted hover:border-border dark:hover:border-border"
               }`}
             >

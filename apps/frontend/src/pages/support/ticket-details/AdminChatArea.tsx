@@ -114,14 +114,14 @@ export const AdminChatArea: React.FC<AdminChatAreaProps> = ({
             <div className="absolute left-0 mt-2 w-48 bg-white dark:bg-muted border border-border dark:border-border rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 transform origin-top-left p-1 max-h-48 overflow-y-auto">
               <button
                 onClick={() => onUpdateStatus("open")}
-                className="w-full text-right px-4 py-2 hover:bg-success/10 dark:hover:bg-success/30 text-sm flex items-center gap-3 rounded-lg text-foreground dark:text-muted-foreground transition-colors"
+                className="w-full text-right px-4 py-2 hover:bg-success/10 dark:hover:bg-success/20 text-sm flex items-center gap-3 rounded-lg text-foreground dark:text-muted-foreground transition-colors"
               >
                 <div className="w-2 h-2 rounded-full bg-success ring-2 ring-success"></div>{" "}
                 مفتوح
               </button>
               <button
                 onClick={() => onUpdateStatus("in_progress")}
-                className="w-full text-right px-4 py-2 hover:bg-primary/10 dark:hover:bg-primary/30 text-sm flex items-center gap-3 rounded-lg text-foreground dark:text-muted-foreground transition-colors"
+                className="w-full text-right px-4 py-2 hover:bg-primary/10 dark:hover:bg-primary/20 text-sm flex items-center gap-3 rounded-lg text-foreground dark:text-muted-foreground transition-colors"
               >
                 <div className="w-2 h-2 rounded-full bg-primary ring-2 ring-primary"></div>{" "}
                 قيد المعالجة

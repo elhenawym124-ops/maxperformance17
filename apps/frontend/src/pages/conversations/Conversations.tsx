@@ -44,7 +44,7 @@ const Conversations: React.FC = () => {
   }
 
   return (
-    <div className="flex bg-gradient-to-br from-slate-50 via-primary to-primary min-h-full">
+    <div className="flex bg-gradient-to-br from-slate-50 via-primary/10 to-primary/10 dark:from-background dark:via-primary/15 dark:to-primary/15 min-h-full">
       <ConversationsSidebar
         filteredConversations={filteredConversations}
         selectedConversation={selectedConversation}

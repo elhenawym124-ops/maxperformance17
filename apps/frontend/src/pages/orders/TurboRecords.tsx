@@ -202,7 +202,7 @@ export const TurboRecords: React.FC = () => {
           <span className="text-xs font-semibold text-muted-foreground">
             {t("orders.k_32")}
           </span>
-          <span className="px-3 py-1 bg-primary text-primary-foreground rounded-full text-xs font-bold font-mono">
+          <span className="px-3 py-1 bg-primary/10 dark:bg-primary/15 text-primary rounded-full text-xs font-bold font-mono">
             {filterOptions.find((f) => f.key === filterType)?.label ||
               filterType}
           </span>

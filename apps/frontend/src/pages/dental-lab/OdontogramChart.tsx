@@ -70,7 +70,7 @@ export default function OdontogramChart({
           "w-8 h-10 sm:w-9 sm:h-11 p-0.5",
           isSelected
             ? "bg-primary text-white shadow ring-2 ring-primary font-bold scale-105 z-10"
-            : "bg-muted dark:bg-muted text-foreground border border-border dark:border-border hover:border-primary hover:bg-primary/50 dark:hover:bg-primary/20",
+            : "bg-muted dark:bg-muted text-foreground border border-border dark:border-border hover:border-primary hover:bg-primary/20 dark:hover:bg-primary/20",
           readOnly ? "cursor-default" : "cursor-pointer",
         ].join(" ")}
       >
@@ -151,7 +151,7 @@ export default function OdontogramChart({
           </div>
 
           {/* Upper Arch Teeth */}
-          <div className="flex items-center justify-center gap-1 sm:gap-1.5 p-2 bg-primary/40 dark:bg-primary/20 rounded-xl border border-primary/60 dark:border-primary/30">
+          <div className="flex items-center justify-center gap-1 sm:gap-1.5 p-2 bg-primary/10 dark:bg-primary/20 rounded-xl border border-primary/60 dark:border-primary/30">
             <div className="flex items-center gap-1 sm:gap-1.5">
               {UPPER_RIGHT.map(t => renderTooth(t, true))}
             </div>
@@ -169,7 +169,7 @@ export default function OdontogramChart({
           </div>
 
           {/* Lower Arch Teeth */}
-          <div className="flex items-center justify-center gap-1 sm:gap-1.5 p-2 bg-primary/40 dark:bg-primary/20 rounded-xl border border-primary/60 dark:border-primary/30">
+          <div className="flex items-center justify-center gap-1 sm:gap-1.5 p-2 bg-primary/10 dark:bg-primary/20 rounded-xl border border-primary/60 dark:border-primary/30">
             <div className="flex items-center gap-1 sm:gap-1.5">
               {LOWER_RIGHT.map(t => renderTooth(t, false))}
             </div>

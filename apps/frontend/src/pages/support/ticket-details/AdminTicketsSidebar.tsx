@@ -53,7 +53,7 @@ export const AdminTicketsSidebar: React.FC<AdminTicketsSidebarProps> = ({
             onClick={() => onSelectTicket(t.ticketId)}
             className={`p-4 border-b border-border dark:border-border cursor-pointer hover:bg-muted dark:hover:bg-muted transition-all ${
               t.ticketId === activeTicketId
-                ? "bg-indigo-50 dark:bg-primary/30 border-r-4 border-r-indigo-500"
+                ? "bg-indigo-50 dark:bg-primary/15 border-r-4 border-r-indigo-500"
                 : ""
             }`}
           >

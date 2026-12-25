@@ -31,7 +31,7 @@ export const DentalInvoiceBatchOptions: React.FC<DentalInvoiceBatchOptionsProps>
   return (
     <>
       {/* Include all statuses toggle */}
-      <div className="p-3 bg-primary/10 dark:bg-primary/30 rounded-xl border border-primary dark:border-primary/40 flex items-center justify-between gap-3">
+      <div className="p-3 bg-primary/10 dark:bg-primary/15 rounded-xl border border-primary dark:border-primary/40 flex items-center justify-between gap-3">
         <label
           htmlFor="include-all-statuses-checkbox"
           className="flex items-center gap-2.5 cursor-pointer select-none"

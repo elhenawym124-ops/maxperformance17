@@ -151,7 +151,7 @@ const CommentsManagement = () => {
   }, [filters]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-primary p-4 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-primary/10 dark:from-background dark:via-background dark:to-primary/15 p-4 md:p-8">
       <div className="w-full">
         {/* Header */}
         <div className="mb-8">
@@ -163,7 +163,7 @@ const CommentsManagement = () => {
               <h1 className="text-3xl font-bold text-foreground">
                 {t("commentsManagement.pageTitle")}
               </h1>
-              <p className="text-slate-600 mt-1">
+              <p className="text-slate-600 dark:text-muted-foreground mt-1">
                 {t("commentsManagement.pageSubtitle")}
               </p>
             </div>
@@ -231,7 +231,7 @@ const CommentsManagement = () => {
         </div>
 
         {/* Filters */}
-        <div className="bg-white/80 backdrop-blur-xl rounded-xl shadow-xl p-6 mb-8 border border-white/20">
+        <div className="bg-white/80 dark:bg-card backdrop-blur-xl rounded-xl shadow-xl p-6 mb-8 border border-white/20">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="block text-sm font-semibold text-foreground mb-2">
@@ -301,7 +301,7 @@ const CommentsManagement = () => {
         </div>
 
         {/* Comments Table */}
-        <div className="bg-white/80 backdrop-blur-xl rounded-xl shadow-xl overflow-hidden border border-white/20">
+        <div className="bg-white/80 dark:bg-card backdrop-blur-xl rounded-xl shadow-xl overflow-hidden border border-white/20">
           {loading ? (
             <div className="p-12 text-center">
               <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>

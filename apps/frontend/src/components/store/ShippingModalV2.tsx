@@ -191,7 +191,7 @@ export const ShippingModalV2: React.FC<ShippingModalV2Props> = ({
                       key={option.value}
                       onClick={() => handleDeliveryTimeTypeChange(option.value)}
                       className={`p-3 rounded-lg border-2 text-right transition-all ${zone.deliveryTimeType === option.value
-                        ? "border-indigo-600 bg-primary/10 dark:bg-primary/30"
+                        ? "border-indigo-600 bg-primary/10 dark:bg-primary/15"
                         : "border-gray-200 dark:border-border hover:border-border"
                         }`}
                     >
@@ -229,7 +229,7 @@ export const ShippingModalV2: React.FC<ShippingModalV2Props> = ({
                   <button
                     onClick={() => handlePricingTypeChange("flat")}
                     className={`p-4 rounded-lg border-2 text-right transition-all ${zone.pricingType === "flat"
-                      ? "border-indigo-600 bg-primary/10 dark:bg-primary/30"
+                      ? "border-indigo-600 bg-primary/10 dark:bg-primary/15"
                       : "border-gray-200 dark:border-border hover:border-border"
                       }`}
                   >
@@ -244,7 +244,7 @@ export const ShippingModalV2: React.FC<ShippingModalV2Props> = ({
                   <button
                     onClick={() => handlePricingTypeChange("tiered")}
                     className={`p-4 rounded-lg border-2 text-right transition-all ${zone.pricingType === "tiered"
-                      ? "border-indigo-600 bg-primary/10 dark:bg-primary/30"
+                      ? "border-indigo-600 bg-primary/10 dark:bg-primary/15"
                       : "border-gray-200 dark:border-border hover:border-border"
                       }`}
                   >

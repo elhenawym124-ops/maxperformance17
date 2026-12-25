@@ -26,7 +26,7 @@ export const EmployeeDeductionSettingsSection: React.FC<
       <Separator className="mb-4" />
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="flex items-center justify-between p-3 border rounded-lg bg-warning/50 dark:bg-warning/10">
+        <div className="flex items-center justify-between p-3 border rounded-lg bg-warning/10 dark:bg-warning/10">
           <div className="space-y-0.5">
             <Label className="text-sm">
               {t("employees.enableAutoDeduction")}

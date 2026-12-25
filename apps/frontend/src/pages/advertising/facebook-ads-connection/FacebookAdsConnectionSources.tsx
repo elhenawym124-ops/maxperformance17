@@ -151,7 +151,7 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                     </button>
                   ) : null}
                   {isConfirming ? (
-                    <div className="inline-flex items-center gap-1 rounded-lg border border-destructive bg-destructive/10 p-1 dark:border-destructive dark:bg-destructive/60">
+                    <div className="inline-flex items-center gap-1 rounded-lg border border-destructive bg-destructive/10 p-1 dark:border-destructive dark:bg-destructive/15">
                       <button
                         type="button"
                         onClick={() => onConfirmDisconnect(source.id)}
@@ -168,7 +168,7 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={onCancelConfirm}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive dark:hover:bg-destructive"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/20 dark:hover:bg-destructive/20"
                         title="إلغاء"
                       >
                         <X className="h-3.5 w-3.5" />

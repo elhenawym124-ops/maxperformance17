@@ -58,7 +58,7 @@ export const CustomerNotesTab: React.FC<CustomerNotesTabProps> = ({
           {notes.map((note) => (
             <div
               key={note.id}
-              className="p-4 bg-warning/60 dark:bg-warning/20 rounded-xl border border-warning/60 dark:border-warning/40 border-r-4 border-r-amber-500 relative group"
+              className="p-4 bg-warning/10 dark:bg-warning/20 rounded-xl border border-warning/60 dark:border-warning/40 border-r-4 border-r-amber-500 relative group"
             >
               <button
                 type="button"

@@ -35,7 +35,7 @@ export const PreparationOrdersProblemCell: React.FC<PreparationOrdersProblemCell
           </button>
           {problemHoldDetails.reason ? (
             <span
-              className="line-clamp-2 max-w-[180px] rounded border border-warning/80 bg-warning/80 px-2 py-0.5 text-[11px] font-medium text-warning-foreground dark:border-warning/60 dark:bg-warning/15 dark:text-warning"
+              className="line-clamp-2 max-w-[180px] rounded border border-warning/80 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning-foreground dark:border-warning/60 dark:bg-warning/15 dark:text-warning"
               title={problemHoldDetails.reason}
             >
               {problemHoldDetails.reason}
@@ -45,7 +45,7 @@ export const PreparationOrdersProblemCell: React.FC<PreparationOrdersProblemCell
               type="button"
               onClick={() => onEditProblemReason(orderNumber)}
               disabled={rowBusy}
-              className="inline-flex items-center gap-1 rounded border border-dashed border-warning bg-warning/60 px-2 py-0.5 text-[11px] font-semibold text-warning-foreground transition hover:bg-warning disabled:opacity-50 dark:border-warning dark:bg-warning/15 dark:text-warning dark:hover:bg-warning/25"
+              className="inline-flex items-center gap-1 rounded border border-dashed border-warning bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning-foreground transition hover:bg-warning/20 disabled:opacity-50 dark:border-warning dark:bg-warning/15 dark:text-warning dark:hover:bg-warning/25"
             >
               <ExclamationTriangleIcon className="h-3 w-3" />
               {t("preparation.problemPanel.addReason")}

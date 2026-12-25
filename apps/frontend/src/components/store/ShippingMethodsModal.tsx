@@ -375,7 +375,7 @@ export const ShippingMethodsModal: React.FC<ShippingMethodsModalProps> = ({
           )}
 
           {showForm && (
-            <div className="p-6 border border-primary dark:border-primary rounded-lg bg-primary/60 dark:bg-primary/10 space-y-5">
+            <div className="p-6 border border-primary dark:border-primary rounded-lg bg-primary/10 dark:bg-primary/10 space-y-5">
               <div className="flex justify-between items-center">
                 <h4 className="text-lg font-semibold text-foreground">
                   {editingMethod ? t("storeShipping.methodUpdated") : t("storeShipping.methodAdded")}

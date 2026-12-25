@@ -73,7 +73,7 @@ export const CATEGORY_STYLE: Record<
     badge:
       "border-primary/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/15 dark:text-primary",
     sectionBg:
-      "bg-gradient-to-b from-primary/50 to-transparent dark:from-primary/20",
+      "bg-gradient-to-b from-primary/10 to-transparent dark:from-primary/20",
   },
   MARKETING: {
     icon: Megaphone,
@@ -81,7 +81,7 @@ export const CATEGORY_STYLE: Record<
     badge:
       "border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive dark:bg-destructive/15 dark:text-destructive",
     sectionBg:
-      "bg-gradient-to-b from-destructive/50 to-transparent dark:from-destructive/20",
+      "bg-gradient-to-b from-destructive/10 to-transparent dark:from-destructive/20",
   },
   UTILITY: {
     icon: Wrench,
@@ -89,7 +89,7 @@ export const CATEGORY_STYLE: Record<
     badge:
       "border-info/30 bg-primary/10 text-primary dark:border-primary dark:bg-primary/15 dark:text-primary",
     sectionBg:
-      "bg-gradient-to-b from-primary/50 to-transparent dark:from-primary/20",
+      "bg-gradient-to-b from-primary/10 to-transparent dark:from-primary/20",
   },
 };
 
