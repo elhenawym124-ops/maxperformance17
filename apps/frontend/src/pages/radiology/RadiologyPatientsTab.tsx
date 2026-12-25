@@ -392,7 +392,7 @@ export default function RadiologyPatientsTab() {
               <h3 className="text-lg font-bold">{t("radiology.patients.mergePatient")}</h3>
               <button onClick={() => setMergeSource(null)} className="p-1 hover:bg-muted rounded-lg"><XMarkIcon className="w-5 h-5" /></button>
             </div>
-            <p className="text-sm text-muted-foreground mb-4" dangerouslySetInnerHTML={{ __html: t("radiology.patients.mergeDescription", { name: `${mergeSource.firstName} ${mergeSource.lastName || ""}` }) }} />
+            <p className="text-sm text-muted-foreground mb-4" dangerouslySetInnerHTML={{ __html: t("radiology.patients.mergeDescription", { name: `${mergeSource.firstName} ${mergeSource.lastName || ""}`, interpolation: { escapeValue: true } }) }} />
             <label className="block text-sm font-medium mb-1">{t("radiology.patients.targetPatient")}</label>
             <select className={MODAL_INPUT_CLS} value={mergeTargetId} onChange={e => setMergeTargetId(e.target.value)}>
               <option value="">{t("radiology.patients.selectTargetPatient")}</option>

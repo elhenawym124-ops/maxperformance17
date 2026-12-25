@@ -14,6 +14,15 @@ const {
   parseSettings: parseMegaSettings,
 } = require('../services/mega/megaCredentials');
 const { redactShippingCompany, keepStoredSecrets } = require('../services/shipping/shippingCompanySecrets');
+const { manageShippingPricing } = require('../middleware/shippingFinanceAccess');
+
+const DEFAULT_API_URLS = Object.freeze({
+  QP_EXPRESS: 'https://qpxpress.com:8001',
+  HASHTAG: 'https://hashtag-express.com/app',
+  MEGA: 'https://hazem-halan.com/api/shipment.php',
+  LG_EXPRESS: 'https://a2x.lg.accuratess.com:8443/graphql',
+});
+const normalizeUrl = (value) => String(value || '').trim().replace(/\/+$/, '');
 
 router.use('/distribution', require('./shippingDistributionRoutes'));
 
@@ -623,7 +632,7 @@ router.get('/:idOrSlug', verifyToken.authenticateToken, async (req, res) => {
 });
 
 // Create a new shipping company
-router.post('/', verifyToken.authenticateToken, async (req, res) => {
+router.post('/', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { companyId } = req.user;
@@ -769,7 +778,7 @@ router.post('/', verifyToken.authenticateToken, async (req, res) => {
 });
 
 // Update a shipping company
-router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
+router.put('/:id', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { id } = req.params;
@@ -934,7 +943,7 @@ router.put('/:id', verifyToken.authenticateToken, async (req, res) => {
 });
 
 // Toggle company active status directly
-router.patch('/:id/toggle', verifyToken.authenticateToken, async (req, res) => {
+router.patch('/:id/toggle', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { id } = req.params;
@@ -982,7 +991,7 @@ router.patch('/:id/toggle', verifyToken.authenticateToken, async (req, res) => {
 });
 
 // Test connection with carrier API
-router.post('/:id/test-connection', verifyToken.authenticateToken, async (req, res) => {
+router.post('/:id/test-connection', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { id } = req.params;
@@ -1033,6 +1042,15 @@ router.post('/:id/test-connection', verifyToken.authenticateToken, async (req, r
         data: { customerId: clientMerchant.id, customerName: clientMerchant.name },
         message: 'الاتصال ناجح ومكتمل مع شركة الشحن عبر شبكة MaxP',
       });
+    }
+
+    // Saved credentials only ever go to the saved address: a new one needs its own login.
+    const requestedUrl = normalizeUrl(req.body?.apiUrl);
+    const knownUrls = [company.apiUrl, DEFAULT_API_URLS[providerKey]].map(normalizeUrl);
+    const typedLogin =
+      (req.body?.username || req.body?.apiName) && (req.body?.password || req.body?.apiPassword);
+    if (requestedUrl && !knownUrls.includes(requestedUrl) && !typedLogin) {
+      return res.status(400).json({ success: false, error: 'اكتب اسم المستخدم وكلمة المرور لفحص الرابط الجديد' });
     }
 
     if (providerKey === 'QP_EXPRESS') {
@@ -1330,7 +1348,7 @@ router.post('/:id/test-connection', verifyToken.authenticateToken, async (req, r
 });
 
 // Delete a shipping company
-router.delete('/:id', verifyToken.authenticateToken, async (req, res) => {
+router.delete('/:id', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { id } = req.params;

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const storeSettingsController = require('../controller/storeSettingsController');
 const verifyToken = require("../utils/verifyToken")
+const { manageShippingPricing } = require('../middleware/shippingFinanceAccess');
 
 /**
  * Store Settings Routes
@@ -43,11 +44,11 @@ router.delete('/shipping-zones/:id', verifyToken.authenticateToken, storeSetting
 
 // Turbo shipping settings routes
 router.get('/turbo', verifyToken.authenticateToken, storeSettingsController.getTurboSettings);
-router.put('/turbo', verifyToken.authenticateToken, storeSettingsController.updateTurboSettings);
+router.put('/turbo', verifyToken.authenticateToken, manageShippingPricing, storeSettingsController.updateTurboSettings);
 
 // Bosta shipping settings routes
 router.get('/bosta', verifyToken.authenticateToken, storeSettingsController.getBostaSettings);
-router.put('/bosta', verifyToken.authenticateToken, storeSettingsController.updateBostaSettings);
+router.put('/bosta', verifyToken.authenticateToken, manageShippingPricing, storeSettingsController.updateBostaSettings);
 
 // Shipping Methods Routes (New Architecture)
 router.get('/shipping-zones/:zoneId/methods', verifyToken.authenticateToken, storeSettingsController.getShippingMethods);

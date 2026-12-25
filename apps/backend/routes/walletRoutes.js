@@ -13,7 +13,6 @@ router.get('/balance', walletController.getBalance);
 router.get('/transactions', walletController.getTransactions);
 router.get('/fees', walletController.getFeesReport);
 router.post('/adjust', manageShippingMoney, walletController.adjustBalance);
-router.post('/recharge', walletController.rechargeWallet);
 router.post('/kashier/create-session', walletController.createKashierRechargeSession);
 router.post('/kashier/verify-session', walletController.verifyKashierSession);
 
