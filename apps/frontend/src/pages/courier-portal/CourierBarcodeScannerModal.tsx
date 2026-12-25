@@ -273,7 +273,7 @@ export const CourierBarcodeScannerModal: React.FC<CourierBarcodeScannerModalProp
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             placeholder="رقم البوليصة أو كود الطلب..."
-            className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-muted text-white focus:outline-none focus:ring-2 focus:ring-primary font-mono"
+            className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary font-mono"
           />
           <button
             type="submit"
