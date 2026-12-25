@@ -74,10 +74,13 @@ async function ingestEmail(companyId, { from, subject, body }) {
   return { id, companyId: String(companyId), injectionFlagged: flagged };
 }
 
-async function listEmails(companyId, limit = 30) {
+async function listEmails(companyId, limit = 30, { includeSafeBody = false } = {}) {
   await ensureTable();
+  const cols = includeSafeBody
+    ? `id, "fromAddress", subject, "safeBody", "injectionFlagged", "receivedAt"`
+    : `id, "fromAddress", subject, "injectionFlagged", "receivedAt"`;
   return getSharedPrismaClient().$queryRawUnsafe(
-    `SELECT id, "fromAddress", subject, "injectionFlagged", "receivedAt"
+    `SELECT ${cols}
      FROM public.agent_inbound_emails
      WHERE "companyId" = $1
      ORDER BY "receivedAt" DESC

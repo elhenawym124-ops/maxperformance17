@@ -518,6 +518,32 @@ class CompetitorService {
       } catch (err) {
         console.warn('[NOTIFICATION] Failed to emit competitor price alert:', err.message);
       }
+
+      // Realtime push + event-driven trigger dispatch (fire-and-forget)
+      try {
+        const agentRealtimeBus = require('./agentRealtimeBus');
+        const agentSchedulesService = require('./agentSchedulesService');
+        const summary = `${product.competitor?.name ? `${product.competitor.name}: ` : ''}${product.name} — ${changeDesc}`;
+        agentRealtimeBus.emitCompetitorDiffDetected(companyId, {
+          competitorId: product.competitorId,
+          productId,
+          productName: product.name,
+          oldPrice,
+          newPrice,
+          percentChange: `${sign}${diffPercent}%`,
+          summary,
+        });
+        void agentSchedulesService
+          .dispatchEventTrigger(companyId, 'competitor.price_changed', {
+            competitorName: product.competitor?.name || '',
+            productName: product.name,
+            oldPrice,
+            newPrice,
+            deltaPercent: Math.abs(Number(diffPercent)),
+            summary,
+          })
+          .catch((e) => console.warn('[EVENT_TRIGGER] competitor.price_changed failed:', e.message));
+      } catch (_) {}
     }
 
     return updated;

@@ -8,6 +8,12 @@ export interface UnifiedToolExecution {
   draftId?: string;
   /** Pairs a live step's start with its end. */
   callId?: string;
+  /** AG-UI redacted argument preview. */
+  argsPreview?: Record<string, string>;
+  /** Execution duration in milliseconds. */
+  durationMs?: number;
+  /** Short summary of tool outcome. */
+  resultSummary?: string;
 }
 
 export interface UnifiedAttachment {

@@ -1,17 +1,39 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   Check,
+  CheckSquare,
   Clock,
+  Loader2,
+  Plus,
   RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
+  Trash2,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { describeApproval } from '../../../components/unified-agent-chat/describeApproval';
 import { cn } from '../../../lib/utils';
+import tokenManager from '../../../utils/tokenManager';
+import { buildApiUrl } from '../../../utils/urlHelper';
 import { approvalId, approvalKey, useAgentApprovals } from './useAgentApprovals';
 import type { ApprovalItem, ApprovalStatus } from './useAgentApprovals';
+
+interface TrustPolicyItem {
+  id: string;
+  tool: string;
+  maxValue: number | null;
+  dailyLimit: number;
+  enabled: boolean;
+}
+
+interface AutoApprovedItem {
+  id: string;
+  tool: string;
+  summary: string;
+  createdAt: string;
+}
 
 const STATUS_TABS: { key: ApprovalStatus; label: string }[] = [
   { key: 'pending', label: 'قيد الانتظار' },
@@ -40,11 +62,148 @@ const AgentApprovalsInboxPage: React.FC = () => {
   const [companyId, setCompanyId] = useState('');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
+  const [selectedKeys, setSelectedKeys] = useState<Record<string, boolean>>({});
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [policiesOpen, setPoliciesOpen] = useState(false);
+  const [policies, setPolicies] = useState<TrustPolicyItem[]>([]);
+  const [autoLog, setAutoLog] = useState<AutoApprovedItem[]>([]);
+  const [policyTool, setPolicyTool] = useState('discount_create');
+  const [policyMax, setPolicyMax] = useState('15');
+  const [policyDaily, setPolicyDaily] = useState('20');
+  const [savingPolicy, setSavingPolicy] = useState(false);
+
+  const loadPolicies = useCallback(async () => {
+    try {
+      const res = await fetch(buildApiUrl('agent/trust-policies'), {
+        headers: tokenManager.createAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setPolicies(Array.isArray(data.policies) ? data.policies : []);
+        setAutoLog(Array.isArray(data.autoApprovedToday) ? data.autoApprovedToday : []);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (policiesOpen) void loadPolicies();
+  }, [policiesOpen, loadPolicies]);
+
+  // Live SSE auto-refresh on approval events (same bus as Desktop)
+  useEffect(() => {
+    const token = tokenManager.getAccessToken?.() || '';
+    if (!token || typeof fetch !== 'function') return;
+    const ctrl = new AbortController();
+    void (async () => {
+      try {
+        const res = await fetch(buildApiUrl('agent/events/stream'), {
+          headers: tokenManager.createAuthHeaders({ Accept: 'text/event-stream' }),
+          signal: ctrl.signal,
+        });
+        if (!res.ok || !res.body) return;
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        while (!ctrl.signal.aborted) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          if (buf.includes('agent:approval_created') || buf.includes('agent:approval_decided')) {
+            buf = '';
+            void refresh();
+          }
+          if (buf.length > 8192) buf = buf.slice(-1024);
+        }
+      } catch {
+        // fallback remains manual refresh
+      }
+    })();
+    return () => ctrl.abort();
+  }, [refresh]);
 
   const companies = [...new Map(items.map((item) => [item.companyId ?? '', item.companyName ?? ''])).entries()];
   // A company with nothing left leaves the filter, and the list goes back to all of them.
   const picked = companies.some(([id]) => id === companyId) ? companyId : '';
   const shown = picked ? items.filter((item) => item.companyId === picked) : items;
+  const selectedPending = shown.filter((item) => selectedKeys[approvalKey(item)] && (item.status || statusFilter).toLowerCase() === 'pending');
+
+  const handleBatchApprove = async () => {
+    if (!selectedPending.length) return;
+    setBatchBusy(true);
+    try {
+      const byCompany = new Map<string, ApprovalItem[]>();
+      for (const item of selectedPending) {
+        const cid = item.companyId || '';
+        const list = byCompany.get(cid) || [];
+        list.push(item);
+        byCompany.set(cid, list);
+      }
+      let okTotal = 0;
+      let failTotal = 0;
+      for (const [cid, group] of byCompany.entries()) {
+        const res = await fetch(buildApiUrl('agent-approvals/batch-approve'), {
+          method: 'POST',
+          headers: tokenManager.createAuthHeaders({
+            'Content-Type': 'application/json',
+            ...(cid ? { 'X-Company-Id': cid } : {}),
+          }),
+          body: JSON.stringify({
+            items: group.map((it) => ({
+              id: approvalId(it),
+              tool: it.action_type || it.toolName,
+              threadId: it.thread_id || it.conversationId || null,
+            })),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        okTotal += Number(data.approvedCount || 0);
+        failTotal += Number(data.failedCount || 0);
+      }
+      setSelectedKeys({});
+      if (okTotal) toast.success(`تم اعتماد ${okTotal} طلب بنجاح`);
+      if (failTotal) toast.error(`تعذر اعتماد ${failTotal} طلب (قد تتطلب اعتمادًا فرديًا)`);
+      await refresh();
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const handleCreatePolicy = async () => {
+    setSavingPolicy(true);
+    try {
+      const res = await fetch(buildApiUrl('agent/trust-policies'), {
+        method: 'POST',
+        headers: tokenManager.createAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          tool: policyTool,
+          maxValue: policyMax.trim() ? Number(policyMax) : null,
+          dailyLimit: Number(policyDaily) || 20,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        toast.error(data.error || 'تعذر حفظ السياسة (متاحة للمالك والمدير العام فقط)');
+        return;
+      }
+      toast.success('تم إنشاء سياسة الثقة التلقائية');
+      await loadPolicies();
+    } finally {
+      setSavingPolicy(false);
+    }
+  };
+
+  const handleDeletePolicy = async (id: string) => {
+    const res = await fetch(buildApiUrl(`agent/trust-policies/${id}`), {
+      method: 'DELETE',
+      headers: tokenManager.createAuthHeaders(),
+    });
+    if (res.ok) {
+      setPolicies((prev) => prev.filter((p) => p.id !== id));
+      toast.success('تم حذف السياسة');
+    }
+  };
 
   const handleDecision = async (item: ApprovalItem, approved: boolean) => {
     const key = approvalKey(item);
@@ -79,16 +238,118 @@ const AgentApprovalsInboxPage: React.FC = () => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted active:scale-[0.97] text-xs font-medium transition-all disabled:opacity-50 cursor-pointer shrink-0"
-        >
-          <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
-          <span>تحديث</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {statusFilter === 'pending' && selectedPending.length > 0 && (
+            <button
+              type="button"
+              disabled={batchBusy}
+              onClick={() => void handleBatchApprove()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
+            >
+              {batchBusy ? <Loader2 className="size-3.5 animate-spin" /> : <CheckSquare className="size-3.5" />}
+              <span>اعتماد المحدد ({selectedPending.length})</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setPoliciesOpen((v) => !v)}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer',
+              policiesOpen ? 'border-primary bg-primary/10 text-primary' : 'border-border/70 bg-card hover:bg-muted',
+            )}
+          >
+            <SlidersHorizontal className="size-3.5" />
+            <span>سياسات الثقة</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted active:scale-[0.97] text-xs font-medium transition-all disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
+            <span>تحديث</span>
+          </button>
+        </div>
       </header>
+
+      {policiesOpen && (
+        <section className="border-b border-border/70 bg-muted/20 px-3 sm:px-6 py-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">سياسات الثقة والاعتماد التلقائي المشروط (OWNER / COMPANY_ADMIN)</h2>
+              <p className="text-xs text-muted-foreground">يُعتمد الإجراء تلقائيًا فقط إذا كان أقل من السقف الرقمي والحد اليومي. أدوات الدفع والبريد والبث لا تُعتمد تلقائيًا أبدًا.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <select
+              value={policyTool}
+              onChange={(e) => setPolicyTool(e.target.value)}
+              className="rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
+            >
+              <option value="discount_create">إنشاء خصم (%)</option>
+              <option value="order_update_details">تحديث بيانات طلب</option>
+              <option value="shipping_update">تحديث شحنة</option>
+              <option value="product_update_price">تعديل سعر منتج</option>
+              <option value="facebook_ad_update_budget">تعديل ميزانية إعلان</option>
+            </select>
+            <input
+              type="number"
+              min="1"
+              value={policyMax}
+              onChange={(e) => setPolicyMax(e.target.value)}
+              placeholder="الحد الأقصى (سقف)"
+              className="w-32 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
+            />
+            <input
+              type="number"
+              min="1"
+              max="200"
+              value={policyDaily}
+              onChange={(e) => setPolicyDaily(e.target.value)}
+              placeholder="الحد اليومي"
+              className="w-28 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
+            />
+            <button
+              type="button"
+              disabled={savingPolicy}
+              onClick={() => void handleCreatePolicy()}
+              className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+            >
+              {savingPolicy ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
+              إضافة سياسة
+            </button>
+          </div>
+          {policies.length > 0 && (
+            <ul className="divide-y divide-border/60 rounded-lg border border-border/70 bg-card">
+              {policies.map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                  <span>
+                    <strong dir="ltr" className="font-mono">{p.tool}</strong>
+                    {p.maxValue !== null ? ` · سقف ≤ ${p.maxValue}` : ''} · حد يومي: {p.dailyLimit}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeletePolicy(p.id)}
+                    className="inline-flex items-center gap-1 text-destructive hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="size-3.5" />
+                    حذف
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {autoLog.length > 0 && (
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-2.5 text-xs space-y-1">
+              <p className="font-semibold text-foreground">نُفّذ تلقائيًا اليوم ({autoLog.length}):</p>
+              {autoLog.slice(0, 5).map((entry) => (
+                <p key={entry.id} className="text-muted-foreground">• {entry.summary || entry.tool}</p>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Filter Tabs (MOB-015 horizontal scroll toolbar) */}
       <nav
@@ -164,6 +425,15 @@ const AgentApprovalsInboxPage: React.FC = () => {
                   <div className="space-y-1 min-w-0">
                     {item.companyName && <p className="text-xs font-medium text-primary">{item.companyName}</p>}
                     <div className="flex flex-wrap items-center gap-2">
+                      {isPending && (
+                        <input
+                          type="checkbox"
+                          aria-label={`تحديد ${title}`}
+                          checked={Boolean(selectedKeys[key])}
+                          onChange={(e) => setSelectedKeys((prev) => ({ ...prev, [key]: e.target.checked }))}
+                          className="size-3.5 accent-primary cursor-pointer"
+                        />
+                      )}
                       <span className="text-sm font-semibold text-foreground">{title}</span>
                       {FAILED_STATUSES.includes((item.status || '').toLowerCase()) && (
                         <span className="text-[11px] px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">

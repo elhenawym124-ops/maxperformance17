@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Search, AlertCircle, Loader2, UsersRound, ChevronLeft, Sparkles, Check, X, Download, ShieldCheck } from "lucide-react";
+import { Search, AlertCircle, Loader2, UsersRound, ChevronLeft, Sparkles, Check, X, Download, ShieldCheck, Plug } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { AgentConnectionsPanel } from "../../components/agent-studio/AgentConnectionsPanel";
 import { useAuth } from "../../hooks/useAuthSimple";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
@@ -115,6 +116,7 @@ export default function AgentSkillsPage({
   const [error, setError] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [selectedVertical, setSelectedVertical] = useState<SkillVertical>("all");
   const [installFilter, setInstallFilter] = useState<"all" | "installed" | "uninstalled">("all");
 
@@ -434,7 +436,16 @@ export default function AgentSkillsPage({
         loading={loading}
       />
 
-      <div className="flex items-center justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button
+          size="sm"
+          variant={connectionsOpen ? "default" : "outline"}
+          className="h-8 gap-1.5 rounded-lg text-xs"
+          onClick={() => setConnectionsOpen((v) => !v)}
+        >
+          <Plug className="size-3.5" />
+          <span>اتصالات الشركة (Google / البريد / MCP)</span>
+        </Button>
         <Button
           size="sm"
           variant="outline"
@@ -448,6 +459,8 @@ export default function AgentSkillsPage({
           <span>استيراد مهارة من هاب المهارات (SKILL.md)</span>
         </Button>
       </div>
+
+      {connectionsOpen && <AgentConnectionsPanel companyId={effectiveCompanyId} />}
 
       {importOpen && (
         <section className="rounded-xl border border-primary/25 bg-card p-4 space-y-3 shadow-2xs">

@@ -462,6 +462,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   setWanted({ agentId, send });
                 }}
                 onOpenSchedules={() => setView('schedules')}
+                onOpenTeam={() => setView('team')}
               />
             )}
             {view === 'approvals' && (

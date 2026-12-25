@@ -52,17 +52,109 @@ const EXAMPLE_COMMANDS = [
   "كل يوم الساعة 8 صباحاً، أرسل ملخص الطلبات الجديدة لقناة تلغرام",
 ];
 
+interface EventTriggerRow {
+  id: string;
+  taskType: string;
+  instruction?: string;
+  enabled: boolean;
+  lastRunAt?: string | null;
+  lastResult?: string | null;
+  lastFailed?: boolean;
+}
+
+const EVENT_TRIGGER_OPTIONS = [
+  { id: "shipment.delayed", label: "تأخر شحنة عن موعدها (ساعة)", defaultThreshold: 72, sample: "افحص الشحنات المتأخرة وافتح تذكرة شحن وجهّز رسالة طمأنة للعميل" },
+  { id: "inventory.low_stock", label: "انخفاض مخزون منتج/مقاس (قطعة)", defaultThreshold: 3, sample: "نبّهني بالأصناف القاربة على النفاد واقترح إيقاف إعلانها أو إعادة الطلب" },
+  { id: "ads.roas_drop", label: "هبوط عائد الإعلانات ROAS", defaultThreshold: 2, sample: "حلّل الحملة التي هبط أداؤها وجهّز توصية بتعديل الميزانية" },
+  { id: "competitor.price_changed", label: "تغيّر سعر أو صفحة منافس (%)", defaultThreshold: 5, sample: "قارن تغيّر سعر المنافس بمنتجاتنا واقترح ردًا تسعيريًا" },
+  { id: "return.high_value", label: "مرتجع بقيمة مرتفعة (ج.م)", defaultThreshold: 1000, sample: "راجع سبب المرتجع وتواصل مع شركة الشحن" },
+  { id: "order.unconfirmed_timeout", label: "طلب غير مؤكد منذ مدة (ساعة)", defaultThreshold: 24, sample: "جهّز رسالة متابعة لطيفة لتأكيد الطلب" },
+];
+
 export default function CompanyAIScheduler() {
   const [jobs, setJobs] = useState<ScheduledJob[]>([]);
+  const [eventTriggers, setEventTriggers] = useState<EventTriggerRow[]>([]);
+  const [evtType, setEvtType] = useState(EVENT_TRIGGER_OPTIONS[0].id);
+  const [evtThreshold, setEvtThreshold] = useState(String(EVENT_TRIGGER_OPTIONS[0].defaultThreshold));
+  const [evtInstruction, setEvtInstruction] = useState(EVENT_TRIGGER_OPTIONS[0].sample);
+  const [creatingEvt, setCreatingEvt] = useState(false);
   const [naturalInput, setNaturalInput] = useState("");
   const [parsedCron, setParsedCron] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchEventTriggers = async () => {
+    try {
+      const response = await fetch(buildApiUrl("agent/schedules"), {
+        headers: tokenManager.createAuthHeaders(),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && Array.isArray(data?.schedules)) {
+        setEventTriggers(data.schedules.filter((s: any) => s.source === "event"));
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     fetchJobs();
+    void fetchEventTriggers();
   }, []);
+
+  const handleCreateEventTrigger = async () => {
+    if (!evtInstruction.trim()) {
+      toast.error("اكتب المطلوب من الوكيل تنفيذه");
+      return;
+    }
+    setCreatingEvt(true);
+    try {
+      const res = await fetch(buildApiUrl("agent/schedules"), {
+        method: "POST",
+        headers: tokenManager.createAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          scheduleType: "EVENT",
+          eventType: evtType,
+          threshold: evtThreshold.trim() ? Number(evtThreshold) : undefined,
+          instruction: evtInstruction.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        toast.error(data.error || "تعذر إنشاء أتمتة الحدث");
+        return;
+      }
+      toast.success("تم تفعيل أتمتة الحدث بنجاح");
+      await fetchEventTriggers();
+    } finally {
+      setCreatingEvt(false);
+    }
+  };
+
+  const handleToggleEventTrigger = async (row: EventTriggerRow) => {
+    const res = await fetch(buildApiUrl(`agent/schedules/event/${row.id}`), {
+      method: "PATCH",
+      headers: tokenManager.createAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ enabled: !row.enabled }),
+    });
+    if (res.ok) {
+      setEventTriggers((prev) => prev.map((it) => (it.id === row.id ? { ...it, enabled: !row.enabled } : it)));
+    }
+  };
+
+  const handleRunEventTrigger = async (row: EventTriggerRow) => {
+    const res = await fetch(buildApiUrl(`agent/schedules/event/${row.id}/run`), {
+      method: "POST",
+      headers: tokenManager.createAuthHeaders(),
+    });
+    if (res.ok) {
+      toast.success("تم تشغيل الوكيل لفحص الحدث الآن");
+      setTimeout(() => void fetchEventTriggers(), 2500);
+    } else {
+      toast.error("تعذر تشغيل الحدث (تأكد أنه مفعّل)");
+    }
+  };
 
   const normalizeJob = (job: any): ScheduledJob => ({
     id: String(job.id),
@@ -376,6 +468,73 @@ export default function CompanyAIScheduler() {
           </Table>
         </div>
       </div>
+
+      {/* Event-Driven Triggers (v3.2.0 Web Parity with Desktop) */}
+      <Card className="mt-8">
+        <CardContent className="p-6 space-y-4">
+          <div>
+            <h2 className="text-lg font-bold" style={{ fontFamily: "Cairo, sans-serif" }}>
+              ⚡ الأتمتة بالأحداث (Event-Driven Triggers)
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              شغّل الوكيل تلقائيًا فور وقوع حدث حقيقي (تغيّر سعر منافس، تأخر شحنة، انخفاض مخزون، هبوط ROAS).
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <select
+              value={evtType}
+              onChange={(e) => {
+                const next = EVENT_TRIGGER_OPTIONS.find((o) => o.id === e.target.value);
+                setEvtType(e.target.value);
+                if (next) {
+                  setEvtThreshold(String(next.defaultThreshold));
+                  setEvtInstruction(next.sample);
+                }
+              }}
+              className="rounded-lg border border-border/70 bg-card px-3 py-2 text-xs text-foreground"
+            >
+              {EVENT_TRIGGER_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>{opt.label}</option>
+              ))}
+            </select>
+            <Input
+              type="number"
+              value={evtThreshold}
+              onChange={(e) => setEvtThreshold(e.target.value)}
+              placeholder="العتبة الرقمية"
+            />
+            <Button onClick={() => void handleCreateEventTrigger()} disabled={creatingEvt}>
+              <Plus className="ms-1 size-4" />
+              {creatingEvt ? "جارٍ الحفظ..." : "إضافة أتمتة حدث"}
+            </Button>
+          </div>
+          <Textarea
+            rows={2}
+            value={evtInstruction}
+            onChange={(e) => setEvtInstruction(e.target.value)}
+            placeholder="ما المطلوب من الوكيل تنفيذه عند وقوع هذا الحدث؟"
+          />
+          {eventTriggers.length > 0 && (
+            <ul className="divide-y divide-border/60 rounded-lg border border-border/70">
+              {eventTriggers.map((tr) => (
+                <li key={tr.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-foreground">{EVENT_TRIGGER_OPTIONS.find((o) => o.id === tr.taskType)?.label || tr.taskType}</p>
+                    {tr.instruction && <p className="text-muted-foreground">{tr.instruction}</p>}
+                    {tr.lastResult && <p className="mt-0.5 text-[11px] text-primary">آخر نتيجة: {tr.lastResult.slice(0, 140)}</p>}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Switch size="sm" checked={tr.enabled} onCheckedChange={() => void handleToggleEventTrigger(tr)} />
+                    <Button variant="ghost" size="icon-sm" disabled={!tr.enabled} onClick={() => void handleRunEventTrigger(tr)}>
+                      <Play className="size-4 text-primary" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

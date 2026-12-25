@@ -13,6 +13,7 @@ const agentStudioSessionService = require('../services/agentStudioSessionService
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { inCompany } = require('../utils/companyLink');
 const agentRealtimeBus = require('../services/agentRealtimeBus');
+const agentTrustPolicyService = require('../services/agentTrustPolicyService');
 
 router.use(verifyToken.authenticateToken);
 
@@ -358,10 +359,65 @@ router.post('/:id/reject', async (req, res) => {
       console.warn('[AgentApprovals] Failed to record activity log for rejection:', auditErr.message);
     }
 
+    agentRealtimeBus.emitApprovalDecided(companyId, { id: req.params.id, approved: false });
     return res.json({ success: true, message: 'Rejected successfully', note: rejectedNote });
   } catch (error) {
     console.error('[AgentApprovals] Error rejecting:', error.message);
     res.status(502).json({ error: 'AI service rejection failed', detail: error.message });
+  }
+});
+
+// ── v3.2.0: Server-guarded Batch Approve (non-sensitive or explicitly owner-approved) ──
+router.post('/batch-approve', async (req, res) => {
+  try {
+    const companyId = resolveTenantCompanyId(req);
+    if (!companyId) return res.status(400).json({ error: 'companyId is required' });
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (!items.length) return res.status(400).json({ success: false, error: 'اختر طلب اعتماد واحدًا على الأقل' });
+
+    const userRole = String(req.user?.role || '').toUpperCase();
+    const isApprover = APPROVER_ROLES.has(userRole);
+    const decidedBy = req.user?.username || 'merchant';
+
+    const results = [];
+    for (const item of items.slice(0, 25)) {
+      const id = String(item?.id || '').trim();
+      const tool = String(item?.tool || extractToolFromDraftId(id)).toLowerCase();
+      if (!id) continue;
+      if (agentTrustPolicyService.NEVER_AUTO_APPROVE_TOOLS.has(tool)) {
+        results.push({ id, ok: false, error: 'هذه الأداة عالية الحساسية وتتطلب اعتمادًا فرديًا مباشرًا' });
+        continue;
+      }
+      if (!isApprover && SENSITIVE_APPROVAL_TOOLS.has(tool)) {
+        results.push({ id, ok: false, error: 'يتطلب اعتماد مالك الشركة أو المدير العام' });
+        continue;
+      }
+      try {
+        const resumeResult = await aiSdkClient.resumeWorkflow({
+          companyId,
+          threadId: item?.threadId || null,
+          draftId: id,
+          approved: true,
+          reason: req.body?.reason || 'اعتماد جماعي من مركز القرارات',
+          decidedBy,
+        });
+        const note = buildApprovalNote({ approved: true, result: resumeResult, draftId: id });
+        await mirrorApprovalOutcome(companyId, item?.threadId || null, note);
+        agentRealtimeBus.emitApprovalDecided(companyId, { id, approved: true });
+        results.push({ id, ok: true, note, approvalStatus: resumeResult?.status || null });
+      } catch (err) {
+        results.push({ id, ok: false, error: err.message || 'تعذر تنفيذ الاعتماد' });
+      }
+    }
+
+    return res.json({
+      success: true,
+      approvedCount: results.filter((r) => r.ok).length,
+      failedCount: results.filter((r) => !r.ok).length,
+      results,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -440,10 +496,53 @@ router.post('/internal/notify', async (req, res) => {
       return res.status(403).json({ error: 'Service access only' });
     }
     const companyId = req.user?.companyId || req.headers['x-company-id'];
-    const { draftId, actionType, actionArgs } = req.body || {};
+    const { draftId, actionType, actionArgs, threadId, agentId } = req.body || {};
     if (!companyId || !draftId) {
       return res.status(400).json({ error: 'companyId and draftId are required' });
     }
+
+    const label = APPROVAL_ACTION_LABELS[actionType] || actionType;
+    const detail = summarizeApprovalArgs(actionType, actionArgs || {});
+
+    // Evaluate conditional Trust Policies before notifying human approvers.
+    try {
+      const evalResult = await agentTrustPolicyService.evaluatePolicy(companyId, {
+        tool: actionType,
+        args: actionArgs || {},
+        agentId: agentId || null,
+      });
+      if (evalResult.allowed && evalResult.policy) {
+        const resumeResult = await aiSdkClient.resumeWorkflow({
+          companyId,
+          threadId: threadId || null,
+          draftId,
+          approved: true,
+          reason: `اعتماد تلقائي وفق سياسة الثقة (${evalResult.policy.id})`,
+          decidedBy: 'trust-policy',
+        });
+        const autoNote = buildApprovalNote({ approved: true, result: resumeResult, draftId });
+        await mirrorApprovalOutcome(companyId, threadId || null, `${autoNote} (تلقائي ضمن سياسة الثقة)`);
+        await agentTrustPolicyService.recordAutoApproval(companyId, {
+          policyId: evalResult.policy.id,
+          tool: actionType,
+          draftId,
+          summary: `${label}${detail ? ` — ${detail}` : ''}`,
+        });
+        agentRealtimeBus.emitApprovalDecided(companyId, { id: draftId, approved: true, autoApproved: true, actionType });
+        return res.json({ success: true, autoApproved: true, policyId: evalResult.policy.id, notified: 0 });
+      }
+    } catch (policyErr) {
+      console.warn('[AgentApprovals] Trust policy evaluation failed, falling back to manual approval:', policyErr.message);
+    }
+
+    // Always push realtime event to Desktop & Web clients even if no WhatsApp owner phone is configured.
+    agentRealtimeBus.emitApprovalCreated(companyId, {
+      id: draftId,
+      actionType,
+      label,
+      detail,
+      agentId: agentId || null,
+    });
 
     const prisma = getSharedPrismaClient();
     const staff = await prisma.userCompany.findMany({
@@ -456,8 +555,6 @@ router.post('/internal/notify', async (req, res) => {
     }
 
     const company = await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } });
-    const label = APPROVAL_ACTION_LABELS[actionType] || actionType;
-    const detail = summarizeApprovalArgs(actionType, actionArgs || {});
     const message = [
       '🔔 *طلب اعتماد جديد من مساعدك الذكي*',
       ...(company?.name ? [`الشركة: ${company.name}`] : []),

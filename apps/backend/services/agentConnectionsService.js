@@ -4,6 +4,7 @@
  */
 const crypto = require('crypto');
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { assertSafeOutboundUrl } = require('../utils/safeOutboundUrl');
 
 const SUPPORTED_PROVIDERS = new Set([
   'google_sheets',
@@ -92,11 +93,7 @@ async function upsertConnection(companyId, input = {}) {
   }
   if (provider === 'remote_mcp') {
     const url = String(config.url || '').trim();
-    if (!/^https:\/\//i.test(url)) {
-      const err = new Error('رابط خادم MCP البعيد يجب أن يبدأ بـ https://');
-      err.statusCode = 400;
-      throw err;
-    }
+    await assertSafeOutboundUrl(url, { checkDns: false });
   }
 
   const prisma = getSharedPrismaClient();
@@ -141,9 +138,33 @@ async function deleteConnection(companyId, id) {
   return count > 0;
 }
 
+/** Returns unredacted company-scoped connection configs for server-side tool execution only. */
+async function listConnectionsRaw(companyId, provider = null) {
+  await ensureTables();
+  const prisma = getSharedPrismaClient();
+  if (provider) {
+    return prisma.$queryRawUnsafe(
+      `SELECT id, "companyId", provider, label, status, config, enabled
+       FROM public.agent_company_connections
+       WHERE "companyId" = $1 AND provider = $2 AND enabled = TRUE
+       ORDER BY "updatedAt" DESC`,
+      String(companyId),
+      String(provider),
+    );
+  }
+  return prisma.$queryRawUnsafe(
+    `SELECT id, "companyId", provider, label, status, config, enabled
+     FROM public.agent_company_connections
+     WHERE "companyId" = $1 AND enabled = TRUE
+     ORDER BY "updatedAt" DESC`,
+    String(companyId),
+  );
+}
+
 module.exports = {
   SUPPORTED_PROVIDERS,
   listConnections,
+  listConnectionsRaw,
   upsertConnection,
   deleteConnection,
 };

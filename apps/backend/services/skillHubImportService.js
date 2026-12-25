@@ -7,6 +7,7 @@
  */
 const axios = require('axios');
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { assertSafeOutboundUrl } = require('../utils/safeOutboundUrl');
 
 const MAX_MARKDOWN_BYTES = 64 * 1024;
 
@@ -83,28 +84,18 @@ function parseSkillMarkdown(raw) {
   return { name, description, body, rawTools };
 }
 
-/** Fetches SKILL.md safely from an HTTPS URL (only raw markdown / text). */
+/** Fetches SKILL.md safely from an HTTPS URL (only raw markdown / text, SSRF-protected). */
 async function fetchSkillFromUrl(rawUrl) {
-  let parsed;
-  try {
-    parsed = new URL(String(rawUrl || '').trim());
-  } catch {
-    const err = new Error('رابط المهارة غير صالح');
-    err.statusCode = 400;
-    throw err;
-  }
-  if (parsed.protocol !== 'https:') {
-    const err = new Error('يجب أن يبدأ رابط المهارة بـ https://');
-    err.statusCode = 400;
-    throw err;
-  }
+  const parsed = await assertSafeOutboundUrl(rawUrl);
   // Convert github.com/owner/repo/blob/... -> raw.githubusercontent.com/...
   let targetUrl = parsed.toString();
   if (parsed.hostname === 'github.com' && parsed.pathname.includes('/blob/')) {
     targetUrl = `https://raw.githubusercontent.com${parsed.pathname.replace('/blob/', '/')}`;
+    await assertSafeOutboundUrl(targetUrl);
   }
   const res = await axios.get(targetUrl, {
     timeout: 12_000,
+    maxRedirects: 2,
     maxContentLength: MAX_MARKDOWN_BYTES,
     responseType: 'text',
     headers: { Accept: 'text/markdown, text/plain;q=0.9' },

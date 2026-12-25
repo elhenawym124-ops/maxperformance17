@@ -368,6 +368,7 @@ export function useUnifiedAgentChat({
                 name: String(evt.tool),
                 status: "running",
                 callId: String(evt.call_id || ""),
+                argsPreview: evt.args_preview && typeof evt.args_preview === "object" ? (evt.args_preview as Record<string, string>) : undefined,
               };
               setMessages((prev) =>
                 prev.map((m) => (m.id === agentMsgId ? { ...m, toolCalls: [...(m.toolCalls ?? []), step] } : m)),
@@ -379,7 +380,14 @@ export function useUnifiedAgentChat({
                     ? {
                         ...m,
                         toolCalls: m.toolCalls?.map((step) =>
-                          step.callId === evt.call_id ? { ...step, status: toolStatus(evt.status) } : step,
+                          step.callId === evt.call_id
+                            ? {
+                                ...step,
+                                status: toolStatus(evt.status),
+                                durationMs: typeof evt.duration_ms === "number" ? evt.duration_ms : step.durationMs,
+                                resultSummary: typeof evt.result_summary === "string" && evt.result_summary ? evt.result_summary : step.resultSummary,
+                              }
+                            : step,
                         ),
                       }
                     : m,

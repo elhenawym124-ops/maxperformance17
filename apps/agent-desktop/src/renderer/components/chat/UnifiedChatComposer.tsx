@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, AtSign, Bot, Check, ChevronDown, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, Truck, User, X } from "lucide-react";
+import { ArrowUp, AtSign, Bot, Check, ChevronDown, Crop, FolderOpen, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, Truck, User, X } from "lucide-react";
+import { toast } from "sonner";
+import type { LocalWorkspaceFile } from "@shared/contract";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { bridge } from "@/lib/desktopTransport";
 import { cn } from "@/lib/cn";
 import { SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
 import { AttachmentIcon } from "./AttachmentIcon";
@@ -66,10 +69,75 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const [showSlash, setShowSlash] = useState(false);
   const [cursor, setCursor] = useState(0);
   const [mention, setMention] = useState<Mention | null>(null);
+  const [localPickerOpen, setLocalPickerOpen] = useState(false);
+  const [localFiles, setLocalFiles] = useState<LocalWorkspaceFile[]>([]);
+  const [loadingLocal, setLoadingLocal] = useState(false);
+  const [snipping, setSnipping] = useState(false);
   /** The "@" the user closed the list on. */
   const closedAtRef = useRef<number | null>(null);
   const { addFiles, capture, capturing, full } = useAttachments(attachments, setAttachments);
   const dictation = useDictation((text) => setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text)));
+
+  const openLocalWorkspacePicker = async () => {
+    const lw = bridge().localWorkspace;
+    if (!lw?.listFiles) return;
+    setLocalPickerOpen(true);
+    setLoadingLocal(true);
+    try {
+      const res = await lw.listFiles();
+      if (res.success) setLocalFiles(res.files);
+      else toast.error(res.error || "تعذر قراءة المجلد المحلي");
+    } finally {
+      setLoadingLocal(false);
+    }
+  };
+
+  const attachLocalWorkspaceFile = async (file: LocalWorkspaceFile) => {
+    const lw = bridge().localWorkspace;
+    if (!lw?.readFile) return;
+    const res = await lw.readFile(file.relativePath);
+    if (!res.success) {
+      toast.error(res.error || "تعذر قراءة الملف المحلي");
+      return;
+    }
+    const block = `\n[ملف من المجلد المحلي: ${file.relativePath}]\n\`\`\`\n${res.content.slice(0, 4000)}\n\`\`\`\n`;
+    setInput((prev) => `${prev}${block}`);
+    setLocalPickerOpen(false);
+    toast.success(`تم إرفاق «${file.name}» من المجلد المحلي`);
+  };
+
+  const captureRegionSnip = async () => {
+    const cap = bridge().os?.captureRegion;
+    if (!cap || full) return;
+    setSnipping(true);
+    try {
+      const w = Math.max(400, Math.round(window.screen.width * 0.65));
+      const h = Math.max(300, Math.round(window.screen.height * 0.65));
+      const x = Math.max(0, Math.round((window.screen.width - w) / 2));
+      const y = Math.max(0, Math.round((window.screen.height - h) / 2));
+      const res = await cap({ x, y, width: w, height: h });
+      if (!res.success) {
+        toast.error(res.error || "تعذر قص منطقة الشاشة");
+        return;
+      }
+      if (!res.dataUrl) {
+        toast.error("تعذر قص منطقة الشاشة");
+        return;
+      }
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: `snip-${Date.now()}`,
+          type: "image",
+          mimeType: "image/jpeg",
+          name: `snip-${new Date().toLocaleTimeString("en-GB").replace(/:/g, "-")}.jpg`,
+          dataUrl: res.dataUrl,
+        },
+      ]);
+    } finally {
+      setSnipping(false);
+    }
+  };
 
   useEffect(() => {
     setShowSlash(input.startsWith("/") && !input.includes(" "));
@@ -252,6 +320,37 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         </p>
       )}
 
+      {localPickerOpen && (
+        <div className="mx-3 mt-1 rounded-xl border border-border/70 bg-surface-subtle p-2.5 text-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-foreground">ملفات المجلد المحلي الآمن</span>
+            <button type="button" onClick={() => setLocalPickerOpen(false)} className="text-muted-foreground hover:text-foreground cursor-pointer">
+              <X className="size-3.5" />
+            </button>
+          </div>
+          {loadingLocal ? (
+            <p className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> جارٍ القراءة…</p>
+          ) : localFiles.length === 0 ? (
+            <p className="text-muted-foreground">لا توجد ملفات أو لم يُحدَّد مجلد محلي بعد (اضبطه من الإعدادات).</p>
+          ) : (
+            <ul className="max-h-36 space-y-1 overflow-y-auto">
+              {localFiles.slice(0, 20).map((f) => (
+                <li key={f.relativePath}>
+                  <button
+                    type="button"
+                    onClick={() => void attachLocalWorkspaceFile(f)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-start hover:bg-surface-hover cursor-pointer"
+                  >
+                    <span className="truncate text-foreground">{f.relativePath}</span>
+                    <span dir="ltr" className="shrink-0 font-mono text-[10.5px] text-muted-foreground">{Math.max(1, Math.round(f.size / 1024))} KB</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center gap-1 p-2">
         <input ref={fileRef} type="file" multiple accept={SUPPORTED_ATTACHMENT_ACCEPT} className="hidden" onChange={(e) => {
           void addFiles(Array.from(e.target.files ?? []));
@@ -273,6 +372,14 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             <DropdownMenuItem disabled={full} onSelect={() => void capture()}>
               <Monitor />
               لقطة شاشة
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={full || snipping} onSelect={() => void captureRegionSnip()}>
+              <Crop />
+              قص منطقة الشاشة
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void openLocalWorkspacePicker()}>
+              <FolderOpen />
+              ملف من المجلد المحلي
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => insertText(/(^|\s)$/.test(input.slice(0, fieldRef.current?.selectionStart ?? input.length)) ? "@" : " @")}>
               <AtSign />

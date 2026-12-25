@@ -188,6 +188,35 @@ async function evaluatePolicy(companyId, { tool, args = {}, agentId = null }) {
   return { allowed: false };
 }
 
+async function recordAutoApproval(companyId, { policyId, tool, draftId = null, summary = '' }) {
+  await ensureTables();
+  const id = `auto_${crypto.randomBytes(6).toString('hex')}`;
+  await getSharedPrismaClient().$executeRawUnsafe(
+    `INSERT INTO public.agent_auto_approved_log (id, "companyId", "policyId", tool, "draftId", summary)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    id,
+    String(companyId),
+    String(policyId),
+    String(tool || ''),
+    draftId ? String(draftId) : null,
+    String(summary || '').slice(0, 300),
+  );
+  return { id };
+}
+
+async function listAutoApprovedToday(companyId, limit = 40) {
+  await ensureTables();
+  return getSharedPrismaClient().$queryRawUnsafe(
+    `SELECT id, "policyId", tool, "draftId", summary, "createdAt"
+     FROM public.agent_auto_approved_log
+     WHERE "companyId" = $1 AND "createdAt" >= CURRENT_DATE
+     ORDER BY "createdAt" DESC
+     LIMIT $2`,
+    String(companyId),
+    Math.min(100, Math.max(1, Number(limit) || 40)),
+  );
+}
+
 module.exports = {
   SENSITIVE_TOOLS,
   NEVER_AUTO_APPROVE_TOOLS,
@@ -196,4 +225,6 @@ module.exports = {
   togglePolicy,
   deletePolicy,
   evaluatePolicy,
+  recordAutoApproval,
+  listAutoApprovedToday,
 };

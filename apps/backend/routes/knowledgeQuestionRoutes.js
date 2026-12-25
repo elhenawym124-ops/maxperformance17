@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
 const aiSdkClient = require('../services/aiSdkClient');
+const agentRealtimeBus = require('../services/agentRealtimeBus');
 
 router.use(verifyToken.authenticateToken);
 
@@ -83,6 +84,7 @@ router.post('/:id/reject', async (req, res) => {
       companyId,
       questionId: req.params.id,
     });
+    agentRealtimeBus.publish(companyId, 'agent:knowledge_question_updated', { id: req.params.id, status: 'rejected' });
     return res.json({ success: true, question: result });
   } catch (error) {
     console.error('[KnowledgeQuestions] Error rejecting:', error.message);
@@ -104,6 +106,7 @@ router.post('/:id/answer', async (req, res) => {
       questionId: req.params.id,
       answer: answer.trim(),
     });
+    agentRealtimeBus.publish(companyId, 'agent:knowledge_question_updated', { id: req.params.id, status: 'answered' });
     return res.json({ success: true, question: result });
   } catch (error) {
     console.error('[KnowledgeQuestions] Error answering:', error.message);

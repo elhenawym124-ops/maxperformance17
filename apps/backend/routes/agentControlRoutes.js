@@ -801,7 +801,7 @@ const forCompany = (work) => async (req, res) => {
     return res.status(500).json({ success: false, message: 'تعذر تنفيذ الطلب، أعد المحاولة' });
   }
 };
-const SCHEDULE_SOURCES = ['agent', 'job'];
+const SCHEDULE_SOURCES = ['agent', 'job', 'event'];
 
 router.get('/schedules', forCompany(async (companyId) => [200, { success: true, schedules: await agentSchedulesService.listSchedules(companyId) }]));
 
@@ -1132,8 +1132,23 @@ router.get('/trust-policies', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
-    const policies = await agentTrustPolicyService.listPolicies(companyId);
-    return res.json({ success: true, policies });
+    const [policies, autoApprovedToday] = await Promise.all([
+      agentTrustPolicyService.listPolicies(companyId),
+      agentTrustPolicyService.listAutoApprovedToday(companyId),
+    ]);
+    return res.json({ success: true, policies, autoApprovedToday });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/events/dispatch', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const eventType = String(req.body?.eventType || '').trim();
+    const result = await agentSchedulesService.dispatchEventTrigger(companyId, eventType, req.body?.payload || {});
+    return res.json({ success: true, ...result });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }
@@ -1255,8 +1270,9 @@ router.get('/inbound-emails', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const includeSafeBody = String(req.query?.includeBody || '') === '1';
     const [emails, forwardingAddress] = await Promise.all([
-      agentInboundEmailService.listEmails(companyId),
+      agentInboundEmailService.listEmails(companyId, Number(req.query?.limit) || 30, { includeSafeBody }),
       Promise.resolve(agentInboundEmailService.getForwardingAddress(companyId)),
     ]);
     return res.json({ success: true, forwardingAddress, emails });
@@ -1276,22 +1292,70 @@ router.post('/inbound-emails/ingest', requireOwnerOrAdmin, async (req, res) => {
   }
 });
 
+// ── v3.2.0: Company-scoped runtime execution proxy for Google Sheets/Drive/Cal & Remote MCP ──
+const { assertSafeOutboundUrl } = require('../utils/safeOutboundUrl');
+
+router.post('/connections/execute/sheets-read', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const rows = await agentConnectionsService.listConnectionsRaw(companyId, 'google_sheets');
+    const conn = req.body?.connectionId ? rows.find((r) => r.id === req.body.connectionId) : rows[0];
+    if (!conn) return res.status(404).json({ success: false, error: 'لا يوجد ربط Google Sheets مفعّل لهذه الشركة' });
+    const sheetUrl = String(conn.config?.sheetUrl || conn.config?.spreadsheetId || '').trim();
+    const idMatch = /\/spreadsheets\/d\/([A-Za-z0-9-_]+)/.exec(sheetUrl);
+    const spreadsheetId = idMatch ? idMatch[1] : sheetUrl;
+    const range = String(req.body?.range || 'A1:Z50').trim();
+    const axios = require('axios');
+    const csvUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/export?format=csv`;
+    await assertSafeOutboundUrl(csvUrl);
+    const resp = await axios.get(csvUrl, { timeout: 10_000, maxContentLength: 512 * 1024, responseType: 'text' });
+    const lines = String(resp.data || '').split(/\r?\n/).filter(Boolean).slice(0, 60);
+    return res.json({ success: true, connectionId: conn.id, label: conn.label, spreadsheetId, range, rowCount: lines.length, rows: lines });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message || 'تعذر قراءة Google Sheet' });
+  }
+});
+
+router.post('/connections/execute/mcp-call', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const rows = await agentConnectionsService.listConnectionsRaw(companyId, 'remote_mcp');
+    const conn = req.body?.connectionId ? rows.find((r) => r.id === req.body.connectionId) : rows[0];
+    if (!conn) return res.status(404).json({ success: false, error: 'لا يوجد خادم MCP سحابي مفعّل لهذه الشركة' });
+    const url = String(conn.config?.url || '').trim();
+    await assertSafeOutboundUrl(url);
+    const method = String(req.body?.method || 'tools/list').trim();
+    const params = req.body?.params && typeof req.body.params === 'object' ? req.body.params : {};
+    const axios = require('axios');
+    const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
+    if (conn.config?.apiKey) headers.Authorization = `Bearer ${conn.config.apiKey}`;
+    const response = await axios.post(
+      url,
+      { jsonrpc: '2.0', id: Date.now(), method, params },
+      { timeout: 12_000, headers, maxContentLength: 512 * 1024 },
+    );
+    return res.json({ success: true, connectionId: conn.id, label: conn.label, result: response.data?.result ?? response.data });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message || 'تعذر استدعاء خادم MCP السحابي' });
+  }
+});
+
 router.post('/mcp/ping', requireOwnerOrAdmin, async (req, res) => {
   try {
     const url = String(req.body?.url || '').trim();
-    if (!/^https:\/\//i.test(url)) {
-      return res.status(400).json({ success: false, error: 'رابط خادم MCP يجب أن يبدأ بـ https://' });
-    }
+    await assertSafeOutboundUrl(url);
     const axios = require('axios');
     const started = Date.now();
     const response = await axios.post(
       url,
-      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'maxp-platform', version: '3.1.0' } } },
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'maxp-platform', version: '3.2.0' } } },
       { timeout: 8_000, headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' } },
     );
     return res.json({ success: true, status: response.status, latencyMs: Date.now() - started });
   } catch (error) {
-    return res.status(502).json({ success: false, error: error.message || 'تعذر الوصول إلى خادم MCP' });
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message || 'تعذر الوصول إلى خادم MCP' });
   }
 });
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Clock, HelpCircle, Send, Sparkles } from 'lucide-react';
+import { AlertTriangle, Check, Clock, HelpCircle, Send, Sparkles, Users } from 'lucide-react';
 import type { AgentConflictItem, AgentRecord, KnowledgeQuestionItem, LearnedRuleItem, RecentChat, ScheduleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import { groupCases, toCases } from '@/components/approvals/cases';
@@ -36,6 +36,7 @@ export interface TodayViewProps {
   onOpenChat: (chat: { agentId: string; id: string }) => void;
   onAsk: (agentId: string, text: string) => void;
   onOpenSchedules: () => void;
+  onOpenTeam?: () => void;
 }
 
 const DATE = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -86,6 +87,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onOpenChat,
   onAsk,
   onOpenSchedules,
+  onOpenTeam,
 }) => {
   const [done, setDone] = useState<ApprovalCase[]>([]);
   const [next, setNext] = useState<ScheduleItem[]>([]);
@@ -299,6 +301,19 @@ export const TodayView: React.FC<TodayViewProps> = ({
           </div>
 
           <div>
+            {onOpenTeam && agents.length > 1 && (
+              <Section title="غرفة الفريق">
+                <Item
+                  mark={<Users className="size-4 text-petrol" />}
+                  title="وجّه الفريق كله معًا"
+                  note="وزّع هدفًا واحدًا على عدة وكلاء واستلم خطة موحدة وحزمة اعتمادات"
+                >
+                  <Button size="md" variant="outline" onClick={onOpenTeam}>
+                    افتح الفريق
+                  </Button>
+                </Item>
+              </Section>
+            )}
             {next.length > 0 && (
               <Section title="القادم اليوم" onAll={onOpenSchedules}>
                 {next.map((item) => (
