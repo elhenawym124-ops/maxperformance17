@@ -11,6 +11,7 @@
  */
 const express = require('express');
 const { verifyToken } = require('../utils/verifyToken');
+const { requireSuperAdmin } = require('../middleware/superAdminMiddleware');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 
 const router = express.Router();
@@ -59,9 +60,10 @@ router.get('/', verifyToken.authenticateToken, async (req, res) => {
 /**
  * POST /api/v1/capability-catalog/:name/activate — one-click review:
  * promote a draft (auto-discovered or curated) to active. Also registers
- * the capability's roles grant for the next agent build.
+ * the capability's roles grant for the next agent build. One catalog serves
+ * every company, so its review is for the platform team.
  */
-router.post('/:name/activate', verifyToken.authenticateToken, async (req, res) => {
+router.post('/:name/activate', requireSuperAdmin, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { roles } = req.body || {};
@@ -89,7 +91,7 @@ router.post('/:name/activate', verifyToken.authenticateToken, async (req, res) =
 /**
  * POST /api/v1/capability-catalog/:name/hide — exclude from agents.
  */
-router.post('/:name/hide', verifyToken.authenticateToken, async (req, res) => {
+router.post('/:name/hide', requireSuperAdmin, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const updated = await prisma.$executeRaw`

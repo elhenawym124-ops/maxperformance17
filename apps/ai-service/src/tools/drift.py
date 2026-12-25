@@ -16,6 +16,7 @@ caller — a failed manifest fetch is logged and retried next cycle.
 """
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
@@ -90,6 +91,19 @@ AUTO_HIDE_PREFIXES = (
 )
 
 
+# Reads that hand out or set up access: they wait for review like writes do.
+_ACCESS_WORDS = re.compile(
+    r"(^|[/:_-])(credentials?|tokens?|secrets?|passwords?|api-?keys?|webhooks?|oauth|otp)([/_-]|$)", re.IGNORECASE
+)
+
+
+def _permission_text(permission: str | list[str] | None) -> str | None:
+    """The column holds text; a route that accepts any one of several permissions sends a list."""
+    if isinstance(permission, (list, tuple)):
+        permission = ", ".join(str(key) for key in permission)
+    return permission[:100] if permission else None
+
+
 def _humanize_route(route: dict[str, Any]) -> str:
     method = route.get("method") or "GET"
     path = route.get("path") or ""
@@ -149,8 +163,14 @@ async def run_drift_check(session: Any, manifest: list[dict[str, Any]] | None = 
     by_endpoint = {
         (r.http_method or "", r.endpoint or ""): r
         for r in rows
-        if r.endpoint and r.exposure_state in ("active", "draft")
+        # Hidden ones too, or the next check would bring back what a reviewer hid.
+        if r.endpoint and r.exposure_state in ("active", "draft", "hidden")
     }
+
+    # Two paths can come down to one name (/a-b and /a/b). The first keeps it: taking turns would
+    # undo what a reviewer decided about the row.
+    manifest_pairs = _pairs_from_manifest(manifest)
+    taken = {r.name for pair, r in by_endpoint.items() if pair in manifest_pairs}
 
     for route in manifest:
         method = _method_of(str(route.get("method") or "GET"))
@@ -164,17 +184,21 @@ async def run_drift_check(session: Any, manifest: list[dict[str, Any]] | None = 
         name = _bridge_route_name(method, path)
         if not name:
             continue  # not a versioned API path — not a store capability
+        if name in taken:
+            stats["unchanged"] += 1
+            continue
+        taken.add(name)
         is_write = _infer_write(method)
-        # Auto-activate reads only — writes await one-click review (policy).
+        # Auto-activate reads only — writes, and reads about access, await one-click review (policy).
         # Storefront-public / inbound routes are auto-hidden: they are not
         # agent surface and would only pollute the capability search index.
         if any(path.startswith(p) or path == p.rstrip("/") for p in AUTO_HIDE_PREFIXES):
             state = "hidden"
         else:
-            state = "draft" if is_write else "active"
+            state = "draft" if is_write or _ACCESS_WORDS.search(path) else "active"
 
         domain = _infer_domain(path)
-        permission_key = route.get("permissionKey")
+        permission_key = _permission_text(route.get("permissionKey"))
         app_slug = route.get("appSlug")
         described = describe_capability(
             method=method,
@@ -210,7 +234,6 @@ async def run_drift_check(session: Any, manifest: list[dict[str, Any]] | None = 
             stats["new_active_reads"] += 1
 
     # Stale flags: active/draft rows whose endpoint vanished from the manifest
-    manifest_pairs = _pairs_from_manifest(manifest)
     for r in rows:
         if not r.endpoint or r.exposure_state not in ("active", "draft"):
             continue

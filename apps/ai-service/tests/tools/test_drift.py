@@ -135,3 +135,68 @@ async def test_public_routes_auto_hidden():
     assert by_name["bridge_post_webhook"].exposure_state == "hidden"
     assert by_name["bridge_get_products"].exposure_state == "active"
     assert stats["new_active_reads"] == 1  # hidden reads don't count as active
+
+
+@pytest.mark.asyncio
+async def test_route_that_accepts_any_of_several_permissions_is_saved_as_text():
+    session = _MockSession(rows=[])
+    await run_drift_check(session, manifest=[
+        {"method": "GET", "path": "/api/v1/education/enrollments",
+         "permissionKey": ["education.view", "education.students.view"], "appSlug": None},
+        {"method": "GET", "path": "/api/v1/education/long", "permissionKey": ["education.students.view"] * 9},
+        {"method": "GET", "path": "/api/v1/after-it", "permissionKey": None, "appSlug": None},
+    ])
+    first, long, last = session.merged
+    assert first.permission_key == "education.view, education.students.view"
+    assert len(long.permission_key) == 100  # the column's width
+    assert last.name == "bridge_get_after_it"
+
+
+@pytest.mark.asyncio
+async def test_hidden_capability_stays_hidden():
+    hidden = _row(exposure_state="hidden", source="auto")
+    session = _MockSession(rows=[hidden])
+    stats = await run_drift_check(session, manifest=MANIFEST[:1])
+    assert session.merged == []
+    assert stats["unchanged"] == 1
+
+
+@pytest.mark.asyncio
+async def test_two_paths_with_one_name_do_not_take_turns():
+    manifest = [
+        {"method": "GET", "path": "/api/v1/price-list", "permissionKey": None, "appSlug": None},
+        {"method": "GET", "path": "/api/v1/price/list", "permissionKey": None, "appSlug": None},
+    ]
+    session = _MockSession(rows=[])
+    await run_drift_check(session, manifest=manifest)
+    assert [m.endpoint for m in session.merged] == ["/api/v1/price-list"]
+
+    hidden = _row(name="bridge_get_price_list", endpoint="/api/v1/price-list", exposure_state="hidden", source="auto")
+    session = _MockSession(rows=[hidden])
+    await run_drift_check(session, manifest=manifest)
+    assert session.merged == []
+
+    moved = _row(name="bridge_get_price_list", endpoint="/api/v1/price-list", source="auto")
+    session = _MockSession(rows=[moved])
+    await run_drift_check(session, manifest=manifest[1:])
+    assert [m.endpoint for m in session.merged] == ["/api/v1/price/list"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("path", "state"),
+    [
+        ("/api/v1/user-api-keys", "draft"),
+        ("/api/v1/competitors/:id/credentials", "draft"),
+        ("/api/v1/theme-developer/cli-tokens", "draft"),
+        ("/api/v1/tiktok-ads/oauth/start", "draft"),
+        ("/api/v1/mega/webhook-config", "draft"),
+        ("/api/v1/agency/public/invoice/:token/pdf", "draft"),
+        ("/api/v1/education/payments", "active"),
+        ("/api/v1/keyboard-shortcuts", "active"),
+    ],
+)
+async def test_reads_about_access_wait_for_review(path, state):
+    session = _MockSession(rows=[])
+    await run_drift_check(session, manifest=[{"method": "GET", "path": path, "permissionKey": None, "appSlug": None}])
+    assert session.merged[0].exposure_state == state
