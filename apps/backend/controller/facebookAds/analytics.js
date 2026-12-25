@@ -2,6 +2,7 @@
  * Shared context imports
  */
 const { isHiddenAdAccount } = require("../../utils/facebookAdAccountVisibility");
+const { lastDays, replaceDailyInsights } = require("../../services/facebookAdInsightsSyncService");
 const {
   crypto,
   axios,
@@ -839,34 +840,23 @@ const syncAdInsights = async (req, res) => {
 
     const adsService = new FacebookAdsService(accessToken);
     const dateRange =
-      startDate && endDate ? { since: startDate, until: endDate } : null;
+      startDate && endDate ? { since: startDate, until: endDate } : lastDays();
 
-    const result = await adsService.getInsights(ad.facebookAdId, dateRange);
+    const result = await adsService.getDailyAdInsights(ad.facebookAdId, dateRange);
 
     if (!result.success) {
       return res.status(400).json(result);
     }
 
-    // حفظ الإحصائيات في قاعدة البيانات
-    const savedInsights = [];
-    for (const insight of result.data) {
-      const persistenceData = buildInsightPersistenceData(insight);
-      const saved = await getSharedPrismaClient().facebookAdInsight.upsert({
-        where: {
-          adId_date: {
-            adId,
-            date: new Date(insight.date_start || new Date()),
-          },
-        },
-        update: persistenceData,
-        create: {
-          adId,
-          date: new Date(insight.date_start || new Date()),
-          ...persistenceData,
-        },
-      });
-      savedInsights.push(saved);
-    }
+    // حفظ الإحصائيات في قاعدة البيانات يوم بيوم
+    await replaceDailyInsights(getSharedPrismaClient(), {
+      adIds: [adId],
+      rows: result.data.map((insight) => ({ adId, insight })),
+      ...dateRange,
+    });
+    const savedInsights = await getSharedPrismaClient().facebookAdInsight.findMany({
+      where: { adId, date: { gte: new Date(dateRange.since), lte: new Date(dateRange.until) } },
+    });
 
     // تحديث lastSyncAt
     await getSharedPrismaClient().facebookAd.update({

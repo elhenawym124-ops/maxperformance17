@@ -1581,6 +1581,13 @@ if (shouldOwnSingletonWork()) {
       console.error("❌ [RTO-CRON] Failed to start shipping automated RTO cron:", error);
     }
 
+    // Daily numbers of every company's ads, for the media buyer agent and the ads dashboard
+    try {
+      require("./cron/facebookAdsInsightsCron").start();
+    } catch (error) {
+      console.error("❌ [ADS-INSIGHTS-CRON] Failed to start:", error);
+    }
+
     // وكالة التسويق: تنبيه المتأخرات والاعتمادات المعلّقة (يومي)
     try {
       const agencyOperationsCron = require("./cron/agencyOperationsCron");

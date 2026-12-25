@@ -139,6 +139,7 @@ const {
   validateFullAdCreativePayload,
   getPersistedCreativePayload,
 } = require("./_shared");
+const { syncAccountInsights } = require("../../services/facebookAdInsightsSyncService");
 
 
 async function syncCampaignStructureFromMeta({
@@ -457,6 +458,15 @@ const syncFromFacebook = async (req, res) => {
       syncedCampaigns.push(campaign);
     }
 
+    // The campaigns are saved by now, so a failure here is reported and does not undo them.
+    let insights = null;
+    if (shouldSyncStructure) {
+      insights = await syncAccountInsights({ companyId, adAccount, adsService }).catch((error) => ({
+        success: false,
+        error: error.message,
+      }));
+    }
+
     res.json({
       success: true,
       data: syncedCampaigns,
@@ -467,6 +477,7 @@ const syncFromFacebook = async (req, res) => {
         syncedAds: syncedAdsCount,
         structureSyncWarnings,
         structureSyncSkipped: !shouldSyncStructure,
+        insights,
       },
       message: `Synced ${syncedCampaigns.length} campaigns from Facebook${
         skippedCampaigns.length

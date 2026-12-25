@@ -21,4 +21,4 @@ const withAdAccountVisibility = (settings, hidden) => {
   return JSON.stringify(next);
 };
 
-module.exports = { isHiddenAdAccount, withAdAccountVisibility };
+module.exports = { readSettings, isHiddenAdAccount, withAdAccountVisibility };
