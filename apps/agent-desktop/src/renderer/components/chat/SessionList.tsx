@@ -44,7 +44,7 @@ export const SessionList: React.FC<SessionListProps> = ({
   const visible = expanded ? sessions : sessions.filter((session, index) => index < SHOWN || session.id === activeId);
 
   return (
-    <div className="ms-6 border-s border-border/70 py-1 ps-2">
+    <div className="-mx-2">
       {loading && sessions.length === 0 && <p className="px-2 py-1 text-[13px] text-muted-foreground">جارٍ التحميل…</p>}
       {!loading && sessions.length === 0 && <p className="px-2 py-1 text-[13px] text-muted-foreground">لا محادثات بعد</p>}
       {visible.map((session) => {
@@ -55,7 +55,7 @@ export const SessionList: React.FC<SessionListProps> = ({
             key={session.id}
             className={cn(
               "group flex min-h-8 items-center gap-1 rounded-lg px-2 text-[13px] transition-colors",
-              active ? "font-medium text-petrol" : "text-foreground hover:bg-petrol-tint/60",
+              active ? "bg-petrol-tint font-medium text-petrol" : "text-foreground hover:bg-surface-hover",
             )}
           >
             {renamingId === session.id ? (
@@ -114,6 +114,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                   title={session.title}
                 >
                   {session.title}
+                  {session.startedBy && <span className="font-normal text-muted-foreground"> · {session.startedBy}</span>}
                 </button>
                 <span className="shrink-0 text-[12px] font-normal tabular-nums text-muted-foreground group-focus-within:hidden group-hover:hidden">
                   {shortAgo(session.updatedAt)}

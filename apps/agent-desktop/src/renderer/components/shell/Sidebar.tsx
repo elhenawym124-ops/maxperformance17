@@ -1,12 +1,13 @@
-import React from 'react';
-import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Pin, Plus, Search, Settings, ShieldCheck, Sun } from 'lucide-react';
-import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption } from '@shared/contract';
+import React, { useState } from 'react';
+import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Plus, Search, Settings, ShieldCheck, Sun } from 'lucide-react';
+import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption, RecentChat } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { initialOf } from '@/lib/agentPresentation';
 import type { PinnedChat } from '@/lib/pins';
 import type { Run } from '@/hooks/useRuns';
 import { AgentRow } from './AgentRow';
 import { CompanyMenu } from './CompanyMenu';
+import { PinnedChats, RecentChats } from './RecentChats';
 
 export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'chat';
 
@@ -21,6 +22,9 @@ export interface SidebarProps {
   onToggleCollapsed: () => void;
   /** Said only when something is wrong. */
   connectionProblem: string | null;
+  /** A version that is downloaded and waits for a restart. */
+  updateVersion?: string;
+  onInstallUpdate: () => void;
   agents: AgentRecord[];
   agentsError: string | null;
   agentsLoading: boolean;
@@ -33,55 +37,29 @@ export interface SidebarProps {
   unreadIds: string[];
   pendingApprovals: number;
   pins: PinnedChat[];
+  /** Every agent's latest conversations, newest first. Null when the server cannot list them. */
+  recent: RecentChat[] | null;
   activeSessionId: string | null;
-  /** The open agent's conversations, listed under it. */
-  conversations: React.ReactNode;
   onSelectAgent: (agent: AgentRecord) => void;
-  onOpenPin: (pin: PinnedChat) => void;
+  onOpenChat: (chat: { agentId: string; id: string }) => void;
   onNewSession: () => void;
   onOpenSearch: () => void;
-  onOpenToday: () => void;
-  onOpenApprovals: () => void;
-  onOpenSchedules: () => void;
-  onOpenReports: () => void;
+  onOpenView: (view: Exclude<View, 'chat'>) => void;
   onOpenSettings: () => void;
 }
 
-const Action: React.FC<{
-  label: string;
-  collapsed: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  end?: React.ReactNode;
-  primary?: boolean;
-  current?: boolean;
-  disabled?: boolean;
-  ariaLabel?: string;
-}> = ({ label, collapsed, onClick, icon, end, primary, current, disabled, ariaLabel }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    aria-label={ariaLabel ?? label}
-    title={collapsed ? label : undefined}
-    aria-current={current ? 'page' : undefined}
-    className={cn(
-      'relative flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm transition-[background-color,transform] cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40',
-      collapsed && 'justify-center px-0',
-      primary
-        ? 'bg-petrol font-semibold text-on-petrol hover:bg-petrol-hover'
-        : current
-          ? 'bg-petrol-tint font-medium text-petrol'
-          : 'text-foreground hover:bg-petrol-tint/60',
-    )}
-  >
-    {icon}
-    {!collapsed && <span className="min-w-0 flex-1 truncate text-start">{label}</span>}
-    {end}
-  </button>
-);
+const LIST_KEY = 'agent-studio:sidebar-list';
+const SCREENS = [
+  { view: 'today', label: 'اليوم', icon: Sun },
+  { view: 'approvals', label: 'الموافقات', icon: ShieldCheck },
+  { view: 'schedules', label: 'المجدول', icon: CalendarClock },
+  { view: 'reports', label: 'التقارير', icon: FileText },
+] as const;
 
-/** Company, new chat, search, approvals, then the agents with the open one's conversations. */
+const ICON_BUTTON =
+  'inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground';
+
+/** The company, the four screens, search, then the team or every conversation. */
 export const Sidebar: React.FC<SidebarProps> = ({
   view,
   user,
@@ -92,6 +70,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   collapsed,
   onToggleCollapsed,
   connectionProblem,
+  updateVersion,
+  onInstallUpdate,
   agents,
   agentsError,
   agentsLoading,
@@ -101,18 +81,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
   unreadIds,
   pendingApprovals,
   pins,
+  recent,
   activeSessionId,
-  conversations,
   onSelectAgent,
-  onOpenPin,
+  onOpenChat,
   onNewSession,
   onOpenSearch,
-  onOpenToday,
-  onOpenApprovals,
-  onOpenSchedules,
-  onOpenReports,
+  onOpenView,
   onOpenSettings,
 }) => {
+  const [list, setList] = useState<'team' | 'chats'>(() => (localStorage.getItem(LIST_KEY) === 'chats' ? 'chats' : 'team'));
+  const pick = (next: 'team' | 'chats') => {
+    setList(next);
+    localStorage.setItem(LIST_KEY, next);
+  };
+  const hasChats = recent !== null;
+  const currentId = view === 'chat' ? activeSessionId : null;
+  const showChats = list === 'chats' && hasChats && !collapsed;
   const companyName = branding?.name || user.companyName || 'MaxP';
   const company = (
     <CompanyMenu
@@ -127,25 +112,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   );
   const Toggle = collapsed ? PanelRightOpen : PanelRightClose;
   const toggle = (
-    <button
-      type="button"
-      onClick={onToggleCollapsed}
-      aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
-      title="Ctrl B"
-      className="app-no-drag inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-petrol-tint hover:text-foreground"
-    >
+    <button type="button" onClick={onToggleCollapsed} aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'} title="Ctrl B" className={cn(ICON_BUTTON, 'app-no-drag')}>
       <Toggle className="size-4" />
     </button>
   );
 
   return (
-    <aside
-      className={cn(
-        'flex min-h-0 shrink-0 flex-col border-e border-border/70 bg-canvas',
-        collapsed ? 'w-[60px]' : 'w-64',
-      )}
-    >
-      <div className={cn('app-drag flex h-12 shrink-0 items-center gap-2.5 px-3', collapsed && 'justify-center px-0')}>
+    <aside className={cn('flex min-h-0 shrink-0 flex-col border-e border-border bg-canvas', collapsed ? 'w-[60px]' : 'w-72')}>
+      <div className={cn('app-drag flex h-11 shrink-0 items-center gap-2.5 px-3', collapsed && 'justify-center px-0')}>
         {collapsed ? (
           toggle
         ) : (
@@ -156,92 +130,133 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      <div className="shrink-0 space-y-0.5 px-2 pb-2">
+      <div className={cn('shrink-0 px-2 pb-2', collapsed && 'space-y-1')}>
         {collapsed && company}
-        <Action primary label="محادثة جديدة" collapsed={collapsed} disabled={!activeAgentId} onClick={onNewSession} icon={<Plus className="size-4 shrink-0" />} />
-        <Action
-          label="بحث"
-          collapsed={collapsed}
-          onClick={onOpenSearch}
-          icon={<Search className="size-4 shrink-0" />}
-          end={!collapsed && <kbd className="font-mono text-[12px] text-muted-foreground">Ctrl K</kbd>}
-        />
-        <Action label="اليوم" collapsed={collapsed} current={view === 'today'} onClick={onOpenToday} icon={<Sun className="size-4 shrink-0" />} />
-        <Action
-          current={view === 'approvals'}
-          label="الموافقات"
-          ariaLabel={pendingApprovals > 0 ? `موافقات بانتظارك: ${pendingApprovals}` : 'الموافقات'}
-          collapsed={collapsed}
-          onClick={onOpenApprovals}
-          icon={<ShieldCheck className="size-4 shrink-0" />}
-          end={
-            pendingApprovals > 0 && (
-              <span
+        <nav aria-label="الشاشات" className={cn('grid gap-1', collapsed ? 'grid-cols-1' : 'grid-cols-4 pt-1')}>
+          {SCREENS.map(({ view: screen, label, icon: Icon }) => {
+            const current = view === screen;
+            const count = screen === 'approvals' ? pendingApprovals : 0;
+            return (
+              <button
+                key={screen}
+                type="button"
+                onClick={() => onOpenView(screen)}
+                aria-current={current ? 'page' : undefined}
+                aria-label={count > 0 ? `موافقات بانتظارك: ${count}` : label}
+                title={collapsed ? label : undefined}
                 className={cn(
-                  'rounded-full bg-persimmon-ink px-1.5 text-[12px] font-semibold leading-5 tabular-nums text-on-persimmon',
-                  collapsed && 'absolute -top-0.5 end-0 px-1 leading-4',
+                  'relative flex flex-col items-center justify-center gap-1 rounded-xl border border-transparent text-[12px] transition-[background-color,transform] cursor-pointer active:scale-[0.97]',
+                  collapsed ? 'h-10' : 'h-14',
+                  current ? 'border-border/70 bg-surface font-medium text-petrol' : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
                 )}
               >
-                {pendingApprovals}
-              </span>
-            )
-          }
-        />
-        <Action label="المجدول" collapsed={collapsed} current={view === 'schedules'} onClick={onOpenSchedules} icon={<CalendarClock className="size-4 shrink-0" />} />
-        <Action label="التقارير" collapsed={collapsed} current={view === 'reports'} onClick={onOpenReports} icon={<FileText className="size-4 shrink-0" />} />
+                <Icon className="size-[18px]" />
+                {!collapsed && label}
+                {count > 0 && (
+                  <span className="absolute end-0.5 top-0.5 min-w-[18px] rounded-full bg-persimmon-ink px-1 text-center text-[12px] font-semibold leading-[18px] tabular-nums text-on-persimmon">
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+        <div className={cn('flex gap-1.5', collapsed ? 'flex-col items-center' : 'pt-2')}>
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="بحث"
+            title={collapsed ? 'بحث (Ctrl K)' : undefined}
+            className={cn(
+              'flex h-9 items-center gap-2 rounded-lg text-[13px] text-muted-foreground transition-colors cursor-pointer hover:text-foreground',
+              collapsed ? 'w-9 justify-center hover:bg-surface-hover' : 'min-w-0 flex-1 border border-border/70 bg-surface px-2.5 hover:border-border',
+            )}
+          >
+            <Search className="size-4 shrink-0" />
+            {!collapsed && (
+              <>
+                <span className="flex-1 text-start">بحث</span>
+                <kbd dir="ltr" className="font-mono text-[12px]">
+                  Ctrl K
+                </kbd>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onNewSession}
+            disabled={!activeAgentId}
+            aria-label="محادثة جديدة"
+            title="محادثة جديدة (Ctrl N)"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="size-[18px]" />
+          </button>
+        </div>
       </div>
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3" aria-label="الوكلاء والمحادثات">
-        {pins.length > 0 && !collapsed && (
-          <section aria-label="المثبتة">
-            <h2 className="px-2.5 pb-1 pt-3 text-[13px] font-medium text-muted-foreground">المثبتة</h2>
-            {pins.map((pin) => (
-              <button
-                key={pin.id}
-                type="button"
-                onClick={() => onOpenPin(pin)}
-                aria-current={view === 'chat' && pin.id === activeSessionId ? 'true' : undefined}
-                className={cn(
-                  'flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors cursor-pointer hover:bg-petrol-tint',
-                  view === 'chat' && pin.id === activeSessionId ? 'font-medium text-petrol' : 'text-foreground',
-                )}
-              >
-                <Pin className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-start">{pin.title}</span>
-              </button>
-            ))}
+      {!collapsed && hasChats && (
+        <div role="tablist" aria-label="القائمة" className="flex shrink-0 gap-4 border-b border-border/70 px-4">
+          {(['team', 'chats'] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={(key === 'chats') === showChats}
+              onClick={() => pick(key)}
+              className={cn(
+                '-mb-px h-9 border-b-2 text-[13px] transition-colors cursor-pointer',
+                (key === 'chats') === showChats ? 'border-petrol font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {key === 'team' ? 'الفريق' : 'المحادثات'}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2">
+        {!collapsed && <PinnedChats pins={pins} agents={agents} currentId={currentId} onOpen={onOpenChat} />}
+        {showChats ? (
+          <RecentChats chats={recent ?? []} pins={pins} agents={agents} currentId={currentId} onOpen={onOpenChat} />
+        ) : (
+          <section aria-label="الوكلاء">
+            {agentsError && !collapsed && (
+              <p role="alert" className="px-2 py-1 text-[13px] text-destructive">
+                {agentsError}
+              </p>
+            )}
+            {!agentsError && !agentsLoading && agents.length === 0 && !collapsed && (
+              <p className="px-2 py-1 text-[13px] text-muted-foreground">لا يوجد وكلاء مفعّلون لشركتك.</p>
+            )}
+            <ul className="space-y-0.5">
+              {agents.map((agent) => (
+                <li key={agent.id}>
+                  <AgentRow
+                    agent={agent}
+                    collapsed={collapsed}
+                    active={view === 'chat' && agent.id === activeAgentId}
+                    last={recent?.find((chat) => chat.agentId === agent.id)}
+                    run={running.find((run) => run.agentId === agent.id)}
+                    unread={unreadIds.includes(agent.id)}
+                    waiting={waitingIds.includes(agent.id)}
+                    onSelect={() => onSelectAgent(agent)}
+                  />
+                </li>
+              ))}
+            </ul>
           </section>
         )}
+      </div>
 
-        <section aria-label="الوكلاء">
-          {!collapsed && <h2 className="px-2.5 pb-1 pt-3 text-[13px] font-medium text-muted-foreground">الوكلاء</h2>}
-          {agentsError && !collapsed && (
-            <p role="alert" className="px-2.5 py-1 text-[13px] text-destructive">
-              {agentsError}
-            </p>
-          )}
-          {!agentsError && !agentsLoading && agents.length === 0 && !collapsed && (
-            <p className="px-2.5 py-1 text-[13px] text-muted-foreground">لا يوجد وكلاء مفعّلون لشركتك.</p>
-          )}
-          <ul className="space-y-0.5">
-            {agents.map((agent) => (
-              <li key={agent.id}>
-                <AgentRow
-                  agent={agent}
-                  collapsed={collapsed}
-                  active={view === 'chat' && agent.id === activeAgentId}
-                  run={running.find((run) => run.agentId === agent.id)}
-                  unread={unreadIds.includes(agent.id)}
-                  waiting={waitingIds.includes(agent.id)}
-                  onSelect={() => onSelectAgent(agent)}
-                />
-                {view === 'chat' && agent.id === activeAgentId && !collapsed && conversations}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </nav>
-
+      {updateVersion && !collapsed && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-border/70 py-1.5 pe-2 ps-4 text-[13px]">
+          <span className="min-w-0 flex-1 truncate text-foreground">الإصدار {updateVersion} جاهز</span>
+          <button type="button" onClick={onInstallUpdate} className="h-7 rounded-md px-2 font-semibold text-petrol transition-colors cursor-pointer hover:bg-petrol-tint">
+            تثبيت
+          </button>
+        </div>
+      )}
       <div className={cn('flex shrink-0 items-center gap-2.5 border-t border-border/70 p-2', collapsed && 'justify-center')}>
         {!collapsed && (
           <>
@@ -258,15 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </>
         )}
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          aria-label="الإعدادات"
-          className={cn(
-            'inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-petrol-tint hover:text-foreground',
-            collapsed && connectionProblem && 'text-destructive',
-          )}
-        >
+        <button type="button" onClick={onOpenSettings} aria-label="الإعدادات" className={cn(ICON_BUTTON, collapsed && connectionProblem && 'text-destructive')}>
           <Settings className="size-4" />
         </button>
       </div>

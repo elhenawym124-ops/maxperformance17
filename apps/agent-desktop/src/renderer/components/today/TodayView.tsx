@@ -1,41 +1,56 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Clock, Loader2 } from 'lucide-react';
-import type { AgentRecord, ScheduleItem } from '@shared/contract';
+import { AlertTriangle, Check, Clock } from 'lucide-react';
+import type { AgentRecord, RecentChat, ScheduleItem } from '@shared/contract';
+import { AgentFace } from '@/components/agents/AgentFace';
 import { groupCases, toCases } from '@/components/approvals/cases';
 import type { ApprovalCase } from '@/components/approvals/cases';
-import { relativeAr } from '@/components/chat';
+import { plainLine, relativeAr, shortAgo } from '@/components/chat';
 import { isToday, taskLabel, timetableAr } from '@/components/schedules/timetable';
 import { scheduleKey } from '@/components/schedules/useSchedules';
-import { ShellHeader } from '@/components/shell/ShellHeader';
+import { moodOf } from '@/components/shell/AgentRow';
 import { Button } from '@/components/ui/button';
 import type { Run } from '@/hooks/useRuns';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
+import { AskBox } from './AskBox';
 
 export interface TodayViewProps {
   agents: AgentRecord[];
+  /** The agent the user was last with. */
+  agentId: string;
+  /** The conversations to carry on with. */
+  recent: RecentChat[];
   waiting: ApprovalCase[];
   running: Run[];
   finished: Run[];
   onReview: (label: string) => void;
   onOpenAgent: (agentId: string) => void;
+  onOpenChat: (chat: { agentId: string; id: string }) => void;
+  onAsk: (agentId: string, text: string) => void;
   onOpenSchedules: () => void;
 }
 
 const DATE = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
 const FAILED = ['failed', 'blocked'];
 
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+const Section: React.FC<{ title: string; onAll?: () => void; children: React.ReactNode }> = ({ title, onAll, children }) => (
   <section aria-label={title} className="pt-7">
-    <h2 className="mb-1 text-[13px] font-medium text-muted-foreground">{title}</h2>
+    <div className="mb-1 flex items-baseline">
+      <h2 className="flex-1 text-[13px] font-medium text-muted-foreground">{title}</h2>
+      {onAll && (
+        <button type="button" onClick={onAll} className="text-[13px] text-petrol cursor-pointer hover:text-petrol-hover">
+          عرض الكل
+        </button>
+      )}
+    </div>
     <ul className="divide-y divide-border/60">{children}</ul>
   </section>
 );
 
 const Item: React.FC<{ mark: React.ReactNode; title: string; note?: string; children?: React.ReactNode }> = ({ mark, title, note, children }) => (
   <li className="flex items-center gap-3 py-3">
-    <span className="flex w-4 shrink-0 justify-center">{mark}</span>
+    <span className="flex w-7 shrink-0 justify-center">{mark}</span>
     <div className="min-w-0 flex-1">
       <p className="truncate text-[15px] text-foreground">{title}</p>
       {note && <p className="truncate text-[13px] text-muted-foreground">{note}</p>}
@@ -47,7 +62,19 @@ const Item: React.FC<{ mark: React.ReactNode; title: string; note?: string; chil
 const Dot: React.FC<{ className: string }> = ({ className }) => <span aria-hidden="true" className={cn('size-2 rounded-full', className)} />;
 
 /** Where the day starts: what needs a decision, who is working, what came back, and what was carried out today. */
-export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, finished, onReview, onOpenAgent, onOpenSchedules }) => {
+export const TodayView: React.FC<TodayViewProps> = ({
+  agents,
+  agentId,
+  recent,
+  waiting,
+  running,
+  finished,
+  onReview,
+  onOpenAgent,
+  onOpenChat,
+  onAsk,
+  onOpenSchedules,
+}) => {
   const [done, setDone] = useState<ApprovalCase[]>([]);
   const [next, setNext] = useState<ScheduleItem[]>([]);
 
@@ -88,100 +115,133 @@ export const TodayView: React.FC<TodayViewProps> = ({ agents, waiting, running, 
     const agent = agents.find((item) => item.id === agentId);
     return agent ? agentTitle(agent).name : '';
   };
-  const quiet = !waiting.length && !running.length && !finished.length && !done.length && !next.length;
+  const quiet = !waiting.length && !running.length && !finished.length && !done.length && !next.length && !recent.length;
+
+  const moods = (agent: AgentRecord) =>
+    moodOf(
+      agent,
+      running.some((run) => run.agentId === agent.id),
+      waiting.some((item) => item.agent?.id === agent.id),
+    );
+  const face = (agentId?: string | null) => {
+    const agent = agents.find((item) => item.id === agentId);
+    return agent && <AgentFace agent={agent} size={28} mood={moods(agent)} />;
+  };
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      <ShellHeader>
-        <h1 className="text-[15px] font-semibold text-foreground">اليوم</h1>
-        <p className="text-sm text-muted-foreground">{DATE.format(new Date())}</p>
-      </ShellHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-10">
-        <div className="mx-auto w-full max-w-[740px]">
-          {quiet && <p className="pt-10 text-[15px] text-muted-foreground">لا شيء بانتظارك. اختر وكيلًا من القائمة لتبدأ.</p>}
+    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface px-8 pb-12">
+      <div className="mx-auto w-full max-w-[1000px]">
+        <h1 className="pb-5 pt-10 text-[26px] font-semibold leading-tight text-foreground">{DATE.format(new Date())}</h1>
+        <AskBox key={agentId} agents={agents} agentId={agentId} onAsk={onAsk} />
 
-          {waiting.length > 0 && (
-            <Section title="تحتاج قرارك">
-              {groupCases(waiting).map(({ label, cases }) => (
-                <Item
-                  key={label}
-                  mark={<Dot className="bg-persimmon-ink" />}
-                  title={label}
-                  note={cases
-                    .slice(0, 3)
-                    .map((item) => item.subject.slice(0, 60) + (item.companyName ? ` (${item.companyName})` : ''))
-                    .join('، ')}
-                >
-                  <Button size="md" onClick={() => onReview(label)}>
-                    مراجعة <span className="tabular-nums">{cases.length}</span>
-                  </Button>
-                </Item>
-              ))}
-            </Section>
-          )}
+        {quiet && <p className="pt-7 text-[15px] text-muted-foreground">لا شيء بانتظارك اليوم.</p>}
 
-          {running.length > 0 && (
-            <Section title="يعمل الآن">
-              {running.map((run) => (
-                <Item key={run.agentId} mark={<Loader2 className="size-4 animate-spin text-petrol" />} title={nameOf(run.agentId)} note={run.asked}>
-                  {run.step && <span className="shrink-0 text-[13px] text-petrol">{run.step}</span>}
-                  <Button size="md" variant="outline" onClick={() => onOpenAgent(run.agentId)}>
-                    متابعة
-                  </Button>
-                </Item>
-              ))}
-            </Section>
-          )}
-
-          {finished.length > 0 && (
-            <Section title="ردود لم تفتحها">
-              {finished.map((run) => (
-                <Item
-                  key={run.agentId}
-                  mark={run.failed ? <AlertTriangle className="size-4 text-destructive" /> : <Dot className="bg-petrol" />}
-                  title={run.failed ? `${nameOf(run.agentId)}: لم يكتمل الرد` : nameOf(run.agentId)}
-                  note={run.asked}
-                >
-                  <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(run.at)}</span>
-                  <Button size="md" variant="outline" onClick={() => onOpenAgent(run.agentId)}>
-                    فتح
-                  </Button>
-                </Item>
-              ))}
-            </Section>
-          )}
-
-          {next.length > 0 && (
-            <Section title="القادم اليوم">
-              {next.map((item) => (
-                <Item key={scheduleKey(item)} mark={<Clock className="size-4 text-muted-foreground" />} title={taskLabel(item.taskType)} note={timetableAr(item)}>
-                  <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(item.nextRunAt as string)}</span>
-                  <Button size="md" variant="outline" onClick={onOpenSchedules}>
-                    عرض
-                  </Button>
-                </Item>
-              ))}
-            </Section>
-          )}
-
-          {done.length > 0 && (
-            <Section title="اعتُمد اليوم">
-              {done.map((item) => {
-                const [draft] = item.drafts;
-                const failed = FAILED.includes(draft.status ?? '');
-                return (
+        <div className="grid gap-x-10 min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>div:empty]:hidden">
+          <div>
+            {waiting.length > 0 && (
+              <Section title="تحتاج قرارك">
+                {groupCases(waiting).map(({ label, cases }) => (
                   <Item
-                    key={draft.id}
-                    mark={failed ? <AlertTriangle className="size-4 text-destructive" /> : <Check className="size-4 text-petrol" />}
-                    title={`${item.label}: ${item.subject}`}
-                    note={failed ? 'فشل التنفيذ' : item.agent ? agentTitle(item.agent).name : undefined}
+                    key={label}
+                    mark={face(cases[0].agent?.id) || <Dot className="bg-persimmon-ink" />}
+                    title={label}
+                    note={cases
+                      .slice(0, 3)
+                      .map((item) => item.subject.slice(0, 60) + (item.companyName ? ` (${item.companyName})` : ''))
+                      .join('، ')}
                   >
-                    <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(draft.decidedAt || '')}</span>
+                    <Button size="md" variant="outline" onClick={() => onReview(label)}>
+                      مراجعة <span className="tabular-nums">{cases.length}</span>
+                    </Button>
                   </Item>
-                );
-              })}
-            </Section>
-          )}
+                ))}
+              </Section>
+            )}
+
+            {running.length > 0 && (
+              <Section title="يعمل الآن">
+                {running.map((run) => (
+                  <Item key={run.agentId} mark={face(run.agentId)} title={nameOf(run.agentId)} note={run.asked}>
+                    {run.step && <span className="shrink-0 text-[13px] text-petrol">{run.step}</span>}
+                    <Button size="md" variant="outline" onClick={() => onOpenAgent(run.agentId)}>
+                      متابعة
+                    </Button>
+                  </Item>
+                ))}
+              </Section>
+            )}
+
+            {finished.length > 0 && (
+              <Section title="ردود لم تفتحها">
+                {finished.map((run) => (
+                  <Item
+                    key={run.agentId}
+                    mark={run.failed ? <AlertTriangle className="size-4 text-destructive" /> : face(run.agentId)}
+                    title={run.failed ? `${nameOf(run.agentId)}: لم يكتمل الرد` : nameOf(run.agentId)}
+                    note={run.asked}
+                  >
+                    <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(run.at)}</span>
+                    <Button size="md" variant="outline" onClick={() => onOpenAgent(run.agentId)}>
+                      فتح
+                    </Button>
+                  </Item>
+                ))}
+              </Section>
+            )}
+
+            {recent.length > 0 && (
+              <Section title="كمّل من حيث وقفت">
+                {recent.map((chat) => (
+                  <li key={chat.id}>
+                    <button type="button" onClick={() => onOpenChat(chat)} className="flex w-full items-center gap-3 py-3 text-start cursor-pointer hover:text-petrol">
+                      <span className="flex w-7 shrink-0 justify-center">{face(chat.agentId)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px]">{chat.title}</span>
+                        <span className="block truncate text-[13px] text-muted-foreground">{plainLine(chat.preview)}</span>
+                      </span>
+                      <span className="shrink-0 text-[13px] text-muted-foreground">{shortAgo(chat.updatedAt)}</span>
+                    </button>
+                  </li>
+                ))}
+              </Section>
+            )}
+          </div>
+
+          <div>
+            {next.length > 0 && (
+              <Section title="القادم اليوم" onAll={onOpenSchedules}>
+                {next.map((item) => (
+                  <Item
+                    key={scheduleKey(item)}
+                    mark={face(item.agentId) || <Clock className="size-4 text-muted-foreground" />}
+                    title={taskLabel(item.taskType)}
+                    note={timetableAr(item)}
+                  >
+                    <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(item.nextRunAt as string)}</span>
+                  </Item>
+                ))}
+              </Section>
+            )}
+
+            {done.length > 0 && (
+              <Section title="اعتُمد اليوم">
+                {done.map((item) => {
+                  const [draft] = item.drafts;
+                  const failed = FAILED.includes(draft.status ?? '');
+                  return (
+                    <Item
+                      key={draft.id}
+                      mark={failed ? <AlertTriangle className="size-4 text-destructive" /> : <Check className="size-4 text-petrol" />}
+                      title={`${item.label}: ${item.subject}`}
+                      note={failed ? 'فشل التنفيذ' : item.agent ? agentTitle(item.agent).name : undefined}
+                    >
+                      <span className="shrink-0 text-[13px] text-muted-foreground">{relativeAr(draft.decidedAt || '')}</span>
+                    </Item>
+                  );
+                })}
+              </Section>
+            )}
+          </div>
         </div>
       </div>
     </div>

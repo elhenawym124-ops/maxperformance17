@@ -52,6 +52,8 @@ export interface UnifiedInstructionSnapshot {
 
 export interface UnifiedChatSession {
   id: string;
+  /** Who started it, when it was someone else. */
+  startedBy?: string;
   title: string;
   updatedAt: string;
   messageCount: number;

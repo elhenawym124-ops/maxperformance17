@@ -15,6 +15,8 @@ export type ChatSnapshot = Pick<
 > & {
   /** Starts a new conversation with this text ready to send. */
   ask: (text: string) => void;
+  /** Starts a new conversation by sending this. */
+  start: (text: string) => void;
 };
 
 export interface AgentWorkspaceProps {
@@ -27,6 +29,10 @@ export interface AgentWorkspaceProps {
   grace: Grace;
   approvalsOpen: boolean;
   onApprovalsOpenChange: (open: boolean) => void;
+  aboutOpen: boolean;
+  onAboutOpenChange: (open: boolean) => void;
+  conversations: React.ReactNode;
+  onOpenSchedules: () => void;
   onSnapshot: (agentId: string, snapshot: ChatSnapshot) => void;
   onRunStart: (agentId: string, asked: string) => void;
   onRunStep: (agentId: string, step?: string) => void;
@@ -45,6 +51,10 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
   grace,
   approvalsOpen,
   onApprovalsOpenChange,
+  aboutOpen,
+  onAboutOpenChange,
+  conversations,
+  onOpenSchedules,
   onSnapshot,
   onRunStart,
   onRunStep,
@@ -101,6 +111,22 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
     [newSession, setInput],
   );
 
+  // Sent once the new conversation is the open one, so it never lands in the previous.
+  const [opening, setOpening] = useState<string | null>(null);
+  const start = useCallback(
+    (text: string) => {
+      newSession();
+      setOpening(text);
+    },
+    [newSession],
+  );
+  const { sendMessage } = chat;
+  useEffect(() => {
+    if (opening === null || activeId !== null || sending) return;
+    setOpening(null);
+    void sendMessage(opening);
+  }, [activeId, opening, sendMessage, sending]);
+
   // An approval can be raised or decided anywhere (WhatsApp, the web): keep the cards current.
   useEffect(() => bridge().approvals.onChanged(({ approvals }) => void (approvals && reloadPending(approvals.filter((row) => !row.elsewhere)))), [reloadPending]);
 
@@ -119,16 +145,20 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
   reportRef.current = onSnapshot;
   useEffect(() => {
     if (!active) return;
-    reportRef.current(agent.id, { sessions, activeId, historyReady, applySession, openSession, newSession, renameSession, deleteSession, ask });
-  }, [active, agent.id, sessions, activeId, historyReady, applySession, openSession, newSession, renameSession, deleteSession, ask]);
+    reportRef.current(agent.id, { sessions, activeId, historyReady, applySession, openSession, newSession, renameSession, deleteSession, ask, start });
+  }, [active, agent.id, sessions, activeId, historyReady, applySession, openSession, newSession, renameSession, deleteSession, ask, start]);
 
   if (!visible) return null;
   return (
     <AgentChatPanel
       chat={chat}
+      agent={agent}
       agentName={name}
       agentJob={job}
-      agentRole={agent.role}
+      aboutOpen={aboutOpen}
+      onAboutOpenChange={onAboutOpenChange}
+      conversations={conversations}
+      onOpenSchedules={onOpenSchedules}
       grace={grace}
       approvalsOpen={approvalsOpen}
       onApprovalsOpenChange={onApprovalsOpenChange}

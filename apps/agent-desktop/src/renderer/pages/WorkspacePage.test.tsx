@@ -18,6 +18,8 @@ let approvals: object[] = [];
 let decided: object[] = [];
 let missing: string[] = [];
 let schedules: object[] = [];
+/** Null as on a server that cannot list them. */
+let recent: object[] | null = null;
 
 beforeEach(() => {
   localStorage.clear();
@@ -25,6 +27,7 @@ beforeEach(() => {
   decided = [];
   missing = [];
   schedules = [];
+  recent = null;
   decide.mockReset().mockResolvedValue({ success: true, note: 'تم' });
   openExternal.mockClear();
   notify.mockClear();
@@ -42,6 +45,7 @@ beforeEach(() => {
       },
       agents: {
         list: async () => ({ success: true, agents: ['كريم', 'ندى', 'مروان'].map((name, i) => ({ id: `a${i}`, name, role: 'SHIPPING' })) }),
+        recentChats: async () => (recent ? { success: true, chats: recent } : { success: false, error: 'قديم' }),
         instructions: async () => ({ success: true, files: { SOUL: 'النص القديم', AGENTS: '', TOOLS: '', PERSONA: '' } }),
         sessions: async (id: string) => ({
           success: true,
@@ -78,18 +82,19 @@ const start = async () => {
   render(
     <>
       <Toaster />
-      <WorkspacePage app={app} paletteOpen={false} onPaletteOpenChange={() => {}} onOpenSettings={() => {}} />
+      <WorkspacePage app={app} paletteOpen={false} onPaletteOpenChange={() => {}} onOpenSettings={() => {}} onInstallUpdate={() => {}} />
     </>,
   );
-  await screen.findByText('كريم');
+  await rail().findByText('كريم');
 };
 /** Opens the first agent's conversation, as most of these tests need. */
 const open = async () => {
   await start();
-  fireEvent.click(screen.getByText('كريم'));
+  fireEvent.click(rail().getByText('كريم'));
   await screen.findByLabelText('اكتب رسالة إلى كريم');
 };
-const rail = () => within(screen.getByRole('navigation'));
+/** The team list in the sidebar: agents are named on other parts of the screen too. */
+const rail = () => within(screen.getByRole('region', { name: 'الوكلاء' }));
 const emit = (name: string, payload: object) => act(async () => listeners[name].forEach((listener) => listener(payload as never)));
 
 it('keeps an agent working while another one is open, and shows its reply on return', async () => {
@@ -171,7 +176,7 @@ describe('decisions', () => {
   /** Real timers until the page is up, then the five seconds are the test's to spend. */
   const openCenter = async () => {
     await start();
-    fireEvent.click(screen.getByRole('button', { name: 'الموافقات' }));
+    fireEvent.click(screen.getByRole('button', { name: /موافقات/ }));
     await screen.findByRole('complementary', { name: 'تفاصيل الطلب' });
     vi.useFakeTimers();
   };
@@ -231,7 +236,7 @@ describe('decisions', () => {
 it('asks the agent about its request in a new conversation, without sending anything', async () => {
   approvals = [cancel('d1', '10', 'a1')];
   await start();
-  fireEvent.click(screen.getByRole('button', { name: 'الموافقات' }));
+  fireEvent.click(screen.getByRole('button', { name: /موافقات/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'اسأل ندى قبل القرار' }));
   expect((await screen.findByLabelText('اكتب رسالة إلى ندى')) as HTMLTextAreaElement).toBeInTheDocument();
   await waitFor(() => expect((screen.getByLabelText('اكتب رسالة إلى ندى') as HTMLTextAreaElement).value).toContain('الأوردر 10'));
@@ -337,7 +342,7 @@ describe('several companies', () => {
     const there = (id: string, order: string) => ({ ...cancel(id, order, 'a0'), company_id: 'c2', companyName: 'فلورا', elsewhere: true });
     const openRequests = async () => {
       await start();
-      fireEvent.click(screen.getByRole('button', { name: 'الموافقات' }));
+      fireEvent.click(screen.getByRole('button', { name: /موافقات/ }));
       await screen.findByRole('complementary', { name: 'تفاصيل الطلب' });
     };
     const details = () => screen.getByRole('complementary', { name: 'تفاصيل الطلب' });
@@ -408,9 +413,65 @@ describe('several companies', () => {
 it('opens a pinned conversation of another agent', async () => {
   localStorage.setItem('agent-studio:pins:u', JSON.stringify([{ agentId: 'a1', id: 's-a17', title: 'عروض الشتا' }]));
   await open();
-  fireEvent.click(rail().getByText('عروض الشتا'));
+  const pin = () => within(screen.getByRole('region', { name: 'المثبتة' })).getByText('عروض الشتا');
+  fireEvent.click(pin());
   await screen.findByLabelText('اكتب رسالة إلى ندى');
-  await waitFor(() => expect(rail().getByText('عروض الشتا').closest('button')).toHaveAttribute('aria-current', 'true'));
+  await waitFor(() => expect(pin().closest('button')).toHaveAttribute('aria-current', 'true'));
+});
+
+describe('open conversations', () => {
+  const strip = () => screen.getByRole('tablist', { name: 'المحادثات المفتوحة' });
+  const titles = () => within(strip()).getAllByRole('tab').map((tab) => tab.textContent);
+  const go = (name: string) => fireEvent.click(rail().getByText(name));
+
+  it('stay across the top, and closing the one on screen moves to its neighbour', async () => {
+    await open();
+    await waitFor(() => expect(titles()).toEqual(['محادثة a0']));
+    go('ندى');
+    await waitFor(() => expect(titles()).toEqual(['محادثة a0', 'محادثة a1']));
+    fireEvent.click(within(strip()).getByRole('button', { name: 'إغلاق «محادثة a1»' }));
+    await screen.findByLabelText('اكتب رسالة إلى كريم');
+    await waitFor(() => expect(titles()).toEqual(['محادثة a0']));
+    fireEvent.keyDown(document, { key: 'w', code: 'KeyW', ctrlKey: true });
+    expect(await screen.findByLabelText('اسأل كريم')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist', { name: 'المحادثات المفتوحة' })).toBeNull();
+  });
+
+  it('are there again the next time the app opens', async () => {
+    localStorage.setItem('agent-studio:tabs:u:c1', JSON.stringify([{ agentId: 'a1', id: 's-a13', title: 'قديمة' }, { agentId: 'gone', id: 'x', title: 'وكيل محذوف' }]));
+    await start();
+    expect(titles()).toEqual(['قديمة']);
+    fireEvent.click(within(strip()).getByRole('tab'));
+    await screen.findByLabelText('اكتب رسالة إلى ندى');
+  });
+});
+
+it('starts a conversation from the first screen by sending the question', async () => {
+  const streamStart = vi.fn(async () => ({ success: true, requestId: 'r1' }));
+  (window as unknown as { electronAPI: { chat: object } }).electronAPI.chat = { streamStart, onEvent: on('event'), onEnd: on('end') };
+  await start();
+  fireEvent.change(screen.getByLabelText('اسأل كريم'), { target: { value: 'كام طلب النهارده؟' } });
+  fireEvent.keyDown(screen.getByLabelText('اسأل كريم'), { key: 'Enter' });
+  await waitFor(() => expect(streamStart).toHaveBeenCalledTimes(1));
+  // Not into the agent's latest conversation, which opens first.
+  expect(streamStart).toHaveBeenCalledWith(expect.objectContaining({ agentId: 'a0', message: 'كام طلب النهارده؟', sessionId: undefined }));
+});
+
+it('lists every agent\'s conversations together, and names whoever else started one', async () => {
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  recent = [
+    { id: 's-a1', agentId: 'a1', title: 'الشحن', updatedAt: ago(0), preview: '**تم** الشحن', startedBy: 'منى' },
+    { id: 's-a0', agentId: 'a0', title: 'الأسعار', updatedAt: ago(3), preview: '' },
+    { id: 'z', agentId: 'gone', title: 'وكيل محذوف', updatedAt: ago(0), preview: '' },
+  ];
+  await start();
+  expect(await rail().findByText('تم الشحن')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'المحادثات' }));
+  const list = within(screen.getByRole('region', { name: 'آخر 7 أيام' }));
+  expect(list.getByText('الأسعار')).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'اليوم' })).getByRole('button')).toHaveTextContent('الشحن · منى');
+  fireEvent.click(list.getByText('الأسعار'));
+  await screen.findByLabelText('اكتب رسالة إلى كريم');
 });
 
 it('shortcuts follow the key, not the letter the Arabic layout puts on it', async () => {

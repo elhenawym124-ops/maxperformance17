@@ -4,9 +4,9 @@ import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
 
 const CONTROL =
-  'inline-flex h-12 w-11 items-center justify-center text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground';
+  'inline-flex h-11 w-11 items-center justify-center text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground';
 
-/** The frameless window's top edge: drags the window, and carries its controls beside the page's own title. */
+/** The frameless window's top edge: drags the window, and carries the open conversations beside its controls. */
 export const ShellHeader: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const [maximized, setMaximized] = useState(false);
   const { window: frame } = bridge();
@@ -19,8 +19,8 @@ export const ShellHeader: React.FC<{ children?: React.ReactNode }> = ({ children
   }, [frame]);
 
   return (
-    <header className="app-drag flex h-12 shrink-0 items-center gap-2 border-b border-border/70 bg-surface ps-5 select-none">
-      <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
+    <header className="app-drag flex h-11 shrink-0 bg-canvas shadow-[inset_0_-1px_0_var(--border)] select-none">
+      <div className="flex min-w-0 flex-1">{children}</div>
       <div className="app-no-drag flex items-center">
         <button type="button" aria-label="تصغير" className={CONTROL} onClick={() => void frame.minimize()}>
           <Minus className="size-4" />
@@ -45,3 +45,8 @@ export const ShellHeader: React.FC<{ children?: React.ReactNode }> = ({ children
     </header>
   );
 };
+
+/** A screen's own title, under the window's edge. */
+export const PageHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border/70 px-6">{children}</div>
+);

@@ -178,6 +178,7 @@ export function registerIpcHandlers(): void {
     success: true,
     sessions: await api.listSessions(String(agentId), pinnedSessionId),
   }));
+  handle(IPC.AGENTS_RECENT_CHATS, async () => ({ success: true, chats: await api.listRecentChats() }));
   handle(IPC.AGENTS_SESSION_RENAME, async (agentId: string, sessionId: string, title: string) => {
     await api.renameSession(String(agentId), String(sessionId), String(title ?? ''));
     return { success: true };

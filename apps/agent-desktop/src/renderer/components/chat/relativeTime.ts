@@ -12,6 +12,15 @@ export function shortAgo(iso: string): string {
   return days === 2 ? "يومين" : `${days} ${days <= 10 ? "أيام" : "يوم"}`;
 }
 
+/** One readable line out of a message: no Markdown marks, tables or line breaks. */
+export function plainLine(text: string): string {
+  return text
+    .replace(/^[|\s:-]+$/gm, ' ')
+    .replace(/[*_`#>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const RELATIVE = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
 
 /** "الآن" / "قبل ٥ دقائق" / "خلال ٣ ساعات". */

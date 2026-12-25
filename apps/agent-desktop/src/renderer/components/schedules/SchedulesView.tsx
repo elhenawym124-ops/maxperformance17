@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Loader2, Play } from 'lucide-react';
 import type { AgentRecord, ScheduleItem } from '@shared/contract';
+import { AgentFace } from '@/components/agents/AgentFace';
 import { relativeAr } from '@/components/chat';
 import AgentChatMessageBody from '@/components/chat/AgentChatMessageBody';
-import { ShellHeader } from '@/components/shell/ShellHeader';
+import { PageHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { agentTitle } from '@/lib/agentPresentation';
@@ -32,9 +33,9 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      <ShellHeader>
-        <h1 className="text-[15px] font-semibold text-foreground">المهام المجدولة</h1>
-      </ShellHeader>
+      <PageHeader>
+        <h1 className="text-lg font-semibold text-foreground">المهام المجدولة</h1>
+      </PageHeader>
 
       {!chosen ? (
         <div role="status" className="space-y-4 px-5 pt-10 text-[15px] text-muted-foreground">
@@ -65,6 +66,7 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
                     aria-current={item === chosen ? 'true' : undefined}
                     className="flex min-w-0 flex-1 items-start gap-3 py-3 ps-5 text-start cursor-pointer"
                   >
+                    {agent && <AgentFace agent={agent} size={32} className="mt-0.5" />}
                     <span className="min-w-0 flex-1">
                       <span className={cn('block truncate text-sm font-medium', item.enabled ? 'text-foreground' : 'text-muted-foreground')}>
                         {taskLabel(item.taskType)}

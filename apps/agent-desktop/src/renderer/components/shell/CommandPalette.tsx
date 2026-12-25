@@ -7,6 +7,7 @@ export interface PaletteItem {
   id: string;
   group: string;
   label: string;
+  icon?: React.ReactNode;
   hint?: string;
   /** Extra words matched on, e.g. the English role id. */
   keywords?: string;
@@ -124,6 +125,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose, i
                           active ? 'bg-petrol-tint text-petrol' : 'text-foreground',
                         )}
                       >
+                        {item.icon}
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {item.hint && <span className="max-w-[45%] shrink-0 truncate text-[13px] text-muted-foreground"><bdi>{item.hint}</bdi></span>}
                         {active && <CornerDownLeft className="size-4 shrink-0" />}

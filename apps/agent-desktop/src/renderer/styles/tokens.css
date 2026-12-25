@@ -61,6 +61,17 @@
   --warning: #8a5a12;
   --info: #0d7fc4;
 
+  /* The agents' faces: one hue each, the same ink on all */
+  --face-1: #2f8f86;
+  --face-2: #e8805f;
+  --face-3: #dca23c;
+  --face-4: #5b9bd1;
+  --face-5: #a27bb8;
+  --face-6: #86a94f;
+  --face-7: #d9748c;
+  --face-8: #7f929c;
+  --face-ink: #10201e;
+
   /* Company branding, applied at runtime (empty = MaxP identity) */
   --company-primary: var(--petrol);
 }
@@ -107,6 +118,15 @@
   --success: #4cc596;
   --warning: #e2b25a;
   --info: #5ab4ee;
+
+  --face-1: #46b8ab;
+  --face-2: #f0926f;
+  --face-3: #e6b553;
+  --face-4: #74b1e4;
+  --face-5: #b993cf;
+  --face-6: #9dc265;
+  --face-7: #e88ba1;
+  --face-8: #95a8b2;
 }
 
 @theme inline {
@@ -160,6 +180,30 @@
   --color-surface-hover: var(--p-hover);
   --color-line: var(--p-border);
   --color-line-subdued: var(--p-border-subdued);
+}
+
+/* A busy agent looks from side to side; everyone blinks now and then. */
+@keyframes face-look {
+  0%, 20%, 100% { transform: translateX(-2.6px); }
+  50%, 70% { transform: translateX(2.6px); }
+}
+@keyframes face-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.12); }
+}
+.face-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: face-blink 6s infinite;
+}
+.face-eyes[data-mood='busy'] {
+  animation: face-look 1.9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .face-eyes,
+  .face-eyes[data-mood='busy'] {
+    animation: none;
+  }
 }
 
 @layer base {

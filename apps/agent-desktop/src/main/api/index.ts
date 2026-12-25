@@ -20,6 +20,7 @@ import type {
   LookupItem,
   LoginPayload,
   LoginResult,
+  RecentChat,
   ReportItem,
   ScheduleItem,
   ScheduleSource,
@@ -199,6 +200,10 @@ export const api = {
     return client
       .request<Json>('GET', `${agentPath(agentId)}/chat/sessions`, { query: { sessionId: pinnedSessionId || undefined } })
       .then((data) => (Array.isArray(data?.sessions) ? data.sessions : []));
+  },
+
+  listRecentChats(): Promise<RecentChat[]> {
+    return client.request<Json>('GET', '/api/v1/ai-sandbox/chat/recent').then((data) => (Array.isArray(data?.chats) ? data.chats : []));
   },
 
   renameSession(agentId: string, sessionId: string, title: string): Promise<unknown> {

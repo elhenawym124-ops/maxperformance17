@@ -36,6 +36,7 @@ const electronAPI: ElectronAPI = {
     list: () => invoke(IPC.AGENTS_LIST),
     instructions: (agentId) => invoke(IPC.AGENTS_INSTRUCTIONS, agentId),
     sessions: (agentId, pinnedSessionId) => invoke(IPC.AGENTS_SESSIONS, agentId, pinnedSessionId ?? null),
+    recentChats: () => invoke(IPC.AGENTS_RECENT_CHATS),
     renameSession: (agentId, sessionId, title) => invoke(IPC.AGENTS_SESSION_RENAME, agentId, sessionId, title),
     deleteSession: (agentId, sessionId) => invoke(IPC.AGENTS_SESSION_DELETE, agentId, sessionId),
   },

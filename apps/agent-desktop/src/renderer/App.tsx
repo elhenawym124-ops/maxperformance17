@@ -72,6 +72,8 @@ export default function App() {
             paletteOpen={paletteOpen}
             onPaletteOpenChange={setPaletteOpen}
             onOpenSettings={() => setSettingsOpen(true)}
+            updateVersion={updater.stage === 'downloaded' ? updater.version : undefined}
+            onInstallUpdate={updater.install}
           />
         </div>
       )}

@@ -5,7 +5,7 @@ import type { AgentRecord, ReportItem } from '@shared/contract';
 import { relativeAr } from '@/components/chat';
 import AgentChatMessageBody from '@/components/chat/AgentChatMessageBody';
 import { momentAr, taskLabel } from '@/components/schedules/timetable';
-import { ShellHeader } from '@/components/shell/ShellHeader';
+import { PageHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
@@ -73,9 +73,9 @@ export const ReportsView: React.FC<{ agents: AgentRecord[]; serverUrl: string }>
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      <ShellHeader>
-        <h1 className="text-[15px] font-semibold text-foreground">التقارير</h1>
-      </ShellHeader>
+      <PageHeader>
+        <h1 className="text-lg font-semibold text-foreground">التقارير</h1>
+      </PageHeader>
 
       {!chosen ? (
         <div role="status" className="space-y-4 px-5 pt-10 text-[15px] text-muted-foreground">

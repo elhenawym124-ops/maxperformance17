@@ -10,6 +10,7 @@ import type { UnifiedAttachment } from '@/components/chat/types';
 import { useAttachments } from '@/components/chat/useAttachments';
 import { AgentRow } from '@/components/shell/AgentRow';
 import { Button } from '@/components/ui/button';
+import { setTeam } from '@/lib/agentFace';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge, desktopTransport } from '@/lib/desktopTransport';
 import { replyNotice } from '@/hooks/useRuns';
@@ -33,7 +34,10 @@ export const QuickAskPage: React.FC<{ dark: boolean }> = ({ dark }) => {
     void bridge()
       .agents.list()
       .then((result) => {
-        if (result.success) setAgents(result.agents);
+        if (result.success) {
+          setTeam(result.agents);
+          setAgents(result.agents);
+        }
         setProblem(result.success ? (result.agents.length ? null : 'لا يوجد وكلاء بعد') : result.error);
       });
   }, []);

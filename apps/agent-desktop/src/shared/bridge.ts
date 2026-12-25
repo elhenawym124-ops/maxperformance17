@@ -20,6 +20,7 @@ import type {
   LoginPayload,
   LoginResult,
   LookupItem,
+  RecentChat,
   ReportItem,
   ScheduleItem,
   ScheduleSource,
@@ -69,6 +70,7 @@ export interface ElectronAPI {
     list(): Promise<Result<{ agents: AgentRecord[] }>>;
     instructions(agentId: string): Promise<Result<{ files: AgentInstructions }>>;
     sessions(agentId: string, pinnedSessionId?: string | null): Promise<Result<{ sessions: AgentChatSession[] }>>;
+    recentChats(): Promise<Result<{ chats: RecentChat[] }>>;
     renameSession(agentId: string, sessionId: string, title: string): Promise<Result<Record<string, never>>>;
     deleteSession(agentId: string, sessionId: string): Promise<Result<Record<string, never>>>;
   };

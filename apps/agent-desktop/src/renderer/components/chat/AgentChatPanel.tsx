@@ -1,24 +1,32 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { Loader2, RotateCcw } from "lucide-react";
+import { Loader2, PanelLeft, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ShellHeader } from "@/components/shell/ShellHeader";
-import { initialOf } from "@/lib/agentPresentation";
+import type { AgentRecord } from "@shared/contract";
+import { AgentFace } from "@/components/agents/AgentFace";
 import type { Grace } from "@/hooks/useGrace";
 import { approvalToolLabel } from "./approvalDetails";
+import { AgentPanel } from "./AgentPanel";
 import { ApprovalsBar, ApprovalsPanel } from "./ApprovalsPanel";
 import { FileDrop } from "./FileDrop";
 import { getStartersForAgent } from "./roleStarters";
+import { TimelineRail } from "./TimelineRail";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
 import { UnifiedMessageBubble } from "./UnifiedMessageBubble";
 import { useAttachments } from "./useAttachments";
 import type { AgentChatController } from "./useAgentChat";
-import type { UnifiedInstructionSnapshot } from "./types";
+import type { UnifiedChatMessage, UnifiedInstructionSnapshot } from "./types";
 
 export interface AgentChatPanelProps {
   chat: AgentChatController;
+  agent: AgentRecord;
   agentName: string;
   agentJob: string;
-  agentRole?: string;
+  /** The panel about the agent, beside the conversation. */
+  aboutOpen: boolean;
+  onAboutOpenChange: (open: boolean) => void;
+  /** The agent's conversations, listed in that panel. */
+  conversations: React.ReactNode;
+  onOpenSchedules: () => void;
   grace: Grace;
   approvalsOpen: boolean;
   onApprovalsOpenChange: (open: boolean) => void;
@@ -26,7 +34,24 @@ export interface AgentChatPanelProps {
   currentInstructions?: UnifiedInstructionSnapshot;
 }
 
-const COLUMN = "mx-auto w-full max-w-[740px]";
+const COLUMN = "mx-auto w-full max-w-[760px]";
+
+interface Turn {
+  id: string;
+  question?: UnifiedChatMessage;
+  rest: UnifiedChatMessage[];
+}
+
+/** A question and everything said after it, up to the next one. */
+export function toTurns(messages: UnifiedChatMessage[]): Turn[] {
+  const turns: Turn[] = [];
+  for (const message of messages) {
+    if (message.role === "user") turns.push({ id: message.id, question: message, rest: [] });
+    else if (turns.length) turns[turns.length - 1].rest.push(message);
+    else turns.push({ id: message.id, rest: [message] });
+  }
+  return turns;
+}
 
 /**
  * One conversation: the messages in a reading column, the composer under them, and the agent's
@@ -34,9 +59,13 @@ const COLUMN = "mx-auto w-full max-w-[740px]";
  */
 export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   chat,
+  agent,
   agentName,
   agentJob,
-  agentRole,
+  aboutOpen,
+  onAboutOpenChange,
+  conversations,
+  onOpenSchedules,
   grace,
   approvalsOpen,
   onApprovalsOpenChange,
@@ -45,7 +74,6 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   const {
     sessions,
     activeId,
-    activeSession,
     messages,
     pending,
     mode,
@@ -95,24 +123,33 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, pending, sending]);
 
-  const starters = useMemo(() => getStartersForAgent(agentRole, mode), [agentRole, mode]);
+  const starters = useMemo(() => getStartersForAgent(agent.role, mode), [agent.role, mode]);
   const lastAgentMsgId = useMemo(() => [...messages].reverse().find((m) => m.role === "agent")?.id ?? null, [messages]);
+  const turns = useMemo(() => toTurns(messages), [messages]);
+  const questions = useMemo(() => turns.flatMap(({ question }) => (question ? [{ id: question.id, text: question.text }] : [])), [turns]);
   const panelOpen = approvalsOpen && pending.length > 0;
+  const mood = sending ? "busy" : pending.length ? "waiting" : "ready";
 
   return (
     <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      <ShellHeader>
-        <h1 className="shrink-0 text-[15px] font-semibold text-foreground">{agentName}</h1>
-        <p className="min-w-0 truncate text-sm text-muted-foreground" dir="auto">
-          {activeSession?.title || agentJob}
-        </p>
-      </ShellHeader>
-
       <div className="relative flex min-h-0 flex-1">
-        <FileDrop onFiles={(files) => void addFiles(files)} className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div ref={scrollRef} role="region" aria-label="رسائل المحادثة" className="min-h-0 flex-1 overflow-y-auto px-5 pt-6">
+        <FileDrop onFiles={(files) => void addFiles(files)} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          {!panelOpen && (
+            <button
+              type="button"
+              onClick={() => onAboutOpenChange(!aboutOpen)}
+              aria-label={`${aboutOpen ? "إخفاء" : "عرض"} معلومات ${agentName}`}
+              aria-pressed={aboutOpen}
+              title="معلومات الوكيل (Ctrl I)"
+              className="absolute end-2 top-2 z-20 inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground max-[1180px]:hidden"
+            >
+              <PanelLeft className="size-4" />
+            </button>
+          )}
+          <TimelineRail questions={questions} scrollRef={scrollRef} />
+          <div ref={scrollRef} role="region" aria-label="رسائل المحادثة" className="min-h-0 flex-1 overflow-y-auto px-12">
             {messages.length === 0 && linkProblem ? (
-              <div role="alert" className={`${COLUMN} flex flex-col items-start gap-4 pt-10`}>
+              <div role="alert" className={`${COLUMN} flex flex-col items-start gap-4 pt-16`}>
                 <h2 className="text-lg font-semibold text-foreground">
                   {linkProblem === "missing" ? "المحادثة غير موجودة" : "تعذر تحميل المحادثة"}
                 </h2>
@@ -125,17 +162,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 </div>
               </div>
             ) : messages.length === 0 ? (
-              <div className={`${COLUMN} pt-[8vh]`}>
-                <div className="mb-6 flex items-center gap-3.5">
-                  <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-xl bg-petrol text-xl font-semibold text-on-petrol">
-                    {initialOf(agentName)}
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="text-xl font-semibold leading-tight text-foreground">{agentName}</h2>
-                    <p className="text-sm text-muted-foreground">{agentJob}</p>
-                  </div>
-                </div>
-                <ul className="divide-y divide-border/70 border-y border-border/70">
+              <div className={`${COLUMN} flex min-h-full flex-col justify-end pb-6`}>
+                <AgentFace agent={agent} size={72} />
+                <h2 className="mt-4 text-2xl font-semibold leading-tight text-foreground">{agentName}</h2>
+                <p className="mt-0.5 text-[15px] text-muted-foreground">{agentJob}</p>
+                <ul className="mt-6 flex flex-col items-start gap-2">
                   {starters.map((starter) => (
                     <li key={starter}>
                       <button
@@ -144,7 +175,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                           setInput(starter);
                           inputRef.current?.focus();
                         }}
-                        className="w-full px-1 py-3 text-start text-[15px] text-foreground transition-colors cursor-pointer hover:text-petrol"
+                        className="rounded-xl border border-border/70 px-4 py-2 text-start text-[15px] text-foreground transition-[background-color,border-color,transform] cursor-pointer hover:border-petrol/40 hover:bg-petrol-tint active:scale-[0.98]"
                       >
                         {starter}
                       </button>
@@ -153,19 +184,29 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 </ul>
               </div>
             ) : (
-              <div className={`${COLUMN} space-y-5 pb-6`}>
-                {messages.map((msg) => (
-                  <UnifiedMessageBubble
-                    key={msg.id}
-                    message={msg}
-                    isLastAgentMessage={msg.id === lastAgentMsgId}
-                    onQuickAction={(prompt) => void sendMessage(prompt)}
-                    onFeedback={sendFeedback}
-                  />
+              <div className={`${COLUMN} space-y-6 pb-6`}>
+                {turns.map(({ id, question, rest }) => (
+                  <section key={id} data-turn={id} className="space-y-4">
+                    {question && (
+                      <div className="sticky top-0 z-10 bg-surface pb-1.5 pt-4">
+                        <UnifiedMessageBubble message={question} />
+                      </div>
+                    )}
+                    {rest.map((msg) => (
+                      <UnifiedMessageBubble
+                        key={msg.id}
+                        message={msg}
+                        face={<AgentFace agent={agent} size={28} mood={msg.streaming ? "busy" : "ready"} />}
+                        isLastAgentMessage={msg.id === lastAgentMsgId}
+                        onQuickAction={(prompt) => void sendMessage(prompt)}
+                        onFeedback={sendFeedback}
+                      />
+                    ))}
+                  </section>
                 ))}
                 {/* A turn pinned to another conversation keeps running; only its own chat shows the spinner. */}
                 {sending && messages.some((message) => message.streaming) && (
-                  <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <div role="status" className="flex items-center gap-2 ps-10 text-sm text-muted-foreground">
                     <Loader2 className="size-4 animate-spin text-petrol" />
                     <span>{stopping ? "جاري الإيقاف…" : "جاري تجهيز الرد…"}</span>
                     {elapsed > 0 && <span className="tabular-nums">{elapsed} ث</span>}
@@ -175,7 +216,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             )}
           </div>
 
-          <div className="shrink-0 px-5 pb-4 pt-2">
+          <div className="shrink-0 px-12 pb-4 pt-2">
             <div className={`${COLUMN} space-y-2`}>
               {failedText && !sending && (
                 <Notice tone="error" text="لم تصل الرسالة الأخيرة" action="إعادة الإرسال" onAction={() => void sendMessage(failedText)} />
@@ -219,6 +260,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             }
             onClose={() => onApprovalsOpenChange(false)}
           />
+        )}
+        {!panelOpen && aboutOpen && (
+          <AgentPanel agent={agent} name={agentName} job={agentJob} mood={mood} onOpenSchedules={onOpenSchedules}>
+            {conversations}
+          </AgentPanel>
         )}
       </div>
     </div>

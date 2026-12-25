@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentRecord, AuthUser } from '@shared/contract';
+import { AgentFace } from '@/components/agents/AgentFace';
 import { ApprovalsCenter } from '@/components/approvals/ApprovalsCenter';
 import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
 import { relativeAr, SessionList } from '@/components/chat';
@@ -9,6 +10,7 @@ import { ReportsView } from '@/components/reports/ReportsView';
 import { SchedulesView } from '@/components/schedules/SchedulesView';
 import { AgentWorkspace } from '@/components/shell/AgentWorkspace';
 import type { ChatSnapshot } from '@/components/shell/AgentWorkspace';
+import { ChatTabs } from '@/components/shell/ChatTabs';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import type { PaletteItem } from '@/components/shell/CommandPalette';
 import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
@@ -17,6 +19,7 @@ import { Sidebar } from '@/components/shell/Sidebar';
 import type { View } from '@/components/shell/Sidebar';
 import { TodayView } from '@/components/today/TodayView';
 import { Button } from '@/components/ui/button';
+import { setTeam } from '@/lib/agentFace';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { usePins } from '@/lib/pins';
@@ -24,19 +27,34 @@ import type { AppState } from '@/hooks/useAppState';
 import { useGrace } from '@/hooks/useGrace';
 import { replyNotice, useRuns } from '@/hooks/useRuns';
 import type { RunOutcome } from '@/hooks/useRuns';
+import { useRecent } from '@/hooks/useRecent';
 import { useShortcuts } from '@/hooks/useShortcuts';
+import { isTab, useTabs } from '@/hooks/useTabs';
+import type { ChatTab } from '@/hooks/useTabs';
 
 const lastAgentKey = ({ id, companyId }: AuthUser) => `agent-studio:last-agent:${id}:${companyId}`;
 const COLLAPSED_KEY = 'agent-studio:sidebar-collapsed';
+const ABOUT_KEY = 'agent-studio:about-hidden';
+const NEW_CHAT = 'محادثة جديدة';
 
 export interface WorkspacePageProps {
   app: AppState;
   paletteOpen: boolean;
   onPaletteOpenChange: (open: boolean) => void;
   onOpenSettings: () => void;
+  /** A version that is downloaded and waits for a restart. */
+  updateVersion?: string;
+  onInstallUpdate: () => void;
 }
 
-export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, onPaletteOpenChange, onOpenSettings }) => {
+export const WorkspacePage: React.FC<WorkspacePageProps> = ({
+  app,
+  paletteOpen,
+  onPaletteOpenChange,
+  onOpenSettings,
+  updateVersion,
+  onInstallUpdate,
+}) => {
   const user = app.user as AuthUser;
   const api = bridge();
   const [agents, setAgents] = useState<AgentRecord[]>([]);
@@ -52,13 +70,17 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
   const [serverUp, setServerUp] = useState(true);
   const [chat, setChat] = useState<{ agentId: string; snapshot: ChatSnapshot } | null>(null);
   /** A conversation to open, or a question to start one with, once its agent is loaded. */
-  const [wanted, setWanted] = useState<{ agentId: string; id?: string; ask?: string } | null>(null);
+  const [wanted, setWanted] = useState<{ agentId: string; id?: string | null; ask?: string; send?: string } | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(() => localStorage.getItem(ABOUT_KEY) !== '1');
+  const { tabs, show: showTab, close: dropTab } = useTabs(`${user.id}:${user.companyId}`);
+  const { chats: recent, refresh: refreshRecent } = useRecent();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
   const pins = usePins(user.id);
   /** The others belong to agents of another company. */
   const shownPins = useMemo(() => pins.pins.filter((pin) => agents.some((agent) => agent.id === pin.agentId)), [agents, pins.pins]);
 
   useEffect(() => localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : ''), [collapsed]);
+  useEffect(() => localStorage.setItem(ABOUT_KEY, aboutOpen ? '' : '1'), [aboutOpen]);
 
   useEffect(() => {
     const setFromNavigator = () => setOnline(navigator.onLine);
@@ -77,6 +99,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
     void (async () => {
       const result = await api.agents.list().catch(() => ({ success: false as const, error: '' }));
       if (!alive) return;
+      setTeam(result.success ? result.agents : []);
       setAgents(result.success ? result.agents : []);
       setAgentsError(result.success ? null : result.error || 'تعذر جلب وكلاء الشركة');
       setAgentsLoading(false);
@@ -126,13 +149,45 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
     if (!wanted || wanted.agentId !== activeAgent?.id || !snapshot?.historyReady) return;
     setWanted(null);
     if (wanted.id) void snapshot.openSession(wanted.id);
+    else if (wanted.send) snapshot.start(wanted.send);
     else if (wanted.ask) snapshot.ask(wanted.ask);
+    else snapshot.newSession();
   }, [activeAgent?.id, snapshot, wanted]);
+
+  /** The conversation on screen. */
+  const current = useMemo<ChatTab | null>(() => {
+    if (view !== 'chat' || !activeAgent || !snapshot?.historyReady || wanted) return null;
+    const id = snapshot.activeId;
+    return { agentId: activeAgent.id, id, title: snapshot.sessions.find((session) => session.id === id)?.title ?? NEW_CHAT };
+  }, [activeAgent, snapshot, view, wanted]);
+  useEffect(() => {
+    if (current) showTab(current);
+  }, [current, showTab]);
+  const shownTabs = useMemo(() => tabs.filter((tab) => agents.some((agent) => agent.id === tab.agentId)), [agents, tabs]);
 
   const openAgent = useCallback((agentId: string) => {
     setActiveAgentId(agentId);
     setView('chat');
   }, []);
+  const openChat = useCallback(
+    ({ agentId, id }: { agentId: string; id: string | null }) => {
+      openAgent(agentId);
+      setWanted({ agentId, id });
+    },
+    [openAgent],
+  );
+  /** Closing the one on screen moves to its neighbour, or to Today after the last. */
+  const closeTab = useCallback(
+    (tab: Pick<ChatTab, 'agentId' | 'id'>) => {
+      dropTab(tab);
+      if (!isTab(tab as ChatTab, current?.agentId, current?.id)) return;
+      const index = shownTabs.findIndex((other) => isTab(other, tab.agentId, tab.id));
+      const next = shownTabs[index + 1] ?? shownTabs[index - 1];
+      if (next) openChat(next);
+      else setView('today');
+    },
+    [current, dropTab, openChat, shownTabs],
+  );
   /** Starts a new conversation with this text ready to send. */
   const askAgent = useCallback(
     (agent: AgentRecord, text: string) => {
@@ -147,15 +202,18 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
   const onRunEnd = useCallback(
     (agentId: string, asked: string, outcome: RunOutcome) => {
       onEnd(agentId, asked, outcome === 'failed');
+      void refreshRecent();
       const agent = agentsRef.current.find((item) => item.id === agentId);
       if (outcome === 'quiet' || !agent || isWatching(agentId)) return;
       const notice = replyNotice(agentTitle(agent).name, asked, outcome === 'failed');
       if (document.hasFocus()) toast(notice.title, { description: notice.body, action: { label: 'فتح', onClick: () => openAgent(agentId) } });
       else void api.os.notify({ ...notice, clickPayload: { open: 'chat', agentId } });
     },
-    [api, isWatching, onEnd, openAgent],
+    [api, isWatching, onEnd, openAgent, refreshRecent],
   );
   const { refresh } = inbox;
+  // The background check is some seconds away: the first screen should not open without them.
+  useEffect(() => void refresh(), [refresh]);
   const openApprovals = useCallback(
     (label?: string) => {
       setReviewLabel(label);
@@ -175,11 +233,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
         if (open === 'updates') onOpenSettings();
         else if (open === 'company') goToCompany(String(companyId));
         else if (open === 'chat' && typeof agentId === 'string') {
-          openAgent(agentId);
-          if (typeof sessionId === 'string') setWanted({ agentId, id: sessionId });
+          if (typeof sessionId === 'string') openChat({ agentId, id: sessionId });
+          else openAgent(agentId);
         } else openApprovals();
       }),
-    [api, goToCompany, openAgent, openApprovals, onOpenSettings],
+    [api, goToCompany, openAgent, openApprovals, openChat, onOpenSettings],
   );
 
   useShortcuts({
@@ -190,6 +248,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
     Digit3: () => setView('schedules'),
     Digit4: () => setView('reports'),
     KeyB: () => setCollapsed((value) => !value),
+    KeyI: () => setAboutOpen((value) => !value),
+    KeyW: () => current && closeTab(current),
     Comma: onOpenSettings,
   });
 
@@ -197,7 +257,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
 
   const paletteItems = useMemo<PaletteItem[]>(
     () => [
-      { id: 'command:new-chat', group: 'أوامر', label: 'محادثة جديدة', hint: 'Ctrl N', keywords: 'new chat', run: newChat },
+      { id: 'command:new-chat', group: 'أوامر', label: NEW_CHAT, hint: 'Ctrl N', keywords: 'new chat', run: newChat },
       { id: 'command:today', group: 'أوامر', label: 'اليوم', hint: 'Ctrl 1', keywords: 'today', run: () => setView('today') },
       { id: 'command:approvals', group: 'أوامر', label: 'الموافقات', hint: 'Ctrl 2', keywords: 'approvals', run: () => openApprovals() },
       { id: 'command:schedules', group: 'أوامر', label: 'المهام المجدولة', hint: 'Ctrl 3', keywords: 'schedules', run: () => setView('schedules') },
@@ -208,6 +268,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
         return {
           id: `agent:${agent.id}`,
           group: 'الوكلاء',
+          icon: <AgentFace agent={agent} size={24} />,
           label: name,
           hint: job,
           keywords: agent.description || '',
@@ -224,19 +285,40 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
           keywords: 'company تبديل الشركة',
           run: () => goToCompany(company.id),
         })),
-      ...(snapshot?.sessions ?? []).map((session) => ({
-        id: `session:${session.id}`,
+      ...(recent?.filter((chat) => agents.some((agent) => agent.id === chat.agentId)) ??
+        (snapshot?.sessions ?? []).map((session) => ({ ...session, agentId: activeAgent?.id as string }))).map((chat) => ({
+        id: `session:${chat.id}`,
         group: 'المحادثات',
-        label: session.title,
-        hint: relativeAr(session.updatedAt),
-        keywords: session.preview,
-        run: () => {
-          setView('chat');
-          snapshot?.applySession(session);
-        },
+        icon: <AgentFace agent={agents.find((agent) => agent.id === chat.agentId) ?? { id: chat.agentId }} size={24} />,
+        label: chat.title,
+        hint: relativeAr(chat.updatedAt),
+        keywords: chat.preview,
+        run: () => openChat(chat),
       })),
     ],
-    [agents, companies, goToCompany, newChat, onOpenSettings, openAgent, openApprovals, snapshot, user.companyId],
+    [activeAgent?.id, agents, companies, goToCompany, newChat, onOpenSettings, openAgent, openApprovals, openChat, recent, snapshot, user.companyId],
+  );
+
+  const conversations = (
+    <SessionList
+      sessions={snapshot?.sessions ?? []}
+      activeId={snapshot?.activeId ?? null}
+      loading={!snapshot?.historyReady}
+      pinnedIds={pins.pins.map((pin) => pin.id)}
+      onSelect={(session) => snapshot?.applySession(session)}
+      onTogglePin={(session) => activeAgent && pins.toggle({ agentId: activeAgent.id, id: session.id, title: session.title })}
+      onRename={async (id, title) => {
+        await snapshot?.renameSession(id, title);
+        if (title.trim()) pins.rename(id, title.trim());
+        void refreshRecent();
+      }}
+      onDelete={async (id) => {
+        await snapshot?.deleteSession(id);
+        pins.remove(id);
+        if (activeAgent) dropTab({ agentId: activeAgent.id, id });
+        void refreshRecent();
+      }}
+    />
   );
 
   return (
@@ -260,50 +342,50 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
         waitingIds={inbox.waitingIds}
         pendingApprovals={inbox.cases.length}
         pins={shownPins}
+        recent={recent}
+        updateVersion={updateVersion}
+        onInstallUpdate={onInstallUpdate}
         activeSessionId={snapshot?.activeId ?? null}
-        conversations={
-          <SessionList
-            sessions={snapshot?.sessions ?? []}
-            activeId={snapshot?.activeId ?? null}
-            loading={!snapshot?.historyReady}
-            pinnedIds={pins.pins.map((pin) => pin.id)}
-            onSelect={(session) => snapshot?.applySession(session)}
-            onTogglePin={(session) => activeAgent && pins.toggle({ agentId: activeAgent.id, id: session.id, title: session.title })}
-            onRename={async (id, title) => {
-              await snapshot?.renameSession(id, title);
-              if (title.trim()) pins.rename(id, title.trim());
-            }}
-            onDelete={async (id) => {
-              await snapshot?.deleteSession(id);
-              pins.remove(id);
-            }}
-          />
-        }
         onSelectAgent={(agent) => openAgent(agent.id)}
-        onOpenPin={(pin) => {
-          openAgent(pin.agentId);
-          setWanted(pin);
-        }}
+        onOpenChat={openChat}
         onNewSession={newChat}
         onOpenSearch={() => onPaletteOpenChange(true)}
-        onOpenToday={() => setView('today')}
-        onOpenApprovals={() => openApprovals()}
-        onOpenSchedules={() => setView('schedules')}
-        onOpenReports={() => setView('reports')}
+        onOpenView={(next) => (next === 'approvals' ? openApprovals() : setView(next))}
         onOpenSettings={onOpenSettings}
       />
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+        <ShellHeader>
+          {shownTabs.length > 0 && (
+            <ChatTabs
+              tabs={shownTabs}
+              agents={agents}
+              current={current}
+              runningIds={runs.running.map((run) => run.agentId)}
+              unreadIds={runs.finished.map((run) => run.agentId)}
+              onOpen={openChat}
+              onClose={closeTab}
+              onNew={newChat}
+            />
+          )}
+        </ShellHeader>
         {activeAgent && !agentsLoading ? (
           <>
             {view === 'today' && (
               <TodayView
                 agents={agents}
+                agentId={activeAgent.id}
+                recent={(recent ?? []).filter((chat) => agents.some((agent) => agent.id === chat.agentId)).slice(0, 4)}
                 waiting={inbox.cases}
                 running={runs.running}
                 finished={runs.finished}
                 onReview={openApprovals}
                 onOpenAgent={openAgent}
+                onOpenChat={openChat}
+                onAsk={(agentId, send) => {
+                  openAgent(agentId);
+                  setWanted({ agentId, send });
+                }}
                 onOpenSchedules={() => setView('schedules')}
               />
             )}
@@ -332,6 +414,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
                     grace={grace}
                     approvalsOpen={approvalsOpen}
                     onApprovalsOpenChange={setApprovalsOpen}
+                    aboutOpen={aboutOpen}
+                    onAboutOpenChange={setAboutOpen}
+                    conversations={conversations}
+                    onOpenSchedules={() => setView('schedules')}
                     onSnapshot={onSnapshot}
                     onRunStart={runs.onStart}
                     onRunStep={runs.onStep}
@@ -342,7 +428,6 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({ app, paletteOpen, 
           </>
         ) : (
           <>
-            <ShellHeader />
             <div role="status" className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-[14vh]">
               {agentsLoading ? (
                 <p className="text-[15px] text-muted-foreground">جارٍ تحميل وكلاء شركتك…</p>

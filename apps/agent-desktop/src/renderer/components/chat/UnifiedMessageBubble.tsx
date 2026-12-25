@@ -19,6 +19,8 @@ const clockOf = (iso?: string | null): string => {
 
 interface UnifiedMessageBubbleProps {
   message: UnifiedChatMessage;
+  /** The agent's face, beside what it says. */
+  face?: React.ReactNode;
   isLastAgentMessage?: boolean;
   onQuickAction?: (prompt: string) => void;
   onFeedback?: (messageId: string, rating: "up" | "down", correction?: string) => Promise<boolean>;
@@ -26,6 +28,7 @@ interface UnifiedMessageBubbleProps {
 
 export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   message,
+  face,
   isLastAgentMessage = false,
   onQuickAction,
   onFeedback,
@@ -85,7 +88,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
 
   if (isUser) {
     return (
-      <div data-role="user" className="group flex max-w-[85%] flex-col items-start gap-1.5">
+      <div data-role="user" className="group flex flex-col items-stretch gap-1.5">
         {message.attachments && message.attachments.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {message.attachments.map((att) =>
@@ -100,15 +103,15 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
             )}
           </div>
         )}
-        <p className="whitespace-pre-wrap break-words rounded-2xl bg-petrol-tint px-4 py-2.5 text-[15px] leading-relaxed text-foreground">
-          {message.text}
-        </p>
+        <UserText text={message.text} />
       </div>
     );
   }
 
   return (
-    <div data-role="agent" className="group">
+    <div data-role="agent" className="group flex gap-3">
+      {face && <div className="pt-0.5">{face}</div>}
+      <div className="min-w-0 flex-1">
       {message.streaming && toolCalls.length > 0 && (
         <div className={cn(message.text && "mb-3")}>
           <LiveToolSteps steps={toolCalls} />
@@ -212,6 +215,24 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
             </button>
           ))}
         </div>
+      )}
+      </div>
+    </div>
+  );
+};
+
+const LONG = 240;
+/** What was asked. A long one is folded so it never covers the answer under it. */
+const UserText: React.FC<{ text: string }> = ({ text }) => {
+  const [open, setOpen] = useState(false);
+  const long = text.length > LONG || text.split("\n").length > 4;
+  return (
+    <div className="rounded-xl border border-border/70 bg-petrol-tint px-4 py-2.5 text-[15px] leading-relaxed text-foreground">
+      <p className={cn("whitespace-pre-wrap break-words", long && !open && "line-clamp-3")}>{text}</p>
+      {long && (
+        <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="mt-1 text-[13px] text-petrol cursor-pointer hover:text-petrol-hover">
+          {open ? "طي" : "عرض الكل"}
+        </button>
       )}
     </div>
   );

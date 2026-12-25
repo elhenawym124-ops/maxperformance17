@@ -78,6 +78,18 @@ export interface AgentInstructions {
   PERSONA: string;
 }
 
+/** One conversation in the list of all agents' (GET /ai-sandbox/chat/recent). */
+export interface RecentChat {
+  id: string;
+  agentId: string;
+  title: string;
+  updatedAt: string;
+  /** Its last line. */
+  preview: string;
+  /** Who started it, when it was someone else: only the company's owner is shown those. */
+  startedBy?: string;
+}
+
 // ── Sessions (GET /ai-sandbox/agents/:agentId/chat/sessions) ─────────────────
 export interface AgentChatMessage {
   id: string;
@@ -102,6 +114,7 @@ export interface AgentChatSession {
   messageCount: number;
   preview: string;
   messages: AgentChatMessage[];
+  startedBy?: string;
 }
 
 // ── Chat (POST /ai-sandbox/agents/:agentId/chat[/stream]) ────────────────────
@@ -317,6 +330,7 @@ export const IPC = {
   AGENTS_LIST: 'agents:list',
   AGENTS_INSTRUCTIONS: 'agents:instructions',
   AGENTS_SESSIONS: 'agents:sessions',
+  AGENTS_RECENT_CHATS: 'agents:recent-chats',
   AGENTS_SESSION_RENAME: 'agents:sessions:rename',
   AGENTS_SESSION_DELETE: 'agents:sessions:delete',
 

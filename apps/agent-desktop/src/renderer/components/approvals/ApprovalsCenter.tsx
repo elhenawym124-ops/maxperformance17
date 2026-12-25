@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AgentRecord, ApprovalsOverview } from '@shared/contract';
+import { AgentFace } from '@/components/agents/AgentFace';
 import { relativeAr, UnifiedApprovalCard } from '@/components/chat';
-import { ShellHeader } from '@/components/shell/ShellHeader';
+import { PageHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
@@ -76,8 +77,8 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      <ShellHeader>
-        <h1 className="text-[15px] font-semibold text-foreground">الموافقات</h1>
+      <PageHeader>
+        <h1 className="text-lg font-semibold text-foreground">الموافقات</h1>
         <div role="tablist" aria-label="حالة الطلبات" className="app-no-drag ms-3 flex h-12">
           {TABS.map(({ id, label }) => (
             <button
@@ -97,7 +98,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
           ))}
         </div>
         <CompanyFilter cases={every} value={picked} onChange={setCompanyId} />
-      </ShellHeader>
+      </PageHeader>
 
       {unread.length > 0 && (
         <p role="alert" className="border-b border-border/70 px-5 py-2.5 text-[13px] text-destructive">
@@ -151,6 +152,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
                             aria-current={item.key === chosen.key ? 'true' : undefined}
                             className="flex min-w-0 flex-1 items-start gap-3 py-3 pe-5 text-start cursor-pointer"
                           >
+                            {item.agent && <AgentFace agent={item.agent} size={32} className="mt-0.5" />}
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-medium text-foreground">
                                 {tab === 'pending' ? item.subject : `${item.label}: ${item.subject}`}
