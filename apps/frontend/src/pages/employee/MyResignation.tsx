@@ -372,7 +372,7 @@ const MyResignation = () => {
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: idx * 0.1 }}
                                         >
-                                            <Card className="hover:shadow-xl transition-all border-none shadow-lg shadow-gray-200/50 bg-white group relative overflow-hidden">
+                                            <Card className="hover:shadow-xl transition-all border-none shadow-lg shadow-gray-200/50 bg-card group relative overflow-hidden">
                                                 <div className={`absolute top-0 right-0 w-1.5 h-full ${req.status === 'APPROVED' ? 'bg-green-500' :
                                                         req.status === 'PENDING' ? 'bg-amber-500' : 'bg-red-500'
                                                     }`} />

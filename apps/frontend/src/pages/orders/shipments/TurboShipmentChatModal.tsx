@@ -151,7 +151,7 @@ export const TurboShipmentChatModal: React.FC<TurboShipmentChatModalProps> = ({
         </div>
 
         {/* Message Area */}
-        <div className="flex-1 p-4 overflow-y-auto space-y-3 /50/50bg-muted dark:dark:bg-muted">
+        <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-muted/50 dark:dark:bg-muted">
           {loading ? (
             <div className="py-12 text-center text-xs text-muted-foreground">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2" />
@@ -188,7 +188,7 @@ export const TurboShipmentChatModal: React.FC<TurboShipmentChatModalProps> = ({
                     className={`max-w-[85%] rounded-xl px-3.5 py-2 text-xs leading-relaxed shadow-2xs ${
                       isMine
                         ? "bg-primary text-white rounded-br-xs"
-                        : "bg-card text-foreground border /80/80border-border dark:dark:border-border rounded-bl-xs"
+                        : "bg-card text-foreground border border-border/80 dark:dark:border-border rounded-bl-xs"
                     }`}
                   >
                     {(m.message || m.content) && (

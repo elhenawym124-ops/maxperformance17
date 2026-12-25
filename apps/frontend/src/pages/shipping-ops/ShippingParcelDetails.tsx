@@ -511,7 +511,7 @@ export const ShippingParcelDetails: React.FC = () => {
 
       {/* Cancel Modal */}
       {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-5 max-w-md w-full space-y-4 shadow-xl">
             <div className="flex items-center gap-3 text-destructive">
               <XCircle className="w-6 h-6 shrink-0" />

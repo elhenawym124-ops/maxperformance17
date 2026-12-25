@@ -23,7 +23,7 @@ export function FlatShippingSection({
 }: FlatShippingSectionProps) {
   const { t } = useTranslation();
   const { flatShippingEnabled, flatShippingFee } = flatShippingSettings;
-  const lockedFieldsClass = "/50/50bg-muted cursor-not-allowed";
+  const lockedFieldsClass = "bg-muted/50 cursor-not-allowed";
 
   return (
     <PromoSection

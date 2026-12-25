@@ -189,7 +189,7 @@ export const LessonQuizPanel: React.FC<Props> = ({
                   className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer transition-all active:scale-[0.99] ${
                     selected
                       ? "bg-indigo-50 border-indigo-300 text-indigo-900 font-bold"
-                      : "bg-white border-border/70 text-foreground hover:border-indigo-200"
+                      : "bg-card border-border/70 text-foreground hover:border-indigo-200"
                   }`}
                 >
                   <input

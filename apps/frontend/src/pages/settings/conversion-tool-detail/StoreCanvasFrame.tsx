@@ -32,7 +32,7 @@ export const StoreCanvasFrame: React.FC<StoreCanvasFrameProps> = ({
         </span>
       </div>
       {/* عالم المتجر فاتح دائمًا - النافذة لا تتبع وضع اللوحة */}
-      <div className="space-y-4 rounded-b-xl border border-t-0 border-border bg-white p-4 text-foreground shadow-sm sm:p-5">
+      <div className="space-y-4 rounded-b-xl border border-t-0 border-border bg-card p-4 text-foreground shadow-sm sm:p-5">
         {displayKind === "pdp" ? (
           <div className="flex items-center justify-between border-b border-border pb-3 dark:border-border">
             <span className="text-xs font-black text-foreground">

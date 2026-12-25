@@ -457,7 +457,7 @@ export default function ThemeDeveloperPayouts() {
 
         {statementItem && (
           <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
-            <div className="w-full max-w-lg rounded-2xl border border-border bg-white p-6 shadow-2xl space-y-4">
+            <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-border/70 pb-3">
                 <div>
                   <div className="text-xs text-muted-foreground">MaxP Theme Partners Statement</div>

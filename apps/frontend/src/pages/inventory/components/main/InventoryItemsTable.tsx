@@ -165,7 +165,7 @@ export const InventoryItemsTable: React.FC<InventoryItemsTableProps> = ({
       {/* Desktop Table (sm: and above) */}
       <div className="hidden sm:block overflow-x-auto">
         <table className="min-w-full divide-y divide-border dark:divide-border">
-          <thead className="/80/80bg-muted dark:bg-muted">
+          <thead className="bg-muted/80 dark:bg-muted">
             <tr>
               <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 المنتج / SKU

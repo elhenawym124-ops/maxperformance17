@@ -122,7 +122,7 @@ const ConversationsSimpleTest: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* قائمة المحادثات */}
-        <div className="bg-white border rounded-lg p-4">
+        <div className="bg-card border rounded-lg p-4">
           <h2 className="text-lg font-semibold mb-4">
             📋 المحادثات ({conversations.length})
           </h2>
@@ -162,7 +162,7 @@ const ConversationsSimpleTest: React.FC = () => {
         </div>
 
         {/* الرسائل */}
-        <div className="bg-white border rounded-lg p-4">
+        <div className="bg-card border rounded-lg p-4">
           <h2 className="text-lg font-semibold mb-4">
             💬 الرسائل ({messages.length})
             {selectedConversation && (

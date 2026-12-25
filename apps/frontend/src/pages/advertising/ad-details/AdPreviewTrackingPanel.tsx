@@ -25,7 +25,7 @@ export const AdPreviewTrackingPanel: React.FC<AdPreviewTrackingPanelProps> = ({
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
       {/* Ad Preview */}
-      <div className="rounded-lg border border-border bg-white p-4 shadow-sm xl:col-span-2">
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm xl:col-span-2">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-black text-foreground">
             {isEn ? "Ad Preview" : "معاينة الإعلان"}
@@ -61,7 +61,7 @@ export const AdPreviewTrackingPanel: React.FC<AdPreviewTrackingPanelProps> = ({
       </div>
 
       {/* Tracking & Connection Health */}
-      <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <h2 className="text-base font-black text-foreground">
           {isEn ? "Tracking & Connection Health" : "صحة التتبع والربط"}
         </h2>

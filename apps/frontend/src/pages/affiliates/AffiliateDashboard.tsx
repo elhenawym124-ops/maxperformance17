@@ -250,7 +250,7 @@ const AffiliateDashboard: React.FC = () => {
   if (loading && !affiliate) {
     return (
       <div
-        className={`flex items-center justify-center min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"}`}
+        className={`flex items-center justify-center min-h-screen ${isDark ? "bg-background" : "bg-muted/30"}`}
       >
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
@@ -260,7 +260,7 @@ const AffiliateDashboard: React.FC = () => {
   if (error && !affiliate) {
     return (
       <div
-        className={`min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 text-center text-muted-foreground sm:p-6`}
+        className={`min-h-screen ${isDark ? "bg-background" : "bg-muted/30"} px-3 pb-24 pt-4 text-center text-muted-foreground sm:p-6`}
       >
         {error}
       </div>
@@ -270,7 +270,7 @@ const AffiliateDashboard: React.FC = () => {
   if (!affiliate) {
     return (
       <div
-        className={`min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
+        className={`min-h-screen ${isDark ? "bg-background" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
       >
         <div
           className={`w-full ${isDark ? "bg-warning/15 border-warning" : "bg-warning/10 border-warning"} rounded-xl border p-5 text-center shadow-sm sm:p-6`}
@@ -314,7 +314,7 @@ const AffiliateDashboard: React.FC = () => {
 
     return (
       <div
-        className={`min-h-screen ${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
+        className={`min-h-screen ${isDark ? "bg-background" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
       >
         <div
           className={`w-full ${
@@ -434,7 +434,7 @@ const AffiliateDashboard: React.FC = () => {
 
   return (
     <div
-      className={`${isDark ? "bg-foreground" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
+      className={`${isDark ? "bg-background" : "bg-muted/30"} px-3 pb-24 pt-4 sm:p-6`}
     >
       <div className="w-full space-y-4 sm:space-y-6">
         <div>
@@ -558,7 +558,7 @@ const AffiliateDashboard: React.FC = () => {
                   value={generateAffiliateLink()}
                   className={`min-h-11 flex-1 rounded-xl border px-4 py-2 text-sm ${
                     isDark
-                      ? "bg-foreground border-border text-white"
+                      ? "bg-muted border-border text-white"
                       : "bg-card border-border text-foreground"
                   }`}
                 />
@@ -680,7 +680,7 @@ const AffiliateDashboard: React.FC = () => {
           {recentCommissions.length > 0 ? (
             <div className="p-3 md:p-0">
               <table className="block min-w-full md:table md:divide-y md:divide-border">
-                <thead className={`hidden md:table-header-group ${isDark ? "bg-foreground" : "bg-muted/30"}`}>
+                <thead className={`hidden md:table-header-group ${isDark ? "bg-muted" : "bg-muted/30"}`}>
                   <tr>
                     <th
                       className={`px-6 py-3 text-right text-xs font-medium uppercase ${
@@ -713,7 +713,7 @@ const AffiliateDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody
-                  className={`block space-y-3 md:table-row-group md:space-y-0 ${isDark ? "md:bg-foreground md:divide-border" : "md:bg-card md:divide-border"} md:divide-y`}
+                  className={`block space-y-3 md:table-row-group md:space-y-0 ${isDark ? "md:bg-card md:divide-border" : "md:bg-card md:divide-border"} md:divide-y`}
                 >
                   {recentCommissions.map((commission) => (
                     <tr

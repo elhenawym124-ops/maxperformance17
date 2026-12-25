@@ -46,7 +46,7 @@ export const AdDetailsHeader: React.FC<AdDetailsHeaderProps> = ({
   const navigate = useNavigate();
 
   return (
-    <div className="rounded-lg border border-border bg-white p-3 shadow-sm">
+    <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <button

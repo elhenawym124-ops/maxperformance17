@@ -82,7 +82,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
       {/* 2. Key Metrics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
         {/* Metric 1: Count & Rate */}
-        <div className="p-3 rounded-lg /80/80bg-muted dark:bg-white/[0.02] border /80/80border-border dark:border-white/[0.08] flex items-center justify-between">
+        <div className="p-3 rounded-lg bg-muted/80 dark:bg-white/[0.02] border border-border/80 dark:border-white/[0.08] flex items-center justify-between">
           <div>
             <span className="text-[11px] text-muted-foreground dark:dark:text-muted-foreground block mb-0.5">
               عدد الطلبات المكررة
@@ -105,7 +105,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
         </div>
 
         {/* Metric 2: Avoided Revenue (القيمة المتجنبة) */}
-        <div className="p-3 rounded-lg /80/80bg-muted dark:bg-white/[0.02] border /80/80border-border dark:border-white/[0.08] flex items-center justify-between">
+        <div className="p-3 rounded-lg bg-muted/80 dark:bg-white/[0.02] border border-border/80 dark:border-white/[0.08] flex items-center justify-between">
           <div>
             <span className="text-[11px] text-muted-foreground dark:dark:text-muted-foreground block mb-0.5">
               القيمة المتجنبة (لم تُشحن)
@@ -122,7 +122,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
         </div>
 
         {/* Metric 3: Repeat Customers Count */}
-        <div className="p-3 rounded-lg /80/80bg-muted dark:bg-white/[0.02] border /80/80border-border dark:border-white/[0.08] flex items-center justify-between">
+        <div className="p-3 rounded-lg bg-muted/80 dark:bg-white/[0.02] border border-border/80 dark:border-white/[0.08] flex items-center justify-between">
           <div>
             <span className="text-[11px] text-muted-foreground dark:dark:text-muted-foreground block mb-0.5">
               العملاء الأكثر تكرارًا
@@ -136,7 +136,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
               </span>
             </div>
           </div>
-          <div className="p-2 rounded-md /10/10bg-muted text-foreground dark:dark:text-muted-foreground border /20/20border-border">
+          <div className="p-2 rounded-md bg-muted text-foreground dark:dark:text-muted-foreground border border-border">
             <UserGroupIcon className="h-4 w-4" />
           </div>
         </div>
@@ -146,7 +146,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
         <div className="space-y-3 pt-1">
           {/* 3. Trend sparkbars (if trend exists) */}
           {dailyTrend.length > 1 && (
-            <div className="p-3 rounded-lg /60/60bg-muted dark:bg-white/[0.015] border /60/60border-border dark:border-white/[0.06]">
+            <div className="p-3 rounded-lg bg-muted/60 dark:bg-white/[0.015] border border-border/60 dark:border-white/[0.06]">
               <span className="text-[11px] font-semibold text-foreground dark:dark:text-muted-foreground block mb-2">
                 الاتجاه الزمني للمكرر والقيمة المتجنبة
               </span>
@@ -159,7 +159,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
                   return (
                     <div
                       key={entry.date}
-                      className="p-2 rounded bg-white dark:dark:bg-muted border /60/60border-border dark:border-white/[0.06] flex flex-col justify-between"
+                      className="p-2 rounded bg-white dark:dark:bg-muted border border-border/60 dark:border-white/[0.06] flex flex-col justify-between"
                     >
                       <span className="text-[10px] text-muted-foreground font-mono block">
                         {entry.date.slice(5)}
@@ -187,8 +187,8 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
 
           {/* 4. Top Duplicate Customers Table */}
           {topDuplicates.length > 0 ? (
-            <div className="rounded-lg border /80/80border-border dark:border-white/[0.08] overflow-hidden">
-              <div className="px-3 py-2 bg-muted dark:dark:bg-muted border-b /80/80border-border dark:border-white/[0.08] flex items-center justify-between">
+            <div className="rounded-lg border border-border/80 dark:border-white/[0.08] overflow-hidden">
+              <div className="px-3 py-2 bg-muted dark:dark:bg-muted border-b border-border/80 dark:border-white/[0.08] flex items-center justify-between">
                 <span className="text-xs font-semibold text-foreground dark:dark:text-muted-foreground">
                   قائمة العملاء الأكثر تكرارًا والربط بالطلب الأصلي
                 </span>
@@ -198,7 +198,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
-                  <thead className="/50/50bg-muted dark:dark:bg-muted text-[11px] text-muted-foreground dark:dark:text-muted-foreground border-b /60/60border-border dark:border-white/[0.06]">
+                  <thead className="bg-muted/50 dark:dark:bg-muted text-[11px] text-muted-foreground dark:dark:text-muted-foreground border-b border-border/60 dark:border-white/[0.06]">
                     <tr>
                       <th className="py-2 px-3 font-medium">العميل / الهاتف</th>
                       <th className="py-2 px-3 font-medium text-center">مرات التكرار</th>
@@ -208,7 +208,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
                       <th className="py-2 px-3 font-medium text-center">إجراء</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y /60/60divide-border dark:divide-white/[0.06]">
+                  <tbody className="divide-y divide-border/60 dark:divide-white/[0.06]">
                     {topDuplicates.map((item, idx) => (
                       <tr
                         key={`${item.customerPhone}-${idx}`}
@@ -285,7 +285,7 @@ export const OrdersDuplicateReport: React.FC<OrdersDuplicateReportProps> = ({
               </div>
             </div>
           ) : (
-            <div className="p-3 text-center rounded-lg bg-muted dark:dark:bg-muted border /60/60border-border dark:border-white/[0.06] text-xs text-muted-foreground">
+            <div className="p-3 text-center rounded-lg bg-muted dark:dark:bg-muted border border-border/60 dark:border-white/[0.06] text-xs text-muted-foreground">
               لم يتم رصد طلبات مكررة متطابقة في هذه الفترة المحددة.
             </div>
           )}

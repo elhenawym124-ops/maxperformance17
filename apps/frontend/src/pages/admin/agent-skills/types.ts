@@ -328,7 +328,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "management",
     triggerAr: "طلب المدير أو الوكيل ملخصاً تشغيلياً شاملاً للوضع الحالي.",
     isApprovalRequired: false,
-    badgeColor: { bg: "/10/10bg-muted", text: "text-foreground dark:text-muted-foreground", border: "/20/20border-border", glow: "shadow-slate-500/10" },
+    badgeColor: { bg: "bg-muted", text: "text-foreground dark:text-muted-foreground", border: "border-border", glow: "shadow-slate-500/10" },
   },
   "review-agent-performance": {
     titleAr: "تدقيق جودة وردود الوكلاء",
@@ -336,7 +336,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "management",
     triggerAr: "فحص دوري لجودة محادثات الذكاء الاصطناعي وكفاءة فريق العمل.",
     isApprovalRequired: false,
-    badgeColor: { bg: "/10/10bg-muted", text: "text-foreground dark:text-muted-foreground", border: "/20/20border-border", glow: "shadow-slate-500/10" },
+    badgeColor: { bg: "bg-muted", text: "text-foreground dark:text-muted-foreground", border: "border-border", glow: "shadow-slate-500/10" },
   },
   "delegate-goal": {
     titleAr: "تفكيك وتفويض الأهداف التجارية",
@@ -344,7 +344,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "management",
     triggerAr: "تحديد هدف أعمال كبير يحتاج مشاركة وكيل المبيعات ووكيل المخزون معاً.",
     isApprovalRequired: true,
-    badgeColor: { bg: "/10/10bg-muted", text: "text-foreground dark:text-muted-foreground", border: "/20/20border-border", glow: "shadow-slate-500/10" },
+    badgeColor: { bg: "bg-muted", text: "text-foreground dark:text-muted-foreground", border: "border-border", glow: "shadow-slate-500/10" },
   },
   "hire-agent": {
     titleAr: "تجهيز وتعيين وكيل جديد",
@@ -352,7 +352,7 @@ export const COMMERCIAL_SKILLS_DICTIONARY: Record<string, SkillMetadataMeta> = {
     vertical: "management",
     triggerAr: "رغبة الإدارة في توظيف وكيل جديد لخدمة قسم مستحدث في المنشأة.",
     isApprovalRequired: true,
-    badgeColor: { bg: "/10/10bg-muted", text: "text-foreground dark:text-muted-foreground", border: "/20/20border-border", glow: "shadow-slate-500/10" },
+    badgeColor: { bg: "bg-muted", text: "text-foreground dark:text-muted-foreground", border: "border-border", glow: "shadow-slate-500/10" },
   },
 };
 
@@ -380,9 +380,9 @@ export const getSkillMeta = (skill: SkillDefinition): SkillMetadataMeta => {
     triggerAr: "يتم استدعاؤها حسب رغبة التاجر أو متطلبات المحادثة.",
     isApprovalRequired: skill.requiresHumanApproval ?? false,
     badgeColor: {
-      bg: "/10/10bg-muted",
+      bg: "bg-muted",
       text: "text-foreground dark:text-muted-foreground",
-      border: "/20/20border-border",
+      border: "border-border",
       glow: "shadow-slate-500/10",
     },
   };

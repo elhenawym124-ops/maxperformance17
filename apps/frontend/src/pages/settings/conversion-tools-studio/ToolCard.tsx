@@ -123,13 +123,13 @@ export function ToolCard({
             <div className="w-6" />
           </div>
 
-          <div className="relative flex h-28 items-center justify-center overflow-hidden bg-white p-2.5 sm:h-32">
+          <div className="relative flex h-28 items-center justify-center overflow-hidden paper-sheet bg-white text-foreground p-2.5 sm:h-32">
             <div className="pointer-events-none w-[130%] origin-center scale-[0.74]">
               {preview}
             </div>
 
             {!available && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 p-2 text-center backdrop-blur-xs dark:bg-muted">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 p-2 text-center backdrop-blur-xs">
                 <span className="rounded-full bg-warning/10 px-2.5 py-1 text-[11px] font-bold text-warning dark:bg-warning/15 dark:text-warning">
                   يتطلب {STORE_CONVERSION_APP_LABELS[tool.appSlug]}
                 </span>

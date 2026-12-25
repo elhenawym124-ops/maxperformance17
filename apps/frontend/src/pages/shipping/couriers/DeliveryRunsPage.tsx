@@ -143,7 +143,7 @@ const DeliveryRunsPage: React.FC = () => {
       />
       {/* Link Revocation Confirmation Modal */}
       {revokingRun && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-md w-full p-6 shadow-xl space-y-4" dir="rtl">
             <div className="flex items-center gap-3 text-destructive dark:text-destructive">
               <div className="w-10 h-10 rounded-xl bg-destructive/10 dark:bg-destructive/15 flex items-center justify-center">

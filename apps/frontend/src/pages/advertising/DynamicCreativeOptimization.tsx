@@ -534,7 +534,7 @@ const DynamicCreativeOptimization: React.FC = () => {
         <div className="p-6 border-t bg-muted flex gap-3 justify-end">
           <button
             onClick={() => navigate("/advertising/facebook-ads")}
-            className="px-6 py-2 text-foreground bg-white border rounded-lg hover:bg-muted"
+            className="px-6 py-2 text-foreground bg-card border rounded-lg hover:bg-muted"
           >
             إلغاء
           </button>

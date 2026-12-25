@@ -184,7 +184,7 @@ export const MyFeedbackListSection: React.FC<MyFeedbackListSectionProps> = ({
                         variant="outline"
                         size="icon"
                         aria-label="معاينة الرسالة"
-                        className="h-8 w-8 rounded-full bg-white text-foreground hover:text-primary shadow-sm"
+                        className="h-8 w-8 rounded-full bg-card text-foreground hover:text-primary shadow-sm"
                         onClick={() => onOpenPreview(item)}
                       >
                         <Eye className="h-4 w-4" />

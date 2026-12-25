@@ -82,7 +82,7 @@ const ProductsStats: React.FC<ProductsStatsProps> = ({
           onClick={() => onStatClick?.(stat.type)}
           className={`relative p-3.5 sm:p-4 text-start transition-all duration-150 active:scale-[0.99] group ${
             stat.isActive
-              ? "/70/70bg-muted dark:bg-muted"
+              ? "bg-muted/70 dark:bg-muted"
               : "hover:hover:bg-muted dark:hover:bg-muted"
           }`}
           title={isEn ? `Filter by: ${stat.label}` : `تصفية حسب: ${stat.label}`}

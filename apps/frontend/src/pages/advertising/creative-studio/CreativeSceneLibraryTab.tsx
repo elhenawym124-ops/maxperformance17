@@ -325,7 +325,7 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
                   className={`group relative rounded-xl border transition-all duration-200 flex flex-col overflow-hidden bg-white dark:bg-muted shadow-2xs hover:shadow-md ${
                     isApplied
                       ? "border-primary ring-2 ring-primary/20"
-                      : "/90/90border-border dark:border-border hover:border-border dark:hover:border-border"
+                      : "border-border/90 dark:border-border hover:border-border dark:hover:border-border"
                   }`}
                 >
                   {/* Image Container with Aspect Ratio */}

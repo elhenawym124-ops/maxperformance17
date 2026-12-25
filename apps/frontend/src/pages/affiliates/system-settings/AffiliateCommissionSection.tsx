@@ -48,7 +48,7 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-foreground border-border text-white"
+                  ? "bg-muted border-border text-white"
                   : "bg-card border-border text-foreground"
               }`}
             >
@@ -90,7 +90,7 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-foreground border-border text-white placeholder-muted"
+                  ? "bg-muted border-border text-white placeholder-muted"
                   : "bg-card border-border text-foreground"
               }`}
             />
@@ -102,7 +102,7 @@ export const AffiliateCommissionSection: React.FC<
       <div
         className={`rounded-xl border p-6 ${
           isDark
-            ? "bg-foreground border-border"
+            ? "bg-muted border-border"
             : "bg-card border-border"
         } shadow-sm`}
       >
@@ -139,7 +139,7 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-foreground border-border text-white"
+                  ? "bg-muted border-border text-white"
                   : "bg-card border-border text-foreground"
               }`}
             >
@@ -207,7 +207,7 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-foreground border-border text-white"
+                  ? "bg-muted border-border text-white"
                   : "bg-card border-border text-foreground"
               }`}
             >
@@ -247,7 +247,7 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-foreground border-border text-white placeholder-muted"
+                  ? "bg-muted border-border text-white placeholder-muted"
                   : "bg-card border-border text-foreground"
               }`}
             />
@@ -278,7 +278,7 @@ export const AffiliateCommissionSection: React.FC<
             }
             className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
               isDark
-                ? "bg-foreground border-border text-white placeholder-muted"
+                ? "bg-muted border-border text-white placeholder-muted"
                 : "bg-card border-border text-foreground"
             }`}
           />

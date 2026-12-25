@@ -38,7 +38,7 @@ export const VariantsQuickColorToolbar: React.FC<VariantsQuickColorToolbarProps>
   if (colorGroups.length === 0) return null;
 
   return (
-    <div className="/80/80bg-muted dark:bg-muted border border-border dark:border-border rounded-xl p-3.5 sm:p-4 mb-4 space-y-3">
+    <div className="bg-muted/80 dark:bg-muted border border-border dark:border-border rounded-xl p-3.5 sm:p-4 mb-4 space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">

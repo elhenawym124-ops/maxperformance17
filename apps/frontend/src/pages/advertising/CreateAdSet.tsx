@@ -414,7 +414,7 @@ const CreateAdSet: React.FC = () => {
                   <div
                     className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] shrink-0 font-mono ${
                       isCurrent
-                        ? "bg-white text-info"
+                        ? "bg-card text-info"
                         : isCompleted
                           ? "bg-success text-white"
                           : "bg-muted text-muted-foreground"

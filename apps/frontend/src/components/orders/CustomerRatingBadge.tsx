@@ -249,7 +249,7 @@ export function computeHealthScore({
     tier = "medium";
     tierLabel = "عميل جديد • لم تكتمل له شحنات بعد";
     badgeClass =
-      "bg-muted text-foreground /80/80border-border dark:dark:bg-muted dark:dark:text-muted-foreground dark:dark:border-border";
+      "bg-muted text-foreground border-border/80 dark:dark:bg-muted dark:dark:text-muted-foreground dark:dark:border-border";
     iconClass = "text-muted-foreground dark:dark:text-muted-foreground";
     barColor = "bg-muted";
   } else if (score >= 8.0) {

@@ -24,7 +24,7 @@ export const DeliveryRunWaybillModal: React.FC<DeliveryRunWaybillModalProps> = (
     : viewingWaybill.run.shipments || [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm print:p-0 print:bg-white overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm print:p-0 print:bg-white overflow-y-auto">
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-2xl my-auto shadow-2xl p-6 space-y-6 print:border-none print:shadow-none print:p-0">
         {/* Header / Actions for Print */}
         <div className="flex items-center justify-between border-b border-border dark:border-border pb-3 print:hidden">
@@ -124,7 +124,7 @@ export const DeliveryRunWaybillModal: React.FC<DeliveryRunWaybillModalProps> = (
               </div>
 
               {/* Cash Collection Block */}
-              <div className="bg-slate-900 text-white dark:bg-white dark:text-foreground p-4 rounded-xl flex items-center justify-between">
+              <div className="bg-foreground text-background p-4 rounded-xl flex items-center justify-between">
                 <div>
                   <div className="text-[11px] font-medium opacity-80">المبلغ المطلوب تحصيله نقداً (COD)</div>
                   <div className="text-2xl font-black tabular-nums font-mono tracking-tight">

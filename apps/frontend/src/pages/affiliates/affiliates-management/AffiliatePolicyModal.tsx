@@ -29,7 +29,7 @@ export const AffiliatePolicyModal: React.FC<AffiliatePolicyModalProps> = ({
       <div
         className={`w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl shadow-xl ${
           isDark
-            ? "bg-foreground border border-border"
+            ? "bg-card border border-border"
             : "bg-card border border-border"
         }`}
       >
@@ -72,7 +72,7 @@ export const AffiliatePolicyModal: React.FC<AffiliatePolicyModalProps> = ({
               }
               className={`w-full rounded-xl border px-4 py-2 tabular-nums ${
                 isDark
-                  ? "bg-foreground border-border text-white"
+                  ? "bg-muted border-border text-white"
                   : "bg-card border-border text-foreground"
               }`}
             />
@@ -147,7 +147,7 @@ export const AffiliatePolicyModal: React.FC<AffiliatePolicyModalProps> = ({
             onClick={onClose}
             className={`rounded-xl px-4 py-2 text-sm font-medium ${
               isDark
-                ? "bg-foreground text-muted-foreground hover:bg-muted"
+                ? "bg-muted text-muted-foreground hover:bg-muted"
                 : "bg-muted text-foreground hover:bg-muted"
             }`}
           >

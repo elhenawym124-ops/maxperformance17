@@ -597,7 +597,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
 
       {/* Variant Selection Modal */}
       {isModalOpen && selectedProduct && (
-        <div className="absolute inset-0 z-50 bg-black/50 dark:bg-muted backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-card w-full max-w-md rounded-xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-4 border-b border-border dark:border-border flex justify-between items-center bg-muted dark:bg-muted">
               <div className="flex items-center gap-2 truncate pe-4">

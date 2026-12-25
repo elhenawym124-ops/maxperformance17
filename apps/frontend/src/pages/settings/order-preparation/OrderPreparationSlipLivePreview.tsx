@@ -16,7 +16,7 @@ export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLiveP
   slipDocument,
 }) => {
   return (
-    <Card className="/80/80border-border bg-white dark:border-border dark:bg-muted xl:sticky xl:top-4 xl:self-start">
+    <Card className="border-border/80 bg-white dark:border-border dark:bg-muted xl:sticky xl:top-4 xl:self-start">
       <CardHeader>
         <CardTitle className="text-lg font-bold text-foreground dark:text-white">
           معاينة
@@ -27,7 +27,7 @@ export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLiveP
       </CardHeader>
       <CardContent>
         <div
-          className="overflow-hidden rounded-xl border border-border bg-white p-6 shadow-xs"
+          className="overflow-hidden rounded-xl border border-border bg-card p-6 shadow-xs"
           style={{
             backgroundColor: "#ffffff",
             color: "#1e293b",

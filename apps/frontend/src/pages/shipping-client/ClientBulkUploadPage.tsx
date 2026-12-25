@@ -188,14 +188,14 @@ export default function ClientBulkUploadPage() {
         </div>
         <button
           onClick={downloadTemplate}
-          className="px-3 py-1.5 bg-white border border-border text-foreground text-xs font-medium rounded hover:bg-muted transition-colors self-start sm:self-auto"
+          className="px-3 py-1.5 bg-card border border-border text-foreground text-xs font-medium rounded hover:bg-muted transition-colors self-start sm:self-auto"
         >
           تحميل النموذج الجاهز (CSV Template)
         </button>
       </div>
 
       {/* Upload Box */}
-      <div className="bg-white rounded-lg border-2 border-dashed border-border p-6 text-center space-y-3">
+      <div className="bg-card rounded-lg border-2 border-dashed border-border p-6 text-center space-y-3">
         <div className="text-muted-foreground text-xs">
           اختر ملف CSV يحتوي على شحناتك وفق النموذج المعتمد
         </div>
@@ -214,7 +214,7 @@ export default function ClientBulkUploadPage() {
 
       {/* Controls & Summary */}
       {rows.length > 0 && (
-        <div className="bg-white rounded-lg border border-border p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-card rounded-lg border border-border p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4 text-xs">
             <span className="font-semibold text-foreground">إجمالي الصفوف: {rows.length}</span>
             <span className="text-success font-medium">صالح: {validCount}</span>
@@ -243,7 +243,7 @@ export default function ClientBulkUploadPage() {
 
       {/* Table Preview */}
       {rows.length > 0 && (
-        <div className="bg-white rounded-lg border border-border overflow-hidden">
+        <div className="bg-card rounded-lg border border-border overflow-hidden">
           <div className="overflow-x-auto max-h-[500px]">
             <table className="w-full text-right text-xs">
               <thead className="bg-muted/30 text-muted-foreground border-b border-border sticky top-0">

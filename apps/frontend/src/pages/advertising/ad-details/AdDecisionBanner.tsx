@@ -20,7 +20,7 @@ export const AdDecisionBanner: React.FC<AdDecisionBannerProps> = ({
   if (!decision) return null;
 
   return (
-    <div className="rounded-lg border border-border bg-white p-2.5 shadow-sm">
+    <div className="rounded-lg border border-border bg-card p-2.5 shadow-sm">
       <div className="grid gap-2 xl:grid-cols-[1.35fr_repeat(5,minmax(0,1fr))]">
         <div className={`rounded-md border px-2.5 py-2 ${getVerdictClass(decision.tone)}`}>
           <div className="flex items-center justify-between gap-2">

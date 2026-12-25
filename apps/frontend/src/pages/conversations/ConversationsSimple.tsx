@@ -179,7 +179,7 @@ const ConversationsSimple: React.FC = () => {
   return (
     <div className="flex h-screen bg-muted">
       {/* قائمة المحادثات */}
-      <div className="w-1/3 bg-white border-r border-border">
+      <div className="w-1/3 bg-card border-r border-border">
         <div className="p-4 border-b border-border">
           <h2 className="text-xl font-bold text-foreground">
             المحادثات ({conversations.length})
@@ -237,7 +237,7 @@ const ConversationsSimple: React.FC = () => {
         {selectedConversation ? (
           <>
             {/* رأس المحادثة */}
-            <div className="bg-white border-b border-border p-4">
+            <div className="bg-card border-b border-border p-4">
               <h3 className="font-bold text-lg text-foreground">
                 محادثة مع{" "}
                 {selectedConversation.customerName ||
@@ -272,7 +272,7 @@ const ConversationsSimple: React.FC = () => {
                       <div
                         className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
                           message.isFromCustomer
-                            ? "bg-white border border-border text-foreground"
+                            ? "bg-card border border-border text-foreground"
                             : message.isFacebookReply
                               ? "bg-purple-100 border border-primary text-primary" // نمط خاص للردود من فيسبوك
                               : "bg-blue-500 text-white"

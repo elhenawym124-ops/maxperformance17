@@ -419,7 +419,7 @@ const ScheduledCampaigns: React.FC = () => {
 
       {/* Preview Modal */}
       {showPreview && selectedCampaign && (
-        <div className="fixed inset-0 bg-muted bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-50">
           <div className="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-card">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-medium text-foreground">
@@ -470,7 +470,7 @@ const ScheduledCampaigns: React.FC = () => {
 
       {/* Cancel Confirmation Modal */}
       {showCancelModal && selectedCampaign && (
-        <div className="fixed inset-0 bg-muted bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-50">
           <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-card">
             <div className="mt-3 text-center">
               <ExclamationTriangleIcon className="mx-auto h-12 w-12 text-destructive" />

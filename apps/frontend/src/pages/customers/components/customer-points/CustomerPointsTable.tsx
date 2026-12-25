@@ -89,7 +89,7 @@ export const CustomerPointsTable: React.FC<CustomerPointsTableProps> = ({
         {/* Table */}
         <div className="overflow-x-auto flex-1">
           <table className="min-w-full divide-y divide-border dark:divide-border">
-            <thead className="/70/70bg-muted dark:bg-muted sticky top-0 border-b border-border dark:border-border">
+            <thead className="bg-muted/70 dark:bg-muted sticky top-0 border-b border-border dark:border-border">
               <tr>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">العميل</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">البرنامج</th>
@@ -106,7 +106,7 @@ export const CustomerPointsTable: React.FC<CustomerPointsTableProps> = ({
                     onClick={() => onSelectRecord(record.id)}
                     className={`cursor-pointer transition-colors border-b border-border dark:border-border last:border-0 ${
                       isSelected
-                        ? "/90/90bg-muted dark:bg-muted"
+                        ? "bg-muted/90 dark:bg-muted"
                         : "hover:hover:bg-muted dark:hover:bg-muted"
                     }`}
                   >

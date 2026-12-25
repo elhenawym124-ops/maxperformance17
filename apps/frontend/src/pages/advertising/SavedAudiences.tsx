@@ -473,7 +473,7 @@ const SavedAudiences: React.FC = () => {
             <div className="p-6 border-t bg-muted flex gap-3 justify-end">
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="px-4 py-2 text-foreground bg-white border rounded-lg hover:bg-muted"
+                className="px-4 py-2 text-foreground bg-card border rounded-lg hover:bg-muted"
               >
                 إلغاء
               </button>
@@ -502,7 +502,7 @@ const SavedAudiences: React.FC = () => {
       {/* View Audience Modal */}
       {selectedAudience && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl w-full max-w-md">
+          <div className="bg-card rounded-xl w-full max-w-md">
             <div className="p-6 border-b flex items-center justify-between">
               <h2 className="text-xl font-bold text-foreground">
                 {selectedAudience.name}
@@ -532,7 +532,7 @@ const SavedAudiences: React.FC = () => {
             <div className="p-6 border-t bg-muted">
               <button
                 onClick={() => setSelectedAudience(null)}
-                className="w-full py-2 text-foreground bg-white border rounded-lg hover:bg-muted"
+                className="w-full py-2 text-foreground bg-card border rounded-lg hover:bg-muted"
               >
                 إغلاق
               </button>

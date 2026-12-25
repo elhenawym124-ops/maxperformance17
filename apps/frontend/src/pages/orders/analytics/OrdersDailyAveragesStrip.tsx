@@ -67,14 +67,14 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
   const prepaidPct = Math.round((prepaidOrdersCount / safeTotal) * 100);
 
   return (
-    <div className="border-b /80/80border-border dark:border-white/[0.08] /40/40bg-muted dark:dark:bg-muted">
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x /80/80divide-border dark:divide-white/[0.08]">
+    <div className="border-b border-border/80 dark:border-white/[0.08] bg-muted/40 dark:dark:bg-muted">
+      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border/80 dark:divide-white/[0.08]">
         
         {/* 1. DAILY RUN-RATE AVERAGES (6 Columns = 50% width) */}
         <div className="col-span-12 lg:col-span-6 p-3.5 sm:p-4 flex flex-col justify-between min-w-0">
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <div className="w-6 h-6 rounded-md /10/10bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
+              <div className="w-6 h-6 rounded-md bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
                 <CalendarDaysIcon className="h-3.5 w-3.5" />
               </div>
               <span className="text-xs font-bold text-foreground dark:text-white uppercase tracking-wider truncate">
@@ -95,7 +95,7 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 my-1">
               {/* Overall Daily */}
-              <div className="p-2 sm:p-2.5 rounded-lg bg-white dark:dark:bg-muted border /70/70border-border dark:border-white/[0.06] text-center shadow-2xs">
+              <div className="p-2 sm:p-2.5 rounded-lg bg-white dark:dark:bg-muted border border-border/70 dark:border-white/[0.06] text-center shadow-2xs">
                 <span className="block text-[10px] font-medium text-muted-foreground truncate mb-0.5">إجمالي يومياً</span>
                 <span className="text-base sm:text-lg font-black tabular-nums text-foreground dark:text-white">
                   {avgOrdersPerDay}
@@ -150,7 +150,7 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
           )}
 
           {avgPiecesPerOrder > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground dark:dark:text-muted-foreground mt-2.5 pt-2 border-t /60/60border-border dark:border-white/[0.06] tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground dark:dark:text-muted-foreground mt-2.5 pt-2 border-t border-border/60 dark:border-white/[0.06] tabular-nums">
               <span>
                 معدل حجم السلة:{" "}
                 <strong className="text-foreground dark:dark:text-muted-foreground font-bold">
@@ -193,7 +193,7 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
               </div>
             )}
             
-            <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t /60/60border-border dark:border-white/[0.06] text-xs">
+            <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-border/60 dark:border-white/[0.06] text-xs">
               <div className="flex flex-col min-w-0">
                 <span className="text-[10px] text-muted-foreground font-medium truncate">بالشحن (مع المندوب)</span>
                 <span className="font-bold tabular-nums text-info dark:text-info text-xs truncate">
@@ -209,7 +209,7 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
             </div>
 
             {!loading && typeof netRevenueExShipping === "number" && (
-              <div className="grid grid-cols-2 gap-2 mt-1.5 pt-1.5 border-t /60/60border-border dark:border-white/[0.06] text-xs">
+              <div className="grid grid-cols-2 gap-2 mt-1.5 pt-1.5 border-t border-border/60 dark:border-white/[0.06] text-xs">
                 <div className="flex flex-col min-w-0">
                   <span className="text-[10px] text-muted-foreground font-medium truncate">مصاريف الشحن (محصّلة)</span>
                   <span className="font-bold tabular-nums text-muted-foreground text-xs truncate">
@@ -231,7 +231,7 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
         <div className="col-span-12 sm:col-span-6 lg:col-span-3 p-3.5 sm:p-4 flex flex-col justify-between min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
-              <div className="w-6 h-6 rounded-md /10/10bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
+              <div className="w-6 h-6 rounded-md bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
                 <CreditCardIcon className="h-3.5 w-3.5" />
               </div>
               <span className="text-xs font-bold text-foreground dark:text-white uppercase tracking-wider truncate">
@@ -281,7 +281,7 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
             </div>
 
             {/* Delivery rate footer */}
-            <div className="pt-1.5 border-t /60/60border-border dark:border-white/[0.06] flex items-center justify-between text-[10px] sm:text-[11px] text-muted-foreground tabular-nums">
+            <div className="pt-1.5 border-t border-border/60 dark:border-white/[0.06] flex items-center justify-between text-[10px] sm:text-[11px] text-muted-foreground tabular-nums">
               <span>تسليم COD: <strong className="text-success dark:text-success font-bold">%{codCollectionRate}</strong></span>
               <span>تسليم المسبق: <strong className="text-info dark:text-info font-bold">%{prepaidDeliveryRate}</strong></span>
             </div>

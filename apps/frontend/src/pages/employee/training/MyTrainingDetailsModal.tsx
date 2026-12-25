@@ -31,7 +31,7 @@ export const MyTrainingDetailsModal: React.FC<MyTrainingDetailsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-muted bg-opacity-50 dark:bg-muted dark:bg-opacity-75 overflow-y-auto h-full w-full z-[100] flex justify-center items-center p-4"
+      className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-[100] flex justify-center items-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -77,7 +77,7 @@ export const MyTrainingDetailsModal: React.FC<MyTrainingDetailsModalProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-2 mt-4 gap-4 p-4 rounded-xl bg-white shadow-sm ring-1 ring-border">
+            <div className="grid grid-cols-2 mt-4 gap-4 p-4 rounded-xl bg-card shadow-sm ring-1 ring-border">
               <div className="space-y-1">
                 <p className="text-xs font-bold text-muted-foreground uppercase">
                   {t("employee.training.startDate")}
@@ -114,7 +114,7 @@ export const MyTrainingDetailsModal: React.FC<MyTrainingDetailsModalProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-2 mt-4 gap-4 p-4 rounded-xl bg-white shadow-sm ring-1 ring-border">
+            <div className="grid grid-cols-2 mt-4 gap-4 p-4 rounded-xl bg-card shadow-sm ring-1 ring-border">
               {selectedTraining.duration && (
                 <div className="space-y-1">
                   <p className="text-xs font-bold text-muted-foreground uppercase">
@@ -144,7 +144,7 @@ export const MyTrainingDetailsModal: React.FC<MyTrainingDetailsModalProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-2 mt-4 gap-4 p-4 rounded-xl bg-white shadow-sm ring-1 ring-border">
+            <div className="grid grid-cols-2 mt-4 gap-4 p-4 rounded-xl bg-card shadow-sm ring-1 ring-border">
               <div className="space-y-1">
                 <p className="text-xs font-bold text-muted-foreground uppercase">
                   {t("employee.training.rating")}

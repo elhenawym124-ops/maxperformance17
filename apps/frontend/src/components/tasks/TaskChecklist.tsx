@@ -296,7 +296,7 @@ const TaskChecklist: React.FC<TaskChecklistProps> = ({ taskId, onUpdate }) => {
         checklists.map((checklist) => (
           <div
             key={checklist.id}
-            className="bg-white rounded-lg border border-border overflow-hidden"
+            className="bg-card rounded-lg border border-border overflow-hidden"
           >
             {/* Checklist Header */}
             <div className="bg-gray-50 px-4 py-3 border-b border-border">

@@ -537,7 +537,7 @@ export const PickupsPage: React.FC = () => {
 
       {/* Modal: Create Pickup Request */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border dark:border-border pb-3">
               <div className="flex items-center gap-2">
@@ -757,7 +757,7 @@ export const PickupsPage: React.FC = () => {
 
       {/* Modal: Schedule Pickup */}
       {schedulingPickup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-sm w-full p-5 space-y-4 shadow-xl">
             <h3 className="font-bold text-base flex items-center gap-2">
               <Calendar className="w-5 h-5 text-primary" />
@@ -807,7 +807,7 @@ export const PickupsPage: React.FC = () => {
 
       {/* Modal: Assign Courier */}
       {assigningPickup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-sm w-full p-5 space-y-4 shadow-xl">
             <h3 className="font-bold text-base flex items-center gap-2">
               <UserCheck className="w-5 h-5 text-primary" />
@@ -851,7 +851,7 @@ export const PickupsPage: React.FC = () => {
 
       {/* Modal: Complete Pickup */}
       {completingPickup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-sm w-full p-5 space-y-4 shadow-xl">
             <h3 className="font-bold text-base flex items-center gap-2">
               <PackageCheck className="w-5 h-5 text-success" />
@@ -896,7 +896,7 @@ export const PickupsPage: React.FC = () => {
 
       {/* Drawer / Modal: Pickup Details */}
       {selectedPickup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-end bg-muted backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white dark:bg-muted border-l border-border dark:border-border w-full max-w-lg h-full p-6 shadow-2xl flex flex-col justify-between overflow-y-auto">
             <div className="space-y-5">
               <div className="flex items-center justify-between border-b border-border dark:border-border pb-3">

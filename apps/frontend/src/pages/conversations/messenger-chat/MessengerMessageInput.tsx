@@ -35,7 +35,7 @@ export const MessengerMessageInput: React.FC<MessengerMessageInputProps> = ({
   aiError = null,
 }) => {
   return (
-    <div className="bg-white border-t border-border p-4">
+    <div className="bg-card border-t border-border p-4">
       <div className="flex items-center gap-1">
         <button
           onClick={onOpenSavedReplies}

@@ -290,7 +290,7 @@ export const AcademyScriptViewer: React.FC<Props> = ({ scriptText }) => {
           return (
             <div
               key={sec.id}
-              className="rounded-2xl border border-border/70/90 bg-white p-4 space-y-3 shadow-2xs hover:border-border transition-all"
+              className="rounded-2xl border border-border/70/90 bg-card p-4 space-y-3 shadow-2xs hover:border-border transition-all"
             >
               {/* Section Header */}
               <div className="flex items-center justify-between gap-3">

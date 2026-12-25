@@ -24,9 +24,9 @@ export const LogisticsSlaColumn: React.FC<LogisticsSlaColumnProps> = ({
 
   return (
     <div className="p-3.5 sm:p-4 flex flex-col min-w-0">
-      <div className="flex items-center justify-between pb-2 mb-2 border-b /60/60border-border dark:border-white/[0.06]">
+      <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/60 dark:border-white/[0.06]">
         <div className="flex items-center gap-1.5">
-          <div className="w-6 h-6 rounded-md /10/10bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-md bg-muted text-foreground dark:dark:text-muted-foreground flex items-center justify-center shrink-0">
             <TruckIcon className="h-3.5 w-3.5" />
           </div>
           <h3 className="text-xs font-bold text-foreground dark:text-white uppercase tracking-wider">
@@ -35,7 +35,7 @@ export const LogisticsSlaColumn: React.FC<LogisticsSlaColumnProps> = ({
         </div>
 
         {/* Toggle between Carriers and Branches */}
-        <div className="flex items-center gap-0.5 p-0.5 bg-muted dark:dark:bg-muted rounded-md border /50/50border-border dark:border-white/[0.05] text-[10px]">
+        <div className="flex items-center gap-0.5 p-0.5 bg-muted dark:dark:bg-muted rounded-md border border-border/50 dark:border-white/[0.05] text-[10px]">
           <button
             type="button"
             onClick={() => setLogisticsView("carriers")}

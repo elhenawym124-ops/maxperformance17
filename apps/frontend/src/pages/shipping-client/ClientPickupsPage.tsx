@@ -116,7 +116,7 @@ export default function ClientPickupsPage() {
       )}
 
       {/* Table */}
-      <div className="bg-white rounded-lg border border-border overflow-hidden">
+      <div className="bg-card rounded-lg border border-border overflow-hidden">
         {loading ? (
           <div className="py-16 text-center text-xs text-muted-foreground">جاري تحميل طلبات البيكاب...</div>
         ) : pickups.length === 0 ? (
@@ -178,7 +178,7 @@ export default function ClientPickupsPage() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg border border-border w-full max-w-lg p-5 space-y-4">
+          <div className="bg-card rounded-lg border border-border w-full max-w-lg p-5 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <h2 className="text-sm font-bold text-foreground">طلب بيكاب جديد</h2>
               <button

@@ -35,7 +35,7 @@ export function FreeShippingSection({
   const msgHelpParts = t("promotionSettings.freeShippingMessageDesc").split(
     AMOUNT_TOKEN,
   );
-  const lockedFieldsClass = "/50/50bg-muted cursor-not-allowed";
+  const lockedFieldsClass = "bg-muted/50 cursor-not-allowed";
 
   return (
     <PromoSection
@@ -187,7 +187,7 @@ export function FreeShippingSection({
               "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
               preview.live
                 ? "bg-background/15 text-background"
-                : "/70/70bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground",
+                : "bg-muted/70 text-muted-foreground dark:bg-muted dark:text-muted-foreground",
             )}
           >
             {t("promotionSettings.storeBadge")}

@@ -25,7 +25,7 @@ export const DeliveryRunReassignModal: React.FC<DeliveryRunReassignModalProps> =
   onConfirm
 }) => {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-muted backdrop-blur-sm">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
         <div className="flex items-center gap-2 border-b border-border dark:border-border pb-3">
           <ArrowRightCircleIcon className="w-5 h-5 text-warning" />

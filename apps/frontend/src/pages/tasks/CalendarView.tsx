@@ -477,7 +477,7 @@ const CalendarView: React.FC = () => {
                   className={`min-h-[400px] p-3 border rounded-lg ${
                     day.isToday
                       ? "border-primary border-2 bg-primary/10"
-                      : "border-border bg-white"
+                      : "border-border bg-card"
                   }`}
                 >
                   <div className="text-center mb-3">
@@ -496,7 +496,7 @@ const CalendarView: React.FC = () => {
                       <button
                         key={task.id}
                         onClick={() => openTaskModal(task)}
-                        className={`w-full text-right p-2 rounded-lg border-r-4 ${getStatusColor(task.status)} bg-white shadow-sm hover:shadow-md transition-shadow`}
+                        className={`w-full text-right p-2 rounded-lg border-r-4 ${getStatusColor(task.status)} bg-card shadow-sm hover:shadow-md transition-shadow`}
                       >
                         <div className="flex items-center mb-1">
                           <span
@@ -544,7 +544,7 @@ const CalendarView: React.FC = () => {
                   <div
                     key={task.id}
                     onClick={() => openTaskModal(task)}
-                    className={`p-4 rounded-lg border-r-4 ${getStatusColor(task.status)} bg-white shadow hover:shadow-md transition-shadow cursor-pointer`}
+                    className={`p-4 rounded-lg border-r-4 ${getStatusColor(task.status)} bg-card shadow hover:shadow-md transition-shadow cursor-pointer`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center">
@@ -607,7 +607,7 @@ const CalendarView: React.FC = () => {
 
       {/* Task Stats */}
       <div className="grid grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
+        <div className="bg-card rounded-lg shadow p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">مهام هذا الشهر</p>
@@ -616,7 +616,7 @@ const CalendarView: React.FC = () => {
             <CalendarIcon className="h-10 w-10 text-primary" />
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow p-4">
+        <div className="bg-card rounded-lg shadow p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">مكتملة</p>
@@ -632,7 +632,7 @@ const CalendarView: React.FC = () => {
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow p-4">
+        <div className="bg-card rounded-lg shadow p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">قيد التنفيذ</p>
@@ -646,7 +646,7 @@ const CalendarView: React.FC = () => {
             <ClockIcon className="h-10 w-10 text-primary" />
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow p-4">
+        <div className="bg-card rounded-lg shadow p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">متأخرة</p>
@@ -667,8 +667,8 @@ const CalendarView: React.FC = () => {
 
       {/* Task Modal */}
       {showTaskModal && selectedTask && (
-        <div className="fixed inset-0 bg-muted bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-white">
+        <div className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-card">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-medium text-foreground">
                 تفاصيل المهمة

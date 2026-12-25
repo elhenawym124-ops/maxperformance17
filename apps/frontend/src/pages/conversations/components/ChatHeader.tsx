@@ -18,7 +18,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
   isConnected,
 }) => {
   return (
-    <div className="flex-shrink-0 bg-white/80 backdrop-blur-sm border-b border-border p-6 shadow-sm">
+    <div className="flex-shrink-0 bg-card/80 backdrop-blur-sm border-b border-border p-6 shadow-sm">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4 space-x-reverse">
           <div className="relative">

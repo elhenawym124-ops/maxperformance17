@@ -3,7 +3,7 @@ import React from "react";
 const ConversationsTest: React.FC = () => {
   return (
     <div className="p-6">
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="bg-card rounded-lg shadow-md p-6">
         <h1 className="text-2xl font-bold text-foreground mb-4">
           🚀 اختبار الصفحة المحسنة
         </h1>

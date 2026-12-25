@@ -28,7 +28,7 @@ export const OrdersVelocityChart: React.FC<OrdersVelocityChartProps> = ({
   if (!data || data.length <= 1) return null;
 
   return (
-    <div className="border-b /80/80border-border dark:border-white/[0.08] p-3 sm:p-4 bg-white dark:bg-[#0a0a0c]">
+    <div className="border-b border-border/80 dark:border-white/[0.08] p-3 sm:p-4 bg-white dark:bg-[#0a0a0c]">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2.5 border-b border-border dark:border-white/[0.06] gap-2 mb-3">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-md bg-primary/10 text-primary dark:text-primary flex items-center justify-center shrink-0">
@@ -42,7 +42,7 @@ export const OrdersVelocityChart: React.FC<OrdersVelocityChartProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 bg-muted dark:dark:bg-muted p-0.5 rounded-lg border /60/60border-border dark:border-white/[0.05] text-xs self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-muted dark:dark:bg-muted p-0.5 rounded-lg border border-border/60 dark:border-white/[0.05] text-xs self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setTrendMetric("orders")}

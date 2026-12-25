@@ -96,7 +96,7 @@ const DentalPortalLoginPage: React.FC = () => {
       style={{ "--portal-primary": accentColor, "--auth-accent": accentColor } as React.CSSProperties}
     >
       <div className="w-full max-w-md">
-        <div className="rounded-2xl border bg-white p-6 sm:p-8 shadow-sm">
+        <div className="rounded-2xl border bg-card p-6 sm:p-8 shadow-sm">
           <div className="mb-6 text-center">
             {resolvedLogo ? (
               <img

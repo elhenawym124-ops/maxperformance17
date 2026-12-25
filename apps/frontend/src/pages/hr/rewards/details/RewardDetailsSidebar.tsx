@@ -21,7 +21,7 @@ export const RewardDetailsSidebar: React.FC<RewardDetailsSidebarProps> = ({
   return (
     <div className="space-y-6">
       {/* Reward Type Info */}
-      <div className="bg-white rounded-lg shadow p-6">
+      <div className="bg-card rounded-lg shadow p-6">
         <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
           <Info className="w-5 h-5 text-primary" />
           نوع المكافأة
@@ -63,7 +63,7 @@ export const RewardDetailsSidebar: React.FC<RewardDetailsSidebarProps> = ({
       </div>
 
       {/* Timeline */}
-      <div className="bg-white rounded-lg shadow p-6">
+      <div className="bg-card rounded-lg shadow p-6">
         <h3 className="text-lg font-semibold text-foreground mb-4">
           السجل الزمني
         </h3>

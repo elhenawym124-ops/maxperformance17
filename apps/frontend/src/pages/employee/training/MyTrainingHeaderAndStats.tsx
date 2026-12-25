@@ -78,7 +78,7 @@ export const MyTrainingHeaderAndStats: React.FC<
                 onClick={() => setStatusFilter(status)}
                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                   statusFilter === status
-                    ? "bg-white text-primary shadow-sm"
+                    ? "bg-card text-primary shadow-sm"
                     : "text-muted-foreground hover:text-primary"
                 }`}
               >

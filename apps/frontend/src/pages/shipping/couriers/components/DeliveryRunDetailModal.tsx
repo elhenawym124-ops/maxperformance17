@@ -50,7 +50,7 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm print:p-0 print:bg-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm print:p-0 print:bg-white">
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-[1200px] max-h-[90vh] shadow-xl flex flex-col overflow-hidden print:border-none print:shadow-none print:max-h-none">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border dark:border-border print:hidden">

@@ -443,7 +443,7 @@ const AutomationRules: React.FC = () => {
 
       {/* Create Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-muted p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-2xl ring-1 ring-border dark:bg-muted dark:ring-border" dir={isEn ? "ltr" : "rtl"}>
             <div className="border-b border-border bg-muted p-6 dark:border-border dark:bg-muted">
               <h2 className="text-xl font-black text-foreground dark:text-white">

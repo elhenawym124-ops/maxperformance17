@@ -59,7 +59,7 @@ export const AffiliateRowActions: React.FC<AffiliateRowActionsProps> = ({
           disabled={affiliate.isMissingRecord}
           className={`text-xs px-2 py-1.5 rounded-lg border outline-none focus:ring-2 focus:ring-primary ${
             isDark
-              ? "bg-foreground border-border text-muted-foreground"
+              ? "bg-muted border-border text-muted-foreground"
               : "bg-card border-border"
           }`}
         >

@@ -145,7 +145,7 @@ export const CampaignHeaderSection: React.FC<CampaignHeaderSectionProps> = ({
             href={`https://adsmanager.facebook.com/adsmanager/manage/campaigns?selected_campaign_ids=${campaign.facebookCampaignId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-xs font-bold text-foreground hover:bg-muted transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-muted transition-colors"
             title={
               isEn ? "Open in Facebook Ads Manager" : "فتح في مدير إعلانات فيسبوك"
             }
@@ -158,7 +158,7 @@ export const CampaignHeaderSection: React.FC<CampaignHeaderSectionProps> = ({
         <button
           onClick={onRefresh}
           disabled={refreshing || syncing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-50 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-50 transition-colors"
         >
           <ArrowPathIcon
             className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}

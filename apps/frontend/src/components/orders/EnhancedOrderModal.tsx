@@ -52,7 +52,7 @@ export const EnhancedOrderModal: React.FC<EnhancedOrderModalProps> = (props) => 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-center /55/55bg-muted backdrop-blur-md dark:dark:bg-muted sm:p-4 overscroll-contain modal-overlay"
+      className="fixed inset-0 z-50 flex justify-center bg-black/55 backdrop-blur-md sm:p-4 overscroll-contain modal-overlay"
       onClick={(e) => e.target === e.currentTarget && onClose()}
       role="dialog"
       aria-modal="true"
@@ -61,7 +61,7 @@ export const EnhancedOrderModal: React.FC<EnhancedOrderModalProps> = (props) => 
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="relative flex max-h-[calc(100vh-0.5rem)] flex-col overflow-hidden rounded-t-[28px] border /70/70border-border bg-white/96 shadow-2xl dark:dark:border-border dark:dark:bg-muted sm:max-h-[calc(100vh-2rem)] sm:rounded-[24px] modal-panel"
+        className="relative flex max-h-[calc(100vh-0.5rem)] flex-col overflow-hidden rounded-t-[28px] border border-border/70 bg-white/96 shadow-2xl dark:dark:border-border dark:dark:bg-muted sm:max-h-[calc(100vh-2rem)] sm:rounded-[24px] modal-panel"
       >
         <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-muted dark:dark:bg-muted sm:hidden" />
         <div className="flex-1 overflow-y-auto px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3">

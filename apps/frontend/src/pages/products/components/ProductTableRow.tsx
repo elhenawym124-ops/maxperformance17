@@ -216,7 +216,7 @@ const ProductTableRow: React.FC<ProductTableRowProps> = ({
 
   return (
     <tr
-      className={`hover:bg-zinc-50/70 dark:hover:bg-muted transition-colors ${selected ? "/70/70bg-muted dark:bg-muted" : ""}`}
+      className={`hover:bg-zinc-50/70 dark:hover:bg-muted transition-colors ${selected ? "bg-muted/70 dark:bg-muted" : ""}`}
     >
       {canSelect && (
         <td className="px-4 py-2">

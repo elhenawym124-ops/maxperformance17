@@ -131,7 +131,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
         <aside
           className={`${
             sidebarOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
-          } fixed right-0 top-0 z-40 flex h-screen w-64 shrink-0 flex-col border-l bg-white shadow-lg transition-transform duration-200 lg:sticky`}
+          } fixed right-0 top-0 z-40 flex h-screen w-64 shrink-0 flex-col border-l bg-card shadow-lg transition-transform duration-200 lg:sticky`}
         >
           <div className="border-b p-5">
             {branding.name ? (
@@ -214,7 +214,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
         {sidebarOpen ? <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => setSidebarOpen(false)} /> : null}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur-sm shadow-2xs">
+          <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur-sm shadow-2xs">
             <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
               <div className="flex min-w-0 items-center gap-2 lg:hidden">
                 <button

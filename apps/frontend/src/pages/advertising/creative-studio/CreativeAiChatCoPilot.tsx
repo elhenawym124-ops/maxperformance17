@@ -362,7 +362,7 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
                   className={`p-3 rounded-xl text-xs leading-relaxed ${
                     isUser
                       ? "bg-foreground text-background rounded-tr-xs"
-                      : "/90/90bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border rounded-tl-xs"
+                      : "bg-muted/90 dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border rounded-tl-xs"
                   }`}
                 >
                   <p className="whitespace-pre-line">{msg.text}</p>

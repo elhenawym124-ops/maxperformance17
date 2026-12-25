@@ -334,7 +334,7 @@ const CourierPayrollPage: React.FC = () => {
 
       {/* Pay Modal */}
       {payingPayroll && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-md shadow-2xl p-6 space-y-4 text-xs sm:text-sm">
             <div className="flex items-center justify-between border-b border-border dark:border-border pb-3">
               <h3 className="font-bold text-base flex items-center gap-1.5">

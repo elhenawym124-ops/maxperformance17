@@ -28,7 +28,7 @@ export const AffiliatesFiltersRow: React.FC<AffiliatesFiltersRowProps> = ({
           onChange={(e) => setSearchTerm(e.target.value)}
           className={`w-full pe-10 ps-4 py-2.5 sm:py-3 text-sm rounded-xl border ${
             isDark
-              ? "bg-foreground border-border text-white placeholder-muted"
+              ? "bg-muted border-border text-white placeholder-muted"
               : "bg-card border-border text-foreground shadow-sm"
           } outline-none focus:ring-2 focus:ring-primary transition-all`}
         />
@@ -44,7 +44,7 @@ export const AffiliatesFiltersRow: React.FC<AffiliatesFiltersRowProps> = ({
                 ? "bg-info text-info-foreground shadow-lg shadow-primary/20"
                 : `${
                     isDark
-                      ? "bg-foreground text-muted-foreground border-border hover:text-white"
+                      ? "bg-muted text-muted-foreground border-border hover:text-white"
                       : "bg-card text-foreground border-border hover:bg-muted"
                   } border`
             }`}

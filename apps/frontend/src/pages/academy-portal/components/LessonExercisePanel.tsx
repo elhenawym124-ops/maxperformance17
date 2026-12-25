@@ -157,7 +157,7 @@ export const LessonExercisePanel: React.FC<Props> = ({
               onChange={(e) => setSubmissionText(e.target.value)}
               rows={6}
               placeholder="اكتب هنا إجابتك أو خطوات تطبيقك العملي لهذا الدرس..."
-              className="w-full p-3.5 rounded-2xl border border-border/70 bg-white text-xs text-foreground leading-relaxed placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all resize-y"
+              className="w-full p-3.5 rounded-2xl border border-border/70 bg-card text-xs text-foreground leading-relaxed placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all resize-y"
             />
           </label>
 
@@ -171,7 +171,7 @@ export const LessonExercisePanel: React.FC<Props> = ({
               onChange={(e) => setSubmissionUrl(e.target.value)}
               placeholder="https://..."
               dir="ltr"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-border/70 bg-white text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border/70 bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all"
             />
           </label>
 

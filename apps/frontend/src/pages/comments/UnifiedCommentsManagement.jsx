@@ -860,7 +860,7 @@ const UnifiedCommentsManagement = () => {
                         handlePageChange(pagination.currentPage - 1)
                       }
                       disabled={pagination.currentPage === 1}
-                      className="relative inline-flex items-center px-4 py-2 border-2 border-border text-sm font-semibold rounded-xl text-foreground bg-white hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                      className="relative inline-flex items-center px-4 py-2 border-2 border-border text-sm font-semibold rounded-xl text-foreground bg-card hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                     >
                       السابق
                     </button>
@@ -871,7 +871,7 @@ const UnifiedCommentsManagement = () => {
                       disabled={
                         pagination.currentPage === pagination.totalPages
                       }
-                      className="me-3 relative inline-flex items-center px-4 py-2 border-2 border-border text-sm font-semibold rounded-xl text-foreground bg-white hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                      className="me-3 relative inline-flex items-center px-4 py-2 border-2 border-border text-sm font-semibold rounded-xl text-foreground bg-card hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                     >
                       التالي
                     </button>
@@ -907,7 +907,7 @@ const UnifiedCommentsManagement = () => {
                             handlePageChange(pagination.currentPage - 1)
                           }
                           disabled={pagination.currentPage === 1}
-                          className="relative inline-flex items-center px-3 py-2 rounded-lg bg-white border-2 border-border text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                          className="relative inline-flex items-center px-3 py-2 rounded-lg bg-card border-2 border-border text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                         >
                           السابق
                         </button>
@@ -933,7 +933,7 @@ const UnifiedCommentsManagement = () => {
                                 onClick={() => handlePageChange(page)}
                                 className={`relative inline-flex items-center px-4 py-2 text-sm font-bold rounded-lg transition-all ${page === pagination.currentPage
                                     ? "bg-gradient-to-r from-blue-600 to-primary text-white shadow-lg scale-105"
-                                    : "bg-white border-2 border-border text-foreground hover:bg-muted"
+                                    : "bg-card border-2 border-border text-foreground hover:bg-muted"
                                   }`}
                               >
                                 {page}
@@ -948,7 +948,7 @@ const UnifiedCommentsManagement = () => {
                           disabled={
                             pagination.currentPage === pagination.totalPages
                           }
-                          className="relative inline-flex items-center px-3 py-2 rounded-lg bg-white border-2 border-border text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                          className="relative inline-flex items-center px-3 py-2 rounded-lg bg-card border-2 border-border text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                         >
                           التالي
                         </button>

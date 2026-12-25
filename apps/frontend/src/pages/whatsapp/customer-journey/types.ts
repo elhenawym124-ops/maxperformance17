@@ -166,7 +166,7 @@ export const journeyStatusClasses: Record<string, string> = {
   COMPLETED:
     "border-primary/70 bg-primary/10 text-primary dark:border-primary/40 dark:text-primary",
   CANCELLED:
-    "/70/70border-border bg-muted text-foreground dark:border-border dark:text-muted-foreground",
+    "border-border/70 bg-muted text-foreground dark:border-border dark:text-muted-foreground",
   FAILED:
     "border-destructive/70 bg-destructive/10 text-destructive dark:border-destructive/40 dark:text-destructive",
   NOT_STARTED:

@@ -34,7 +34,7 @@ export default function ClientPortalShell() {
   return (
     <div className="min-h-screen bg-muted flex flex-col" dir="rtl">
       {/* Top bar */}
-      <header className="bg-white border-b border-border px-4 py-3 flex items-center justify-between gap-2">
+      <header className="bg-card border-b border-border px-4 py-3 flex items-center justify-between gap-2">
         <span className="font-semibold text-foreground text-base">بوابة العميل - الشحن</span>
         <div className="flex items-center gap-2">
           <PortalPushToggle portal="client" />

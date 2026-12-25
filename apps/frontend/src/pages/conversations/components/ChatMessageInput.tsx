@@ -21,7 +21,7 @@ export const ChatMessageInput: React.FC<ChatMessageInputProps> = ({
   onKeyPress,
 }) => {
   return (
-    <div className="flex-shrink-0 bg-white/80 backdrop-blur-sm border-t border-border p-6 shadow-lg">
+    <div className="flex-shrink-0 bg-card/80 backdrop-blur-sm border-t border-border p-6 shadow-lg">
       <div className="flex items-end space-x-3 space-x-reverse">
         <button
           type="button"

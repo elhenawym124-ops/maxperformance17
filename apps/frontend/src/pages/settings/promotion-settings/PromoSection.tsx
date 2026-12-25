@@ -32,7 +32,7 @@ export function PromoSection({
     <section
       className={cn(
         "rounded-[24px] border bg-white/80 p-5 shadow-xs transition-colors dark:bg-muted dark:shadow-none",
-        isOn ? accentClassName.sectionBorder : "/70/70border-border dark:border-border",
+        isOn ? accentClassName.sectionBorder : "border-border/70 dark:border-border",
       )}
     >
       <div className="flex flex-wrap items-center gap-3">

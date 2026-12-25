@@ -80,7 +80,7 @@ export const ClientSettlementDetailModal: React.FC<ClientSettlementDetailModalPr
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-[1200px] max-h-[90vh] flex flex-col border border-border">
+      <div className="bg-card rounded-xl shadow-xl w-full max-w-[1200px] max-h-[90vh] flex flex-col border border-border">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2">

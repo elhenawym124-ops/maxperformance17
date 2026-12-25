@@ -11,7 +11,7 @@ export const getTierColorClass = (tier: string): string => {
     case "TIER_D":
       return "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20";
     default:
-      return "/10/10bg-muted text-muted-foreground dark:text-muted-foreground border-border";
+      return "bg-muted text-muted-foreground dark:text-muted-foreground border-border";
   }
 };
 

@@ -96,7 +96,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
                   settings.isActive
                     ? "bg-info"
                     : isDark
-                      ? "bg-foreground border border-border"
+                      ? "bg-muted border border-border"
                       : "bg-muted"
                 }`}
               />
@@ -180,7 +180,7 @@ export const AffiliateStatusCards: React.FC<AffiliateStatusCardsProps> = ({
                   settings.autoApproveAffiliates
                     ? "bg-success dark:bg-success"
                     : isDark
-                      ? "bg-foreground border border-border"
+                      ? "bg-muted border border-border"
                       : "bg-muted"
                 }`}
               />

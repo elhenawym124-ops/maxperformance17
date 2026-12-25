@@ -191,7 +191,7 @@ export const AffiliateTableRow: React.FC<AffiliateTableRowProps> = ({
                 value={newCommission}
                 onChange={(e) => setNewCommission(parseFloat(e.target.value))}
                 className={`w-16 px-2 py-1 rounded border text-xs tabular-nums ${
-                  isDark ? "bg-foreground border-border text-white" : "bg-card"
+                  isDark ? "bg-muted border-border text-white" : "bg-card"
                 }`}
               />
               <button

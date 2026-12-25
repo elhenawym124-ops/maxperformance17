@@ -90,7 +90,7 @@ const DentalPortalLayout: React.FC = () => {
 
   return (
     <div dir="rtl" className="min-h-screen bg-muted/30 flex flex-col" style={{ "--portal-primary": accentColor, "--auth-accent": accentColor } as React.CSSProperties}>
-      <header className="sticky top-0 z-40 border-b bg-white shadow-sm">
+      <header className="sticky top-0 z-40 border-b bg-card shadow-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-4">
           <Link
             to="/dental-portal/dashboard"
@@ -160,7 +160,7 @@ const DentalPortalLayout: React.FC = () => {
         <Outlet />
       </main>
 
-      <footer className="border-t bg-white py-4 text-center text-xs text-muted-foreground">{t("dentalPortal.layout.footer")}</footer>
+      <footer className="border-t bg-card py-4 text-center text-xs text-muted-foreground">{t("dentalPortal.layout.footer")}</footer>
     </div>
   );
 };

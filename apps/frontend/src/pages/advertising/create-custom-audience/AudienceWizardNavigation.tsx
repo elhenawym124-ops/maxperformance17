@@ -22,7 +22,7 @@ export const AudienceWizardNavigation: React.FC<AudienceWizardNavigationProps> =
       <button
         onClick={onPrevious}
         disabled={currentStep === 1}
-        className="px-6 py-2 text-foreground bg-white border border-border rounded-lg hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+        className="px-6 py-2 text-foreground bg-card border border-border rounded-lg hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
       >
         السابق
       </button>

@@ -77,7 +77,7 @@ export const AddPermissionDialog: React.FC<AddPermissionDialogProps> = ({
                   setFormData({ ...formData, employeeId: v })
                 }
               >
-                <SelectTrigger className="/50/50bg-muted dark:bg-muted border-border dark:border-border h-11 sm:h-12 text-right text-xs sm:text-sm">
+                <SelectTrigger className="bg-muted/50 dark:bg-muted border-border dark:border-border h-11 sm:h-12 text-right text-xs sm:text-sm">
                   <SelectValue placeholder={t("employee.permissions.employeePlaceholder")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-[250px] p-2">

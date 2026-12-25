@@ -42,7 +42,7 @@ export const CreateDeliveryRunModal: React.FC<CreateDeliveryRunModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-lg p-6 space-y-4 shadow-xl">
         <div className="flex items-center justify-between border-b border-border dark:border-border pb-3">
           <div className="flex items-center gap-2">

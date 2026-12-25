@@ -167,7 +167,7 @@ export function SidebarFlatView({
                       );
                     })}
 
-                    <div className="/50/50bg-muted px-4 py-2.5 dark:bg-muted">
+                    <div className="bg-muted/50 px-4 py-2.5 dark:bg-muted">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-muted-foreground">
                           <ShieldCheckIcon className="ms-1 inline h-3.5 w-3.5" />

@@ -120,7 +120,7 @@ export const WholesaleOrdersPage: React.FC = () => {
   return (
     <div dir="rtl" className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-border shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-6 rounded-xl border border-border shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <ShoppingBag className="text-indigo-600" size={26} />
@@ -158,7 +158,7 @@ export const WholesaleOrdersPage: React.FC = () => {
             className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
               statusFilter === tab.key
                 ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-white text-foreground hover:bg-muted border border-border'
+                : 'bg-card text-foreground hover:bg-muted border border-border'
             }`}
           >
             {tab.label}
@@ -168,7 +168,7 @@ export const WholesaleOrdersPage: React.FC = () => {
 
       {/* Orders List */}
       {loading ? (
-        <div className="flex justify-center items-center py-20 bg-white rounded-xl border border-border">
+        <div className="flex justify-center items-center py-20 bg-card rounded-xl border border-border">
           <div className="text-center text-muted-foreground">
             <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-primary mb-2" />
             <p className="text-sm">جاري تحميل طلبات الجملة...</p>
@@ -180,7 +180,7 @@ export const WholesaleOrdersPage: React.FC = () => {
           <span>{error}</span>
         </div>
       ) : orders.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-border">
+        <div className="p-12 text-center bg-card rounded-xl border border-border">
           <Package className="mx-auto text-muted-foreground mb-3" size={48} />
           <h3 className="text-lg font-bold text-foreground">لا توجد طلبات في هذا القسم</h3>
           <p className="text-sm text-muted-foreground mt-1">لم تقم بإنشاء أي طلبات توريد جملة تطابق هذا الفلتر بعد.</p>
@@ -190,7 +190,7 @@ export const WholesaleOrdersPage: React.FC = () => {
           {orders.map((order) => (
             <div
               key={order.id}
-              className="bg-white p-5 rounded-xl border border-border shadow-sm hover:border-primary transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="bg-card p-5 rounded-xl border border-border shadow-sm hover:border-primary transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1.5">
                 <div className="flex items-center gap-3 flex-wrap">
@@ -241,7 +241,7 @@ export const WholesaleOrdersPage: React.FC = () => {
       {/* Order Details Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-border p-6 space-y-6">
+          <div className="bg-card rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-border p-6 space-y-6">
             <div className="flex items-center justify-between border-b pb-4">
               <div>
                 <h3 className="text-lg font-bold text-foreground">
