@@ -290,7 +290,7 @@ export const SessionList: React.FC<SessionListProps> = ({
 
       {/* Lightweight Delete Confirm Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-sm w-full p-5 shadow-xl space-y-4">
             <div>
               <h4 className="text-sm font-bold text-foreground dark:text-muted-foreground">Delete Session?</h4>

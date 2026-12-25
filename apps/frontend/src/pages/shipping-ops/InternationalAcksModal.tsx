@@ -56,7 +56,7 @@ export const InternationalAcksModal: React.FC<Props> = ({ isOpen, onClose, onAck
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
       <div className="relative w-full max-w-3xl bg-white dark:bg-muted border border-border dark:border-border rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="p-4 border-b border-border dark:border-border flex items-center justify-between bg-muted dark:bg-muted">

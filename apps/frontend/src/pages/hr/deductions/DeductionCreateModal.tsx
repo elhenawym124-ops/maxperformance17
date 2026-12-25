@@ -24,7 +24,7 @@ export const DeductionCreateModal: React.FC<DeductionCreateModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-muted bg-opacity-50 dark:bg-muted dark:bg-opacity-75 overflow-y-auto h-full w-full z-50">
+    <div className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-50">
       <div className="relative top-20 mx-auto p-5 border border-border dark:border-border w-full max-w-2xl shadow-lg rounded-md bg-card">
         <div className="mt-3">
           <h3 className="text-lg font-medium text-foreground mb-4">

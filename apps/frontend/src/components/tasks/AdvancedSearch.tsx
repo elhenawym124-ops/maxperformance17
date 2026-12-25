@@ -254,7 +254,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-muted bg-opacity-50 overflow-y-auto h-full w-full z-50">
+    <div className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-50">
       <div className="relative top-5 mx-auto p-5 border w-full max-w-4xl shadow-lg rounded-md bg-card max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
@@ -734,7 +734,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 
         {/* Save Search Modal */}
         {showSaveModal && (
-          <div className="fixed inset-0 bg-muted bg-opacity-50 flex items-center justify-center z-60">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-60">
             <div className="bg-card rounded-lg p-6 w-full max-w-sm">
               <h3 className="text-lg font-medium text-foreground mb-4">
                 حفظ البحث

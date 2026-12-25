@@ -29,7 +29,7 @@ export const CheckoutConfirmModal: React.FC<CheckoutConfirmModalProps> = ({
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 dark:bg-muted backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-card rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
         <div className="p-6">
           <div className="flex items-center justify-center w-16 h-16 mx-auto mb-4 bg-primary/10 dark:bg-primary/20 rounded-full">

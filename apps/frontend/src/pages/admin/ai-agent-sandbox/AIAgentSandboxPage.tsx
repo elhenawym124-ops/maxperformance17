@@ -322,7 +322,7 @@ const AIAgentSandboxPage: React.FC = () => {
 
       {/* Export Session Modal overlay */}
       {exportDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm select-none">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-sm w-full p-5 shadow-xl space-y-4">
             <div>
               <h4 className="text-sm font-bold text-foreground dark:text-muted-foreground">Export Session</h4>
@@ -362,7 +362,7 @@ const AIAgentSandboxPage: React.FC = () => {
 
       {/* Agent Profile Modal */}
       {agentProfileDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-muted backdrop-blur-sm select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm select-none">
           <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-2xl w-full p-5 shadow-xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between mb-4">
               <h4 className="text-sm font-bold text-foreground dark:text-muted-foreground">Agent Profile</h4>

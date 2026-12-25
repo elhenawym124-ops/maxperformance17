@@ -31,7 +31,7 @@ export const MyTrainingDetailsModal: React.FC<MyTrainingDetailsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-muted bg-opacity-50 dark:bg-muted dark:bg-opacity-75 overflow-y-auto h-full w-full z-[100] flex justify-center items-center p-4"
+      className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-[100] flex justify-center items-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

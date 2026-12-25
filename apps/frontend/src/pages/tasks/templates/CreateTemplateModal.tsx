@@ -32,7 +32,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-muted bg-opacity-50 dark:bg-black dark:bg-opacity-70 overflow-y-auto h-full w-full z-50">
+    <div className="fixed inset-0 bg-black/50 dark:bg-black/70 overflow-y-auto h-full w-full z-50">
       <div className="relative top-10 mx-auto p-5 border border-border dark:border-border w-full max-w-2xl shadow-lg rounded-md bg-card">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-medium text-foreground">

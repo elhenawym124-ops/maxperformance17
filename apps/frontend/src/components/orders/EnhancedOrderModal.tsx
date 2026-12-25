@@ -52,7 +52,7 @@ export const EnhancedOrderModal: React.FC<EnhancedOrderModalProps> = (props) => 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-center /55/55bg-muted backdrop-blur-md dark:dark:bg-muted sm:p-4 overscroll-contain modal-overlay"
+      className="fixed inset-0 z-50 flex justify-center bg-black/55 backdrop-blur-md sm:p-4 overscroll-contain modal-overlay"
       onClick={(e) => e.target === e.currentTarget && onClose()}
       role="dialog"
       aria-modal="true"

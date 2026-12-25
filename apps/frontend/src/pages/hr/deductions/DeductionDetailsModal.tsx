@@ -26,7 +26,7 @@ export const DeductionDetailsModal: React.FC<DeductionDetailsModalProps> = ({
     ] || DEDUCTION_STATUS.PENDING;
 
   return (
-    <div className="fixed inset-0 bg-muted bg-opacity-50 dark:bg-muted dark:bg-opacity-75 overflow-y-auto h-full w-full z-50">
+    <div className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-50">
       <div className="relative top-20 mx-auto p-5 border border-border dark:border-border w-full max-w-2xl shadow-lg rounded-md bg-card max-h-[80vh] overflow-y-auto">
         <div className="mt-3">
           <div className="flex justify-between items-center mb-4">

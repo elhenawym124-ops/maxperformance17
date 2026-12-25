@@ -667,7 +667,7 @@ const CalendarView: React.FC = () => {
 
       {/* Task Modal */}
       {showTaskModal && selectedTask && (
-        <div className="fixed inset-0 bg-muted bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div className="fixed inset-0 bg-black/50 overflow-y-auto h-full w-full z-50">
           <div className="relative top-20 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-card">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-medium text-foreground">
