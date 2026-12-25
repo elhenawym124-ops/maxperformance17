@@ -79,9 +79,14 @@ _PRICE_BEFORE_RE = re.compile(
     re.IGNORECASE,
 )
 _COMPARE_OR_SAVING_PREFIX = re.compile(
-    r"(?:بدل(?:اً|ا)?|مشطوب|قبل\s+الخصم|توفير|وفّر|وفر|خصم|was|instead\s+of|save|off|discount)\s*[:\-–—]?\s*$",
+    r"(?:بدل(?:اً|ا)?|مشطوب|قبل\s+الخصم|توفير|وفّر|وفر|خصم|تقريباً|تقريبا|حوالي|was|instead\s+of|save|off|discount|approx\.?|≈|~)\s*[:\-–—]?\s*$",
     re.IGNORECASE,
 )
+_STRIKETHROUGH_TAG_RE = re.compile(r"\[(?:مشطوب|strikethrough)\s*:[^\]]*\]", re.IGNORECASE)
+_TOGGLE_AXIS_LABELS = {
+    "class type", "teaching language", "language", "mode", "format", "session type", "plan type",
+    "نوع الدراسة", "نوع الحصة", "نوع الجلسة", "لغة التدريس", "اللغة", "نظام الدراسة",
+}
 _NON_PRICE_SUFFIX = re.compile(
     r"^\s*(?:\+|طالب|طلاب|خريج|خريجين|سنة|سنوات|ساعة|ساعات|حصة|حصص|students?|graduates?|parents?|years?|hours?|sessions?)",
     re.IGNORECASE,
@@ -108,9 +113,9 @@ def _strip_untrusted_wrapper(content: str) -> str:
 
 def _detect_billing_cycle(text_val: str) -> str | None:
     low = _normalize_digits(text_val).lower()
-    if any(k in low for k in ("12 شهر", "12 month", "سنوي", "سنوياً", "yearly", "annual", "/year", "per year")):
+    if any(k in low for k in ("12 شهر", "12 month", "12-month", "سنوي", "سنوياً", "yearly", "annual", "/year", "per year")):
         return "yearly"
-    if any(k in low for k in ("3 شهور", "3 أشهر", "3 month", "6 شهور", "6 أشهر", "6 month", "كورس", "دبلومة", "course", "track")):
+    if any(k in low for k in ("3 شهور", "3 أشهر", "3 month", "3-month", "6 شهور", "6 أشهر", "6 month", "6-month", "كورس", "دبلومة", "course", "track")):
         return "one_time"
     if any(k in low for k in ("شهري", "شهرياً", "/شهر", "في الشهر", "monthly", "/mo", "/month", "per month")):
         return "monthly"
@@ -156,8 +161,10 @@ def _iter_line_prices(line: str) -> Iterator[tuple[float, str | None, int, int]]
 
 
 def _clean_label(raw: str) -> str:
-    txt = re.sub(r"[#*_`~|]+", " ", raw or "")
-    txt = re.sub(r"\s+", " ", txt).strip(" -–—:،.,/()")
+    txt = _STRIKETHROUGH_TAG_RE.sub(" ", raw or "")
+    txt = re.sub(r"\(\s*(?:بدل(?:اً|ا)?|قبل\s+الخصم|was)\s+[^)]*\)", " ", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"[#*_`~|→←]+|->|<-", " ", txt)
+    txt = re.sub(r"\s+", " ", txt).strip(" -–—:،.,/()≈")
     return txt[:140]
 
 
@@ -169,9 +176,22 @@ def _extract_text_packages(content: str, page_url: str, limit: int = 30) -> list
 
     found: dict[tuple[str, float], dict[str, Any]] = {}
     table_headers: list[str] = []
-    current_heading = ""
+    section_heading = ""
+    sub_heading = ""
+    toggle_axes: list[list[str]] = []
+    collecting_axis: list[str] | None = None
+    heading_groups: dict[str, list[dict[str, Any]]] = {}
 
-    def _add(name: str, price: float, currency: str | None, context_text: str) -> None:
+    def _variant_labels() -> list[str]:
+        valid = [ax for ax in toggle_axes if 2 <= len(ax) <= 4]
+        if not valid:
+            return []
+        combos = list(valid[0])
+        for ax in valid[1:2]:
+            combos = [f"{a} / {b}" for a in combos for b in ax]
+        return combos
+
+    def _add(name: str, price: float, currency: str | None, context_text: str, group_key: str = "") -> None:
         clean = _clean_label(name)
         if not clean or len(clean) < 2:
             return
@@ -183,12 +203,27 @@ def _extract_text_packages(content: str, page_url: str, limit: int = 30) -> list
             item["billing"] = billing
         item["extractedFrom"] = "page_text"
         key = (item["name"].casefold(), item["price"])
-        found.setdefault(key, item)
+        if key not in found:
+            found[key] = item
+            if group_key:
+                heading_groups.setdefault(group_key, []).append(item)
 
     for raw_line in inner.splitlines():
         line = raw_line.strip()
         if not line:
             continue
+
+        # 0. Capture pricing toggle axes (e.g. Class type: Group/Private, Teaching language: Arabic/English)
+        low_clean = _clean_label(line).lower()
+        if low_clean in _TOGGLE_AXIS_LABELS:
+            collecting_axis = []
+            toggle_axes.append(collecting_axis)
+            continue
+        if collecting_axis is not None:
+            if not line.startswith("#") and not any(_iter_line_prices(line)) and 2 <= len(low_clean) <= 24 and len(collecting_axis) < 4:
+                collecting_axis.append(_clean_label(line))
+                continue
+            collecting_axis = None
 
         # 1. Markdown table rows (| Plan | Group AR | Group EN | ...)
         if line.startswith("|") and line.count("|") >= 2:
@@ -203,57 +238,73 @@ def _extract_text_packages(content: str, page_url: str, limit: int = 30) -> list
             for idx, cell in enumerate(cells):
                 for amount, currency, _, _ in _iter_line_prices(cell):
                     col_hdr = table_headers[idx] if idx < len(table_headers) else ""
-                    parts = [p for p in (row_label, col_hdr) if p and p != row_label or (p == row_label and idx > 0)]
                     if idx == 0:
-                        parts = [current_heading or row_label]
+                        parts = [section_heading or sub_heading or row_label]
                     elif row_label and col_hdr and col_hdr.casefold() != row_label.casefold():
                         parts = [row_label, col_hdr]
                     else:
-                        parts = [row_label or col_hdr or current_heading]
+                        parts = [row_label or col_hdr or section_heading or sub_heading]
                     label = " — ".join(p for p in parts if p)
                     _add(label, amount, currency, f"{row_label} {col_hdr} {cell}")
                     break
             continue
         table_headers = []
 
-        # 2. Headings or standalone plan titles
+        # 2. Markdown headings (#/##/###) stay authoritative over plain feature lines inside a card
         if line.startswith("#"):
             hdr = _clean_label(line.lstrip("#"))
             if hdr and len(hdr) <= 90:
-                current_heading = hdr
+                section_heading = hdr
+                sub_heading = ""
             if not any(_iter_line_prices(line)):
                 continue
 
         line_prices = list(_iter_line_prices(line))
         if not line_prices:
             if len(line) <= 75 and _PLAN_HEADING_HINT.search(line) and not line.endswith((".", "؟", "?")):
-                current_heading = _clean_label(line)
+                sub_heading = _clean_label(line)
             continue
 
-        # 3. Prose / pricing card line containing one or more prices
+        # 3. Prose / pricing card line containing one or more active prices
+        active_heading = section_heading or sub_heading
         for idx, (amount, currency, start, end) in enumerate(line_prices):
             seg_start = line_prices[idx - 1][3] if idx > 0 else 0
             before_seg = _clean_label(line[seg_start:start])
-            # Trim generic filler words right before price
             before_seg = re.sub(
                 r"(?:^|\s)(?:بسعر|السعر|سعرها|سعر|فقط|تبدأ\s+من|يبدأ\s+من|بـ|price|only|from|starting\s+at|costs?)$",
                 "",
                 before_seg,
                 flags=re.IGNORECASE,
-            ).strip(" -–—:،.,/()")
-            # If before_seg is a long sentence, keep its last clause after punctuation
+            ).strip(" -–—:،.,/()≈")
             if len(before_seg) > 65:
                 clause = re.split(r"[،,\.\-—–:\|]", before_seg)[-1].strip()
                 if len(clause) >= 3:
                     before_seg = clause
-            if before_seg and current_heading and current_heading.casefold() not in before_seg.casefold() and len(before_seg) < 30:
-                label = f"{current_heading} — {before_seg}"
+            if before_seg and active_heading and active_heading.casefold() not in before_seg.casefold() and len(before_seg) < 30:
+                label = f"{active_heading} — {before_seg}"
+                grp = ""
+            elif before_seg:
+                label = before_seg
+                grp = ""
             else:
-                label = before_seg or current_heading
-            _add(label, amount, currency, line)
+                label = active_heading
+                grp = active_heading
+            _add(label, amount, currency, f"{active_heading} {line}", group_key=grp)
 
         if len(found) >= limit:
             break
+
+    # Disambiguate multi-variant plans sharing one heading (e.g. 3-Month Plan x Group/Private x Arabic/English)
+    variant_labels = _variant_labels()
+    for grp_name, grp_items in heading_groups.items():
+        if len(grp_items) <= 1:
+            continue
+        if variant_labels and len(variant_labels) == len(grp_items):
+            for it, vlabel in zip(grp_items, variant_labels):
+                it["name"] = f"{grp_name} — {vlabel}"
+        else:
+            for idx, it in enumerate(grp_items, start=1):
+                it["name"] = f"{grp_name} (خيار {idx})"
 
     return list(found.values())[:limit]
 

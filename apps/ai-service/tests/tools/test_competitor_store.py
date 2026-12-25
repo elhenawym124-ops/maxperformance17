@@ -288,6 +288,40 @@ def test_markdown_pricing_table_extracts_active_prices_and_skips_strikethrough()
     assert 7800.0 not in prices and 800.0 not in prices and 9900.0 not in prices and 100000.0 not in prices
 
 
+def test_pricing_cards_skip_approx_monthly_and_label_toggle_variants_and_strip_strikethrough():
+    from src.tools.definitions.competitor_store import _extract_text_packages
+
+    card_md = """
+Pricing
+Class type
+Group
+Private
+Teaching language
+Arabic
+English
+### 3-Month Plan
+1-Level Completion
+3,900 LE
+≈ 1,300.00 LE per month
+4,950 LE
+≈ 1,650.00 LE per month
+5,950 LE
+≈ 1,983.33 LE per month
+6,950 LE
+≈ 2,316.67 LE per month
+### Andrino Plans
+مبتدئ (Beginner) — 4 حصة على مدى شهر: [مشطوب: 1,350] → 1,215 ج.م
+"""
+    items = _extract_text_packages(card_md, "https://3cschool.net")
+    assert [(i["name"], i["price"], i.get("billing")) for i in items] == [
+        ("3-Month Plan — Group / Arabic", 3900.0, "one_time"),
+        ("3-Month Plan — Group / English", 4950.0, "one_time"),
+        ("3-Month Plan — Private / Arabic", 5950.0, "one_time"),
+        ("3-Month Plan — Private / English", 6950.0, "one_time"),
+        ("مبتدئ (Beginner) — 4 حصة على مدى شهر", 1215.0, None),
+    ]
+
+
 async def test_competitor_check_page_changes_baseline_and_diff(site, db):  # noqa: F811
     from src.tools.definitions.competitor_store import (
         CompetitorCheckPageChangesInput,
