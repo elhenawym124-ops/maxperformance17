@@ -1689,23 +1689,6 @@ async def facebook_ad_update_status(input_data: FacebookAdUpdateStatusInput) -> 
     )
 
     if res.get("success"):
-        # Update local draft record in DB if matches
-        sf = _db_mod.async_session
-        if sf:
-            try:
-                async with sf() as session:
-                    await session.execute(
-                        text("""
-                            UPDATE public.facebook_ads_ai_drafts 
-                            SET "status" = :st, "updatedAt" = NOW()
-                            WHERE "facebookCampaignId" = :cid AND "companyId" = :comp_id
-                        """),
-                        {"st": input_data.status, "cid": input_data.campaign_id, "comp_id": company_id}
-                    )
-                    await session.commit()
-            except Exception:
-                pass
-
         action_word = "إيقاف" if input_data.status == "PAUSED" else "تفعيل"
         return {
             "success": True,

@@ -5,13 +5,13 @@
  * auto-provisioning, graceful handling of uncharged/quota limits, and safe Meta publishing.
  */
 
+jest.mock('../../services/aiServiceAdminClient');
+jest.mock('../../controller/facebookAdsController');
+
 const facebookAdsAiDraftService = require('../../services/facebookAdsAiDraftService');
 const facebookAdsAiController = require('../../controller/facebookAdsAiController');
 const facebookAdsController = require('../../controller/facebookAdsController');
 const aiServiceAdminClient = require('../../services/aiServiceAdminClient');
-
-jest.mock('../../services/aiServiceAdminClient');
-jest.mock('../../controller/facebookAdsController');
 
 describe('Facebook Media Buyer Agent - Hard / Stress Testing Suite', () => {
   const companyId = 'comp_test_hard_mb_2026';
@@ -32,6 +32,7 @@ describe('Facebook Media Buyer Agent - Hard / Stress Testing Suite', () => {
         findFirst: jest.fn(),
         update: jest.fn(),
       },
+      facebookAdsPublishRequest: { findMany: jest.fn().mockResolvedValue([]) },
       facebookPage: {
         findFirst: jest.fn().mockResolvedValue({ pageId: 'page_meta_123', status: 'connected' }),
       },

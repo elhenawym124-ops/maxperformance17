@@ -258,7 +258,6 @@ class FacebookAdsAiDraftService {
     const payload = {
       ...rawData,
       ...overrides,
-      clientRequestId: overrides.clientRequestId || `ai_draft_pub_${draft.id}_${Date.now()}`,
       campaignName: overrides.campaignName || draft.campaignName || rawData.campaignName,
       adSetName: overrides.adSetName || draft.adSetName || rawData.adSetName,
       adName: overrides.adName || draft.adName || rawData.adName,
@@ -295,6 +294,26 @@ class FacebookAdsAiDraftService {
     };
 
     return payload;
+  }
+
+  /**
+   * What earlier tries to publish this draft left, and the request id for the next one. The id changes only
+   * after a try that failed for certain, so a second click or a resent request meets the lock in createFullAd.
+   */
+  async getPublishTries(companyId, draftId) {
+    const prefix = `ai_draft_pub_${draftId}_`;
+    const tries = await this.prisma.facebookAdsPublishRequest.findMany({
+      where: { companyId, clientRequestId: { startsWith: prefix } },
+      select: { status: true, lockExpiresAt: true, facebookCampaignId: true, facebookAdSetId: true, facebookAdId: true },
+    });
+    const failed = tries.filter(({ status }) => ['FAILED', 'META_PARTIAL_FAILED'].includes(status));
+    return {
+      created: tries.find(({ status }) => ['SUCCEEDED', 'LOCAL_SAVE_FAILED'].includes(status)) || null,
+      // Started and never heard from again: the campaign may be on Meta.
+      lost: tries.some(({ status, lockExpiresAt }) =>
+        status === 'STALE' || (status === 'IN_PROGRESS' && lockExpiresAt && new Date(lockExpiresAt) < new Date())),
+      requestId: `${prefix}${failed.length}`,
+    };
   }
 
   /**

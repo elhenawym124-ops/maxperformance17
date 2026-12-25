@@ -230,18 +230,29 @@ class FacebookAdsAiController {
         return res.status(404).json({ success: false, error: 'Draft not found' });
       }
 
-      if (draft.status === 'PUBLISHED') {
+      // The status alone is not enough: it used to be overwritten when the campaign was started or paused.
+      const tries = draft.status === 'PUBLISHED' || draft.facebookCampaignId
+        ? { created: draft }
+        : await facebookAdsAiDraftService.getPublishTries(companyId, draftId);
+      if (tries.created) {
         return res.status(400).json({
           success: false,
           error: 'هذه المسودة تم نشرها مسبقاً على حساب فيسبوك.',
-          campaignId: draft.facebookCampaignId,
-          adSetId: draft.facebookAdSetId,
-          adId: draft.facebookAdId,
+          campaignId: tries.created.facebookCampaignId,
+          adSetId: tries.created.facebookAdSetId,
+          adId: tries.created.facebookAdId,
+        });
+      }
+      if (tries.lost) {
+        return res.status(409).json({
+          success: false,
+          error: 'المسودة دي اتبعتت لفيسبوك قبل كده وماوصلناش رد. راجع مدير الإعلانات، ولو الحملة مش موجودة اعمل مسودة جديدة وانشرها.',
         });
       }
 
       // Prepare complete payload and pipe into existing full-ad creation pipeline
       const fullAdPayload = facebookAdsAiDraftService.preparePublishPayload(draft, overrides);
+      fullAdPayload.clientRequestId = tries.requestId;
 
       // Auto-resolve pageId, adAccountId, and pixelId from company integrations if missing
       const { getSharedPrismaClient } = require('../services/sharedDatabase');
@@ -423,34 +434,28 @@ class FacebookAdsAiController {
       };
 
       // Wrap response to capture Meta IDs and update draft record
-      let capturedResponse = null;
       const mockRes = {
-        status: (code) => ({
-          json: (data) => {
-            capturedResponse = { statusCode: code, data };
-            return res.status(code).json(data);
-          },
-        }),
+        status: (code) => ({ json: (data) => res.status(code).json(data) }),
         json: async (data) => {
-          capturedResponse = { statusCode: 200, data };
-          if (data?.success && data?.data) {
-            try {
-              const metaCampaignId = data.data.facebookIds?.campaignId || data.data.campaign?.facebookCampaignId || data.data.campaignId || data.data.campaign?.id;
-              const metaAdSetId = data.data.facebookIds?.adSetId || data.data.adSet?.facebookAdSetId || data.data.adSetId || data.data.adSet?.id;
-              const metaAdId = data.data.facebookIds?.adId || data.data.ad?.facebookAdId || data.data.adId || data.data.ad?.id;
-              const metaCreativeId = data.data.facebookIds?.creativeId || data.data.creative?.facebookCreativeId || data.data.creativeId || data.data.creative?.id;
+          if (!data?.success) return res.json(data);
+          // An ad that reached Meta but was not saved here comes back without `data`.
+          const ad = data.data || { facebookIds: data.facebookIds };
+          try {
+            const metaCampaignId = ad.facebookIds?.campaignId || ad.campaign?.facebookCampaignId || ad.campaignId || ad.campaign?.id;
+            const metaAdSetId = ad.facebookIds?.adSetId || ad.adSet?.facebookAdSetId || ad.adSetId || ad.adSet?.id;
+            const metaAdId = ad.facebookIds?.adId || ad.ad?.facebookAdId || ad.adId || ad.ad?.id;
+            const metaCreativeId = ad.facebookIds?.creativeId || ad.creative?.facebookCreativeId || ad.creativeId || ad.creative?.id;
 
-              await facebookAdsAiDraftService.markDraftPublished(companyId, draftId, {
-                facebookCampaignId: metaCampaignId,
-                facebookAdSetId: metaAdSetId,
-                facebookAdId: metaAdId,
-                facebookCreativeId: metaCreativeId,
-              });
-            } catch (updateErr) {
-              console.warn('⚠️ Failed to update draft publish status:', updateErr.message);
-            }
+            await facebookAdsAiDraftService.markDraftPublished(companyId, draftId, {
+              facebookCampaignId: metaCampaignId,
+              facebookAdSetId: metaAdSetId,
+              facebookAdId: metaAdId,
+              facebookCreativeId: metaCreativeId,
+            });
+          } catch (updateErr) {
+            console.warn('⚠️ Failed to update draft publish status:', updateErr.message);
           }
-          return res.json(data);
+          return res.json({ ...data, data: ad });
         },
       };
 

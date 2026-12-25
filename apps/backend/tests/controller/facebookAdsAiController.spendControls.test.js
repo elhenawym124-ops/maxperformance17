@@ -49,6 +49,7 @@ beforeEach(() => {
     facebookAdAccount: { findFirst: jest.fn().mockResolvedValue({ currency: 'EGP' }), findMany: jest.fn().mockResolvedValue([]) },
     facebookPage: { findFirst: jest.fn().mockResolvedValue({ pageId: 'page_1' }) },
     product: { findFirst: jest.fn() },
+    facebookAdsPublishRequest: { findMany: jest.fn().mockResolvedValue([]) },
   };
   getSharedPrismaClient.mockReturnValue(prisma);
   draftService._prisma = prisma;
@@ -163,18 +164,58 @@ describe('status', () => {
 });
 
 describe('publishing a draft', () => {
-  const publish = async ({ budgetAmount = 300, currency = 'EGP', product = { id: 'p1', name: 'كوتشي', stock: 5, isActive: true } } = {}) => {
+  const publish = async ({ budgetAmount = 300, currency = 'EGP', product = { id: 'p1', name: 'كوتشي', stock: 5, isActive: true }, draft = {}, tries = [], answer = { success: true } } = {}) => {
+    prisma.facebookAdsPublishRequest.findMany.mockResolvedValue(tries);
     prisma.facebookAdAccount.findFirst.mockResolvedValue({ currency });
     prisma.product.findFirst.mockResolvedValue(product);
     prisma.facebookAdsAiDraft.findFirst.mockResolvedValue({
       id: 'd1', companyId: 'company_a', status: 'DRAFT', campaignName: 'حملة الشتاء', budgetAmount,
       productSnapshot: JSON.stringify({ id: 'p1', name: 'كوتشي' }),
       createFullAdData: JSON.stringify({ productId: 'p1', adAccountId: 'act_1', pixelId: 'px', imageUrl: 'https://x.test/a.png' }),
+      ...draft,
     });
-    facebookAdsController.createFullAd.mockImplementation(async (req, res) => res.json({ success: true }));
+    facebookAdsController.createFullAd.mockImplementation(async (req, res) => res.json(answer));
     return call(controller.publishDraft, { params: { draftId: 'd1' } });
   };
   const sentBudget = () => facebookAdsController.createFullAd.mock.calls[0][0].body.budgetAmount;
+  const requestId = () => facebookAdsController.createFullAd.mock.calls.at(-1)[0].body.clientRequestId;
+
+  it.each([
+    ['published', { draft: { status: 'PUBLISHED', facebookCampaignId: META_ID } }],
+    ['published, then its campaign was started', { draft: { status: 'ACTIVE', facebookCampaignId: META_ID } }],
+    ['on Meta, but the draft was never marked', { tries: [{ status: 'SUCCEEDED', facebookCampaignId: META_ID }] }],
+    ['on Meta, but not saved here', { tries: [{ status: 'LOCAL_SAVE_FAILED', facebookCampaignId: META_ID }] }],
+  ])('does not publish a draft that is already %s', async (_name, state) => {
+    const res = await publish(state);
+    expect(res.statusCode).toBe(400);
+    expect(res.body.campaignId).toBe(META_ID);
+    expect(facebookAdsController.createFullAd).not.toHaveBeenCalled();
+  });
+
+  it('uses one request id until a try fails for certain', async () => {
+    const live = { status: 'IN_PROGRESS', lockExpiresAt: new Date(Date.now() + 60000) };
+    await publish();
+    const first = requestId();
+    await publish({ tries: [live] });
+    expect(requestId()).toBe(first);
+    await publish({ tries: [{ status: 'FAILED' }] });
+    const second = requestId();
+    expect(second).not.toBe(first);
+    await publish({ tries: [{ status: 'FAILED' }, live] });
+    expect(requestId()).toBe(second);
+  });
+
+  it('stops when an earlier try was sent and never answered', async () => {
+    const res = await publish({ tries: [{ status: 'IN_PROGRESS', lockExpiresAt: new Date(Date.now() - 1000) }] });
+    expect(res.statusCode).toBe(409);
+    expect(facebookAdsController.createFullAd).not.toHaveBeenCalled();
+  });
+
+  it('marks the draft published when Meta made the ad but saving it here failed', async () => {
+    const res = await publish({ answer: { success: true, warning: 'not saved', facebookIds: { campaignId: META_ID } } });
+    expect(prisma.facebookAdsAiDraft.update.mock.calls[0][0].data).toMatchObject({ status: 'PUBLISHED', facebookCampaignId: META_ID });
+    expect(res.body.data.facebookIds.campaignId).toBe(META_ID);
+  });
 
   it.each([[100, 'EGP'], [20, 'USD']])('sends the approved budget unchanged (%s %s)', async (budgetAmount, currency) => {
     await publish({ budgetAmount, currency });
