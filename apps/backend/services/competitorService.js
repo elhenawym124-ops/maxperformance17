@@ -440,38 +440,42 @@ class CompetitorService {
 
     const oldPrice = Number(product.price);
     const newPrice = Number(price);
+    const priceChanged = oldPrice !== newPrice || (product.currency || 'EGP') !== (currency || 'EGP');
 
-    const [updated] = await Promise.all([
-      getPrisma().competitorProduct.update({
-        where: { id: productId },
-        data: {
-          price,
-          currency,
-          lastSeen: new Date(),
-          ...(cycle && { metadata: JSON.stringify({
-            ...(typeof product.metadata === 'string' ? JSON.parse(product.metadata) : product.metadata),
-            cycle,
-          }) }),
-        },
-      }),
-      getPrisma().competitorPriceHistory.create({
+    const updated = await getPrisma().competitorProduct.update({
+      where: { id: productId },
+      data: {
+        price,
+        currency,
+        lastSeen: new Date(),
+        ...(cycle && { metadata: JSON.stringify({
+          ...(typeof product.metadata === 'string' ? JSON.parse(product.metadata) : product.metadata),
+          cycle,
+        }) }),
+      },
+    });
+
+    if (priceChanged) {
+      await getPrisma().competitorPriceHistory.create({
         data: { price, currency, productId },
-      }),
-    ]);
+      });
+    }
 
-    // Record changelog entry if price changed
+    // Record changelog entry + immediate merchant alert if price changed
     if (oldPrice !== newPrice && product.competitorId) {
+      const diffAmount = newPrice - oldPrice;
+      const diffPercent = oldPrice > 0 ? (((diffAmount) / oldPrice) * 100).toFixed(1) : '0';
+      const sign = diffAmount > 0 ? '+' : '';
+      const isPackage = product.category === 'باقة';
+      const changeTitle = isPackage ? `تعديل سعر باقة: ${product.name}` : `تغير سعر منتج: ${product.name}`;
+      const changeDesc = `تغير السعر من ${oldPrice} ${currency} إلى ${newPrice} ${currency} (${sign}${diffPercent}%)`;
+
       try {
         const changelogService = require('./competitorChangelogService');
-        const diffAmount = newPrice - oldPrice;
-        const diffPercent = oldPrice > 0 ? (((diffAmount) / oldPrice) * 100).toFixed(1) : '0';
-        const sign = diffAmount > 0 ? '+' : '';
-        const isPackage = product.category === 'باقة';
-
         await changelogService.recordChange(companyId, product.competitorId, {
           type: isPackage ? 'PACKAGE_CHANGE' : 'PRICE_CHANGE',
-          title: isPackage ? `تعديل سعر باقة: ${product.name}` : `تغير سعر منتج: ${product.name}`,
-          description: `تغير السعر من ${oldPrice} ${currency} إلى ${newPrice} ${currency} (${sign}${diffPercent}%)`,
+          title: changeTitle,
+          description: changeDesc,
           diff: {
             productId,
             productName: product.name,
@@ -485,6 +489,34 @@ class CompetitorService {
         });
       } catch (err) {
         console.warn('[CHANGELOG] Failed to record price change:', err.message);
+      }
+
+      try {
+        const prisma = getPrisma();
+        if (prisma.notification && typeof prisma.notification.create === 'function') {
+          await prisma.notification.create({
+            data: {
+              companyId,
+              userId: null,
+              type: 'COMPETITOR_PRICE_ALERT',
+              title: product.competitor?.name ? `${changeTitle} (${product.competitor.name})` : changeTitle,
+              message: changeDesc,
+              data: {
+                competitorId: product.competitorId,
+                competitorName: product.competitor?.name || null,
+                productId,
+                productName: product.name,
+                oldPrice,
+                newPrice,
+                currency,
+                percentChange: `${sign}${diffPercent}%`,
+              },
+              isRead: false,
+            },
+          });
+        }
+      } catch (err) {
+        console.warn('[NOTIFICATION] Failed to emit competitor price alert:', err.message);
       }
     }
 

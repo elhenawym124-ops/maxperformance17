@@ -38,10 +38,14 @@ console.log('  ✅ Identity: platform template, role SUPPORT, whatsapp channel, 
 // 3) Marketplace / company targeting
 const market = manifest.marketplace || {};
 assert.strictEqual(market.visible, true, 'marketplace.visible must be true');
-assert.ok(market.requiredAppSlug, 'requiredAppSlug must gate companies without the app');
+assert.strictEqual(
+  market.requiredAppSlug ?? null,
+  null,
+  'whatsapp-support-agent must be hireable by any company without requiring whatsapp-business'
+);
 assert.ok(Array.isArray(market.allowedCompanyIds), 'allowedCompanyIds must be an array');
 const scope = market.allowedCompanyIds.length === 0
-  ? 'all companies with the required app'
+  ? 'all companies across enabled channels'
   : `restricted to ${market.allowedCompanyIds.length} company id(s)`;
 console.log(`  ✅ Targeting: ${scope}`);
 

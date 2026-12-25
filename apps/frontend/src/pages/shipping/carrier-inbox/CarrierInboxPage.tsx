@@ -125,7 +125,7 @@ export const CarrierInboxPage: React.FC = () => {
       } else if (res.success) {
         const p = res.processed || { returns: 0, shipmentConversations: 0, tickets: 0 };
         toast.success(
-          `نفّذت ${res.agentName || 'ياسمين'}: ${p.returns} مرتجع · ${p.shipmentConversations} محادثة شحنة · ${p.tickets} تذكرة`,
+          `نفّذت ${res.agentName || 'وكيل الدعم'}: ${p.returns} مرتجع · ${p.shipmentConversations} محادثة شحنة · ${p.tickets} تذكرة`,
         );
         await threadsState.reload();
         await detail.refresh();
@@ -220,6 +220,7 @@ export const CarrierInboxPage: React.FC = () => {
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         settings={settingsState.settings}
+        agents={settingsState.agents}
         loading={settingsState.loading}
         saving={settingsState.saving}
         runningNow={runningAutonomous}

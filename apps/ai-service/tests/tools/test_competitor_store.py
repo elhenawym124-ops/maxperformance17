@@ -370,3 +370,45 @@ async def test_competitor_check_page_changes_baseline_and_diff(site, db):  # noq
     assert any(d["price"] == 1500.0 for d in res_item["priceDiffs"]["added"])
     assert any("1500" in ln for ln in res_item["addedLines"])
     assert len(res_item["recentChanges"]) == 1 and res_item["recentChanges"][0]["type"] == "PRICE_CHANGE"
+
+
+async def test_competitor_check_page_changes_emits_alert_and_preserves_snapshot_on_fetch_error(site, db):  # noqa: F811
+    from sqlalchemy import text
+    from src.tools.definitions.competitor_store import (
+        CompetitorCheckPageChangesInput,
+        competitor_check_page_changes,
+    )
+
+    db.execute(
+        text(
+            'CREATE TABLE IF NOT EXISTS notifications ('
+            'id TEXT, title TEXT, message TEXT, type TEXT, data TEXT, "isRead" INTEGER, "createdAt" TEXT, "companyId" TEXT)'
+        )
+    )
+    pad = "<p>أكاديمية برمجة للأطفال والروبوتات بأحدث المناهج العملية. </p>" * 8
+    site.pages["https://www.rival.com/"] = (
+        f"<html><head><title>Rival</title></head><body><main>{pad}<p>باقة البرمجة بسعر 1000 ج.م شهرياً</p></main></body></html>"
+    )
+    r1 = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine", competitor_id="c1"))
+    assert r1["baselineCount"] == 1
+
+    # Price drops -> immediate alert notification is written
+    core.reset_fetch_cache()
+    site.pages["https://www.rival.com/"] = (
+        f"<html><head><title>Rival</title></head><body><main>{pad}<p>باقة البرمجة بسعر 850 ج.م شهرياً</p></main></body></html>"
+    )
+    r2 = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine", competitor_id="c1"))
+    assert r2["changedCount"] == 1 and r2["alertsSent"] == 1
+    assert r2["results"][0]["alertSent"] is True
+    rows = db.execute(text('SELECT type, title, "companyId" FROM notifications')).fetchall()
+    assert len(rows) == 1 and rows[0][0] == "COMPETITOR_PRICE_ALERT" and rows[0][2] == "mine"
+
+    # Protected/failing site keeps previous snapshot and increments failedCount
+    core.reset_fetch_cache()
+    site.pages.pop("https://www.rival.com/", None)
+    r3 = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine", competitor_id="c1"))
+    assert r3["failedCount"] == 1 and r3["results"][0]["status"] == "FETCH_FAILED"
+    meta_raw = db.execute(text("SELECT metadata FROM competitors WHERE id = 'c1'")).scalar()
+    meta_obj = json.loads(meta_raw)
+    assert meta_obj["pageSnapshot"]["prices"][0]["price"] == 850.0
+    assert meta_obj["lastFetchError"]

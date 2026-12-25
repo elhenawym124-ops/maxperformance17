@@ -10,6 +10,8 @@ const DEFAULT_SETTINGS = {
   autonomousAgentId: null,
   autoReplyIntents: ['ADDRESS', 'APPOINTMENT', 'POSTPONE_CONFIRM'],
   maxPerRun: 25,
+  cancelMaxTotal: null,
+  cancelDailyLimit: null,
 };
 
 function hashMessageBody(body, sentAt) {

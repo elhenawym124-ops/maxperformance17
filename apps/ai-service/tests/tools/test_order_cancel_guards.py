@@ -23,10 +23,11 @@ class _Result:
 class _FakeSession:
     """Minimal async session stub keyed on the SQL text."""
 
-    def __init__(self, order=None, shipment=None, today_count=0):
+    def __init__(self, order=None, shipment=None, today_count=0, company=None):
         self.order = order
         self.shipment = shipment
         self.today_count = today_count
+        self.company = company
         self.statements: list[str] = []
         self.committed = False
 
@@ -35,6 +36,8 @@ class _FakeSession:
         self.statements.append(sql)
         if "FROM orders" in sql:
             return _Result(row=self.order)
+        if "FROM companies" in sql:
+            return _Result(row=self.company)
         if "FROM shipments" in sql:
             return _Result(row=self.shipment)
         if "COUNT(*)" in sql:
@@ -141,3 +144,31 @@ def test_shipment_conflict_detects_closed_order_with_live_parcel():
     assert _shipment_conflict("CANCELLED", "39299197", "turbo_sent") == "ORDER_CLOSED_BUT_SHIPMENT_ACTIVE"
     assert _shipment_conflict("CANCELLED", "39299197", "DELIVERED") == ""
     assert _shipment_conflict("PROCESSING", "", "") == ""
+
+
+@pytest.mark.asyncio
+async def test_uses_per_company_cancel_limits_and_currency():
+    company = SimpleNamespace(
+        currency="SAR",
+        settings='{"shipping_agent_threads":{"cancelMaxTotal":500,"cancelDailyLimit":2}}',
+    )
+    session = _FakeSession(order=_order(total=650.0), company=company)
+    res = await OrderRepository(session).cancel_order("c_ksa", "ORD-KSA-1", "01037771603")
+    assert res["blockedReason"] == "VALUE_LIMIT"
+    assert res["limit"] == 500.0
+    assert res["currency"] == "SAR"
+    assert "ر.س" in res["error"]
+
+    # Within company limit (400 <= 500) but hits company daily cap (2)
+    session2 = _FakeSession(order=_order(total=400.0), today_count=2, company=company)
+    res2 = await OrderRepository(session2).cancel_order("c_ksa", "ORD-KSA-2", "01037771603")
+    assert res2["blockedReason"] == "DAILY_LIMIT"
+    assert res2["limit"] == 2
+
+
+@pytest.mark.asyncio
+async def test_blocks_non_turbo_shipped_order_via_generic_tracking_number():
+    session = _FakeSession(order=_order(trackingNumber="BOSTA-882199", turboTrackingNumber=None))
+    res = await OrderRepository(session).cancel_order("c_bosta", "ORD-B1", "01037771603")
+    assert res["blockedReason"] == "ALREADY_SHIPPED"
+    assert "BOSTA-882199" in res["error"]

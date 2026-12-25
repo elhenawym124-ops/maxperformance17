@@ -1,5 +1,6 @@
 import type {
   AgentSettings,
+  AutonomousAgentOption,
   ThreadDetailResponse,
   ThreadsQuery,
   ThreadsResponse,
@@ -103,6 +104,10 @@ export const carrierInboxApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  listAgents(): Promise<{ success: boolean; agents: AutonomousAgentOption[] }> {
+    return request<{ success: boolean; agents: AutonomousAgentOption[] }>(`/agents`);
   },
 
   getSettings(): Promise<{ success: boolean; settings: AgentSettings }> {

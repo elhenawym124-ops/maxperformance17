@@ -7,12 +7,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../../../components/ui/dialog';
-import type { AgentSettings } from '../types';
+import type { AgentSettings, AutonomousAgentOption } from '../types';
 
 interface AgentSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   settings: AgentSettings | null;
+  agents?: AutonomousAgentOption[];
   loading: boolean;
   saving: boolean;
   runningNow?: boolean;
@@ -27,10 +28,20 @@ const INTENT_LABELS: Array<{ key: string; label: string }> = [
   { key: 'RETURN_CHECK', label: 'فحص أسباب المرتجعات' },
 ];
 
+function shortAgentLabel(agents: AutonomousAgentOption[], selectedId?: string | null): string {
+  const chosen =
+    (selectedId && agents.find((a) => a.id === selectedId)) ||
+    agents.find((a) => a.templateSlug === 'whatsapp-support-agent') ||
+    agents[0];
+  if (!chosen?.name) return 'الوكيل';
+  return chosen.name.split(/\s*[—|-]\s*/)[0]?.trim() || 'الوكيل';
+}
+
 export function AgentSettingsDialog({
   open,
   onOpenChange,
   settings,
+  agents = [],
   loading,
   saving,
   runningNow = false,
@@ -38,6 +49,7 @@ export function AgentSettingsDialog({
   onRunNow,
 }: AgentSettingsDialogProps) {
   const [draft, setDraft] = useState<AgentSettings | null>(settings);
+  const activeAgentLabel = shortAgentLabel(agents, draft?.autonomousAgentId);
 
   useEffect(() => {
     setDraft(settings);
@@ -64,8 +76,11 @@ export function AgentSettingsDialog({
       autoReply: draft.autoReply,
       autoShipmentConversations: Boolean(draft.autoShipmentConversations),
       autoReturns: Boolean(draft.autoReturns),
+      autonomousAgentId: draft.autonomousAgentId || null,
       autoReplyIntents: draft.autoReplyIntents,
       maxPerRun: draft.maxPerRun,
+      cancelMaxTotal: draft.cancelMaxTotal ?? null,
+      cancelDailyLimit: draft.cancelDailyLimit ?? null,
     });
     if (saved) onOpenChange(false);
   };
@@ -110,8 +125,29 @@ export function AgentSettingsDialog({
               />
             </label>
 
+            {agents.length > 0 && (
+              <label className="flex flex-col gap-1.5 text-sm text-foreground">
+                <span>وكيل الدعم والعمليات المعتمد</span>
+                <select
+                  data-testid="settings-agent-select"
+                  value={draft.autonomousAgentId || ''}
+                  onChange={(event) =>
+                    setDraft({ ...draft, autonomousAgentId: event.target.value || null })
+                  }
+                  className="h-9 w-full rounded-lg border border-border/70 bg-background px-2.5 text-sm text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25"
+                >
+                  <option value="">تلقائي (وكيل الدعم الافتراضي للمتجر)</option>
+                  {agents.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
             <label className="flex items-center justify-between gap-3 text-sm text-foreground">
-              <span>ردود ياسمين التلقائية على تذاكر الشحن</span>
+              <span>ردود {activeAgentLabel} التلقائية على تذاكر الشحن</span>
               <input
                 type="checkbox"
                 data-testid="settings-autoreply"
@@ -124,7 +160,7 @@ export function AgentSettingsDialog({
             </label>
 
             <label className="flex items-center justify-between gap-3 text-sm text-foreground">
-              <span>ردود ياسمين التلقائية على محادثات الشحنات</span>
+              <span>ردود {activeAgentLabel} التلقائية على محادثات الشحنات</span>
               <input
                 type="checkbox"
                 data-testid="settings-autoshipconv"
@@ -180,6 +216,45 @@ export function AgentSettingsDialog({
                 className="h-9 w-24 rounded-lg border border-border/70 bg-background px-2 text-sm tabular-nums text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25"
               />
             </label>
+
+            <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-border/70 p-3">
+              <label className="flex flex-col gap-1 text-xs text-foreground">
+                <span className="text-muted-foreground">حد الإلغاء التلقائي (بعملة المتجر)</span>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="1500 (افتراضي)"
+                  data-testid="settings-cancel-max-total"
+                  value={draft.cancelMaxTotal ?? ''}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      cancelMaxTotal: event.target.value === '' ? null : Number(event.target.value),
+                    })
+                  }
+                  className="h-9 w-full rounded-lg border border-border/70 bg-background px-2 text-sm tabular-nums text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs text-foreground">
+                <span className="text-muted-foreground">سقف الإلغاء اليومي للوكيل</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
+                  placeholder="5 (افتراضي)"
+                  data-testid="settings-cancel-daily-limit"
+                  value={draft.cancelDailyLimit ?? ''}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      cancelDailyLimit: event.target.value === '' ? null : Number(event.target.value),
+                    })
+                  }
+                  className="h-9 w-full rounded-lg border border-border/70 bg-background px-2 text-sm tabular-nums text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25"
+                />
+              </label>
+            </div>
           </div>
         )}
 
@@ -192,7 +267,7 @@ export function AgentSettingsDialog({
               disabled={runningNow || saving || loading || !draft}
               className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/20 disabled:opacity-60"
             >
-              {runningNow ? 'جاري تشغيل ياسمين…' : 'تشغيل ياسمين الآن'}
+              {runningNow ? `جاري تشغيل ${activeAgentLabel}…` : `تشغيل ${activeAgentLabel} الآن`}
             </button>
           ) : <span />}
 

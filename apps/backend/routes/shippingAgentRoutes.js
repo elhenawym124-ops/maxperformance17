@@ -45,10 +45,10 @@ function notifyInbox(companyId, eventName, payload) {
   }
 }
 
-// Global middlewares for shipping agent router
+// Global middlewares for shipping agent router (multi-carrier: unlocked for any shipping or store app)
 router.use(verifyToken.authenticateToken);
 router.use(requireShippingAgentRole);
-router.use(checkAppAccess('order-shipping-turbo'));
+router.use(checkAppAccess('order-shipping-hub'));
 
 /**
  * GET /api/v1/shipping-agent/threads
@@ -343,6 +343,36 @@ router.post('/threads/sync', async (req, res) => {
 });
 
 /**
+ * GET /api/v1/shipping-agent/agents
+ * Active support/shipping agents available for autonomous assignment on this company
+ */
+router.get('/agents', async (req, res) => {
+  try {
+    const companyId = req.user.companyId;
+    const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+    const raw = await aiServiceAdminClient.listAgents(companyId, 'ACTIVE').catch(() => []);
+    const list = Array.isArray(raw) ? raw : (raw?.agents || raw?.data || []);
+    const agents = list
+      .filter((a) => a && String(a.status || '').toUpperCase() === 'ACTIVE')
+      .map((a) => ({
+        id: a.id,
+        name: a.name || a.id,
+        role: a.role || null,
+        templateSlug: a.template_slug || a.templateSlug || a.templateId || null,
+      }))
+      .sort((a, b) => {
+        const score = (x) =>
+          x.templateSlug === 'whatsapp-support-agent' ? 0
+            : ['SUPPORT', 'CUSTOMER_SUPPORT', 'SHIPPING'].includes(String(x.role || '').toUpperCase()) ? 1 : 2;
+        return score(a) - score(b);
+      });
+    return res.json({ success: true, agents });
+  } catch (err) {
+    return res.json({ success: true, agents: [] });
+  }
+});
+
+/**
  * GET /api/v1/shipping-agent/settings
  */
 router.get('/settings', async (req, res) => {
@@ -385,6 +415,28 @@ router.put('/settings', async (req, res) => {
       }
       updates.maxPerRun = Math.floor(maxPerRun);
     }
+    if (body.cancelMaxTotal !== undefined) {
+      if (body.cancelMaxTotal === null || body.cancelMaxTotal === '') {
+        updates.cancelMaxTotal = null;
+      } else {
+        const val = Number(body.cancelMaxTotal);
+        if (!Number.isFinite(val) || val < 0) {
+          return res.status(400).json({ success: false, error: 'cancelMaxTotal يجب أن يكون رقماً موجباً أو 0' });
+        }
+        updates.cancelMaxTotal = val;
+      }
+    }
+    if (body.cancelDailyLimit !== undefined) {
+      if (body.cancelDailyLimit === null || body.cancelDailyLimit === '') {
+        updates.cancelDailyLimit = null;
+      } else {
+        const val = Number(body.cancelDailyLimit);
+        if (!Number.isFinite(val) || val < 0 || val > 500) {
+          return res.status(400).json({ success: false, error: 'cancelDailyLimit يجب أن يكون بين 0 و 500' });
+        }
+        updates.cancelDailyLimit = Math.floor(val);
+      }
+    }
 
     const updated = await ticketThreadService.updateSettings(companyId, updates);
     return res.json({ success: true, settings: updated });
@@ -402,7 +454,19 @@ router.post('/run-autonomous', async (req, res) => {
     const companyId = req.user.companyId;
     const { discover } = req.body || {};
     if (discover === true) {
-      await carrierTicketSyncCron.discoverTickets({ companyId, providerKey: 'TURBO', limit: 15 }).catch(() => null);
+      const prisma = getSharedPrismaClient();
+      const comp = prisma.company?.findUnique
+        ? await prisma.company
+            .findUnique({
+              where: { id: companyId },
+              select: { turboApiKey: true, turboMainClientCode: true, turboEnabled: true },
+            })
+            .catch(() => null)
+        : null;
+      const hasTurbo = !comp || Boolean((comp.turboApiKey || comp.turboMainClientCode) && comp.turboEnabled !== false);
+      if (hasTurbo) {
+        await carrierTicketSyncCron.discoverTickets({ companyId, providerKey: 'TURBO', limit: 15 }).catch(() => null);
+      }
     }
     const result = await autonomousSupportService.runCompanyCycle(companyId, {
       force: true,

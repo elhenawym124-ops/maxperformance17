@@ -637,3 +637,109 @@ async def test_competitor_schedule_tracking_upserts_schedule_and_requires_approv
         await competitor_schedule_tracking(
             CompetitorScheduleTrackingInput(company_id="mine", schedule_type="DAILY", target_time="25:99")
         )
+
+
+async def test_save_blocks_within_batch_price_oscillation_on_same_product(backend):
+    result = await competitor_save(
+        CompetitorSaveInput(
+            company_id="mine",
+            competitor_id="c1",
+            products=[
+                {"name": "Junior Robotics Track", "price": 900, "currency": "EGP"},
+                {"name": "Junior Robotics Track", "price": 1800, "currency": "EGP"},
+                {"name": "Junior Robotics Track", "price": 1200, "currency": "EGP"},
+            ],
+        )
+    )
+    assert result["productsAdded"] == 1
+    assert result["pricesUpdated"] == 0
+    assert len(result["failed"]) == 2
+    assert all("تضارب سعر" in msg for msg in result["failed"])
+    assert sum(1 for method, path, _ in backend.calls if method == "PUT" and "/price" in path) == 0
+
+
+async def test_get_ads_surfaces_live_verification_telemetry_from_metadata(db):
+    meta = json.dumps({
+        "source": "meta_ad_library_api",
+        "lastVerifiedAt": "2026-12-25T10:00:00Z",
+        "isActive": True,
+        "startedAt": "2026-12-10T08:00:00Z",
+        "snapshotUrl": "https://www.facebook.com/ads/archive/render_ad/?id=777",
+    })
+    db.execute(
+        text(
+            'UPDATE competitor_ads SET "adId" = \'777\', status = \'active\', '
+            '"firstSeen" = \'2026-12-10\', "lastSeen" = \'2026-12-25\', metadata = :meta WHERE id = \'a1\''
+        ),
+        {"meta": meta},
+    )
+    ad = (await competitor_get_ads(CompetitorGetAdsInput(competitor_id="c1", company_id="mine")))["ads"][0]
+    assert ad["lastVerifiedAt"] == "2026-12-25T10:00:00Z"
+    assert ad["isActive"] is True
+    assert ad["verifiedSource"] == "meta_ad_library_api"
+    assert ad["runningDays"] == 15
+    assert ad["snapshotUrl"] == "https://www.facebook.com/ads/archive/render_ad/?id=777"
+
+
+async def test_competitor_ad_library_search_supports_competitor_diff_and_sync(monkeypatch, db):
+    from src.tools.definitions.competitor import CompetitorAdLibrarySearchInput, competitor_ad_library_search
+
+    db.execute(text("UPDATE competitor_ads SET \"adId\" = 'ad_old', status = 'active' WHERE id = 'a1'"))
+
+    calls: list[tuple[str, str, dict | None, dict | None]] = []
+
+    class _Client:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            calls.append((method, path, params, json_body))
+            if method == "POST":
+                return {
+                    "success": True,
+                    "verifiedAt": "2026-12-25T12:00:00Z",
+                    "totalFetched": 2,
+                    "activeCount": 1,
+                    "inactiveCount": 1,
+                    "newAdsCount": 1,
+                    "stoppedAdsCount": 1,
+                    "newAds": [{"adId": "ad_new", "status": "active"}],
+                    "stoppedAds": [{"adId": "ad_old", "stoppedAt": "2026-12-24"}],
+                    "adLibraryWebUrl": "https://www.facebook.com/ads/library/?q=Rival",
+                    "message": "synced",
+                }
+            return {
+                "success": True,
+                "data": [
+                    {
+                        "id": "ad_old",
+                        "page_name": "Rival",
+                        "ad_creative_bodies": ["Old"],
+                        "ad_delivery_start_time": "2026-12-01",
+                        "ad_delivery_stop_time": "2026-12-24",
+                    },
+                    {
+                        "id": "ad_new",
+                        "page_name": "Rival",
+                        "ad_creative_bodies": ["New"],
+                        "ad_delivery_start_time": "2026-12-24",
+                        "ad_delivery_stop_time": None,
+                    },
+                ],
+            }
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _Client())
+
+    # 1) Read-only diff mode with competitor_id auto-resolves competitor name ("Rival")
+    diff_res = await competitor_ad_library_search(
+        CompetitorAdLibrarySearchInput(company_id="mine", competitor_id="c1", ad_active_status="ALL")
+    )
+    assert diff_res["success"] is True
+    assert diff_res["diff"] == {"newAdsCount": 1, "stoppedAdsCount": 1, "activeCount": 1}
+    assert calls[0][1] == "/api/v1/facebook-ads/ad-library/search"
+    assert calls[0][2]["search_terms"] == "Rival"
+
+    # 2) Sync mode calls POST /api/v1/competitors/ads/sync/c1
+    sync_res = await competitor_ad_library_search(
+        CompetitorAdLibrarySearchInput(company_id="mine", competitor_id="c1", sync=True, ad_active_status="ALL")
+    )
+    assert sync_res["success"] is True and sync_res["synced"] is True
+    assert sync_res["newAdsCount"] == 1 and sync_res["stoppedAdsCount"] == 1
+    assert calls[1][0] == "POST" and calls[1][1] == "/api/v1/competitors/ads/sync/c1"

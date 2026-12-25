@@ -52,12 +52,17 @@ node .agents/skills/platform-escalations-monitor/scripts/escalations_client.cjs 
    - **Case A — False Alarm / Existing Feature / Merchant Config Issue (Not a Bug):**
      Confirm exact screen/setting/tool steps in the codebase, then run:
      `decide <id> answered "<clear Arabic explanation + exact steps for the merchant>"`
-   - **Case B — Confirmed Real Code/Query/UI Bug:**
+   - **Case B — Confirmed Real Code/Query/UI Bug, Incomplete Stub, or Safe Additive Feature (`bug` or actionable `missing_feature`):**
+     Execute end-to-end autonomously without waiting for user confirmation whenever the fix or feature uses existing platform infrastructure/integrations or safe additive-only changes (agent tools, routes/controllers, workers/schedulers, notifications, UI, or non-destructive additive migrations):
      1. Check & claim coordination lock: `node scripts/agent-coord/coord.cjs status` then `claim`.
-     2. Implement the minimal Ponytail fix + regression unit test strictly scoped to the bug.
+     2. Implement the minimal Ponytail fix/feature + regression unit tests strictly scoped to the ticket.
      3. Run targeted tests (`pytest` / `jest` / `vitest`) + verify UI if frontend changed.
      4. Commit explicit files, push via `node scripts/agent-coord/coord.cjs guard --agent <name> --push`, and `release` lock.
-     5. Watch `Deploy to Server` to completion and verify the exact failing tool/endpoint passes live on production (`srv974554.hstgr.cloud`).
-     6. Run: `decide <id> shipped "<concise Arabic summary confirming the fix is live on MaxP>"`
-   - **Case C — Large / Breaking Feature Request (`missing_feature` requiring schema redesign, billing decisions, or third-party integrations):**
-     Do NOT invent speculative features. Keep `confirmed_for_devs` (via `decide <id> confirmed_for_devs ...` if still `submitted`) and report the concise technical assessment, impact count, and options to the user for approval.
+     5. Watch `Deploy to Server` to completion and verify the exact tool/endpoint passes live on production (`srv974554.hstgr.cloud`).
+     6. Run: `decide <id> shipped "<concise Arabic summary confirming the fix/feature is live on MaxP>"`
+   - **Case C — Pause & Ask User ONLY on Real Conflicts / High-Risk Blockers:**
+     Keep `confirmed_for_devs` (via `decide <id> confirmed_for_devs ...` if still `submitted`) and escalate to the user ONLY when one of these 4 real blockers applies:
+     1. Pricing, billing/plans decisions, or destructive/breaking schema/API changes.
+     2. A new paid third-party service, API key, or external platform permission not yet provisioned.
+     3. Bypassing site protection (anti-bot, CAPTCHA, or scraping violating `robots.txt` / Meta ToS — strictly prohibited).
+     4. Active `coord.cjs` lock conflict on overlapping files with another running agent.
