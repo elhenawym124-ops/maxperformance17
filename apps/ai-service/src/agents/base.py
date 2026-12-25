@@ -820,12 +820,19 @@ class BaseAgent:
         Subclasses may override this to provide role-specific prompts.
         """
         now = _utcnow().timestamp()
+        merchant_rules_text = str(
+            self.persona.get("merchantRules")
+            or self.persona.get("merchant_rules")
+            or getattr(self, "_db_rules", "")
+            or ""
+        ).strip()
         cache_key = (
             hash(json.dumps(self._instructions, sort_keys=True, default=str)),
             self.model,
             self.name,
             self.persona.get("company_name"),
             self.persona.get("dialect"),
+            hash(merchant_rules_text),
         )
         cached_entry = getattr(self, "_system_prompt_cache_map", {}).get(cache_key)
         if (
@@ -879,6 +886,7 @@ class BaseAgent:
                 persona_override=persona_override,
                 tools_override=tools_override,
                 agents_override=agents_override,
+                merchant_rules=merchant_rules_text or None,
             )
             text = hydrated.text
         except Exception as exc:  # pragma: no cover - fallback path

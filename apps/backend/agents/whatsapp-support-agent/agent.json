@@ -2,7 +2,7 @@
   "slug": "whatsapp-support-agent",
   "name": "ياسمين — مسؤولة الشحن والعمليات وخدمة العملاء",
   "role": "SUPPORT",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "groq/openai/gpt-oss-120b"

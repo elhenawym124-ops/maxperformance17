@@ -31,6 +31,9 @@ class PipelineContext:
     # Active marketplace apps for the tenant; app-bound tools/skills whose app
     # is absent stay invisible. None = not resolved yet (legacy behaviour).
     active_app_slugs: set[str] | None = None
+    # Active shipping carrier capabilities for the tenant (e.g. carrier_tickets,
+    # carrier_shipment_chat, carrier_area_map). None = not resolved (fail-open).
+    active_carrier_capabilities: set[str] | None = None
     conversation_id: str | None = None
     attachments: list[dict[str, Any]] = field(default_factory=list)
     # Preview mode (merchant "generate reply"): no tools bound, nothing persisted.
