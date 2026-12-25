@@ -864,30 +864,53 @@ class CompetitorService {
     const currentTech = Array.isArray(existingMeta.tech) ? existingMeta.tech : [];
     let detectedTech = [];
 
+    let cleanUrl = '';
     if (competitor.url) {
       try {
+        const intel = require('./competitorIntelConnectors');
+        const unwrapped = intel.unwrapTrackingUrl(competitor.url) || competitor.url;
+        const candidate = unwrapped.includes('://') ? unwrapped : `https://${unwrapped}`;
+        const parsed = new URL(candidate);
+        if (parsed.hostname && parsed.hostname.includes('.')) {
+          ['fbclid', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_id', 'utm_content', 'utm_term'].forEach((k) => {
+            parsed.searchParams.delete(k);
+          });
+          cleanUrl = parsed.toString();
+        }
+      } catch {
+        cleanUrl = '';
+      }
+    }
+
+    if (cleanUrl) {
+      try {
         const axios = require('axios');
-        const targetUrl = competitor.url.includes('://') ? competitor.url : `https://${competitor.url}`;
-        const res = await axios.get(targetUrl, {
-          timeout: 7000,
-          maxRedirects: 3,
-          maxContentLength: 350000,
+        const res = await axios.get(cleanUrl, {
+          timeout: 9000,
+          maxRedirects: 5,
+          maxContentLength: 500000,
           responseType: 'text',
           validateStatus: (s) => s >= 200 && s < 400,
-          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MaxPRadar/1.0)' },
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'ar-EG,ar;q=0.9,en;q=0.8',
+          },
         });
-        const html = String(res.data || '').slice(0, 250000).toLowerCase();
+        const html = String(res.data || '').slice(0, 300000).toLowerCase();
         const headers = JSON.stringify(res.headers || {}).toLowerCase();
 
         const rules = [
           { name: 'Next.js', check: () => html.includes('__next') || html.includes('/_next/') },
           { name: 'React', check: () => html.includes('react') || html.includes('data-reactroot') },
           { name: 'Vue.js', check: () => html.includes('vue') || html.includes('__nuxt') },
-          { name: 'Shopify', check: () => html.includes('cdn.shopify.com') || html.includes('shopify') },
+          { name: 'Shopify', check: () => html.includes('cdn.shopify.com') || html.includes('shopify.theme') || headers.includes('x-shopify') },
           { name: 'WooCommerce', check: () => html.includes('woocommerce') || html.includes('wc-blocks') },
           { name: 'Salla', check: () => html.includes('salla.sa') || html.includes('cdn.salla') },
           { name: 'Zid', check: () => html.includes('zid.sa') || html.includes('cdn.zid') },
-          { name: 'Easy Orders', check: () => html.includes('easy-orders') },
+          { name: 'Easy Orders', check: () => html.includes('easy-orders') || html.includes('easyorders') },
+          { name: 'Wuilt', check: () => html.includes('wuilt') },
+          { name: 'ExpandCart', check: () => html.includes('expandcart') },
           { name: 'WordPress', check: () => html.includes('wp-content') },
           { name: 'Cloudflare', check: () => headers.includes('cloudflare') || headers.includes('cf-ray') },
           { name: 'TailwindCSS', check: () => html.includes('tailwind') },

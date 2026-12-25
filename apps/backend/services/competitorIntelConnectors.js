@@ -226,6 +226,16 @@ async function syncInstagramCompetitor(companyId, { competitorId = null, usernam
     const metaErr = err.response?.data?.error || {};
     const code = metaErr.code;
     const msg = metaErr.message || err.message || 'Instagram Business Discovery failed';
+    if (code === 190 || /error validating access token|session has expired|not a confirmed user/i.test(msg)) {
+      return {
+        success: true,
+        status: 'INSTAGRAM_TOKEN_EXPIRED',
+        source: 'instagram_business_discovery',
+        username: targetUsername,
+        metaError: msg,
+        message: 'جلسة ربط فيسبوك/إنستجرام منتهية أو تحتاج إعادة تأكيد لحساب ميتا. أعد ربط صفحة فيسبوك وحساب إنستجرام من إعدادات الربط ثم أعد المحاولة.',
+      };
+    }
     if (code === 10 || /permission for this action/i.test(msg)) {
       return {
         success: true,
@@ -423,19 +433,24 @@ async function resolveYouTubeAuth(companyId) {
   const byokKey = await resolveCompanySecretKey(companyId, 'youtubeApiKey');
   if (byokKey) return { type: 'apiKey', value: byokKey, source: 'company_byok' };
 
-  // 2. Company connected YouTube OAuth account (already has youtube.readonly!)
-  try {
-    const account = await youtubeOAuthService.getAccount(companyId);
-    if (account?.accessToken) {
-      return { type: 'oauth', value: account.accessToken, source: 'company_youtube_oauth' };
-    }
-  } catch {
-    // continue to platform key
-  }
-
-  // 3. Platform YouTube / Google Data API key
+  // 2. Platform YouTube Data API key (no expiry, 10,000 free units/day)
   const envKey = String(process.env.YOUTUBE_API_KEY || process.env.GOOGLE_YOUTUBE_API_KEY || '').trim();
   if (envKey) return { type: 'apiKey', value: envKey, source: 'platform_key' };
+
+  // 3. Company connected YouTube OAuth account (auto-refreshed via getValidAccessToken!)
+  try {
+    const account = await youtubeOAuthService.getAccount(companyId);
+    if (account) {
+      const freshToken = typeof youtubeOAuthService.getValidAccessToken === 'function'
+        ? await youtubeOAuthService.getValidAccessToken(account, companyId)
+        : account.accessToken;
+      if (freshToken) {
+        return { type: 'oauth', value: freshToken, source: 'company_youtube_oauth' };
+      }
+    }
+  } catch {
+    // fall through
+  }
 
   return null;
 }
@@ -702,11 +717,23 @@ async function syncYouTubeCompetitor(companyId, { competitorId = null, channel =
     };
   } catch (err) {
     const gErr = err.response?.data?.error;
+    const statusCode = gErr?.code || err.response?.status || null;
+    const errMsg = gErr?.message || err.message || 'فشل الاستعلام من YouTube Data API v3';
+    if (statusCode === 401 || /invalid authentication credentials|invalid_grant|unauthenticated/i.test(errMsg)) {
+      return {
+        success: true,
+        status: 'YOUTUBE_REAUTH_REQUIRED',
+        source: `youtube_data_api_v3 (${auth.source})`,
+        channelRef: ref.channelId || `@${ref.handle}`,
+        metaError: errMsg,
+        message: 'جلسة ربط يوتيوب منتهية الصلاحية وتحتاج إعادة ربط من صفحة يوتيوب، أو يمكنك إضافة مفتاح YouTube Data API v3 مجاني في صفحة إعدادات رادار المنافسين (BYOK).',
+      };
+    }
     return {
       success: false,
       status: 'YOUTUBE_API_ERROR',
-      error: gErr?.message || err.message || 'فشل الاستعلام من YouTube Data API v3',
-      errorCode: gErr?.code || err.response?.status || null,
+      error: errMsg,
+      errorCode: statusCode,
     };
   }
 }
@@ -1240,8 +1267,9 @@ async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query
     if (!competitor) return { success: false, status: 'COMPETITOR_NOT_FOUND', error: 'المنافس غير موجود' };
   }
 
-  const searchName = String(query || competitor?.name || '').trim();
-  const locText = String(location || competitor?.location || competitor?.city || 'مصر').trim();
+  const stripBidi = (v) => String(v || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
+  const searchName = stripBidi(query || competitor?.name || '');
+  const locText = stripBidi(location || competitor?.location || competitor?.city || 'مصر');
   if (!searchName) {
     return { success: false, status: 'QUERY_REQUIRED', error: 'يرجى تحديد اسم المنافس أو competitorId.' };
   }
