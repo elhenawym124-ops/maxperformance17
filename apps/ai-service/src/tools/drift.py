@@ -136,6 +136,14 @@ async def run_drift_check(session: Any, manifest: list[dict[str, Any]] | None = 
     for r in rows:
         if getattr(r, "source", None) != "auto":
             continue
+        # Opened on its own before such reads had to wait. One a reviewer turned on stays on.
+        if (
+            r.exposure_state == "active"
+            and _ACCESS_WORDS.search(r.endpoint or "")
+            and not (r.catalog_metadata or {}).get("activatedBy")
+        ):
+            r.exposure_state = "draft"
+            logger.info("drift_access_read_closed", tool=r.name)
         hint = getattr(r, "usage_hint_ar", None)
         if not hint or not str(hint).strip() or str(hint).strip().lower().startswith("auto-discovered"):
             r_method = getattr(r, "http_method", None) or "GET"

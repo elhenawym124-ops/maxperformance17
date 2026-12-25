@@ -200,3 +200,23 @@ async def test_reads_about_access_wait_for_review(path, state):
     session = _MockSession(rows=[])
     await run_drift_check(session, manifest=[{"method": "GET", "path": path, "permissionKey": None, "appSlug": None}])
     assert session.merged[0].exposure_state == state
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("row", "state"),
+    [
+        ({"endpoint": "/api/v1/developer/credentials"}, "draft"),
+        ({"endpoint": "/api/v1/developer/credentials", "catalog_metadata": {"activatedBy": "u1"}}, "active"),
+        ({"endpoint": "/api/v1/developer/credentials", "exposure_state": "hidden"}, "hidden"),
+        ({"endpoint": "/api/v1/order-webhooks", "source": "curated"}, "active"),
+        ({"endpoint": "/api/v1/orders"}, "active"),
+    ],
+)
+async def test_older_reads_about_access_go_back_to_review(row, state):
+    existing = _row(**{"name": "bridge_get_it", "source": "auto", "usage_hint_ar": "وصف", **row})
+    session = _MockSession(rows=[existing])
+    await run_drift_check(session, manifest=[{"method": "GET", "path": row["endpoint"], "permissionKey": None}])
+    assert existing.exposure_state == state
+    assert session.merged == []
+    assert session.committed
