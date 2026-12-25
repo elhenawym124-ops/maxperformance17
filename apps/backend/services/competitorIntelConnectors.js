@@ -804,6 +804,603 @@ async function getCompetitorTimeline(companyId, competitorId, { limit = 40 } = {
   };
 }
 
+/**
+ * Unwrap Meta tracking redirects (l.facebook.com/l.php?u=...) to reveal the real landing page URL.
+ */
+function unwrapTrackingUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return null;
+  try {
+    const parsed = new URL(s);
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'l.facebook.com' || host === 'lm.facebook.com' || host === 'l.instagram.com') {
+      const target = parsed.searchParams.get('u');
+      if (target && /^https?:\/\//i.test(target)) {
+        return target;
+      }
+    }
+    return s;
+  } catch {
+    return s;
+  }
+}
+
+function classifyAdAngle(text) {
+  const low = String(text || '').toLowerCase();
+  if (/خصم|تخفيض|عرض|وفر|وفّر|مجانا|مجاناً|free|off|%|discount|sale|offer|bundle/.test(low)) return 'offer_discount';
+  if (/حصة تجريبية|تجربة مجانية|احجز|سجل|trial|demo|book now|free session/.test(low)) return 'free_trial_lead';
+  if (/شهادة|معتمد|iso|stem|خريج|طالب|تقييم|ثقة|certified|accredited|reviews|trusted/.test(low)) return 'social_proof_authority';
+  if (/مشكلة|تعب|ضاع|خسارة|ملل|موبايل|ألعاب|بدل|مقارنة|struggling|tired|stop/.test(low)) return 'pain_point';
+  if (/قبل ما|لفترة محدودة|آخر|مقاعد محدودة|limited|hurry|last chance/.test(low)) return 'urgency_scarcity';
+  return 'value_proposition';
+}
+
+function extractHookLine(headline, copy) {
+  const firstCopyLine = String(copy || '')
+    .split(/\r?\n|(?<=[\.!\؟\?])\s+/)
+    .map((l) => l.trim())
+    .find((l) => l.length >= 6);
+  const candidate = String(headline || firstCopyLine || '').trim();
+  return candidate.slice(0, 140);
+}
+
+function computeDaysActive(firstSeen, lastSeen, startedAt) {
+  const start = startedAt ? new Date(startedAt) : (firstSeen ? new Date(firstSeen) : new Date());
+  const end = lastSeen ? new Date(lastSeen) : new Date();
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 1;
+  return Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000) + 1);
+}
+
+/**
+ * Foreplay-style Swipe File ingest: saves captured ad from UI / Chrome Extension / Agent Desktop,
+ * mirrors creative media locally before CDN links expire, unwraps destination URLs, and tracks longevity.
+ */
+async function ingestSwipeAd(companyId, payload = {}) {
+  const prisma = getPrisma();
+  const CompetitorCreativeService = require('./competitorCreativeService');
+
+  let competitor = null;
+  if (payload.competitorId) {
+    competitor = await prisma.competitor.findFirst({
+      where: { id: payload.competitorId, companyId },
+    });
+  }
+  const compName = String(payload.competitorName || payload.pageName || '').trim();
+  if (!competitor && compName) {
+    competitor = await prisma.competitor.findFirst({
+      where: { companyId, name: { equals: compName, mode: 'insensitive' } },
+    });
+    if (!competitor) {
+      const slugBase = compName.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '-').replace(/^-|-$/g, '') || 'competitor';
+      const slug = `${slugBase.slice(0, 40)}-${Date.now().toString(36)}`;
+      competitor = await prisma.competitor.create({
+        data: {
+          companyId,
+          name: compName.slice(0, 120),
+          slug,
+          url: unwrapTrackingUrl(payload.destinationUrl || payload.landingUrl || null),
+          platform: String(payload.platform || 'facebook').toLowerCase(),
+          status: 'FOLLOWING',
+        },
+      });
+    }
+  }
+  if (!competitor) {
+    return { success: false, error: 'يرجى تحديد competitorId أو اسم المنافس (competitorName / pageName).' };
+  }
+
+  const platform = String(payload.platform || 'facebook').toLowerCase();
+  const headline = String(payload.headline || '').trim().slice(0, 240) || null;
+  const copy = String(payload.copy || payload.body || '').trim().slice(0, 2000) || null;
+  const cta = String(payload.cta || '').trim().slice(0, 80) || null;
+  const adId = String(payload.adId || payload.libraryId || '').trim().slice(0, 120) || null;
+  const destinationUrl = unwrapTrackingUrl(payload.destinationUrl || payload.landingUrl || payload.snapshotUrl || null);
+  const rawCreativeUrl = String(payload.creativeUrl || payload.imageUrl || payload.thumbnailUrl || '').trim() || null;
+  const format = String(payload.format || (payload.videoUrl ? 'video' : 'image')).toLowerCase();
+  const status = String(payload.status || 'active').toLowerCase();
+  const startedAt = payload.startedAt ? new Date(payload.startedAt) : null;
+  const validStart = startedAt && !Number.isNaN(startedAt.getTime()) ? startedAt : new Date();
+
+  if (!headline && !copy && !rawCreativeUrl && !destinationUrl) {
+    return { success: false, error: 'أدخل على الأقل نص الإعلان أو العنوان أو رابط الإعلان/الصورة.' };
+  }
+
+  // Deduplicate by adId or exact copy for this competitor
+  let existing = null;
+  if (adId) {
+    existing = await prisma.competitorAd.findFirst({
+      where: { competitorId: competitor.id, adId },
+    });
+  }
+  if (!existing && copy) {
+    existing = await prisma.competitorAd.findFirst({
+      where: { competitorId: competitor.id, copy },
+    });
+  }
+
+  const hook = extractHookLine(headline, copy);
+  const angle = payload.angle || classifyAdAngle(`${headline || ''} ${copy || ''}`);
+  const now = new Date();
+
+  let mirroredUrl = rawCreativeUrl;
+  try {
+    mirroredUrl = await CompetitorCreativeService.processAdCreative(
+      {
+        id: existing?.id || adId || `swipe-${Date.now()}`,
+        adId: adId || `SWIPE-${Date.now().toString(36).toUpperCase()}`,
+        platform,
+        headline: headline || hook || competitor.name,
+        copy: copy || '',
+        cta: cta || 'عرض التفاصيل',
+        status,
+        creativeUrl: rawCreativeUrl,
+      },
+      competitor.name
+    );
+  } catch {
+    // keep raw url or null if mirror fails
+  }
+
+  const prevMeta = (existing?.metadata && typeof existing.metadata === 'object') ? existing.metadata : {};
+  const firstSeenDate = existing?.firstSeen || validStart;
+  const daysActive = computeDaysActive(firstSeenDate, now, validStart);
+
+  const mergedMeta = {
+    ...prevMeta,
+    source: payload.source || 'swipe_ingest',
+    hook,
+    angle,
+    format,
+    originalCreativeUrl: rawCreativeUrl || prevMeta.originalCreativeUrl || null,
+    videoUrl: payload.videoUrl || prevMeta.videoUrl || null,
+    snapshotUrl: payload.snapshotUrl || prevMeta.snapshotUrl || null,
+    startedAt: validStart.toISOString(),
+    daysActive,
+    tags: Array.isArray(payload.tags) ? payload.tags.slice(0, 10) : (prevMeta.tags || []),
+    notes: payload.notes ? String(payload.notes).slice(0, 500) : (prevMeta.notes || null),
+  };
+
+  let savedAd;
+  if (existing) {
+    savedAd = await prisma.competitorAd.update({
+      where: { id: existing.id },
+      data: {
+        headline: headline || existing.headline,
+        copy: copy || existing.copy,
+        cta: cta || existing.cta,
+        destinationUrl: destinationUrl || existing.destinationUrl,
+        creativeUrl: mirroredUrl || existing.creativeUrl,
+        status,
+        lastSeen: now,
+        metadata: mergedMeta,
+      },
+    });
+  } else {
+    savedAd = await prisma.competitorAd.create({
+      data: {
+        competitorId: competitor.id,
+        platform,
+        adId,
+        headline,
+        copy,
+        cta,
+        destinationUrl,
+        creativeUrl: mirroredUrl,
+        status,
+        firstSeen: firstSeenDate,
+        lastSeen: now,
+        metadata: mergedMeta,
+      },
+    });
+  }
+
+  return {
+    success: true,
+    created: !existing,
+    competitorId: competitor.id,
+    competitorName: competitor.name,
+    ad: {
+      ...savedAd,
+      daysActive,
+      isWinningCandidate: daysActive >= 14,
+      hook,
+      angle,
+      format,
+    },
+  };
+}
+
+/**
+ * List Swipe File ads for a company or specific competitor, enriched with longevity (daysActive) and Hooks.
+ */
+async function listSwipeFile(companyId, { competitorId = null, platform = null, winningOnly = false, limit = 50 } = {}) {
+  const prisma = getPrisma();
+  const where = {
+    competitor: { companyId },
+  };
+  if (competitorId) where.competitorId = competitorId;
+  if (platform) where.platform = String(platform).toLowerCase();
+
+  const rows = await prisma.competitorAd.findMany({
+    where,
+    include: { competitor: { select: { id: true, name: true, url: true } } },
+    orderBy: { lastSeen: 'desc' },
+    take: Math.min(Math.max(Number(limit) || 50, 1), 100),
+  });
+
+  // Count active variants sharing same normalized hook
+  const hookCounts = {};
+  for (const r of rows) {
+    const meta = (r.metadata && typeof r.metadata === 'object') ? r.metadata : {};
+    const hk = (meta.hook || extractHookLine(r.headline, r.copy)).toLowerCase().slice(0, 60);
+    if (hk) hookCounts[hk] = (hookCounts[hk] || 0) + 1;
+  }
+
+  const enriched = rows.map((r) => {
+    const meta = (r.metadata && typeof r.metadata === 'object') ? r.metadata : {};
+    const daysActive = computeDaysActive(r.firstSeen, r.lastSeen, meta.startedAt);
+    const hook = meta.hook || extractHookLine(r.headline, r.copy);
+    const angle = meta.angle || classifyAdAngle(`${r.headline || ''} ${r.copy || ''}`);
+    const variantCount = hook ? (hookCounts[hook.toLowerCase().slice(0, 60)] || 1) : 1;
+    const isWinningCandidate = daysActive >= 14 || variantCount >= 2;
+    return {
+      id: r.id,
+      competitorId: r.competitorId,
+      competitorName: r.competitor?.name || '',
+      platform: r.platform || 'facebook',
+      adId: r.adId,
+      headline: r.headline,
+      copy: r.copy,
+      cta: r.cta,
+      creativeUrl: r.creativeUrl,
+      destinationUrl: r.destinationUrl,
+      status: r.status || 'active',
+      firstSeen: r.firstSeen,
+      lastSeen: r.lastSeen,
+      daysActive,
+      variantCount,
+      isWinningCandidate,
+      hook,
+      angle,
+      format: meta.format || 'image',
+      snapshotUrl: meta.snapshotUrl || null,
+      videoUrl: meta.videoUrl || null,
+      tags: Array.isArray(meta.tags) ? meta.tags : [],
+    };
+  });
+
+  return winningOnly ? enriched.filter((a) => a.isWinningCandidate) : enriched;
+}
+
+/**
+ * Analyze all saved/swiped creatives for a competitor to surface winning patterns, Hooks, Angles, and a Counter-Ad Brief.
+ */
+async function analyzeCompetitorAds(companyId, competitorId) {
+  const prisma = getPrisma();
+  const competitor = await prisma.competitor.findFirst({
+    where: { id: competitorId, companyId },
+    select: { id: true, name: true, url: true },
+  });
+  if (!competitor) return null;
+
+  const ads = await listSwipeFile(companyId, { competitorId, limit: 60 });
+  const angleCounts = {};
+  const ctaCounts = {};
+  const platformCounts = {};
+  const landingPages = new Set();
+
+  for (const ad of ads) {
+    angleCounts[ad.angle] = (angleCounts[ad.angle] || 0) + 1;
+    if (ad.cta) ctaCounts[ad.cta] = (ctaCounts[ad.cta] || 0) + 1;
+    platformCounts[ad.platform] = (platformCounts[ad.platform] || 0) + 1;
+    if (ad.destinationUrl) landingPages.add(ad.destinationUrl);
+  }
+
+  const winningAds = ads
+    .filter((a) => a.isWinningCandidate)
+    .sort((a, b) => b.daysActive - a.daysActive)
+    .slice(0, 8);
+
+  const topHooks = ads
+    .filter((a) => a.hook)
+    .sort((a, b) => b.daysActive - a.daysActive)
+    .slice(0, 8)
+    .map((a) => ({
+      hook: a.hook,
+      angle: a.angle,
+      platform: a.platform,
+      daysActive: a.daysActive,
+      isWinningCandidate: a.isWinningCandidate,
+    }));
+
+  const dominantAngle = Object.entries(angleCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  const metaAdLibraryUrl = `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=EG&q=${encodeURIComponent(competitor.name)}`;
+
+  return {
+    competitorId: competitor.id,
+    competitorName: competitor.name,
+    totalAds: ads.length,
+    activeAdsCount: ads.filter((a) => a.status === 'active').length,
+    winningCandidatesCount: winningAds.length,
+    dominantAngle,
+    angleBreakdown: angleCounts,
+    ctaBreakdown: ctaCounts,
+    platformBreakdown: platformCounts,
+    landingPages: Array.from(landingPages).slice(0, 10),
+    topHooks,
+    winningAds: winningAds.map((a) => ({
+      id: a.id,
+      platform: a.platform,
+      headline: a.headline,
+      hook: a.hook,
+      angle: a.angle,
+      cta: a.cta,
+      daysActive: a.daysActive,
+      variantCount: a.variantCount,
+      creativeUrl: a.creativeUrl,
+      destinationUrl: a.destinationUrl,
+    })),
+    metaAdLibraryUrl,
+    message: ads.length === 0
+      ? 'لا توجد إعلانات مؤرشفة لهذا المنافس في Swipe File بعد. التقط إعلاناته بنقرة من إضافة MaxP أو من تبويب تحليل الإعلانات لتفعيل تحليل الـ Hooks والإعلانات الرابحة.'
+      : null,
+  };
+}
+
+/**
+ * Ingest rendered page text captured directly from the merchant's browser (Egyptian IP) to bypass Geo-IP restrictions.
+ */
+async function ingestCapturedPage(companyId, competitorId, { url = null, title = '', text = '', source = 'browser_extension' } = {}) {
+  const prisma = getPrisma();
+  const competitor = await prisma.competitor.findFirst({
+    where: { id: competitorId, companyId },
+  });
+  if (!competitor) return null;
+
+  const cleanText = String(text || '').trim();
+  if (cleanText.length < 40) {
+    return { success: false, error: 'نص الصفحة الملتقط قصير جداً.' };
+  }
+
+  const crypto = require('crypto');
+  const lines = cleanText
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter((l) => l.length >= 12 && l.length <= 260)
+    .slice(0, 120);
+  const hash = crypto.createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 16);
+  const nowIso = new Date().toISOString();
+
+  const meta = (competitor.metadata && typeof competitor.metadata === 'object') ? { ...competitor.metadata } : {};
+  const prevSnap = (meta.pageSnapshot && typeof meta.pageSnapshot === 'object') ? meta.pageSnapshot : null;
+  const existingChanges = Array.isArray(meta.changes) ? meta.changes : [];
+
+  const nextSnap = {
+    url: url || competitor.url || '',
+    hash,
+    title: String(title || '').slice(0, 160),
+    capturedAt: nowIso,
+    lastCheckedAt: nowIso,
+    capturedVia: source,
+    lines,
+  };
+
+  let changed = false;
+  if (prevSnap && prevSnap.hash && prevSnap.hash !== hash) {
+    const prevSet = new Set(Array.isArray(prevSnap.lines) ? prevSnap.lines : []);
+    const addedLines = lines.filter((l) => !prevSet.has(l)).slice(0, 10);
+    if (addedLines.length > 0) {
+      changed = true;
+      meta.changes = [
+        {
+          id: `chg-${Date.now()}-${hash.slice(0, 5)}`,
+          type: 'PAGE_CHANGE',
+          title: `تحديث ملتقط من متصفح التاجر لصفحة ${competitor.name}`,
+          description: addedLines.slice(0, 3).join(' | ').slice(0, 260),
+          diff: { url: nextSnap.url, previousHash: prevSnap.hash, currentHash: hash, addedLines },
+          severity: 'medium',
+          detectedAt: nowIso,
+        },
+        ...existingChanges,
+      ].slice(0, 100);
+      meta.last_change_detected = nowIso;
+    }
+  }
+
+  meta.pageSnapshot = nextSnap;
+  await prisma.competitor.update({
+    where: { id: competitor.id },
+    data: { metadata: meta },
+  });
+
+  return {
+    success: true,
+    competitorId: competitor.id,
+    competitorName: competitor.name,
+    status: prevSnap ? (changed ? 'CHANGED' : 'UNCHANGED') : 'BASELINE_SAVED',
+    changed,
+    linesCaptured: lines.length,
+    capturedAt: nowIso,
+  };
+}
+
+/**
+ * Check a competitor's Google Maps rating, review count, and customer pain points.
+ * Pluggable chain: Google Places API (New) [BYOK/Platform] -> Serper Maps [BYOK/Platform] -> direct Maps link.
+ * Strictly complies with Google Maps ToS: raw review texts are analyzed on the fly and NEVER persisted in DB.
+ */
+async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query = null, location = null } = {}) {
+  const prisma = getPrisma();
+  let competitor = null;
+  if (competitorId) {
+    competitor = await prisma.competitor.findFirst({
+      where: { id: competitorId, companyId },
+      select: { id: true, name: true, city: true, country: true, location: true, url: true },
+    });
+    if (!competitor) return { success: false, status: 'COMPETITOR_NOT_FOUND', error: 'المنافس غير موجود' };
+  }
+
+  const searchName = String(query || competitor?.name || '').trim();
+  const locText = String(location || competitor?.location || competitor?.city || 'مصر').trim();
+  if (!searchName) {
+    return { success: false, status: 'QUERY_REQUIRED', error: 'يرجى تحديد اسم المنافس أو competitorId.' };
+  }
+
+  const fullQuery = locText && !searchName.toLowerCase().includes(locText.toLowerCase())
+    ? `${searchName} ${locText}`
+    : searchName;
+  const googleMapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullQuery)}`;
+
+  // 1. Official Google Places API (New) — BYOK or Platform key
+  const placesKey = (await resolveCompanySecretKey(companyId, 'googlePlacesApiKey'))
+    || String(process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '').trim()
+    || null;
+
+  if (placesKey) {
+    try {
+      const resp = await axios.post(
+        'https://places.googleapis.com/v1/places:searchText',
+        { textQuery: fullQuery, languageCode: 'ar', maxResultCount: 1 },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': placesKey,
+            'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.websiteUri,places.googleMapsUri,places.nationalPhoneNumber,places.reviews',
+          },
+          timeout: 15000,
+        }
+      );
+      const place = (resp.data?.places || [])[0];
+      if (!place) {
+        return {
+          success: true,
+          status: 'PLACE_NOT_FOUND',
+          source: 'google_places_api_new',
+          query: fullQuery,
+          googleMapsSearchUrl,
+          message: `لم يتم العثور على نشاط مطابق لـ "${fullQuery}" على خرائط جوجل.`,
+        };
+      }
+
+      // Analyze reviews ephemerally (no raw text persisted in DB per Google Places ToS)
+      const rawReviews = Array.isArray(place.reviews) ? place.reviews : [];
+      const reviewTexts = rawReviews.map((rv) => ({
+        text: rv.text?.text || rv.originalText?.text || '',
+        rating: rv.rating,
+      }));
+      const reviewInsights = summarizeCommentsSentiment(reviewTexts);
+
+      let persisted = false;
+      if (competitor && place.id && prisma.competitorGoogleBusiness?.upsert) {
+        try {
+          await prisma.competitorGoogleBusiness.upsert({
+            where: { competitorId_placeId: { competitorId: competitor.id, placeId: place.id } },
+            create: {
+              companyId,
+              competitorId: competitor.id,
+              placeId: place.id,
+              googleMapsUrl: place.googleMapsUri || googleMapsSearchUrl,
+              address: place.formattedAddress || null,
+              phone: place.nationalPhoneNumber || null,
+              website: place.websiteUri || null,
+              rating: place.rating != null ? Number(place.rating) : null,
+              reviewsCount: Number(place.userRatingCount || 0),
+              lastScrapedAt: new Date(),
+              metadata: { source: 'google_places_api_new', aggregateScore: reviewInsights.overallScore },
+            },
+            update: {
+              googleMapsUrl: place.googleMapsUri || googleMapsSearchUrl,
+              address: place.formattedAddress || null,
+              phone: place.nationalPhoneNumber || null,
+              website: place.websiteUri || null,
+              rating: place.rating != null ? Number(place.rating) : null,
+              reviewsCount: Number(place.userRatingCount || 0),
+              lastScrapedAt: new Date(),
+              metadata: { source: 'google_places_api_new', aggregateScore: reviewInsights.overallScore },
+            },
+          });
+          persisted = true;
+        } catch {
+          // non-blocking
+        }
+      }
+
+      return {
+        success: true,
+        status: 'SYNCED',
+        source: 'google_places_api_new',
+        persisted,
+        place: {
+          placeId: place.id,
+          name: place.displayName?.text || searchName,
+          address: place.formattedAddress || null,
+          phone: place.nationalPhoneNumber || null,
+          website: place.websiteUri || null,
+          rating: place.rating ?? null,
+          reviewsCount: Number(place.userRatingCount || 0),
+          googleMapsUrl: place.googleMapsUri || googleMapsSearchUrl,
+        },
+        reviewInsights,
+        checkedAt: new Date().toISOString(),
+      };
+    } catch (err) {
+      const gMsg = err.response?.data?.error?.message || err.message;
+      return {
+        success: false,
+        status: 'GOOGLE_PLACES_ERROR',
+        error: gMsg,
+        googleMapsSearchUrl,
+      };
+    }
+  }
+
+  // 2. Fallback: Serper Maps (BYOK or Platform env)
+  const serperKey = (await resolveCompanySecretKey(companyId, 'serperApiKey'))
+    || String(process.env.SERPER_API_KEY || '').trim()
+    || null;
+  if (serperKey) {
+    try {
+      const resp = await axios.post(
+        'https://google.serper.dev/maps',
+        { q: fullQuery, gl: 'eg', hl: 'ar' },
+        { headers: { 'X-API-KEY': serperKey, 'Content-Type': 'application/json' }, timeout: 10000 }
+      );
+      const p = (resp.data?.places || [])[0];
+      if (p) {
+        return {
+          success: true,
+          status: 'SYNCED',
+          source: 'serper_maps',
+          place: {
+            placeId: p.cid || null,
+            name: p.title || searchName,
+            address: p.address || null,
+            phone: p.phoneNumber || null,
+            website: p.website || null,
+            rating: p.rating ?? null,
+            reviewsCount: Number(p.ratingCount || 0),
+            category: p.category || null,
+            googleMapsUrl: p.cid ? `https://www.google.com/maps?cid=${p.cid}` : googleMapsSearchUrl,
+          },
+          checkedAt: new Date().toISOString(),
+        };
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  // 3. Honest key-required fallback with direct Maps link
+  return {
+    success: true,
+    status: 'GOOGLE_MAPS_KEY_REQUIRED',
+    source: 'google_maps_direct_link',
+    query: fullQuery,
+    googleMapsSearchUrl,
+    message: 'لفحص تقييمات ومراجعات خرائط جوجل تلقائياً، أضف مفتاح Google Places API (1,000 طلب مجاني شهرياً) أو Serper API في صفحة إعدادات رادار المنافسين (BYOK)، أو افتح الرابط المباشر أدناه.',
+  };
+}
+
 module.exports = {
   DEFAULT_RADAR_SETTINGS,
   getRadarSettings,
@@ -813,4 +1410,10 @@ module.exports = {
   syncYouTubeCompetitor,
   getCompetitorTimeline,
   summarizeCommentsSentiment,
+  unwrapTrackingUrl,
+  ingestSwipeAd,
+  listSwipeFile,
+  analyzeCompetitorAds,
+  ingestCapturedPage,
+  checkGoogleMapsCompetitor,
 };

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>MaxP Competitor Clipper</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; width: 340px; margin: 0; padding: 14px; background: #0f172a; color: #f8fafc; font-size: 12px; }
+    h1 { font-size: 14px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 10px; background: #1d4ed8; padding: 2px 7px; border-radius: 99px; }
+    label { display: block; margin: 8px 0 3px; color: #cbd5e1; font-weight: 600; }
+    input, textarea, select { width: 100%; box-sizing: border-box; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 7px 9px; font-size: 12px; }
+    button { width: 100%; margin-top: 10px; padding: 9px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #334155; margin-top: 6px; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .status { margin-top: 8px; padding: 8px; border-radius: 8px; background: #1e293b; font-size: 11px; line-height: 1.5; display: none; }
+    .status.ok { display: block; border: 1px solid #10b981; color: #6ee7b7; }
+    .status.err { display: block; border: 1px solid #ef4444; color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <h1>MaxP Clipper <span class="badge">Swipe + Geo-IP</span></h1>
+  <label>رابط سيرفر MaxP</label>
+  <input id="apiBase" value="https://maxp.online/api/v1/competitors" />
+  <label>توكن الجلسة (Bearer Token من حسابك في MaxP)</label>
+  <input id="token" type="password" placeholder="الصق التوكن مرة واحدة ويُحفظ محلياً" />
+
+  <label>نوع الالتقاط</label>
+  <select id="mode">
+    <option value="swipe_ad">حفظ إعلان في Swipe File (Meta / TikTok)</option>
+    <option value="page_capture">التقاط صفحة أسعار مصرية (Geo-IP Snapshot)</option>
+  </select>
+
+  <label>اسم المنافس أو Competitor ID</label>
+  <input id="competitorName" placeholder="مثال: iSchool أو 3C Coding School" />
+
+  <div id="adFields">
+    <label>العنوان / Hook</label>
+    <input id="headline" placeholder="يُملأ تلقائياً من النص المظلل أو الصفحة" />
+    <label>نص الإعلان (ظلّل نص الإعلان قبل الفتح)</label>
+    <textarea id="copy" rows="3"></textarea>
+    <label>رابط الصورة (تُؤرشف على MaxP قبل انتهاء CDN)</label>
+    <input id="creativeUrl" placeholder="https://..." />
+    <label>رابط صفحة الهبوط</label>
+    <input id="destinationUrl" placeholder="https://..." />
+  </div>
+
+  <button id="sendBtn">إرسال وحفظ في MaxP</button>
+  <button id="refreshBtn" class="secondary">إعادة قراءة الصفحة الحالية</button>
+  <div id="status" class="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

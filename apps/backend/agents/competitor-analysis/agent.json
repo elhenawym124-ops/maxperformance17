@@ -30,6 +30,8 @@
     "competitor.scan.tech",
     "competitor.battlecard",
     "competitor.timeline",
+    "competitor.ad.creative.analyze",
+    "competitor.google.maps.check",
     "competitor.schedule.tracking",
     "web.search",
     "web.fetch",

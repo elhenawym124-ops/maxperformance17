@@ -425,6 +425,8 @@ roles:
     - competitor_scan_tech
     - competitor_battlecard
     - competitor_timeline
+    - competitor_ad_creative_analyze
+    - competitor_google_maps_check
     - competitor_schedule_tracking
     - product_search
     - inventory_check

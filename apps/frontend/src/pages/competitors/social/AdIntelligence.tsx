@@ -18,6 +18,10 @@ import {
   Radio,
   CheckCircle2,
   RefreshCw,
+  Plus,
+  Bookmark,
+  Flame,
+  X,
 } from 'lucide-react';
 import { apiClient } from '../../../services/apiClient';
 import { toast } from 'sonner';
@@ -39,6 +43,19 @@ export default function AdIntelligence() {
   const [summary, setSummary] = useState<any>(null);
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [creatives, setCreatives] = useState<any[]>([]);
+  const [swipeAds, setSwipeAds] = useState<any[]>([]);
+  const [showSwipeModal, setShowSwipeModal] = useState(false);
+  const [savingSwipe, setSavingSwipe] = useState(false);
+  const [swipeForm, setSwipeForm] = useState({
+    platform: 'facebook',
+    headline: '',
+    copy: '',
+    cta: '',
+    creativeUrl: '',
+    destinationUrl: '',
+    adId: '',
+    startedAt: '',
+  });
   const [platformFilter, setPlatformFilter] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,22 +67,26 @@ export default function AdIntelligence() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [summaryRes, campaignsRes, topCreativesRes, compRes] = await Promise.all([
+      const [summaryRes, campaignsRes, topCreativesRes, compRes, swipeRes] = await Promise.all([
         apiClient.get(`/competitors/ads/summary/${competitorId}`, {
           params: platformFilter ? { platform: platformFilter } : {},
-        }),
+        }).catch(() => ({ data: null })),
         apiClient.get(`/competitors/ads/campaigns/${competitorId}`, {
           params: platformFilter ? { platform: platformFilter } : {},
-        }),
+        }).catch(() => ({ data: [] })),
         apiClient.get(`/competitors/ads/top-creatives/${competitorId}`, {
           params: { platform: platformFilter || 'facebook', limit: 10 },
-        }),
+        }).catch(() => ({ data: [] })),
         apiClient.get(`/competitors/${competitorId}`).catch(() => null),
+        apiClient.get(`/competitors/${competitorId}/swipe-file`, {
+          params: platformFilter ? { platform: platformFilter } : {},
+        }).catch(() => ({ data: { data: [] } })),
       ]);
 
       setSummary(summaryRes.data);
-      setCampaigns(campaignsRes.data || []);
-      setCreatives(topCreativesRes.data || []);
+      setCampaigns(Array.isArray(campaignsRes.data) ? campaignsRes.data : []);
+      setCreatives(Array.isArray(topCreativesRes.data) ? topCreativesRes.data : []);
+      setSwipeAds(Array.isArray(swipeRes?.data?.data) ? swipeRes.data.data : []);
       if (compRes?.data?.data?.name) {
         setCompetitorName(compRes.data.data.name);
       }
@@ -73,6 +94,27 @@ export default function AdIntelligence() {
       // handled gracefully
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveSwipe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!competitorId) return;
+    setSavingSwipe(true);
+    try {
+      const res = await apiClient.post(`/competitors/${competitorId}/swipe-ingest`, swipeForm);
+      if (res.data?.success) {
+        toast.success('تم حفظ الإعلان وأرشفة الميديا في Swipe File بنجاح');
+        setShowSwipeModal(false);
+        setSwipeForm({ platform: 'facebook', headline: '', copy: '', cta: '', creativeUrl: '', destinationUrl: '', adId: '', startedAt: '' });
+        await fetchData();
+      } else {
+        toast.error(res.data?.error || 'تعذر حفظ الإعلان');
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'تعذر حفظ الإعلان');
+    } finally {
+      setSavingSwipe(false);
     }
   };
 
@@ -93,9 +135,197 @@ export default function AdIntelligence() {
 
   const currencySymbol = i18n.language === 'ar' ? 'ر.س' : '$';
 
-  const metaLibraryUrl = `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=ALL&q=${encodeURIComponent(
+  const metaLibraryUrl = `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=EG&q=${encodeURIComponent(
     competitorName || 'competitor'
   )}`;
+
+  const swipeModal = showSwipeModal ? (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" dir={i18n.dir()}>
+      <div className="bg-card border border-border rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl">
+        <div className="flex items-center justify-between pb-2 border-b border-border/60">
+          <div className="flex items-center gap-2">
+            <Bookmark size={16} className="text-primary" />
+            <h3 className="text-sm font-bold text-foreground">حفظ إعلان في Swipe File (نمط Foreplay)</h3>
+          </div>
+          <button type="button" onClick={() => setShowSwipeModal(false)} className="p-1 rounded hover:bg-muted cursor-pointer">
+            <X size={16} />
+          </button>
+        </div>
+        <form onSubmit={handleSaveSwipe} className="space-y-3 text-xs">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold mb-1">المنصة</label>
+              <select
+                value={swipeForm.platform}
+                onChange={(e) => setSwipeForm((p) => ({ ...p, platform: e.target.value }))}
+                className="w-full h-9 px-2.5 rounded-lg border border-border bg-background"
+              >
+                <option value="facebook">Facebook / Meta</option>
+                <option value="instagram">Instagram</option>
+                <option value="tiktok">TikTok</option>
+                <option value="google">Google Ads</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">تاريخ بدء الإعلان (لحساب Days Active)</label>
+              <input
+                type="date"
+                value={swipeForm.startedAt}
+                onChange={(e) => setSwipeForm((p) => ({ ...p, startedAt: e.target.value }))}
+                className="w-full h-9 px-2.5 rounded-lg border border-border bg-background"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block font-semibold mb-1">العنوان / الـ Hook</label>
+            <input
+              type="text"
+              value={swipeForm.headline}
+              onChange={(e) => setSwipeForm((p) => ({ ...p, headline: e.target.value }))}
+              placeholder="مثال: خلّي طفلك يبرمج أول لعبة في 30 يوم..."
+              className="w-full h-9 px-3 rounded-lg border border-border bg-background"
+            />
+          </div>
+          <div>
+            <label className="block font-semibold mb-1">نص الإعلان (Ad Copy)</label>
+            <textarea
+              rows={3}
+              value={swipeForm.copy}
+              onChange={(e) => setSwipeForm((p) => ({ ...p, copy: e.target.value }))}
+              placeholder="الصق نص الإعلان من مكتبة إعلانات Meta أو TikTok..."
+              className="w-full p-2.5 rounded-lg border border-border bg-background"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold mb-1">رابط صورة الإعلان (تُنسخ دائماً)</label>
+              <input
+                type="url"
+                value={swipeForm.creativeUrl}
+                onChange={(e) => setSwipeForm((p) => ({ ...p, creativeUrl: e.target.value }))}
+                placeholder="https://scontent..."
+                className="w-full h-9 px-3 rounded-lg border border-border bg-background"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">رابط صفحة الهبوط أو المكتبة</label>
+              <input
+                type="url"
+                value={swipeForm.destinationUrl}
+                onChange={(e) => setSwipeForm((p) => ({ ...p, destinationUrl: e.target.value }))}
+                placeholder="https://..."
+                className="w-full h-9 px-3 rounded-lg border border-border bg-background"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold mb-1">زر الإجراء (CTA)</label>
+              <input
+                type="text"
+                value={swipeForm.cta}
+                onChange={(e) => setSwipeForm((p) => ({ ...p, cta: e.target.value }))}
+                placeholder="احجز الآن / سجل مجاناً"
+                className="w-full h-9 px-3 rounded-lg border border-border bg-background"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">معرّف الإعلان (اختياري)</label>
+              <input
+                type="text"
+                value={swipeForm.adId}
+                onChange={(e) => setSwipeForm((p) => ({ ...p, adId: e.target.value }))}
+                placeholder="Library ID"
+                className="w-full h-9 px-3 rounded-lg border border-border bg-background"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-border/60">
+            <button type="button" onClick={() => setShowSwipeModal(false)} className="px-3 py-1.5 rounded-lg border border-border cursor-pointer">
+              إلغاء
+            </button>
+            <button
+              type="submit"
+              disabled={savingSwipe}
+              className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {savingSwipe ? 'جاري الأرشفة...' : 'حفظ وأرشفة الميديا'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  ) : null;
+
+  const swipeGallerySection = swipeAds.length > 0 ? (
+    <div className="bg-card border border-border/70 rounded-xl p-5 shadow-xs space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/60">
+        <div className="flex items-center gap-2">
+          <Bookmark size={16} className="text-primary" />
+          <h2 className="text-sm font-bold text-foreground">مكتبة إعلانات المنافس المؤرشفة (Swipe File)</h2>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+            {swipeAds.length} إعلان
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowSwipeModal(true)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
+        >
+          <Plus size={13} />
+          <span>التقاط وحفظ إعلان</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {swipeAds.map((ad) => (
+          <div key={ad.id} className="border border-border/70 rounded-xl overflow-hidden bg-background flex flex-col">
+            {ad.creativeUrl && (
+              <div className="aspect-video bg-muted/30 overflow-hidden border-b border-border/50">
+                <img src={ad.creativeUrl} alt={ad.headline || 'Ad Creative'} className="w-full h-full object-cover" loading="lazy" />
+              </div>
+            )}
+            <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-muted text-foreground font-semibold">
+                    {ad.platform}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-info/10 text-info border border-info/20">
+                      {ad.daysActive} يوم نشط
+                    </span>
+                    {ad.isWinningCandidate && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded bg-success/10 text-success border border-success/20">
+                        <Flame size={10} />
+                        <span>مرشح رابح</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {ad.hook && <div className="text-xs font-bold text-foreground line-clamp-2">{ad.hook}</div>}
+                {ad.copy && <p className="text-[11px] text-muted-foreground line-clamp-3 leading-relaxed">{ad.copy}</p>}
+              </div>
+              <div className="pt-2 border-t border-border/50 flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-mono text-[10px] text-primary">{ad.angle}</span>
+                {ad.destinationUrl && (
+                  <a
+                    href={ad.destinationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-info hover:underline"
+                  >
+                    <span>صفحة الهبوط</span>
+                    <ExternalLink size={11} />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   if (loading) {
     return (
@@ -142,24 +372,32 @@ export default function AdIntelligence() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setShowSwipeModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                >
+                  <Plus size={13} />
+                  <span>التقاط وحفظ إعلان (Swipe File)</span>
+                </button>
                 <a
                   href={metaLibraryUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted text-xs font-medium text-foreground transition-colors cursor-pointer"
                 >
-                  <span>فتح مكتبة إعلانات Meta</span>
+                  <span>فتح مكتبة إعلانات Meta (مصر)</span>
                   <ExternalLink size={13} />
                 </a>
                 <button
                   type="button"
                   onClick={handleSync}
                   disabled={syncing}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold shadow-xs transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted text-xs font-medium text-foreground transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
-                  <span>{syncing ? 'جاري المزامنة...' : 'شغّل رصد الإعلانات الآن'}</span>
+                  <span>{syncing ? 'جاري المزامنة...' : 'مزامنة API'}</span>
                 </button>
               </div>
             </div>
@@ -194,7 +432,9 @@ export default function AdIntelligence() {
               </div>
             </div>
           </div>
+          {swipeGallerySection}
         </div>
+        {swipeModal}
       </div>
     );
   }
@@ -226,7 +466,15 @@ export default function AdIntelligence() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowSwipeModal(true)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold cursor-pointer"
+            >
+              <Plus size={13} />
+              <span>حفظ إعلان (Swipe)</span>
+            </button>
             <div className="relative min-w-[160px]">
               <select
                 value={platformFilter || ''}
@@ -444,7 +692,9 @@ export default function AdIntelligence() {
           </div>
         )}
 
+        {swipeGallerySection}
       </div>
+      {swipeModal}
     </div>
   );
 }
