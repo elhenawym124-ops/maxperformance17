@@ -2,6 +2,7 @@
 price comparison, price changes, and saving through the backend after approval."""
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -32,7 +33,7 @@ from src.tools.repositories.competitor_repository import CompetitorRepository
 SCHEMA = [
     'CREATE TABLE companies (id TEXT, currency TEXT)',
     'CREATE TABLE competitors (id TEXT, name TEXT, url TEXT, description TEXT, "companyId" TEXT,'
-    ' slug TEXT, logo TEXT, "isActive" BOOLEAN DEFAULT TRUE)',
+    ' slug TEXT, logo TEXT, "isActive" BOOLEAN DEFAULT TRUE, metadata TEXT)',
     'CREATE TABLE competitor_price_history ("productId" TEXT, price NUMERIC, currency TEXT, "recordedAt" TEXT)',
     'CREATE TABLE competitor_products ("competitorId" TEXT, name TEXT, price NUMERIC, currency TEXT,'
     ' sku TEXT, barcode TEXT, "isAvailable" BOOLEAN, "lastSeen" TEXT, id TEXT, url TEXT, metadata TEXT)',
@@ -79,6 +80,9 @@ def db(monkeypatch):
 
         async def execute(self, sql, params=None):
             return conn.execute(sql, params or {})
+
+        async def commit(self):
+            conn.commit()
 
     monkeypatch.setattr("src.db.session.async_session", _Session)
     yield conn
@@ -448,6 +452,7 @@ async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
         }
 
     monkeypatch.setattr("src.tools.definitions.web.web_search", _live_search)
+    monkeypatch.setattr("src.tools.definitions.competitor._search_serper_maps", lambda *a, **k: asyncio.sleep(0, result=[]))
     live = await competitor_auto_discover(
         CompetitorAutoDiscoverInput(company_id="mine", query="أكاديمية برمجة أطفال", location="الإسكندرية", max_results=5)
     )
@@ -459,6 +464,67 @@ async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
         "Future Coders Alexandria",
     ]
     assert all("alexschools.info" not in c["url"] for c in live["competitors"])
+
+
+async def test_competitor_auto_discover_deduplicates_arabic_english_and_merges_maps(monkeypatch, db):
+    import asyncio
+    from src.tools.definitions.competitor import (
+        CompetitorAutoDiscoverInput,
+        _phonetic_brand_keys,
+        competitor_auto_discover,
+    )
+
+    assert _phonetic_brand_keys("أكاديمية الذكي") & _phonetic_brand_keys("Al-Zaki Academy")
+    assert _phonetic_brand_keys("كود تريبس") & _phonetic_brand_keys("CodeTreps")
+    assert _phonetic_brand_keys("تيكني هاب") & _phonetic_brand_keys("TaqniHub")
+
+    db.execute(
+        text(
+            "INSERT INTO competitors (id, name, url, description, \"companyId\") "
+            "VALUES ('c_zaki', 'أكاديمية الذكي', NULL, NULL, 'mine')"
+        )
+    )
+
+    async def _fake_maps(query, limit=5):
+        return [{
+            "title": "RoboKids Alexandria",
+            "link": "https://www.google.com/maps?cid=123456",
+            "snippet": "Coding Center — Smouha, Alexandria — تقييم 4.9 (85)",
+            "source": "Google Maps (Serper)",
+            "channel": "google_maps",
+            "address": "Smouha, Alexandria",
+            "rating": 4.9,
+        }]
+
+    async def _fake_web(inp):
+        return {
+            "success": True,
+            "provider": "Google Search (Gemini Grounding:gemini-2.5-flash-lite)",
+            "count": 3,
+            "results": [
+                {"title": "zaky.lovable.app", "link": "https://zaky.lovable.app/", "snippet": "* **Al-Zaki Academy**: programming for kids"},
+                {"title": "Coding Parents Group", "link": "https://www.facebook.com/groups/codingparents/", "snippet": "FB group"},
+                {"title": "ByteMakers Alex", "link": "https://www.facebook.com/ByteMakersAlex", "snippet": "Official kids coding academy page"},
+            ],
+        }
+
+    monkeypatch.setattr("src.tools.definitions.competitor._search_serper_maps", _fake_maps)
+    monkeypatch.setattr("src.tools.definitions.web.web_search", _fake_web)
+
+    res = await competitor_auto_discover(
+        CompetitorAutoDiscoverInput(company_id="mine", query="أكاديمية برمجة أطفال", location="الإسكندرية", max_results=5)
+    )
+    assert res["success"] is True and res["source"] == "live_web_discovery"
+    names = [c["suggestedName"] for c in res["competitors"]]
+    assert "Al-Zaki Academy" not in names
+    assert "Coding Parents Group" not in names
+    assert "RoboKids Alexandria" in names
+    assert "ByteMakers Alex" in names
+    assert res["skippedTrackedDuplicates"] >= 1
+    maps_row = next(c for c in res["competitors"] if c["suggestedName"] == "RoboKids Alexandria")
+    assert maps_row["channel"] == "google_maps" and maps_row["rating"] == 4.9
+    fb_row = next(c for c in res["competitors"] if c["suggestedName"] == "ByteMakers Alex")
+    assert fb_row["channel"] == "facebook"
 
 
 async def test_competitor_ad_library_search_returns_live_ads_and_handles_missing_token(monkeypatch):

@@ -22,6 +22,7 @@
     "competitor.save",
     "competitor.price.changes",
     "competitor.read.store",
+    "competitor.check.page.changes",
     "competitor.auto.discover",
     "competitor.ad.library.search",
     "competitor.schedule.tracking",

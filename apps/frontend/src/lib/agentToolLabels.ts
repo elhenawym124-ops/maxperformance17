@@ -121,6 +121,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   check_video_status: "حالة إنشاء الفيديو",
   competitor_ad_library_search: "البحث الحي في مكتبة إعلانات Meta",
   competitor_auto_discover: "اكتشاف منافسين جدد",
+  competitor_check_page_changes: "رصد تغييرات صفحات المنافسين",
   competitor_generate_report: "تقرير المنافسين",
   competitor_get_ads: "إعلانات منافس",
   competitor_get_products: "منتجات منافس",

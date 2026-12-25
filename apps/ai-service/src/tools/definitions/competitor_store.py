@@ -5,10 +5,14 @@ robots.txt, quota), exactly like web_fetch.
 """
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import html
 import json
 import re
+import urllib.request
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, unquote, urljoin, urlparse
 
@@ -41,6 +45,308 @@ _PRICING_LINK_KEYWORDS = (
 )
 _FALLBACK_FETCH_CHARS = 15000
 _FALLBACK_RETURN_CHARS = 8000
+
+_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٬", "01234567890123456789,")
+_CURRENCY_MAP = {
+    "جنيه": "EGP",
+    "جنيهات": "EGP",
+    "ج.م": "EGP",
+    "ج.م.": "EGP",
+    "ج": "EGP",
+    "egp": "EGP",
+    "le": "EGP",
+    "l.e": "EGP",
+    "l.e.": "EGP",
+    "ريال": "SAR",
+    "ر.س": "SAR",
+    "sar": "SAR",
+    "درهم": "AED",
+    "د.إ": "AED",
+    "aed": "AED",
+    "دولار": "USD",
+    "usd": "USD",
+    "$": "USD",
+    "€": "EUR",
+    "eur": "EUR",
+}
+_PRICE_AFTER_RE = re.compile(
+    r"(?<!\d)(\d{1,3}(?:,\d{3})+|\d{2,6})(?:\.(\d{1,2}))?\s*"
+    r"(ج\.م\.?|جنيهات|جنيه|ج(?=$|[\s،\.,\)\/\|])|EGP\b|L\.?E\.?(?=$|[\s،\.,\)\/\|])|ريال|ر\.س|SAR\b|درهم|د\.إ|AED\b|دولار|USD\b|\$|€|EUR\b)",
+    re.IGNORECASE,
+)
+_PRICE_BEFORE_RE = re.compile(
+    r"(\$|€|\bEGP\b|\bUSD\b|\bSAR\b|\bAED\b|\bL\.?E\.?\b)\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?:\.(\d{1,2}))?(?!\d)",
+    re.IGNORECASE,
+)
+_COMPARE_OR_SAVING_PREFIX = re.compile(
+    r"(?:بدل(?:اً|ا)?|مشطوب|قبل\s+الخصم|توفير|وفّر|وفر|خصم|was|instead\s+of|save|off|discount)\s*[:\-–—]?\s*$",
+    re.IGNORECASE,
+)
+_NON_PRICE_SUFFIX = re.compile(
+    r"^\s*(?:\+|طالب|طلاب|خريج|خريجين|سنة|سنوات|ساعة|ساعات|حصة|حصص|students?|graduates?|parents?|years?|hours?|sessions?)",
+    re.IGNORECASE,
+)
+_PLAN_HEADING_HINT = re.compile(
+    r"(?:باقة|باقات|مستوى|مستويات|كورس|دورة|دبلومة|خطة|خطط|شهور|أشهر|شهر|سنوي|شهري|مجموعة|خاص|"
+    r"plan|package|bundle|tier|level|course|track|month|months|year|annual|basic|standard|pro|premium|vip|group|private)",
+    re.IGNORECASE,
+)
+
+
+def _normalize_digits(text_val: str) -> str:
+    return (text_val or "").translate(_ARABIC_DIGITS)
+
+
+def _strip_untrusted_wrapper(content: str) -> str:
+    if content.startswith("<untrusted_web_content"):
+        open_end = content.find(">")
+        close_start = content.rfind("</untrusted_web_content>")
+        if open_end != -1 and close_start > open_end:
+            return content[open_end + 1 : close_start].strip()
+    return content
+
+
+def _detect_billing_cycle(text_val: str) -> str | None:
+    low = _normalize_digits(text_val).lower()
+    if any(k in low for k in ("12 شهر", "12 month", "سنوي", "سنوياً", "yearly", "annual", "/year", "per year")):
+        return "yearly"
+    if any(k in low for k in ("3 شهور", "3 أشهر", "3 month", "6 شهور", "6 أشهر", "6 month", "كورس", "دبلومة", "course", "track")):
+        return "one_time"
+    if any(k in low for k in ("شهري", "شهرياً", "/شهر", "في الشهر", "monthly", "/mo", "/month", "per month")):
+        return "monthly"
+    return None
+
+
+def _norm_currency(raw_cur: str | None) -> str | None:
+    if not raw_cur:
+        return None
+    key = raw_cur.strip().lower().rstrip(".")
+    return _CURRENCY_MAP.get(key) or _CURRENCY_MAP.get(raw_cur.strip().lower()) or raw_cur.strip().upper()[:6]
+
+
+def _iter_line_prices(line: str) -> Iterator[tuple[float, str | None, int, int]]:
+    """Yield (amount, currency, start, end) for active prices in a normalized line, skipping strike/savings/counts."""
+    matches: list[tuple[int, int, str, str | None, str]] = []
+    for m in _PRICE_AFTER_RE.finditer(line):
+        matches.append((m.start(), m.end(), m.group(1), m.group(2), m.group(3)))
+    for m in _PRICE_BEFORE_RE.finditer(line):
+        matches.append((m.start(), m.end(), m.group(2), m.group(3), m.group(1)))
+    matches.sort(key=lambda item: item[0])
+    used_spans: list[tuple[int, int]] = []
+    for start, end, int_part, dec_part, cur_raw in matches:
+        if any(not (end <= s or start >= e) for s, e in used_spans):
+            continue
+        before = line[max(0, start - 28) : start]
+        after = line[end : min(len(line), end + 24)]
+        if _COMPARE_OR_SAVING_PREFIX.search(before):
+            continue
+        if _NON_PRICE_SUFFIX.search(after):
+            continue
+        if before.rstrip().endswith(("~~", "~")) or after.lstrip().startswith(("~~", "~")):
+            continue
+        try:
+            num_str = int_part.replace(",", "") + (f".{dec_part}" if dec_part else "")
+            amount = round(float(num_str), 2)
+        except ValueError:
+            continue
+        if amount < 15 or amount > 500_000:
+            continue
+        used_spans.append((start, end))
+        yield amount, _norm_currency(cur_raw), start, end
+
+
+def _clean_label(raw: str) -> str:
+    txt = re.sub(r"[#*_`~|]+", " ", raw or "")
+    txt = re.sub(r"\s+", " ", txt).strip(" -–—:،.,/()")
+    return txt[:140]
+
+
+def _extract_text_packages(content: str, page_url: str, limit: int = 30) -> list[dict[str, Any]]:
+    """Deterministic Crawl4AI-style structured price/package extractor for non-Shopify/non-JSON-LD pages."""
+    inner = _normalize_digits(_strip_untrusted_wrapper(content))
+    if not inner:
+        return []
+
+    found: dict[tuple[str, float], dict[str, Any]] = {}
+    table_headers: list[str] = []
+    current_heading = ""
+
+    def _add(name: str, price: float, currency: str | None, context_text: str) -> None:
+        clean = _clean_label(name)
+        if not clean or len(clean) < 2:
+            return
+        item = _product(clean, price, currency, page_url, None, True)
+        if not item:
+            return
+        billing = _detect_billing_cycle(f"{clean} {context_text}")
+        if billing:
+            item["billing"] = billing
+        item["extractedFrom"] = "page_text"
+        key = (item["name"].casefold(), item["price"])
+        found.setdefault(key, item)
+
+    for raw_line in inner.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+
+        # 1. Markdown table rows (| Plan | Group AR | Group EN | ...)
+        if line.startswith("|") and line.count("|") >= 2:
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if all(re.match(r"^:?-{2,}:?$", c.replace(" ", "")) for c in cells if c):
+                continue
+            has_price_in_row = any(any(_iter_line_prices(c)) for c in cells)
+            if not has_price_in_row:
+                table_headers = [_clean_label(c) for c in cells]
+                continue
+            row_label = _clean_label(cells[0]) if cells else ""
+            for idx, cell in enumerate(cells):
+                for amount, currency, _, _ in _iter_line_prices(cell):
+                    col_hdr = table_headers[idx] if idx < len(table_headers) else ""
+                    parts = [p for p in (row_label, col_hdr) if p and p != row_label or (p == row_label and idx > 0)]
+                    if idx == 0:
+                        parts = [current_heading or row_label]
+                    elif row_label and col_hdr and col_hdr.casefold() != row_label.casefold():
+                        parts = [row_label, col_hdr]
+                    else:
+                        parts = [row_label or col_hdr or current_heading]
+                    label = " — ".join(p for p in parts if p)
+                    _add(label, amount, currency, f"{row_label} {col_hdr} {cell}")
+                    break
+            continue
+        table_headers = []
+
+        # 2. Headings or standalone plan titles
+        if line.startswith("#"):
+            hdr = _clean_label(line.lstrip("#"))
+            if hdr and len(hdr) <= 90:
+                current_heading = hdr
+            if not any(_iter_line_prices(line)):
+                continue
+
+        line_prices = list(_iter_line_prices(line))
+        if not line_prices:
+            if len(line) <= 75 and _PLAN_HEADING_HINT.search(line) and not line.endswith((".", "؟", "?")):
+                current_heading = _clean_label(line)
+            continue
+
+        # 3. Prose / pricing card line containing one or more prices
+        for idx, (amount, currency, start, end) in enumerate(line_prices):
+            seg_start = line_prices[idx - 1][3] if idx > 0 else 0
+            before_seg = _clean_label(line[seg_start:start])
+            # Trim generic filler words right before price
+            before_seg = re.sub(
+                r"(?:^|\s)(?:بسعر|السعر|سعرها|سعر|فقط|تبدأ\s+من|يبدأ\s+من|بـ|price|only|from|starting\s+at|costs?)$",
+                "",
+                before_seg,
+                flags=re.IGNORECASE,
+            ).strip(" -–—:،.,/()")
+            # If before_seg is a long sentence, keep its last clause after punctuation
+            if len(before_seg) > 65:
+                clause = re.split(r"[،,\.\-—–:\|]", before_seg)[-1].strip()
+                if len(clause) >= 3:
+                    before_seg = clause
+            if before_seg and current_heading and current_heading.casefold() not in before_seg.casefold() and len(before_seg) < 30:
+                label = f"{current_heading} — {before_seg}"
+            else:
+                label = before_seg or current_heading
+            _add(label, amount, currency, line)
+
+        if len(found) >= limit:
+            break
+
+    return list(found.values())[:limit]
+
+
+async def _llm_extract_packages(excerpt: str, page_url: str, page_title: str = "", limit: int = 20) -> list[dict[str, Any]]:
+    """Optional fast Gemini JSON-schema extractor when deterministic parsing finds <2 items on a price-rich page.
+
+    Anti-hallucination guard: every extracted price number MUST appear verbatim in the normalized page text.
+    """
+    inner = _strip_untrusted_wrapper(excerpt)
+    if not inner or not _PRICE_SIGNAL.search(inner):
+        return []
+    try:
+        from src.llm.key_resolver import get_active_key
+        from src.tools.definitions.web import _safe_urlopen
+
+        google_key = await get_active_key("GOOGLE")
+        if not google_key:
+            return []
+
+        norm_source = _normalize_digits(inner)
+        prompt = (
+            "Extract ONLY real, explicitly stated products/courses/packages and their active prices from the page text below.\n"
+            "Rules:\n"
+            "- Return a JSON array of objects: [{\"name\": string, \"price\": number, \"currency\": \"EGP\"|\"SAR\"|\"USD\"|\"AED\"|\"EUR\"|null, \"billing\": \"monthly\"|\"yearly\"|\"one_time\"|null}].\n"
+            "- NEVER invent, calculate, or estimate any price.\n"
+            "- Exclude strikethrough/old prices, savings amounts, student counts, ages, or durations.\n"
+            "- If no explicit prices exist, return [].\n\n"
+            f"Page title: {page_title}\n"
+            f"Text:\n{norm_source[:6000]}"
+        )
+        payload = json.dumps({
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": 0.0,
+                "maxOutputTokens": 900,
+                "responseMimeType": "application/json",
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
+            data=payload,
+            headers={"x-goog-api-key": google_key, "Content-Type": "application/json"},
+        )
+        loop = asyncio.get_running_loop()
+
+        def _call():
+            with _safe_urlopen(req, timeout=10.0) as resp:
+                return json.loads(resp.read().decode("utf-8", errors="ignore"))
+
+        raw = await loop.run_in_executor(None, _call)
+        candidates = raw.get("candidates") or []
+        if not candidates:
+            return []
+        parts = (candidates[0].get("content") or {}).get("parts") or []
+        raw_json = "".join(str(p.get("text") or "") for p in parts).strip()
+        rows = json.loads(raw_json)
+        if not isinstance(rows, list):
+            return []
+
+        # Strict anti-hallucination check: numeric price token must appear literally in page text
+        norm_no_commas = norm_source.replace(",", "")
+        out: list[dict[str, Any]] = []
+        seen: set[tuple[str, float]] = set()
+        for row in rows[:limit]:
+            if not isinstance(row, dict):
+                continue
+            item = _product(
+                row.get("name"),
+                row.get("price"),
+                _norm_currency(row.get("currency")),
+                page_url,
+                None,
+                True,
+            )
+            if not item:
+                continue
+            amt = item["price"]
+            tokens = {str(int(amt))} if amt.is_integer() else {f"{amt:g}", f"{amt:.2f}"}
+            if not any(re.search(rf"(?<!\d){re.escape(tok)}(?!\d)", norm_no_commas) for tok in tokens):
+                continue
+            billing = row.get("billing")
+            if billing in ("monthly", "yearly", "one_time"):
+                item["billing"] = billing
+            item["extractedFrom"] = "page_text_ai"
+            key = (item["name"].casefold(), item["price"])
+            if key not in seen:
+                seen.add(key)
+                out.append(item)
+        return out
+    except Exception:
+        return []
 
 
 class CompetitorReadStoreInput(BaseModel):
@@ -379,13 +685,13 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
     # Finding every saved product needs the whole catalog, not just its first page.
     store = _Store(url, company_id, input_data.query, enough=10_000 if saved else input_data.limit)
     source, products = await store.read()
+    fallback: dict[str, Any] = {}
+    structured_catalog = True
     if not products:
         err_code = "NO_PRODUCT_DATA" if store.last_body else (store.error or "NO_PRODUCTS")
-        fallback: dict[str, Any] = {}
         # Service/academy or JS/SPA sites rarely publish Shopify/Woo/Product JSON-LD.
         # When the page itself loaded (NO_PRODUCT_DATA) with real HTML/script content,
-        # return clean readable text via fetch_page(render="auto") so the agent can read
-        # prices directly without burning another round on web_fetch.
+        # fetch clean readable text and extract structured packages/prices from it.
         if err_code == "NO_PRODUCT_DATA" and (
             len(store.last_body) >= 300 or "<script" in store.last_body.lower()
         ):
@@ -408,28 +714,52 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
                 }
                 if pricing_links:
                     fallback["pricingLinks"] = pricing_links
-        if fallback:
+                extracted = _extract_text_packages(content, url, limit=max(30, input_data.limit))
+                if len(extracted) < 2 and _PRICE_SIGNAL.search(excerpt):
+                    ai_items = await _llm_extract_packages(excerpt, url, fallback["pageTitle"], limit=input_data.limit)
+                    if ai_items:
+                        seen_ex = {(p["name"].casefold(), p["price"]) for p in extracted}
+                        for ai_p in ai_items:
+                            if (ai_p["name"].casefold(), ai_p["price"]) not in seen_ex:
+                                extracted.append(ai_p)
+                                seen_ex.add((ai_p["name"].casefold(), ai_p["price"]))
+                words = input_data.query.strip().casefold().split()
+                if words:
+                    extracted = [p for p in extracted if all(w in p["name"].casefold() for w in words)]
+                if extracted:
+                    products = extracted
+                    source = "page_text_extracted"
+                    structured_catalog = False
+        if not products:
+            if fallback:
+                return {
+                    "success": True,
+                    "source": "page_text",
+                    "structuredCatalog": False,
+                    "found": 0,
+                    "products": [],
+                    "message": (
+                        "تمت قراءة نص صفحة المنافس في pageContent (الموقع لا ينشر كتالوج منتجات مهيكل أو أسعاراً صريحة على هذه الصفحة) "
+                        "— راجع pageContent أو pricingLinks إن وُجدت بدون تخمين."
+                    ),
+                    "url": url,
+                    **fallback,
+                }
             return {
-                "success": True,
-                "source": "page_text",
-                "structuredCatalog": False,
-                "found": 0,
-                "products": [],
-                "message": (
-                    "تمت قراءة نص صفحة المنافس في pageContent (الموقع لا ينشر كتالوج منتجات مهيكل Shopify/WooCommerce/JSON-LD) "
-                    "— استخرج الأسعار والباقات الواضحة منه فقط بدون تخمين."
-                ),
+                "success": False,
+                "error": err_code,
+                "message": "تعذر قراءة منتجات هذا المتجر آلياً. جرّب رابط صفحة منتج أو قسم، أو استخدم web_fetch.",
                 "url": url,
-                **fallback,
             }
-        return {
-            "success": False,
-            "error": err_code,
-            "message": "تعذر قراءة منتجات هذا المتجر آلياً. جرّب رابط صفحة منتج أو قسم، أو استخدم web_fetch.",
-            "url": url,
-        }
 
-    result: dict[str, Any] = {"success": True, "url": url, "source": source, "untrusted": True}
+    result: dict[str, Any] = {
+        "success": True,
+        "url": url,
+        "source": source,
+        "structuredCatalog": structured_catalog,
+        "untrusted": True,
+        **fallback,
+    }
     if saved:
         seen: set[str] = set()
         shared_urls = _shared_urls(saved, products, home=competitor["url"])
@@ -456,16 +786,279 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
     }
 
 
+class CompetitorCheckPageChangesInput(BaseModel):
+    competitor_id: str | None = Field(
+        default=None,
+        description="Specific tracked competitor ID to check. Omit to check up to `limit` active tracked competitors with URLs.",
+    )
+    limit: int = Field(default=5, ge=1, le=10, description="Max competitors to check in one call when competitor_id is omitted")
+    include_history: bool = Field(default=True, description="Include recent previously recorded changes for each competitor")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+def _snapshot_lines(content: str, max_lines: int = 120) -> list[str]:
+    inner = _normalize_digits(_strip_untrusted_wrapper(content))
+    lines: list[str] = []
+    seen: set[str] = set()
+    for raw in inner.splitlines():
+        line = re.sub(r"\s+", " ", raw).strip()
+        if len(line) < 12 or len(line) > 260:
+            continue
+        low = line.lower()
+        if low in seen or any(noise in low for noise in ("cookie", "privacy policy", "all rights reserved", "جميع الحقوق محفوظة")):
+            continue
+        seen.add(low)
+        lines.append(line)
+        if len(lines) >= max_lines:
+            break
+    return lines
+
+
+def _snapshot_hash(lines: list[str], prices: list[dict[str, Any]]) -> str:
+    canonical = "\n".join(lines) + "\nPRICES:" + json.dumps(
+        [(p["name"].casefold(), p["price"], p.get("currency")) for p in prices],
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+def _diff_price_snapshots(prev_prices: list[dict[str, Any]], curr_prices: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    prev_map = {str(p.get("name") or "").casefold(): p for p in prev_prices if p.get("name") and p.get("price") is not None}
+    curr_map = {str(p.get("name") or "").casefold(): p for p in curr_prices if p.get("name") and p.get("price") is not None}
+    changed: list[dict[str, Any]] = []
+    added: list[dict[str, Any]] = []
+    removed: list[dict[str, Any]] = []
+    for k, curr in curr_map.items():
+        if k not in prev_map:
+            added.append({"name": curr["name"], "price": curr["price"], "currency": curr.get("currency")})
+        else:
+            old_p = float(prev_map[k]["price"])
+            new_p = float(curr["price"])
+            if old_p != new_p:
+                pct = round((new_p - old_p) / old_p * 100, 1) if old_p else None
+                changed.append({
+                    "name": curr["name"],
+                    "oldPrice": old_p,
+                    "newPrice": new_p,
+                    "currency": curr.get("currency") or prev_map[k].get("currency"),
+                    "changePercent": pct,
+                })
+    for k, prev in prev_map.items():
+        if k not in curr_map:
+            removed.append({"name": prev["name"], "price": prev["price"], "currency": prev.get("currency")})
+    return {"changed": changed[:15], "added": added[:15], "removed": removed[:15]}
+
+
+async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesInput) -> dict[str, Any]:
+    """Snapshot-diff competitor web pages (changedetection.io-style) to detect offer, package, and price changes."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required", "results": []}
+
+    sf = _db_mod.async_session
+    if not sf:
+        return {"success": False, "error": "Database session unavailable", "results": []}
+
+    async with sf() as sess:
+        repo = CompetitorRepository(sess)
+        targets = await repo.get_competitors_for_monitoring(company_id, input_data.competitor_id, input_data.limit)
+
+    if not targets:
+        return {
+            "success": True,
+            "checkedCount": 0,
+            "changedCount": 0,
+            "baselineCount": 0,
+            "results": [],
+            "message": "لا يوجد منافسون مسجلون بروابط مواقع نشطة لفحص تغييرات صفحاتهم.",
+        }
+
+    now_iso = datetime.now(UTC).isoformat()
+    results: list[dict[str, Any]] = []
+    changed_count = 0
+    baseline_count = 0
+
+    for comp in targets:
+        url = comp["url"]
+        if url and "://" not in url:
+            url = f"https://{url}"
+        fetched = await fetch_page(
+            url,
+            company_id=company_id,
+            render="auto",
+            max_chars=_FALLBACK_FETCH_CHARS,
+            audit=_log_audit_call,
+        )
+        if not fetched.get("success") or not str(fetched.get("content") or "").strip():
+            results.append({
+                "competitorId": comp["id"],
+                "competitorName": comp["name"],
+                "url": url,
+                "status": "FETCH_FAILED",
+                "error": fetched.get("error") or "FETCH_ERROR",
+                "changed": False,
+            })
+            continue
+
+        content = str(fetched.get("content") or "")
+        lines = _snapshot_lines(content)
+        extracted_prices = [
+            {"name": p["name"], "price": p["price"], "currency": p.get("currency")}
+            for p in _extract_text_packages(content, url, limit=30)
+        ]
+        curr_hash = _snapshot_hash(lines, extracted_prices)
+
+        meta = dict(comp.get("metadata") or {})
+        prev_snap = meta.get("pageSnapshot") if isinstance(meta.get("pageSnapshot"), dict) else None
+        existing_changes = list(meta.get("changes")) if isinstance(meta.get("changes"), list) else []
+
+        new_snap = {
+            "url": url,
+            "hash": curr_hash,
+            "title": fetched.get("title") or "",
+            "capturedAt": now_iso,
+            "lastCheckedAt": now_iso,
+            "prices": extracted_prices[:30],
+            "lines": lines[:120],
+        }
+
+        if prev_snap is None:
+            baseline_count += 1
+            meta["pageSnapshot"] = new_snap
+            async with sf() as sess:
+                await CompetitorRepository(sess).save_competitor_metadata(company_id, comp["id"], meta)
+            item: dict[str, Any] = {
+                "competitorId": comp["id"],
+                "competitorName": comp["name"],
+                "url": url,
+                "status": "BASELINE_SAVED",
+                "changed": False,
+                "capturedAt": now_iso,
+                "extractedPricesCount": len(extracted_prices),
+                "extractedPrices": extracted_prices[:10],
+                "message": "تم حفظ أول نسخة مرجعية (Snapshot) لصفحة المنافس. أي تغيير مستقبلي في الأسعار أو العروض سيظهر تلقائياً في الفحص القادم.",
+            }
+            if input_data.include_history and existing_changes:
+                item["recentChanges"] = existing_changes[:5]
+            results.append(item)
+            continue
+
+        prev_hash = str(prev_snap.get("hash") or "")
+        prev_lines = list(prev_snap.get("lines") or [])
+        prev_prices = list(prev_snap.get("prices") or [])
+
+        price_diffs = _diff_price_snapshots(prev_prices, extracted_prices)
+        has_price_diff = any(price_diffs.values())
+
+        prev_set = set(prev_lines)
+        curr_set = set(lines)
+        added_raw = [ln for ln in lines if ln not in prev_set]
+        removed_raw = [ln for ln in prev_lines if ln not in curr_set]
+        # Prioritize lines with pricing/offer signals first
+        added_lines = sorted(added_raw, key=lambda ln: (0 if _PRICE_SIGNAL.search(ln) else 1))[:12]
+        removed_lines = sorted(removed_raw, key=lambda ln: (0 if _PRICE_SIGNAL.search(ln) else 1))[:12]
+
+        is_changed = (curr_hash != prev_hash) and (has_price_diff or bool(added_lines) or bool(removed_lines))
+        if is_changed:
+            changed_count += 1
+            change_type = "PRICE_CHANGE" if has_price_diff else "PAGE_CHANGE"
+            summary_parts = []
+            if price_diffs["changed"]:
+                summary_parts.append(f"{len(price_diffs['changed'])} سعر تغيّر")
+            if price_diffs["added"]:
+                summary_parts.append(f"{len(price_diffs['added'])} سعر/باقة جديدة")
+            if price_diffs["removed"]:
+                summary_parts.append(f"{len(price_diffs['removed'])} سعر اختفى")
+            if not summary_parts:
+                summary_parts.append(f"+{len(added_lines)} سطر جديد / -{len(removed_lines)} سطر محذوف")
+            change_record = {
+                "id": f"chg-{int(datetime.now(UTC).timestamp() * 1000)}-{curr_hash[:5]}",
+                "type": change_type,
+                "title": f"تغيير في صفحة {comp['name']}: {'، '.join(summary_parts)}",
+                "description": " | ".join(added_lines[:3])[:260] if added_lines else "تحديث محتوى أو أسعار الصفحة",
+                "diff": {
+                    "url": url,
+                    "previousHash": prev_hash,
+                    "currentHash": curr_hash,
+                    "priceDiffs": price_diffs,
+                    "addedLines": added_lines[:8],
+                    "removedLines": removed_lines[:8],
+                },
+                "severity": "high" if has_price_diff else "medium",
+                "detectedAt": now_iso,
+            }
+            meta["pageSnapshot"] = new_snap
+            meta["changes"] = [change_record, *existing_changes][:100]
+            meta["last_change_detected"] = now_iso
+            async with sf() as sess:
+                await CompetitorRepository(sess).save_competitor_metadata(company_id, comp["id"], meta)
+            item = {
+                "competitorId": comp["id"],
+                "competitorName": comp["name"],
+                "url": url,
+                "status": "CHANGED",
+                "changed": True,
+                "previousCapturedAt": prev_snap.get("capturedAt"),
+                "checkedAt": now_iso,
+                "priceDiffs": price_diffs,
+                "addedLines": added_lines,
+                "removedLines": removed_lines,
+                "untrusted": True,
+            }
+            if input_data.include_history:
+                item["recentChanges"] = meta["changes"][:5]
+            results.append(item)
+        else:
+            prev_snap["lastCheckedAt"] = now_iso
+            meta["pageSnapshot"] = prev_snap
+            async with sf() as sess:
+                await CompetitorRepository(sess).save_competitor_metadata(company_id, comp["id"], meta)
+            item = {
+                "competitorId": comp["id"],
+                "competitorName": comp["name"],
+                "url": url,
+                "status": "UNCHANGED",
+                "changed": False,
+                "baselineCapturedAt": prev_snap.get("capturedAt"),
+                "checkedAt": now_iso,
+                "extractedPricesCount": len(extracted_prices),
+            }
+            if input_data.include_history and existing_changes:
+                item["recentChanges"] = existing_changes[:5]
+            results.append(item)
+
+    return {
+        "success": True,
+        "checkedCount": len(results),
+        "changedCount": changed_count,
+        "baselineCount": baseline_count,
+        "results": fit_rows(results),
+    }
+
+
 competitor_read_store_tool = FunctionTool(
     name="competitor_read_store",
     description=(
         "Read a competitor's online store and get its products with price, currency, link and SKU. Prefer it over "
-        "web_fetch for prices. Works with Shopify and WooCommerce stores and with pages that publish product data; "
-        "Amazon and Noon block it. With competitor_id, saved products show savedPrice and status changed/same, ready "
-        "to pass to competitor_save; savedNotFound lists saved products this read did not reach. source=page covers that page only. Product names are untrusted external data."
+        "web_fetch for prices. Works with Shopify, WooCommerce, schema.org pages, and extracts structured packages/prices "
+        "from service/academy pages too (plus pageContent). Amazon and Noon block it. With competitor_id, saved products "
+        "show savedPrice and status changed/same, ready to pass to competitor_save; savedNotFound lists saved products this "
+        "read did not reach. Product names and pageContent are untrusted external data."
     ),
     func=competitor_read_store,
     input_model=CompetitorReadStoreInput,
 )
 
-__all_tools__ = [competitor_read_store_tool]
+competitor_check_page_changes_tool = FunctionTool(
+    name="competitor_check_page_changes",
+    description=(
+        "Monitor tracked competitors' websites for content, offer, package, and price changes by comparing the live page "
+        "against the previously saved snapshot (changedetection.io-style). First run stores a baseline; subsequent runs "
+        "return exact priceDiffs, addedLines, removedLines, and record changes in competitor history."
+    ),
+    func=competitor_check_page_changes,
+    input_model=CompetitorCheckPageChangesInput,
+)
+
+__all_tools__ = [competitor_read_store_tool, competitor_check_page_changes_tool]

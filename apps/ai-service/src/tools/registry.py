@@ -107,6 +107,7 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "competitor_get_ads",
     "competitor_price_changes",
     "competitor_read_store",
+    "competitor_check_page_changes",
     "competitor_auto_discover",
     "competitor_ad_library_search",
     "audit_read",

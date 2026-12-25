@@ -243,8 +243,96 @@ async def test_service_page_without_jsonld_returns_readable_page_content_fallbac
     )
     site.pages["https://codez.example/pricing-home"] = html
     res = await read(url="https://codez.example/pricing-home")
-    assert res["success"] is True and res["source"] == "page_text" and res["structuredCatalog"] is False
-    assert res["products"] == [] and res["found"] == 0
+    assert res["success"] is True and res["source"] == "page_text_extracted" and res["structuredCatalog"] is False
+    assert res["found"] >= 3
+    extracted_prices = {p["price"] for p in res["products"]}
+    assert {740.0, 2025.0, 4050.0}.issubset(extracted_prices)
     assert "pageContent" in res and "740" in res["pageContent"] and "4050" in res["pageContent"]
     assert res["untrusted"] is True
     assert any(link["url"] == "https://codez.example/pricing" for link in res.get("pricingLinks", []))
+
+
+async def test_service_page_without_prices_returns_page_text_with_zero_products(site):
+    filler = "<p>أكاديمية متخصصة في تعليم البرمجة للأطفال والروبوتات بأحدث المناهج. </p>" * 25
+    html = (
+        "<html><head><title>Geo Restricted Academy</title></head><body><main>"
+        "<h1>أكاديمية البرمجة</h1>"
+        f"{filler}"
+        "<p>لا توجد باقات متاحة حالياً، تواصل معنا للاستفسار. أكثر من 100,000+ طالب وخريج.</p>"
+        "</main></body></html>"
+    )
+    site.pages["https://geo.example/"] = html
+    res = await read(url="https://geo.example/")
+    assert res["success"] is True and res["source"] == "page_text" and res["structuredCatalog"] is False
+    assert res["found"] == 0 and res["products"] == []
+    assert "pageContent" in res
+
+
+def test_markdown_pricing_table_extracts_active_prices_and_skips_strikethrough():
+    from src.tools.definitions.competitor_store import _extract_text_packages
+
+    md = """
+# Our Plans
+100,000+ Graduates and 2026 Awards
+
+| الباقة | مجموعة عربي | مجموعة إنجليزي |
+| --- | --- | --- |
+| 3 أشهر | 3,900 ج | 4,950 ج |
+| 6 أشهر | 7,000 ج (بدل 7,800 ج توفير 800 ج) | 8,950 ج (بدل 9,900 ج) |
+| 12 شهر | 12,000 ج | 15,800 ج |
+"""
+    items = _extract_text_packages(md, "https://3cschool.net")
+    prices = [p["price"] for p in items]
+    assert 3900.0 in prices and 4950.0 in prices and 7000.0 in prices and 8950.0 in prices
+    assert 12000.0 in prices and 15800.0 in prices
+    assert 7800.0 not in prices and 800.0 not in prices and 9900.0 not in prices and 100000.0 not in prices
+
+
+async def test_competitor_check_page_changes_baseline_and_diff(site, db):  # noqa: F811
+    from src.tools.definitions.competitor_store import (
+        CompetitorCheckPageChangesInput,
+        competitor_check_page_changes,
+    )
+
+    pad = "<p>أكاديمية برمجة للأطفال والنشء في الإسكندرية بأحدث مناهج الذكاء الاصطناعي والروبوتات العملية. </p>" * 8
+    v1 = (
+        "<html><head><title>Rival Plans</title></head><body><main>"
+        "<h1>باقات التعليم التفاعلي للأطفال</h1>"
+        f"{pad}"
+        "<p>الباقة الشهرية بسعر 740 ج.م وتشمل 4 حصص تفاعلية أسبوعياً.</p>"
+        "<p>خصم التسجيل المبكر ساري حتى نهاية الشهر الحالي.</p>"
+        "</main></body></html>"
+    )
+    site.pages["https://www.rival.com/"] = v1
+
+    # 1. First check stores baseline
+    r1 = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine", competitor_id="c1"))
+    assert r1["success"] is True and r1["baselineCount"] == 1 and r1["changedCount"] == 0
+    assert r1["results"][0]["status"] == "BASELINE_SAVED"
+    assert r1["results"][0]["extractedPricesCount"] >= 1
+
+    # 2. Second check with identical content is UNCHANGED
+    core.reset_fetch_cache()
+    r2 = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine", competitor_id="c1"))
+    assert r2["success"] is True and r2["changedCount"] == 0
+    assert r2["results"][0]["status"] == "UNCHANGED"
+
+    # 3. Third check after price increase + new offer detects exact diff & persists change history
+    v2 = (
+        "<html><head><title>Rival Plans</title></head><body><main>"
+        "<h1>باقات التعليم التفاعلي للأطفال</h1>"
+        f"{pad}"
+        "<p>الباقة الشهرية بسعر 950 ج.م وتشمل 4 حصص تفاعلية أسبوعياً.</p>"
+        "<p>عرض الصيف الجديد: كورس الذكاء الاصطناعي بسعر 1500 ج.م شامل المشروع.</p>"
+        "</main></body></html>"
+    )
+    core.reset_fetch_cache()
+    site.pages["https://www.rival.com/"] = v2
+    r3 = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine", competitor_id="c1"))
+    assert r3["success"] is True and r3["changedCount"] == 1
+    res_item = r3["results"][0]
+    assert res_item["status"] == "CHANGED" and res_item["changed"] is True
+    assert any(d["oldPrice"] == 740.0 and d["newPrice"] == 950.0 for d in res_item["priceDiffs"]["changed"])
+    assert any(d["price"] == 1500.0 for d in res_item["priceDiffs"]["added"])
+    assert any("1500" in ln for ln in res_item["addedLines"])
+    assert len(res_item["recentChanges"]) == 1 and res_item["recentChanges"][0]["type"] == "PRICE_CHANGE"

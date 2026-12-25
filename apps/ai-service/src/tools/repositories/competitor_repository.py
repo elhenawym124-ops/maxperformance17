@@ -327,3 +327,62 @@ class CompetitorRepository(BaseRepository):
         """)
         rows = await self._session.execute(sql, {"cid": company_id, "pattern": pattern, "lim": limit})
         return [_ad_row(dict(r._mapping)) for r in rows]
+
+    async def get_competitors_for_monitoring(
+        self, company_id: str, competitor_id: str | None = None, limit: int = 5
+    ) -> list[dict[str, Any]]:
+        """Return tracked competitors with URLs + metadata for page snapshot diffing."""
+        if not company_id:
+            return []
+        params: dict[str, Any] = {"cid": company_id, "lim": limit}
+        only_one = ""
+        if competitor_id:
+            only_one = "AND id = :comp_id"
+            params["comp_id"] = competitor_id
+        sql = text(f"""
+            SELECT id, name, url, metadata
+            FROM competitors
+            WHERE "companyId" = :cid
+              AND "isActive" = TRUE
+              AND url IS NOT NULL
+              AND TRIM(url) <> ''
+              {only_one}
+            ORDER BY name ASC
+            LIMIT :lim
+        """)
+        rows = await self._session.execute(sql, params)
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            raw_meta = r.metadata
+            if isinstance(raw_meta, str):
+                try:
+                    meta = json.loads(raw_meta)
+                except ValueError:
+                    meta = {}
+            elif isinstance(raw_meta, dict):
+                meta = dict(raw_meta)
+            else:
+                meta = {}
+            out.append({"id": r.id, "name": r.name, "url": r.url, "metadata": meta})
+        return out
+
+    async def save_competitor_metadata(
+        self, company_id: str, competitor_id: str, metadata: dict[str, Any]
+    ) -> None:
+        """Persist updated metadata JSONB on a tenant-scoped competitor row."""
+        serialized = json.dumps(metadata, ensure_ascii=False)
+        is_pg = isinstance(self._session, AsyncSession)
+        sql_str = (
+            'UPDATE competitors SET metadata = CAST(:meta AS jsonb) WHERE id = :comp_id AND "companyId" = :cid'
+            if is_pg
+            else 'UPDATE competitors SET metadata = :meta WHERE id = :comp_id AND "companyId" = :cid'
+        )
+        await self._session.execute(
+            text(sql_str),
+            {"meta": serialized, "comp_id": competitor_id, "cid": company_id},
+        )
+        commit = getattr(self._session, "commit", None)
+        if callable(commit):
+            res = commit()
+            if hasattr(res, "__await__"):
+                await res

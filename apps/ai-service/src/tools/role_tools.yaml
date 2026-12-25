@@ -417,6 +417,7 @@ roles:
     - competitor_save
     - competitor_price_changes
     - competitor_read_store
+    - competitor_check_page_changes
     - competitor_auto_discover
     - competitor_ad_library_search
     - competitor_schedule_tracking
