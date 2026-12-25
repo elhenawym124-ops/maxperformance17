@@ -357,6 +357,7 @@ async def init_registry_from_db(session_factory) -> None:
                         provider=_agent_config_json.get("provider") or None,
                         key_id=_agent_config_json.get("keyId") or _agent_config_json.get("key_id") or None,
                         template_slug=db_agent.template_slug or None,
+                        config=dict(_agent_config_json),
                     )
                     agent = BaseAgent(config)
                     agent._db_rules = db_agent.rules or ""

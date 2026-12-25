@@ -125,6 +125,18 @@ for (const carrierTool of ['shipping_customer_answer', 'shipment_track', 'courie
 }
 console.log('  ✅ Safety: shipping/ops writes approval-gated, financial writes blocked, channels & human escalation wired');
 
+// 5b) Channel tool profile: keep customer-facing channels <= 15 focused tools (excluding whatsapp_send & ops tools)
+const profiles = manifest.channelToolProfiles || {};
+const customerProfile = Array.isArray(profiles.customer) ? profiles.customer.map(canon) : [];
+assert.ok(customerProfile.length > 0 && customerProfile.length <= 15, `channelToolProfiles.customer must have 1..15 tools, got ${customerProfile.length}`);
+for (const tool of customerProfile) {
+  assert.ok(allowed.includes(tool), `channelToolProfiles.customer tool must be in allowedTools: ${tool}`);
+}
+assert.ok(!customerProfile.includes('whatsapp_send'), 'whatsapp_send must not be exposed in customer channel profile');
+assert.ok(customerProfile.includes('escalate_to_human'), 'customer profile needs escalate_to_human');
+assert.ok(customerProfile.includes('knowledge_ask_merchant'), 'customer profile needs knowledge_ask_merchant');
+console.log(`  ✅ Channel profile: customer channel scoped to ${customerProfile.length} focused tools (<= 15)`);
+
 // 6) Evals
 const evals = JSON.parse(fs.readFileSync(path.join(AGENT_DIR, 'evals.json'), 'utf8'));
 assert.ok(Array.isArray(evals.scenarios), 'scenarios must be an array');
@@ -157,7 +169,14 @@ const persona = fs.readFileSync(path.join(AGENT_DIR, 'PERSONA.md'), 'utf8');
 for (const banned of ['مسؤول عن', 'مش شأن', 'لا أفهم', 'لا شأن لي', 'فقط ولا']) {
   assert.ok(!soul.includes(banned), `SOUL negative functional constraint: ${banned}`);
 }
-assert.ok(soul.includes('ياسمين') && persona.includes('ياسمين'), 'human name missing');
+assert.ok(
+  soul.includes('{{ agent_display_name }}') && persona.includes('{{ agent_display_name }}'),
+  'SOUL.md and PERSONA.md must use dynamic {{ agent_display_name }} placeholder instead of hardcoding a tenant name'
+);
+assert.ok(
+  !soul.includes('ياسمين') && !persona.includes('ياسمين'),
+  'SOUL.md and PERSONA.md must not hardcode ياسمين (resolved dynamically via Jinja2 from agent name)'
+);
 assert.ok(persona.includes('عامية مصرية'), 'dialect must be specified');
 assert.ok(
   persona.includes('حضرتك') || persona.includes('يا فندم'),

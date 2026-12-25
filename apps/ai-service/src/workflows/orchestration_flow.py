@@ -143,6 +143,7 @@ def _build_runtime_agent_from_db(
         provider=db_config.get("provider") or None,
         key_id=db_config.get("keyId") or db_config.get("key_id") or None,
         template_slug=getattr(db_agent, "template_slug", None) or None,
+        config=dict(db_config),
         hooks=agent_hooks,
         policies={
             "model_policy": getattr(db_agent, "model_policy", {}) or {},

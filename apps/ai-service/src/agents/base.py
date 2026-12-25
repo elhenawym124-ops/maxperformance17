@@ -187,6 +187,16 @@ class BaseAgent:
         self.policies = config.policies or {}
         self._instructions = config.instructions or {}
         self.output_schema = config.output_schema
+        raw_cfg = config.config if isinstance(config.config, dict) else {}
+        raw_profiles = (
+            raw_cfg.get("channelToolProfiles")
+            or raw_cfg.get("channel_tool_profiles")
+            or self.policies.get("channel_tool_profiles")
+            or {}
+        )
+        self.channel_tool_profiles: dict[str, list[str]] = (
+            raw_profiles if isinstance(raw_profiles, dict) else {}
+        )
 
         self.hooks: list[AgentHook] = list(config.hooks or [])
         if not self.hooks:
@@ -810,7 +820,13 @@ class BaseAgent:
         Subclasses may override this to provide role-specific prompts.
         """
         now = _utcnow().timestamp()
-        cache_key = (hash(json.dumps(self._instructions, sort_keys=True, default=str)), self.model)
+        cache_key = (
+            hash(json.dumps(self._instructions, sort_keys=True, default=str)),
+            self.model,
+            self.name,
+            self.persona.get("company_name"),
+            self.persona.get("dialect"),
+        )
         cached_entry = getattr(self, "_system_prompt_cache_map", {}).get(cache_key)
         if (
             cached_entry is not None
@@ -818,12 +834,16 @@ class BaseAgent:
         ):
             return cached_entry[0]
 
+        from src.prompts.template_registry import extract_agent_display_name
+
         variables = {
             "company_name": self.persona.get("company_name") or self.company_id,
             "business_specialty": self.persona.get("business_specialty") or "",
             "agent_id": self.id,
             "agent_name": self.name,
+            "agent_display_name": self.persona.get("displayName") or extract_agent_display_name(self.name),
             "agent_role": self.role,
+            "dialect": self.persona.get("dialect") or "",
             "tools_list": sorted(self.allowed_tools),
             "handoffs_block": self.get_handoff_descriptions(),
             **(context or {}),
