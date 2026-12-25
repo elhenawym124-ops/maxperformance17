@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import type { AgentRecord, ApprovalsOverview } from '@shared/contract';
+import type { AgentConflictItem, AgentRecord, ApprovalsOverview, KnowledgeQuestionItem, LearnedRuleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import { relativeAr, UnifiedApprovalCard } from '@/components/chat';
 import { PageHeader } from '@/components/shell/ShellHeader';
@@ -8,10 +8,12 @@ import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
 import { CompanyFilter } from './CompanyFilter';
+import { KnowledgeQuestionsQueue, LearningAndConflictsQueue } from './DecisionQueues';
 import { groupCases, toCases } from './cases';
 import type { ApprovalCase } from './cases';
 
 type Tab = 'pending' | 'approved' | 'rejected' | 'expired';
+export type DecisionSection = 'approvals' | 'questions' | 'learning';
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'pending', label: 'بانتظارك' },
@@ -29,18 +31,53 @@ export interface ApprovalsCenterProps {
   busyIds: string[];
   /** The kind of request to open on, picked on the Today screen. */
   initialLabel?: string;
+  initialSection?: DecisionSection;
+  questions?: KnowledgeQuestionItem[];
+  questionsMissing?: string[];
+  pendingLearned?: LearnedRuleItem[];
+  conflicts?: AgentConflictItem[];
+  extrasLoading?: boolean;
+  onAnswerQuestion?: (item: KnowledgeQuestionItem, answer: string) => Promise<boolean>;
+  onRejectQuestion?: (item: KnowledgeQuestionItem) => Promise<boolean>;
+  onDecideLearned?: (rule: LearnedRuleItem, approved: boolean) => Promise<void>;
+  onResolveConflict?: (conflict: AgentConflictItem) => Promise<void>;
   onDecide: (cases: ApprovalCase[], approved: boolean, reason?: string) => void;
   onAsk: (agent: AgentRecord, text: string) => void;
+  onSwitchAndAsk?: (companyId: string, prompt: string) => void;
 }
 
-/** The requests of every company in one list, with the whole of the chosen one beside it. */
-export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waiting, missing, busyIds, initialLabel, onDecide, onAsk }) => {
+/** The requests of every company in one list, with customer questions and learning reviews alongside. */
+export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
+  agents,
+  waiting,
+  missing,
+  busyIds,
+  initialLabel,
+  initialSection = 'approvals',
+  questions = [],
+  questionsMissing = [],
+  pendingLearned = [],
+  conflicts = [],
+  extrasLoading = false,
+  onAnswerQuestion,
+  onRejectQuestion,
+  onDecideLearned,
+  onResolveConflict,
+  onDecide,
+  onAsk,
+  onSwitchAndAsk,
+}) => {
+  const [section, setSection] = useState<DecisionSection>(initialSection);
   const [tab, setTab] = useState<Tab>('pending');
   const [past, setPast] = useState<ApprovalsOverview | null>(null);
   const [companyId, setCompanyId] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [chosenKey, setChosenKey] = useState<string | null>(() => waiting.find((item) => item.label === initialLabel)?.key ?? null);
   const [marked, setMarked] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
 
   useEffect(() => {
     setMarked([]);
@@ -75,30 +112,79 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
   const markedCases = tab === 'pending' ? cases.filter((item) => marked.includes(item.key)) : [];
   const isBusy = (item: ApprovalCase) => item.drafts.some((draft) => busyIds.includes(draft.id));
 
+  const reviewCount = pendingLearned.length + conflicts.length;
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <PageHeader>
         <h1 className="text-lg font-semibold text-foreground">الموافقات</h1>
-        <div role="tablist" aria-label="حالة الطلبات" className="app-no-drag ms-3 flex h-12">
-          {TABS.map(({ id, label }) => (
+        <div role="tablist" aria-label="نوع القرارات" className="app-no-drag ms-3 inline-flex rounded-lg border border-border/70 bg-surface-subtle p-0.5">
+          {(
+            [
+              { id: 'approvals', label: 'الموافقات', count: waiting.length },
+              { id: 'questions', label: 'أسئلة العملاء', count: questions.length },
+              { id: 'learning', label: 'مراجعات وتعلّم', count: reviewCount },
+            ] as const
+          ).map((item) => (
             <button
-              key={id}
+              key={item.id}
               type="button"
               role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
+              aria-selected={section === item.id}
+              onClick={() => setSection(item.id)}
               className={cn(
-                'border-b-2 px-3 text-sm transition-colors cursor-pointer',
-                tab === id ? 'border-petrol font-medium text-petrol' : 'border-transparent text-muted-foreground hover:text-foreground',
+                'rounded-md px-2.5 py-1 text-[13px] transition-colors cursor-pointer',
+                section === item.id ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {label}
-              {id === 'pending' && waiting.length > 0 && <span className="ms-1.5 tabular-nums">{waiting.length}</span>}
+              {item.label}
+              {item.count > 0 && <span className="ms-1.5 font-mono text-[12px] tabular-nums">{item.count}</span>}
             </button>
           ))}
         </div>
-        <CompanyFilter cases={every} value={picked} onChange={setCompanyId} />
+        {section === 'approvals' && (
+          <>
+            <div role="tablist" aria-label="حالة الطلبات" className="app-no-drag ms-2 flex h-12">
+              {TABS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={cn(
+                    'border-b-2 px-3 text-sm transition-colors cursor-pointer',
+                    tab === id ? 'border-petrol font-medium text-petrol' : 'border-transparent text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {label}
+                  {id === 'pending' && waiting.length > 0 && <span className="ms-1.5 tabular-nums">{waiting.length}</span>}
+                </button>
+              ))}
+            </div>
+            <CompanyFilter cases={every} value={picked} onChange={setCompanyId} />
+          </>
+        )}
       </PageHeader>
+
+      {section === 'questions' ? (
+        <KnowledgeQuestionsQueue
+          questions={questions}
+          missing={questionsMissing}
+          loading={extrasLoading}
+          onAnswer={onAnswerQuestion ?? (async () => false)}
+          onReject={onRejectQuestion ?? (async () => false)}
+        />
+      ) : section === 'learning' ? (
+        <LearningAndConflictsQueue
+          pendingLearned={pendingLearned}
+          conflicts={conflicts}
+          loading={extrasLoading}
+          onDecideLearned={onDecideLearned ?? (async () => {})}
+          onResolveConflict={onResolveConflict ?? (async () => {})}
+        />
+      ) : (
+        <>
 
       {unread.length > 0 && (
         <p role="alert" className="border-b border-border/70 px-5 py-2.5 text-[13px] text-destructive">
@@ -205,19 +291,39 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({ agents, waitin
               busy={isBusy(chosen)}
               onDecide={tab === 'pending' ? (_draft, approved, reason) => onDecide([chosen], approved, reason) : undefined}
             />
-            {tab === 'pending' && chosen.agent && (
+            {tab === 'pending' && (chosen.agent || (chosen.companyId && onSwitchAndAsk)) && (
               <div className="px-4 pb-5">
-                <button
-                  type="button"
-                  onClick={() => chosen.agent && onAsk(chosen.agent, `بخصوص طلبك «${chosen.label}: ${chosen.subject.slice(0, 80)}»: `)}
-                  className="text-sm text-petrol underline underline-offset-4 cursor-pointer hover:text-petrol-hover"
-                >
-                  اسأل {agentTitle(chosen.agent).name} قبل القرار
-                </button>
+                {chosen.agent ? (
+                  <button
+                    type="button"
+                    onClick={() => chosen.agent && onAsk(chosen.agent, `بخصوص طلبك «${chosen.label}: ${chosen.subject.slice(0, 80)}»: `)}
+                    className="text-sm text-petrol underline underline-offset-4 cursor-pointer hover:text-petrol-hover"
+                  >
+                    اسأل {agentTitle(chosen.agent).name} قبل القرار
+                  </button>
+                ) : (
+                  chosen.companyId &&
+                  onSwitchAndAsk && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSwitchAndAsk(
+                          chosen.companyId as string,
+                          `بخصوص الطلب المعلّق «${chosen.label}: ${chosen.subject.slice(0, 80)}»: `,
+                        )
+                      }
+                      className="text-sm text-petrol underline underline-offset-4 cursor-pointer hover:text-petrol-hover"
+                    >
+                      الانتقال إلى {chosen.companyName || 'الشركة'} وسؤال الوكيل
+                    </button>
+                  )
+                )}
               </div>
             )}
           </aside>
         </div>
+      )}
+        </>
       )}
     </div>
   );

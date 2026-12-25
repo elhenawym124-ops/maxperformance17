@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Search, AlertCircle, Loader2, UsersRound, ChevronLeft } from "lucide-react";
+import { Search, AlertCircle, Loader2, UsersRound, ChevronLeft, Sparkles, Check, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "../../hooks/useAuthSimple";
@@ -70,6 +70,32 @@ const apiPut = async <T,>(path: string, body: unknown, companyId?: string): Prom
   return data as T;
 };
 
+const apiPost = async <T,>(path: string, body?: unknown, companyId?: string): Promise<T> => {
+  const response = await fetch(buildApiUrl(cq(path, companyId)), {
+    method: "POST",
+    headers: {
+      ...tokenManager.createAuthHeaders(),
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.success === false) {
+    throw new Error(data.error || data.message || `Request failed: ${response.status}`);
+  }
+  return data as T;
+};
+
+interface LearnedRuleProposal {
+  id: string;
+  category?: string;
+  ruleTitle?: string;
+  title?: string;
+  ruleInstructions?: string;
+  instructions?: string;
+  status?: string;
+}
+
 export default function AgentSkillsPage({
   companyId: propCompanyId,
 }: { companyId?: string } = {}) {
@@ -82,6 +108,8 @@ export default function AgentSkillsPage({
   const [tools, setTools] = useState<ToolDefinition[]>([]);
   const [agents, setAgents] = useState<AgentDefinition[]>([]);
   const [conflicts, setConflicts] = useState<AgentDataConflictItem[]>([]);
+  const [learnedProposals, setLearnedProposals] = useState<LearnedRuleProposal[]>([]);
+  const [decidingLearnedId, setDecidingLearnedId] = useState<string | null>(null);
   const [activeAppSlugs, setActiveAppSlugs] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +151,7 @@ export default function AgentSkillsPage({
     setLoading(true);
     setError(null);
     try {
-      const [sd, td, ad, cfl, apps] = await Promise.all([
+      const [sd, td, ad, cfl, apps, learned] = await Promise.all([
         apiRequest<{ success: true; skills: SkillDefinition[] }>("agent/skills", effectiveCompanyId),
         apiRequest<{ success: true; tools: ToolDefinition[] }>("agent/tools", effectiveCompanyId),
         effectiveCompanyId
@@ -142,12 +170,20 @@ export default function AgentSkillsPage({
               data: Array<{ app?: { slug?: string }; status?: string }>;
             }>("my-apps", effectiveCompanyId).catch(() => ({ success: true as const, data: [] }))
           : { success: true as const, data: [] as Array<{ app?: { slug?: string }; status?: string }> },
+        apiRequest<{ success: true; data?: LearnedRuleProposal[]; rules?: LearnedRuleProposal[] }>(
+          "tenant-skills/learned",
+          effectiveCompanyId
+        ).catch(() => ({ success: true as const, data: [] as LearnedRuleProposal[] })),
       ]);
 
       setSkills(sd.skills || []);
       setTools(td.tools || []);
       setAgents(ad.agents || []);
       setConflicts(cfl.conflicts || []);
+      const rawLearned = Array.isArray(learned.data) ? learned.data : Array.isArray(learned.rules) ? learned.rules : [];
+      setLearnedProposals(
+        rawLearned.filter((r) => !r.status || ["pending", "proposed"].includes(String(r.status).toLowerCase()))
+      );
       setActiveAppSlugs(
         new Set(
           (apps.data || [])
@@ -396,6 +432,80 @@ export default function AgentSkillsPage({
         companyId={effectiveCompanyId}
         onResolved={loadAll}
       />
+
+      {learnedProposals.length > 0 && (
+        <section className="overflow-hidden rounded-xl border border-primary/25 bg-card shadow-2xs">
+          <header className="flex items-center gap-2 border-b border-border/60 bg-primary/5 px-3.5 py-2 sm:px-4">
+            <Sparkles className="size-3.5 text-primary" />
+            <h3 className="text-xs font-semibold text-foreground">
+              قواعد مقترحة من تعلّم الوكلاء (Hermes)
+            </h3>
+            <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+              {learnedProposals.length}
+            </span>
+          </header>
+          <div className="divide-y divide-border/60">
+            {learnedProposals.map((rule) => {
+              const busy = decidingLearnedId === rule.id;
+              return (
+                <div key={rule.id} className="flex flex-col gap-2 px-3.5 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-4">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-xs font-semibold text-foreground">
+                      {rule.ruleTitle || rule.title || "قاعدة مقترحة"}
+                    </p>
+                    <p className="whitespace-pre-wrap text-xs text-muted-foreground">
+                      {rule.ruleInstructions || rule.instructions || ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      className="h-7 gap-1 px-2.5 text-[11px]"
+                      onClick={async () => {
+                        setDecidingLearnedId(rule.id);
+                        try {
+                          await apiPost(`tenant-skills/learned/${encodeURIComponent(rule.id)}/approve`, undefined, effectiveCompanyId);
+                          setLearnedProposals((prev) => prev.filter((r) => r.id !== rule.id));
+                          toast.success("تم اعتماد القاعدة وتفعيلها للوكيل");
+                        } catch (err) {
+                          toast.error(getErrorMessage(err));
+                        } finally {
+                          setDecidingLearnedId(null);
+                        }
+                      }}
+                    >
+                      <Check className="size-3" />
+                      اعتماد
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      className="h-7 gap-1 px-2.5 text-[11px]"
+                      onClick={async () => {
+                        setDecidingLearnedId(rule.id);
+                        try {
+                          await apiPost(`tenant-skills/learned/${encodeURIComponent(rule.id)}/reject`, undefined, effectiveCompanyId);
+                          setLearnedProposals((prev) => prev.filter((r) => r.id !== rule.id));
+                          toast.success("تم رفض القاعدة المقترحة");
+                        } catch (err) {
+                          toast.error(getErrorMessage(err));
+                        } finally {
+                          setDecidingLearnedId(null);
+                        }
+                      }}
+                    >
+                      <X className="size-3" />
+                      رفض
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {!loading && agents.length === 0 && (
         <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-card px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">

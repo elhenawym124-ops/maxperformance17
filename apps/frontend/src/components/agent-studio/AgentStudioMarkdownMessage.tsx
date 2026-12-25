@@ -1,4 +1,17 @@
 import React, { useMemo } from "react";
+import { FileSpreadsheet } from "lucide-react";
+
+function downloadTableCsv(headers: string[], rows: string[][]) {
+  const esc = (cell: string) => (/[",\n\r]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
+  const csv = `\uFEFF${[headers, ...rows].map((r) => r.map((c) => esc(c ?? "")).join(",")).join("\r\n")}`;
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "table.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 interface AgentStudioMarkdownMessageProps {
   content: string;
@@ -448,9 +461,20 @@ export const AgentStudioMarkdownMessage: React.FC<AgentStudioMarkdownMessageProp
             return (
               <div
                 key={idx}
-                className="my-3 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs"
+                className="my-3 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs"
               >
-                <table className="w-full text-xs text-right border-collapse">
+                <div className="flex items-center justify-end border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 px-2.5 py-1">
+                  <button
+                    type="button"
+                    onClick={() => downloadTableCsv(block.headers, block.rows)}
+                    className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-medium text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <FileSpreadsheet className="size-3" />
+                    <span>تصدير Excel</span>
+                  </button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-right border-collapse">
                   <thead>
                     <tr className="bg-slate-100/80 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 font-bold border-b border-slate-200 dark:border-slate-800">
                       {block.headers.map((h, hIdx) => (
@@ -475,6 +499,7 @@ export const AgentStudioMarkdownMessage: React.FC<AgentStudioMarkdownMessageProp
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             );
 

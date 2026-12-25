@@ -35,10 +35,34 @@ const electronAPI: ElectronAPI = {
   agents: {
     list: () => invoke(IPC.AGENTS_LIST),
     instructions: (agentId) => invoke(IPC.AGENTS_INSTRUCTIONS, agentId),
+    saveFiles: (agentId, payload) => invoke(IPC.AGENTS_SAVE_FILES, agentId, payload),
+    listGuardrails: (agentId) => invoke(IPC.AGENTS_GUARDRAILS_LIST, agentId),
+    toggleGuardrail: (agentId, ruleId, enabled) => invoke(IPC.AGENTS_GUARDRAILS_TOGGLE, agentId, ruleId, enabled),
+    deleteGuardrail: (agentId, ruleId) => invoke(IPC.AGENTS_GUARDRAILS_DELETE, agentId, ruleId),
+    previewCopy: (agentId, targetCompanyId) => invoke(IPC.AGENTS_COPY_PREVIEW, agentId, targetCompanyId),
+    copyToCompany: (agentId, targetCompanyId, name) => invoke(IPC.AGENTS_COPY, agentId, targetCompanyId, name),
     sessions: (agentId, pinnedSessionId) => invoke(IPC.AGENTS_SESSIONS, agentId, pinnedSessionId ?? null),
     recentChats: () => invoke(IPC.AGENTS_RECENT_CHATS),
     renameSession: (agentId, sessionId, title) => invoke(IPC.AGENTS_SESSION_RENAME, agentId, sessionId, title),
     deleteSession: (agentId, sessionId) => invoke(IPC.AGENTS_SESSION_DELETE, agentId, sessionId),
+  },
+  control: {
+    getPause: () => invoke(IPC.CONTROL_PAUSE_GET),
+    setPause: (paused, reason) => invoke(IPC.CONTROL_PAUSE_SET, paused, reason),
+    getChannels: () => invoke(IPC.CONTROL_CHANNELS_GET),
+    setChannels: (channels) => invoke(IPC.CONTROL_CHANNELS_SET, channels),
+    getCredits: () => invoke(IPC.CREDITS_SUMMARY),
+    listSkills: () => invoke(IPC.SKILLS_LIST),
+  },
+  knowledge: {
+    listAll: (status) => invoke(IPC.KNOWLEDGE_LIST_ALL, status),
+    answer: (questionId, answer, companyId) => invoke(IPC.KNOWLEDGE_ANSWER, questionId, answer, companyId),
+    reject: (questionId, companyId) => invoke(IPC.KNOWLEDGE_REJECT, questionId, companyId),
+    listLearned: () => invoke(IPC.LEARNING_LIST),
+    decideLearned: (ruleId, approved) => invoke(IPC.LEARNING_DECIDE, ruleId, approved),
+    toggleLearned: (ruleId, enabled) => invoke(IPC.LEARNING_TOGGLE, ruleId, enabled),
+    listConflicts: () => invoke(IPC.CONFLICTS_LIST),
+    resolveConflict: (conflictId, resolution) => invoke(IPC.CONFLICTS_RESOLVE, conflictId, resolution),
   },
   chat: {
     streamStart: (request) => invoke(IPC.CHAT_STREAM_START, request),
@@ -68,6 +92,7 @@ const electronAPI: ElectronAPI = {
   },
   search: {
     lookup: (query) => invoke(IPC.SEARCH_LOOKUP, query),
+    chats: (query) => invoke(IPC.SEARCH_CHATS, query),
   },
   voice: {
     transcribe: (audio) => invoke(IPC.VOICE_TRANSCRIBE, audio),
@@ -82,6 +107,8 @@ const electronAPI: ElectronAPI = {
     openExternal: (url) => invoke(IPC.OS_OPEN_EXTERNAL, url),
     notify: (payload) => invoke(IPC.OS_NOTIFY, payload),
     savePage: (name, html) => invoke(IPC.OS_SAVE_PAGE, name, html),
+    savePdf: (name, html) => invoke(IPC.OS_SAVE_PDF, name, html),
+    saveCsv: (name, headers, rows) => invoke(IPC.OS_SAVE_CSV, name, headers, rows),
     onNotificationClicked: (callback) => subscribe(IPC_EVENTS.NOTIFICATION_CLICKED, callback),
   },
   window: {

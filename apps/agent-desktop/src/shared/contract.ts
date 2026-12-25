@@ -78,16 +78,102 @@ export interface AgentInstructions {
   PERSONA: string;
 }
 
-/** One conversation in the list of all agents' (GET /ai-sandbox/chat/recent). */
+/** One conversation in the list of all agents' (GET /ai-sandbox/chat/recent or /chat/search). */
 export interface RecentChat {
   id: string;
   agentId: string;
   title: string;
   updatedAt: string;
-  /** Its last line. */
+  /** Its last line, or a matched snippet when returned from search. */
   preview: string;
   /** Who started it, when it was someone else: only the company's owner is shown those. */
   startedBy?: string;
+}
+
+// ── Knowledge questions (GET /ai/knowledge-questions) ────────────────────────
+export interface KnowledgeQuestionItem {
+  id: string;
+  company_id: string;
+  companyName?: string;
+  elsewhere?: boolean;
+  conversation_id?: string | null;
+  channel?: string | null;
+  customer_question: string;
+  status: 'pending' | 'answered' | 'rejected' | string;
+  merchant_answer?: string | null;
+  created_at?: string | null;
+  answered_at?: string | null;
+  context?: Record<string, unknown> | null;
+}
+
+export interface KnowledgeOverview {
+  questions: KnowledgeQuestionItem[];
+  missing: string[];
+}
+
+// ── Hermes learned rules & conflicts ─────────────────────────────────────────
+export interface LearnedRuleItem {
+  id: string;
+  category?: string;
+  ruleTitle: string;
+  ruleInstructions: string;
+  enabled: boolean;
+  status?: string;
+  createdAt?: string | null;
+}
+
+export interface AgentConflictItem {
+  id: string;
+  title?: string;
+  description?: string;
+  severity?: string;
+  status?: string;
+  createdAt?: string | null;
+}
+
+// ── Agent control: pause, channels, guardrails, skills, credits, copy ────────
+export interface AgentPauseState {
+  paused: boolean;
+  pauseReason: string | null;
+}
+
+export type ChannelReplyMap = Record<string, boolean>;
+
+export interface AgentGuardrailRule {
+  id: string;
+  title?: string;
+  rule?: string;
+  instruction?: string;
+  category?: string;
+  enabled: boolean;
+}
+
+export interface SkillCatalogItem {
+  id: string;
+  name: string;
+  displayName?: string;
+  description?: string;
+  vertical?: string;
+  allowedTools?: string[];
+  source: 'platform' | 'company';
+  enabled?: boolean;
+  appSlug?: string | null;
+}
+
+export interface AiCreditsSummary {
+  balance: number;
+  dailyLimit: number | null;
+  usedToday: number;
+  lowBalance: boolean;
+  currency: string;
+}
+
+export interface CopyAgentPreview {
+  agentName?: string;
+  targetCompanyName?: string;
+  monthlyPrice?: number | null;
+  warnings?: string[];
+  alreadyExists?: boolean;
 }
 
 // ── Sessions (GET /ai-sandbox/agents/:agentId/chat/sessions) ─────────────────
@@ -329,10 +415,32 @@ export const IPC = {
 
   AGENTS_LIST: 'agents:list',
   AGENTS_INSTRUCTIONS: 'agents:instructions',
+  AGENTS_SAVE_FILES: 'agents:save-files',
+  AGENTS_GUARDRAILS_LIST: 'agents:guardrails:list',
+  AGENTS_GUARDRAILS_TOGGLE: 'agents:guardrails:toggle',
+  AGENTS_GUARDRAILS_DELETE: 'agents:guardrails:delete',
+  AGENTS_COPY_PREVIEW: 'agents:copy:preview',
+  AGENTS_COPY: 'agents:copy',
   AGENTS_SESSIONS: 'agents:sessions',
   AGENTS_RECENT_CHATS: 'agents:recent-chats',
   AGENTS_SESSION_RENAME: 'agents:sessions:rename',
   AGENTS_SESSION_DELETE: 'agents:sessions:delete',
+
+  CONTROL_PAUSE_GET: 'control:pause:get',
+  CONTROL_PAUSE_SET: 'control:pause:set',
+  CONTROL_CHANNELS_GET: 'control:channels:get',
+  CONTROL_CHANNELS_SET: 'control:channels:set',
+  CREDITS_SUMMARY: 'credits:summary',
+  SKILLS_LIST: 'skills:list',
+
+  KNOWLEDGE_LIST_ALL: 'knowledge:list-all',
+  KNOWLEDGE_ANSWER: 'knowledge:answer',
+  KNOWLEDGE_REJECT: 'knowledge:reject',
+  LEARNING_LIST: 'learning:list',
+  LEARNING_DECIDE: 'learning:decide',
+  LEARNING_TOGGLE: 'learning:toggle',
+  CONFLICTS_LIST: 'conflicts:list',
+  CONFLICTS_RESOLVE: 'conflicts:resolve',
 
   CHAT_STREAM_START: 'chat:stream:start',
   CHAT_STOP: 'chat:stop',
@@ -352,6 +460,7 @@ export const IPC = {
   REPORTS_PAGE: 'reports:page',
 
   SEARCH_LOOKUP: 'search:lookup',
+  SEARCH_CHATS: 'search:chats',
   VOICE_TRANSCRIBE: 'voice:transcribe',
 
   QUICK_DISMISS: 'quick:dismiss',
@@ -361,6 +470,8 @@ export const IPC = {
   OS_OPEN_EXTERNAL: 'os:open-external',
   OS_NOTIFY: 'os:notify',
   OS_SAVE_PAGE: 'os:save-page',
+  OS_SAVE_PDF: 'os:save-pdf',
+  OS_SAVE_CSV: 'os:save-csv',
 
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',

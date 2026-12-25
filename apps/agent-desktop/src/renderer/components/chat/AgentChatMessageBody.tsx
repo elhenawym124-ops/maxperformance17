@@ -1,4 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
+import { Check, Copy, FileSpreadsheet } from "lucide-react";
+import { toast } from "sonner";
+import { bridge } from "@/lib/desktopTransport";
 
 /**
  * Minimal renderer for agent replies: Arabic prose with the occasional `**bold**`,
@@ -155,33 +158,89 @@ const tableCells = (line: string): string[] =>
     .map((cell) => cell.trim());
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
+  const [copied, setCopied] = useState(false);
+
+  const exportCsv = async () => {
+    try {
+      const api = typeof window !== "undefined" ? bridge() : null;
+      if (api?.os?.saveCsv) {
+        const res = await api.os.saveCsv("table", head, rows);
+        if (!res.success) toast.error(res.error);
+        else if (res.saved) toast.success("تم تصدير الجدول بصيغة Excel (CSV)");
+        return;
+      }
+    } catch {
+      // Fallback below when running outside desktop bridge (e.g. unit tests).
+    }
+    const esc = (cell: string) => (/[",\n\r]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
+    const csv = `\uFEFF${[head, ...rows].map((r) => r.map((c) => esc(c ?? "")).join(",")).join("\r\n")}`;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "table.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const copyTsv = async () => {
+    try {
+      const tsv = [head, ...rows].map((r) => r.join("\t")).join("\n");
+      await navigator.clipboard.writeText(tsv);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      toast.error("تعذر نسخ الجدول");
+    }
+  };
+
   return (
-    <div className="my-2 overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-border">
-            {head.map((cell, index) => (
-              <th key={index} className="whitespace-nowrap px-2 py-2 text-start font-semibold">
-                <Inline text={cell} />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIndex) => (
-            <tr key={rowIndex} className="border-b border-border/60 last:border-b-0">
-              {head.map((_, index) => (
-                <td
-                  key={index}
-                  className={`px-2 py-2 align-top ${(row[index]?.length ?? 0) > 40 ? "min-w-52" : "min-w-24"}`}
-                >
-                  <Inline text={row[index] ?? ""} />
-                </td>
+    <div className="my-2 overflow-hidden rounded-lg border border-border/70">
+      <div className="flex items-center justify-end gap-1 border-b border-border/60 bg-surface-subtle/70 px-2 py-1">
+        <button
+          type="button"
+          onClick={() => void copyTsv()}
+          className="inline-flex h-6 items-center gap-1 rounded px-2 text-[12px] text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground"
+        >
+          {copied ? <Check className="size-3 text-petrol" /> : <Copy className="size-3" />}
+          <span>{copied ? "تم النسخ" : "نسخ"}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => void exportCsv()}
+          className="inline-flex h-6 items-center gap-1 rounded px-2 text-[12px] text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-petrol"
+        >
+          <FileSpreadsheet className="size-3" />
+          <span>تصدير Excel</span>
+        </button>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-border">
+              {head.map((cell, index) => (
+                <th key={index} className="whitespace-nowrap px-2 py-2 text-start font-semibold">
+                  <Inline text={cell} />
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr key={rowIndex} className="border-b border-border/60 last:border-b-0">
+                {head.map((_, index) => (
+                  <td
+                    key={index}
+                    className={`px-2 py-2 align-top ${(row[index]?.length ?? 0) > 40 ? "min-w-52" : "min-w-24"}`}
+                  >
+                    <Inline text={row[index] ?? ""} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

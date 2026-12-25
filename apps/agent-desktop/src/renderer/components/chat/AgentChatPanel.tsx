@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { Loader2, PanelLeft, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { AgentRecord } from "@shared/contract";
+import type { AgentRecord, CompanyOption } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
 import type { Grace } from "@/hooks/useGrace";
 import { approvalToolLabel } from "./approvalDetails";
@@ -26,6 +26,9 @@ export interface AgentChatPanelProps {
   onAboutOpenChange: (open: boolean) => void;
   /** The agent's conversations, listed in that panel. */
   conversations: React.ReactNode;
+  companies?: CompanyOption[];
+  currentCompanyId?: string;
+  onAgentSkillsUpdated?: (agentId: string, nextSkills: string[]) => void;
   onOpenSchedules: () => void;
   grace: Grace;
   approvalsOpen: boolean;
@@ -65,6 +68,9 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   aboutOpen,
   onAboutOpenChange,
   conversations,
+  companies,
+  currentCompanyId,
+  onAgentSkillsUpdated,
   onOpenSchedules,
   grace,
   approvalsOpen,
@@ -262,7 +268,16 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
           />
         )}
         {!panelOpen && aboutOpen && (
-          <AgentPanel agent={agent} name={agentName} job={agentJob} mood={mood} onOpenSchedules={onOpenSchedules}>
+          <AgentPanel
+            agent={agent}
+            name={agentName}
+            job={agentJob}
+            mood={mood}
+            companies={companies}
+            currentCompanyId={currentCompanyId}
+            onAgentSkillsUpdated={onAgentSkillsUpdated}
+            onOpenSchedules={onOpenSchedules}
+          >
             {conversations}
           </AgentPanel>
         )}

@@ -199,6 +199,43 @@ class AgentStudioSessionService {
   }
 
   /**
+   * Full-text search across agent conversation titles and message bodies, scoped by company and viewer privacy.
+   */
+  async searchAgentChats(companyId, query, viewerId = null, limit = 25) {
+    const clean = String(query || '').trim();
+    if (!companyId || clean.length < 2) return [];
+    const escaped = clean.replace(/[\\%_]/g, '\\$&');
+    const pattern = `%${escaped}%`;
+
+    return this._executeWithRetry(() => this.prisma.$queryRawUnsafe(`
+      SELECT s.id, s."userId", s.title, s."updatedAt", s.context->>'managerName' AS "startedBy",
+             substring(s.domain from 15) AS "agentId",
+             COALESCE(
+               (SELECT left(m.content, 180) FROM public.agent_studio_messages m
+                WHERE m."sessionId" = s.id AND m."isDeleted" IS NOT TRUE
+                  AND m.content ILIKE $2 ESCAPE '\\'
+                ORDER BY m."createdAt" DESC LIMIT 1),
+               (SELECT left(m.content, 180) FROM public.agent_studio_messages m
+                WHERE m."sessionId" = s.id AND m."isDeleted" IS NOT TRUE AND m.content <> ''
+                ORDER BY m."createdAt" DESC LIMIT 1)
+             ) AS snippet
+      FROM public.agent_studio_sessions s
+      WHERE s."companyId" = $1 AND s.domain LIKE 'agent-profile:%' AND s.status != 'DELETED'
+        AND ($3::text IS NULL OR s."userId" = $3)
+        AND (
+          s.title ILIKE $2 ESCAPE '\\'
+          OR EXISTS (
+            SELECT 1 FROM public.agent_studio_messages m
+            WHERE m."sessionId" = s.id AND m."isDeleted" IS NOT TRUE
+              AND m.content ILIKE $2 ESCAPE '\\'
+          )
+        )
+      ORDER BY s."updatedAt" DESC
+      LIMIT $4
+    `, companyId, pattern, viewerId, Math.min(50, Math.max(1, Number(limit) || 25))));
+  }
+
+  /**
    * Get single session by ID, optionally validating domain and who started it.
    */
   async getSession(companyId, sessionId, domain = null, viewerId = null) {

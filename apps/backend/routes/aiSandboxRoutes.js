@@ -10,6 +10,7 @@ const {
   updateAgentAuditFinding,
   listAgentChatSessions,
   listRecentAgentChats,
+  searchAgentChats,
   sendAgentChatMessage,
   streamAgentChatMessage,
   stopAgentChatMessage,
@@ -45,6 +46,7 @@ router.get('/agents/:agentId/audit/findings', listAgentAuditFindings);
 router.patch('/agents/:agentId/audit/findings/:findingId', updateAgentAuditFinding);
 router.get('/agents/:agentId/chat/sessions', listAgentChatSessions);
 router.get('/chat/recent', listRecentAgentChats);
+router.get('/chat/search', searchAgentChats);
 router.patch('/agents/:agentId/chat/sessions/:sessionId', renameAgentChatSession);
 router.delete('/agents/:agentId/chat/sessions/:sessionId', deleteAgentChatSession);
 router.post('/agents/:agentId/chat', sendAgentChatMessage);

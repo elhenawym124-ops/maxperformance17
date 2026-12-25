@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Clock } from 'lucide-react';
-import type { AgentRecord, RecentChat, ScheduleItem } from '@shared/contract';
+import { AlertTriangle, Check, Clock, HelpCircle, Send, Sparkles } from 'lucide-react';
+import type { AgentConflictItem, AgentRecord, KnowledgeQuestionItem, LearnedRuleItem, RecentChat, ScheduleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import { groupCases, toCases } from '@/components/approvals/cases';
 import type { ApprovalCase } from '@/components/approvals/cases';
+import type { DecisionSection } from '@/components/approvals/ApprovalsCenter';
 import { plainLine, relativeAr, shortAgo } from '@/components/chat';
 import { isToday, taskLabel, timetableAr } from '@/components/schedules/timetable';
 import { scheduleKey } from '@/components/schedules/useSchedules';
 import { moodOf } from '@/components/shell/AgentRow';
 import { Button } from '@/components/ui/button';
 import type { Run } from '@/hooks/useRuns';
+import { getAgentChannelLabel } from '@/lib/agentLabels';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
@@ -22,6 +24,11 @@ export interface TodayViewProps {
   /** The conversations to carry on with. */
   recent: RecentChat[];
   waiting: ApprovalCase[];
+  questions?: KnowledgeQuestionItem[];
+  pendingLearned?: LearnedRuleItem[];
+  conflicts?: AgentConflictItem[];
+  onAnswerQuestion?: (item: KnowledgeQuestionItem, answer: string) => Promise<boolean>;
+  onOpenDecisionSection?: (section: DecisionSection) => void;
   running: Run[];
   finished: Run[];
   onReview: (label: string) => void;
@@ -67,6 +74,11 @@ export const TodayView: React.FC<TodayViewProps> = ({
   agentId,
   recent,
   waiting,
+  questions = [],
+  pendingLearned = [],
+  conflicts = [],
+  onAnswerQuestion,
+  onOpenDecisionSection,
   running,
   finished,
   onReview,
@@ -77,6 +89,8 @@ export const TodayView: React.FC<TodayViewProps> = ({
 }) => {
   const [done, setDone] = useState<ApprovalCase[]>([]);
   const [next, setNext] = useState<ScheduleItem[]>([]);
+  const [quickAnswers, setQuickAnswers] = useState<Record<string, string>>({});
+  const [answeringId, setAnsweringId] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -115,7 +129,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
     const agent = agents.find((item) => item.id === agentId);
     return agent ? agentTitle(agent).name : '';
   };
-  const quiet = !waiting.length && !running.length && !finished.length && !done.length && !next.length && !recent.length;
+  const quiet = !waiting.length && !questions.length && !pendingLearned.length && !conflicts.length && !running.length && !finished.length && !done.length && !next.length && !recent.length;
 
   const moods = (agent: AgentRecord) =>
     moodOf(
@@ -152,6 +166,83 @@ export const TodayView: React.FC<TodayViewProps> = ({
                   >
                     <Button size="md" variant="outline" onClick={() => onReview(label)}>
                       مراجعة <span className="tabular-nums">{cases.length}</span>
+                    </Button>
+                  </Item>
+                ))}
+              </Section>
+            )}
+
+            {questions.length > 0 && (
+              <Section title="عملاء ينتظرون إجابتك" onAll={() => onOpenDecisionSection?.('questions')}>
+                {questions.slice(0, 3).map((q) => {
+                  const draft = quickAnswers[q.id] ?? '';
+                  const busy = answeringId === q.id;
+                  const meta = [q.companyName, q.channel ? getAgentChannelLabel(q.channel) : ''].filter(Boolean).join(' · ');
+                  return (
+                    <li key={`${q.company_id}:${q.id}`} className="space-y-2 py-3">
+                      <div className="flex items-start gap-3">
+                        <span className="flex w-7 shrink-0 justify-center pt-0.5">
+                          <HelpCircle className="size-4 text-persimmon-ink" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[15px] text-foreground">{q.customer_question}</p>
+                          {meta && <p className="text-[12px] text-muted-foreground">{meta}</p>}
+                        </div>
+                      </div>
+                      {onAnswerQuestion && (
+                        <div className="flex items-center gap-2 ps-10">
+                          <input
+                            type="text"
+                            value={draft}
+                            disabled={busy}
+                            onChange={(e) => setQuickAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && draft.trim() && !busy) {
+                                setAnsweringId(q.id);
+                                void onAnswerQuestion(q, draft).then((ok) => {
+                                  setAnsweringId(null);
+                                  if (ok) setQuickAnswers((prev) => ({ ...prev, [q.id]: '' }));
+                                });
+                              }
+                            }}
+                            placeholder="رد سريع يُرسل للعميل ويُحفظ كقاعدة…"
+                            className="h-8 min-w-0 flex-1 rounded-lg border border-border/70 bg-card px-2.5 text-[13px] text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+                          />
+                          <Button
+                            size="sm"
+                            disabled={busy || !draft.trim()}
+                            onClick={() => {
+                              setAnsweringId(q.id);
+                              void onAnswerQuestion(q, draft).then((ok) => {
+                                setAnsweringId(null);
+                                if (ok) setQuickAnswers((prev) => ({ ...prev, [q.id]: '' }));
+                              });
+                            }}
+                          >
+                            <Send className="size-3.5" />
+                            إرسال
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </Section>
+            )}
+
+            {(pendingLearned.length > 0 || conflicts.length > 0) && (
+              <Section title="مراجعات جودة وقواعد مقترحة" onAll={() => onOpenDecisionSection?.('learning')}>
+                {pendingLearned.slice(0, 2).map((rule) => (
+                  <Item key={rule.id} mark={<Sparkles className="size-4 text-petrol" />} title={rule.ruleTitle} note={rule.ruleInstructions}>
+                    <Button size="md" variant="outline" onClick={() => onOpenDecisionSection?.('learning')}>
+                      مراجعة
+                    </Button>
+                  </Item>
+                ))}
+                {conflicts.slice(0, 2).map((c) => (
+                  <Item key={c.id} mark={<AlertTriangle className="size-4 text-persimmon-ink" />} title={c.title || 'تعارض بيانات'} note={c.description}>
+                    <Button size="md" variant="outline" onClick={() => onOpenDecisionSection?.('learning')}>
+                      مراجعة
                     </Button>
                   </Item>
                 ))}

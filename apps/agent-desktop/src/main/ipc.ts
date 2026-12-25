@@ -23,6 +23,7 @@ import { IPC, IPC_EVENTS } from '../shared/contract';
 import type {
   AppSettings,
   ApprovalDecisionRequest,
+  ChannelReplyMap,
   ChatFeedback,
   ChatStreamEvent,
   ChatStreamRequest,
@@ -107,6 +108,42 @@ function startStream(request: ChatStreamRequest, sender: WebContents): { success
   return { success: true, requestId };
 }
 
+/** Safe filename stem for user exports. */
+const safeStem = (name: string, fallback: string) =>
+  String(name).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 100) || fallback;
+
+/** RFC-4180 CSV cell escaping with UTF-8 BOM for Arabic Excel compatibility. */
+function formatCsv(headers: string[], rows: string[][]): string {
+  const esc = (cell: unknown) => {
+    const raw = String(cell ?? '').replace(/\r?\n/g, ' ');
+    return /[",\n\r]/.test(raw) ? `"${raw.replace(/"/g, '""')}"` : raw;
+  };
+  return `\uFEFF${[headers, ...rows].map((row) => row.map(esc).join(',')).join('\r\n')}`;
+}
+
+/** Renders sanitized HTML offscreen and prints it to a PDF file chosen by the user. */
+async function saveHtmlAsPdf(name: string, html: string): Promise<{ success: true; saved: boolean }> {
+  const options = {
+    defaultPath: `${safeStem(name, 'report')}.pdf`,
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  };
+  const windowRef = getMainWindow();
+  const { filePath } = await (windowRef ? dialog.showSaveDialog(windowRef, options) : dialog.showSaveDialog(options));
+  if (!filePath) return { success: true, saved: false };
+
+  const printer = new BrowserWindow({
+    show: false,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: false },
+  });
+  try {
+    await printer.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(String(html))}`);
+    const pdfBuffer = await printer.webContents.printToPDF({ printBackground: true, pageSize: 'A4' });
+    await writeFile(filePath, pdfBuffer).catch(() => Promise.reject(new Error('تعذر حفظ الملف في هذا المكان')));
+    return { success: true, saved: true };
+  } finally {
+    if (!printer.isDestroyed()) printer.destroy();
+  }
+}
 /** The screen the asking window is on, at its real size and without that window. */
 async function captureScreen(windowRef: BrowserWindow | null): Promise<{ success: true; dataUrl: string } | Failure> {
   const display = windowRef ? screen.getDisplayMatching(windowRef.getBounds()) : screen.getPrimaryDisplay();
@@ -174,6 +211,30 @@ export function registerIpcHandlers(): void {
     success: true,
     files: await api.getInstructions(String(agentId)),
   }));
+  handle(IPC.AGENTS_SAVE_FILES, async (agentId: string, payload: Record<string, unknown>) => {
+    await api.saveAgentFiles(String(agentId), payload as Parameters<typeof api.saveAgentFiles>[1]);
+    return { success: true };
+  });
+  handle(IPC.AGENTS_GUARDRAILS_LIST, async (agentId: string) => ({
+    success: true,
+    rules: await api.listAgentGuardrails(String(agentId)),
+  }));
+  handle(IPC.AGENTS_GUARDRAILS_TOGGLE, async (agentId: string, ruleId: string, enabled: boolean) => {
+    await api.toggleAgentGuardrail(String(agentId), String(ruleId), Boolean(enabled));
+    return { success: true };
+  });
+  handle(IPC.AGENTS_GUARDRAILS_DELETE, async (agentId: string, ruleId: string) => {
+    await api.deleteAgentGuardrail(String(agentId), String(ruleId));
+    return { success: true };
+  });
+  handle(IPC.AGENTS_COPY_PREVIEW, async (agentId: string, targetCompanyId: string) => ({
+    success: true,
+    preview: await api.previewCopyAgent(String(agentId), String(targetCompanyId)),
+  }));
+  handle(IPC.AGENTS_COPY, async (agentId: string, targetCompanyId: string, name?: string) => ({
+    success: true,
+    ...(await api.copyAgentToCompany(String(agentId), String(targetCompanyId), name)),
+  }));
   handle(IPC.AGENTS_SESSIONS, async (agentId: string, pinnedSessionId?: string | null) => ({
     success: true,
     sessions: await api.listSessions(String(agentId), pinnedSessionId),
@@ -185,6 +246,46 @@ export function registerIpcHandlers(): void {
   });
   handle(IPC.AGENTS_SESSION_DELETE, async (agentId: string, sessionId: string) => {
     await api.deleteSession(String(agentId), String(sessionId));
+    return { success: true };
+  });
+
+  handle(IPC.CONTROL_PAUSE_GET, async () => ({ success: true, ...(await api.getPause()) }));
+  handle(IPC.CONTROL_PAUSE_SET, async (paused: boolean, reason?: string) => ({
+    success: true,
+    ...(await api.setPause(Boolean(paused), reason)),
+  }));
+  handle(IPC.CONTROL_CHANNELS_GET, async () => ({ success: true, channels: await api.getChannels() }));
+  handle(IPC.CONTROL_CHANNELS_SET, async (channels: ChannelReplyMap) => ({
+    success: true,
+    channels: await api.setChannels(channels ?? {}),
+  }));
+  handle(IPC.CREDITS_SUMMARY, async () => ({ success: true, credits: await api.getCreditsSummary() }));
+  handle(IPC.SKILLS_LIST, async () => ({ success: true, skills: await api.listSkills() }));
+
+  handle(IPC.KNOWLEDGE_LIST_ALL, async (status?: string) => ({
+    success: true,
+    ...(await api.listAllKnowledgeQuestions(status || 'pending')),
+  }));
+  handle(IPC.KNOWLEDGE_ANSWER, async (questionId: string, answer: string, companyId?: string) => {
+    await api.answerKnowledgeQuestion(String(questionId), String(answer), companyId);
+    return { success: true };
+  });
+  handle(IPC.KNOWLEDGE_REJECT, async (questionId: string, companyId?: string) => {
+    await api.rejectKnowledgeQuestion(String(questionId), companyId);
+    return { success: true };
+  });
+  handle(IPC.LEARNING_LIST, async () => ({ success: true, rules: await api.listLearnedRules() }));
+  handle(IPC.LEARNING_DECIDE, async (ruleId: string, approved: boolean) => {
+    await api.decideLearnedRule(String(ruleId), Boolean(approved));
+    return { success: true };
+  });
+  handle(IPC.LEARNING_TOGGLE, async (ruleId: string, enabled: boolean) => {
+    await api.toggleLearnedRule(String(ruleId), Boolean(enabled));
+    return { success: true };
+  });
+  handle(IPC.CONFLICTS_LIST, async () => ({ success: true, conflicts: await api.listConflicts() }));
+  handle(IPC.CONFLICTS_RESOLVE, async (conflictId: string, resolution?: string) => {
+    await api.resolveConflict(String(conflictId), resolution);
     return { success: true };
   });
 
@@ -232,6 +333,7 @@ export function registerIpcHandlers(): void {
   handle(IPC.REPORTS_PAGE, async (id: string) => ({ success: true, html: await api.getReportPage(String(id)) }));
 
   handle(IPC.SEARCH_LOOKUP, async (query: string) => ({ success: true, items: await api.lookup(String(query ?? '').trim()) }));
+  handle(IPC.SEARCH_CHATS, async (query: string) => ({ success: true, chats: await api.searchChats(String(query ?? '').trim()) }));
   handle(IPC.VOICE_TRANSCRIBE, async (audio: string) => ({ success: true, text: await api.transcribe(String(audio)) }));
 
   handle(IPC.QUICK_DISMISS, (working: boolean) => dismissQuickWindow(Boolean(working)));
@@ -248,12 +350,26 @@ export function registerIpcHandlers(): void {
   handle(IPC.OS_NOTIFY, (payload: NotifyPayload) => ({ success: notify(payload) }));
   handle(IPC.OS_SAVE_PAGE, async (name: string, html: string) => {
     const options = {
-      defaultPath: `${String(name).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 100) || 'report'}.html`,
+      defaultPath: `${safeStem(name, 'report')}.html`,
       filters: [{ name: 'HTML', extensions: ['html'] }],
     };
     const windowRef = getMainWindow();
     const { filePath } = await (windowRef ? dialog.showSaveDialog(windowRef, options) : dialog.showSaveDialog(options));
     if (filePath) await writeFile(filePath, String(html), 'utf8').catch(() => Promise.reject(new Error('تعذر حفظ الملف في هذا المكان')));
+    return { success: true, saved: Boolean(filePath) };
+  });
+  handle(IPC.OS_SAVE_PDF, (name: string, html: string) => saveHtmlAsPdf(name, html));
+  handle(IPC.OS_SAVE_CSV, async (name: string, headers: string[], rows: string[][]) => {
+    const options = {
+      defaultPath: `${safeStem(name, 'table')}.csv`,
+      filters: [{ name: 'Excel CSV', extensions: ['csv'] }],
+    };
+    const windowRef = getMainWindow();
+    const { filePath } = await (windowRef ? dialog.showSaveDialog(windowRef, options) : dialog.showSaveDialog(options));
+    if (filePath) {
+      const csv = formatCsv(Array.isArray(headers) ? headers : [], Array.isArray(rows) ? rows : []);
+      await writeFile(filePath, csv, 'utf8').catch(() => Promise.reject(new Error('تعذر حفظ الملف في هذا المكان')));
+    }
     return { success: true, saved: Boolean(filePath) };
   });
 

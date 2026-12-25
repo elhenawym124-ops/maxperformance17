@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { Check, Copy, FileSpreadsheet } from "lucide-react";
 
 /**
  * Minimal renderer for agent replies: Arabic prose with the occasional `**bold**`,
@@ -110,33 +111,77 @@ const tableCells = (line: string): string[] =>
     .map((cell) => cell.trim());
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
+  const [copied, setCopied] = useState(false);
+
+  const exportCsv = () => {
+    const esc = (cell: string) => (/[",\n\r]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
+    const csv = `\uFEFF${[head, ...rows].map((r) => r.map((c) => esc(c ?? "")).join(",")).join("\r\n")}`;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "table.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const copyTsv = async () => {
+    try {
+      await navigator.clipboard.writeText([head, ...rows].map((r) => r.join("\t")).join("\n"));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   return (
-    <div className="my-2 overflow-x-auto">
-      <table className="w-full border-collapse text-xs">
-        <thead>
-          <tr className="border-b border-border">
-            {head.map((cell, index) => (
-              <th key={index} className="whitespace-nowrap px-2 py-1.5 text-start font-semibold">
-                <Inline text={cell} />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIndex) => (
-            <tr key={rowIndex} className="border-b border-border/60 last:border-b-0">
-              {head.map((_, index) => (
-                <td
-                  key={index}
-                  className={`px-2 py-1.5 align-top ${(row[index]?.length ?? 0) > 40 ? "min-w-52" : "min-w-24"}`}
-                >
-                  <Inline text={row[index] ?? ""} />
-                </td>
+    <div className="my-2 overflow-hidden rounded-lg border border-border/70">
+      <div className="flex items-center justify-end gap-1 border-b border-border/60 bg-muted/30 px-2 py-1">
+        <button
+          type="button"
+          onClick={() => void copyTsv()}
+          className="inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+        >
+          {copied ? <Check className="size-3 text-primary" /> : <Copy className="size-3" />}
+          <span>{copied ? "تم النسخ" : "نسخ"}</span>
+        </button>
+        <button
+          type="button"
+          onClick={exportCsv}
+          className="inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-primary cursor-pointer"
+        >
+          <FileSpreadsheet className="size-3" />
+          <span>تصدير Excel</span>
+        </button>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead>
+            <tr className="border-b border-border">
+              {head.map((cell, index) => (
+                <th key={index} className="whitespace-nowrap px-2 py-1.5 text-start font-semibold">
+                  <Inline text={cell} />
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr key={rowIndex} className="border-b border-border/60 last:border-b-0">
+                {head.map((_, index) => (
+                  <td
+                    key={index}
+                    className={`px-2 py-1.5 align-top ${(row[index]?.length ?? 0) > 40 ? "min-w-52" : "min-w-24"}`}
+                  >
+                    <Inline text={row[index] ?? ""} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

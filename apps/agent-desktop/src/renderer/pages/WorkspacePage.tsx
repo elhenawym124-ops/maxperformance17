@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import type { AgentRecord, AuthUser } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import { ApprovalsCenter } from '@/components/approvals/ApprovalsCenter';
+import type { DecisionSection } from '@/components/approvals/ApprovalsCenter';
+import { useDecisionExtras } from '@/components/approvals/DecisionQueues';
 import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
 import { relativeAr, SessionList } from '@/components/chat';
 import { ReportsView } from '@/components/reports/ReportsView';
@@ -65,6 +67,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [view, setView] = useState<View>('today');
   /** The kind of request picked on the Today screen. */
   const [reviewLabel, setReviewLabel] = useState<string>();
+  const [decisionSection, setDecisionSection] = useState<DecisionSection>('approvals');
   const [approvalsOpen, setApprovalsOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [serverUp, setServerUp] = useState(true);
@@ -111,6 +114,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
   const grace = useGrace();
   const inbox = useApprovalsInbox(agents, grace);
+  const extras = useDecisionExtras();
 
   const { companies, switchCompany } = app;
   const deciding = grace.ids.length > 0;
@@ -122,6 +126,20 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     },
     [deciding, switchCompany],
   );
+  const switchAndAsk = useCallback(
+    (companyId: string, prompt: string) => {
+      if (deciding) {
+        toast.info('انتظر لحظات حتى يُنفَّذ قرارك الأخير، ثم بدّل الشركة');
+        return;
+      }
+      sessionStorage.setItem(`agent-studio:pending-ask:${companyId}`, prompt);
+      void switchCompany(companyId);
+    },
+    [deciding, switchCompany],
+  );
+  const onAgentSkillsUpdated = useCallback((agentId: string, nextSkills: string[]) => {
+    setAgents((prev) => prev.map((a) => (a.id === agentId ? { ...a, skills: nextSkills } : a)));
+  }, []);
 
   const activeAgent = useMemo(
     () => agents.find((agent) => agent.id === activeAgentId) || agents[0] || null,
@@ -144,6 +162,17 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   useEffect(() => {
     if (activeAgent) localStorage.setItem(lastAgentKey(user), activeAgent.id);
   }, [activeAgent, user]);
+
+  // If the user jumped from another company's approval ("الانتقال وسؤال الوكيل"), open chat with that prompt.
+  useEffect(() => {
+    if (!activeAgent) return;
+    const key = `agent-studio:pending-ask:${user.companyId}`;
+    const pendingPrompt = sessionStorage.getItem(key);
+    if (!pendingPrompt) return;
+    sessionStorage.removeItem(key);
+    setView('chat');
+    setWanted({ agentId: activeAgent.id, ask: pendingPrompt });
+  }, [activeAgent, user.companyId]);
 
   useEffect(() => {
     if (!wanted || wanted.agentId !== activeAgent?.id || !snapshot?.historyReady) return;
@@ -212,15 +241,37 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     [api, isWatching, onEnd, openAgent, refreshRecent],
   );
   const { refresh } = inbox;
+  const { refresh: refreshExtras } = extras;
   // The background check is some seconds away: the first screen should not open without them.
   useEffect(() => void refresh(), [refresh]);
   const openApprovals = useCallback(
-    (label?: string) => {
+    (label?: string, section: DecisionSection = 'approvals') => {
       setReviewLabel(label);
+      setDecisionSection(section);
       setView('approvals');
       void refresh();
+      void refreshExtras();
     },
-    [refresh],
+    [refresh, refreshExtras],
+  );
+  const searchRemote = useCallback(
+    async (query: string): Promise<PaletteItem[]> => {
+      if (!api.search?.chats) return [];
+      const res = await api.search.chats(query).catch(() => ({ success: false as const, error: '' }));
+      if (!res.success) return [];
+      return res.chats
+        .filter((item) => agentsRef.current.some((agent) => agent.id === item.agentId))
+        .map((item) => ({
+          id: `session:${item.id}`,
+          group: 'داخل المحادثات',
+          icon: <AgentFace agent={agentsRef.current.find((a) => a.id === item.agentId) ?? { id: item.agentId }} size={24} />,
+          label: item.title,
+          hint: item.preview.slice(0, 70),
+          keywords: item.preview,
+          run: () => openChat(item),
+        }));
+    },
+    [api, openChat],
   );
   const newChat = useCallback(() => {
     setView('chat');
@@ -340,7 +391,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         running={runs.running}
         unreadIds={runs.finished.map((run) => run.agentId)}
         waitingIds={inbox.waitingIds}
-        pendingApprovals={inbox.cases.length}
+        pendingApprovals={inbox.cases.length + extras.questions.length}
         pins={shownPins}
         recent={recent}
         updateVersion={updateVersion}
@@ -377,9 +428,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 agentId={activeAgent.id}
                 recent={(recent ?? []).filter((chat) => agents.some((agent) => agent.id === chat.agentId)).slice(0, 4)}
                 waiting={inbox.cases}
+                questions={extras.questions}
+                pendingLearned={extras.pendingLearned}
+                conflicts={extras.conflicts}
+                onAnswerQuestion={extras.answerQuestion}
+                onOpenDecisionSection={(sec) => openApprovals(undefined, sec)}
                 running={runs.running}
                 finished={runs.finished}
-                onReview={openApprovals}
+                onReview={(label) => openApprovals(label, 'approvals')}
                 onOpenAgent={openAgent}
                 onOpenChat={openChat}
                 onAsk={(agentId, send) => {
@@ -396,8 +452,19 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 missing={inbox.missing}
                 busyIds={grace.ids}
                 initialLabel={reviewLabel}
+                initialSection={decisionSection}
+                questions={extras.questions}
+                questionsMissing={extras.missingCompanies}
+                pendingLearned={extras.pendingLearned}
+                conflicts={extras.conflicts}
+                extrasLoading={extras.loading}
+                onAnswerQuestion={extras.answerQuestion}
+                onRejectQuestion={extras.rejectQuestion}
+                onDecideLearned={extras.decideLearned}
+                onResolveConflict={extras.resolveConflict}
                 onDecide={inbox.decide}
                 onAsk={askAgent}
+                onSwitchAndAsk={switchAndAsk}
               />
             )}
             {view === 'schedules' && <SchedulesView agents={agents} onAsk={askAgent} />}
@@ -417,6 +484,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                     aboutOpen={aboutOpen}
                     onAboutOpenChange={setAboutOpen}
                     conversations={conversations}
+                    companies={companies}
+                    currentCompanyId={user.companyId}
+                    onAgentSkillsUpdated={onAgentSkillsUpdated}
                     onOpenSchedules={() => setView('schedules')}
                     onSnapshot={onSnapshot}
                     onRunStart={runs.onStart}
@@ -453,7 +523,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         )}
       </main>
 
-      <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} />
+      <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} onSearchRemote={searchRemote} />
     </div>
   );
 };

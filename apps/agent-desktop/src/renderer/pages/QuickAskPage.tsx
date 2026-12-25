@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Loader2, Plus, X } from 'lucide-react';
-import { Toaster } from 'sonner';
-import type { AgentRecord } from '@shared/contract';
-import { useAgentChat } from '@/components/chat';
+import { Building2, ExternalLink, Loader2, Plus, X } from 'lucide-react';
+import { toast, Toaster } from 'sonner';
+import type { AgentRecord, CompanyOption } from '@shared/contract';
+import { UnifiedApprovalCard, useAgentChat } from '@/components/chat';
 import { FileDrop } from '@/components/chat/FileDrop';
 import { UnifiedChatComposer } from '@/components/chat/UnifiedChatComposer';
 import { UnifiedMessageBubble } from '@/components/chat/UnifiedMessageBubble';
@@ -22,15 +22,19 @@ interface Draft {
   attachments: UnifiedAttachment[];
 }
 
-/** The window the global shortcut opens: pick an agent, ask, read the answer, and get back to work. */
+/** The window the global shortcut opens: pick a company & agent, ask, approve inline, and get back to work. */
 export const QuickAskPage: React.FC<{ dark: boolean }> = ({ dark }) => {
   const [agents, setAgents] = useState<AgentRecord[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [companyId, setCompanyId] = useState<string>('');
+  const [switchingCompany, setSwitchingCompany] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [agentId, setAgentId] = useState(() => localStorage.getItem(LAST_KEY));
   const draftRef = useRef<Draft>({ input: '', attachments: [] });
   const agent = agents.find((item) => item.id === agentId) ?? agents[0];
 
-  useEffect(() => {
+  const loadAgents = () => {
+    setProblem(null);
     void bridge()
       .agents.list()
       .then((result) => {
@@ -40,16 +44,67 @@ export const QuickAskPage: React.FC<{ dark: boolean }> = ({ dark }) => {
         }
         setProblem(result.success ? (result.agents.length ? null : 'لا يوجد وكلاء بعد') : result.error);
       });
+  };
+
+  useEffect(() => {
+    loadAgents();
+    const api = bridge();
+    void Promise.allSettled([api.auth?.getState?.(), api.companies?.list?.()]).then(([authRes, compRes]) => {
+      if (authRes.status === 'fulfilled' && authRes.value?.user?.companyId) {
+        setCompanyId(authRes.value.user.companyId);
+      }
+      if (compRes.status === 'fulfilled' && compRes.value?.success) {
+        setCompanies(compRes.value.companies);
+      }
+    });
   }, []);
+
+  const switchCompany = async (nextCompanyId: string) => {
+    if (!nextCompanyId || nextCompanyId === companyId || switchingCompany) return;
+    setSwitchingCompany(true);
+    try {
+      const res = await bridge().companies.switchTo(nextCompanyId);
+      if (!res.success) {
+        toast.error(res.error || 'تعذر تبديل الشركة');
+        return;
+      }
+      setCompanyId(nextCompanyId);
+      setAgents([]);
+      loadAgents();
+    } finally {
+      setSwitchingCompany(false);
+    }
+  };
+
+  const companyPicker =
+    companies.length > 1 ? (
+      <label className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface-subtle px-1.5 text-[12px] text-foreground">
+        <Building2 className="size-3.5 text-muted-foreground" />
+        <select
+          aria-label="الشركة"
+          value={companyId}
+          disabled={switchingCompany}
+          onChange={(e) => void switchCompany(e.target.value)}
+          className="h-7 max-w-[140px] bg-transparent text-[12px] text-foreground focus:outline-none cursor-pointer"
+        >
+          {companies.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null;
 
   return (
     <div dir="rtl" className="flex h-full flex-col border border-border bg-surface">
       <Toaster position="top-center" theme={dark ? 'dark' : 'light'} />
       {agent ? (
         <Question
-          key={agent.id}
+          key={`${companyId}:${agent.id}`}
           agent={agent}
           agents={agents}
+          companyPicker={companyPicker}
           draft={draftRef}
           onPick={(id) => {
             localStorage.setItem(LAST_KEY, id);
@@ -58,7 +113,9 @@ export const QuickAskPage: React.FC<{ dark: boolean }> = ({ dark }) => {
         />
       ) : (
         <>
-          <Bar title="سؤال سريع" onClose={() => void bridge().quick.dismiss(false)} />
+          <Bar title="سؤال سريع" onClose={() => void bridge().quick.dismiss(false)}>
+            {companyPicker}
+          </Bar>
           <p role="status" className="p-5 text-[15px] text-muted-foreground">
             {problem ?? 'جارٍ تحميل وكلاء شركتك…'}
           </p>
@@ -89,10 +146,11 @@ const Bar: React.FC<{ title: string; onClose: () => void; children?: React.React
 const Question: React.FC<{
   agent: AgentRecord;
   agents: AgentRecord[];
+  companyPicker?: React.ReactNode;
   /** What was written so far, kept when another agent is picked for it. */
   draft: React.MutableRefObject<Draft>;
   onPick: (agentId: string) => void;
-}> = ({ agent, agents, draft, onPick }) => {
+}> = ({ agent, agents, companyPicker, draft, onPick }) => {
   const { name } = agentTitle(agent);
   /** The running turn was stopped, or asked for a decision: neither is a reply to announce. */
   const quietRef = useRef(false);
@@ -165,9 +223,12 @@ const Question: React.FC<{
 
   const lastReply = [...messages].reverse().find((message) => message.role === 'agent')?.id;
 
+  const inlineApprovals = chat.pending.filter((item) => item.threadId && item.threadId === activeId);
+
   return (
     <>
       <Bar title={messages.length ? name : 'سؤال سريع'} onClose={() => void bridge().quick.dismiss(sending)}>
+        {companyPicker}
         {messages.length > 0 && !sending && (
           <>
             <Button variant="ghost" onClick={newSession}>
@@ -204,10 +265,22 @@ const Question: React.FC<{
                   {stopping ? 'جاري الإيقاف…' : 'جاري تجهيز الرد…'}
                 </p>
               )}
-              {!sending && chat.pending.some((item) => item.threadId && item.threadId === activeId) && (
-                <Button size="md" onClick={() => void bridge().quick.continueInMain({ open: 'approvals' })}>
-                  مراجعة الموافقة في البرنامج
-                </Button>
+              {!sending && inlineApprovals.length > 0 && (
+                <div className="space-y-2 rounded-xl border border-border/70 bg-card">
+                  {inlineApprovals.map((approval) => (
+                    <UnifiedApprovalCard
+                      key={approval.id}
+                      approval={approval}
+                      busy={chat.decidingId === approval.id}
+                      onDecide={(item, ok, reason) => void chat.decideApproval(item, ok, reason)}
+                    />
+                  ))}
+                  <div className="px-4 pb-3">
+                    <Button size="sm" variant="ghost" onClick={() => void bridge().quick.continueInMain({ open: 'approvals' })}>
+                      مراجعة الموافقة في البرنامج
+                    </Button>
+                  </div>
+                </div>
               )}
               <div ref={endRef} />
             </div>

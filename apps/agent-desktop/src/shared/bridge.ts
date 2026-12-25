@@ -1,7 +1,11 @@
 import type {
   AgentChatSession,
+  AgentConflictItem,
+  AgentGuardrailRule,
   AgentInstructions,
+  AgentPauseState,
   AgentRecord,
+  AiCreditsSummary,
   AppSettings,
   ApprovalDecision,
   ApprovalDecisionRequest,
@@ -10,6 +14,7 @@ import type {
   ApprovalsOverview,
   AuthState,
   AuthUser,
+  ChannelReplyMap,
   ChatFeedback,
   ChatSendResult,
   ChatStreamEndEnvelope,
@@ -17,6 +22,9 @@ import type {
   ChatStreamRequest,
   CompanyBranding,
   CompanyOption,
+  CopyAgentPreview,
+  KnowledgeOverview,
+  LearnedRuleItem,
   LoginPayload,
   LoginResult,
   LookupItem,
@@ -24,6 +32,7 @@ import type {
   ReportItem,
   ScheduleItem,
   ScheduleSource,
+  SkillCatalogItem,
   UpdateStatusPayload,
 } from './contract';
 
@@ -69,10 +78,37 @@ export interface ElectronAPI {
   agents: {
     list(): Promise<Result<{ agents: AgentRecord[] }>>;
     instructions(agentId: string): Promise<Result<{ files: AgentInstructions }>>;
+    saveFiles(
+      agentId: string,
+      payload: { files?: Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md', string>>; allowedSkills?: string[]; allowedTools?: string[]; name?: string; role?: string },
+    ): Promise<Result<Record<string, never>>>;
+    listGuardrails(agentId: string): Promise<Result<{ rules: AgentGuardrailRule[] }>>;
+    toggleGuardrail(agentId: string, ruleId: string, enabled: boolean): Promise<Result<Record<string, never>>>;
+    deleteGuardrail(agentId: string, ruleId: string): Promise<Result<Record<string, never>>>;
+    previewCopy(agentId: string, targetCompanyId: string): Promise<Result<{ preview: CopyAgentPreview }>>;
+    copyToCompany(agentId: string, targetCompanyId: string, name?: string): Promise<Result<{ agentId?: string }>>;
     sessions(agentId: string, pinnedSessionId?: string | null): Promise<Result<{ sessions: AgentChatSession[] }>>;
     recentChats(): Promise<Result<{ chats: RecentChat[] }>>;
     renameSession(agentId: string, sessionId: string, title: string): Promise<Result<Record<string, never>>>;
     deleteSession(agentId: string, sessionId: string): Promise<Result<Record<string, never>>>;
+  };
+  control: {
+    getPause(): Promise<Result<AgentPauseState>>;
+    setPause(paused: boolean, reason?: string): Promise<Result<AgentPauseState>>;
+    getChannels(): Promise<Result<{ channels: ChannelReplyMap }>>;
+    setChannels(channels: ChannelReplyMap): Promise<Result<{ channels: ChannelReplyMap }>>;
+    getCredits(): Promise<Result<{ credits: AiCreditsSummary }>>;
+    listSkills(): Promise<Result<{ skills: SkillCatalogItem[] }>>;
+  };
+  knowledge: {
+    listAll(status?: string): Promise<Result<KnowledgeOverview>>;
+    answer(questionId: string, answer: string, companyId?: string): Promise<Result<Record<string, never>>>;
+    reject(questionId: string, companyId?: string): Promise<Result<Record<string, never>>>;
+    listLearned(): Promise<Result<{ rules: LearnedRuleItem[] }>>;
+    decideLearned(ruleId: string, approved: boolean): Promise<Result<Record<string, never>>>;
+    toggleLearned(ruleId: string, enabled: boolean): Promise<Result<Record<string, never>>>;
+    listConflicts(): Promise<Result<{ conflicts: AgentConflictItem[] }>>;
+    resolveConflict(conflictId: string, resolution?: string): Promise<Result<Record<string, never>>>;
   };
   chat: {
     streamStart(request: ChatStreamRequest): Promise<Result<{ requestId: string }>>;
@@ -106,6 +142,8 @@ export interface ElectronAPI {
   search: {
     /** Orders, products and customers matching a few typed characters. */
     lookup(query: string): Promise<Result<{ items: LookupItem[] }>>;
+    /** Full-text search across visible agent chat sessions. */
+    chats(query: string): Promise<Result<{ chats: RecentChat[] }>>;
   };
   voice: {
     /** A recording as an audio data URL, back as text. */
@@ -124,6 +162,10 @@ export interface ElectronAPI {
     notify(payload: NotifyPayload): Promise<Result<Record<string, never>>>;
     /** Asks where to save it. `saved` is false when the user changed their mind. */
     savePage(name: string, html: string): Promise<Result<{ saved: boolean }>>;
+    /** Prints sanitized report HTML into a PDF file via Chromium's printToPDF. */
+    savePdf(name: string, html: string): Promise<Result<{ saved: boolean }>>;
+    /** Saves tabular data as a UTF-8 BOM CSV file that opens cleanly in Excel. */
+    saveCsv(name: string, headers: string[], rows: string[][]): Promise<Result<{ saved: boolean }>>;
     onNotificationClicked(callback: (payload: Record<string, unknown>) => void): Unsubscribe;
   };
   window: {

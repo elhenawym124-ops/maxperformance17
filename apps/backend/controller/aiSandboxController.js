@@ -2587,6 +2587,33 @@ async function listRecentAgentChats(req, res) {
   }
 }
 
+/** GET /api/v1/ai-sandbox/chat/search?q=...: full-text search across visible agent chat sessions. */
+async function searchAgentChats(req, res) {
+  try {
+    const companyId = await resolveEffectiveCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
+    const q = String(req.query?.q || '').trim();
+    if (q.length < 2) return res.json({ success: true, chats: [] });
+    const limit = Math.min(50, Math.max(1, Number(req.query?.limit) || 20));
+    const agentStudioSessionService = require('../services/agentStudioSessionService');
+    const chats = await agentStudioSessionService.searchAgentChats(companyId, q, chatViewer(req), limit);
+    return res.json({
+      success: true,
+      chats: chats.map(({ id, agentId, userId, title, updatedAt, snippet, startedBy }) => ({
+        id,
+        agentId,
+        title: title || 'جلسة جديدة',
+        updatedAt: new Date(updatedAt).toISOString(),
+        preview: snippet || '',
+        ...startedBySomeoneElse(req, userId, startedBy),
+      })),
+    });
+  } catch (error) {
+    console.error('[AI-SANDBOX] searchAgentChats error:', error);
+    return res.status(500).json({ success: false, error: 'AGENT_CHAT_SEARCH_FAILED' });
+  }
+}
+
 async function sendAgentChatMessage(req, res) {
   try {
     const { agentId } = req.params;
@@ -3032,6 +3059,7 @@ module.exports = {
   __sessionChatAttachments: sessionChatAttachments,
   listAgentChatSessions,
   listRecentAgentChats,
+  searchAgentChats,
   sendAgentChatMessage,
   streamAgentChatMessage,
   stopAgentChatMessage,

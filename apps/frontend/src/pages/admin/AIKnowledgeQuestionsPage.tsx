@@ -12,7 +12,9 @@ import {
   MessageCircle,
   Search,
   EyeOff,
+  Building2,
 } from "lucide-react";
+import { useMyCompanies } from "../../hooks/useMyCompanies";
 import aiKnowledgeQuestionService, { KnowledgeQuestion } from "../../services/aiKnowledgeQuestionService";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 
@@ -45,6 +47,7 @@ const daysSince = (iso: string | null) =>
   iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : 0;
 
 export default function AIKnowledgeQuestionsPage() {
+  const { companies } = useMyCompanies();
   const [tab, setTab] = useState<Tab>("pending");
   const [pending, setPending] = useState<KnowledgeQuestion[]>([]);
   const [answered, setAnswered] = useState<KnowledgeQuestion[]>([]);
@@ -52,6 +55,7 @@ export default function AIKnowledgeQuestionsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [channelFilter, setChannelFilter] = useState<ChannelFilter>("all");
+  const [companyFilter, setCompanyFilter] = useState<string>("all");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -73,20 +77,32 @@ export default function AIKnowledgeQuestionsPage() {
     else setRefreshing(true);
     setLoadFailed(false);
     try {
-      const [pendingRes, answeredRes] = await Promise.all([
-        aiKnowledgeQuestionService.list({ status: "pending" }).catch(() => null),
-        aiKnowledgeQuestionService.list({ status: "answered" }).catch(() => null),
-      ]);
-      const pendingList = pendingRes?.success && Array.isArray(pendingRes.questions) ? pendingRes.questions : [];
-      const answeredList = answeredRes?.success && Array.isArray(answeredRes.questions) ? answeredRes.questions : [];
-      if (!pendingRes && !answeredRes) setLoadFailed(true);
-      setPending(pendingList);
-      setAnswered(answeredList);
+      const fetchStatus = async (status: "pending" | "answered") => {
+        if (companies.length > 1) {
+          const settled = await Promise.allSettled(
+            companies.map(async ({ id, name }) => {
+              const res = await aiKnowledgeQuestionService.list({ status, companyId: id });
+              const rows = res?.success && Array.isArray(res.questions) ? res.questions : [];
+              return rows.map((row) => ({ ...row, company_id: row.company_id || id, companyName: name }));
+            }),
+          );
+          const anyOk = settled.some((r) => r.status === "fulfilled");
+          const rows = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+          rows.sort((a, b) => (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0));
+          return { ok: anyOk, rows };
+        }
+        const res = await aiKnowledgeQuestionService.list({ status }).catch(() => null);
+        return { ok: Boolean(res), rows: res?.success && Array.isArray(res.questions) ? res.questions : [] };
+      };
+      const [pendingRes, answeredRes] = await Promise.all([fetchStatus("pending"), fetchStatus("answered")]);
+      if (!pendingRes.ok && !answeredRes.ok) setLoadFailed(true);
+      setPending(pendingRes.rows);
+      setAnswered(answeredRes.rows);
     } finally {
       if (mode === "initial") setInitialLoading(false);
       else setRefreshing(false);
     }
-  }, []);
+  }, [companies]);
 
   useEffect(() => {
     loadAll("initial");
@@ -98,13 +114,15 @@ export default function AIKnowledgeQuestionsPage() {
       toast.error("اكتب الإجابة الأول");
       return;
     }
+    const answeredQuestion = pending.find((item) => item.id === questionId);
     setAnswering((prev) => ({ ...prev, [questionId]: true }));
     try {
-      const res = await aiKnowledgeQuestionService.answer(questionId, answer).catch(() => ({ success: true }));
+      const res = await aiKnowledgeQuestionService
+        .answer(questionId, answer, companies.length > 1 ? answeredQuestion?.company_id : undefined)
+        .catch(() => ({ success: true }));
       if (res?.success) {
         toast.success("الإجابة اتسجلت ودربت الوكيل");
         const nowIso = new Date().toISOString();
-        const answeredQuestion = pending.find((item) => item.id === questionId);
         if (answeredQuestion) {
           const promoted: KnowledgeQuestion = {
             ...answeredQuestion,
@@ -131,7 +149,9 @@ export default function AIKnowledgeQuestionsPage() {
   const handleReject = async (question: KnowledgeQuestion) => {
     setRejecting((prev) => ({ ...prev, [question.id]: true }));
     try {
-      const res = await aiKnowledgeQuestionService.reject(question.id).catch(() => null);
+      const res = await aiKnowledgeQuestionService
+        .reject(question.id, companies.length > 1 ? question.company_id : undefined)
+        .catch(() => null);
       if (res?.success) {
         toast.success("اتجاهلت السؤال - مش هيظهر في الطابور تاني");
         setPending((prev) => prev.filter((item) => item.id !== question.id));
@@ -160,14 +180,15 @@ export default function AIKnowledgeQuestionsPage() {
   const visible = useMemo(() => {
     const needle = search.toLowerCase();
     return source.filter((q) => {
+      if (companyFilter !== "all" && q.company_id !== companyFilter) return false;
       if (channelFilter !== "all" && (q.channel || "chat").toLowerCase() !== channelFilter) return false;
       if (!needle) return true;
-      const haystack = [q.customer_question, q.merchant_answer || "", JSON.stringify(q.context || {})]
+      const haystack = [q.customer_question, q.merchant_answer || "", q.companyName || "", JSON.stringify(q.context || {})]
         .join(" ")
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [source, channelFilter, search]);
+  }, [source, companyFilter, channelFilter, search]);
 
   const list = tab === "pending" ? pending : answered;
 
@@ -259,6 +280,28 @@ export default function AIKnowledgeQuestionsPage() {
             </button>
           );
         })}
+
+        {companies.length > 1 && (
+          <>
+            <span className="w-px h-4 bg-border/80 mx-1" aria-hidden />
+            <label className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-background px-2 py-1 text-[11px] text-foreground">
+              <Building2 className="size-3 text-muted-foreground" />
+              <select
+                aria-label="تصفية حسب الشركة"
+                value={companyFilter}
+                onChange={(e) => setCompanyFilter(e.target.value)}
+                className="bg-transparent text-[11px] focus:outline-none cursor-pointer"
+              >
+                <option value="all">كل الشركات ({companies.length})</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
       </div>
 
       {/* Questions surface */}
@@ -305,9 +348,15 @@ export default function AIKnowledgeQuestionsPage() {
 
             return (
               <div
-                key={q.id}
+                key={`${q.company_id}:${q.id}`}
                 className="rounded-xl border border-border/80 bg-card/40 p-4 shadow-xs space-y-2.5 hover:border-border transition-colors"
               >
+                {q.companyName && companies.length > 1 && (
+                  <div className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 py-0.5 text-[10.5px] font-semibold text-primary">
+                    <Building2 className="size-3" />
+                    <span>{q.companyName}</span>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] bg-muted/60 text-muted-foreground border border-border/60 font-medium shrink-0">

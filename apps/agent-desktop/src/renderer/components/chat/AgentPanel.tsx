@@ -1,12 +1,17 @@
-import React, { useState } from "react";
-import { CalendarClock, ChevronDown, Wrench, Zap } from "lucide-react";
-import type { AgentRecord } from "@shared/contract";
+import React, { useEffect, useState } from "react";
+import { CalendarClock, ChevronDown, Coins, CopyPlus, FileCode2, Loader2, Power, Radio, ShieldAlert, Trash2, Wrench, Zap } from "lucide-react";
+import { toast } from "sonner";
+import type { AgentGuardrailRule, AgentInstructions, AgentPauseState, AgentRecord, AiCreditsSummary, ChannelReplyMap, CompanyOption, CopyAgentPreview } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
 import type { Mood } from "@/components/agents/AgentFace";
+import { Dialog } from "@/components/shell/Dialog";
+import { SkillsHubDialog } from "@/components/skills/SkillsHubDialog";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { taskLabel, timetableAr } from "@/components/schedules/timetable";
 import { scheduleKey, useSchedules } from "@/components/schedules/useSchedules";
-import { getAgentToolLabel } from "@/lib/agentLabels";
+import { formatAgentModel, getAgentChannelLabel, getAgentToolLabel } from "@/lib/agentLabels";
+import { bridge } from "@/lib/desktopTransport";
 import { cn } from "@/lib/cn";
 import { plainLine, relativeAr } from "./relativeTime";
 
@@ -15,10 +20,20 @@ export interface AgentPanelProps {
   name: string;
   job: string;
   mood: Mood;
+  companies?: CompanyOption[];
+  currentCompanyId?: string;
+  onAgentSkillsUpdated?: (agentId: string, nextSkills: string[]) => void;
   /** The agent's own conversations. */
   children: React.ReactNode;
   onOpenSchedules: () => void;
 }
+
+const FILE_TABS: Array<{ key: keyof AgentInstructions; file: "SOUL.md" | "AGENTS.md" | "TOOLS.md" | "PERSONA.md"; label: string }> = [
+  { key: "SOUL", file: "SOUL.md", label: "الهوية (SOUL)" },
+  { key: "PERSONA", file: "PERSONA.md", label: "المتجر (PERSONA)" },
+  { key: "AGENTS", file: "AGENTS.md", label: "التنسيق (AGENTS)" },
+  { key: "TOOLS", file: "TOOLS.md", label: "الأدوات (TOOLS)" },
+];
 
 const Section: React.FC<{ title: string; action?: React.ReactNode; children: React.ReactNode }> = ({ title, action, children }) => (
   <section aria-label={title} className="border-t border-border/70 px-4 py-3">
@@ -60,20 +75,271 @@ const Ability: React.FC<{ icon: React.ReactNode; label: string; names: string[] 
   );
 };
 
-/** The open agent beside its conversation: its other conversations, what it runs by itself, and what it can use. */
-export const AgentPanel: React.FC<AgentPanelProps> = ({ agent, name, job, mood, children, onOpenSchedules }) => {
+/** The open agent beside its conversation: live channel control, guardrails, files, skills hub, copy and schedules. */
+export const AgentPanel: React.FC<AgentPanelProps> = ({
+  agent,
+  name,
+  job,
+  mood,
+  companies = [],
+  currentCompanyId,
+  onAgentSkillsUpdated,
+  children,
+  onOpenSchedules,
+}) => {
   const { schedules, saving, setEnabled } = useSchedules();
   const tasks = (schedules ?? []).filter((item) => item.agentId === agent.id);
+
+  // Live control state (best-effort; degrades cleanly when permissions or endpoints are absent)
+  const [pause, setPause] = useState<AgentPauseState | null>(null);
+  const [pauseBusy, setPauseBusy] = useState(false);
+  const [channels, setChannels] = useState<ChannelReplyMap>({});
+  const [channelsBusy, setChannelsBusy] = useState(false);
+  const [credits, setCredits] = useState<AiCreditsSummary | null>(null);
+  const [guardrails, setGuardrails] = useState<AgentGuardrailRule[]>([]);
+  const [guardrailsOpen, setGuardrailsOpen] = useState(false);
+
+  // Modals: Skills Hub, Instruction files editor, Copy to another company
+  const [skillsOpen, setSkillsOpen] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
+  const [filesLoading, setFilesLoading] = useState(false);
+  const [filesSaving, setFilesSaving] = useState(false);
+  const [activeFileTab, setActiveFileTab] = useState<keyof AgentInstructions>("SOUL");
+  const [filesDraft, setFilesDraft] = useState<AgentInstructions>({ SOUL: "", AGENTS: "", TOOLS: "", PERSONA: "" });
+
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [targetCompanyId, setTargetCompanyId] = useState("");
+  const [copyName, setCopyName] = useState(agent.name);
+  const [copyPreview, setCopyPreview] = useState<CopyAgentPreview | null>(null);
+  const [copyBusy, setCopyBusy] = useState(false);
+
+  const otherCompanies = companies.filter((c) => c.id !== currentCompanyId);
+
+  useEffect(() => {
+    let alive = true;
+    const api = bridge();
+    if (!api.control || !api.agents) return;
+    void Promise.allSettled([
+      api.control.getPause?.(),
+      api.control.getChannels?.(),
+      api.control.getCredits?.(),
+      api.agents.listGuardrails?.(agent.id),
+    ]).then(([pRes, chRes, crRes, gRes]) => {
+      if (!alive) return;
+      if (pRes.status === "fulfilled" && pRes.value?.success) {
+        setPause({ paused: pRes.value.paused, pauseReason: pRes.value.pauseReason });
+      }
+      if (chRes.status === "fulfilled" && chRes.value?.success) {
+        setChannels(chRes.value.channels);
+      }
+      if (crRes.status === "fulfilled" && crRes.value?.success) {
+        setCredits(crRes.value.credits);
+      }
+      if (gRes.status === "fulfilled" && gRes.value?.success) {
+        setGuardrails(gRes.value.rules);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [agent.id]);
+
+  const togglePause = async (nextPaused: boolean) => {
+    setPauseBusy(true);
+    try {
+      const res = await bridge().control.setPause(nextPaused, nextPaused ? "إيقاف طارئ من Agent Studio" : undefined);
+      if (!res.success) {
+        toast.error(res.error || "تعذر تغيير حالة الإيقاف");
+        return;
+      }
+      setPause({ paused: res.paused, pauseReason: res.pauseReason });
+      toast.success(res.paused ? "تم إيقاف الرد الآلي مؤقتًا على كل القنوات" : "تم استئناف عمل الوكلاء على القنوات");
+    } finally {
+      setPauseBusy(false);
+    }
+  };
+
+  const toggleChannel = async (channelKey: string, enabled: boolean) => {
+    const next = { ...channels, [channelKey]: enabled };
+    setChannelsBusy(true);
+    try {
+      const res = await bridge().control.setChannels(next);
+      if (!res.success) {
+        toast.error(res.error || "تعذر تحديث القناة");
+        return;
+      }
+      setChannels(res.channels);
+      toast.success(`${enabled ? "تم تشغيل" : "تم إيقاف"} الرد الآلي على ${getAgentChannelLabel(channelKey)}`);
+    } finally {
+      setChannelsBusy(false);
+    }
+  };
+
+  const toggleRule = async (rule: AgentGuardrailRule, enabled: boolean) => {
+    const res = await bridge().agents.toggleGuardrail(agent.id, rule.id, enabled);
+    if (!res.success) {
+      toast.error(res.error || "تعذر تحديث القاعدة");
+      return;
+    }
+    setGuardrails((prev) => prev.map((r) => (r.id === rule.id ? { ...r, enabled } : r)));
+  };
+
+  const deleteRule = async (rule: AgentGuardrailRule) => {
+    const res = await bridge().agents.deleteGuardrail(agent.id, rule.id);
+    if (!res.success) {
+      toast.error(res.error || "تعذر حذف القاعدة");
+      return;
+    }
+    setGuardrails((prev) => prev.filter((r) => r.id !== rule.id));
+    toast.success("تم حذف القاعدة");
+  };
+
+  const openFilesEditor = () => {
+    setFilesOpen(true);
+    setFilesLoading(true);
+    void bridge()
+      .agents.instructions(agent.id)
+      .then((res) => {
+        if (res.success) setFilesDraft(res.files);
+        else toast.error(res.error || "تعذر تحميل ملفات التعليمات");
+      })
+      .finally(() => setFilesLoading(false));
+  };
+
+  const saveFiles = async () => {
+    setFilesSaving(true);
+    try {
+      const res = await bridge().agents.saveFiles(agent.id, {
+        name: agent.name,
+        role: agent.role,
+        allowedTools: agent.allowedTools ?? [],
+        allowedSkills: agent.skills ?? [],
+        files: {
+          "SOUL.md": filesDraft.SOUL,
+          "AGENTS.md": filesDraft.AGENTS,
+          "TOOLS.md": filesDraft.TOOLS,
+          "PERSONA.md": filesDraft.PERSONA,
+        },
+      });
+      if (!res.success) {
+        toast.error(res.error || "تعذر حفظ التعليمات");
+        return;
+      }
+      toast.success("تم حفظ تعليمات الوكيل");
+      setFilesOpen(false);
+    } finally {
+      setFilesSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!copyOpen || !targetCompanyId) {
+      setCopyPreview(null);
+      return;
+    }
+    let alive = true;
+    void bridge()
+      .agents.previewCopy(agent.id, targetCompanyId)
+      .then((res) => {
+        if (!alive) return;
+        if (res.success) {
+          setCopyPreview(res.preview);
+          if (res.preview.agentName) setCopyName(res.preview.agentName);
+        } else {
+          setCopyPreview(null);
+          toast.error(res.error || "تعذر معاينة النسخ لهذه الشركة");
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [agent.id, copyOpen, targetCompanyId]);
+
+  const runCopy = async () => {
+    if (!targetCompanyId) return;
+    setCopyBusy(true);
+    try {
+      const res = await bridge().agents.copyToCompany(agent.id, targetCompanyId, copyName);
+      if (!res.success) {
+        toast.error(res.error || "تعذر نسخ الوكيل");
+        return;
+      }
+      toast.success("تم نسخ الوكيل إلى الشركة المختارة بنجاح");
+      setCopyOpen(false);
+    } finally {
+      setCopyBusy(false);
+    }
+  };
+
+  const modelLabel = formatAgentModel(agent.model);
+  const channelEntries = Object.entries(channels);
 
   return (
     <aside aria-label={`عن ${name}`} className="flex w-[300px] shrink-0 flex-col overflow-y-auto border-s border-border/70 bg-surface-subtle max-[1180px]:hidden">
       <div className="flex items-center gap-3.5 px-4 py-5">
         <AgentFace agent={agent} size={52} mood={mood} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="truncate text-[17px] font-semibold leading-tight text-foreground">{name}</h2>
-          <p className="text-sm text-muted-foreground">{job}</p>
+          <p className="truncate text-sm text-muted-foreground">{job}</p>
+          {modelLabel && <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground" dir="ltr">{modelLabel}</p>}
         </div>
       </div>
+
+      {/* Credits & Kill Switch */}
+      {(pause !== null || credits !== null) && (
+        <Section title="التحكم والرصيد">
+          <div className="space-y-2 pt-1">
+            {pause !== null && (
+              <div className={cn("flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2", pause.paused ? "border-destructive/40 bg-destructive/5" : "border-border/70 bg-card")}>
+                <div className="flex min-w-0 items-center gap-2">
+                  <Power className={cn("size-4 shrink-0", pause.paused ? "text-destructive" : "text-petrol")} />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-foreground">{pause.paused ? "الرد الآلي متوقف" : "الرد الآلي نشط"}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{pause.paused ? "إيقاف طارئ على القنوات" : "يرد على العملاء حسب الإعدادات"}</p>
+                  </div>
+                </div>
+                <Switch
+                  ariaLabel={pause.paused ? "استئناف الرد الآلي" : "إيقاف الرد الآلي طارئًا"}
+                  checked={!pause.paused}
+                  disabled={pauseBusy}
+                  onCheckedChange={(active) => void togglePause(!active)}
+                />
+              </div>
+            )}
+
+            {channelEntries.length > 0 && (
+              <div className="space-y-1 pt-0.5">
+                {channelEntries.map(([key, enabled]) => (
+                  <div key={key} className="flex items-center justify-between gap-2 px-1 py-0.5 text-[13px]">
+                    <span className="flex items-center gap-1.5 text-foreground/90">
+                      <Radio className={cn("size-3.5", enabled ? "text-petrol" : "text-muted-foreground")} />
+                      {getAgentChannelLabel(key)}
+                    </span>
+                    <Switch
+                      ariaLabel={`${enabled ? "إيقاف" : "تشغيل"} قناة ${getAgentChannelLabel(key)}`}
+                      checked={enabled}
+                      disabled={channelsBusy}
+                      onCheckedChange={(checked) => void toggleChannel(key, checked)}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {credits !== null && (
+              <div className={cn("flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[12px]", credits.lowBalance ? "border-persimmon/40 bg-persimmon-tint text-persimmon-ink" : "border-border/70 bg-card text-muted-foreground")}>
+                <span className="flex items-center gap-1.5">
+                  <Coins className="size-3.5 shrink-0" />
+                  رصيد الذكاء الاصطناعي
+                </span>
+                <span className="font-mono font-semibold tabular-nums text-foreground">
+                  {credits.balance.toLocaleString("en-US")} {credits.currency}
+                </span>
+              </div>
+            )}
+          </div>
+        </Section>
+      )}
 
       <Section title="المحادثات">{children}</Section>
 
@@ -109,12 +375,183 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ agent, name, job, mood, 
         </Section>
       )}
 
-      {Boolean(agent.allowedTools?.length || agent.skills?.length) && (
-        <Section title="الإمكانات">
+      <Section
+        title="التدريب والإمكانات"
+        action={
+          <button type="button" onClick={() => setSkillsOpen(true)} className="text-[13px] text-petrol cursor-pointer hover:text-petrol-hover">
+            مكتبة المهارات
+          </button>
+        }
+      >
+        <div className="space-y-1">
           <Ability icon={<Wrench />} label="الأدوات" names={(agent.allowedTools ?? []).map(getAgentToolLabel)} />
           <Ability icon={<Zap />} label="المهارات" names={agent.skills ?? []} />
-        </Section>
-      )}
+
+          {guardrails.length > 0 && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setGuardrailsOpen((v) => !v)}
+                aria-expanded={guardrailsOpen}
+                className="flex h-8 w-full items-center gap-2.5 rounded-md text-start text-sm text-foreground cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+              >
+                <ShieldAlert />
+                <span className="flex-1">القواعد المتعلَّمة</span>
+                <span className="font-mono text-[13px] tabular-nums text-muted-foreground">{guardrails.length}</span>
+                <ChevronDown className={cn("transition-transform", guardrailsOpen && "rotate-180")} />
+              </button>
+              {guardrailsOpen && (
+                <ul className="space-y-1.5 pb-2 pt-1">
+                  {guardrails.map((rule) => (
+                    <li key={rule.id} className="flex items-start gap-2 rounded-lg border border-border/60 bg-card p-2">
+                      <div className="min-w-0 flex-1">
+                        {rule.title && <p className="truncate text-[12px] font-semibold text-foreground">{rule.title}</p>}
+                        <p className="line-clamp-2 text-[12px] text-muted-foreground">{rule.rule || rule.instruction}</p>
+                      </div>
+                      <Switch
+                        ariaLabel={`تبديل القاعدة ${rule.title || rule.id}`}
+                        checked={rule.enabled}
+                        onCheckedChange={(checked) => void toggleRule(rule, checked)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void deleteRule(rule)}
+                        aria-label="حذف القاعدة"
+                        className="mt-0.5 text-muted-foreground hover:text-destructive cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1.5 pt-2">
+            <Button size="sm" variant="outline" className="w-full justify-start" onClick={openFilesEditor}>
+              <FileCode2 className="size-4" />
+              تعديل ملفات التعليمات
+            </Button>
+            {otherCompanies.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full justify-start"
+                onClick={() => {
+                  setTargetCompanyId(otherCompanies[0]?.id ?? "");
+                  setCopyName(agent.name);
+                  setCopyOpen(true);
+                }}
+              >
+                <CopyPlus className="size-4" />
+                نسخ الوكيل لشركة أخرى
+              </Button>
+            )}
+          </div>
+        </div>
+      </Section>
+
+      {/* Skills Hub v1 */}
+      <SkillsHubDialog
+        open={skillsOpen}
+        onClose={() => setSkillsOpen(false)}
+        agent={agent}
+        agentName={name}
+        onSkillsUpdated={(nextSkills) => onAgentSkillsUpdated?.(agent.id, nextSkills)}
+      />
+
+      {/* Instruction files editor */}
+      <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} title={`ملفات تعليمات ${name}`} className="max-w-2xl">
+        <div className="space-y-3 p-4">
+          <div role="tablist" className="flex flex-wrap gap-1 border-b border-border/70 pb-2">
+            {FILE_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeFileTab === tab.key}
+                onClick={() => setActiveFileTab(tab.key)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-[13px] transition-colors cursor-pointer",
+                  activeFileTab === tab.key ? "bg-petrol-tint font-medium text-petrol" : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {filesLoading ? (
+            <p className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              جارٍ تحميل الملفات…
+            </p>
+          ) : (
+            <textarea
+              value={filesDraft[activeFileTab]}
+              onChange={(e) => setFilesDraft((prev) => ({ ...prev, [activeFileTab]: e.target.value }))}
+              rows={12}
+              dir="auto"
+              className="w-full rounded-lg border border-border/70 bg-surface p-3 font-mono text-[13px] leading-relaxed text-foreground focus:border-petrol focus:outline-none"
+            />
+          )}
+          <div className="flex items-center justify-end gap-2">
+            <Button size="md" variant="ghost" onClick={() => setFilesOpen(false)}>
+              إلغاء
+            </Button>
+            <Button size="md" disabled={filesLoading || filesSaving} onClick={() => void saveFiles()}>
+              {filesSaving ? "جارٍ الحفظ…" : "حفظ التعليمات"}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Copy agent to another company */}
+      <Dialog open={copyOpen} onClose={() => setCopyOpen(false)} title={`نسخ «${name}» لشركة أخرى`} className="max-w-md">
+        <div className="space-y-3 p-4">
+          <div>
+            <label className="mb-1 block text-[13px] font-medium text-foreground">الشركة المستهدفة</label>
+            <select
+              value={targetCompanyId}
+              onChange={(e) => setTargetCompanyId(e.target.value)}
+              className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-sm text-foreground focus:border-petrol focus:outline-none"
+            >
+              {otherCompanies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-[13px] font-medium text-foreground">اسم الوكيل في الشركة الجديدة</label>
+            <input
+              type="text"
+              value={copyName}
+              onChange={(e) => setCopyName(e.target.value)}
+              className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground focus:border-petrol focus:outline-none"
+            />
+          </div>
+          {copyPreview && (
+            <div className="rounded-lg border border-border/70 bg-surface-subtle p-3 text-[13px] space-y-1">
+              {typeof copyPreview.monthlyPrice === "number" && (
+                <p className="text-foreground">التكلفة الشهرية المقدّرة: {copyPreview.monthlyPrice} ج.م</p>
+              )}
+              {copyPreview.warnings?.map((w, i) => (
+                <p key={i} className="text-persimmon-ink">{w}</p>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button size="md" variant="ghost" onClick={() => setCopyOpen(false)}>
+              إلغاء
+            </Button>
+            <Button size="md" disabled={!targetCompanyId || copyBusy} onClick={() => void runCopy()}>
+              {copyBusy ? "جارٍ النسخ…" : "تأكيد النسخ"}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </aside>
   );
 };

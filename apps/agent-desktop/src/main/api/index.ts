@@ -3,13 +3,18 @@ import { brandingCache, companiesCache, session } from '../store';
 import { describeDevice } from '../device';
 import type {
   AgentChatSession,
+  AgentConflictItem,
+  AgentGuardrailRule,
   AgentInstructions,
+  AgentPauseState,
   AgentRecord,
+  AiCreditsSummary,
   ApprovalDecision,
   ApprovalDecisionRequest,
   ApprovalRecord,
   ApprovalsOverview,
   AuthState,
+  ChannelReplyMap,
   ChatAttachment,
   ChatFeedback,
   ChatSendResult,
@@ -17,6 +22,10 @@ import type {
   ChatStreamEvent,
   CompanyBranding,
   CompanyOption,
+  CopyAgentPreview,
+  KnowledgeOverview,
+  KnowledgeQuestionItem,
+  LearnedRuleItem,
   LookupItem,
   LoginPayload,
   LoginResult,
@@ -24,6 +33,7 @@ import type {
   ReportItem,
   ScheduleItem,
   ScheduleSource,
+  SkillCatalogItem,
   AuthUser,
 } from '../../shared/contract';
 
@@ -204,6 +214,231 @@ export const api = {
 
   listRecentChats(): Promise<RecentChat[]> {
     return client.request<Json>('GET', '/api/v1/ai-sandbox/chat/recent').then((data) => (Array.isArray(data?.chats) ? data.chats : []));
+  },
+
+  searchChats(query: string): Promise<RecentChat[]> {
+    if (query.trim().length < 2) return Promise.resolve([]);
+    return client
+      .request<Json>('GET', '/api/v1/ai-sandbox/chat/search', { query: { q: query.trim(), limit: 20 }, timeout: 15_000 })
+      .then((data) => (Array.isArray(data?.chats) ? data.chats : []));
+  },
+
+  saveAgentFiles(
+    agentId: string,
+    payload: { files?: Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md', string>>; allowedSkills?: string[]; allowedTools?: string[]; name?: string; role?: string },
+  ): Promise<unknown> {
+    return client.request('PUT', `/api/v1/agent/agents/${encodeURIComponent(agentId)}/files`, { body: payload });
+  },
+
+  async listAgentGuardrails(agentId: string): Promise<AgentGuardrailRule[]> {
+    const data = await client.request<Json>('GET', `/api/v1/agent/agents/${encodeURIComponent(agentId)}/guardrails`);
+    const rows = Array.isArray(data) ? data : Array.isArray(data?.rules) ? data.rules : Array.isArray(data?.data) ? data.data : [];
+    return (rows as Json[]).map((row) => ({
+      id: String(row.id ?? ''),
+      title: row.title ? String(row.title) : row.rule_title ? String(row.rule_title) : undefined,
+      rule: row.rule ? String(row.rule) : row.instruction ? String(row.instruction) : row.content ? String(row.content) : '',
+      instruction: row.instruction ? String(row.instruction) : undefined,
+      category: row.category ? String(row.category) : undefined,
+      enabled: row.enabled !== false && row.is_active !== false,
+    })).filter((row) => row.id);
+  },
+
+  toggleAgentGuardrail(agentId: string, ruleId: string, enabled: boolean): Promise<unknown> {
+    return client.request('PUT', `/api/v1/agent/agents/${encodeURIComponent(agentId)}/guardrails/${encodeURIComponent(ruleId)}`, {
+      body: { enabled, is_active: enabled },
+    });
+  },
+
+  deleteAgentGuardrail(agentId: string, ruleId: string): Promise<unknown> {
+    return client.request('DELETE', `/api/v1/agent/agents/${encodeURIComponent(agentId)}/guardrails/${encodeURIComponent(ruleId)}`);
+  },
+
+  async previewCopyAgent(agentId: string, targetCompanyId: string): Promise<CopyAgentPreview> {
+    const data = await client.request<Json>('GET', `/api/v1/agent/agents/${encodeURIComponent(agentId)}/copy/${encodeURIComponent(targetCompanyId)}`);
+    const raw = data?.data || data || {};
+    return {
+      agentName: raw.suggestedName || raw.agentName || raw.name,
+      targetCompanyName: raw.targetCompany?.name || raw.targetCompanyName,
+      monthlyPrice: typeof raw.monthlyPrice === 'number' ? raw.monthlyPrice : null,
+      warnings: Array.isArray(raw.warnings) ? raw.warnings.map(String) : [],
+      alreadyExists: Boolean(raw.alreadyExists),
+    };
+  },
+
+  async copyAgentToCompany(agentId: string, targetCompanyId: string, name?: string): Promise<{ agentId?: string }> {
+    const data = await client.request<Json>('POST', `/api/v1/agent/agents/${encodeURIComponent(agentId)}/copy/${encodeURIComponent(targetCompanyId)}`, {
+      body: name?.trim() ? { name: name.trim() } : {},
+      timeout: 45_000,
+    });
+    const raw = data?.data || data || {};
+    return { agentId: raw.id || raw.agentId ? String(raw.id || raw.agentId) : undefined };
+  },
+
+  async getPause(): Promise<AgentPauseState> {
+    const data = await client.request<Json>('GET', '/api/v1/agent-manager/pause');
+    return { paused: data?.paused === true, pauseReason: data?.pauseReason ? String(data.pauseReason) : null };
+  },
+
+  async setPause(paused: boolean, reason?: string): Promise<AgentPauseState> {
+    const data = await client.request<Json>('PUT', '/api/v1/agent-manager/pause', {
+      body: { paused, reason: reason?.trim() || undefined },
+    });
+    return { paused: data?.paused === true, pauseReason: data?.pauseReason ? String(data.pauseReason) : null };
+  },
+
+  async getChannels(): Promise<ChannelReplyMap> {
+    const data = await client.request<Json>('GET', '/api/v1/agent-manager/channel-reply');
+    const raw = data?.channels && typeof data.channels === 'object' ? data.channels : {};
+    const out: ChannelReplyMap = {};
+    for (const [key, val] of Object.entries(raw)) {
+      if (typeof val === 'boolean') out[key] = val;
+      else if (val && typeof val === 'object' && 'enabled' in (val as Json)) out[key] = Boolean((val as Json).enabled);
+    }
+    return out;
+  },
+
+  async setChannels(channels: ChannelReplyMap): Promise<ChannelReplyMap> {
+    const data = await client.request<Json>('PUT', '/api/v1/agent-manager/channel-reply', { body: { channels } });
+    return (data?.channels && typeof data.channels === 'object' ? data.channels : channels) as ChannelReplyMap;
+  },
+
+  async getCreditsSummary(): Promise<AiCreditsSummary> {
+    const data = await client.request<Json>('GET', '/api/v1/ai-credits/summary');
+    const raw = data?.data || data || {};
+    const balance = Number(raw.balance ?? raw.creditsBalance ?? raw.remainingCredits ?? raw.wallet?.balance ?? 0) || 0;
+    const dailyLimitRaw = raw.dailyLimit ?? raw.dailyCreditLimit ?? raw.wallet?.dailyCreditLimit;
+    const dailyLimit = typeof dailyLimitRaw === 'number' ? dailyLimitRaw : null;
+    const usedToday = Number(raw.usedToday ?? raw.todayUsage ?? raw.todaySpent ?? 0) || 0;
+    const lowBalance = Boolean(raw.lowBalance ?? raw.isLowBalance ?? balance <= 10);
+    return { balance, dailyLimit, usedToday, lowBalance, currency: String(raw.currency || 'نقطة') };
+  },
+
+  async listSkills(): Promise<SkillCatalogItem[]> {
+    const [platformRes, companyRes] = await Promise.allSettled([
+      client.request<Json>('GET', '/api/v1/agent/skills'),
+      client.request<Json>('GET', '/api/v1/agent/skills/company'),
+    ]);
+    const items: SkillCatalogItem[] = [];
+    const seen = new Set<string>();
+    if (platformRes.status === 'fulfilled') {
+      const list = Array.isArray(platformRes.value?.skills) ? platformRes.value.skills : [];
+      for (const row of list as Json[]) {
+        const id = String(row.id || row.slug || row.name || '');
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        items.push({
+          id,
+          name: String(row.name || id),
+          displayName: row.displayName ? String(row.displayName) : row.title ? String(row.title) : undefined,
+          description: row.description ? String(row.description) : undefined,
+          vertical: row.vertical || row.category ? String(row.vertical || row.category) : undefined,
+          allowedTools: Array.isArray(row.allowedTools || row.tools) ? (row.allowedTools || row.tools).map(String) : [],
+          source: 'platform',
+          enabled: row.enabled !== false,
+          appSlug: row.appSlug ? String(row.appSlug) : null,
+        });
+      }
+    }
+    if (companyRes.status === 'fulfilled') {
+      const list = Array.isArray(companyRes.value?.skills) ? companyRes.value.skills : [];
+      for (const row of list as Json[]) {
+        const id = String(row.id || row.name || '');
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        items.push({
+          id,
+          name: String(row.name || id),
+          displayName: row.displayName ? String(row.displayName) : undefined,
+          description: row.description ? String(row.description) : undefined,
+          allowedTools: Array.isArray(row.tools) ? row.tools.map(String) : [],
+          source: 'company',
+          enabled: row.enabled !== false,
+        });
+      }
+    }
+    return items;
+  },
+
+  async listKnowledgeQuestions(status = 'pending', companyId?: string): Promise<KnowledgeQuestionItem[]> {
+    const data = await client.request<Json>('GET', '/api/v1/ai/knowledge-questions', { query: { status }, companyId });
+    return Array.isArray(data?.questions) ? (data.questions as KnowledgeQuestionItem[]) : [];
+  },
+
+  async listAllKnowledgeQuestions(status = 'pending'): Promise<KnowledgeOverview> {
+    const openId = session.user?.companyId;
+    const companies = companiesCache.get();
+    const others = companies.filter((company) => company.id !== openId);
+    const missing: string[] = [];
+    const [open, ...rest] = await Promise.all([
+      api.listKnowledgeQuestions(status),
+      ...others.map(async ({ id, name }) => {
+        try {
+          return (await api.listKnowledgeQuestions(status, id)).map((row) => ({ ...row, company_id: id, companyName: name, elsewhere: true }));
+        } catch (err) {
+          if (toApiError(err).status !== 403) missing.push(name);
+          return [];
+        }
+      }),
+    ]);
+    const companyName = others.length ? companies.find((company) => company.id === openId)?.name || session.user?.companyName : undefined;
+    return {
+      questions: [...open.map((row) => ({ ...row, company_id: row.company_id || openId || '', companyName })), ...rest.flat()],
+      missing,
+    };
+  },
+
+  answerKnowledgeQuestion(questionId: string, answer: string, companyId?: string): Promise<unknown> {
+    return client.request('POST', `/api/v1/ai/knowledge-questions/${encodeURIComponent(questionId)}/answer`, {
+      body: { answer },
+      companyId,
+    });
+  },
+
+  rejectKnowledgeQuestion(questionId: string, companyId?: string): Promise<unknown> {
+    return client.request('POST', `/api/v1/ai/knowledge-questions/${encodeURIComponent(questionId)}/reject`, {
+      companyId,
+    });
+  },
+
+  async listLearnedRules(): Promise<LearnedRuleItem[]> {
+    const data = await client.request<Json>('GET', '/api/v1/tenant-skills/learned');
+    const rows = Array.isArray(data?.data) ? data.data : Array.isArray(data?.rules) ? data.rules : [];
+    return (rows as Json[]).map((row) => ({
+      id: String(row.id ?? ''),
+      category: row.category || row.skillType ? String(row.category || row.skillType) : undefined,
+      ruleTitle: String(row.ruleTitle || row.title || row.name || 'قاعدة مقترحة'),
+      ruleInstructions: String(row.ruleInstructions || row.instructions || row.content || ''),
+      enabled: row.enabled !== false,
+      status: row.status ? String(row.status) : undefined,
+      createdAt: row.createdAt ? String(row.createdAt) : null,
+    })).filter((row) => row.id);
+  },
+
+  decideLearnedRule(ruleId: string, approved: boolean): Promise<unknown> {
+    return client.request('POST', `/api/v1/tenant-skills/learned/${encodeURIComponent(ruleId)}/${approved ? 'approve' : 'reject'}`);
+  },
+
+  toggleLearnedRule(ruleId: string, enabled: boolean): Promise<unknown> {
+    return client.request('PATCH', `/api/v1/tenant-skills/learned/${encodeURIComponent(ruleId)}/toggle`, { body: { enabled } });
+  },
+
+  async listConflicts(): Promise<AgentConflictItem[]> {
+    const data = await client.request<Json>('GET', '/api/v1/agent/conflicts');
+    const rows = Array.isArray(data?.conflicts) ? data.conflicts : Array.isArray(data?.data) ? data.data : [];
+    return (rows as Json[]).map((row) => ({
+      id: String(row.id ?? ''),
+      title: row.title || row.field ? String(row.title || row.field) : 'تعارض بيانات',
+      description: row.description || row.message ? String(row.description || row.message) : '',
+      severity: row.severity ? String(row.severity) : undefined,
+      status: row.status ? String(row.status) : 'open',
+      createdAt: row.createdAt || row.created_at ? String(row.createdAt || row.created_at) : null,
+    })).filter((row) => row.id);
+  },
+
+  resolveConflict(conflictId: string, resolution?: string): Promise<unknown> {
+    return client.request('POST', `/api/v1/agent/conflicts/${encodeURIComponent(conflictId)}/resolve`, {
+      body: { resolution: resolution || 'resolved_from_desktop' },
+    });
   },
 
   renameSession(agentId: string, sessionId: string, title: string): Promise<unknown> {

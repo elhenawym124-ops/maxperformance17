@@ -18,30 +18,54 @@ export interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
   items: PaletteItem[];
+  /** Optional server-backed full-text search across conversation bodies. */
+  onSearchRemote?: (query: string) => Promise<PaletteItem[]>;
 }
 
 function normalize(text: string): string {
   return text.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
 }
 
-/** Ctrl+K launcher: jump to an agent or a session, start a new chat, open settings. */
-export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose, items }) => {
+/** Ctrl+K launcher: jump to an agent or a session, search message bodies, start a new chat, open settings. */
+export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose, items, onSearchRemote }) => {
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
+  const [remoteItems, setRemoteItems] = useState<PaletteItem[]>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setQuery('');
       setCursor(0);
+      setRemoteItems([]);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !onSearchRemote) return;
+    const clean = query.trim();
+    if (clean.length < 2) {
+      setRemoteItems([]);
+      return;
+    }
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      void onSearchRemote(clean).then((found) => alive && setRemoteItems(found));
+    }, 240);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [onSearchRemote, open, query]);
 
   const filtered = useMemo(() => {
     const q = normalize(query);
     if (!q) return items;
-    return items.filter((item) => normalize(`${item.label} ${item.keywords || ''} ${item.hint || ''}`).includes(q));
-  }, [items, query]);
+    const local = items.filter((item) => normalize(`${item.label} ${item.keywords || ''} ${item.hint || ''}`).includes(q));
+    if (!remoteItems.length) return local;
+    const seenIds = new Set(local.map((item) => item.id));
+    return [...local, ...remoteItems.filter((item) => !seenIds.has(item.id))];
+  }, [items, query, remoteItems]);
 
   useEffect(() => setCursor(0), [query]);
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { AgentInstructions, AgentRecord } from '@shared/contract';
+import type { AgentInstructions, AgentRecord, CompanyOption } from '@shared/contract';
 import { AgentChatPanel, useAgentChat } from '@/components/chat';
 import type { AgentChatController } from '@/components/chat';
 import { agentTitle } from '@/lib/agentPresentation';
@@ -32,6 +32,9 @@ export interface AgentWorkspaceProps {
   aboutOpen: boolean;
   onAboutOpenChange: (open: boolean) => void;
   conversations: React.ReactNode;
+  companies?: CompanyOption[];
+  currentCompanyId?: string;
+  onAgentSkillsUpdated?: (agentId: string, nextSkills: string[]) => void;
   onOpenSchedules: () => void;
   onSnapshot: (agentId: string, snapshot: ChatSnapshot) => void;
   onRunStart: (agentId: string, asked: string) => void;
@@ -54,6 +57,9 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
   aboutOpen,
   onAboutOpenChange,
   conversations,
+  companies,
+  currentCompanyId,
+  onAgentSkillsUpdated,
   onOpenSchedules,
   onSnapshot,
   onRunStart,
@@ -158,6 +164,9 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
       aboutOpen={aboutOpen}
       onAboutOpenChange={onAboutOpenChange}
       conversations={conversations}
+      companies={companies}
+      currentCompanyId={currentCompanyId}
+      onAgentSkillsUpdated={onAgentSkillsUpdated}
       onOpenSchedules={onOpenSchedules}
       grace={grace}
       approvalsOpen={approvalsOpen}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Download, ExternalLink } from 'lucide-react';
+import { Copy, Download, ExternalLink, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentRecord, ReportItem } from '@shared/contract';
 import { relativeAr } from '@/components/chat';
@@ -65,6 +65,11 @@ export const ReportsView: React.FC<{ agents: AgentRecord[]; serverUrl: string }>
     if (!result.success) toast.error(result.error);
     else if (result.saved) toast.success('تم حفظ التقرير');
   };
+  const savePdf = async (item: ReportItem, html: string) => {
+    const result = await bridge().os.savePdf(titleOf(item), sealPage(html, serverUrl));
+    if (!result.success) toast.error(result.error);
+    else if (result.saved) toast.success('تم حفظ التقرير بصيغة PDF');
+  };
   const copy = (text: string) =>
     navigator.clipboard.writeText(text).then(
       () => toast.success('تم النسخ'),
@@ -123,6 +128,10 @@ export const ReportsView: React.FC<{ agents: AgentRecord[]; serverUrl: string }>
                 </Button>
               ) : (
                 <>
+                  <Button size="md" variant="ghost" disabled={!shown?.html} onClick={() => shown?.html && void savePdf(chosen, shown.html)}>
+                    <FileDown />
+                    حفظ PDF
+                  </Button>
                   <Button size="md" variant="ghost" disabled={!shown?.html} onClick={() => shown?.html && void save(chosen, shown.html)}>
                     <Download />
                     حفظ
