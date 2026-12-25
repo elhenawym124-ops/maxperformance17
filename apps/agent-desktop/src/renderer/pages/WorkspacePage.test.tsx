@@ -432,9 +432,10 @@ describe('open conversations', () => {
     fireEvent.click(within(strip()).getByRole('button', { name: 'إغلاق «محادثة a1»' }));
     await screen.findByLabelText('اكتب رسالة إلى كريم');
     await waitFor(() => expect(titles()).toEqual(['محادثة a0']));
+    await waitFor(() => expect(within(strip()).getByRole('tab')).toHaveAttribute('aria-selected', 'true'));
     fireEvent.keyDown(document, { key: 'w', code: 'KeyW', ctrlKey: true });
     expect(await screen.findByLabelText('اسأل كريم')).toBeInTheDocument();
-    expect(screen.queryByRole('tablist', { name: 'المحادثات المفتوحة' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('tablist', { name: 'المحادثات المفتوحة' })).toBeNull());
   });
 
   it('are there again the next time the app opens', async () => {

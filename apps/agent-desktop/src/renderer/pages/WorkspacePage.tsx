@@ -192,12 +192,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     const id = snapshot.activeId;
     return { agentId: activeAgent.id, id, title: snapshot.sessions.find((session) => session.id === id)?.title ?? NEW_CHAT };
   }, [activeAgent, snapshot, view, wanted]);
+  const closedKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (current) showTab(current);
+    if (!current) return;
+    if (closedKeyRef.current === `${current.agentId}:${current.id ?? ''}`) return;
+    showTab(current);
   }, [current, showTab]);
   const shownTabs = useMemo(() => tabs.filter((tab) => agents.some((agent) => agent.id === tab.agentId)), [agents, tabs]);
 
   const openAgent = useCallback((agentId: string) => {
+    closedKeyRef.current = null;
     setActiveAgentId(agentId);
     setView('chat');
   }, []);
@@ -211,6 +215,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   /** Closing the one on screen moves to its neighbour, or to Today after the last. */
   const closeTab = useCallback(
     (tab: Pick<ChatTab, 'agentId' | 'id'>) => {
+      closedKeyRef.current = `${tab.agentId}:${tab.id ?? ''}`;
       dropTab(tab);
       if (!isTab(tab as ChatTab, current?.agentId, current?.id)) return;
       const index = shownTabs.findIndex((other) => isTab(other, tab.agentId, tab.id));
@@ -284,6 +289,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     [api, openChat],
   );
   const newChat = useCallback(() => {
+    closedKeyRef.current = null;
     setView('chat');
     snapshot?.newSession();
   }, [snapshot]);
