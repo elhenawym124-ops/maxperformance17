@@ -929,6 +929,8 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
     results: list[dict[str, Any]] = []
     changed_count = 0
     baseline_count = 0
+    failed_count = 0
+    alerts_sent = 0
 
     for comp in targets:
         url = comp["url"]
@@ -942,13 +944,21 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
             audit=_log_audit_call,
         )
         if not fetched.get("success") or not str(fetched.get("content") or "").strip():
+            failed_count += 1
+            err_code = fetched.get("error") or "FETCH_ERROR"
+            meta = dict(comp.get("metadata") or {})
+            meta["lastFetchError"] = str(err_code)
+            meta["lastFetchAttemptAt"] = now_iso
+            async with sf() as sess:
+                await CompetitorRepository(sess).save_competitor_metadata(company_id, comp["id"], meta)
             results.append({
                 "competitorId": comp["id"],
                 "competitorName": comp["name"],
                 "url": url,
                 "status": "FETCH_FAILED",
-                "error": fetched.get("error") or "FETCH_ERROR",
+                "error": err_code,
                 "changed": False,
+                "message": "تعذر قراءة موقع المنافس آلياً (محمي أو غير متاح حالياً) — تم الاحتفاظ بآخر نسخة صالحة.",
             })
             continue
 
@@ -1042,14 +1052,32 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
             meta["pageSnapshot"] = new_snap
             meta["changes"] = [change_record, *existing_changes][:100]
             meta["last_change_detected"] = now_iso
+            meta.pop("lastFetchError", None)
             async with sf() as sess:
-                await CompetitorRepository(sess).save_competitor_metadata(company_id, comp["id"], meta)
+                repo = CompetitorRepository(sess)
+                await repo.save_competitor_metadata(company_id, comp["id"], meta)
+                alert_sent = await repo.create_alert_notification(
+                    company_id=company_id,
+                    alert_type="COMPETITOR_PRICE_ALERT" if has_price_diff else "COMPETITOR_PAGE_ALERT",
+                    title=change_record["title"],
+                    message=change_record["description"],
+                    data={
+                        "competitorId": comp["id"],
+                        "competitorName": comp["name"],
+                        "url": url,
+                        "priceDiffs": price_diffs,
+                        "detectedAt": now_iso,
+                    },
+                )
+            if alert_sent:
+                alerts_sent += 1
             item = {
                 "competitorId": comp["id"],
                 "competitorName": comp["name"],
                 "url": url,
                 "status": "CHANGED",
                 "changed": True,
+                "alertSent": alert_sent,
                 "previousCapturedAt": prev_snap.get("capturedAt"),
                 "checkedAt": now_iso,
                 "priceDiffs": price_diffs,
@@ -1084,6 +1112,8 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
         "checkedCount": len(results),
         "changedCount": changed_count,
         "baselineCount": baseline_count,
+        "failedCount": failed_count,
+        "alertsSent": alerts_sent,
         "results": fit_rows(results),
     }
 

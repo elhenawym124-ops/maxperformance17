@@ -115,18 +115,13 @@ router.get('/summary/:competitorId', async (req, res) => {
 router.post('/sync/:competitorId', async (req, res) => {
   try {
     const { competitorId } = req.params;
-    const { platform = 'facebook' } = req.body;
-    // Check competitor
-    const competitor = await competitorAdService.getAdSummary(req.user.companyId, competitorId, platform);
-    res.json({
-      success: true,
-      message: 'تم تفعيل وجدولة رصد مكتبة إعلانات Meta بنجاح',
-      scannedAt: new Date().toISOString(),
-      platform,
-      cadence: 'daily',
-      source: 'Meta Ad Library API',
-      summary: competitor,
-    });
+    const result = await competitorAdService.syncMetaAdLibrary(
+      req.user.companyId,
+      competitorId,
+      req.body || {},
+    );
+    const statusCode = result.statusCode || (result.success ? 200 : 400);
+    res.status(statusCode).json(result);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

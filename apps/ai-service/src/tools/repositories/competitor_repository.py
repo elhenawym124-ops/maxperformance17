@@ -83,16 +83,55 @@ def _compare_product(
     }
 
 
+def _parse_json_dict(raw: Any) -> dict[str, Any]:
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            return parsed if isinstance(parsed, dict) else {}
+        except ValueError:
+            return {}
+    return {}
+
+
 def _ad_row(ad: dict[str, Any]) -> dict[str, Any]:
-    """One saved ad. Nothing re-checks an ad after it is saved, so it is only known to have run up to lastSeen."""
+    """One saved ad, preserving live Meta Ad Library verification metadata when synced."""
     first, last = ad["firstSeen"], ad["lastSeen"]
-    ad.pop("metadata", None)
-    return {
+    meta = _parse_json_dict(ad.pop("metadata", None))
+    first_str = str(first)[:10] if first else None
+    last_str = str(last)[:10] if last else None
+    row: dict[str, Any] = {
         **{key: value for key, value in ad.items() if value not in (None, "")},
-        "firstSeen": str(first)[:10] if first else None,
-        "lastSeen": str(last)[:10] if last else None,
-        "seenOnce": not first or not last or str(first)[:10] == str(last)[:10],
+        "firstSeen": first_str,
+        "lastSeen": last_str,
+        "seenOnce": not first or not last or first_str == last_str,
     }
+    last_verified = meta.get("lastVerifiedAt")
+    if last_verified:
+        row["lastVerifiedAt"] = str(last_verified)
+        if "isActive" in meta:
+            row["isActive"] = bool(meta["isActive"])
+        elif ad.get("status"):
+            row["isActive"] = str(ad["status"]).lower() == "active"
+        if meta.get("source"):
+            row["verifiedSource"] = str(meta["source"])
+        if meta.get("snapshotUrl"):
+            row["snapshotUrl"] = str(meta["snapshotUrl"])
+        if meta.get("startedAt"):
+            row["startedAt"] = str(meta["startedAt"])
+        if meta.get("stoppedAt"):
+            row["stoppedAt"] = str(meta["stoppedAt"])
+        try:
+            start_ref = str(meta.get("startedAt") or first_str or "")[:10]
+            end_ref = str(meta.get("stoppedAt") or last_verified)[:10]
+            if start_ref and end_ref:
+                days = (datetime.fromisoformat(end_ref) - datetime.fromisoformat(start_ref)).days
+                if days >= 0:
+                    row["runningDays"] = days
+        except ValueError:
+            pass
+    return row
 
 
 class CompetitorRepository(BaseRepository):
@@ -317,7 +356,7 @@ class CompetitorRepository(BaseRepository):
         pattern = f"%{query}%" if query else "%"
         sql = text("""
             SELECT a.id, a.platform, a."adId", a."creativeUrl", a.copy, a.headline, a.cta, 
-                   a."destinationUrl", a.status, a."firstSeen", a."lastSeen", c.name as "competitorName"
+                   a."destinationUrl", a.status, a."firstSeen", a."lastSeen", a.metadata, c.name as "competitorName"
             FROM competitor_ads a
             JOIN competitors c ON c.id = a."competitorId"
             WHERE c."companyId" = :cid
@@ -386,3 +425,55 @@ class CompetitorRepository(BaseRepository):
             res = commit()
             if hasattr(res, "__await__"):
                 await res
+
+    async def create_alert_notification(
+        self,
+        company_id: str,
+        alert_type: str,
+        title: str,
+        message: str,
+        data: dict[str, Any] | None = None,
+    ) -> bool:
+        """Persist an immediate merchant alert in public.notifications (best-effort)."""
+        if not company_id or not title:
+            return False
+        import uuid as _uuid
+
+        is_pg = isinstance(self._session, AsyncSession)
+        payload_json = json.dumps(data or {}, ensure_ascii=False)
+        notif_id = f"notif_comp_{_uuid.uuid4().hex[:16]}"
+        try:
+            sql_str = (
+                'INSERT INTO public.notifications (id, title, message, type, data, "isRead", "createdAt", "companyId") '
+                "VALUES (:id, :title, :message, :type, CAST(:data AS jsonb), FALSE, NOW(), :cid)"
+                if is_pg
+                else 'INSERT INTO notifications (id, title, message, type, data, "isRead", "createdAt", "companyId") '
+                "VALUES (:id, :title, :message, :type, :data, 0, CURRENT_TIMESTAMP, :cid)"
+            )
+            await self._session.execute(
+                text(sql_str),
+                {
+                    "id": notif_id,
+                    "title": title[:240],
+                    "message": message[:1000],
+                    "type": alert_type[:80],
+                    "data": payload_json,
+                    "cid": company_id,
+                },
+            )
+            commit = getattr(self._session, "commit", None)
+            if callable(commit):
+                res = commit()
+                if hasattr(res, "__await__"):
+                    await res
+            return True
+        except Exception:
+            rollback = getattr(self._session, "rollback", None)
+            if callable(rollback):
+                try:
+                    res = rollback()
+                    if hasattr(res, "__await__"):
+                        await res
+                except Exception:
+                    pass
+            return False

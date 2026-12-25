@@ -139,10 +139,12 @@ class CompetitorAutoDiscoverInput(BaseModel):
 
 
 class CompetitorAdLibrarySearchInput(BaseModel):
+    competitor_id: str | None = Field(default=None, description="Optional tracked competitor ID to auto-resolve brand/page ID, diff against saved ads, or sync status")
     search_terms: str | None = Field(default=None, description="Brand name or keyword to search in Meta Ad Library")
     page_ids: list[str] | None = Field(default=None, max_length=10, description="Up to 10 Facebook Page IDs to check live ads for")
     countries: list[str] = Field(default_factory=lambda: ["EG"], description="ISO country codes, e.g. ['EG'] or ['EG', 'SA']")
     ad_active_status: Literal["ACTIVE", "INACTIVE", "ALL"] = Field(default="ACTIVE", description="Filter by live status in Meta Ad Library")
+    sync: bool = Field(default=False, description="When competitor_id is set, sync live Meta Ad Library statuses into competitor_ads and emit new/stopped ad alerts")
     limit: int = Field(default=15, ge=1, le=50, description="Maximum number of ads to return")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
@@ -363,22 +365,33 @@ async def competitor_save(input_data: CompetitorSaveInput) -> dict[str, Any]:
     failed: list[str] = []
     requested = [item.model_dump() for item in input_data.products]
     shared_urls = _shared_urls(products, requested, home=competitor.get("url") or input_data.url)
+    touched_product_ids: set[str] = set()
     for item, product in zip(input_data.products, requested):
         saved = next((p for p in products if _same_product(p, product, shared_urls)), None)
         try:
             if saved is None:
-                body = {**product, "metadata": {"cycle": item.billing}} if item.billing else product
-                products.append({**product, "id": (await call("POST", f"{base}/products", body)).get("id")})
+                created_id = (await call("POST", f"{base}/products", {**product, "metadata": {"cycle": item.billing}} if item.billing else product)).get("id")
+                products.append({**product, "id": created_id})
+                if created_id:
+                    touched_product_ids.add(str(created_id))
                 counts["productsAdded"] += 1
                 continue
             same_price = float(saved["price"] or 0) == item.price and saved["currency"] == item.currency
             if same_price and item.billing in (None, saved["billing"]):
                 counts["unchanged"] += 1
                 continue
+            saved_id = str(saved.get("id") or "")
+            if saved_id and saved_id in touched_product_ids and not same_price:
+                failed.append(
+                    f"{item.name}: تضارب سعر داخل نفس الطلب — نفس المنتج تكرر بسعر مختلف بدون تمييز الباقة أو مدة السعر (billing)"
+                )
+                continue
             await call("PUT", f"{base}/products/{saved['id']}/price", {
                 "price": item.price, "currency": item.currency, "cycle": item.billing,
             })
             saved.update(price=item.price, currency=item.currency, billing=item.billing or saved["billing"])
+            if saved_id:
+                touched_product_ids.add(saved_id)
             counts["billingUpdated" if same_price else "pricesUpdated"] += 1
         except BackendAPIError as exc:
             failed.append(f"{item.name}: {exc.message}")
@@ -880,19 +893,104 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
 
 
 async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInput) -> dict[str, Any]:
-    """Query live Meta Ad Library (/ads_archive) via the platform's official Graph API v25.0 endpoint."""
+    """Query live Meta Ad Library (/ads_archive) via the platform's official Graph API endpoint."""
     from src.tools.backend_client import BackendAPIError, get_backend_client
 
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required", "ads": []}
 
+    competitor_id = (input_data.competitor_id or "").strip() or None
     search_terms = (input_data.search_terms or "").strip()
     page_ids = [str(p).strip() for p in (input_data.page_ids or []) if str(p).strip()][:10]
+    countries_norm = [c.upper() for c in (input_data.countries or ["EG"])]
+    saved_for_competitor: list[dict[str, Any]] = []
+
+    if competitor_id and _db_mod.async_session is not None:
+        try:
+            async with _db_mod.async_session() as sess:
+                repo = CompetitorRepository(sess)
+                comp = await repo.find_competitor(company_id, competitor_id)
+                if comp and not search_terms and not page_ids:
+                    search_terms = str(comp.get("name") or "").strip()
+                if comp:
+                    saved_for_competitor = await repo.get_competitor_ads(comp["id"], limit=50, company_id=company_id)
+        except Exception:
+            pass
+
+    if competitor_id and input_data.sync:
+        try:
+            sync_res = await get_backend_client().request_capability(
+                "POST",
+                f"/api/v1/competitors/ads/sync/{competitor_id}",
+                json_body={
+                    "companyId": company_id,
+                    "searchTerms": search_terms or None,
+                    "pageIds": page_ids or None,
+                    "countries": countries_norm,
+                    "adActiveStatus": input_data.ad_active_status,
+                    "limit": input_data.limit,
+                },
+            )
+            return {
+                "success": True,
+                "source": "meta_ad_library_live",
+                "synced": True,
+                "lastVerifiedAt": sync_res.get("verifiedAt") or datetime.now(UTC).isoformat(),
+                "totalFetched": sync_res.get("totalFetched", 0),
+                "activeCount": sync_res.get("activeCount", 0),
+                "inactiveCount": sync_res.get("inactiveCount", 0),
+                "newAdsCount": sync_res.get("newAdsCount", 0),
+                "stoppedAdsCount": sync_res.get("stoppedAdsCount", 0),
+                "newAds": sync_res.get("newAds") or [],
+                "stoppedAds": sync_res.get("stoppedAds") or [],
+                "adLibraryWebUrl": sync_res.get("adLibraryWebUrl"),
+                "message": sync_res.get("message") or "",
+            }
+        except BackendAPIError as exc:
+            msg_str = str(exc.message or "")
+            msg_low = msg_str.lower()
+            ad_library_web_url = _meta_ad_library_web_url(search_terms, page_ids, countries_norm, input_data.ad_active_status)
+            verified_at = datetime.now(UTC).isoformat()
+            if exc.status_code == 401 or "access token" in msg_low or "غير مربوط" in msg_str:
+                return {
+                    "success": True,
+                    "source": "meta_ad_library_live",
+                    "synced": False,
+                    "status": "META_ADS_TOKEN_REQUIRED",
+                    "message": "حساب إعلانات فيسبوك غير مربوط حالياً. للبحث الحي ومزامنة مكتبة إعلانات Meta، اربط حساب إعلانات فيسبوك من صفحة الإعلانات في لوحة التحكم.",
+                    "adLibraryWebUrl": ad_library_web_url,
+                    "savedAds": saved_for_competitor[:5],
+                    "savedAdsCount": len(saved_for_competitor),
+                    "lastVerifiedAt": verified_at,
+                }
+            if any(tok in msg_low for tok in ("permission for this action", "ad library", "not authorized", "oauth", "access denied")):
+                return {
+                    "success": True,
+                    "source": "meta_ad_library_live",
+                    "synced": False,
+                    "status": "META_AD_LIBRARY_PERMISSION_REQUIRED",
+                    "metaError": msg_str,
+                    "message": (
+                        "تطبيق فيسبوك المربوط لا يملك بعد صلاحية Meta Ad Library API (/ads_archive) — "
+                        "تتطلب Meta توثيق الهوية وتفعيل Ad Library API على التطبيق من https://www.facebook.com/ads/library/api."
+                    ),
+                    "adLibraryWebUrl": ad_library_web_url,
+                    "savedAds": saved_for_competitor[:5],
+                    "savedAdsCount": len(saved_for_competitor),
+                    "lastVerifiedAt": verified_at,
+                }
+            return {
+                "success": False,
+                "synced": False,
+                "error": msg_str or "META_AD_LIBRARY_SYNC_ERROR",
+                "adLibraryWebUrl": ad_library_web_url,
+                "lastVerifiedAt": verified_at,
+            }
+
     if not search_terms and not page_ids:
         return {"success": False, "error": "search_terms or page_ids is required", "ads": []}
 
-    countries_norm = [c.upper() for c in (input_data.countries or ["EG"])]
     params: dict[str, Any] = {
         "companyId": company_id,
         "ad_active_status": input_data.ad_active_status,
@@ -908,6 +1006,8 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
     verified_at = datetime.now(UTC).isoformat()
 
     async def _lookup_saved_ads() -> list[dict[str, Any]]:
+        if saved_for_competitor:
+            return saved_for_competitor[: min(5, input_data.limit)]
         if not _db_mod.async_session or not search_terms:
             return []
         try:
@@ -992,7 +1092,7 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
             "lastVerifiedAt": verified_at,
         })
     shown = fit_rows(ads)
-    return {
+    payload: dict[str, Any] = {
         "success": True,
         "source": "meta_ad_library_live",
         "lastVerifiedAt": verified_at,
@@ -1000,15 +1100,34 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
         "hasMore": len(shown) < len(ads),
         "ads": shown,
     }
+    if saved_for_competitor:
+        saved_by_id = {str(s["adId"]): s for s in saved_for_competitor if s.get("adId")}
+        new_count = sum(1 for a in ads if a.get("adId") and str(a["adId"]) not in saved_by_id)
+        stopped_count = sum(
+            1
+            for a in ads
+            if a.get("adId")
+            and str(a["adId"]) in saved_by_id
+            and str(saved_by_id[str(a["adId"])].get("status") or "").lower() == "active"
+            and a["isActive"] is False
+        )
+        still_active = sum(1 for a in ads if a["isActive"])
+        payload["diff"] = {
+            "newAdsCount": new_count,
+            "stoppedAdsCount": stopped_count,
+            "activeCount": still_active,
+        }
+    return payload
 
 
 _COMPETITOR_DEFAULT_TRACKING_INSTRUCTION = (
     "مهمة يومية تلقائية — متابعة واكتشاف المنافسين: "
     "1) استدعِ competitor_check_page_changes لرصد تغييرات صفحات وأسعار وعروض المنافسين المسجلين مقارنة بآخر نسخة محفوظة، "
     "2) استدعِ competitor_read_store لكل منافس ظهرت به تغييرات لتحديث تفاصيل الباقات والأسعار، "
-    "3) استدعِ competitor_auto_discover لاكتشاف منافسين محليين جدد غير مسجلين، "
-    "4) راجع competitor_price_changes وcompetitor_get_ads، "
-    "5) اعرض ملخص التغييرات، وأي حفظ أو تحديث أسعار يكون عبر competitor_save بموافقة التاجر فقط."
+    "3) استدعِ competitor_ad_library_search (بمعامل competitor_id وsync=true عند توفر ربط Meta) لفحص حالة إعلانات المنافسين الحية (نشط/متوقف) ورصد الإعلانات الجديدة أو المتوقفة، "
+    "4) استدعِ competitor_auto_discover لاكتشاف منافسين محليين جدد غير مسجلين، "
+    "5) راجع competitor_price_changes وcompetitor_get_ads، "
+    "6) اعرض ملخص التغييرات، وأي حفظ أو تحديث أسعار يكون عبر competitor_save بموافقة التاجر فقط."
 )
 
 

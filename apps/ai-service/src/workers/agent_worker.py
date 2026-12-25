@@ -975,9 +975,12 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
         context_instruction = str(task_context.get("instruction") or "").strip()
     if task_type == "MEDIA_BUYER" and not context_instruction:
         context_instruction = _MEDIA_BUYER_DEFAULT_REVIEW_PROMPT
+    elif task_type == "COMPETITOR" and not context_instruction:
+        from src.tools.definitions.competitor import _COMPETITOR_DEFAULT_TRACKING_INSTRUCTION
+        context_instruction = _COMPETITOR_DEFAULT_TRACKING_INSTRUCTION
     task_description = context_instruction or f"Routine scheduled execution of type: {task_type}"
     task_channel = "chat"
-    if task_type == "MEDIA_BUYER":
+    if task_type in ("MEDIA_BUYER", "COMPETITOR"):
         task_channel = (
             str(task_context.get("channel") or "dashboard")
             if isinstance(task_context, dict)
@@ -1048,19 +1051,24 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
                 },
             )
 
-            # 3.5 Deliver Media Buyer scheduled review to the merchant outbox (idempotent per day)
-            if task_type == "MEDIA_BUYER" and status == "SUCCESS":
+            # 3.5 Deliver Media Buyer & Competitor scheduled reports to merchant outbox (idempotent per day)
+            if task_type in ("MEDIA_BUYER", "COMPETITOR") and status == "SUCCESS":
                 reply_text = str(result_data.get("reply") or result_data.get("summary") or "").strip()
                 if reply_text:
                     review_day = datetime.utcnow().strftime("%Y-%m-%d")
-                    outbox_key = f"media_buyer_review:{company_id}:{schedule_id or task_id}:{review_day}"
+                    if task_type == "MEDIA_BUYER":
+                        outbox_key = f"media_buyer_review:{company_id}:{schedule_id or task_id}:{review_day}"
+                        msg_type = "MEDIA_BUYER_REVIEW"
+                    else:
+                        outbox_key = f"competitor_monitor:{company_id}:{schedule_id or task_id}:{review_day}"
+                        msg_type = "COMPETITOR_MONITOR_REPORT"
                     await session.execute(
-                        text("""
+                        text(f"""
                             INSERT INTO ai_delivery_outbox (
                                 id, "companyId", "outboxKey", channel, status, "messageType",
                                 payload, "resultSnapshot", "createdAt", "updatedAt"
                             ) VALUES (
-                                :id, :cid, :key, 'INTERNAL', 'DELIVERED', 'MEDIA_BUYER_REVIEW',
+                                :id, :cid, :key, 'INTERNAL', 'DELIVERED', '{msg_type}',
                                 :payload, :snapshot, NOW(), NOW()
                             )
                             ON CONFLICT ("outboxKey") DO NOTHING
@@ -1079,6 +1087,35 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
                             ),
                         },
                     )
+                    if task_type == "COMPETITOR":
+                        try:
+                            notif_stmt = text("""
+                                INSERT INTO public.notifications (
+                                    id, title, message, type, data, "isRead", "createdAt", "companyId"
+                                ) VALUES (
+                                    :id, :title, :message, 'COMPETITOR_PRICE_ALERT', CAST(:data AS jsonb), FALSE, NOW(), :cid
+                                )
+                            """)
+                            notif_params = {
+                                "id": _generate_id(),
+                                "title": "تقرير الرصد الدوري للمنافسين",
+                                "message": reply_text[:1000],
+                                "data": json.dumps(
+                                    {
+                                        "scheduleId": schedule_id,
+                                        "taskId": task_id,
+                                        "deliveredAt": datetime.utcnow().isoformat(),
+                                    }
+                                ),
+                                "cid": company_id,
+                            }
+                            if hasattr(session, "begin_nested"):
+                                async with session.begin_nested():
+                                    await session.execute(notif_stmt, notif_params)
+                            else:
+                                await session.execute(notif_stmt, notif_params)
+                        except Exception as notif_exc:
+                            logger.warning("competitor_schedule_notification_failed", error=str(notif_exc))
 
             # 4. Release schedule lock and update telemetry
             if schedule_id:
