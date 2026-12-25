@@ -1,5 +1,5 @@
 import React from "react";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import type { FacebookAdsSavedAdAccountStatus } from "../../../services/facebookAdsService";
 import type { AdsConnectionTexts } from "../facebookAdsConnection.constants";
 
@@ -8,6 +8,8 @@ interface Props {
   loading: boolean;
   activatingAccountId?: string | null;
   onSetActive?: (account: FacebookAdsSavedAdAccountStatus) => void;
+  changingAccountId?: string | null;
+  onToggleHidden?: (account: FacebookAdsSavedAdAccountStatus) => void;
   t: AdsConnectionTexts;
 }
 
@@ -16,6 +18,8 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
   loading,
   activatingAccountId,
   onSetActive,
+  changingAccountId,
+  onToggleHidden,
   t,
 }) => {
   return (
@@ -71,7 +75,11 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {isMetaDisabled ? (
+                      {account.isHidden ? (
+                        <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                          {t.statusHidden}
+                        </span>
+                      ) : isMetaDisabled ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive dark:bg-destructive/15 dark:text-destructive">
                           <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
                           {t.statusMetaDisabled}
@@ -93,7 +101,7 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                         </span>
                       )}
 
-                      {!account.isActive && onSetActive ? (
+                      {!account.isActive && !account.isHidden && onSetActive ? (
                         <button
                           type="button"
                           onClick={() => onSetActive(account)}
@@ -104,6 +112,24 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                             <Loader2 className="h-2.5 w-2.5 animate-spin" />
                           ) : null}
                           {isActivating ? t.settingActive : t.setActive}
+                        </button>
+                      ) : null}
+
+                      {account.canHide && onToggleHidden ? (
+                        <button
+                          type="button"
+                          onClick={() => onToggleHidden(account)}
+                          disabled={changingAccountId === account.id}
+                          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-border/70 px-2 text-[10px] font-semibold text-foreground transition hover:bg-muted active:scale-[.97] disabled:opacity-50"
+                        >
+                          {changingAccountId === account.id ? (
+                            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                          ) : account.isHidden ? (
+                            <Eye className="h-3 w-3" />
+                          ) : (
+                            <EyeOff className="h-3 w-3" />
+                          )}
+                          {account.isHidden ? t.showAccount : t.hideAccount}
                         </button>
                       ) : null}
                     </div>

@@ -42,6 +42,7 @@ const FacebookAdsConnection: React.FC = () => {
   const [settingPrimarySourceId, setSettingPrimarySourceId] = useState<string | null>(null);
   const [confirmSourceId, setConfirmSourceId] = useState<string | null>(null);
   const [activatingAccountId, setActivatingAccountId] = useState<string | null>(null);
+  const [changingAccountId, setChangingAccountId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const savedAdAccounts = status?.savedAdAccounts ?? [];
@@ -206,6 +207,19 @@ const FacebookAdsConnection: React.FC = () => {
     }
   };
 
+  const handleToggleHidden = async (account: FacebookAdsSavedAdAccountStatus) => {
+    try {
+      setChangingAccountId(account.id);
+      await facebookAdsService.setAdAccountHidden(account.id, !account.isHidden);
+      await loadStatus();
+    } catch (visibilityError: unknown) {
+      console.error("Failed to change ad account visibility:", visibilityError);
+      toast.error(t.visibilityFailed);
+    } finally {
+      setChangingAccountId(null);
+    }
+  };
+
   const connectionLabel = useMemo(() => {
     if (!status) return t.loading;
     return status.connected ? t.connected : t.disconnected;
@@ -341,6 +355,8 @@ const FacebookAdsConnection: React.FC = () => {
                 loading={loading}
                 activatingAccountId={activatingAccountId}
                 onSetActive={handleSetActiveAccount}
+                changingAccountId={changingAccountId}
+                onToggleHidden={handleToggleHidden}
                 t={t}
               />
             </div>

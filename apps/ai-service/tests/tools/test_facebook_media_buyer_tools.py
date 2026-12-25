@@ -346,3 +346,28 @@ async def test_schedule_review_updates_existing_and_validates(monkeypatch):
     assert none_res["success"] is False
     assert none_res["error"] == "NO_ACTIVE_MEDIA_BUYER_AGENT"
     assert "مفيش وكيل إعلانات" in fb._format_facebook_ad_schedule_review(none_res)
+
+
+@pytest.mark.asyncio
+async def test_agent_does_not_read_ad_accounts_the_company_hid(monkeypatch):
+    seen: list[str] = []
+
+    class _Recording(_FakeSession):
+        async def execute(self, stmt, params=None):
+            assert "true" not in stmt._bindparams
+            seen.append(str(stmt))
+            return _Result([])
+
+    monkeypatch.setattr("src.db.session.async_session", lambda: _Recording(None))
+    await fb.facebook_ad_get_decision(fb.FacebookAdGetDecisionInput(company_id="c1", status="ACTIVE", limit=10))
+    await fb.facebook_ad_account_info(fb.FacebookAdAccountInfoInput(company_id="c1"))
+
+    reads = [
+        sql
+        for sql in seen
+        if "SUM(i.spend)" in sql or "facebook_ad_accounts a" in sql or "public.facebook_campaigns c WHERE" in sql
+    ]
+    # Campaigns and ads, each again without the status filter, then the accounts and the pixel.
+    assert len(reads) == 6
+    for sql in reads:
+        assert """.settings, '') LIKE '%"hidden":true%'""" in sql

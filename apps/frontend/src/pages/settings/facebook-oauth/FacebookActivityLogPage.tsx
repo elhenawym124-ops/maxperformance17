@@ -77,6 +77,8 @@ const ACTION_LABELS: Record<string, { ar: string; en: string }> = {
   FACEBOOK_ADS_ACCOUNT_SWITCHED: { ar: "تبديل حساب إعلانات", en: "Ads account switched" },
   FACEBOOK_ADS_PRIMARY_SOURCE_SWITCHED: { ar: "تعيين مصدر إعلانات أساسي", en: "Ads source set primary" },
   FACEBOOK_ADS_SOURCE_DISCONNECTED: { ar: "فصل مصدر إعلانات", en: "Ads source disconnected" },
+  FACEBOOK_ADS_ACCOUNT_HIDDEN: { ar: "إخفاء حساب إعلاني", en: "Ad account hidden" },
+  FACEBOOK_ADS_ACCOUNT_SHOWN: { ar: "إظهار حساب إعلاني", en: "Ad account shown" },
   FACEBOOK_ADS_ACTIVE_ACCOUNT_CHANGED: { ar: "تغيير الحساب الإعلاني النشط", en: "Active ad account changed" },
   FACEBOOK_PIXEL_CONNECTED: { ar: "ربط بيكسل", en: "Pixel connected" },
   FACEBOOK_PIXEL_UPDATED: { ar: "تحديث بيكسل", en: "Pixel updated" },

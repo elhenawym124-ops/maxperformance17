@@ -17,6 +17,16 @@ import src.db.session as _db_mod
 logger = structlog.get_logger(__name__)
 
 
+# Ad accounts of other clients that the company hid (apps/backend/utils/facebookAdAccountVisibility.js).
+# "\:" is a plain colon: text() would read ":true" as a parameter.
+_ACCOUNT_IS_HIDDEN = r"""COALESCE({alias}.settings, '') LIKE '%"hidden"\:true%'"""
+_NOT_ON_HIDDEN_ACCOUNT = (
+    ' AND NOT EXISTS (SELECT 1 FROM public.facebook_ad_accounts h WHERE h.id = c."adAccountId" AND '
+    + _ACCOUNT_IS_HIDDEN.format(alias="h")
+    + ")"
+)
+
+
 def _format_meta_publish_error(error_code: str | None, error_message: str | None) -> str:
     """Translate technical Meta or backend errors into courteous, actionable Arabic business messages."""
     code = str(error_code or "").upper()
@@ -347,14 +357,14 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
         resolved_pixel_id = input_data.pixel_id
         if not resolved_pixel_id:
             pix_res = await session.execute(
-                text("""
+                text(f"""
                     SELECT c."pixelId" FROM public.facebook_pixel_configs c
                     JOIN public.storefront_settings s ON s.id = c."storefrontSettingsId"
                     WHERE s."companyId" = :cid AND c."pixelId" IS NOT NULL AND c."pixelId" != ''
                     UNION
                     SELECT "facebookPixelId" AS "pixelId" FROM public.storefront_settings WHERE "companyId" = :cid AND "facebookPixelId" IS NOT NULL AND "facebookPixelId" != ''
                     UNION
-                    SELECT "pixelId" FROM public.facebook_campaigns WHERE "companyId" = :cid AND "pixelId" IS NOT NULL AND "pixelId" != ''
+                    SELECT c."pixelId" FROM public.facebook_campaigns c WHERE c."companyId" = :cid AND c."pixelId" IS NOT NULL AND c."pixelId" != ''{_NOT_ON_HIDDEN_ACCOUNT}
                     LIMIT 1
                 """),
                 {"cid": company_id}
@@ -969,6 +979,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
             LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id
             WHERE c."companyId" = :cid
         """
+        camp_query += _NOT_ON_HIDDEN_ACCOUNT
         camp_params: dict[str, Any] = {"cid": company_id, "limit": limit}
         if status_filter:
             camp_query += " AND c.status = :status_filter"
@@ -988,7 +999,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         # If filtered by ACTIVE but none returned, retry without status filter to show available campaigns
         if not camp_rows and status_filter and not input_data.campaign_id:
             camp_fallback = await session.execute(
-                text("""
+                text(f"""
                     SELECT c.id, c."facebookCampaignId", c.name, c.status, c."budgetType", c."budgetAmount", c."createdAt",
                            COALESCE(SUM(i.spend), 0) AS total_spend,
                            COALESCE(SUM(i.impressions), 0) AS total_impressions,
@@ -1001,7 +1012,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                     LEFT JOIN public.facebook_adsets s ON s."campaignId" = c.id
                     LEFT JOIN public.facebook_ads a ON a."adSetId" = s.id
                     LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id
-                    WHERE c."companyId" = :cid
+                    WHERE c."companyId" = :cid{_NOT_ON_HIDDEN_ACCOUNT}
                     GROUP BY c.id, c."facebookCampaignId", c.name, c.status, c."budgetType", c."budgetAmount", c."createdAt"
                     ORDER BY c."createdAt" DESC
                     LIMIT :limit
@@ -1032,6 +1043,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
             LEFT JOIN public.products p ON p.id = a."productId"
             WHERE a."companyId" = :cid
         """
+        ads_query += _NOT_ON_HIDDEN_ACCOUNT
         ads_params: dict[str, Any] = {"cid": company_id, "limit": limit}
         if status_filter:
             ads_query += " AND a.status = :status_filter"
@@ -1055,7 +1067,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         # If filtered by ACTIVE but none returned, retry without status filter
         if not ads_rows and status_filter and not input_data.ad_id:
             ads_fallback = await session.execute(
-                text("""
+                text(f"""
                     SELECT a.id, a."facebookAdId", a.name, a.status, a."createdAt", a."productId",
                            c.name AS campaign_name,
                            c.id AS campaign_id,
@@ -1074,7 +1086,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                     LEFT JOIN public.facebook_campaigns c ON c.id = s."campaignId"
                     LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id
                     LEFT JOIN public.products p ON p.id = a."productId"
-                    WHERE a."companyId" = :cid
+                    WHERE a."companyId" = :cid{_NOT_ON_HIDDEN_ACCOUNT}
                     GROUP BY a.id, a."facebookAdId", a.name, a.status, a."createdAt", a."productId",
                              c.name, c.id, p.name, p.price, p.cost
                     ORDER BY a."createdAt" DESC
@@ -1477,12 +1489,12 @@ async def facebook_ad_account_info(input_data: FacebookAdAccountInfoInput) -> di
     async with sf() as session:
         # 1. Fetch connected ad accounts
         accounts_res = await session.execute(
-            text("""
+            text(f"""
                 SELECT a.id, a."accountId", a.name, a.currency, a.timezone, a."isActive",
                        COUNT(DISTINCT c.id) as campaigns_count
                 FROM public.facebook_ad_accounts a
                 LEFT JOIN public.facebook_campaigns c ON c."adAccountId" = a.id
-                WHERE a."companyId" = :cid
+                WHERE a."companyId" = :cid AND NOT ({_ACCOUNT_IS_HIDDEN.format(alias="a")})
                 GROUP BY a.id, a."accountId", a.name, a.currency, a.timezone, a."isActive"
                 ORDER BY a."isActive" DESC, a."createdAt" DESC
             """),
@@ -1530,14 +1542,14 @@ async def facebook_ad_account_info(input_data: FacebookAdAccountInfoInput) -> di
 
         # 3. Check pixel from recent campaigns, storefront settings, or pixel configs
         pixel_res = await session.execute(
-            text("""
+            text(f"""
                 SELECT c."pixelId" FROM public.facebook_pixel_configs c
                 JOIN public.storefront_settings s ON s.id = c."storefrontSettingsId"
                 WHERE s."companyId" = :cid AND c."pixelId" IS NOT NULL AND c."pixelId" != ''
                 UNION
                 SELECT "facebookPixelId" AS "pixelId" FROM public.storefront_settings WHERE "companyId" = :cid AND "facebookPixelId" IS NOT NULL AND "facebookPixelId" != ''
                 UNION
-                SELECT "pixelId" FROM public.facebook_campaigns WHERE "companyId" = :cid AND "pixelId" IS NOT NULL AND "pixelId" != ''
+                SELECT c."pixelId" FROM public.facebook_campaigns c WHERE c."companyId" = :cid AND c."pixelId" IS NOT NULL AND c."pixelId" != ''{_NOT_ON_HIDDEN_ACCOUNT}
                 LIMIT 1
             """),
             {"cid": company_id}

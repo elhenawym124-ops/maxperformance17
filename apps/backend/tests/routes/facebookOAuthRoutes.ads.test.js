@@ -17,6 +17,7 @@ const mockPrisma = {
   },
   facebookAdAccount: {
     findFirst: jest.fn(),
+    findMany: jest.fn(),
     updateMany: jest.fn(),
     upsert: jest.fn(),
   },
@@ -92,6 +93,7 @@ describe("facebookOAuthRoutes ads OAuth", () => {
     });
     mockPrisma.facebookAdsConnectionSource.update.mockResolvedValue({});
     mockPrisma.facebookAdAccount.findFirst.mockResolvedValue(null);
+    mockPrisma.facebookAdAccount.findMany.mockResolvedValue([]);
     mockPrisma.facebookAdAccount.updateMany.mockResolvedValue({ count: 0 });
     mockPrisma.facebookAdAccount.upsert.mockResolvedValue({
       id: "ad-account-1",
@@ -286,5 +288,36 @@ describe("facebookOAuthRoutes ads OAuth", () => {
         }),
       }),
     );
+  });
+
+  test("reconnecting keeps hidden ad accounts hidden, and a new one waits to be shown", async () => {
+    mockPrisma.facebookAdAccount.findMany.mockResolvedValue([
+      { accountId: "111", settings: '{"accountStatus":"1"}' },
+      { accountId: "222", settings: '{"accountStatus":"1","hidden":true}' },
+    ]);
+    const authorizeResponse = await request(app)
+      .get("/facebook-oauth/ads-authorize")
+      .query({ companyId: "company-1", returnOrigin: "https://maxp.online" });
+    const state = new URL(authorizeResponse.body.authUrl).searchParams.get("state");
+    mockAxiosGet.mockImplementation(async (url) => {
+      if (url.includes("/oauth/access_token")) return { data: { access_token: "ads-token", expires_in: 3600 } };
+      if (url.includes("/me/adaccounts")) {
+        return { data: { data: ["111", "222", "333"].map((id) => ({ id: `act_${id}`, account_id: id, name: id, account_status: 1 })) } };
+      }
+      return { data: { id: "fb-user-1", name: "Owner One" } };
+    });
+
+    await request(app).get("/facebook-oauth/callback").query({ code: "oauth-code", state });
+
+    const saved = mockPrisma.facebookAdAccount.upsert.mock.calls.map(([{ where, update, create }]) => {
+      expect(update.isActive).toBe(create.isActive);
+      expect(update.settings).toBe(create.settings);
+      return [where.companyId_accountId.accountId, update.isActive, JSON.parse(update.settings).hidden === true];
+    });
+    expect(saved).toEqual([
+      ["111", true, false],
+      ["222", false, true],
+      ["333", false, true],
+    ]);
   });
 });

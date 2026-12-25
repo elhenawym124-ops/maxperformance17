@@ -3,6 +3,10 @@ const {
   recordFacebookAuditEvent,
 } = require("../../utils/facebookAuditLog");
 const {
+  isHiddenAdAccount,
+  withAdAccountVisibility,
+} = require("../../utils/facebookAdAccountVisibility");
+const {
   resolveEffectiveSystemUserToken,
   hasAnyRequiredScope,
 } = require("../../services/facebookSystemUserTokenService");
@@ -157,21 +161,7 @@ const getAdAccounts = async (req, res) => {
       });
     }
 
-    if (process.env.NODE_ENV !== "test" && req.query?.refresh !== "true") {
-      const cached = adAccountsMemoryCache.get(companyId);
-      if (cached && Date.now() < cached.expiresAt) {
-        return res.json({
-          success: true,
-          data: cached.data,
-          meta: {
-            ...cached.meta,
-            cached: true,
-          },
-        });
-      }
-    }
-
-    const savedAdAccounts = await getSharedPrismaClient().facebookAdAccount.findMany(
+    const allSavedAdAccounts = await getSharedPrismaClient().facebookAdAccount.findMany(
       {
         where: { companyId },
         select: {
@@ -181,10 +171,36 @@ const getAdAccounts = async (req, res) => {
           currency: true,
           timezone: true,
           isActive: true,
+          settings: true,
         },
         orderBy: [{ isActive: "desc" }, { updatedAt: "desc" }],
       },
     );
+
+    const savedAdAccounts = allSavedAdAccounts.filter(
+      (account) => !isHiddenAdAccount(account),
+    );
+    const savedIds = new Set(
+      savedAdAccounts.map((account) => normalizeAdAccountId(account.accountId)),
+    );
+    // Once a company hides any, the login is shared: an account never saved here stays out too.
+    const isShared = savedAdAccounts.length < allSavedAdAccounts.length;
+    const isOpenHere = (account) =>
+      !isShared || savedIds.has(normalizeAdAccountId(account.account_id || account.id));
+
+    if (process.env.NODE_ENV !== "test" && req.query?.refresh !== "true") {
+      const cached = adAccountsMemoryCache.get(companyId);
+      if (cached && Date.now() < cached.expiresAt) {
+        return res.json({
+          success: true,
+          data: cached.data.filter(isOpenHere),
+          meta: {
+            ...cached.meta,
+            cached: true,
+          },
+        });
+      }
+    }
 
     const accessToken = await getCompanyAdsAccessToken(companyId);
 
@@ -229,7 +245,7 @@ const getAdAccounts = async (req, res) => {
       ]),
     );
 
-    const enrichedAdAccounts = (result.data || []).map((account) => {
+    const enrichedAdAccounts = (result.data || []).filter(isOpenHere).map((account) => {
       const normalizedAccountId = normalizeAdAccountId(
         account.account_id || account.id,
       );
@@ -364,7 +380,9 @@ const getSavedAdAccounts = async (req, res) => {
 
     res.json({
       success: true,
-      data: adAccounts.map(sanitizeFacebookAdAccountForClient),
+      data: adAccounts
+        .filter((account) => !isHiddenAdAccount(account))
+        .map(sanitizeFacebookAdAccountForClient),
     });
   } catch (error) {
     console.error("❌ Error getting saved Ad Accounts:", error);
@@ -372,6 +390,52 @@ const getSavedAdAccounts = async (req, res) => {
       success: false,
       error: error.message,
     });
+  }
+};
+
+/** The roles that may connect a Meta login also choose which of its accounts the company sees. */
+const AD_ACCOUNT_ADMIN_ROLES = ["OWNER", "MANAGER", "COMPANY_ADMIN", "SUPER_ADMIN"];
+
+/**
+ * PATCH /api/v1/facebook-ads/ad-accounts/:id/visibility
+ * إخفاء حساب إعلاني عن الشركة أو إظهاره
+ */
+const setAdAccountVisibility = async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    const hidden = req.body?.hidden === true;
+    const prisma = getSharedPrismaClient();
+    const account = await prisma.facebookAdAccount.findFirst({
+      where: { id: req.params.id, companyId },
+    });
+
+    if (!account) {
+      return res.status(404).json({ success: false, error: "الحساب الإعلاني غير موجود" });
+    }
+
+    await prisma.facebookAdAccount.update({
+      where: { id: account.id },
+      data: {
+        settings: withAdAccountVisibility(account.settings, hidden),
+        ...(hidden && { isActive: false }),
+      },
+    });
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: req.user?.id || null,
+      action: hidden ? "FACEBOOK_ADS_ACCOUNT_HIDDEN" : "FACEBOOK_ADS_ACCOUNT_SHOWN",
+      description: `${hidden ? "تم إخفاء" : "تم إظهار"} الحساب الإعلاني (${account.name} - ${account.accountId})`,
+      targetType: "FACEBOOK_AD_ACCOUNT",
+      targetId: account.accountId,
+      targetName: account.name,
+      severity: "MEDIUM",
+      metadata: { scope: "ads", accountId: account.accountId, hidden },
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error("❌ Error changing Ad Account visibility:", error);
+    res.status(500).json({ success: false, error: error.message });
   }
 };
 
@@ -391,7 +455,7 @@ const getAdsConnectionStatus = async (req, res) => {
       });
     }
 
-    const [sources, adAccounts, connectedPagesCount, companyAdsRow] = await Promise.all([
+    const [sources, allAdAccounts, connectedPagesCount, companyAdsRow] = await Promise.all([
       getSharedPrismaClient().facebookAdsConnectionSource.findMany({
         where: { companyId },
         orderBy: [{ status: "asc" }, { connectedAt: "desc" }],
@@ -420,6 +484,11 @@ const getAdsConnectionStatus = async (req, res) => {
         select: { facebookAdsAccessToken: true },
       }),
     ]);
+
+    const canHide = AD_ACCOUNT_ADMIN_ROLES.includes(req.user?.role);
+    const adAccounts = allAdAccounts.filter(
+      (account) => canHide || !isHiddenAdAccount(account),
+    );
 
     const userLookup = await fetchUsersLookupMap(
       getSharedPrismaClient(),
@@ -480,6 +549,8 @@ const getAdsConnectionStatus = async (req, res) => {
         currency: account.currency,
         timezone: account.timezone,
         isActive: account.isActive,
+        isHidden: isHiddenAdAccount(account),
+        canHide,
         connectionSourceId: account.connectionSourceId,
         connectionSource: account.connectionSource
           ? {
@@ -869,6 +940,8 @@ module.exports = {
   getAdAccounts,
   saveAdAccount,
   getSavedAdAccounts,
+  setAdAccountVisibility,
+  AD_ACCOUNT_ADMIN_ROLES,
   getAdsConnectionStatus,
   disconnectAdsConnectionSource,
   setPrimaryAdsConnectionSource,

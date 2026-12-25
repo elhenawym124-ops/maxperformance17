@@ -1,6 +1,7 @@
 /**
  * Shared context imports
  */
+const { isHiddenAdAccount } = require("../../utils/facebookAdAccountVisibility");
 const {
   crypto,
   axios,
@@ -512,7 +513,7 @@ const getDecisionSummary = async (req, res) => {
     const accountReference = String(adAccountId || "").trim();
     const normalizedAccountReference = accountReference.replace(/^act_/i, "");
 
-    const ads = await prisma.facebookAd.findMany({
+    const savedAds = await prisma.facebookAd.findMany({
       where: {
         companyId,
         facebookAdset: {
@@ -555,6 +556,10 @@ const getDecisionSummary = async (req, res) => {
       orderBy: { updatedAt: "desc" },
       take: normalizedLimit,
     });
+
+    const ads = savedAds.filter(
+      (ad) => !isHiddenAdAccount(ad.facebookAdset?.facebookCampaign?.facebookAdAccount),
+    );
 
     const adProductIds = ads.map((a) => a.productId).filter(Boolean);
     const adProductSlugs = ads.map((a) => parseJsonObject(a.settings)?.linkUrl || a.linkUrl).filter(Boolean);

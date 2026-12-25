@@ -662,6 +662,8 @@ export interface FacebookAdsSavedAdAccountStatus {
   currency: string;
   timezone?: string | null;
   isActive: boolean;
+  isHidden?: boolean;
+  canHide?: boolean;
   connectionSourceId?: string | null;
   connectionSource?: {
     id: string;
@@ -3751,6 +3753,10 @@ export async function getAdsAuthorizationUrl(params: {
 /**
  * فصل مصدر إعلانات معزول (لا يمس توكنات الصفحات/الماسنجر).
  */
+export async function setAdAccountHidden(id: string, hidden: boolean): Promise<void> {
+  await apiClient.patch(`/facebook-ads/ad-accounts/${id}/visibility`, { hidden });
+}
+
 export async function disconnectAdsConnectionSource(
   sourceId: string,
 ): Promise<{ success: boolean; message?: string }> {
@@ -3875,6 +3881,7 @@ export const facebookAdsService = {
   // Isolated Ads Connection
   getAdsConnectionStatus,
   getAdsAuthorizationUrl,
+  setAdAccountHidden,
   disconnectAdsConnectionSource,
   setPrimaryAdsConnectionSource,
   getBudgetAlertRules,

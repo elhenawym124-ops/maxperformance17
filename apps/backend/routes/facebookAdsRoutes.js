@@ -14,9 +14,11 @@ const facebookAdsBudgetAlertController = require('../controller/facebookAdsBudge
 const facebookAudiencesController = require('../controller/facebookAudiencesController');
 const facebookCatalogController = require('../controller/facebookCatalogController');
 const facebookAdsAiController = require('../controller/facebookAdsAiController');
+const { refuseHiddenAdAccount } = require('../middleware/hiddenAdAccounts');
 
 // Apply authentication middleware to all routes
 router.use(verifyToken.authenticateToken);
+router.use(refuseHiddenAdAccount);
 
 // Spending controls: managers, staff with the campaigns permission, and the AI service.
 const canManageCampaigns = verifyToken.requireRole(
@@ -258,6 +260,13 @@ router.get('/saved-ad-accounts', facebookAdsController.getSavedAdAccounts);
 // POST /api/v1/facebook-ads/ad-accounts/save - حفظ Ad Account
 router.post('/ad-accounts/save', facebookAdsController.saveAdAccount);
 router.post('/accounts/save', facebookAdsController.saveAdAccount); // Convenient alias
+
+// PATCH /api/v1/facebook-ads/ad-accounts/:id/visibility - إخفاء حساب عن الشركة أو إظهاره
+router.patch(
+  '/ad-accounts/:id/visibility',
+  verifyToken.requireRole(facebookAdsController.AD_ACCOUNT_ADMIN_ROLES),
+  facebookAdsController.setAdAccountVisibility
+);
 
 /**
  * ============================================

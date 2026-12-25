@@ -3,6 +3,15 @@ jest.mock('../../controller/facebookAdsAiController', () => {
   const answer = (_req, res) => res.json({ success: true });
   return new Proxy({}, { get: () => answer });
 });
+jest.mock('../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: () => ({
+    facebookCampaign: {
+      findMany: async ({ where }) => (where.OR[0].id.in.includes('on_hidden_account')
+        ? [{ facebookAdAccount: { settings: '{"hidden":true}' } }]
+        : []),
+    },
+  }),
+}));
 
 const express = require('express');
 const request = require('supertest');
@@ -25,5 +34,12 @@ describe.each(['status', 'budget'])('POST /ai/campaigns/:id/%s', (action) => {
     user = { companyId: 'company_a', role, userPermissions };
     const res = await request(app).post(`/ai/campaigns/1/${action}`).send({});
     expect(res.status).toBe(expected);
+  });
+
+  it('refuses a campaign on an ad account the company hid, even to its owner', async () => {
+    user = { companyId: 'company_a', role: 'OWNER', userPermissions: [] };
+    const res = await request(app).post(`/ai/campaigns/on_hidden_account/${action}`).send({});
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('AD_ACCOUNT_HIDDEN');
   });
 });

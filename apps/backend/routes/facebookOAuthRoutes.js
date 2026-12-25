@@ -41,6 +41,7 @@ const {
 
 // Import environment configuration
 const envConfig = require("../config/environment");
+const { isHiddenAdAccount, withAdAccountVisibility } = require("../utils/facebookAdAccountVisibility");
 const {
   getFacebookOAuthConfig,
   getStoredFacebookOAuthConfig,
@@ -2113,8 +2114,24 @@ const handleAdsOAuthCallback = async ({
       });
     }
 
+    // Reconnecting keeps what the company hid, and once it hides any, a new account waits to be shown
+    const knownAccounts = await prisma.facebookAdAccount.findMany({
+      where: { companyId },
+      select: { accountId: true, settings: true },
+    });
+    const isShared = knownAccounts.some(isHiddenAdAccount);
+    const isHiddenHere = (accountId) => {
+      const known = knownAccounts.find((item) => normalizeAdAccountId(item.accountId) === accountId);
+      return known ? isHiddenAdAccount(known) : isShared;
+    };
+
     // 5️⃣ Upsert each ad account linked to the new connection source
     for (const account of adAccounts) {
+      const hidden = isHiddenHere(account.accountId);
+      const settings = withAdAccountVisibility({
+        accountStatus: account.accountStatus,
+        disableReason: account.disableReason,
+      }, hidden);
       await getSharedPrismaClient().facebookAdAccount.upsert({
         where: {
           companyId_accountId: {
@@ -2130,11 +2147,8 @@ const handleAdsOAuthCallback = async ({
           connectionSourceId: source.id,
           facebookAppKey: callbackAppKey,
           fbAppKey: callbackAppKey,
-          settings: JSON.stringify({
-            accountStatus: account.accountStatus,
-            disableReason: account.disableReason,
-          }),
-          isActive: true,
+          settings,
+          isActive: !hidden,
         },
         create: {
           id: crypto.randomUUID(),
@@ -2147,11 +2161,8 @@ const handleAdsOAuthCallback = async ({
           connectionSourceId: source.id,
           facebookAppKey: callbackAppKey,
           fbAppKey: callbackAppKey,
-          settings: JSON.stringify({
-            accountStatus: account.accountStatus,
-            disableReason: account.disableReason,
-          }),
-          isActive: true,
+          settings,
+          isActive: !hidden,
         },
       });
     }

@@ -3,6 +3,7 @@
  */
 const { getSharedPrismaClient, FacebookAdsService } = require("./dependencies");
 const { toNullableNumber, toMajorCurrencyUnit } = require("./utils");
+const { isHiddenAdAccount } = require("../../../utils/facebookAdAccountVisibility");
 
 function sanitizeFacebookAdAccountForClient(adAccount) {
   if (!adAccount || typeof adAccount !== "object") {
@@ -217,6 +218,25 @@ function doesAdAccountMatch(account, requestedAccountId) {
   return requestedVariants.some((variant) => accountVariants.includes(variant));
 }
 
+/**
+ * True for an account the company hid, and for one it never saved once it hides any: the login
+ * serves other clients too, so an account nobody chose here is not this company's to open.
+ */
+async function isAdAccountClosedToCompany(companyId, adAccountId) {
+  const saved = await getSharedPrismaClient().facebookAdAccount.findMany({
+    where: { companyId },
+    select: { id: true, accountId: true, settings: true },
+  });
+  const account = (saved || []).find(
+    (item) =>
+      item.id === adAccountId ||
+      doesAdAccountMatch({ accountId: item.accountId }, adAccountId),
+  );
+  return account
+    ? isHiddenAdAccount(account)
+    : (saved || []).some(isHiddenAdAccount);
+}
+
 async function setActiveAdAccount(companyId, facebookAdAccountRecordId) {
   const prisma = getSharedPrismaClient();
 
@@ -328,7 +348,13 @@ async function hydrateRemoteAdAccount(companyId, accessToken, adAccountId = null
       }
     }
 
-    if (!remoteAccount) {
+    if (
+      !remoteAccount ||
+      (await isAdAccountClosedToCompany(
+        companyId,
+        remoteAccount.account_id || remoteAccount.id,
+      ))
+    ) {
       return null;
     }
 
@@ -361,19 +387,16 @@ async function getOrCreateAdAccount(
       });
 
       if (account) {
+        if (isHiddenAdAccount(account)) {
+          return null;
+        }
         return account.isActive
           ? account
           : setActiveAdAccount(companyId, account.id);
       }
 
-      const hydratedAccount = await hydrateRemoteAdAccount(
-        companyId,
-        accessToken,
-        adAccountId,
-      );
-      if (hydratedAccount) {
-        return hydratedAccount;
-      }
+      // Never another account in its place: the ad would run on someone else's budget.
+      return await hydrateRemoteAdAccount(companyId, accessToken, adAccountId);
     }
 
     // جلب Ad Account الافتراضي للشركة
@@ -432,12 +455,13 @@ async function getAdAccountReadScope(companyId, requestedAdAccountId = null) {
     return activeAccount;
   }
 
-  return prisma.facebookAdAccount.findFirst({
+  const savedAccounts = await prisma.facebookAdAccount.findMany({
     where: { companyId },
     orderBy: {
       updatedAt: "desc",
     },
   });
+  return (savedAccounts || []).find((account) => !isHiddenAdAccount(account)) || null;
 }
 
 module.exports = {
@@ -452,6 +476,7 @@ module.exports = {
   normalizeAdAccountId,
   getAdAccountLookupVariants,
   doesAdAccountMatch,
+  isAdAccountClosedToCompany,
   setActiveAdAccount,
   upsertAdAccount,
   hydrateRemoteAdAccount,
