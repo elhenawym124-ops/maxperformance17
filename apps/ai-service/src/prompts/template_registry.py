@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,17 @@ import structlog
 from jinja2 import BaseLoader, Environment, TemplateNotFound
 
 logger = structlog.get_logger(__name__)
+
+_DISPLAY_NAME_SPLIT_RE = re.compile(r"\s*[—|]\s*|\s+-\s+")
+
+
+def extract_agent_display_name(raw_name: str | None, fallback: str = "") -> str:
+    """Return the short customer-facing name (e.g. 'ياسمين' from 'ياسمين — مسؤولة الدعم الفني')."""
+    text = str(raw_name or "").strip()
+    if not text:
+        return fallback
+    short = _DISPLAY_NAME_SPLIT_RE.split(text, maxsplit=1)[0].strip()
+    return short or text or fallback
 
 
 # ---------------------------------------------------------------------------
@@ -58,6 +70,7 @@ class PromptTemplate:
     allowed_tools: list[str] = field(default_factory=list)
     channels: list[str] = field(default_factory=list)
     handoffs: list[dict[str, Any]] = field(default_factory=list)
+    channel_tool_profiles: dict[str, list[str]] = field(default_factory=dict)
 
     @property
     def is_empty(self) -> bool:
@@ -221,6 +234,8 @@ class PromptTemplateRegistry:
                 return False
 
             for t in db_templates:
+                t_cfg = t.config if isinstance(getattr(t, "config", None), dict) else {}
+                raw_profiles = t_cfg.get("channelToolProfiles") or t_cfg.get("channel_tool_profiles") or {}
                 template = PromptTemplate(
                     slug=t.slug,
                     role=t.role.upper(),
@@ -235,6 +250,7 @@ class PromptTemplateRegistry:
                     allowed_tools=t.allowed_tools or [],
                     channels=t.channels or [],
                     handoffs=t.handoffs or [],
+                    channel_tool_profiles=raw_profiles if isinstance(raw_profiles, dict) else {},
                 )
                 self._templates[template.slug] = template
                 role_key = template.role.upper()
@@ -300,6 +316,12 @@ class PromptTemplateRegistry:
                 return md_path.read_text(encoding="utf-8").strip()
             return ""
 
+        raw_profiles = (
+            manifest.get("channelToolProfiles")
+            or (manifest.get("config") or {}).get("channelToolProfiles")
+            or (manifest.get("config") or {}).get("channel_tool_profiles")
+            or {}
+        )
         return PromptTemplate(
             slug=manifest.get("slug", entry_path.name),
             role=manifest.get("role", "").upper(),
@@ -314,6 +336,7 @@ class PromptTemplateRegistry:
             allowed_tools=manifest.get("allowedTools", []),
             channels=manifest.get("channels", []),
             handoffs=manifest.get("handoffs", []),
+            channel_tool_profiles=raw_profiles if isinstance(raw_profiles, dict) else {},
         )
 
     def _ensure_loaded(self) -> None:
@@ -426,6 +449,40 @@ class PromptTemplateRegistry:
                 return t
         return None
 
+    def _render_component(self, text: str, variables: dict[str, Any]) -> str:
+        """Render Jinja2 placeholders inside a markdown component (SOUL/PERSONA/TOOLS/AGENTS).
+
+        Fast-paths when no Jinja delimiters exist and fails soft on malformed merchant edits.
+        """
+        if not text or ("{{" not in text and "{%" not in text):
+            return text
+        try:
+            return self._jinja_env.from_string(text).render(**variables)
+        except Exception:
+            return self._simple_render(text, variables)
+
+    def _resolve_hydration_vars(
+        self, template: PromptTemplate, variables: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Normalize runtime variables so templates stay name/tenant/dialect-agnostic."""
+        runtime_name = str(variables.get("agent_name") or template.name or "").strip()
+        explicit_display = str(variables.get("agent_display_name") or "").strip()
+        display_name = explicit_display or extract_agent_display_name(
+            runtime_name,
+            fallback=extract_agent_display_name(template.name, fallback="فريق المتجر"),
+        )
+        company_name = str(variables.get("company_name") or "المتجر").strip() or "المتجر"
+        language = str(variables.get("language") or template.persona_meta.get("language", "arabic"))
+        dialect = str(variables.get("dialect") or template.persona_meta.get("dialect") or "")
+        return {
+            **variables,
+            "agent_name": runtime_name or template.name,
+            "agent_display_name": display_name,
+            "company_name": company_name,
+            "language": language,
+            "dialect": dialect,
+        }
+
     def _assemble_contract(
         self,
         template: PromptTemplate,
@@ -434,18 +491,26 @@ class PromptTemplateRegistry:
     ) -> HydratedPrompt:
         """Assemble a contract-based prompt from template components."""
 
+        hydrated_vars = self._resolve_hydration_vars(template, variables)
+
         # Build identity block from persona or defaults
-        identity_block = self._build_identity(template, variables)
+        identity_block = self._build_identity(template, hydrated_vars)
+
+        # Hydrate markdown components so {{ agent_display_name }} / {{ company_name }} resolve everywhere
+        rendered_soul = self._render_component(template.soul, hydrated_vars) if template.soul else ""
+        rendered_persona = self._render_component(template.persona, hydrated_vars) if template.persona else ""
+        rendered_tools = self._render_component(template.tools, hydrated_vars) if template.tools else ""
+        rendered_agents = self._render_component(template.agents, hydrated_vars) if template.agents else ""
 
         # Goal block from soul
-        goal_block = template.soul or f"Help users as a {template.role} agent."
+        goal_block = rendered_soul or f"Help users as a {template.role} agent."
 
         # Persona/constraints from persona markdown
         persona_block = ""
         constraints_block = ""
-        if template.persona:
+        if rendered_persona:
             persona_block, constraints_block = self._split_persona(
-                template.persona
+                rendered_persona
             )
 
         # Filter persona contradictions (defense-in-depth)
@@ -483,15 +548,15 @@ class PromptTemplateRegistry:
 
         # Hydrate the contract template
         all_vars = {
+            **hydrated_vars,
             "identity_block": identity_block,
             "goal_block": goal_block,
             "persona_block": persona_block,
             "constraints_block": constraints_block,
-            "tools_block": template.tools,
-            "agents_block": template.agents,
+            "tools_block": rendered_tools,
+            "agents_block": rendered_agents,
             "failure_protocol": failure_protocol,
             "company_context": company_context or "",
-            **variables,
         }
 
         try:
@@ -510,7 +575,7 @@ class PromptTemplateRegistry:
             text=rendered,
             template_slug=template.slug,
             template_version=template.version,
-            variables_used=variables,
+            variables_used=hydrated_vars,
             token_estimate=token_estimate,
         )
 
@@ -520,9 +585,13 @@ class PromptTemplateRegistry:
         """Build the identity section from template metadata."""
         company = variables.get("company_name", "MaxP")
         runtime_name = str(variables.get("agent_name") or template.name)
+        display_name = str(
+            variables.get("agent_display_name")
+            or extract_agent_display_name(runtime_name, fallback=extract_agent_display_name(template.name, fallback="فريق المتجر"))
+        )
         runtime_role = str(variables.get("agent_role") or template.role)
-        language = template.persona_meta.get("language", "arabic")
-        dialect = template.persona_meta.get("dialect")
+        language = variables.get("language") or template.persona_meta.get("language", "arabic")
+        dialect = variables.get("dialect") or template.persona_meta.get("dialect")
         tone = template.persona_meta.get("tone", "professional")
         formality = template.persona_meta.get("formality", "formal")
 
@@ -530,6 +599,7 @@ class PromptTemplateRegistry:
 
         parts = [
             f"Name: {runtime_name}",
+            f"DisplayName: {display_name}",
             f"Role: {runtime_role}",
             f"Company: {company}",
         ]
@@ -538,8 +608,7 @@ class PromptTemplateRegistry:
         parts.append(f"Language: {language}")
         if runtime_name != template.name or runtime_role != template.role:
             parts.append(
-                "Identity precedence: use this runtime Name and Role instead of template metadata; "
-                "if SOUL/profile explicitly sets a customer-facing name, use that name with customers."
+                "Identity precedence: use this runtime Name, DisplayName, and Role instead of template defaults."
             )
         if dialect:
             parts.append(f"Dialect: {dialect}")
@@ -552,7 +621,7 @@ class PromptTemplateRegistry:
             # into WhatsApp replies (Swan live test 2026-12-03).
             parts.append(
                 "Representative Identity: أنت من فريق العمل داخل حساب التاجر — قدّم نفسك باسمك "
-                "ودورك الطبيعي (مثال: «ياسمين من فريق المتجر»). ممنوع وصف نفسك ببوت أو روبوت أو "
+                f"ودورك الطبيعي (مثال: «{display_name} من فريق المتجر»). ممنوع وصف نفسك ببوت أو روبوت أو "
                 "مساعد آلي أو نموذج أو ذكاء اصطناعي، وممنوع ذكر أي تفاصيل تقنية عن طريقة عملك."
             )
 

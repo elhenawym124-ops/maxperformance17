@@ -184,11 +184,119 @@ def test_soul_has_no_negative_functional_constraints():
     assert hits == [], f"SOUL.md contains negative functional constraint phrasing: {hits}"
 
 
-def test_persona_carries_human_identity():
+def test_persona_carries_dynamic_human_identity():
+    from src.prompts.template_registry import PromptTemplateRegistry
+
     soul = (AGENT_DIR / "SOUL.md").read_text(encoding="utf-8")
     persona = (AGENT_DIR / "PERSONA.md").read_text(encoding="utf-8")
-    assert "ياسمين" in soul
-    assert "ياسمين" in persona
+    assert "{{ agent_display_name }}" in soul
+    assert "{{ agent_display_name }}" in persona
+    assert "ياسمين" not in soul
+    assert "ياسمين" not in persona
+
+    # Hydrate directly from disk templates so DB isn't required
+    reg = PromptTemplateRegistry(agents_root=AGENT_DIR.parent)
+    reg._load_from_files()
+    reg._loaded = True
+
+    default_prompt = reg.build_prompt(slug="whatsapp-support-agent", variables={"company_name": "Swan"})
+    assert "ياسمين" in default_prompt.text
+    assert "{{ agent_display_name }}" not in default_prompt.text
+
+    renamed_prompt = reg.build_prompt(
+        slug="whatsapp-support-agent",
+        variables={
+            "agent_name": "سارة — خدمة عملاء متجر النور",
+            "company_name": "متجر النور",
+            "dialect": "gulf",
+        },
+    )
+    assert "سارة" in renamed_prompt.text
+    assert "متجر النور" in renamed_prompt.text
+    assert "ياسمين" not in renamed_prompt.text
+    assert "{{ agent_display_name }}" not in renamed_prompt.text
+
+
+def test_customer_channel_tool_profile_enforced_under_budget():
+    import asyncio
+    from types import SimpleNamespace
+    import src.tools.registry  # noqa: F401 - register tools
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import (
+        _build_skill_tool_dicts,
+        _execute_one_tool,
+        _filter_skills_for_agent,
+    )
+    from src.skills.registry import get_skill_registry
+
+    manifest = _manifest()
+    profiles = manifest.get("channelToolProfiles") or {}
+    customer_profile = profiles.get("customer") or []
+    assert 1 <= len(customer_profile) <= 15, f"customer profile must be <= 15 tools, got {len(customer_profile)}"
+    allowed = {canonical_tool_name(n) for n in manifest["allowedTools"]}
+    assert {canonical_tool_name(n) for n in customer_profile}.issubset(allowed)
+    assert "whatsapp_send" not in customer_profile
+    assert "shipping_ticket_reply" not in customer_profile
+    assert "return_request_update" not in customer_profile
+
+    registry = get_skill_registry()
+    agent = SimpleNamespace(
+        id="agent_support_1",
+        name="سارة — مسؤولة الدعم الفني",
+        role="SUPPORT",
+        template_slug="whatsapp-support-agent",
+        allowed_tools=list(manifest["allowedTools"]),
+        allowed_skills=list(manifest.get("allowedSkills") or []),
+        forbidden_tools=list(manifest.get("forbiddenTools") or []),
+        channel_tool_profiles=profiles,
+    )
+
+    # Customer channel (WhatsApp): <= 15 focused tools, no whatsapp_send / carrier replies / returns
+    wa_ctx = PipelineContext(
+        message="فين الأوردر بتاعي؟",
+        thread_id="t_wa_1",
+        company_id="comp_other",
+        customer_id="cust_1",
+        agent=agent,
+        channel="whatsapp",
+        is_customer_channel=True,
+    )
+    wa_skills = _filter_skills_for_agent(wa_ctx, registry)
+    wa_dicts = _build_skill_tool_dicts(wa_skills, wa_ctx)
+    wa_names = {((t.get("function") or {}).get("name") or t.get("name")) for t in wa_dicts}
+    assert len(wa_names) <= 15, f"expected <= 15 customer tools, got {len(wa_names)}: {sorted(wa_names)}"
+    assert "whatsapp_send" not in wa_names
+    assert "shipping_ticket_reply" not in wa_names
+    assert "return_request_update" not in wa_names
+    assert {"product_search", "order_lookup", "shipping_customer_answer", "escalate_to_human", "knowledge_ask_merchant"}.issubset(wa_names)
+
+    # Execution defense-in-depth: hallucinating whatsapp_send on live WhatsApp customer chat is blocked
+    blocked = asyncio.run(
+        _execute_one_tool(
+            wa_ctx,
+            registry,
+            {"function": {"name": "whatsapp_send", "arguments": '{"phone":"01000000000","message":"hi"}'}},
+        )
+    )
+    assert blocked["status"] == "forbidden"
+    assert blocked["result"]["error"] == "TOOL_OUTSIDE_CHANNEL_PROFILE"
+
+    # Dashboard / autonomous ops channel keeps full operational toolset
+    dash_ctx = PipelineContext(
+        message="راجع المرتجعات ورد على التذكرة",
+        thread_id="t_dash_1",
+        company_id="comp_other",
+        customer_id="autonomous-cron",
+        agent=agent,
+        channel="dashboard",
+        is_customer_channel=False,
+        external_memory_context={"chatMode": "manager"},
+    )
+    dash_skills = _filter_skills_for_agent(dash_ctx, registry)
+    dash_dicts = _build_skill_tool_dicts(dash_skills, dash_ctx)
+    dash_names = {((t.get("function") or {}).get("name") or t.get("name")) for t in dash_dicts}
+    assert {"whatsapp_send", "shipping_ticket_reply", "return_request_update", "return_courier_audit"}.issubset(dash_names)
+    assert len(dash_names) > len(wa_names)
 
 def test_cancellation_skill_is_enabled():
     manifest = _manifest()

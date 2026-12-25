@@ -92,6 +92,75 @@ def _is_customer_preview(ctx: PipelineContext) -> bool:
     return str(mem_ctx.get("chatMode") or mem_ctx.get("chat_mode") or "").strip().lower() == "customer_preview"
 
 
+def _extract_channel_tool_profiles(agent: Any) -> dict[str, list[str]]:
+    """Read optional channelToolProfiles from the runtime agent or its template fallback."""
+    if not agent:
+        return {}
+    direct = getattr(agent, "channel_tool_profiles", None)
+    if isinstance(direct, dict) and direct:
+        return direct
+
+    cfg = getattr(agent, "config", None)
+    raw_cfg = getattr(cfg, "config", None) if cfg is not None and not isinstance(cfg, dict) else cfg
+    if isinstance(raw_cfg, dict):
+        from_cfg = raw_cfg.get("channelToolProfiles") or raw_cfg.get("channel_tool_profiles")
+        if isinstance(from_cfg, dict) and from_cfg:
+            return from_cfg
+
+    policies = getattr(agent, "policies", None)
+    if isinstance(policies, dict):
+        from_pol = policies.get("channelToolProfiles") or policies.get("channel_tool_profiles")
+        if isinstance(from_pol, dict) and from_pol:
+            return from_pol
+
+    slug = str(getattr(agent, "template_slug", None) or getattr(agent, "templateSlug", None) or "").strip()
+    if slug:
+        try:
+            from src.prompts.template_registry import get_prompt_registry
+
+            tpl = get_prompt_registry().get_template(slug)
+            if tpl and isinstance(tpl.channel_tool_profiles, dict) and tpl.channel_tool_profiles:
+                return tpl.channel_tool_profiles
+        except Exception:
+            pass
+    return {}
+
+
+def _resolve_channel_tool_profile(ctx: PipelineContext) -> set[str] | None:
+    """Return the canonical tool allowlist for the current channel profile, or None if unscoped."""
+    agent = getattr(ctx, "agent", None)
+    profiles = _extract_channel_tool_profiles(agent)
+    if not profiles:
+        return None
+
+    normalized: dict[str, list[str]] = {
+        str(k).strip().lower(): list(v)
+        for k, v in profiles.items()
+        if isinstance(v, (list, tuple, set)) and len(v) > 0
+    }
+    if not normalized:
+        return None
+
+    is_customer = _is_customer_or_preview(ctx)
+    channel_key = str(getattr(ctx, "channel", None) or "").strip().lower()
+    # In customer_preview on dashboard, always apply the customer profile (never merchant/dashboard).
+    candidates: list[str] = []
+    if is_customer:
+        if channel_key and channel_key != "dashboard":
+            candidates.append(channel_key)
+        candidates.append("customer")
+    else:
+        if channel_key:
+            candidates.append(channel_key)
+        candidates.extend(["merchant", "dashboard"])
+
+    for key in candidates:
+        raw_list = normalized.get(key)
+        if raw_list:
+            return {canonical_tool_name(t).lower() for t in raw_list if str(t or "").strip()}
+    return None
+
+
 def _agent_open_mode(ctx: PipelineContext) -> bool:
     """True when this agent's config lets write tools run without approval."""
     agent = getattr(ctx, "agent", None)
@@ -279,6 +348,26 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "error": "customer_preview is read-only: mutating and externally-visible tools are never executed in preview mode.",
                 "result": {"success": False, "error": "CUSTOMER_PREVIEW_READ_ONLY"},
             }
+
+    _channel_profile = _resolve_channel_tool_profile(ctx)
+    if _channel_profile is not None and _canonical_lower not in _channel_profile:
+        logger.warning(
+            "tool_blocked_by_channel_profile",
+            tool=func_name,
+            channel=getattr(ctx, "channel", None),
+            is_customer=_is_customer_or_preview(ctx),
+            company_id=ctx.company_id,
+            agent=str(getattr(getattr(ctx, "agent", None), "id", "") or ""),
+        )
+        return {
+            "tool": func_name,
+            "status": "forbidden",
+            "error": (
+                f"Tool '{func_name}' is outside this agent's channel tool profile for the current channel — "
+                "do not call it or claim it was executed."
+            ),
+            "result": {"success": False, "error": "TOOL_OUTSIDE_CHANNEL_PROFILE"},
+        }
 
     if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:
         agent_obj = getattr(ctx, "agent", None)
@@ -997,6 +1086,12 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
         # Uniform platform-support capability: EVERY agent in owner/training chat
         # gets `report_platform_request`, regardless of role or template.
         allowed_names.add("report_platform_request")
+
+    # Channel-scoped tool profile (e.g. keep customer-facing channels <= 15 focused tools
+    # while preserving full operational/admin tools on dashboard & autonomous runs).
+    channel_profile = _resolve_channel_tool_profile(ctx)
+    if channel_profile is not None and allowed_names:
+        allowed_names &= channel_profile
 
     # customer_preview is a simulation: never offer tools that can mutate real data.
     if _is_customer_preview(ctx):
@@ -1985,6 +2080,7 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
             tool_dicts.append(spec)
 
     allowed = getattr(ctx.agent, "allowed_tools", None) or []
+    channel_profile = _resolve_channel_tool_profile(ctx)
     block_self_edit = _is_customer_or_preview(ctx)
     _blocked_self_edit = frozenset()
     if block_self_edit:
@@ -2000,6 +2096,8 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
     for tool_name in allowed:
         tname = str(tool_name).lower().replace(".", "_")
         if block_self_edit and tname in _blocked_self_edit:
+            continue
+        if channel_profile is not None and tname not in channel_profile:
             continue
         if tname not in seen_names:
             tool = registry.resolve(tname)

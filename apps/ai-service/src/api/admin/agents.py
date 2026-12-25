@@ -1919,6 +1919,11 @@ async def reconcile_agent(
     agent.guardrails = template.guardrails
     agent.budget = template.budget
     agent.version = template.version
+    template_cfg = template.config if isinstance(template.config, dict) else {}
+    if isinstance(template_cfg.get("channelToolProfiles"), dict):
+        merged_agent_cfg = dict(agent.config or {})
+        merged_agent_cfg["channelToolProfiles"] = template_cfg["channelToolProfiles"]
+        agent.config = merged_agent_cfg
     if not keep_persona:
         agent.soul = None
         agent.rules = None

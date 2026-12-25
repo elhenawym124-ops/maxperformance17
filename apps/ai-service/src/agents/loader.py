@@ -77,6 +77,9 @@ def _discover_templates(agents_root: Path | None = None) -> list[dict[str, Any]]
             continue
 
         instructions = manifest.get("instructions", {})
+        merged_config = dict(manifest.get("config") or {})
+        if isinstance(manifest.get("channelToolProfiles"), dict):
+            merged_config["channelToolProfiles"] = manifest["channelToolProfiles"]
         templates.append({
             "slug": manifest.get("slug", entry.name),
             "role": manifest.get("role", "").upper(),
@@ -99,8 +102,8 @@ def _discover_templates(agents_root: Path | None = None) -> list[dict[str, Any]]
             "budget": manifest.get("budget", {}),
             "output_schema": manifest.get("outputSchema"),
             "is_active": manifest.get("isActive", True),
-            "config": manifest.get("config", {}),
-            "tool_choice": (manifest.get("config") or {}).get("toolChoice"),
+            "config": merged_config,
+            "tool_choice": merged_config.get("toolChoice"),
         })
     return templates
 

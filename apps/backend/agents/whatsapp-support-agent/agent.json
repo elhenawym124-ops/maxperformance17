@@ -2,7 +2,7 @@
   "slug": "whatsapp-support-agent",
   "name": "ياسمين — مسؤولة الشحن والعمليات وخدمة العملاء",
   "role": "SUPPORT",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "groq/openai/gpt-oss-120b"
@@ -34,6 +34,25 @@
     "sortOrder": 60
   },
   "channels": ["whatsapp", "messenger", "store_chat", "dashboard"],
+  "channelToolProfiles": {
+    "customer": [
+      "product_search",
+      "inventory_check",
+      "order_lookup",
+      "order_lookup_by_phone",
+      "order_create_pending",
+      "order_cancel",
+      "shipping_customer_answer",
+      "shipment_track",
+      "courier_status",
+      "shipping_rates",
+      "shipping_ticket_create",
+      "knowledge_search",
+      "offers_list_active",
+      "knowledge_ask_merchant",
+      "escalate_to_human"
+    ]
+  },
   "guardrails": {
     "requireExplicitConfirmation": true,
     "singleQuestionPerTurn": false,
