@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import CreateAdWizard from "../CreateAdWizard";
+import { PublishConfirmationModal } from "../create-ad-wizard/PublishConfirmationModal";
 import { facebookAdsService } from "../../../services/facebookAdsService";
 
 jest.mock("../../../services/facebookAdsService", () => ({
@@ -43,6 +44,9 @@ jest.mock("../../../components/advertising/ad/StoreProductPickerModal", () => ({
   StoreProductPickerModal: () => null,
 }));
 
+const mockCompanies = jest.fn();
+jest.mock("../../../hooks/useMyCompanies", () => ({ useMyCompanies: () => mockCompanies() }));
+
 jest.mock("../../../components/ErrorBoundary", () => ({
   __esModule: true,
   default: ({ children }: any) => <>{children}</>,
@@ -51,6 +55,7 @@ jest.mock("../../../components/ErrorBoundary", () => ({
 describe("CreateAdWizard End-to-End Step Progression", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCompanies.mockReturnValue({ companies: [], openId: "a" });
 
     (facebookAdsService.getAdAccounts as jest.Mock).mockResolvedValue({
       success: true,
@@ -153,5 +158,31 @@ describe("CreateAdWizard End-to-End Step Progression", () => {
 
     // Ensure currency label did not crash and displays safely formatted currency
     expect(screen.getByText(/الحد الأدنى لميتا|Meta Minimum/i)).toBeInTheDocument();
+  });
+});
+
+describe("Publish confirmation", () => {
+  const controller = {
+    showPublishConfirm: true,
+    closePublishConfirmation: jest.fn(),
+    formatSelectedAdAccountCurrency: String,
+    formData: { status: "PAUSED", campaignName: "Winter", budgetAmount: 200, budgetType: "DAILY" },
+    publishDialogRef: { current: null },
+    restorePublishFocusRef: { current: null },
+    selectedAdAccountId: "1001",
+    selectedAdAccountName: "Swan Cairo Account",
+  } as any;
+
+  it("names the company the ad is for, to someone who works in several", () => {
+    const companies = [{ id: "a", name: "Alpha" }, { id: "b", name: "Beta" }];
+    mockCompanies.mockReturnValue({ companies, openId: "b" });
+    render(<PublishConfirmationModal controller={controller} />);
+    expect(screen.getByText("الشركة").parentElement).toHaveTextContent("Beta");
+  });
+
+  it("leaves it out for someone with one company", () => {
+    mockCompanies.mockReturnValue({ companies: [], openId: "a" });
+    render(<PublishConfirmationModal controller={controller} />);
+    expect(screen.queryByText("الشركة")).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import React, { useEffect, useCallback } from "react";
 import { Loader2, CheckCircle, X } from "lucide-react";
+import { useMyCompanies } from "../../../hooks/useMyCompanies";
 import type { useCreateAdWizardController } from "./useCreateAdWizardController";
 
 interface PublishConfirmationModalProps {
@@ -37,6 +38,9 @@ export const PublishConfirmationModal: React.FC<
     publishConfirmDisabled,
     handleSubmit,
   } = controller;
+
+  const { companies, openId } = useMyCompanies();
+  const openCompany = companies.find(({ id }) => id === openId);
 
   const getPublishDialogFocusableElements = useCallback(() => {
     const dialog = publishDialogRef.current;
@@ -121,6 +125,7 @@ export const PublishConfirmationModal: React.FC<
   }
 
   const confirmationRows = [
+    ...(openCompany ? [[isEn ? "Company" : "الشركة", openCompany.name]] : []),
     ["Business", selectedBusinessName],
     [
       isEn ? "Ad Account" : "الحساب الإعلاني",

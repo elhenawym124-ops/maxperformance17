@@ -45,6 +45,7 @@ import { CompanyLogo } from "../ui/CompanyLogo";
 import { envConfig } from "../../config/environment";
 import PolarisHeader from "./PolarisHeader";
 import { isChatRoute } from "./app-dashboard/helpers";
+import { useAdsCompanyReset } from "../../hooks/useAdsCompanyReset";
 
 const SuperAdminLayout = React.lazy(() => import("./SuperAdminLayout"));
 const AppDashboardPage = React.lazy(() => import("./app-dashboard/AppDashboardPage"));
@@ -130,9 +131,10 @@ const resolveDashboardTitle = (pathname: string): string => {
   return "لوحة التحكم";
 };
 
-const Layout: React.FC<LayoutProps> = ({ children, fullWidth = false }) => {
+const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) => {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
+  const children = useAdsCompanyReset(user?.companyId) ? page : null;
   const currentCompany = useMemo(
     () => (user?.companies ?? []).find((c) => c.isCurrent) || user?.company,
     [user],

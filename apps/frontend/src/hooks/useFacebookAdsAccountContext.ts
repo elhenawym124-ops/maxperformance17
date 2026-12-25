@@ -4,8 +4,10 @@ import {
   facebookAdsService,
   FacebookAdAccount,
 } from "../services/facebookAdsService";
+import { useAuth } from "./useAuthSimple";
 
-const STORAGE_KEY = "facebookAds.selectedAdAccountId";
+/** Before the choice was kept per company. Safe to read only for someone who has one. */
+const SHARED_STORAGE_KEY = "facebookAds.selectedAdAccountId";
 
 function getAccountSelectionId(account: FacebookAdAccount): string {
   return account.account_id || account.id;
@@ -40,6 +42,10 @@ function findAccount(
 }
 
 export function useFacebookAdsAccountContext() {
+  const { user } = useAuth();
+  const storageKey = `${SHARED_STORAGE_KEY}:${user?.companyId ?? ""}`;
+  const hasOneCompany = (user?.companies?.length ?? 0) <= 1;
+  const companyName = user?.company?.name?.trim().toLowerCase();
   const [searchParams, setSearchParams] = useSearchParams();
   const [adAccounts, setAdAccounts] = useState<FacebookAdAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,27 +88,25 @@ export function useFacebookAdsAccountContext() {
       return getAccountSelectionId(queryAccount);
     }
 
-    const storedAccountId = window.localStorage.getItem(STORAGE_KEY);
+    const storedAccountId =
+      window.localStorage.getItem(storageKey) ??
+      (hasOneCompany ? window.localStorage.getItem(SHARED_STORAGE_KEY) : null);
     const storedAccount = findAccount(adAccounts, storedAccountId);
     if (storedAccount) {
       return getAccountSelectionId(storedAccount);
     }
 
-    const activeAccount = adAccounts.find((account) => account.isActive);
+    // Connecting a login marks all its accounts active, so the one named after the company goes first.
+    const activeAccounts = adAccounts.filter((account) => account.isActive);
+    const ownAccount = (activeAccounts.length ? activeAccounts : adAccounts).find(
+      (account) => companyName && account.name?.trim().toLowerCase() === companyName,
+    );
+    const activeAccount = ownAccount || activeAccounts[0];
     if (activeAccount) {
       return getAccountSelectionId(activeAccount);
     }
 
-    // Smart auto-selection for multi-account workspaces (e.g. Swan):
-    // 1. Account matching "swan" brand name
-    const brandAccount = adAccounts.find(
-      (account) => account.name?.trim().toLowerCase() === "swan",
-    );
-    if (brandAccount) {
-      return getAccountSelectionId(brandAccount);
-    }
-
-    // 2. Any active usable Meta account (status 1 with usable billing)
+    // 1. Any active usable Meta account (status 1 with usable billing)
     const liveMetaAccount = adAccounts.find(
       (account) =>
         (account.account_status === 1 || Number(account.account_status) === 1) &&
@@ -112,7 +116,7 @@ export function useFacebookAdsAccountContext() {
       return getAccountSelectionId(liveMetaAccount);
     }
 
-    // 3. Any account with status 1
+    // 2. Any account with status 1
     const statusOneAccount = adAccounts.find(
       (account) =>
         account.account_status === 1 || Number(account.account_status) === 1,
@@ -121,9 +125,9 @@ export function useFacebookAdsAccountContext() {
       return getAccountSelectionId(statusOneAccount);
     }
 
-    // 4. Default to first available account so user never sees an empty screen
+    // 3. Default to first available account so user never sees an empty screen
     return adAccounts.length > 0 ? getAccountSelectionId(adAccounts[0]) : "";
-  }, [adAccounts, loading, requestedAdAccountId]);
+  }, [adAccounts, companyName, hasOneCompany, loading, requestedAdAccountId, storageKey]);
 
   const selectedAdAccount = useMemo(
     () => findAccount(adAccounts, selectedAdAccountId) || null,
@@ -140,11 +144,11 @@ export function useFacebookAdsAccountContext() {
   );
 
   useEffect(() => {
-    if (!selectedAdAccountId) {
+    if (!selectedAdAccountId || loading) {
       return;
     }
 
-    window.localStorage.setItem(STORAGE_KEY, selectedAdAccountId);
+    window.localStorage.setItem(storageKey, selectedAdAccountId);
 
     if (requestedAdAccountId === selectedAdAccountId) {
       return;
@@ -154,20 +158,22 @@ export function useFacebookAdsAccountContext() {
     nextParams.set("adAccountId", selectedAdAccountId);
     setSearchParams(nextParams, { replace: true });
   }, [
+    loading,
     requestedAdAccountId,
     searchParams,
     selectedAdAccountId,
     setSearchParams,
+    storageKey,
   ]);
 
   const setSelectedAdAccountId = (accountId: string) => {
     const nextParams = new URLSearchParams(searchParams);
 
     if (accountId) {
-      window.localStorage.setItem(STORAGE_KEY, accountId);
+      window.localStorage.setItem(storageKey, accountId);
       nextParams.set("adAccountId", accountId);
     } else {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(storageKey);
       nextParams.delete("adAccountId");
     }
 

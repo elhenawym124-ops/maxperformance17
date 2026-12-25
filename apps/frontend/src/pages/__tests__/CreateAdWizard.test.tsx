@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import CreateAdWizard from "../advertising/CreateAdWizard";
 
+vi.mock("../../hooks/useMyCompanies", () => ({ useMyCompanies: () => ({ companies: [], openId: null }) }));
+
 vi.mock("react-i18next", async (importOriginal) => {
   const actual = await importOriginal<Record<string, any>>();
   return {
