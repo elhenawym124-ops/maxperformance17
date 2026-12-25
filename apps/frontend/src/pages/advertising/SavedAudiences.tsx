@@ -218,7 +218,7 @@ const SavedAudiences: React.FC = () => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="البحث في الجماهير..."
-          className="w-full pe-10 ps-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground placeholder-muted dark:placeholder-muted"
+          className="w-full pe-10 ps-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground placeholder-muted-foreground"
         />
       </div>
 
@@ -335,7 +335,7 @@ const SavedAudiences: React.FC = () => {
                     }))
                   }
                   placeholder="مثال: عملاء السعودية 25-45"
-                  className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted dark:placeholder-muted"
+                  className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted-foreground"
                 />
               </div>
 
@@ -353,7 +353,7 @@ const SavedAudiences: React.FC = () => {
                   }
                   placeholder="وصف اختياري للجمهور"
                   rows={2}
-                  className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted dark:placeholder-muted"
+                  className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted-foreground"
                 />
               </div>
 

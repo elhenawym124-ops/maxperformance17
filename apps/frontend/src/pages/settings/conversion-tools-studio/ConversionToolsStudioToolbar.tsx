@@ -65,7 +65,7 @@ export function ConversionToolsStudioToolbar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="البحث في الأدوات بالاسم أو الفائدة..."
-            className="w-full rounded-xl border border-border bg-white py-2 text-xs text-foreground placeholder-muted transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-border dark:bg-muted dark:text-white dark:placeholder-muted rtl:pe-9 rtl:ps-8 ltr:ps-9 ltr:pe-8"
+            className="w-full rounded-xl border border-border bg-white py-2 text-xs text-foreground placeholder-muted-foreground transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-border dark:bg-muted dark:text-white rtl:pe-9 rtl:ps-8 ltr:ps-9 ltr:pe-8"
           />
           {searchQuery && (
             <button

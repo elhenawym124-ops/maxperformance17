@@ -323,7 +323,7 @@ export default function UpsellPlanner() {
         <div className="flex flex-wrap items-center gap-2">
           <input value={scenarioName} onChange={(e) => setScenarioName(e.target.value)}
             placeholder={T("scenarioName")}
-            className="flex-1 min-w-[140px] max-w-[220px] border border-border bg-card rounded-lg px-3 py-1.5 text-sm text-foreground placeholder-muted" />
+            className="flex-1 min-w-[140px] max-w-[220px] border border-border bg-card rounded-lg px-3 py-1.5 text-sm text-foreground placeholder-muted-foreground" />
           <button onClick={saveScenario} disabled={saved.length >= 3}
             className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-warning text-white hover:bg-warning disabled:opacity-40 disabled:cursor-not-allowed transition-all">
             <SaveIcon className="w-3.5 h-3.5" /> {T("saveScenario")}

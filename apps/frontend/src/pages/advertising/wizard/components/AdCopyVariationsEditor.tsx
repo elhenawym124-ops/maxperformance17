@@ -155,7 +155,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
             }
             rows={3}
             maxLength={160}
-            className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary transition-colors text-sm bg-card text-foreground placeholder-muted dark:placeholder-muted ${
+            className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-primary transition-colors text-sm bg-card text-foreground placeholder-muted-foreground ${
               primaryTextError ? "border-destructive" : "border-border"
             }`}
           />
@@ -226,7 +226,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
               }
               rows={2}
               maxLength={160}
-              className="w-full px-3 py-2 border border-primary dark:border-primary rounded-lg text-sm bg-card text-foreground placeholder-muted dark:placeholder-muted focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-2 border border-primary dark:border-primary rounded-lg text-sm bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
             />
           </div>
         ))}
@@ -274,7 +274,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
                 : "عنوان جذاب يظهر بجانب زر الإجراء..."
             }
             maxLength={50}
-            className="w-full px-4 py-2.5 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-xl text-sm focus:ring-2 focus:ring-primary"
+            className="w-full px-4 py-2.5 border border-border bg-card text-foreground placeholder-muted-foreground rounded-xl text-sm focus:ring-2 focus:ring-primary"
           />
         </div>
 
@@ -338,7 +338,7 @@ export const AdCopyVariationsEditor: React.FC<AdCopyVariationsEditorProps> = ({
                   : "اكتب خيار عنوان بديل..."
               }
               maxLength={50}
-              className="w-full px-3 py-2 border border-primary dark:border-primary rounded-lg text-sm bg-card text-foreground placeholder-muted dark:placeholder-muted focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-2 border border-primary dark:border-primary rounded-lg text-sm bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary"
             />
           </div>
         ))}

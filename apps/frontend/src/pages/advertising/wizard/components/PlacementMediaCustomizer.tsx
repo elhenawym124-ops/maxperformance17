@@ -91,7 +91,7 @@ export const PlacementMediaCustomizer: React.FC<
                 value={storyVideoUrl}
                 onChange={(e) => onStoryVideoUrlChange(e.target.value)}
                 placeholder={isEn ? "https://... (Vertical video 1080x1920)" : "https://... أو ارفع من الجهاز"}
-                className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg text-xs font-mono text-left focus:ring-2 focus:ring-primary"
+                className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg text-xs font-mono text-left focus:ring-2 focus:ring-primary"
               />
             </div>
           ) : (
@@ -128,7 +128,7 @@ export const PlacementMediaCustomizer: React.FC<
                 value={storyImageUrl}
                 onChange={(e) => onStoryImageUrlChange(e.target.value)}
                 placeholder={isEn ? "https://... (Vertical image 1080x1920)" : "https://... أو ارفع من الجهاز"}
-                className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg text-xs font-mono text-left focus:ring-2 focus:ring-primary"
+                className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg text-xs font-mono text-left focus:ring-2 focus:ring-primary"
               />
             </div>
           )}

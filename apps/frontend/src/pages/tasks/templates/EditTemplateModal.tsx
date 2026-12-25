@@ -49,7 +49,7 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
                     name: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
               />
             </div>
 
@@ -66,7 +66,7 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
                     description: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
               />
             </div>
 
@@ -83,7 +83,7 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
                     taskTitle: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
               />
             </div>
 
@@ -100,7 +100,7 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
                   })
                 }
                 rows={3}
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary resize-none placeholder-muted dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary resize-none placeholder-muted-foreground"
               />
             </div>
 

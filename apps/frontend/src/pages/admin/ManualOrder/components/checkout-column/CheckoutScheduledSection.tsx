@@ -79,7 +79,7 @@ export const CheckoutScheduledSection: React.FC<CheckoutScheduledSectionProps> =
               <textarea
                 value={scheduledNotes}
                 onChange={(e) => setScheduledNotes(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm border border-border rounded-md focus:ring-2 focus:ring-warning focus:border-transparent dark:bg-muted dark:text-muted-foreground dark:placeholder-muted"
+                className="w-full px-2 py-1.5 text-sm border border-border rounded-md focus:ring-2 focus:ring-warning focus:border-transparent dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
                 rows={2}
                 placeholder={t("manualOrder.k_11")}
               />

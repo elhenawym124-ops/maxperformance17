@@ -346,7 +346,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث برقم الأوردر، اسم العميل، أو رقم الهاتف..."
-              className="w-full pe-10 ps-4 py-2 text-sm bg-muted dark:bg-muted border border-border rounded-lg text-foreground placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-primary"
+              className="w-full pe-10 ps-4 py-2 text-sm bg-muted dark:bg-muted border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary"
             />
           </div>
 
@@ -713,7 +713,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                   onChange={(e) => setModalNotes(e.target.value)}
                   rows={2}
                   placeholder="أدخل أي ملاحظات على تغيير الحالة..."
-                  className="w-full px-3 py-2 text-sm bg-muted dark:bg-muted border border-border rounded-lg text-foreground placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-primary"
+                  className="w-full px-3 py-2 text-sm bg-muted dark:bg-muted border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary"
                 />
               </div>
             </div>
@@ -770,7 +770,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                 onChange={(e) => setCancelReason(e.target.value)}
                 rows={2}
                 placeholder="أدخل سبب إلغاء الطلب..."
-                className="w-full px-3 py-2 text-sm bg-muted dark:bg-muted border border-border rounded-lg text-foreground placeholder-muted focus:outline-hidden focus:ring-2 focus:ring-destructive"
+                className="w-full px-3 py-2 text-sm bg-muted dark:bg-muted border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-destructive"
               />
             </div>
 

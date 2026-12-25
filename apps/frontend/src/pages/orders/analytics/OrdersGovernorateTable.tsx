@@ -129,7 +129,7 @@ export const OrdersGovernorateTable: React.FC<OrdersGovernorateTableProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث في المحافظات..."
-              className="ps-8 pe-6 py-1 text-xs rounded-md border border-border/80 dark:border-white/10 bg-muted dark:dark:bg-muted text-foreground dark:dark:text-muted-foreground placeholder-muted w-36 sm:w-48 focus:outline-hidden focus:focus:border-border"
+              className="ps-8 pe-6 py-1 text-xs rounded-md border border-border/80 dark:border-white/10 bg-muted dark:dark:bg-muted text-foreground dark:dark:text-muted-foreground placeholder-muted-foreground w-36 sm:w-48 focus:outline-hidden focus:focus:border-border"
             />
             {search && (
               <button

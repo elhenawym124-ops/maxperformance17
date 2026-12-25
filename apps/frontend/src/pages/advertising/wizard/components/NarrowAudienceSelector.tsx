@@ -160,7 +160,7 @@ export const NarrowAudienceSelector: React.FC<NarrowAudienceSelectorProps> = ({
                   ? "Search interest to narrow (e.g. Engaged shoppers, luxury lifestyle...)"
                   : "ابحث عن اهتمام للتضييق (مثال: متسوقون متفاعلون، عطور، أسلوب حياة...)"
               }
-              className={`w-full ${isEn ? "ps-9 pe-4 text-left" : "pe-9 ps-4 text-right"} py-2 border border-primary dark:border-primary/50 rounded-lg text-sm bg-card text-foreground placeholder-muted dark:placeholder-muted focus:ring-2 focus:ring-primary`}
+              className={`w-full ${isEn ? "ps-9 pe-4 text-left" : "pe-9 ps-4 text-right"} py-2 border border-primary dark:border-primary/50 rounded-lg text-sm bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary`}
             />
             {loading && (
               <Loader2

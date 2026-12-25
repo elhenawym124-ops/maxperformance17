@@ -116,7 +116,7 @@ export const CreativeCarouselCardsSection: React.FC<CreativeCarouselCardsSection
                     value={card.imageUrl}
                     onChange={(e) => handleUpdateCard(card.id, { imageUrl: e.target.value })}
                     placeholder="https://..."
-                    className="flex-1 px-3 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg text-sm focus:ring-2 focus:ring-primary"
+                    className="flex-1 px-3 py-2 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg text-sm focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -132,7 +132,7 @@ export const CreativeCarouselCardsSection: React.FC<CreativeCarouselCardsSection
                   onChange={(e) => handleUpdateCard(card.id, { headline: e.target.value })}
                   placeholder={isEn ? "Card headline" : "عنوان البطاقة"}
                   maxLength={40}
-                  className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg text-sm focus:ring-2 focus:ring-primary"
+                  className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg text-sm focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -147,7 +147,7 @@ export const CreativeCarouselCardsSection: React.FC<CreativeCarouselCardsSection
                   onChange={(e) => handleUpdateCard(card.id, { description: e.target.value })}
                   placeholder={isEn ? "Card description" : "وصف البطاقة"}
                   maxLength={20}
-                  className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg text-sm focus:ring-2 focus:ring-primary"
+                  className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg text-sm focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -161,7 +161,7 @@ export const CreativeCarouselCardsSection: React.FC<CreativeCarouselCardsSection
                   value={card.linkUrl}
                   onChange={(e) => handleUpdateCard(card.id, { linkUrl: e.target.value })}
                   placeholder="https://..."
-                  className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg text-sm focus:ring-2 focus:ring-primary"
+                  className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg text-sm focus:ring-2 focus:ring-primary"
                 />
               </div>
             </div>

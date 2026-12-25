@@ -440,7 +440,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
             id="manual-order-product-search"
             type="text"
             placeholder={t('manualOrder.searchPlaceholder')}
-            className="w-full ps-3 pe-9 py-2 text-xs sm:text-sm border border-border dark:border-border rounded-lg focus:ring-1 focus:ring-border focus:border-border dark:bg-muted dark:text-muted-foreground dark:placeholder-muted outline-none transition-all"
+            className="w-full ps-3 pe-9 py-2 text-xs sm:text-sm border border-border dark:border-border rounded-lg focus:ring-1 focus:ring-border focus:border-border dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground outline-none transition-all"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);

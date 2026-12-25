@@ -344,7 +344,7 @@ export const CreativeDirectorSuggestions: React.FC<CreativeDirectorSuggestionsPr
               value={customCategoryText}
               onChange={(e) => setCustomCategoryText(e.target.value)}
               placeholder="اكتب نوع منتجك أو الفئة (مثال: نظارات شمسية، شموع معطرة، حقائب جلدية)..."
-              className="w-full px-3 py-1.5 text-xs rounded-lg border border-primary dark:border-primary bg-primary/10 dark:bg-primary/20 text-foreground dark:text-white placeholder-muted focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full px-3 py-1.5 text-xs rounded-lg border border-primary dark:border-primary bg-primary/10 dark:bg-primary/20 text-foreground dark:text-white placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         )}

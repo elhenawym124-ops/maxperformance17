@@ -507,7 +507,7 @@ export const Step3Targeting: React.FC<Step3TargetingProps> = ({
                     ? "Search for an interest (e.g. Shopping, Fashion, Tech...)"
                     : "ابحث عن اهتمام (مثال: تسوق، موضة، تقنية...)"
                 }
-                className={`w-full ${isEn ? "ps-10 pe-4 text-left" : "pe-10 ps-4 text-right"} py-3 border border-border rounded-lg bg-card text-foreground placeholder-muted dark:placeholder-muted focus:ring-2 focus:ring-primary`}
+                className={`w-full ${isEn ? "ps-10 pe-4 text-left" : "pe-10 ps-4 text-right"} py-3 border border-border rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary`}
               />
               {searchLoading && (
                 <Loader2

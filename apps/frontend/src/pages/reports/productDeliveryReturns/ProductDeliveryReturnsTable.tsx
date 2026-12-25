@@ -74,7 +74,7 @@ export const ProductDeliveryReturnsTable: React.FC<Props> = ({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="بحث باسم المنتج أو كود SKU..."
-            className="w-full pe-9 ps-3 py-1.5 text-xs bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-foreground dark:text-muted-foreground placeholder-muted focus:outline-hidden focus:ring-1 focus:ring-border"
+            className="w-full pe-9 ps-3 py-1.5 text-xs bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-foreground dark:text-muted-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-border"
           />
         </div>
 

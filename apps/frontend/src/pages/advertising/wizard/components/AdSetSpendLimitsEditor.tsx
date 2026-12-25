@@ -71,7 +71,7 @@ export const AdSetSpendLimitsEditor: React.FC<AdSetSpendLimitsEditorProps> = ({
                     )
                   }
                   placeholder="0.00"
-                  className={`w-full px-3 py-2 border border-border bg-card text-foreground rounded-lg text-xs focus:ring-2 focus:ring-primary font-medium placeholder-muted dark:placeholder-muted ${isEn ? "pe-12" : "ps-12"}`}
+                  className={`w-full px-3 py-2 border border-border bg-card text-foreground rounded-lg text-xs focus:ring-2 focus:ring-primary font-medium placeholder-muted-foreground ${isEn ? "pe-12" : "ps-12"}`}
                 />
                 <span className={`absolute top-2 text-xs text-muted-foreground/80 ${isEn ? "right-3" : "left-3"}`}>
                   EGP
@@ -101,7 +101,7 @@ export const AdSetSpendLimitsEditor: React.FC<AdSetSpendLimitsEditorProps> = ({
                     )
                   }
                   placeholder="0.00"
-                  className={`w-full px-3 py-2 border border-border bg-card text-foreground rounded-lg text-xs focus:ring-2 focus:ring-primary font-medium placeholder-muted dark:placeholder-muted ${isEn ? "pe-12" : "ps-12"}`}
+                  className={`w-full px-3 py-2 border border-border bg-card text-foreground rounded-lg text-xs focus:ring-2 focus:ring-primary font-medium placeholder-muted-foreground ${isEn ? "pe-12" : "ps-12"}`}
                 />
                 <span className={`absolute top-2 text-xs text-muted-foreground/80 ${isEn ? "right-3" : "left-3"}`}>
                   EGP

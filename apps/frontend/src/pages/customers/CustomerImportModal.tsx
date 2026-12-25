@@ -369,7 +369,7 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
                 onChange={(e) => setPastedText(e.target.value)}
                 placeholder={t("customers.import.pastePlaceholder") as string}
                 rows={6}
-                className="w-full p-3 border border-border rounded-lg bg-card text-foreground placeholder-muted focus:ring-primary focus:border-primary text-sm font-mono"
+                className="w-full p-3 border border-border rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-primary focus:border-primary text-sm font-mono"
               />
               <button
                 type="button"

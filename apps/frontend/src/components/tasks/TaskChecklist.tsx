@@ -433,7 +433,7 @@ const TaskChecklist: React.FC<TaskChecklistProps> = ({ taskId, onUpdate }) => {
                     })
                   }
                   placeholder="أضف عنصر..."
-                  className="flex-1 px-2 py-1 text-sm border-0 focus:outline-none focus:ring-0 placeholder-muted"
+                  className="flex-1 px-2 py-1 text-sm border-0 focus:outline-none focus:ring-0 placeholder-muted-foreground"
                   onKeyPress={(e) => e.key === "Enter" && addItem(checklist.id)}
                 />
                 {newItemContent[checklist.id] && (

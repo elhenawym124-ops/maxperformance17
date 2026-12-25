@@ -823,7 +823,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
                 type="tel"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-                className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success focus:border-transparent dark:dark:bg-muted dark:dark:text-muted-foreground dark:dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success focus:border-transparent dark:dark:bg-muted dark:dark:text-muted-foreground dark:placeholder-muted-foreground"
                 placeholder="01xxxxxxxxx"
                 required
               />
@@ -874,7 +874,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
               <textarea
                 value={shippingAddress}
                 onChange={(e) => setShippingAddress(e.target.value)}
-                className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success focus:border-transparent dark:dark:bg-muted dark:dark:text-muted-foreground dark:dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success focus:border-transparent dark:dark:bg-muted dark:dark:text-muted-foreground dark:placeholder-muted-foreground"
                 rows={2}
                 placeholder="الشارع، رقم المبنى، معالم مميزة..."
               />
@@ -888,7 +888,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
               <textarea
                 value={orderNotes}
                 onChange={(e) => setOrderNotes(e.target.value)}
-                className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success focus:border-transparent dark:dark:bg-muted dark:dark:text-muted-foreground dark:dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success focus:border-transparent dark:dark:bg-muted dark:dark:text-muted-foreground dark:placeholder-muted-foreground"
                 rows={2}
                 placeholder="أي ملاحظات خاصة بالطلب..."
               />
@@ -951,7 +951,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
                     <textarea
                       value={scheduledNotes}
                       onChange={(e) => setScheduledNotes(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:ring-2 focus:ring-warning focus:border-transparent dark:dark:bg-muted dark:dark:text-muted-foreground dark:dark:placeholder-muted"
+                      className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:ring-2 focus:ring-warning focus:border-transparent dark:dark:bg-muted dark:dark:text-muted-foreground dark:placeholder-muted-foreground"
                       rows={2}
                       placeholder="مثال: عيد ميلاد - يرجى التغليف الخاص"
                     />

@@ -22,7 +22,7 @@ export const DevTaskCommentsTab: React.FC<DevTaskCommentsTabProps> = ({
           onChange={(e) => setNewComment(e.target.value)}
           placeholder="اكتب تعليقاً..."
           rows={3}
-          className="w-full px-4 py-3 border border-border rounded-xl focus:ring-2 focus:ring-primary dark:focus:ring-primary mb-3 bg-card text-foreground placeholder-muted dark:placeholder-muted transition-shadow shadow-sm"
+          className="w-full px-4 py-3 border border-border rounded-xl focus:ring-2 focus:ring-primary dark:focus:ring-primary mb-3 bg-card text-foreground placeholder-muted-foreground transition-shadow shadow-sm"
         />
         <div className="flex justify-end">
           <button

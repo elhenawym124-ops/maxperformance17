@@ -106,7 +106,7 @@ export const CreativePageSelector: React.FC<CreativePageSelectorProps> = ({
             value={formData.pageId}
             onChange={(e) => handleChange("pageId", e.target.value)}
             placeholder={isEn ? "e.g. 123456789" : "مثال: 123456789"}
-            className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg text-sm"
+            className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg text-sm"
           />
         </div>
       )}

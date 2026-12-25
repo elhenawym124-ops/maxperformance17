@@ -22,7 +22,7 @@ import {
 } from "../../services/facebookAdsService";
 
 const INPUT =
-  "w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground placeholder-muted dark:placeholder-muted";
+  "w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground placeholder-muted-foreground";
 const LABEL = "block text-sm font-medium text-foreground mb-1";
 
 type QuestionType = LeadFormQuestion["type"];

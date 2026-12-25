@@ -40,7 +40,7 @@ export const CheckoutDiscountsSection: React.FC<CheckoutDiscountsSectionProps> =
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
             placeholder={t("manualOrder.k_9")}
-            className="flex-1 border-border rounded-md focus:ring-primary focus:border-primary text-sm dark:bg-muted dark:text-muted-foreground dark:placeholder-muted"
+            className="flex-1 border-border rounded-md focus:ring-primary focus:border-primary text-sm dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
             onKeyDown={(e) => e.key === "Enter" && onApplyCoupon()}
           />
           <button

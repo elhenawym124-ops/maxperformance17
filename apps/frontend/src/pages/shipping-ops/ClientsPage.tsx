@@ -267,7 +267,7 @@ export const ClientsPage: React.FC = () => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={isEn ? 'Search by name, email, or phone...' : 'البحث بالاسم، البريد الإلكتروني، أو الهاتف...'}
-          className="flex-1 bg-transparent border-0 text-sm focus:outline-none text-foreground dark:text-white placeholder-muted"
+          className="flex-1 bg-transparent border-0 text-sm focus:outline-none text-foreground dark:text-white placeholder-muted-foreground"
         />
       </div>
 

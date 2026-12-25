@@ -96,7 +96,7 @@ export const InstagramIdentitySelector: React.FC<InstagramIdentitySelectorProps>
                 ? "Enter connected Instagram Actor ID"
                 : "أدخل معرف حساب إنستجرام المربوط (Instagram Actor ID)"
             }
-            className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg text-xs focus:ring-2 focus:ring-primary"
+            className="w-full px-3 py-2 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg text-xs focus:ring-2 focus:ring-primary"
           />
         </div>
       )}

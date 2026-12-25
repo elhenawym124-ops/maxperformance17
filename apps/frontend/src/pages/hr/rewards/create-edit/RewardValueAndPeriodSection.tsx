@@ -39,7 +39,7 @@ export const RewardValueAndPeriodSection: React.FC<
             <DateInput
               value={formData.periodStart}
               onChange={(e) => onChange("periodStart", e.target.value)}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted-foreground font-mono tabular-nums ${
                 validationErrors.periodStart
                   ? "border-destructive"
                   : "border-border"
@@ -59,7 +59,7 @@ export const RewardValueAndPeriodSection: React.FC<
             <DateInput
               value={formData.periodEnd}
               onChange={(e) => onChange("periodEnd", e.target.value)}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted-foreground font-mono tabular-nums ${
                 validationErrors.periodEnd
                   ? "border-destructive"
                   : "border-border"
@@ -79,7 +79,7 @@ export const RewardValueAndPeriodSection: React.FC<
             <select
               value={formData.appliedMonth}
               onChange={(e) => onChange("appliedMonth", e.target.value)}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted-foreground font-mono tabular-nums ${
                 validationErrors.appliedMonth
                   ? "border-destructive"
                   : "border-border"
@@ -108,7 +108,7 @@ export const RewardValueAndPeriodSection: React.FC<
               max="2030"
               value={formData.appliedYear}
               onChange={(e) => onChange("appliedYear", e.target.value)}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted-foreground font-mono tabular-nums ${
                 validationErrors.appliedYear
                   ? "border-destructive"
                   : "border-border"

@@ -168,7 +168,7 @@ export const UtmBuilderModal: React.FC<UtmBuilderModalProps> = ({
               value={params}
               onChange={(e) => setParams(e.target.value)}
               placeholder="utm_source={{site_source_name}}&utm_campaign={{campaign.name}}"
-              className="w-full px-3.5 py-2.5 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-xl font-mono text-xs focus:ring-2 focus:ring-primary focus:border-primary"
+              className="w-full px-3.5 py-2.5 border border-border bg-card text-foreground placeholder-muted-foreground rounded-xl font-mono text-xs focus:ring-2 focus:ring-primary focus:border-primary"
               dir="ltr"
             />
           </div>

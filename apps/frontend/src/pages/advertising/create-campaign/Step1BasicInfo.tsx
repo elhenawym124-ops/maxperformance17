@@ -42,7 +42,7 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
           value={formData.name}
           onChange={(e) => handleInputChange("name", e.target.value)}
           placeholder="مثال: حملة صيف 2025"
-          className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground placeholder-muted dark:placeholder-muted"
+          className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground placeholder-muted-foreground"
         />
       </div>
 
@@ -62,7 +62,7 @@ export const Step1BasicInfo: React.FC<Step1BasicInfoProps> = ({
           onChange={(e) => handleInputChange("description", e.target.value)}
           placeholder="وصف الحملة..."
           rows={3}
-          className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground placeholder-muted dark:placeholder-muted"
+          className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground placeholder-muted-foreground"
         />
       </div>
 

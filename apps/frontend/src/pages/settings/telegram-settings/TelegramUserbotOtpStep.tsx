@@ -40,8 +40,8 @@ export function TelegramUserbotOtpStep({
           maxLength={5}
           className={`w-full rounded-xl border p-3 text-center font-mono text-base tracking-widest outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
             derivedTheme === "dark"
-              ? "border-border bg-muted text-foreground placeholder-muted"
-              : "border-border bg-white text-foreground placeholder-muted"
+              ? "border-border bg-muted text-foreground placeholder-muted-foreground"
+              : "border-border bg-white text-foreground placeholder-muted-foreground"
           }`}
         />
       </div>

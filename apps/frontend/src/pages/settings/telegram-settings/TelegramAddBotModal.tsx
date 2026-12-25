@@ -68,8 +68,8 @@ export function TelegramAddBotModal({
             placeholder="e.g. Sales Bot, Support Team"
             className={`w-full rounded-xl border p-3 text-xs outline-none transition focus:border-info focus:ring-1 focus:ring-info ${
               derivedTheme === "dark"
-                ? "border-border bg-muted text-foreground placeholder-muted"
-                : "border-border bg-white text-foreground placeholder-muted"
+                ? "border-border bg-muted text-foreground placeholder-muted-foreground"
+                : "border-border bg-white text-foreground placeholder-muted-foreground"
             }`}
           />
         </div>
@@ -88,8 +88,8 @@ export function TelegramAddBotModal({
             placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
             className={`w-full rounded-xl border p-3 font-mono text-xs outline-none transition focus:border-info focus:ring-1 focus:ring-info ${
               derivedTheme === "dark"
-                ? "border-border bg-muted text-foreground placeholder-muted"
-                : "border-border bg-white text-foreground placeholder-muted"
+                ? "border-border bg-muted text-foreground placeholder-muted-foreground"
+                : "border-border bg-white text-foreground placeholder-muted-foreground"
             }`}
           />
         </div>

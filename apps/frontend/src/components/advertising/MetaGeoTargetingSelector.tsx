@@ -276,7 +276,7 @@ const MetaGeoTargetingSelector: React.FC<MetaGeoTargetingSelectorProps> = ({
                   ? (isEn ? "Search region e.g. Cairo or Giza" : "ابحث عن محافظة مثل Cairo أو Giza")
                   : (isEn ? "Search city e.g. Mansoura or Tanta" : "ابحث عن مدينة مثل Mansoura أو Tanta")
               }
-              className="w-full rounded-xl border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted px-4 py-3 text-sm focus:ring-2 focus:ring-success"
+              className="w-full rounded-xl border border-border bg-card text-foreground placeholder-muted-foreground px-4 py-3 text-sm focus:ring-2 focus:ring-success"
             />
             {loading && (
               <span className={`absolute top-1/2 -translate-y-1/2 text-xs text-success dark:text-success ${isEn ? "right-3" : "left-3"}`}>

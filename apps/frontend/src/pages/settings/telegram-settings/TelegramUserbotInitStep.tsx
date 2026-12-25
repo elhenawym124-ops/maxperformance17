@@ -51,8 +51,8 @@ export function TelegramUserbotInitStep({
           placeholder="e.g. Personal Account, Sales Account"
           className={`w-full rounded-xl border p-3 text-xs outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
             derivedTheme === "dark"
-              ? "border-border bg-muted text-foreground placeholder-muted"
-              : "border-border bg-white text-foreground placeholder-muted"
+              ? "border-border bg-muted text-foreground placeholder-muted-foreground"
+              : "border-border bg-white text-foreground placeholder-muted-foreground"
           }`}
         />
       </div>
@@ -72,8 +72,8 @@ export function TelegramUserbotInitStep({
             placeholder="12345678"
             className={`w-full rounded-xl border p-3 font-mono text-xs outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
               derivedTheme === "dark"
-                ? "border-border bg-muted text-foreground placeholder-muted"
-                : "border-border bg-white text-foreground placeholder-muted"
+                ? "border-border bg-muted text-foreground placeholder-muted-foreground"
+                : "border-border bg-white text-foreground placeholder-muted-foreground"
             }`}
           />
         </div>
@@ -93,8 +93,8 @@ export function TelegramUserbotInitStep({
               placeholder="API Hash"
               className={`w-full rounded-xl border p-3 font-mono text-xs pe-12 outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
                 derivedTheme === "dark"
-                  ? "border-border bg-muted text-foreground placeholder-muted"
-                  : "border-border bg-white text-foreground placeholder-muted"
+                  ? "border-border bg-muted text-foreground placeholder-muted-foreground"
+                  : "border-border bg-white text-foreground placeholder-muted-foreground"
               }`}
             />
             <button
@@ -135,8 +135,8 @@ export function TelegramUserbotInitStep({
           placeholder="+1234567890"
           className={`w-full rounded-xl border p-3 font-mono text-xs outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
             derivedTheme === "dark"
-              ? "border-border bg-muted text-foreground placeholder-muted"
-              : "border-border bg-white text-foreground placeholder-muted"
+              ? "border-border bg-muted text-foreground placeholder-muted-foreground"
+              : "border-border bg-white text-foreground placeholder-muted-foreground"
           }`}
         />
       </div>

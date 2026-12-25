@@ -63,7 +63,7 @@ export const AssetListFiltersAndTable: React.FC<
             </div>
             <input
               type="text"
-              className="block w-full pe-10 ps-3 py-2 border border-border rounded-md leading-5 bg-card text-foreground placeholder-muted focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
+              className="block w-full pe-10 ps-3 py-2 border border-border rounded-md leading-5 bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
               placeholder="بحث بالاسم، الكود، الرقم التسلسلي..."
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}

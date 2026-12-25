@@ -48,7 +48,7 @@ export const CreativeCopyAndDestinationSection: React.FC<CreativeCopyAndDestinat
           onChange={(e) => handleChange("description", e.target.value)}
           placeholder={isEn ? "Short description appearing below headline" : "وصف مختصر يظهر أسفل العنوان"}
           maxLength={30}
-          className="w-full px-4 py-3 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary"
+          className="w-full px-4 py-3 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg focus:ring-2 focus:ring-primary"
         />
         <p className={`text-xs text-muted-foreground/80 mt-1 tabular-nums ${isEn ? "text-right" : "text-left"}`}>
           {formData.description.length}/30
@@ -87,7 +87,7 @@ export const CreativeCopyAndDestinationSection: React.FC<CreativeCopyAndDestinat
             value={formData.displayLink}
             onChange={(e) => handleChange("displayLink", e.target.value)}
             placeholder={isEn ? "e.g. store.maxp.online/sale" : "مثال: store.maxp.online/sale"}
-            className="w-full px-4 py-3 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary"
+            className="w-full px-4 py-3 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg focus:ring-2 focus:ring-primary"
           />
           <p className="mt-1 text-xs text-muted-foreground">
             {isEn ? "Text shown instead of the full URL" : "النص الذي يظهر بدلاً من الرابط الكامل"}
@@ -114,7 +114,7 @@ export const CreativeCopyAndDestinationSection: React.FC<CreativeCopyAndDestinat
             value={formData.urlParameters}
             onChange={(e) => handleChange("urlParameters", e.target.value)}
             placeholder="مثال: utm_source={{site_source_name}}&utm_campaign={{campaign.name}}"
-            className="w-full px-4 py-3 border border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary font-mono text-xs"
+            className="w-full px-4 py-3 border border-border bg-card text-foreground placeholder-muted-foreground rounded-lg focus:ring-2 focus:ring-primary font-mono text-xs"
             dir="ltr"
           />
           <p className="mt-1 text-xs text-muted-foreground">

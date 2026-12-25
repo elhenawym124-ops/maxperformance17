@@ -30,7 +30,7 @@ export function SidebarToolbar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={t("sidebar.sidebarSearchPlaceholder")}
-          className="w-full rounded-xl border border-border bg-white py-2.5 pe-10 ps-4 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-border dark:bg-muted dark:text-muted-foreground dark:placeholder-muted"
+          className="w-full rounded-xl border border-border bg-white py-2.5 pe-10 ps-4 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-border dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
         />
       </div>
       <div className="flex items-center gap-2">

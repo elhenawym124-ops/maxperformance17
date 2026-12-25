@@ -139,7 +139,7 @@ export const PagePostsSelector: React.FC<PagePostsSelectorProps> = ({
                 value={manualId}
                 onChange={(e) => setManualId(e.target.value)}
                 placeholder={isEn ? "e.g. 123456789012345" : "مثال: 123456789012345"}
-                className={`w-full py-2 text-xs border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted dark:placeholder-muted ${
+                className={`w-full py-2 text-xs border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted-foreground ${
                   isEn ? "ps-9 pe-3" : "pe-9 ps-3"
                 }`}
               />
@@ -170,7 +170,7 @@ export const PagePostsSelector: React.FC<PagePostsSelectorProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={isEn ? "Search in post text or ID..." : "بحث في نصوص المنشورات أو المعرف..."}
-            className={`w-full py-2 text-xs border border-border dark:border-border bg-card text-foreground placeholder-muted dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary ${
+            className={`w-full py-2 text-xs border border-border dark:border-border bg-card text-foreground placeholder-muted-foreground rounded-lg focus:ring-2 focus:ring-primary ${
               isEn ? "ps-9 pe-3" : "pe-9 ps-3"
             }`}
           />

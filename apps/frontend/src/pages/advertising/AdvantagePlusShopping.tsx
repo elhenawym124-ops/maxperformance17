@@ -216,7 +216,7 @@ const AdvantagePlusShopping: React.FC = () => {
                   setFormData((prev) => ({ ...prev, name: e.target.value }))
                 }
                 placeholder="مثال: حملة التسوق الذكية - عروض الموسم"
-                className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground placeholder-muted dark:placeholder-muted"
+                className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground placeholder-muted-foreground"
               />
             </div>
 
@@ -237,7 +237,7 @@ const AdvantagePlusShopping: React.FC = () => {
                   setFormData((prev) => ({ ...prev, pixelId: e.target.value }))
                 }
                 placeholder="أدخل معرف الـ Pixel"
-                className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground placeholder-muted dark:placeholder-muted"
+                className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-success bg-card text-foreground placeholder-muted-foreground"
               />
               <p className="text-xs text-muted-foreground mt-1">
                 مطلوب لتتبع التحويلات والمبيعات

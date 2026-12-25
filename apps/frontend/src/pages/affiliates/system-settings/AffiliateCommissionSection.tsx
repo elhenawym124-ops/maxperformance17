@@ -90,7 +90,7 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-muted border-border text-white placeholder-muted"
+                  ? "bg-muted border-border text-white placeholder-muted-foreground"
                   : "bg-card border-border text-foreground"
               }`}
             />
@@ -247,7 +247,7 @@ export const AffiliateCommissionSection: React.FC<
               }
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
                 isDark
-                  ? "bg-muted border-border text-white placeholder-muted"
+                  ? "bg-muted border-border text-white placeholder-muted-foreground"
                   : "bg-card border-border text-foreground"
               }`}
             />
@@ -278,7 +278,7 @@ export const AffiliateCommissionSection: React.FC<
             }
             className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary ${
               isDark
-                ? "bg-muted border-border text-white placeholder-muted"
+                ? "bg-muted border-border text-white placeholder-muted-foreground"
                 : "bg-card border-border text-foreground"
             }`}
           />

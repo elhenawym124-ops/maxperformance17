@@ -59,7 +59,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                   setNewTemplate({ ...newTemplate, name: e.target.value })
                 }
                 placeholder="مثال: مهمة مراجعة أسبوعية"
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
               />
             </div>
 
@@ -77,7 +77,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                   })
                 }
                 placeholder="وصف مختصر للقالب"
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
               />
             </div>
 
@@ -101,7 +101,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                   })
                 }
                 placeholder="عنوان المهمة التي ستُنشأ"
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted dark:placeholder-muted"
+                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
               />
             </div>
 
@@ -247,7 +247,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     ))
                   }
                   placeholder="أضف وسم واضغط Enter"
-                  className="flex-1 px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted dark:placeholder-muted"
+                  className="flex-1 px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
                 />
                 <button
                   type="button"

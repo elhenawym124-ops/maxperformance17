@@ -242,7 +242,7 @@ const DynamicCreativeOptimization: React.FC = () => {
                   setFormData((prev) => ({ ...prev, pageId: e.target.value }))
                 }
                 placeholder="أدخل معرف صفحة Facebook"
-                className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted dark:placeholder-muted"
+                className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted-foreground"
               />
             </div>
             <div>
@@ -256,7 +256,7 @@ const DynamicCreativeOptimization: React.FC = () => {
                   setFormData((prev) => ({ ...prev, name: e.target.value }))
                 }
                 placeholder="اختياري"
-                className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted dark:placeholder-muted"
+                className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground placeholder-muted-foreground"
               />
             </div>
           </div>

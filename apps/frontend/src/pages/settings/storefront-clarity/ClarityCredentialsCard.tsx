@@ -73,7 +73,7 @@ export const ClarityCredentialsCard: React.FC<ClarityCredentialsCardProps> = ({
               id="clarityProjectId"
               value={clarityProjectId}
               onChange={(e) => onProjectIdChange(e.target.value)}
-              className="min-w-0 flex-1 bg-white px-4 py-2.5 text-sm text-foreground outline-none placeholder-muted dark:bg-muted dark:text-white"
+              className="min-w-0 flex-1 bg-white px-4 py-2.5 text-sm text-foreground outline-none placeholder-muted-foreground dark:bg-muted dark:text-white"
               placeholder={t('clarity.projectIdPlaceholder', 'مثال: k3a9mz1b')}
               dir="ltr"
               aria-describedby={validationErrors.projectId ? errorId : helperId}
@@ -122,7 +122,7 @@ export const ClarityCredentialsCard: React.FC<ClarityCredentialsCardProps> = ({
               id="clarityApiToken"
               value={settings?.clarityApiToken || ''}
               onChange={(e) => onApiTokenChange(e.target.value)}
-              className="min-w-0 flex-1 bg-white px-4 py-2.5 text-sm text-foreground outline-none placeholder-muted dark:bg-muted dark:text-white"
+              className="min-w-0 flex-1 bg-white px-4 py-2.5 text-sm text-foreground outline-none placeholder-muted-foreground dark:bg-muted dark:text-white"
               placeholder={t('clarity.apiTokenPlaceholder', 'JWT API Token')}
               dir="ltr"
               aria-describedby={validationErrors.apiToken ? errorTokenId : helperTokenId}

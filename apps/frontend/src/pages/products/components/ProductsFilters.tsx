@@ -151,7 +151,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
             placeholder={isEn ? "Search by name, SKU or Tag..." : "بحث بالاسم أو SKU أو Tag..."}
             value={filters.searchQuery}
             onChange={(e) => onFilterChange("searchQuery", e.target.value)}
-            className={`w-full ${isEn ? "ps-9 pe-14" : "pe-9 ps-14"} py-2 text-xs sm:text-sm border border-border dark:border-border rounded-lg bg-muted dark:bg-muted text-foreground dark:text-muted-foreground placeholder-muted dark:placeholder-muted focus:outline-none focus:ring-1 focus:ring-border dark:focus:ring-border focus:border-border dark:focus:border-border transition-all shadow-2xs`}
+            className={`w-full ${isEn ? "ps-9 pe-14" : "pe-9 ps-14"} py-2 text-xs sm:text-sm border border-border dark:border-border rounded-lg bg-muted dark:bg-muted text-foreground dark:text-muted-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-border dark:focus:ring-border focus:border-border dark:focus:border-border transition-all shadow-2xs`}
           />
           <div className={`absolute ${isEn ? "right-2.5" : "left-2.5"} top-1/2 -translate-y-1/2 flex items-center gap-1`}>
             {filters.searchQuery ? (

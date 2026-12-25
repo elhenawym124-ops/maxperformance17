@@ -137,7 +137,7 @@ export const DetailedTargetingExclusions: React.FC<
               ? "Search interest to exclude (e.g. Dropshipping, E-commerce...)"
               : "ابحث عن اهتمام لاستبعاده (مثال: دروبشيبينج، تجارة إلكترونية...)"
           }
-          className={`w-full ${isEn ? "ps-9 pe-4 text-left" : "pe-9 ps-4 text-right"} py-2 border border-destructive dark:border-destructive/50 rounded-lg text-sm bg-card text-foreground placeholder-muted dark:placeholder-muted focus:ring-2 focus:ring-destructive`}
+          className={`w-full ${isEn ? "ps-9 pe-4 text-left" : "pe-9 ps-4 text-right"} py-2 border border-destructive dark:border-destructive/50 rounded-lg text-sm bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-destructive`}
         />
         {loading && (
           <Loader2

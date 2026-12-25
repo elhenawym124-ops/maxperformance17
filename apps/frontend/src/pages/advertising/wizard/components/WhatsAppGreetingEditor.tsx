@@ -95,7 +95,7 @@ export const WhatsAppGreetingEditor: React.FC<WhatsAppGreetingEditorProps> = ({
           }
           rows={2}
           maxLength={140}
-          className="w-full px-3 py-2 border border-success dark:border-success rounded-lg text-sm bg-card text-foreground placeholder-muted dark:placeholder-muted focus:ring-2 focus:ring-success"
+          className="w-full px-3 py-2 border border-success dark:border-success rounded-lg text-sm bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-success"
         />
         <p className={`text-[10px] text-success dark:text-success mt-1 ${isEn ? "text-right" : "text-left"}`}>
           {greeting.length}/140
@@ -130,7 +130,7 @@ export const WhatsAppGreetingEditor: React.FC<WhatsAppGreetingEditorProps> = ({
                   : "اكتب سؤالاً يظهر كزر سريع للعميل..."
               }
               maxLength={80}
-              className="flex-1 px-3 py-1.5 border border-success dark:border-success rounded-lg text-xs bg-card text-foreground placeholder-muted dark:placeholder-muted focus:ring-2 focus:ring-success"
+              className="flex-1 px-3 py-1.5 border border-success dark:border-success rounded-lg text-xs bg-card text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-success"
             />
             <button
               type="button"

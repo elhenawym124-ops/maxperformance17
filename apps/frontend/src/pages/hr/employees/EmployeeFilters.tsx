@@ -51,7 +51,7 @@ export const EmployeeFilters: React.FC<EmployeeFiltersProps> = ({
               placeholder={t("employees.searchPlaceholder")}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pe-10 bg-card border-border text-foreground placeholder-muted dark:placeholder-muted"
+              className="pe-10 bg-card border-border text-foreground placeholder-muted-foreground"
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>

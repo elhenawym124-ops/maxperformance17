@@ -79,7 +79,7 @@ export const RewardEmployeeAndTypeSection: React.FC<
               value={formData.userId}
               onChange={(e) => onChange("userId", e.target.value)}
               disabled={isEdit}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted ${
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted-foreground ${
                 validationErrors.userId ? "border-destructive" : "border-border"
               } ${isEdit ? "bg-muted dark:bg-muted cursor-not-allowed opacity-75" : ""}`}
             >
@@ -116,7 +116,7 @@ export const RewardEmployeeAndTypeSection: React.FC<
             <select
               value={formData.rewardTypeId}
               onChange={(e) => onChange("rewardTypeId", e.target.value)}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted ${
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted-foreground ${
                 validationErrors.rewardTypeId
                   ? "border-destructive"
                   : "border-border"
@@ -216,7 +216,7 @@ export const RewardEmployeeAndTypeSection: React.FC<
                     type="text"
                     value={formData.rewardName}
                     onChange={(e) => onChange("rewardName", e.target.value)}
-                    className="w-full px-4 py-2 border border-border dark:border-border bg-white dark:bg-muted dark:text-white dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary"
+                    className="w-full px-4 py-2 border border-border dark:border-border bg-white dark:bg-muted dark:text-white dark:placeholder-muted-foreground rounded-lg focus:ring-2 focus:ring-primary"
                     placeholder="مثلاً: مكافأة الأداء الاستثنائي"
                   />
                   {validationErrors.rewardName && (
@@ -232,7 +232,7 @@ export const RewardEmployeeAndTypeSection: React.FC<
                   <select
                     value={formData.rewardCategory}
                     onChange={(e) => onChange("rewardCategory", e.target.value)}
-                    className="w-full px-4 py-2 border border-border dark:border-border bg-white dark:bg-muted dark:text-white dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary"
+                    className="w-full px-4 py-2 border border-border dark:border-border bg-white dark:bg-muted dark:text-white dark:placeholder-muted-foreground rounded-lg focus:ring-2 focus:ring-primary"
                   >
                     {Object.entries(REWARD_CATEGORIES).map(([key, label]) => (
                       <option key={key} value={key}>
@@ -259,7 +259,7 @@ export const RewardEmployeeAndTypeSection: React.FC<
               min="0"
               value={formData.calculatedValue}
               onChange={(e) => onChange("calculatedValue", e.target.value)}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted font-mono tabular-nums ${
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary bg-white dark:bg-muted dark:border-border dark:text-white dark:placeholder-muted-foreground font-mono tabular-nums ${
                 validationErrors.calculatedValue
                   ? "border-destructive"
                   : "border-border"
@@ -281,7 +281,7 @@ export const RewardEmployeeAndTypeSection: React.FC<
               value={formData.reason}
               onChange={(e) => onChange("reason", e.target.value)}
               rows={3}
-              className="w-full px-4 py-2 border border-border dark:border-border bg-white dark:bg-muted dark:text-white dark:placeholder-muted rounded-lg focus:ring-2 focus:ring-primary"
+              className="w-full px-4 py-2 border border-border dark:border-border bg-white dark:bg-muted dark:text-white dark:placeholder-muted-foreground rounded-lg focus:ring-2 focus:ring-primary"
               placeholder="اكتب سبب منح المكافأة..."
             />
           </div>

@@ -223,7 +223,7 @@ export const CheckoutOrderSettingsSection: React.FC<CheckoutOrderSettingsSection
                 ? "Shipping cost will be used automatically"
                 : "سيتم استخدام مصاريف الشحن تلقائياً"
             }
-            className="w-full border-border rounded-md focus:ring-primary focus:border-primary text-sm dark:bg-muted dark:text-muted-foreground dark:placeholder-muted pe-16"
+            className="w-full border-border rounded-md focus:ring-primary focus:border-primary text-sm dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground pe-16"
             min="0"
             step="1"
           />
@@ -249,7 +249,7 @@ export const CheckoutOrderSettingsSection: React.FC<CheckoutOrderSettingsSection
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          className="w-full border-border rounded-md focus:ring-primary focus:border-primary h-16 resize-none text-sm dark:bg-muted dark:text-muted-foreground dark:placeholder-muted"
+          className="w-full border-border rounded-md focus:ring-primary focus:border-primary h-16 resize-none text-sm dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
           placeholder={t("manualOrder.k_10")}
         />
       </div>
