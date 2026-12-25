@@ -28,7 +28,7 @@ jest.mock('../../services/qpExpress/qpExpressApiClient', () => mockQpClient);
 jest.mock('../../utils/verifyToken', () => {
   const actual = jest.requireActual('../../utils/verifyToken');
   const authenticateToken = (req, _res, next) => {
-    req.user = { id: 'u1', companyId: 'comp-1', role: req.headers['x-role'], userPermissions: [] };
+    req.user = { id: 'u1', companyId: 'comp-1', role: req.headers['x-role'], userPermissions: [req.headers['x-perm']] };
     next();
   };
   return Object.assign(authenticateToken, actual, { authenticateToken });
@@ -59,6 +59,11 @@ describe('carrier settings access', () => {
     expect(mockPrisma.shippingCompany.findFirst).not.toHaveBeenCalled();
     expect(mockPrisma.shippingCompany.update).not.toHaveBeenCalled();
     expect(mockPrisma.company.update).not.toHaveBeenCalled();
+  });
+
+  test.each(['settings.shipping', 'settings.manage', 'courier.settings.manage'])('a custom role holding %s can', async (permission) => {
+    const res = await send('post', '/shipping-companies/sc-1/test-connection', 'AGENT').set('x-perm', permission);
+    expect(res.status).toBe(200);
   });
 
   test('the saved login is never sent to an address typed in the request', async () => {

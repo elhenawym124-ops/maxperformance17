@@ -14,7 +14,7 @@ import urllib.request
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import quote, unquote, urljoin, urlparse
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urljoin, urlparse, urlunparse
 
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
@@ -713,6 +713,40 @@ def _extract_pricing_links(raw_html: str, page_url: str, limit: int = 5) -> list
     return found
 
 
+_TRACKING_PARAMS = {"fbclid", "gclid", "utm_source", "utm_medium", "utm_campaign", "utm_id", "utm_content", "utm_term"}
+
+
+def _normalize_competitor_url(raw_url: str | None) -> str | None:
+    """Unwrap l.facebook.com redirect URLs, strip fbclid/utm noise, upgrade t.me channels, and reject non-URLs."""
+    s = str(raw_url or "").strip()
+    if not s:
+        return None
+    if "://" not in s:
+        # Reject raw tracking tokens or plain text saved in url column (must have a valid domain dot and no spaces)
+        if " " in s or "." not in s or "/" in s.split(".")[0]:
+            return None
+        s = f"https://{s}"
+    parsed = urlparse(s)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname or "." not in parsed.hostname:
+        return None
+    host = parsed.hostname.lower()
+    if host in ("l.facebook.com", "lm.facebook.com", "l.instagram.com"):
+        qs = dict(parse_qsl(parsed.query))
+        unwrapped = (qs.get("u") or "").strip()
+        if unwrapped.startswith(("http://", "https://")):
+            return _normalize_competitor_url(unwrapped)
+    kept_q = [(k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=False) if k.lower() not in _TRACKING_PARAMS]
+    cleaned = urlunparse((parsed.scheme, parsed.netloc, parsed.path, parsed.params, urlencode(kept_q), ""))
+    tg_match = re.match(
+        r"^https?://(?:www\.)?(?:t\.me|telegram\.me)/(?!s/|joinchat/|\+)([A-Za-z0-9_]{4,})/?$",
+        cleaned,
+        re.IGNORECASE,
+    )
+    if tg_match:
+        return f"https://t.me/s/{tg_match.group(1)}"
+    return cleaned
+
+
 async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
     if not company_id:
@@ -728,15 +762,9 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
                 return {"success": False, "error": "Competitor not found"}
             saved, _ = await repo.get_saved_items(company_id, competitor["id"])
         url = url or competitor["url"]
-        if url and "://" not in url:
-            url = f"https://{url}"
+    url = _normalize_competitor_url(url)
     if not url:
-        return {"success": False, "error": "url is required: this competitor has no saved website"}
-
-    # Public Telegram channels expose readable web feeds at https://t.me/s/<channel>
-    tg_match = re.match(r"^https?://(?:www\.)?(?:t\.me|telegram\.me)/(?!s/|joinchat/|\+)([A-Za-z0-9_]{4,})/?$", url, re.IGNORECASE)
-    if tg_match:
-        url = f"https://t.me/s/{tg_match.group(1)}"
+        return {"success": False, "error": "url is required: this competitor has no valid saved website URL"}
 
     # Finding every saved product needs the whole catalog, not just its first page.
     store = _Store(url, company_id, input_data.query, enough=10_000 if saved else input_data.limit)
@@ -938,9 +966,17 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
     alerts_sent = 0
 
     for comp in targets:
-        url = comp["url"]
-        if url and "://" not in url:
-            url = f"https://{url}"
+        url = _normalize_competitor_url(comp["url"])
+        if not url:
+            results.append({
+                "competitorId": comp["id"],
+                "competitorName": comp["name"],
+                "url": comp["url"],
+                "status": "INVALID_URL",
+                "error": "INVALID_URL",
+                "changed": False,
+            })
+            continue
         fetched = await fetch_page(
             url,
             company_id=company_id,

@@ -19,7 +19,7 @@ from sqlalchemy.orm import joinedload, selectinload
 from src.services.agent_registry import get_agent_registry
 
 from src.agents.base import BaseAgent
-from src.agents.loader import get_template, list_templates, seed_templates
+from src.agents.loader import get_template, list_templates, own_rules, seed_templates
 from src.api.admin.agents_schemas import (
     AgentChatRequest,
     AgentChatStopRequest,
@@ -218,7 +218,7 @@ def _agent_to_read(agent: AgentModel) -> AgentRead:
         description=getattr(agent, 'description', None),
         icon=getattr(agent, 'icon', None),
         soul=getattr(agent, 'soul', None),
-        rules=getattr(agent, 'rules', None),
+        rules=own_rules(getattr(agent, 'rules', None), (getattr(agent, 'persona', None) or {}).get("agentInstructions")) or None,
         skills_raw=skills_raw,
         template_slug=agent.template_slug,
         status=agent.status,
@@ -878,7 +878,7 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
         status="INACTIVE" if body.paused else "ACTIVE",
         model=model,
         soul=body.soul or (template.soul if template else None),
-        rules=body.rules or (template.rules if template else None),
+        rules=body.rules,
         persona=(
             {
                 "soulInstructions": template.instructions_soul or "",

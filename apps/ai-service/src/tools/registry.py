@@ -115,6 +115,8 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "competitor_scan_tech",
     "competitor_battlecard",
     "competitor_timeline",
+    "competitor_ad_creative_analyze",
+    "competitor_google_maps_check",
     "company_connections_list",
     "google_sheets_read",
     "google_drive_list",

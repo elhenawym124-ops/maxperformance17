@@ -111,7 +111,7 @@ async def test_competitor_scheduled_task_delivers_outbox_and_notification():
     notif_calls = [
         (sql, params)
         for sql, params in session.executed
-        if "public.notifications" in sql and "COMPETITOR_PRICE_ALERT" in sql
+        if "public.notifications" in sql and params["type"] == "COMPETITOR_PRICE_ALERT"
     ]
     assert len(notif_calls) == 1
     assert notif_calls[0][1]["cid"] == "c1"

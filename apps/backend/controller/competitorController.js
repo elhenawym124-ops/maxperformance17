@@ -1605,3 +1605,77 @@ exports.getTimeline = async (req, res) => {
     res.status(500).json({ success: false, error: 'فشل جلب الخط الزمني للمنافس' });
   }
 };
+
+exports.ingestSwipeAd = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const result = await intel.ingestSwipeAd(companyId, {
+      ...(req.body || {}),
+      competitorId: req.params.id || req.body?.competitorId || null,
+    });
+    res.status(result.success ? 201 : 400).json(result);
+  } catch (error) {
+    console.error('Error ingesting swipe ad:', error);
+    res.status(500).json({ success: false, error: error.message || 'فشل حفظ الإعلان في Swipe File' });
+  }
+};
+
+exports.listSwipeFile = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const data = await intel.listSwipeFile(companyId, {
+      competitorId: req.params.id || req.query?.competitorId || null,
+      platform: req.query?.platform || null,
+      winningOnly: req.query?.winningOnly === 'true',
+      limit: req.query?.limit || 50,
+    });
+    res.json({ success: true, count: data.length, data });
+  } catch (error) {
+    console.error('Error listing swipe file:', error);
+    res.status(500).json({ success: false, error: 'فشل جلب مكتبة الإعلانات المحفوظة' });
+  }
+};
+
+exports.analyzeAds = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const data = await intel.analyzeCompetitorAds(companyId, req.params.id);
+    if (!data) return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Error analyzing competitor ads:', error);
+    res.status(500).json({ success: false, error: 'فشل تحليل إعلانات المنافس' });
+  }
+};
+
+exports.capturePage = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const result = await intel.ingestCapturedPage(companyId, req.params.id, req.body || {});
+    if (!result) return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    res.status(result.success ? 200 : 400).json(result);
+  } catch (error) {
+    console.error('Error capturing competitor page:', error);
+    res.status(500).json({ success: false, error: 'فشل حفظ لقطة الصفحة الملتقطة' });
+  }
+};
+
+exports.checkGoogleMaps = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const result = await intel.checkGoogleMapsCompetitor(companyId, {
+      competitorId: req.params.id || req.body?.competitorId || req.query?.competitorId || null,
+      query: req.body?.query || req.query?.query || null,
+      location: req.body?.location || req.query?.location || null,
+    });
+    res.status(result.success ? 200 : 400).json(result);
+  } catch (error) {
+    console.error('Error checking competitor Google Maps:', error);
+    res.status(500).json({ success: false, error: error.message || 'فشل فحص خرائط جوجل للمنافس' });
+  }
+};

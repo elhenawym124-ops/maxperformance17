@@ -14,7 +14,7 @@ const {
   parseSettings: parseMegaSettings,
 } = require('../services/mega/megaCredentials');
 const { redactShippingCompany, keepStoredSecrets } = require('../services/shipping/shippingCompanySecrets');
-const { manageShippingPricing } = require('../middleware/shippingFinanceAccess');
+const { manageCarrierSettings } = require('../middleware/shippingFinanceAccess');
 
 const DEFAULT_API_URLS = Object.freeze({
   QP_EXPRESS: 'https://qpxpress.com:8001',
@@ -632,7 +632,7 @@ router.get('/:idOrSlug', verifyToken.authenticateToken, async (req, res) => {
 });
 
 // Create a new shipping company
-router.post('/', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
+router.post('/', verifyToken.authenticateToken, manageCarrierSettings, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { companyId } = req.user;
@@ -778,7 +778,7 @@ router.post('/', verifyToken.authenticateToken, manageShippingPricing, async (re
 });
 
 // Update a shipping company
-router.put('/:id', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
+router.put('/:id', verifyToken.authenticateToken, manageCarrierSettings, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { id } = req.params;
@@ -943,7 +943,7 @@ router.put('/:id', verifyToken.authenticateToken, manageShippingPricing, async (
 });
 
 // Toggle company active status directly
-router.patch('/:id/toggle', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
+router.patch('/:id/toggle', verifyToken.authenticateToken, manageCarrierSettings, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { id } = req.params;
@@ -991,7 +991,7 @@ router.patch('/:id/toggle', verifyToken.authenticateToken, manageShippingPricing
 });
 
 // Test connection with carrier API
-router.post('/:id/test-connection', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
+router.post('/:id/test-connection', verifyToken.authenticateToken, manageCarrierSettings, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { id } = req.params;
@@ -1348,7 +1348,7 @@ router.post('/:id/test-connection', verifyToken.authenticateToken, manageShippin
 });
 
 // Delete a shipping company
-router.delete('/:id', verifyToken.authenticateToken, manageShippingPricing, async (req, res) => {
+router.delete('/:id', verifyToken.authenticateToken, manageCarrierSettings, async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
     const { id } = req.params;

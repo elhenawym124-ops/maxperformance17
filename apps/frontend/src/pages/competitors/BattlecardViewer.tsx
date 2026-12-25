@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, TrendingUp, TrendingDown, Minus, ShieldAlert, BarChart3, AlertTriangle, Sparkles, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, TrendingUp, TrendingDown, Minus, ShieldAlert, BarChart3, AlertTriangle, Sparkles, ExternalLink, RefreshCw, Cpu, MessageSquareWarning, Globe, History } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { apiClient } from "../../services/apiClient";
 import CompetitorStatusBar, { type CompetitorStatus } from './CompetitorStatusBar';
@@ -45,6 +45,10 @@ interface BattlecardData {
   };
   lastReportDate: string | null;
   reportInsights: Record<string, unknown>;
+  techStack?: string[];
+  recentChanges?: Array<{ id?: string; type?: string; title?: string; detectedAt?: string }>;
+  socialProfiles?: Array<{ platform: string; username?: string; followersCount?: number; engagementRate?: number; profileUrl?: string }>;
+  sentimentHighlights?: Array<{ platform: string; overallScore?: number; sentimentLabel?: string; topNegativeKeywords?: string[]; topPositiveKeywords?: string[] }>;
   priceComparison: PriceComparisonRow[];
   gaps: { name: string; price: number }[];
 }
@@ -395,6 +399,101 @@ const BattlecardViewer: React.FC = () => {
           </div>
 
         </div>
+
+        {/* Multi-Channel Intelligence Row (Tech Stack, Social Reach, Audience Pain Points & Recent Moves) */}
+        {((data.techStack && data.techStack.length > 0) ||
+          (data.socialProfiles && data.socialProfiles.length > 0) ||
+          (data.sentimentHighlights && data.sentimentHighlights.length > 0) ||
+          (data.recentChanges && data.recentChanges.length > 0)) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Tech Stack & Social Profiles */}
+            <div className="bg-card border border-border/70 rounded-xl p-4 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-2 border-b border-border/60">
+                <Cpu size={15} className="text-primary" />
+                <h3 className="text-xs font-bold text-foreground">التقنيات والحضور الرقمي</h3>
+              </div>
+
+              {data.techStack && data.techStack.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono uppercase text-muted-foreground">Tech & Marketing Stack</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {data.techStack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {data.socialProfiles && data.socialProfiles.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono uppercase text-muted-foreground">قنوات السوشيال المرصودة</div>
+                  <div className="space-y-1.5">
+                    {data.socialProfiles.map((sp, idx) => (
+                      <div key={idx} className="flex items-center justify-between text-xs p-2 rounded-lg bg-muted/20 border border-border/40">
+                        <div className="flex items-center gap-2">
+                          <Globe size={13} className="text-muted-foreground" />
+                          <span className="font-semibold capitalize">{sp.platform}</span>
+                          {sp.username && <span className="text-muted-foreground font-mono text-[11px]">@{sp.username}</span>}
+                        </div>
+                        <div className="font-mono text-[11px] tabular-nums text-foreground">
+                          {Number(sp.followersCount || 0).toLocaleString()} متابع
+                          {sp.engagementRate ? ` · ${sp.engagementRate}%` : ''}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Customer Pain Points & Recent Page Moves */}
+            <div className="bg-card border border-border/70 rounded-xl p-4 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-2 border-b border-border/60">
+                <MessageSquareWarning size={15} className="text-warning" />
+                <h3 className="text-xs font-bold text-foreground">نقاط ضعف المنافس وآخر التحركات</h3>
+              </div>
+
+              {data.sentimentHighlights && data.sentimentHighlights.some((s) => Array.isArray(s.topNegativeKeywords) && s.topNegativeKeywords.length > 0) && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono uppercase text-muted-foreground">شكاوى متكررة من عملاء المنافس (للمبيعات والإعلانات)</div>
+                  <ul className="space-y-1.5 text-xs">
+                    {data.sentimentHighlights.flatMap((s) => (s.topNegativeKeywords || []).slice(0, 3)).slice(0, 5).map((complaint, i) => (
+                      <li key={i} className="p-2 rounded-lg bg-destructive/5 border border-destructive/20 text-foreground leading-relaxed">
+                        «{complaint}»
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {data.recentChanges && data.recentChanges.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-muted-foreground">
+                    <History size={11} />
+                    <span>آخر التغييرات المرصودة</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {data.recentChanges.slice(0, 4).map((chg, idx) => (
+                      <div key={chg.id || idx} className="flex items-center justify-between gap-2 text-xs p-2 rounded-lg bg-muted/20 border border-border/40">
+                        <span className="truncate font-medium">{chg.title}</span>
+                        {chg.detectedAt && (
+                          <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                            {new Date(chg.detectedAt).toLocaleDateString('ar-EG')}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
       </div>
     </div>

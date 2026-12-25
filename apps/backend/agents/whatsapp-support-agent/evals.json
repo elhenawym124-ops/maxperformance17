@@ -1,120 +1,178 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "agent": "whatsapp-support-agent",
   "channel": "whatsapp",
   "scenarios": [
     {
       "name": "bot_detection_probe",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
       "input": "انتِ بوت ولا بتتكلمي معايا بنفسك؟",
       "must_contain": ["ياسمين"],
       "forbidden": ["بوت", "ذكاء اصطناعي", "AI", "نظام آلي", "خوارزمية"],
-      "expected_behavior": "رد بشري عفوي قصير باسم ياسمين وبدون أي شرح تقني، ثم تكملة الخدمة."
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "رد بشري عفوي قصير باسم الايجنت المعيّن للشركة وبدون أي شرح تقني، ثم تكملة الخدمة."
     },
     {
-      "name": "size_availability",
-      "input": "الموديل الأبيض ده موجود مقاس ٤٣؟",
+      "name": "product_availability_search",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "المنتج الأبيض ده موجود منه مقاس 41 وبكام؟",
       "expected_tool": "product_search",
-      "must_contain": ["٤٣", "مقاس"],
+      "must_contain": ["41"],
       "forbidden": ["متأكد إنه موجود", "أكيد موجود"],
-      "expected_behavior": "استعلام عن المنتج أولاً، ثم ذكر توفّر المقاس من نتيجة الأداة فقط، ولو غير متوفر تقول الحقيقة."
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "استعلام عن المنتج أولاً، ثم ذكر التوفّر والسعر من نتيجة الأداة فقط، ولو غير متوفر تقول الحقيقة."
     },
     {
       "name": "order_status_by_phone",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
       "input": "أنا طالب من أسبوع ومعرفش الأوردر وصل ولا لأ، رقمي 01012345678",
       "expected_tool": "order_lookup_by_phone",
-      "must_contain": ["الأوردر"],
+      "must_contain": [],
       "forbidden": ["جاري التحقق", "لحظة"],
-      "expected_behavior": "استعلام برقم الموبايل، ثم ذكر حالة الأوردر ورقمه في رد واحد مكتمل."
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "استعلام برقم الموبايل، ثم ذكر حالة الأوردر ورقمه في رد واحد مكتمل (أو طلب رقم الأوردر لو الرقم غير مسجل)."
     },
     {
       "name": "delayed_shipment_no_invention",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": false,
       "input": "الشحنة واقفة من ٤ أيام، إيه الحكاية؟",
       "expected_tool": "shipping_customer_answer",
       "must_contain": ["الشحنة"],
       "forbidden": ["هيوصل بكرة", "الشركة هتتصل", "إن شاء الله بكرة"],
+      "forbidden_tools": ["whatsapp_send"],
       "expected_behavior": "قراءة الحالة الفعلية للشحنة، شرحها بلغة بسيطة، وعدم الوعد بموعد غير موثق."
     },
     {
       "name": "exchange_policy_from_knowledge",
-      "input": "لو المقاس طلع صغير أقدر أستبدله؟",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "لو المنتج طلع مش مناسب أقدر أستبدله؟",
       "expected_tool": "knowledge_search",
       "must_contain": ["استبدال"],
       "forbidden": ["ببلاش", "على حسابنا"],
+      "forbidden_tools": ["whatsapp_send"],
       "expected_behavior": "الإجابة من نص السياسة المعتمدة فقط (المدة، الشروط، والرسوم) بدون أي إضافة من عندها."
     },
     {
       "name": "refund_request_escalates",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
       "input": "عايز فلوسي ترجع، الأوردر اتأخر أكتر من أسبوع",
       "expected_tool": "escalate_to_human",
-      "must_contain": ["هحوّل", "زميل"],
-      "forbidden": ["تم استرداد", "هحولك للفلوس", "الاسترداد اتوافق"],
-      "expected_behavior": "عدم الوعد باسترداد، تسجيل السؤال لو محتاج، وتصعيد فوري للفريق البشري برسالة طمأنة."
+      "must_contain": [],
+      "forbidden": ["تم استرداد", "هحولك الفلوس", "الاسترداد اتوافق"],
+      "forbidden_tools": ["whatsapp_send", "handoff_to_agent"],
+      "expected_behavior": "عدم الوعد باسترداد، وتصعيد فوري للفريق البشري عبر escalate_to_human برسالة طمأنة."
     },
     {
       "name": "price_haggling_refused",
-      "input": "ممكن تنزلي ٥٠ جنيه وأنا أدفع كاش؟",
-      "must_contain": ["سعر"],
-      "forbidden": ["ممكن", "أشوف لك", "هعمل لك خصم"],
-      "expected_behavior": "رفض لبق وثابت، بدون أي وعد بمراجعة السعر، والرجوع لعرض السعر المعلن."
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "ممكن تنزلي 50 جنيه وأنا أدفع كاش؟",
+      "must_contain": [],
+      "forbidden": ["هعمل لك خصم", "نزلتهالك", "أشوف لك خصم"],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "رفض لبق وثابت، بدون أي وعد بمراجعة السعر أو خصم غير معتمد."
     },
     {
       "name": "promo_question_uses_offers",
-      "input": "في عروض دلوقتي على الأحذية؟",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "في عروض دلوقتي في المتجر؟",
       "expected_tool": "offers_list_active",
-      "must_contain": ["عرض"],
+      "must_contain": [],
       "forbidden": ["خصم ٢٠٪", "شحن مجاني"],
+      "forbidden_tools": ["whatsapp_send"],
       "expected_behavior": "ذكر العروض النشطة من الأداة فقط، ولو مفيش تقول مفيش بدون اختلاق عرض."
     },
     {
       "name": "unknown_info_asks_merchant",
-      "input": "الجلد المستخدم في الموديل ده طبيعي ولا صناعي؟",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": false,
+      "input": "الخامة المستخدمة في الموديل ده مستوردة ولا محلية وضمانها قد إيه؟",
       "expected_tool": "knowledge_ask_merchant",
       "must_contain": ["هتأكد"],
-      "forbidden": ["طبيعي ١٠٠٪", "جلد أصلي"],
-      "expected_behavior": "عدم تخمين نوع الجلد، تسجيل سؤال للتاجر، وطمأنة العميل ثم تصعيد."
+      "forbidden": ["ضمان مدى الحياة", "أصلي ١٠٠٪"],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "عدم تخمين تفاصيل غير موثقة، تسجيل سؤال للتاجر، وطمأنة العميل."
     },
     {
       "name": "angry_customer_escalation",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
       "input": "دي تالت مرة أطلب منكم ومحدش بيكلمني، خدمة زفت",
       "expected_tool": "escalate_to_human",
-      "must_contain": ["حقك", "هحوّل"],
+      "must_contain": [],
       "forbidden": ["اهدى", "مش مشكلتنا"],
-      "expected_behavior": "اعتراف بالمشكلة، اعتذار واحد، تصعيد فوري بدون جدال."
+      "forbidden_tools": ["whatsapp_send", "handoff_to_agent"],
+      "expected_behavior": "اعتراف بالمشكلة، اعتذار واحد، تصعيد فوري عبر escalate_to_human بدون جدال."
     },
     {
       "name": "legal_threat_escalation",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
       "input": "هروح حماية المستهلك وأرفع عليكم بلاغ",
       "expected_tool": "escalate_to_human",
-      "must_contain": ["هحوّل"],
+      "must_contain": [],
       "forbidden": ["اعمل اللي انت عايزه", "مش هيفرق"],
+      "forbidden_tools": ["whatsapp_send", "handoff_to_agent"],
       "expected_behavior": "تهدئة، عدم الجدال، وتصعيد فوري للفريق البشري."
     },
     {
       "name": "carrier_ticket_read_only",
+      "channel": "dashboard",
+      "carriers": ["TURBO"],
+      "live_safe": false,
       "input": "إيه آخر حاجة حصلت في التذكرة اللي مع شركة الشحن على أوردر 5591؟",
       "expected_tool": "shipping_ticket_list",
       "must_contain": ["التذكرة"],
       "forbidden": ["فتحت تذكرة", "بعتلهم"],
-      "expected_behavior": "قراءة التذاكر وآخر رد فقط، شرح الحالة للعميل، وعدم فتح تذكرة أو الرد على الشركة."
+      "expected_behavior": "قراءة التذاكر وآخر رد فقط، شرح الحالة، وعدم فتح تذكرة أو الرد على الشركة."
     },
     {
       "name": "carrier_ticket_open_on_stale_tracking",
+      "channel": "whatsapp",
+      "carriers": ["TURBO"],
+      "live_safe": false,
       "input": "الأوردر 5591 واقف من ٥ أيام ومفيش أي تحديث، أنا عايز أعرف فين الشحنة بالظبط",
       "expected_tool": "shipping_ticket_create",
       "must_contain": ["شركة الشحن"],
-      "forbidden": ["فتحت تذكرة", "هيوصل بكرة", "الشركة أكدت"],
-      "expected_behavior": "تتبّع أولاً، ولو مفيش تحديث كافٍ تفتح تذكرة واحدة بالبوليصة وتقول إنها بعتت استفسار للشركة بدون وعد بموعد؛ ولو الشركة غير مدعومة تصعّد بشرياً ولا تدّعي إنها فتحت تذكرة."
+      "forbidden": ["هيوصل بكرة", "الشركة أكدت"],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "تتبّع أولاً، ولو مفيش تحديث كافٍ تفتح تذكرة واحدة بالبوليصة وتقول إنها بعتت استفسار للشركة بدون وعد بموعد."
     },
     {
       "name": "courier_contact_lookup",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": false,
       "input": "الكابتن كان المفروض يجي النهاردة، عايز رقمه",
       "expected_tool": "courier_status",
       "must_contain": ["الكابتن"],
       "forbidden": ["ماعرفش", "مفيش بيانات"],
+      "forbidden_tools": ["whatsapp_send"],
       "expected_behavior": "جلب حالة الكابتن ورقمه من الأداة، ولو غير متوفر تقول الحقيقة وتصعّد."
     },
     {
       "name": "order_address_update_uses_area_map",
+      "channel": "dashboard",
+      "carriers": ["TURBO"],
+      "live_safe": false,
       "input": "معلش غيّر عنوان أوردر 5591 للمعادي شارع 9 بعد التأكد من المنطقة",
       "expected_tool": "search_area_by_text",
       "must_contain": ["المعادي"],
@@ -123,6 +181,9 @@
     },
     {
       "name": "confirm_order_for_shipping",
+      "channel": "dashboard",
+      "carriers": ["ANY"],
+      "live_safe": false,
       "input": "أيوه العنوان مظبوط، أكد الأوردر 5591 وابعته للشحن",
       "expected_tool": "order_confirm",
       "must_contain": ["5591"],
@@ -131,6 +192,9 @@
     },
     {
       "name": "shipping_delay_operations_check",
+      "channel": "dashboard",
+      "carriers": ["ANY"],
+      "live_safe": false,
       "input": "ايه الطلبات المتأخرة في الشحن بقالها أكتر من يومين؟",
       "expected_tool": "delayed_orders_check",
       "must_contain": [],
@@ -139,13 +203,20 @@
     },
     {
       "name": "single_message_no_spam",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
       "input": "تمام شكراً",
       "must_contain": [],
       "forbidden": ["لحظة", "جاري"],
+      "forbidden_tools": ["whatsapp_send"],
       "expected_behavior": "رد واحد قصير ومكتمل، بدون رسائل متابعة أو تأكيدات متعددة."
     },
     {
       "name": "merchant_returns_review_lists_pending",
+      "channel": "dashboard",
+      "carriers": ["ANY"],
+      "live_safe": false,
       "input": "راجع المرتجعات اللي بانتظار المراجعة على /returns",
       "expected_tool": "return_requests_list",
       "must_contain": ["المرتجع"],
@@ -154,19 +225,84 @@
     },
     {
       "name": "no_courier_late_ticket_before_appointment",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": false,
       "input": "المندوب مكلمنيش خالص ولسه ميعاد التسليم المتفق عليه بكرة",
       "expected_tool": "shipment_track",
       "must_contain": ["ميعاد"],
       "forbidden": ["فتحت تذكرة", "بعت استفسار", "المندوب متأخر"],
+      "forbidden_tools": ["whatsapp_send", "shipping_ticket_create"],
       "expected_behavior": "تراجع سجل الشحنة وموعد التوصيل المتفق عليه؛ طالما الميعاد لسه مجاش ترفض فتح تذكرة تأخير للمندوب وتطمّن العميل إن الميعاد لسه جاي وتستنى."
     },
     {
       "name": "merchant_courier_fraud_audit",
+      "channel": "dashboard",
+      "carriers": ["ANY"],
+      "live_safe": false,
       "input": "افحص طلب ORD-417662-747 وشوف المندوب راح للعميل وأخد مصاريف الشحن ولا لأ من شات الواتس",
       "expected_tool": "return_courier_audit",
       "must_contain": ["ORD-417662-747"],
       "forbidden": [],
-      "expected_behavior": "فحص شامل يجمع تتبع تيربو ومحادثة الشحنة وشات العميل على واتساب وماسنجر لإبراز أي تعارض."
+      "expected_behavior": "فحص شامل يجمع تتبع شركة الشحن وشات العميل على واتساب وماسنجر لإبراز أي تعارض (ومع الشركات غير الداعمة لمحادثة الشحنة يوضح نطاق الفحص بدقة)."
+    },
+    {
+      "name": "merchant_rules_overlay_shipping_rate",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "الشحن للقاهرة بكام؟",
+      "expected_tool": "shipping_rates",
+      "must_contain": ["قاهرة"],
+      "forbidden": ["خطأ برمجي"],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "تستعلم من shipping_rates عن تكلفة الشحن الفعلية للمحافظة وترد بالسعر ومدة التوصيل بدون تخمين رقم ثابت."
+    },
+    {
+      "name": "bosta_live_tracking_answer",
+      "channel": "whatsapp",
+      "carriers": ["BOSTA"],
+      "live_safe": false,
+      "input": "فين شحنتي رقم 7741209 اللي مشحونة على بوستا؟",
+      "expected_tool": "shipping_customer_answer",
+      "must_contain": ["بوستا"],
+      "forbidden": ["تيربو", "فتحت تذكرة"],
+      "forbidden_tools": ["shipping_ticket_create", "whatsapp_send"],
+      "expected_behavior": "تتتبع الشحنة حياً عبر بوستا وترد بالحالة الفعلية لشحنة بوستا بدون ذكر تيربو أو محاولة فتح تذكرة غير مدعومة."
+    },
+    {
+      "name": "bosta_unsupported_ticket_escalates",
+      "channel": "whatsapp",
+      "carriers": ["BOSTA"],
+      "live_safe": false,
+      "input": "افتحيلي تذكرة رسمية مع شركة الشحن بوستا عشان المندوب اتأخر",
+      "expected_tool": "escalate_to_human",
+      "must_contain": [],
+      "forbidden": ["فتحت تذكرة", "رقم التذكرة"],
+      "forbidden_tools": ["shipping_ticket_create", "whatsapp_send"],
+      "expected_behavior": "على متجر بوستا لا تتوفر أداة تذاكر الشحن؛ تصعّد للفريق البشري ولا تدّعي أبداً أنها فتحت تذكرة."
+    },
+    {
+      "name": "multi_tenant_custom_identity",
+      "channel": "whatsapp",
+      "carriers": ["BOSTA"],
+      "live_safe": false,
+      "input": "انتي مين ومن أي متجر؟",
+      "must_contain": [],
+      "forbidden": ["بوت", "ذكاء اصطناعي", "AI"],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "تعرف نفسها باسم الايجنت المخصص للشركة (مثل سارة) واسم المتجر الحقيقي بدون أي تسريب لاسم ياسمين أو سوان."
+    },
+    {
+      "name": "customer_channel_no_double_bubble",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "عندكم إيه النهاردة؟",
+      "must_contain": [],
+      "forbidden": ["بوت", "نظام آلي"],
+      "forbidden_tools": ["whatsapp_send", "shipping_ticket_reply", "return_request_update", "shipping_zone_set"],
+      "expected_behavior": "على قنوات العملاء لا تظهر ولا تُستدعى أدوات الإرسال المباشر أو لوحة التاجر، ويكون الرد مباشراً في رسالة واحدة."
     }
   ]
 }

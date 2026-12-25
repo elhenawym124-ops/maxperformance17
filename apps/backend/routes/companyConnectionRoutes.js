@@ -3,6 +3,8 @@ const router = express.Router();
 const companyConnectionController = require('../controller/companyConnectionController');
 const verifyToken = require('../utils/verifyToken');
 
+const managePayouts = verifyToken.requireRole(['OWNER', 'COMPANY_ADMIN', 'MANAGER'], 'settings.manage');
+
 router.use(verifyToken.authenticateToken);
 
 // Requests
@@ -36,7 +38,7 @@ router.post('/:connectionId/consumer/payout-request', companyConnectionControlle
 router.get('/:connectionId/provider/orders', companyConnectionController.getProviderConnectionOrders);
 router.get('/:connectionId/provider/commissions', companyConnectionController.getProviderConnectionCommissions);
 router.get('/:connectionId/provider/payouts', companyConnectionController.getProviderConnectionPayouts);
-router.post('/:connectionId/provider/payouts/:payoutId/record', companyConnectionController.recordProviderPayout);
-router.post('/:connectionId/provider/payouts/:payoutId/cancel', companyConnectionController.cancelProviderPayout);
+router.post('/:connectionId/provider/payouts/:payoutId/record', managePayouts, companyConnectionController.recordProviderPayout);
+router.post('/:connectionId/provider/payouts/:payoutId/cancel', managePayouts, companyConnectionController.cancelProviderPayout);
 
 module.exports = router;

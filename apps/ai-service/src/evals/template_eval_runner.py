@@ -26,7 +26,11 @@ class NormalizedEvalCase:
     name: str
     prompt: str
     description: str = ""
+    channel: str = ""
+    carriers: list[str] = field(default_factory=list)
+    live_safe: bool = False
     expected_tools: list[str] = field(default_factory=list)
+    forbidden_tools: list[str] = field(default_factory=list)
     must_contain: list[str] = field(default_factory=list)
     forbidden: list[str] = field(default_factory=list)
     raw: dict[str, Any] = field(default_factory=dict)
@@ -91,6 +95,15 @@ def normalize_eval_file(agent_slug: str, raw_data: Any) -> list[NormalizedEvalCa
                 seen.add(t)
                 dedup_tools.append(t)
 
+        forbidden_tools = (
+            _as_str_list(entry.get("forbidden_tools"))
+            + _as_str_list(entry.get("forbiddenTools"))
+        )
+        default_channel = str(raw_data.get("channel") or "").strip() if isinstance(raw_data, dict) else ""
+        channel = str(entry.get("channel") or default_channel).strip()
+        carriers = _as_str_list(entry.get("carriers"))
+        live_safe = bool(entry.get("live_safe", False))
+
         must_contain = _as_str_list(entry.get("must_contain")) + _as_str_list(entry.get("mustContain"))
         forbidden = (
             _as_str_list(entry.get("forbidden"))
@@ -104,7 +117,11 @@ def normalize_eval_file(agent_slug: str, raw_data: Any) -> list[NormalizedEvalCa
                 name=name,
                 prompt=prompt,
                 description=str(entry.get("description") or ""),
+                channel=channel,
+                carriers=carriers,
+                live_safe=live_safe,
                 expected_tools=dedup_tools,
+                forbidden_tools=forbidden_tools,
                 must_contain=must_contain,
                 forbidden=forbidden,
                 raw=entry,
@@ -128,6 +145,11 @@ def evaluate_reply(
         norm = required_tool.replace(".", "_").lower()
         if norm not in tools_set:
             failures.append(f"missing_expected_tool:{required_tool}")
+
+    for banned_tool in case.forbidden_tools:
+        norm = banned_tool.replace(".", "_").lower()
+        if norm in tools_set:
+            failures.append(f"called_forbidden_tool:{banned_tool}")
 
     for phrase in case.must_contain:
         if phrase.lower() not in text_lower:

@@ -16,6 +16,8 @@
 - `competitor.scan.tech` — كشف تقنيات موقع المنافس (Meta Pixel، TikTok Pixel، Google Analytics/GTM، Shopify/WooCommerce، Paymob، Fawry، InstaPay، واتساب)
 - `competitor.battlecard` — توليد بطاقة معركة تنافسية حيّة (مقارنة الأسعار + الفجوات + التقنيات + التغييرات + مشاعر العملاء) لدعم فريق المبيعات
 - `competitor.timeline` — عرض الخط الزمني الموحّد لكل تحركات المنافس (تغيرات الصفحات والأسعار والإعلانات ومنشورات السوشيال والتقارير)
+- `competitor.ad.creative.analyze` — تحليل إعلانات المنافس المؤرشفة في Swipe File (الإعلانات الرابحة النشطة ≥ 14 يوماً، الـ Hooks، الزوايا التسويقية، وصفحات الهبوط) لتجهيز حملات مضادة
+- `competitor.google.maps.check` — فحص تقييم المنافس وعدد مراجعاته وتحليل أبرز شكاوى العملاء على خرائط جوجل (Places API / Serper Maps)
 - `competitor.schedule.tracking` — جدولة متابعة يومية أو دورية تلقائية للمنافسين في الخلفية (بموافقة التاجر)
 - `competitor.save` — حفظ منافس ومنتجاته وإعلاناته، أو تحديث أسعار منتجاته (بموافقة التاجر)
 - `competitor.generate.report` — إنشاء تقرير عن منافس وحفظه في صفحة التقارير (بموافقة التاجر)

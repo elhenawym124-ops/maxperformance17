@@ -1314,11 +1314,12 @@ async function sendFixedResponse(comment, fixedMessage) {
   }
 }
 
+// Returns null when there is no reply: the prompt is an instruction and must never be posted.
 async function sendAiResponse(comment, aiPrompt) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    console.warn(`⚠️ [AI-REPLY] OPENAI_API_KEY not set, falling back to prompt as message for comment ${comment.id}`);
-    return aiPrompt;
+    console.warn(`⚠️ [AI-REPLY] OPENAI_API_KEY not set, comment ${comment.id} left unanswered`);
+    return null;
   }
   try {
     const response = await axios.post('https://api.openai.com/v1/chat/completions', {
@@ -1333,10 +1334,10 @@ async function sendAiResponse(comment, aiPrompt) {
       headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       timeout: 15000,
     });
-    return response.data?.choices?.[0]?.message?.content?.trim() || aiPrompt;
+    return response.data?.choices?.[0]?.message?.content?.trim() || null;
   } catch (error) {
     console.error(`❌ [AI-REPLY] Error generating AI response for comment ${comment.id}:`, error?.response?.data || error.message);
-    return aiPrompt;
+    return null;
   }
 }
 

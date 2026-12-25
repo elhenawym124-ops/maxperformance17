@@ -1,7 +1,7 @@
 const mockPrisma = {
   competitor: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn(), count: jest.fn() },
   competitorProduct: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), count: jest.fn() },
-  competitorAd: { findMany: jest.fn(), create: jest.fn(), count: jest.fn() },
+  competitorAd: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), count: jest.fn() },
   competitorReport: { findMany: jest.fn(), count: jest.fn(), create: jest.fn() },
   competitorSocialProfile: { create: jest.fn() },
   competitorPriceHistory: { create: jest.fn(), findMany: jest.fn() },
@@ -648,6 +648,97 @@ describe('CompetitorController', () => {
       expect(summary.positiveCount).toBe(1);
       expect(summary.painPointSamples[0]).toContain('غالي');
       expect(summary.audienceQuestions[0]).toContain('بكام');
+    });
+  });
+
+  describe('Phase 2 & 3 Swipe File, Creative Analysis, Geo-IP Capture, and Google Maps', () => {
+    it('unwraps Meta l.facebook.com redirect URLs cleanly', () => {
+      const intel = require('../../services/competitorIntelConnectors');
+      const unwrapped = intel.unwrapTrackingUrl(
+        'https://l.facebook.com/l.php?u=https%3A%2F%2F3cschool.net%2Fpricing&h=AT0abc'
+      );
+      expect(unwrapped).toBe('https://3cschool.net/pricing');
+    });
+
+    it('ingests a swipe ad with longevity calculation, angle tagging, and URL unwrapping', async () => {
+      mockPrisma.competitor.findFirst.mockResolvedValue({ id: 'c1', name: '3C Coding', url: 'https://3cschool.net' });
+      mockPrisma.competitorAd.findFirst.mockResolvedValue(null);
+      mockPrisma.competitorAd.create.mockImplementation(async ({ data }) => ({ id: 'ad_new_1', ...data }));
+
+      const oldStart = new Date(Date.now() - 20 * 86400000).toISOString();
+      const req = {
+        user: { companyId: 'company-1' },
+        params: { id: 'c1' },
+        body: {
+          platform: 'facebook',
+          headline: 'احجز حصة تجريبية مجانية لطفلك',
+          copy: 'تعلم البرمجة والذكاء الاصطناعي من سن 6 سنوات',
+          cta: 'احجز الآن',
+          destinationUrl: 'https://l.facebook.com/l.php?u=https%3A%2F%2F3cschool.net%2Fregister',
+          startedAt: oldStart,
+        },
+      };
+      const res = createResponse();
+      await controller.ingestSwipeAd(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(201);
+      const out = res.json.mock.calls[0][0];
+      expect(out.success).toBe(true);
+      expect(out.ad.destinationUrl).toBe('https://3cschool.net/register');
+      expect(out.ad.angle).toBe('free_trial_lead');
+      expect(out.ad.daysActive).toBeGreaterThanOrEqual(20);
+      expect(out.ad.isWinningCandidate).toBe(true);
+    });
+
+    it('analyzes swiped ads and identifies winning candidates and hooks', async () => {
+      mockPrisma.competitor.findFirst.mockResolvedValue({ id: 'c1', name: '3C Coding', url: 'https://3cschool.net' });
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000);
+      mockPrisma.competitorAd.findMany.mockResolvedValue([
+        {
+          id: 'a1',
+          competitorId: 'c1',
+          competitor: { id: 'c1', name: '3C Coding' },
+          platform: 'facebook',
+          headline: 'خصم 30% على اشتراك الصيف',
+          copy: 'خصم 30% على باقة البرمجة',
+          cta: 'سجل الآن',
+          status: 'active',
+          firstSeen: thirtyDaysAgo,
+          lastSeen: new Date(),
+          destinationUrl: 'https://3cschool.net',
+          metadata: { angle: 'offer_discount', hook: 'خصم 30% على اشتراك الصيف' },
+        },
+      ]);
+
+      const req = { user: { companyId: 'company-1' }, params: { id: 'c1' } };
+      const res = createResponse();
+      await controller.analyzeAds(req, res);
+
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        success: true,
+        data: expect.objectContaining({
+          totalAds: 1,
+          winningCandidatesCount: 1,
+          dominantAngle: 'offer_discount',
+        }),
+      }));
+    });
+
+    it('returns GOOGLE_MAPS_KEY_REQUIRED with direct Google Maps URL when no Places/Serper key is set', async () => {
+      mockPrisma.company.findUnique.mockResolvedValue({ settings: null });
+      const req = {
+        user: { companyId: 'company-1' },
+        params: {},
+        body: { query: '3C Coding School', location: 'الإسكندرية' },
+      };
+      const res = createResponse();
+      await controller.checkGoogleMaps(req, res);
+
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        success: true,
+        status: 'GOOGLE_MAPS_KEY_REQUIRED',
+        googleMapsSearchUrl: expect.stringContaining('https://www.google.com/maps/search/'),
+      }));
     });
   });
 });

@@ -38,7 +38,10 @@ function createDefaultSession(title?: unknown): CopilotSession {
   };
 }
 
-export function useCopilotSessions(companyId?: string | null) {
+/** `linked` is a conversation a link asks for. `at` changes when the same one has something new. */
+export function useCopilotSessions(companyId?: string | null, linked?: { id: string | null; at: string | null }) {
+  const linkedId = linked?.id;
+  const linkedAt = linked?.at;
   const storageSuffix = companyId || "default";
   const SESSIONS_KEY = `maxp_mb_copilot_sessions_${storageSuffix}`;
   const ACTIVE_ID_KEY = `maxp_mb_copilot_active_id_${storageSuffix}`;
@@ -124,7 +127,9 @@ export function useCopilotSessions(companyId?: string | null) {
           }
 
           setSessions(cloudSessions);
-          if (!cloudSessions.some((s) => s.id === activeSessionId)) {
+          if (cloudSessions.some((s) => s.id === linkedId)) {
+            setActiveSessionId(linkedId as string);
+          } else if (!cloudSessions.some((s) => s.id === activeSessionId)) {
             setActiveSessionId(cloudSessions[0].id);
           }
         } else if (res.success && Array.isArray(res.data) && res.data.length === 0) {
@@ -161,7 +166,7 @@ export function useCopilotSessions(companyId?: string | null) {
     return () => {
       isMounted = false;
     };
-  }, [companyId]);
+  }, [companyId, linkedId, linkedAt]);
 
   // Keep activeSessionId valid if sessions change
   useEffect(() => {

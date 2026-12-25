@@ -60,6 +60,29 @@ class CompetitorTimelineInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+class CompetitorAdCreativeAnalyzeInput(BaseModel):
+    competitor_id: str = Field(
+        description="Tracked competitor ID whose saved/swiped ads should be analyzed for winning longevity, Hooks, Angles, and CTAs"
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class CompetitorGoogleMapsCheckInput(BaseModel):
+    competitor_id: str | None = Field(
+        default=None,
+        description="Tracked competitor ID (optional if query is given; updates Google Business rating summary when given)",
+    )
+    query: str | None = Field(
+        default=None,
+        description="Business name to check on Google Maps (e.g. '3C Coding School')",
+    )
+    location: str | None = Field(
+        default=None,
+        description="City or country hint (e.g. 'الإسكندرية' or 'مصر')",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 async def competitor_instagram_inspect(input_data: CompetitorInstagramInspectInput) -> dict[str, Any]:
     """Inspect a competitor's public Instagram Business/Creator profile and recent posts via official Business Discovery API."""
     from src.tools.backend_client import BackendAPIError, get_backend_client
@@ -225,6 +248,72 @@ async def competitor_timeline(input_data: CompetitorTimelineInput) -> dict[str, 
     return {"success": True, **data, "untrusted": True}
 
 
+async def competitor_ad_creative_analyze(input_data: CompetitorAdCreativeAnalyzeInput) -> dict[str, Any]:
+    """Analyze a competitor's Swipe File ads for longevity (Days Active), winning candidates, Hooks, Angles, and CTAs."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id or not input_data.competitor_id:
+        return {"success": False, "error": "company_id and competitor_id are required"}
+
+    try:
+        res = await get_backend_client().request_capability(
+            "GET",
+            f"/api/v1/competitors/{input_data.competitor_id}/ads/analyze",
+            params={"companyId": company_id},
+        )
+    except BackendAPIError as exc:
+        return {
+            "success": False,
+            "error": exc.message or "AD_CREATIVE_ANALYZE_FAILED",
+            "message": f"تعذر تحليل إعلانات المنافس: {exc.message}",
+        }
+
+    data = res.get("data") or {}
+    if isinstance(data.get("winningAds"), list):
+        data["winningAds"] = fit_rows(data["winningAds"])
+    return {"success": True, **data, "untrusted": True}
+
+
+async def competitor_google_maps_check(input_data: CompetitorGoogleMapsCheckInput) -> dict[str, Any]:
+    """Check a competitor's Google Maps rating, review count, and ephemeral customer review pain-points."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    if not input_data.competitor_id and not (input_data.query or "").strip():
+        return {"success": False, "error": "competitor_id or query is required"}
+
+    body: dict[str, Any] = {"companyId": company_id}
+    if input_data.competitor_id:
+        body["competitorId"] = input_data.competitor_id
+    if input_data.query:
+        body["query"] = input_data.query.strip()
+    if input_data.location:
+        body["location"] = input_data.location.strip()
+
+    try:
+        res = await get_backend_client().request_capability(
+            "POST", "/api/v1/competitors/google-maps/check", json_body=body
+        )
+    except BackendAPIError as exc:
+        return {
+            "success": False,
+            "error": exc.message or "GOOGLE_MAPS_CHECK_FAILED",
+            "message": f"تعذر فحص نشاط المنافس على خرائط جوجل: {exc.message}",
+        }
+    except Exception as exc:
+        return {
+            "success": False,
+            "error": str(exc)[:180],
+            "message": f"تعذر الاتصال بخدمة خرائط جوجل حالياً: {str(exc)[:180]}",
+        }
+
+    res["untrusted"] = True
+    return res
+
+
 competitor_instagram_inspect_tool = FunctionTool(
     name="competitor_instagram_inspect",
     description=(
@@ -275,10 +364,32 @@ competitor_timeline_tool = FunctionTool(
     input_model=CompetitorTimelineInput,
 )
 
+competitor_ad_creative_analyze_tool = FunctionTool(
+    name="competitor_ad_creative_analyze",
+    description=(
+        "Analyze a competitor's archived/swiped ads (Swipe File) to surface winning candidates (active >= 14 days or "
+        "multiple active variants), top Hooks, marketing Angles, CTAs, and landing pages — ready to build counter-ad briefs."
+    ),
+    func=competitor_ad_creative_analyze,
+    input_model=CompetitorAdCreativeAnalyzeInput,
+)
+
+competitor_google_maps_check_tool = FunctionTool(
+    name="competitor_google_maps_check",
+    description=(
+        "Check a competitor's Google Maps profile (rating, reviews count, address, phone) and analyze customer pain points "
+        "from recent reviews (via official Places API / Serper Maps, or direct Google Maps link when no key is configured)."
+    ),
+    func=competitor_google_maps_check,
+    input_model=CompetitorGoogleMapsCheckInput,
+)
+
 __all_tools__ = [
     competitor_instagram_inspect_tool,
     competitor_youtube_analyze_tool,
     competitor_scan_tech_tool,
     competitor_battlecard_tool,
     competitor_timeline_tool,
+    competitor_ad_creative_analyze_tool,
+    competitor_google_maps_check_tool,
 ]

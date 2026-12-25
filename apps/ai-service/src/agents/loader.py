@@ -168,6 +168,18 @@ async def seed_templates(session: AsyncSession) -> list[AgentTemplate]:
     return seeded
 
 
+def own_rules(rules: str | None, *agents_files: str | None) -> str:
+    """The rules written for this agent, or "" when `rules` is only a copy of its AGENTS.md.
+
+    Hiring used to save the template's AGENTS.md there, and nothing has updated it since, so once the
+    agent's own AGENTS.md was edited the copy brought the old text back. The copy is told by its title,
+    the one line that stays the same when the text under it is edited or its template gets a new version.
+    """
+    text = (rules or "").strip()
+    titles = {(file or "").strip().split("\n", 1)[0].strip() for file in agents_files}
+    return "" if text.split("\n", 1)[0].strip() in titles else text
+
+
 async def get_template(slug: str, session: AsyncSession) -> AgentTemplate | None:
     result = await session.execute(
         select(AgentTemplate).where(AgentTemplate.slug == slug)

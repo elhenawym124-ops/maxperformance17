@@ -149,13 +149,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
             # Capability drift detector: hourly manifest ↔ catalog diff.
             try:
+                from src.tools.drift import run_drift_check, start_drift_loop
+                start_drift_loop()  # first, so a failed check here is tried again in an hour
                 sf = db_session.async_session
                 if sf:
                     async with sf() as _s:
-                        from src.tools.drift import run_drift_check
                         await run_drift_check(_s)
-                from src.tools.drift import start_drift_loop
-                start_drift_loop()
             except Exception as exc:
                 log = structlog.get_logger()
                 log.warning("Capability drift startup skipped", error=str(exc))

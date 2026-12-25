@@ -461,6 +461,34 @@ export const Settings: React.FC = () => {
               <Toggle enabled={settings.adChangeAlerts} onChange={(v) => setSettings((s) => ({ ...s, adChangeAlerts: v }))} />
             </div>
           </div>
+
+          {/* Section 6: MaxP Browser Extension (Foreplay-style Capture + Egyptian Geo-IP) */}
+          <div className="bg-card border border-border/70 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border/60">
+              <div className="flex items-center gap-2">
+                <Globe size={15} className="text-primary" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                  إضافة متصفح MaxP (Swipe File + التقاط المواقع المصرية Geo-IP)
+                </h2>
+              </div>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/20">
+                Chrome MV3
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              تتيح إضافة <strong>MaxP Competitor Clipper</strong> التقاط إعلانات المنافسين بنقرة واحدة من <strong>Meta Ad Library</strong> و<strong>TikTok Creative Center</strong> (وحفظ الصور قبل انتهاء روابط CDN)، وكذلك التقاط أسعار المواقع المصرية المحجوبة جغرافياً من جهازك مباشرة.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] bg-muted/20 border border-border/60 rounded-lg p-3">
+              <div>
+                <div className="font-semibold text-foreground">1. رابط الـ API للإضافة:</div>
+                <code className="text-[10px] font-mono text-primary break-all">{window.location.origin}/api/v1/competitors</code>
+              </div>
+              <div>
+                <div className="font-semibold text-foreground">2. مجلد الإضافة (Load Unpacked):</div>
+                <code className="text-[10px] font-mono text-muted-foreground">apps/competitor-extension</code>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

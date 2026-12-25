@@ -1048,6 +1048,119 @@ async def shipment_conversation_send(input_data: ShipmentConversationSendInput) 
         return _executed_result("SHIPMENT_CONVERSATION_SEND", {"success": False, "error": str(exc)})
 
 
+_BOSTA_STATE_TO_INTERNAL: dict[str, str] = {
+    "pickup requested": "PENDING",
+    "waiting for route": "PENDING",
+    "route assigned": "PROCESSING",
+    "waiting for pickup": "PROCESSING",
+    "picking up": "PROCESSING",
+    "picked up": "PICKED_UP",
+    "received at warehouse": "PROCESSING",
+    "in transit between hubs": "IN_TRANSIT",
+    "delivering": "OUT_FOR_DELIVERY",
+    "arrived at customer": "OUT_FOR_DELIVERY",
+    "out for delivery": "OUT_FOR_DELIVERY",
+    "delivered": "DELIVERED",
+    "delivery confirmed": "DELIVERED",
+    "canceled": "CANCELLED",
+    "cancelled": "CANCELLED",
+    "terminated": "CANCELLED",
+    "exception": "DELAYED",
+    "returned to business": "RETURNED",
+    "returned": "RETURNED",
+    "lost": "LOST",
+    "damaged": "DAMAGED",
+}
+
+
+def _normalize_bosta_tracking(raw: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Normalize a Bosta live tracking API payload into canonical carrier_tracking fields."""
+    if not isinstance(raw, dict):
+        return None
+    data = raw.get("data") if isinstance(raw.get("data"), dict) else raw
+    if not isinstance(data, dict):
+        return None
+
+    current_status = data.get("CurrentStatus") if isinstance(data.get("CurrentStatus"), dict) else {}
+    raw_state = (
+        current_status.get("state")
+        or (data.get("state").get("value") if isinstance(data.get("state"), dict) else data.get("state"))
+        or data.get("status")
+        or ""
+    )
+    raw_state_str = str(raw_state or "").strip()
+    if not raw_state_str:
+        return None
+
+    internal_status = _BOSTA_STATE_TO_INTERNAL.get(raw_state_str.lower(), raw_state_str.upper())
+    courier = data.get("courier") if isinstance(data.get("courier"), dict) else {}
+    transit_events = data.get("TransitEvents") if isinstance(data.get("TransitEvents"), list) else []
+    history = [
+        {
+            "status": ev.get("state") or ev.get("status") or "",
+            "timestamp": ev.get("timestamp") or ev.get("time") or "",
+            "hub": ev.get("hub") or "",
+            "reason": ev.get("reason") or ev.get("exceptionReason") or "",
+        }
+        for ev in transit_events
+        if isinstance(ev, dict)
+    ]
+
+    latest_reason = (
+        current_status.get("exceptionReason")
+        or data.get("exceptionReason")
+        or (history[-1].get("reason") if history else "")
+        or ""
+    )
+    return {
+        "provider": "BOSTA",
+        "shippingCompany": "بوستا (Bosta)",
+        "status": raw_state_str,
+        "internalStatus": internal_status,
+        "captainName": str(courier.get("name") or data.get("captainName") or "").strip(),
+        "captainPhone": str(courier.get("phone") or data.get("captainPhone") or "").strip(),
+        "branchName": str(current_status.get("hub") or (history[-1].get("hub") if history else "") or "").strip(),
+        "delayReason": str(latest_reason).strip() if internal_status in ("DELAYED", "POSTPONED", "FAILED_ATTEMPT") else "",
+        "returnReason": str(latest_reason).strip() if internal_status == "RETURNED" else "",
+        "lastUpdate": str(current_status.get("timestamp") or data.get("updatedAt") or "").strip(),
+        "deliveryAttempts": data.get("deliveryAttempts") or [],
+        "orderStatusHistory": history,
+        "raw": data,
+    }
+
+
+def _normalize_qp_express_tracking(raw: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Normalize a QP Express live tracking API payload into canonical carrier_tracking fields."""
+    if not isinstance(raw, dict):
+        return None
+    data = raw.get("data") if isinstance(raw.get("data"), dict) else raw
+    if not isinstance(data, dict) or data.get("found") is False:
+        return None
+
+    status_code = str(data.get("status") or data.get("statusCode") or "").strip()
+    status_label = str(data.get("statusLabel") or "").strip()
+    if not status_code and not status_label:
+        return None
+
+    note = str(data.get("statusNote") or "").strip()
+    upper = status_code.upper()
+    return {
+        "provider": "QP_EXPRESS",
+        "shippingCompany": "كيو بي إكسبريس (QP Express)",
+        "status": status_label or status_code,
+        "internalStatus": upper or status_label,
+        "captainName": str(data.get("driverName") or data.get("captainName") or "").strip(),
+        "captainPhone": str(data.get("driverPhone") or data.get("captainPhone") or "").strip(),
+        "branchName": str(data.get("city") or "").strip(),
+        "delayReason": note if upper in ("DELAYED", "POSTPONED", "FAILED_ATTEMPT") else "",
+        "returnReason": note if upper in ("RETURNED", "RETURNED_TO_COMPANY") else "",
+        "lastUpdate": str(data.get("updatedDate") or data.get("collectStatusDate") or "").strip(),
+        "deliveryAttempts": [],
+        "orderStatusHistory": [],
+        "raw": data,
+    }
+
+
 async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
     """Track a shipment by order number, tracking code, or AWB in real time."""
     company_id = input_data.company_id or ""
@@ -1075,8 +1188,20 @@ async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
 
     client = get_backend_client()
     carrier_tracking: dict[str, Any] | None = None
-    # Query Turbo live API only when carrier is TURBO, turboTrackingNumber exists, or order wasn't found locally
-    if not order_info or shipping_carrier == "TURBO" or turbo_tracking:
+    # Dispatch live carrier API based on the order's actual shipping carrier.
+    if shipping_carrier == "BOSTA" and (resolved_tracking or code):
+        try:
+            bosta_res = await client.track_bosta_shipment(company_id, resolved_tracking or code)
+            carrier_tracking = _normalize_bosta_tracking(bosta_res)
+        except Exception:
+            pass
+    elif shipping_carrier in ("QP_EXPRESS", "QPEXPRESS") and (resolved_tracking or code):
+        try:
+            qp_res = await client.track_qp_express_shipment(company_id, resolved_tracking or code)
+            carrier_tracking = _normalize_qp_express_tracking(qp_res)
+        except Exception:
+            pass
+    elif not order_info or shipping_carrier == "TURBO" or turbo_tracking:
         try:
             track_res = await client.track_shipment_by_code(company_id, turbo_tracking or code)
             if track_res.get("success") or track_res.get("data"):
@@ -1092,7 +1217,7 @@ async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
         }
 
     status = (
-        (carrier_tracking and (carrier_tracking.get("status") or carrier_tracking.get("internalStatus")))
+        (carrier_tracking and (carrier_tracking.get("internalStatus") or carrier_tracking.get("status")))
         or (order_info and (order_info.get("shipmentStatus") or order_info.get("status")))
         or "PROCESSING"
     )
@@ -1117,7 +1242,13 @@ async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
 
     carrier_display = (
         shipping_company
-        or ("تربو للشحن (Turbo)" if carrier_tracking else "غير محدد بعد")
+        or (carrier_tracking and carrier_tracking.get("shippingCompany"))
+        or ("تربو للشحن (Turbo)" if (carrier_tracking and not shipping_carrier) else "غير محدد بعد")
+    )
+    resolved_carrier_code = (
+        shipping_carrier
+        or (carrier_tracking and carrier_tracking.get("provider"))
+        or ("TURBO" if carrier_tracking else "")
     )
     final_tracking = resolved_tracking or turbo_tracking or code
     appointment = appointment_info(order_info)
@@ -1141,7 +1272,7 @@ async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
         "address": (order_info and (order_info.get("customerAddress") or order_info.get("shippingAddress"))) or "",
         "carrier": carrier_display,
         "shippingCompany": carrier_display,
-        "shippingCarrier": shipping_carrier or ("TURBO" if carrier_tracking else ""),
+        "shippingCarrier": resolved_carrier_code,
         "shippedAt": shipped_at,
         "captainName": captain_name,
         "captainPhone": captain_phone,

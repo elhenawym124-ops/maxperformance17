@@ -48,7 +48,7 @@ def upgrade() -> None:
                     ON ai.knowledge_embeddings (company_id)
                 ';
             ELSE
-                RAISE NOTICE ''pgvector not available; skipping ai.knowledge_embeddings'';
+                RAISE NOTICE 'pgvector not available; skipping ai.knowledge_embeddings';
             END IF;
         END $$;
     """)

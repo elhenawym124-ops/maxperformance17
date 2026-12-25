@@ -6,9 +6,13 @@ Additive, idempotent migration:
   - Adds composite tenant-first indexes on ``ai.approvals``, ``ai.tool_calls``,
     ``ai.knowledge_questions``, ``ai.ai_agent_runs``, ``ai.ai_usage_events``,
     and ``ai.self_review_log``.
+  - Creates ``ai.ai_agent_tasks`` and ``ai.ai_agent_runs`` where they are missing.
 
-Revision ID: 0035
-Revises: 0034
+First published as a second revision 0035, so no database ever ran it; moved to
+the end of the chain.
+
+Revision ID: 0039
+Revises: 0038
 Create Date: 2026-12-13 00:00:00.000000
 """
 from __future__ import annotations
@@ -18,13 +22,61 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0035"
-down_revision: Union[str, None] = "0034"
+revision: str = "0039"
+down_revision: Union[str, None] = "0038"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # Revision 4038cf1010f4 skipped these two tables on the live database.
+    op.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ai.ai_agent_tasks (
+            id VARCHAR PRIMARY KEY,
+            company_id VARCHAR NOT NULL,
+            agent_id VARCHAR NOT NULL,
+            title VARCHAR NOT NULL,
+            description TEXT,
+            status VARCHAR NOT NULL,
+            priority VARCHAR NOT NULL,
+            dag_plan JSONB,
+            checkpoint JSONB,
+            checked_out_by VARCHAR,
+            checked_out_at TIMESTAMPTZ,
+            completed_at TIMESTAMPTZ,
+            created_by VARCHAR,
+            parent_task_id VARCHAR,
+            trace_id VARCHAR,
+            task_metadata JSONB,
+            created_at TIMESTAMPTZ NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL
+        )
+        """
+    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_ai_ai_agent_tasks_agent_id ON ai.ai_agent_tasks (agent_id)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_ai_ai_agent_tasks_company_id ON ai.ai_agent_tasks (company_id)")
+    op.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ai.ai_agent_runs (
+            id VARCHAR PRIMARY KEY,
+            task_id VARCHAR NOT NULL REFERENCES ai.ai_agent_tasks (id),
+            company_id VARCHAR NOT NULL,
+            agent_id VARCHAR NOT NULL,
+            step_name VARCHAR,
+            step_index INTEGER NOT NULL,
+            status VARCHAR NOT NULL,
+            output JSONB,
+            error TEXT,
+            cost_tokens INTEGER,
+            latency_ms INTEGER,
+            model_used VARCHAR,
+            provider_used VARCHAR,
+            created_at TIMESTAMPTZ NOT NULL
+        )
+        """
+    )
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     ai_tables = set(inspector.get_table_names(schema="ai"))

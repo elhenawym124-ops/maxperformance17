@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "MaxP Competitor Clipper (Swipe File & Geo-IP)",
+  "version": "1.0.0",
+  "description": "التقاط إعلانات المنافسين من Meta Ad Library و TikTok Creative Center وصفحات الأسعار المصرية مباشرة إلى MaxP Swipe File.",
+  "permissions": ["activeTab", "storage", "scripting"],
+  "host_permissions": [
+    "https://maxp.online/*",
+    "https://www.facebook.com/ads/library/*",
+    "https://ads.tiktok.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "احفظ في MaxP"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.facebook.com/ads/library/*",
+        "https://ads.tiktok.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

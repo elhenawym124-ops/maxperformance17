@@ -69,6 +69,15 @@ if (fs.existsSync(CATALOG_SEED_FILE)) {
   for (const m of matches) allCanonicalToolNames.add(m[1].replace(/\./g, "_"));
 }
 
+// 2c. Old names the runtime still accepts for handoff_to_agent (canonical_tool_name)
+const NAMES_FILE = path.join(ROOT, "apps/ai-service/src/tools/names.py");
+const handoffAliases = /_HANDOFF_TO_AGENT_ALIASES = frozenset\(\{([^}]*)\}\)/.exec(
+  fs.readFileSync(NAMES_FILE, "utf-8"),
+);
+if (handoffAliases && allCanonicalToolNames.has("handoff_to_agent")) {
+  for (const m of handoffAliases[1].matchAll(/"([^"]+)"/g)) allCanonicalToolNames.add(m[1]);
+}
+
 // 3. Check registry.py registers all tools
 const registryContent = fs.readFileSync(REGISTER_ALL_FILE, "utf-8");
 const registryToolNames = new Set();

@@ -21,7 +21,9 @@ def upgrade() -> None:
     # Drop existing FK if it exists
     op.execute('ALTER TABLE ai.provider_logs DROP CONSTRAINT IF EXISTS provider_logs_key_id_fkey')
     
-    # Add correct FK to public.ai_keys
+    # Add correct FK to public.ai_keys (owned by the backend; absent on a fresh database)
+    if not sa.inspect(op.get_bind()).has_table("ai_keys", schema="public"):
+        return
     op.execute(
         'ALTER TABLE ai.provider_logs '
         'ADD CONSTRAINT provider_logs_key_id_fkey '

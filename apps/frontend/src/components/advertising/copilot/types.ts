@@ -6,17 +6,23 @@ export interface AgentTelemetry {
   status?: string;
 }
 
+export interface ToolCall {
+  tool?: string;
+  name?: string;
+  status?: string;
+  result?: any;
+  args?: any;
+  /** Set when the action waits for the merchant. */
+  draft_id?: string;
+  action_type?: string;
+  action_args?: any;
+}
+
 export interface Message {
   id: string;
   sender: "user" | "agent";
   text: string;
-  toolCalls?: Array<{
-    tool?: string;
-    name?: string;
-    status?: string;
-    result?: any;
-    args?: any;
-  }>;
+  toolCalls?: ToolCall[];
   telemetry?: AgentTelemetry;
   timestamp: string | Date;
   attachments?: Array<{

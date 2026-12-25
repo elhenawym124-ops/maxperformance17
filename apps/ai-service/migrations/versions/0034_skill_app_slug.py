@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from typing import Sequence, Union
 
-import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0034"
@@ -22,18 +21,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "skills",
-        sa.Column("app_slug", sa.String(length=100), nullable=True),
-        schema="ai",
-    )
-    op.create_index(
-        "ix_ai_skills_app_slug",
-        "skills",
-        ["app_slug"],
-        unique=False,
-        schema="ai",
-    )
+    op.execute("ALTER TABLE ai.skills ADD COLUMN IF NOT EXISTS app_slug VARCHAR(100)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_ai_skills_app_slug ON ai.skills (app_slug)")
 
 
 def downgrade() -> None:

@@ -1,6 +1,6 @@
 import { normalizeToolName, TOOL_CHIP_FALLBACK } from "../agent-studio/toolChips";
 import { AgentStudioMarkdownMessage } from "../agent-studio/AgentStudioMarkdownMessage";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   Bot,
   Sparkles,
@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Copy,
   Check,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
@@ -27,6 +28,9 @@ import { useAuth } from "../../hooks/useAuthSimple";
 import type { Message, DraftItem, QuickPrompt } from "./copilot/types";
 import { useCopilotSessions } from "./copilot/useCopilotSessions";
 import { CopilotSessionsList } from "./copilot/CopilotSessionsList";
+import { AdApprovalCard } from "./copilot/AdApprovalCard";
+import { collectKnownNames, describeAdAction } from "./copilot/describeAdAction";
+import { isAwaitingApproval, useAdApprovals } from "./copilot/useAdApprovals";
 
 const QUICK_PROMPTS: QuickPrompt[] = [
   {
@@ -64,6 +68,7 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
 }) => {
   const { user } = useAuth();
   const companyId = user?.companyId || null;
+  const [searchParams] = useSearchParams();
 
   const {
     sessions,
@@ -74,7 +79,7 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
     deleteSession,
     addMessageToActiveSession,
     clearAllSessions,
-  } = useCopilotSessions(companyId);
+  } = useCopilotSessions(companyId, { id: searchParams.get("copilot"), at: searchParams.get("at") });
 
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = open !== undefined ? open : internalOpen;
@@ -82,7 +87,6 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
     if (open === undefined) setInternalOpen(next);
     onOpenChange?.(next);
   };
-  const [searchParams] = useSearchParams();
   const adAccountIdFromUrl = searchParams.get("adAccountId");
 
   const [showSessionsList, setShowSessionsList] = useState(false);
@@ -91,6 +95,14 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
   const [publishingDraftId, setPublishingDraftId] = useState<string | null>(null);
   const [publishedDraftIds, setPublishedDraftIds] = useState<Set<string>>(new Set());
   const [copiedSessionId, setCopiedSessionId] = useState(false);
+
+  const approvals = useAdApprovals({
+    threadId: activeSession.id,
+    messages: activeSession.messages,
+    enabled: isOpen,
+    onOutcome: addMessageToActiveSession,
+  });
+  const knownNames = useMemo(() => collectKnownNames(activeSession.messages), [activeSession.messages]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -226,7 +238,7 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
       {isOpen && (
         <div
           dir="rtl"
-          className="fixed bottom-6 left-6 z-50 flex h-[640px] max-h-[85vh] w-[94vw] sm:w-[450px] flex-col overflow-hidden rounded-xl border border-border bg-white shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-border dark:bg-muted"
+          className="fixed inset-x-3 bottom-6 z-50 flex h-[640px] max-h-[85vh] sm:start-auto sm:end-6 sm:w-[450px] flex-col overflow-hidden rounded-xl border border-border bg-white shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-border dark:bg-muted"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border/70 bg-card p-3.5">
@@ -354,6 +366,9 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
               <div className="flex-1 space-y-4 overflow-y-auto p-4 scrollbar-thin">
                 {activeSession.messages.map((msg) => {
                   const drafts = extractDraftsFromMessage(msg);
+                  // An action that waits is told by its approval card.
+                  const waitingCalls = msg.toolCalls?.filter(isAwaitingApproval) ?? [];
+                  const ranCalls = msg.toolCalls?.filter((call) => !isAwaitingApproval(call)) ?? [];
 
                   return (
                     <div
@@ -363,27 +378,31 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                       }`}
                     >
                       <div
-                        className={`max-w-[88%] rounded-xl p-3.5 text-xs leading-relaxed ${
+                        className={`max-w-[88%] rounded-xl p-3.5 text-xs leading-relaxed ${waitingCalls.length > 0 ? "w-full" : ""} ${
                           msg.sender === "user"
                             ? "rounded-tr-none bg-primary text-white shadow-sm"
                             : "rounded-tl-none border border-border bg-muted text-foreground shadow-sm dark:border-border dark:bg-muted dark:text-muted-foreground"
                         }`}
                       >
                         {/* Tool Calls execution chips */}
-                        {msg.toolCalls && msg.toolCalls.length > 0 && (
+                        {ranCalls.length > 0 && (
                           <div className="mb-2.5 flex flex-wrap gap-1.5 border-b border-border pb-2 dark:border-border">
-                            {msg.toolCalls.map((tc, idx) => (
+                            {ranCalls.map((tc, idx) => (
                               <span
                                 key={idx}
                                 className="inline-flex items-center gap-1 rounded-md bg-white/80 px-2 py-0.5 text-[10px] font-bold text-foreground shadow-xs dark:bg-muted dark:text-muted-foreground"
                               >
-                                <CheckCircle2 className="h-3 w-3 text-success" />
+                                {!tc.status || tc.status === "success" ? (
+                                  <CheckCircle2 className="h-3 w-3 text-success" />
+                                ) : (
+                                  <XCircle className="h-3 w-3 text-destructive" />
+                                )}
                                 {tc.tool === "facebook_ad_analyze_product"
                                   ? "فحص اقتصاديات المنتج"
                                   : tc.tool === "product_search"
                                   ? "التحقق من المخزون"
                                   : tc.tool === "facebook_ad_create_full_draft"
-                                  ? "إنشاء 3 مسودات إعلانية"
+                                  ? "إنشاء مسودات إعلانية"
                                   : tc.tool === "facebook_ad_publish_draft"
                                   ? "نشر الحملة مباشرة لفيسبوك"
                                   : normalizeToolName(tc) || TOOL_CHIP_FALLBACK}
@@ -398,6 +417,17 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                             isUser={msg.sender === "user"}
                           />
                         </div>
+
+                        {waitingCalls.map((call) => (
+                          <AdApprovalCard
+                            key={call.draft_id}
+                            action={describeAdAction(call, knownNames)}
+                            status={approvals.statusOf(call.draft_id as string)}
+                            deciding={approvals.decidingId === call.draft_id}
+                            disabled={approvals.decidingId !== null}
+                            onDecide={(approved) => approvals.decide(call.draft_id as string, approved)}
+                          />
+                        ))}
 
                         {/* Interactive Draft Cards */}
                         {drafts.length > 0 && (

@@ -844,7 +844,10 @@ class FacebookAdsAiController {
           finalReply.includes('Awaiting merchant review')
         );
 
-        if (isStubOrGeneric && toolCallsList.length > 0) {
+        if (isStubOrGeneric && toolCallsList.some((tc) => tc.status === 'awaiting_approval')) {
+          // Nothing ran yet, so none of the "done" lines below is true.
+          finalReply = 'الإجراء جاهز ومستني موافقتك.';
+        } else if (isStubOrGeneric && toolCallsList.length > 0) {
           const draftTool = toolCallsList.find(t => (t.name || t.function?.name || t.tool) === 'facebook_ad_create_full_draft');
           const skillTool = toolCallsList.find(t => (t.name || t.function?.name || t.tool) === 'manage_agent_skill');
           const ruleTool = toolCallsList.find(t => (t.name || t.function?.name || t.tool) === 'record_learned_rule' || (t.name || t.function?.name || t.tool) === 'facebook_ad_record_learned_rule');
