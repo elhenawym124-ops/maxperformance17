@@ -172,7 +172,7 @@ html *::after {
   --color-primary-foreground: oklch(1.000 0.000 0.0);
   --color-secondary: oklch(0.754 0.123 196.2);
   --color-secondary-foreground: oklch(0.169 0.033 249.5);
-  --color-tertiary: oklch(0.606 0.219 292.7);
+  --color-tertiary: oklch(0.541 0.247 293.0);
   --color-tertiary-foreground: oklch(1.000 0.000 0.0);
   --color-background: oklch(0.977 0.007 247.9);
   --color-foreground: oklch(0.221 0.039 258.3);
@@ -446,6 +446,8 @@ html *::after {
   --color-warning: var(--color-warning);
   --color-warning-foreground: var(--color-warning-foreground);
   --text-color-warning: var(--color-warning-text);
+  --color-tertiary: var(--color-tertiary);
+  --color-tertiary-foreground: var(--color-tertiary-foreground);
   --color-info: var(--color-info);
   --color-info-foreground: var(--color-info-foreground);
   --color-gray-50: oklch(0.985 0.002 247.8);
@@ -608,6 +610,8 @@ html *::after {
   --color-primary: oklch(0.656 0.182 267.0);
   --color-primary-foreground: oklch(0.169 0.033 249.5);
   --color-ring: oklch(0.656 0.182 267.0);
+  --color-tertiary: oklch(0.709 0.159 293.5);
+  --color-tertiary-foreground: oklch(0.169 0.033 249.5);
   --color-info: oklch(0.656 0.182 267.0);
   --color-info-foreground: oklch(0.169 0.033 249.5);
   --color-success: oklch(0.72 0.15 160);
