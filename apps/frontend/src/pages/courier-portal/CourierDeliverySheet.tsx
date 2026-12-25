@@ -181,7 +181,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-muted backdrop-blur-sm p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4">
       <div
         className="w-full sm:max-w-md bg-white dark:bg-muted border-t sm:border border-border dark:border-border rounded-t-3xl sm:rounded-xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col"
         dir="rtl"
