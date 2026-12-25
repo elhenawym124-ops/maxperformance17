@@ -6,9 +6,11 @@ import { sendToRenderer } from './window';
 import { IPC_EVENTS, ApprovalsChangedPayload, ApprovalsOverview } from '../shared/contract';
 
 const POLL_INTERVAL_MS = 60_000;
+const HEALTHY_FALLBACK_POLL_MS = 300_000;
 const FIRST_POLL_DELAY_MS = 8_000;
 
 let timer: NodeJS.Timeout | null = null;
+let realtimeHealthy = false;
 let inFlight = false;
 let lastCount = 0;
 let primed = false;
@@ -56,8 +58,18 @@ async function poll(): Promise<void> {
 
 export function startApprovalWatcher(): void {
   if (timer) return;
-  timer = setInterval(() => void poll(), POLL_INTERVAL_MS);
+  timer = setInterval(() => void poll(), realtimeHealthy ? HEALTHY_FALLBACK_POLL_MS : POLL_INTERVAL_MS);
   setTimeout(() => void poll(), FIRST_POLL_DELAY_MS);
+}
+
+/** Switches polling between 5m safety-net (when SSE realtime is live) and 60s fallback. */
+export function setRealtimeHealthy(healthy: boolean): void {
+  if (realtimeHealthy === healthy) return;
+  realtimeHealthy = healthy;
+  if (timer) {
+    clearInterval(timer);
+    timer = setInterval(() => void poll(), realtimeHealthy ? HEALTHY_FALLBACK_POLL_MS : POLL_INTERVAL_MS);
+  }
 }
 
 export function stopApprovalWatcher(): void {

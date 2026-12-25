@@ -1,16 +1,28 @@
 import React, { useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Loader2, Play, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import type { AgentRecord, ScheduleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import { relativeAr } from '@/components/chat';
 import AgentChatMessageBody from '@/components/chat/AgentChatMessageBody';
+import { Dialog } from '@/components/shell/Dialog';
 import { PageHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { agentTitle } from '@/lib/agentPresentation';
+import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
 import { momentAr, taskLabel, timetableAr } from './timetable';
 import { scheduleKey, useSchedules } from './useSchedules';
+
+const EVENT_OPTIONS = [
+  { id: 'shipment.delayed', label: 'تأخر شحنة عن موعدها (ساعة)', defaultThreshold: 72, sample: 'افحص الشحنات المتأخرة وافتح تذكرة شحن مع الشركة وجهّز رسالة طمأنة للعميل' },
+  { id: 'inventory.low_stock', label: 'انخفاض مخزون منتج/مقاس (قطعة)', defaultThreshold: 3, sample: 'نبّهني بالأصناف القاربة على النفاد واقترح إيقاف إعلانها أو إعادة الطلب' },
+  { id: 'ads.roas_drop', label: 'هبوط عائد الإعلانات ROAS عن حد', defaultThreshold: 2, sample: 'حلّل الحملة الإعلانية التي هبط أداؤها وجهّز توصية بتعديل الميزانية أو الإيقاف' },
+  { id: 'competitor.price_changed', label: 'تغيّر سعر أو صفحة منافس (%)', defaultThreshold: 5, sample: 'قارن تغيّر سعر المنافس بمنتجاتنا واقترح ردًا تسعيريًا أو عرضًا بديلًا' },
+  { id: 'return.high_value', label: 'مرتجع بقيمة مرتفعة (ج.م)', defaultThreshold: 1000, sample: 'راجع سبب المرتجع وتواصل مع شركة الشحن وسجّل التقرير' },
+  { id: 'order.unconfirmed_timeout', label: 'طلب غير مؤكد منذ مدة (ساعة)', defaultThreshold: 24, sample: 'جهّز رسالة متابعة لطيفة لتأكيد الطلب قبل الإلغاء' },
+];
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
@@ -23,6 +35,41 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: AgentRecord, text: string) => void }> = ({ agents, onAsk }) => {
   const { schedules, problem, load, saving, startedKeys, setEnabled, run } = useSchedules();
   const [chosenKey, setChosenKey] = useState<string | null>(null);
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [mode, setMode] = useState<'DAILY' | 'EVENT'>('EVENT');
+  const [agentId, setAgentId] = useState(agents[0]?.id ?? '');
+  const [eventType, setEventType] = useState(EVENT_OPTIONS[0].id);
+  const [threshold, setThreshold] = useState(String(EVENT_OPTIONS[0].defaultThreshold));
+  const [targetTime, setTargetTime] = useState('09:00');
+  const [instruction, setInstruction] = useState(EVENT_OPTIONS[0].sample);
+  const [creating, setCreating] = useState(false);
+
+  const createAutomation = async () => {
+    if (!instruction.trim()) {
+      toast.error('اكتب المطلوب من الوكيل تنفيذه');
+      return;
+    }
+    setCreating(true);
+    try {
+      const res = await bridge().schedules.create({
+        scheduleType: mode,
+        agentId: agentId || null,
+        eventType: mode === 'EVENT' ? eventType : undefined,
+        threshold: mode === 'EVENT' && threshold.trim() ? Number(threshold) : undefined,
+        targetTime: mode === 'DAILY' ? targetTime : undefined,
+        instruction: instruction.trim(),
+      });
+      if (!res.success) {
+        toast.error(res.error || 'تعذر إنشاء الأتمتة');
+        return;
+      }
+      toast.success(mode === 'EVENT' ? 'تم تفعيل أتمتة الحدث بنجاح' : 'تمت جدولة المهمة اليومية');
+      setBuilderOpen(false);
+      await load();
+    } finally {
+      setCreating(false);
+    }
+  };
 
   const agentOf = (item: ScheduleItem) => agents.find((agent) => agent.id === item.agentId);
   const time = (item: ScheduleItem) => (item.enabled && item.nextRunAt ? Date.parse(item.nextRunAt) : Infinity);
@@ -34,7 +81,11 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <PageHeader>
-        <h1 className="text-lg font-semibold text-foreground">المهام المجدولة</h1>
+        <h1 className="flex-1 text-lg font-semibold text-foreground">المهام المجدولة</h1>
+        <Button size="md" className="app-no-drag" onClick={() => setBuilderOpen(true)}>
+          <Plus />
+          أتمتة جديدة
+        </Button>
       </PageHeader>
 
       {!chosen ? (
@@ -151,6 +202,110 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
           </aside>
         </div>
       )}
+
+      <Dialog open={builderOpen} onClose={() => setBuilderOpen(false)} title="إنشاء أتمتة أو مهمة مجدولة" className="max-w-lg">
+        <div className="space-y-3.5 p-4">
+          <div role="tablist" className="inline-flex rounded-lg border border-border/70 bg-surface-subtle p-0.5">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'EVENT'}
+              onClick={() => setMode('EVENT')}
+              className={cn('rounded-md px-3 py-1 text-[13px] cursor-pointer', mode === 'EVENT' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground')}
+            >
+              عند وقوع حدث (Event Trigger)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'DAILY'}
+              onClick={() => setMode('DAILY')}
+              className={cn('rounded-md px-3 py-1 text-[13px] cursor-pointer', mode === 'DAILY' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground')}
+            >
+              موعد يومي ثابت
+            </button>
+          </div>
+
+          {mode === 'EVENT' ? (
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-foreground">الحدث المُشغِّل</label>
+                <select
+                  value={eventType}
+                  onChange={(e) => {
+                    const next = EVENT_OPTIONS.find((opt) => opt.id === e.target.value);
+                    setEventType(e.target.value);
+                    if (next) {
+                      setThreshold(String(next.defaultThreshold));
+                      setInstruction(next.sample);
+                    }
+                  }}
+                  className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-sm text-foreground"
+                >
+                  {EVENT_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-foreground">الحد / القيمة</label>
+                <input
+                  type="number"
+                  value={threshold}
+                  onChange={(e) => setThreshold(e.target.value)}
+                  className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground"
+                />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-foreground">الساعة (بتوقيت القاهرة)</label>
+              <input
+                type="time"
+                value={targetTime}
+                onChange={(e) => setTargetTime(e.target.value)}
+                className="h-9 w-40 rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-[12px] font-medium text-foreground">الوكيل المنفّذ</label>
+            <select
+              value={agentId}
+              onChange={(e) => setAgentId(e.target.value)}
+              className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-sm text-foreground"
+            >
+              {agents.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {agentTitle(a).name} — {agentTitle(a).job}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[12px] font-medium text-foreground">ماذا يفعل الوكيل؟</label>
+            <textarea
+              rows={3}
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+              className="w-full rounded-lg border border-border/70 bg-surface p-2.5 text-sm text-foreground focus:border-petrol focus:outline-none"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button size="md" variant="ghost" onClick={() => setBuilderOpen(false)}>
+              إلغاء
+            </Button>
+            <Button size="md" disabled={creating} onClick={() => void createAutomation()}>
+              {creating ? 'جارٍ الحفظ…' : 'حفظ وتفعيل'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 };

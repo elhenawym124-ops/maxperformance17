@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
+import { toast } from 'sonner';
 import type { AgentConflictItem, AgentRecord, ApprovalsOverview, KnowledgeQuestionItem, LearnedRuleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import { relativeAr, UnifiedApprovalCard } from '@/components/chat';
+import { Dialog } from '@/components/shell/Dialog';
 import { PageHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import { agentTitle } from '@/lib/agentPresentation';
@@ -74,6 +77,30 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
   const [problem, setProblem] = useState<string | null>(null);
   const [chosenKey, setChosenKey] = useState<string | null>(() => waiting.find((item) => item.label === initialLabel)?.key ?? null);
   const [marked, setMarked] = useState<string[]>([]);
+  const [policyOpen, setPolicyOpen] = useState(false);
+  const [policyMax, setPolicyMax] = useState('1500');
+  const [policyDaily, setPolicyDaily] = useState('20');
+  const [policySaving, setPolicySaving] = useState(false);
+
+  const createTrustPolicy = async (tool: string, agentId?: string | null) => {
+    setPolicySaving(true);
+    try {
+      const res = await bridge().control.createTrustPolicy({
+        tool,
+        agentId: agentId || null,
+        maxValue: policyMax.trim() ? Number(policyMax) : null,
+        dailyLimit: Math.max(1, Number(policyDaily) || 20),
+      });
+      if (!res.success) {
+        toast.error(res.error || 'تعذر حفظ سياسة الاعتماد التلقائي');
+        return;
+      }
+      toast.success('تم حفظ سياسة الاعتماد التلقائي المشروط');
+      setPolicyOpen(false);
+    } finally {
+      setPolicySaving(false);
+    }
+  };
 
   useEffect(() => {
     setSection(initialSection);
@@ -270,6 +297,15 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
                 </Button>
                 <Button
                   size="md"
+                  onClick={() => {
+                    onDecide(markedCases, true);
+                    setMarked([]);
+                  }}
+                >
+                  اعتماد المحدد
+                </Button>
+                <Button
+                  size="md"
                   variant="destructive"
                   onClick={() => {
                     onDecide(markedCases, false);
@@ -292,7 +328,17 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
               onDecide={tab === 'pending' ? (_draft, approved, reason) => onDecide([chosen], approved, reason) : undefined}
             />
             {tab === 'pending' && (chosen.agent || (chosen.companyId && onSwitchAndAsk)) && (
-              <div className="px-4 pb-5">
+              <div className="space-y-2 px-4 pb-5">
+                {chosen.drafts[0]?.tool && (
+                  <button
+                    type="button"
+                    onClick={() => setPolicyOpen(true)}
+                    className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-petrol cursor-pointer"
+                  >
+                    <ShieldCheck className="size-3.5" />
+                    اعتمد هذا النوع تلقائيًا ضمن حد…
+                  </button>
+                )}
                 {chosen.agent ? (
                   <button
                     type="button"
@@ -325,6 +371,46 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
       )}
         </>
       )}
+
+      <Dialog open={policyOpen && Boolean(chosen)} onClose={() => setPolicyOpen(false)} title="سياسة اعتماد تلقائي مشروط" className="max-w-md">
+        <div className="space-y-3 p-4">
+          <p className="text-[13px] text-muted-foreground">
+            سيُسمح للوكيل بتنفيذ «{chosen?.label}» تلقائيًا دون انتظارك طالما بقيت القيمة ضمن السقف المحدد. متاح لمالك الشركة والمدير العام فقط.
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-foreground">السقف الأقصى (مبلغ أو نسبة)</label>
+              <input
+                type="number"
+                value={policyMax}
+                onChange={(e) => setPolicyMax(e.target.value)}
+                className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-foreground">الحد اليومي للعمليات</label>
+              <input
+                type="number"
+                value={policyDaily}
+                onChange={(e) => setPolicyDaily(e.target.value)}
+                className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button size="md" variant="ghost" onClick={() => setPolicyOpen(false)}>
+              إلغاء
+            </Button>
+            <Button
+              size="md"
+              disabled={policySaving}
+              onClick={() => chosen && void createTrustPolicy(chosen.drafts[0].tool, chosen.agent?.id)}
+            >
+              {policySaving ? 'جارٍ الحفظ…' : 'تفعيل السياسة'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 };

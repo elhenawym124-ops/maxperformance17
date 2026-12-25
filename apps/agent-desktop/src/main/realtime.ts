@@ -1,0 +1,128 @@
+/**
+ * Persistent SSE realtime client in Electron main process.
+ * Listens to `/api/v1/agent/events/stream` across all of the user's companies, pushes live updates
+ * to the renderer, triggers instant notifications, and backs off gracefully if the server is offline.
+ */
+import { companiesCache, session } from './store';
+import { notify } from './notifier';
+import { sendToRenderer } from './window';
+import { kickApprovalWatcher, setRealtimeHealthy } from './watcher';
+import { IPC_EVENTS, type RealtimeEventPayload } from '../shared/contract';
+import { SseParser } from '../shared/sse';
+
+let controller: AbortController | null = null;
+let reconnectTimer: NodeJS.Timeout | null = null;
+let running = false;
+let backoffMs = 2_000;
+
+function clearReconnect() {
+  if (reconnectTimer) clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+}
+
+function handleFrame(eventName: string, data: Record<string, unknown>) {
+  if (eventName === 'connected') {
+    backoffMs = 2_000;
+    setRealtimeHealthy(true);
+    return;
+  }
+  const payload: RealtimeEventPayload = {
+    type: String(data.type || eventName),
+    ...data,
+  };
+  sendToRenderer(IPC_EVENTS.REALTIME_EVENT, payload);
+
+  if (payload.type === 'agent:approval_created' || payload.type === 'agent:approval_decided') {
+    kickApprovalWatcher();
+  } else if (payload.type === 'agent:knowledge_question_created') {
+    notify({
+      title: 'عميل ينتظر إجابتك',
+      body: String(payload.question || 'سؤال جديد بحاجة لتوجيهك ليرد الوكيل على العميل.'),
+      clickPayload: { open: 'approvals' },
+    });
+  } else if (payload.type === 'agent:schedule_run_finished' && payload.failed) {
+    notify({
+      title: 'فشلت مهمة مجدولة',
+      body: String(payload.error || 'تحقق من سجل المهام المجدولة لمراجعة السبب.'),
+      clickPayload: { open: 'schedules' },
+    });
+  } else if (payload.type === 'agent:competitor_diff_detected') {
+    notify({
+      title: 'تغيير جديد لدى منافس',
+      body: String(payload.summary || 'رصد وكيل المنافسين تغيرًا في أسعار أو صفحة منافس.'),
+      clickPayload: { open: 'reports' },
+    });
+  }
+}
+
+async function connectLoop() {
+  if (!running || !session.isAuthenticated) return;
+  const token = session.token;
+  const serverUrl = session.serverUrl;
+  if (!token || !serverUrl) return;
+
+  const companyIds = [...new Set([session.user?.companyId, ...companiesCache.get().map((c) => c.id)].filter(Boolean))];
+  const qs = companyIds.length ? `?companyIds=${encodeURIComponent(companyIds.join(','))}` : '';
+  const url = `${serverUrl.replace(/\/+$/, '')}/api/v1/agent/events/stream${qs}`;
+
+  controller = new AbortController();
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'text/event-stream',
+        'x-client': 'maxp-agent-studio',
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    const parser = new SseParser();
+    while (running) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const frames = parser.push(decoder.decode(value, { stream: true }));
+      for (const frame of frames) {
+        try {
+          const data = frame.data ? (JSON.parse(frame.data) as Record<string, unknown>) : {};
+          handleFrame(frame.event || String(data.type || 'message'), data);
+        } catch {
+          // ignore malformed keepalive frames
+        }
+      }
+    }
+  } catch {
+    // Expected during offline/sleep/switch; reconnect with capped backoff.
+  } finally {
+    setRealtimeHealthy(false);
+    controller = null;
+    if (running && session.isAuthenticated) {
+      clearReconnect();
+      reconnectTimer = setTimeout(() => void connectLoop(), backoffMs);
+      backoffMs = Math.min(30_000, backoffMs * 2);
+    }
+  }
+}
+
+export function startRealtimeClient(): void {
+  if (running) return;
+  running = true;
+  backoffMs = 2_000;
+  void connectLoop();
+}
+
+export function stopRealtimeClient(): void {
+  running = false;
+  clearReconnect();
+  setRealtimeHealthy(false);
+  controller?.abort();
+  controller = null;
+}
+
+export function restartRealtimeClient(): void {
+  stopRealtimeClient();
+  if (session.isAuthenticated) startRealtimeClient();
+}

@@ -1,0 +1,199 @@
+/**
+ * Conditional auto-approve ("Trust Policy") service for agent actions.
+ * Sensitive tools always require an explicit numeric ceiling (maxValue > 0) and OWNER/COMPANY_ADMIN creation.
+ */
+const crypto = require('crypto');
+const { getSharedPrismaClient } = require('./sharedDatabase');
+
+const SENSITIVE_TOOLS = new Set([
+  'order_cancel',
+  'order_refund',
+  'order_update_details',
+  'shipping_update',
+  'product_update_price',
+  'discount_create',
+  'payment_execute',
+  'returns_request_review',
+  'facebook_ad_publish_draft',
+  'facebook_ad_update_budget',
+  'facebook_broadcast_24h_manage',
+  'manage_agent_skill',
+  'update_agent_identity',
+  'record_learned_rule',
+  'update_agent_instructions',
+  'update_agent_capabilities',
+  'email_send',
+]);
+
+// Tools that can NEVER be auto-approved under any trust policy.
+const NEVER_AUTO_APPROVE_TOOLS = new Set([
+  'payment_execute',
+  'facebook_broadcast_24h_manage',
+  'manage_agent_skill',
+  'update_agent_instructions',
+  'update_agent_capabilities',
+  'email_send',
+]);
+
+let ensured = false;
+
+async function ensureTables() {
+  if (ensured) return;
+  const prisma = getSharedPrismaClient();
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS public.agent_approval_policies (
+      id TEXT PRIMARY KEY,
+      "companyId" TEXT NOT NULL,
+      "agentId" TEXT,
+      tool TEXT NOT NULL,
+      "maxValue" DOUBLE PRECISION,
+      "dailyLimit" INTEGER NOT NULL DEFAULT 20,
+      enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      "createdBy" TEXT,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE INDEX IF NOT EXISTS agent_approval_policies_company_idx
+      ON public.agent_approval_policies ("companyId", tool, enabled);
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS public.agent_auto_approved_log (
+      id TEXT PRIMARY KEY,
+      "companyId" TEXT NOT NULL,
+      "policyId" TEXT NOT NULL,
+      tool TEXT NOT NULL,
+      "draftId" TEXT,
+      summary TEXT,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  ensured = true;
+}
+
+async function listPolicies(companyId) {
+  await ensureTables();
+  const prisma = getSharedPrismaClient();
+  return prisma.$queryRawUnsafe(
+    `SELECT id, "companyId", "agentId", tool, "maxValue", "dailyLimit", enabled, "createdBy", "createdAt", "updatedAt"
+     FROM public.agent_approval_policies
+     WHERE "companyId" = $1
+     ORDER BY "createdAt" DESC`,
+    String(companyId),
+  );
+}
+
+async function createPolicy(companyId, input = {}) {
+  await ensureTables();
+  const tool = String(input.tool || '').trim().toLowerCase();
+  if (!tool) {
+    const err = new Error('يجب تحديد اسم الأداة');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (NEVER_AUTO_APPROVE_TOOLS.has(tool)) {
+    const err = new Error('هذه الأداة حساسة جدًا ولا يُسمح باعتمادها تلقائيًا');
+    err.statusCode = 400;
+    throw err;
+  }
+  const maxValue = input.maxValue !== undefined && input.maxValue !== null && input.maxValue !== ''
+    ? Number(input.maxValue)
+    : null;
+  if (SENSITIVE_TOOLS.has(tool) && (maxValue === null || !Number.isFinite(maxValue) || maxValue <= 0)) {
+    const err = new Error('الأدوات المالية والتشغيلية الحساسة تتطلب حدًا أقصى رقميًا صريحًا (أكبر من صفر)');
+    err.statusCode = 400;
+    throw err;
+  }
+  const dailyLimit = Math.min(200, Math.max(1, Number(input.dailyLimit) || 20));
+  const id = `pol_${crypto.randomBytes(6).toString('hex')}`;
+  const agentId = input.agentId ? String(input.agentId).trim() : null;
+  const createdBy = input.createdBy ? String(input.createdBy) : null;
+
+  const prisma = getSharedPrismaClient();
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO public.agent_approval_policies (id, "companyId", "agentId", tool, "maxValue", "dailyLimit", enabled, "createdBy")
+     VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7)`,
+    id,
+    String(companyId),
+    agentId,
+    tool,
+    maxValue,
+    dailyLimit,
+    createdBy,
+  );
+  return { id, companyId: String(companyId), agentId, tool, maxValue, dailyLimit, enabled: true, createdBy };
+}
+
+async function togglePolicy(companyId, id, enabled) {
+  await ensureTables();
+  const prisma = getSharedPrismaClient();
+  const count = await prisma.$executeRawUnsafe(
+    `UPDATE public.agent_approval_policies SET enabled = $3, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $1 AND "companyId" = $2`,
+    String(id),
+    String(companyId),
+    Boolean(enabled),
+  );
+  return count > 0;
+}
+
+async function deletePolicy(companyId, id) {
+  await ensureTables();
+  const prisma = getSharedPrismaClient();
+  const count = await prisma.$executeRawUnsafe(
+    `DELETE FROM public.agent_approval_policies WHERE id = $1 AND "companyId" = $2`,
+    String(id),
+    String(companyId),
+  );
+  return count > 0;
+}
+
+function numericMagnitude(args = {}) {
+  const keys = ['discount_percent', 'discount_value', 'amount', 'total', 'budget', 'daily_budget', 'new_price', 'price'];
+  for (const key of keys) {
+    const val = Number(args?.[key]);
+    if (Number.isFinite(val) && val > 0) return val;
+  }
+  return 0;
+}
+
+/** Checks whether a tool call matches an active trust policy and stays within its daily cap. */
+async function evaluatePolicy(companyId, { tool, args = {}, agentId = null }) {
+  const normTool = String(tool || '').trim().toLowerCase();
+  if (!normTool || NEVER_AUTO_APPROVE_TOOLS.has(normTool)) return { allowed: false };
+  await ensureTables();
+  const prisma = getSharedPrismaClient();
+  const policies = await prisma.$queryRawUnsafe(
+    `SELECT * FROM public.agent_approval_policies
+     WHERE "companyId" = $1 AND tool = $2 AND enabled = TRUE
+       AND ("agentId" IS NULL OR "agentId" = $3)
+     ORDER BY "agentId" NULLS LAST, "createdAt" DESC`,
+    String(companyId),
+    normTool,
+    agentId ? String(agentId) : null,
+  );
+  if (!policies.length) return { allowed: false };
+  const magnitude = numericMagnitude(args);
+  for (const policy of policies) {
+    if (policy.maxValue !== null && magnitude > Number(policy.maxValue)) continue;
+    const [{ cnt }] = await prisma.$queryRawUnsafe(
+      `SELECT COUNT(*)::int AS cnt FROM public.agent_auto_approved_log
+       WHERE "policyId" = $1 AND "createdAt" >= CURRENT_DATE`,
+      policy.id,
+    );
+    if (Number(cnt || 0) < Number(policy.dailyLimit || 20)) {
+      return { allowed: true, policy };
+    }
+  }
+  return { allowed: false };
+}
+
+module.exports = {
+  SENSITIVE_TOOLS,
+  NEVER_AUTO_APPROVE_TOOLS,
+  listPolicies,
+  createPolicy,
+  togglePolicy,
+  deletePolicy,
+  evaluatePolicy,
+};

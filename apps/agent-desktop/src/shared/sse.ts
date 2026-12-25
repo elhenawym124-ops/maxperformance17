@@ -80,6 +80,9 @@ export function toChatStreamEvent(frame: SseFrame): ChatStreamEvent | null {
         type,
         tool: String(record.tool ?? ''),
         ...(record.call_id ? { call_id: String(record.call_id) } : {}),
+        ...(record.args_preview && typeof record.args_preview === 'object'
+          ? { args_preview: record.args_preview as Record<string, unknown> }
+          : {}),
       };
     case 'tool_call_end': {
       const callId = record.call_id ?? record.id;
@@ -88,6 +91,8 @@ export function toChatStreamEvent(frame: SseFrame): ChatStreamEvent | null {
         ...(callId ? { call_id: String(callId) } : {}),
         ...(record.tool ? { tool: String(record.tool) } : {}),
         ...(record.status ? { status: String(record.status) } : {}),
+        ...(typeof record.duration_ms === 'number' ? { duration_ms: record.duration_ms } : {}),
+        ...(record.result_summary ? { result_summary: String(record.result_summary) } : {}),
       };
     }
     case 'text_delta':

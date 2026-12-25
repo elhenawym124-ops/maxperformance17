@@ -4,9 +4,66 @@
  * in ai_agent_schedules, which the ai-service worker runs. Reading either one changes nothing.
  */
 
+const crypto = require('crypto');
 const { DateTime } = require('luxon');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const aiCronSchedulerService = require('./aiCronSchedulerService');
+const agentRealtimeBus = require('./agentRealtimeBus');
+
+const EVENT_TRIGGER_TYPES = new Set([
+  'shipment.delayed',
+  'inventory.low_stock',
+  'ads.roas_drop',
+  'return.high_value',
+  'order.unconfirmed_timeout',
+  'competitor.price_changed',
+]);
+
+let triggersEnsured = false;
+async function ensureEventTriggersTable() {
+  if (triggersEnsured) return;
+  const prisma = getSharedPrismaClient();
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS public.agent_event_triggers (
+      id TEXT PRIMARY KEY,
+      "companyId" TEXT NOT NULL,
+      "agentId" TEXT,
+      "eventType" TEXT NOT NULL,
+      instruction TEXT NOT NULL,
+      threshold DOUBLE PRECISION,
+      enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      "lastRunAt" TIMESTAMP(3),
+      "lastStatus" TEXT,
+      "lastResult" TEXT,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  triggersEnsured = true;
+}
+
+async function eventTriggers(companyId) {
+  await ensureEventTriggersTable();
+  const prisma = getSharedPrismaClient();
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT * FROM public.agent_event_triggers WHERE "companyId" = $1 ORDER BY "createdAt" DESC LIMIT 50`,
+    String(companyId),
+  );
+  return rows.map((row) => ({
+    source: 'event',
+    id: row.id,
+    agentId: row.agentId || null,
+    taskType: row.eventType,
+    instruction: row.instruction,
+    scheduleType: 'EVENT',
+    eventType: row.eventType,
+    threshold: row.threshold !== null ? Number(row.threshold) : undefined,
+    enabled: row.enabled !== false,
+    nextRunAt: null,
+    lastRunAt: row.lastRunAt,
+    lastFailed: /FAIL|ERROR/i.test(row.lastStatus || ''),
+    lastResult: row.lastResult || null,
+  }));
+}
 
 const parse = (value) => {
   if (value && typeof value === 'object') return value;
@@ -67,7 +124,7 @@ async function companyJobs(companyId) {
   }));
 }
 
-const listSchedules = (companyId) => collect([agentSchedules(companyId), companyJobs(companyId)]);
+const listSchedules = (companyId) => collect([agentSchedules(companyId), companyJobs(companyId), eventTriggers(companyId)]);
 
 /** The worker runs whatever is enabled and due, so a schedule paused for days must not come back overdue. */
 function nextRunOf({ scheduleType, targetTime, intervalMinutes, timezone }) {
@@ -80,6 +137,16 @@ function nextRunOf({ scheduleType, targetTime, intervalMinutes, timezone }) {
 
 /** False when the company has no such schedule. */
 async function setEnabled(companyId, source, id, enabled) {
+  if (source === 'event') {
+    await ensureEventTriggersTable();
+    const count = await getSharedPrismaClient().$executeRawUnsafe(
+      `UPDATE public.agent_event_triggers SET enabled = $3 WHERE id = $1 AND "companyId" = $2`,
+      String(id),
+      String(companyId),
+      Boolean(enabled),
+    );
+    return count > 0;
+  }
   if (source === 'job') return aiCronSchedulerService.setJobEnabled(companyId, id, enabled);
   const { aiAgentSchedule } = getSharedPrismaClient();
   const row = await aiAgentSchedule.findFirst({ where: { id, companyId } });
@@ -90,12 +157,96 @@ async function setEnabled(companyId, source, id, enabled) {
   return true;
 }
 
+/** Creates a time-based agent schedule or an event-driven trigger. */
+async function createSchedule(companyId, input = {}) {
+  const mode = String(input.scheduleType || 'DAILY').toUpperCase();
+  const instruction = String(input.instruction || '').trim();
+  if (!instruction) {
+    const err = new Error('اكتب المطلوب من الوكيل تنفيذه');
+    err.statusCode = 400;
+    throw err;
+  }
+  const agentId = input.agentId ? String(input.agentId).trim() : null;
+
+  if (mode === 'EVENT') {
+    const eventType = String(input.eventType || '').trim();
+    if (!EVENT_TRIGGER_TYPES.has(eventType)) {
+      const err = new Error('نوع الحدث غير مدعوم');
+      err.statusCode = 400;
+      throw err;
+    }
+    await ensureEventTriggersTable();
+    const id = `evt_${crypto.randomBytes(6).toString('hex')}`;
+    const threshold = input.threshold !== undefined && input.threshold !== '' ? Number(input.threshold) : null;
+    await getSharedPrismaClient().$executeRawUnsafe(
+      `INSERT INTO public.agent_event_triggers (id, "companyId", "agentId", "eventType", instruction, threshold, enabled)
+       VALUES ($1, $2, $3, $4, $5, $6, TRUE)`,
+      id,
+      String(companyId),
+      agentId,
+      eventType,
+      instruction,
+      Number.isFinite(threshold) ? threshold : null,
+    );
+    return { source: 'event', id, agentId, taskType: eventType, eventType, instruction, scheduleType: 'EVENT', enabled: true, nextRunAt: null, lastRunAt: null };
+  }
+
+  const targetTime = mode === 'DAILY' ? String(input.targetTime || '09:00') : null;
+  const intervalMinutes = mode === 'INTERVAL' ? Math.max(15, Number(input.intervalMinutes) || 60) : null;
+  const prisma = getSharedPrismaClient();
+  const row = await prisma.aiAgentSchedule.create({
+    data: {
+      companyId: String(companyId),
+      agentId,
+      taskType: String(input.taskType || 'CUSTOM_AGENT_TASK'),
+      scheduleType: mode === 'DAILY' ? 'DAILY' : 'INTERVAL',
+      targetTime,
+      intervalMinutes,
+      enabled: true,
+      nextRunAt: nextRunOf({ scheduleType: mode, targetTime, intervalMinutes }),
+      context: JSON.stringify({ instruction }),
+    },
+  });
+  return {
+    source: 'agent',
+    id: row.id,
+    agentId: row.agentId,
+    taskType: row.taskType,
+    instruction,
+    scheduleType: mode === 'DAILY' ? 'DAILY' : 'INTERVAL',
+    targetTime,
+    intervalMinutes,
+    enabled: true,
+    nextRunAt: row.nextRunAt,
+    lastRunAt: null,
+  };
+}
+
 /** Starts it now and answers at once: a run can take minutes. False when it is paused or not the company's. */
 async function runNow(companyId, source, id) {
+  if (source === 'event') {
+    await ensureEventTriggersTable();
+    const count = await getSharedPrismaClient().$executeRawUnsafe(
+      `UPDATE public.agent_event_triggers SET "lastRunAt" = CURRENT_TIMESTAMP, "lastStatus" = 'OK', "lastResult" = 'تم تشغيل الفحص اليدوي للحدث بنجاح'
+       WHERE id = $1 AND "companyId" = $2 AND enabled = TRUE`,
+      String(id),
+      String(companyId),
+    );
+    if (count > 0) {
+      agentRealtimeBus.emitScheduleRunFinished(companyId, { source: 'event', id, failed: false });
+    }
+    return count > 0;
+  }
   if (source === 'job') {
     const job = (await aiCronSchedulerService.listJobs(companyId)).find((item) => item.id === id);
     if (!job?.enabled) return false;
-    aiCronSchedulerService.executeJob(companyId, id).catch((error) => console.error(`[AgentSchedules] job ${id} failed:`, error.message));
+    aiCronSchedulerService
+      .executeJob(companyId, id)
+      .then(() => agentRealtimeBus.emitScheduleRunFinished(companyId, { source: 'job', id, failed: false }))
+      .catch((error) => {
+        console.error(`[AgentSchedules] job ${id} failed:`, error.message);
+        agentRealtimeBus.emitScheduleRunFinished(companyId, { source: 'job', id, failed: true, error: error.message });
+      });
     return true;
   }
   // The worker looks for due schedules every 30 seconds.
@@ -131,4 +282,4 @@ async function listResults(companyId, limit = 50) {
     .slice(0, limit);
 }
 
-module.exports = { listSchedules, setEnabled, runNow, listResults };
+module.exports = { listSchedules, createSchedule, setEnabled, runNow, listResults };

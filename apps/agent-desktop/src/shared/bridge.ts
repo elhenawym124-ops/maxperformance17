@@ -21,18 +21,24 @@ import type {
   ChatStreamEventEnvelope,
   ChatStreamRequest,
   CompanyBranding,
+  CompanyConnectionItem,
   CompanyOption,
+  ConnectionProvider,
   CopyAgentPreview,
+  CreateScheduleInput,
   KnowledgeOverview,
   LearnedRuleItem,
   LoginPayload,
   LoginResult,
   LookupItem,
+  RealtimeEventPayload,
   RecentChat,
   ReportItem,
   ScheduleItem,
   ScheduleSource,
   SkillCatalogItem,
+  SkillImportReport,
+  TrustPolicyItem,
   UpdateStatusPayload,
 } from './contract';
 
@@ -99,6 +105,16 @@ export interface ElectronAPI {
     setChannels(channels: ChannelReplyMap): Promise<Result<{ channels: ChannelReplyMap }>>;
     getCredits(): Promise<Result<{ credits: AiCreditsSummary }>>;
     listSkills(): Promise<Result<{ skills: SkillCatalogItem[] }>>;
+    previewSkillImport(input: { markdown?: string; url?: string }): Promise<Result<{ report: SkillImportReport }>>;
+    commitSkillImport(input: { markdown?: string; url?: string; name?: string }): Promise<Result<{ report: SkillImportReport }>>;
+    listTrustPolicies(): Promise<Result<{ policies: TrustPolicyItem[] }>>;
+    createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }): Promise<Result<{ policy: TrustPolicyItem }>>;
+    toggleTrustPolicy(id: string, enabled: boolean): Promise<Result<Record<string, never>>>;
+    deleteTrustPolicy(id: string): Promise<Result<Record<string, never>>>;
+    listConnections(): Promise<Result<{ connections: CompanyConnectionItem[] }>>;
+    saveConnection(input: { id?: string; provider: ConnectionProvider; label: string; config: Record<string, unknown>; enabled?: boolean }): Promise<Result<{ connection: CompanyConnectionItem }>>;
+    deleteConnection(id: string): Promise<Result<Record<string, never>>>;
+    onRealtimeEvent(callback: (event: RealtimeEventPayload) => void): Unsubscribe;
   };
   knowledge: {
     listAll(status?: string): Promise<Result<KnowledgeOverview>>;
@@ -130,6 +146,7 @@ export interface ElectronAPI {
   };
   schedules: {
     list(): Promise<Result<{ schedules: ScheduleItem[] }>>;
+    create(input: CreateScheduleInput): Promise<Result<{ schedule: ScheduleItem }>>;
     setEnabled(source: ScheduleSource, id: string, enabled: boolean): Promise<Result<Record<string, never>>>;
     /** Starts it and returns; the result shows in the list later. */
     run(source: ScheduleSource, id: string): Promise<Result<Record<string, never>>>;

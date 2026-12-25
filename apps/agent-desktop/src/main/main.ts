@@ -13,6 +13,7 @@ import { abortAllStreams, registerIpcHandlers } from './ipc';
 import { bus } from './bus';
 import { dismissQuickWindow, toggleQuickWindow } from './quickWindow';
 import { startApprovalWatcher } from './watcher';
+import { startRealtimeClient, stopRealtimeClient } from './realtime';
 
 app.setName('MaxP Agent Studio');
 app.setAppUserModelId('online.maxp.agent');
@@ -34,7 +35,10 @@ if (!gotTheLock) {
     }
     initAutoUpdater();
 
-    if (session.isAuthenticated) startApprovalWatcher();
+    if (session.isAuthenticated) {
+      startApprovalWatcher();
+      startRealtimeClient();
+    }
   });
 
   app.on('activate', () => {
@@ -53,5 +57,6 @@ bus.on('main-closed', () => dismissQuickWindow(false));
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  stopRealtimeClient();
   abortAllStreams();
 });

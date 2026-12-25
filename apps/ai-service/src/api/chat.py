@@ -601,13 +601,37 @@ async def chat_stream(
                     attachments=remaining_atts,
                 )
             tool_results = outcome.get("tool_results") or []
+            def _redact_preview(raw_args: Any) -> dict[str, Any]:
+                if not isinstance(raw_args, dict):
+                    return {}
+                safe: dict[str, Any] = {}
+                for k, v in list(raw_args.items())[:6]:
+                    key = str(k)
+                    if any(tok in key.lower() for tok in ("pass", "secret", "token", "key", "phone")):
+                        safe[key] = "••••"
+                    else:
+                        safe[key] = str(v)[:90]
+                return safe
+
             for idx, tr in enumerate(tool_results):
                 t_name = str(tr.get("tool") or tr.get("action_type") or f"tool_{idx}")
-                yield _sse("tool_call_start", {"tool": t_name, "index": idx})
+                call_id = str(tr.get("call_id") or f"call_{idx}")
+                args_preview = _redact_preview(tr.get("args") or tr.get("action_args") or {})
+                yield _sse("tool_call_start", {
+                    "call_id": call_id,
+                    "tool": t_name,
+                    "index": idx,
+                    "args_preview": args_preview,
+                })
+                raw_out = tr.get("summary") or tr.get("result") or tr.get("output") or ""
+                result_summary = str(raw_out)[:180] if raw_out else ""
                 yield _sse("tool_call_end", {
+                    "call_id": call_id,
                     "tool": t_name,
                     "index": idx,
                     "status": tr.get("status", "success"),
+                    "duration_ms": tr.get("duration_ms"),
+                    "result_summary": result_summary,
                 })
                 if tr.get("status") == "awaiting_approval":
                     async with fresh_session() as approval_session:

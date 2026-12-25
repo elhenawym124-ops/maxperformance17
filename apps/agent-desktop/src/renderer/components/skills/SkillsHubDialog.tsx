@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Search, Zap } from 'lucide-react';
+import { AlertTriangle, Download, Loader2, Search, ShieldCheck, Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AgentRecord, SkillCatalogItem } from '@shared/contract';
+import type { AgentRecord, SkillCatalogItem, SkillImportReport } from '@shared/contract';
 import { Dialog } from '@/components/shell/Dialog';
+import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { getAgentToolLabel } from '@/lib/agentLabels';
 import { bridge } from '@/lib/desktopTransport';
@@ -20,9 +21,55 @@ export const SkillsHubDialog: React.FC<SkillsHubDialogProps> = ({ open, onClose,
   const [skills, setSkills] = useState<SkillCatalogItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'platform' | 'company'>('platform');
+  const [tab, setTab] = useState<'platform' | 'company' | 'import'>('platform');
   const [query, setQuery] = useState('');
   const [equipped, setEquipped] = useState<string[]>(agent.skills ?? []);
+  const [importUrl, setImportUrl] = useState('');
+  const [importMarkdown, setImportMarkdown] = useState('');
+  const [importReport, setImportReport] = useState<SkillImportReport | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  const runPreview = async () => {
+    setScanning(true);
+    setImportReport(null);
+    try {
+      const res = await bridge().control.previewSkillImport({
+        url: importUrl.trim() || undefined,
+        markdown: importMarkdown.trim() || undefined,
+      });
+      if (!res.success) {
+        toast.error(res.error || 'تعذر فحص المهارة');
+        return;
+      }
+      setImportReport(res.report);
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const runCommit = async () => {
+    setImporting(true);
+    try {
+      const res = await bridge().control.commitSkillImport({
+        url: importUrl.trim() || undefined,
+        markdown: importMarkdown.trim() || undefined,
+      });
+      if (!res.success) {
+        toast.error(res.error || 'تعذر استيراد المهارة');
+        return;
+      }
+      toast.success(`تم استيراد مهارة «${res.report.name}» لشركتك بأمان`);
+      setImportUrl('');
+      setImportMarkdown('');
+      setImportReport(null);
+      setTab('company');
+      const listRes = await bridge().control.listSkills();
+      if (listRes.success) setSkills(listRes.skills);
+    } finally {
+      setImporting(false);
+    }
+  };
 
   useEffect(() => {
     setEquipped(agent.skills ?? []);
@@ -108,21 +155,91 @@ export const SkillsHubDialog: React.FC<SkillsHubDialogProps> = ({ open, onClose,
             >
               مهارات شركتك ({companyCount})
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'import'}
+              onClick={() => setTab('import')}
+              className={cn(
+                'rounded-md px-3 py-1 text-[13px] transition-colors cursor-pointer',
+                tab === 'import' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              استيراد SKILL.md
+            </button>
           </div>
-          <div className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-border/70 bg-surface px-2.5">
-            <Search className="size-4 shrink-0 text-muted-foreground" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث في المهارات…"
-              aria-label="ابحث في المهارات"
-              className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-            />
-          </div>
+          {tab !== 'import' && (
+            <div className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-border/70 bg-surface px-2.5">
+              <Search className="size-4 shrink-0 text-muted-foreground" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="ابحث في المهارات…"
+                aria-label="ابحث في المهارات"
+                className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+            </div>
+          )}
         </div>
 
-        <div className="max-h-[420px] overflow-y-auto divide-y divide-border/60 rounded-xl border border-border/70 bg-card">
+        {tab === 'import' ? (
+          <div className="space-y-3 rounded-xl border border-border/70 bg-card p-4">
+            <p className="text-[13px] text-muted-foreground">
+              استورد مهارة قياسية (<code dir="ltr">SKILL.md</code>) من هاب المهارات أو GitHub. تمر كل مهارة بفحص أمان إلزامي (نصي فقط بلا سكربتات تنفيذية) مع الحفاظ على بوابة الموافقات.
+            </p>
+            <input
+              type="url"
+              dir="ltr"
+              value={importUrl}
+              onChange={(e) => setImportUrl(e.target.value)}
+              placeholder="https://github.com/.../SKILL.md (اختياري)"
+              className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+            />
+            <textarea
+              rows={5}
+              dir="auto"
+              value={importMarkdown}
+              onChange={(e) => setImportMarkdown(e.target.value)}
+              placeholder="أو الصق محتوى ملف SKILL.md هنا…"
+              className="w-full rounded-lg border border-border/70 bg-surface p-3 font-mono text-[12px] text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+            />
+            <div className="flex items-center gap-2">
+              <Button size="md" variant="outline" disabled={scanning || (!importUrl.trim() && !importMarkdown.trim())} onClick={() => void runPreview()}>
+                {scanning ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+                فحص الأمان ومعاينة
+              </Button>
+              {importReport && !importReport.blocked && (
+                <Button size="md" disabled={importing} onClick={() => void runCommit()}>
+                  {importing ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+                  اعتماد واستيراد للشركة
+                </Button>
+              )}
+            </div>
+            {importReport && (
+              <div className={cn('space-y-2 rounded-lg border p-3 text-[13px]', importReport.blocked ? 'border-destructive/40 bg-destructive/5' : 'border-petrol/30 bg-petrol-tint/40')}>
+                <div className="flex items-center gap-2 font-semibold text-foreground">
+                  {importReport.blocked ? <AlertTriangle className="size-4 text-destructive" /> : <ShieldCheck className="size-4 text-petrol" />}
+                  <span>{importReport.name}</span>
+                  <span className="ms-auto text-[12px]">
+                    المخاطرة: {importReport.riskLevel === 'high' ? 'عالية (محظورة)' : importReport.riskLevel === 'medium' ? 'متوسطة' : 'منخفضة'}
+                  </span>
+                </div>
+                {importReport.description && <p className="text-muted-foreground">{importReport.description}</p>}
+                {importReport.mappedTools.length > 0 && (
+                  <p className="text-[12px] text-foreground">الأدوات المطابقة في MaxP: {importReport.mappedTools.map(getAgentToolLabel).join('، ')}</p>
+                )}
+                {importReport.unmappedTools.length > 0 && (
+                  <p className="text-[12px] text-persimmon-ink">أدوات غير متاحة في متجرك: {importReport.unmappedTools.join('، ')}</p>
+                )}
+                {importReport.findings.map((f) => (
+                  <p key={f.id} className="text-[12px] text-destructive">• {f.message}</p>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="max-h-[420px] overflow-y-auto divide-y divide-border/60 rounded-xl border border-border/70 bg-card">
           {loading ? (
             <p role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
@@ -159,7 +276,8 @@ export const SkillsHubDialog: React.FC<SkillsHubDialogProps> = ({ open, onClose,
               );
             })
           )}
-        </div>
+          </div>
+        )}
       </div>
     </Dialog>
   );

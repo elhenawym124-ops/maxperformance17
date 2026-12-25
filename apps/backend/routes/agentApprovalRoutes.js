@@ -12,6 +12,7 @@ const aiSessionService = require('../services/aiSessionService');
 const agentStudioSessionService = require('../services/agentStudioSessionService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { inCompany } = require('../utils/companyLink');
+const agentRealtimeBus = require('../services/agentRealtimeBus');
 
 router.use(verifyToken.authenticateToken);
 
@@ -294,6 +295,7 @@ router.post('/:id/approve', async (req, res) => {
       console.warn('[AgentApprovals] Failed to record activity log for approval:', auditErr.message);
     }
 
+    agentRealtimeBus.emitApprovalDecided(companyId, { id: req.params.id, approved: true });
     return res.json({ success: true, message: 'Approved successfully', note: approvedNote, approvalStatus: resumeResult?.status || null });
   } catch (error) {
     console.error('[AgentApprovals] Error approving:', error.message);

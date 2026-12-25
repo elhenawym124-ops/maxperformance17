@@ -1,0 +1,223 @@
+import React, { useEffect, useState } from 'react';
+import { Calendar, FileSpreadsheet, FolderOpen, Globe, Loader2, Mail, Plug, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import type { CompanyConnectionItem, ConnectionProvider } from '@shared/contract';
+import { Dialog } from '@/components/shell/Dialog';
+import { Button } from '@/components/ui/button';
+import { bridge } from '@/lib/desktopTransport';
+
+const PROVIDERS: Array<{
+  id: ConnectionProvider;
+  label: string;
+  hint: string;
+  fieldKey: string;
+  fieldLabel: string;
+  placeholder: string;
+  icon: React.ElementType;
+}> = [
+  {
+    id: 'google_sheets',
+    label: 'Google Sheets',
+    hint: 'قراءة وتحديث شيتات الشحن والموردين والطلبات',
+    fieldKey: 'sheetUrl',
+    fieldLabel: 'رابط الشيت أو المعرف',
+    placeholder: 'https://docs.google.com/spreadsheets/d/...',
+    icon: FileSpreadsheet,
+  },
+  {
+    id: 'google_drive',
+    label: 'Google Drive (مجلد محدد)',
+    hint: 'سحب صور المنتجات وحفظ تقارير PDF/Excel تلقائيًا',
+    fieldKey: 'folderUrl',
+    fieldLabel: 'رابط أو معرف المجلد المصرح به',
+    placeholder: 'https://drive.google.com/drive/folders/...',
+    icon: FolderOpen,
+  },
+  {
+    id: 'google_calendar',
+    label: 'Google Calendar',
+    hint: 'مزامنة مواعيد العيادات والتعليم والـ HR والوكالات',
+    fieldKey: 'calendarId',
+    fieldLabel: 'معرف التقويم أو البريد',
+    placeholder: 'primary أو clinic@company.com',
+    icon: Calendar,
+  },
+  {
+    id: 'email_inbound',
+    label: 'البريد الوارد (Inbound / فواتير)',
+    hint: 'استقبال الفواتير والتنبيهات مع عزل كامل ضد Prompt Injection',
+    fieldKey: 'forwardEmail',
+    fieldLabel: 'عنوان البريد المخصّص للتحويل',
+    placeholder: 'invoices@company.com',
+    icon: Mail,
+  },
+  {
+    id: 'remote_mcp',
+    label: 'خادم MCP سحابي (Streamable HTTP)',
+    hint: 'ربط Notion أو Slack أو ERP خارجي عبر بوابة الموافقات',
+    fieldKey: 'url',
+    fieldLabel: 'رابط خادم MCP (HTTPS فقط)',
+    placeholder: 'https://mcp.example.com/mcp',
+    icon: Globe,
+  },
+];
+
+export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
+  const [items, setItems] = useState<CompanyConnectionItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [provider, setProvider] = useState<ConnectionProvider>('google_sheets');
+  const [label, setLabel] = useState('');
+  const [fieldValue, setFieldValue] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await bridge().control.listConnections();
+      if (res.success) setItems(res.connections);
+      else toast.error(res.error || 'تعذر تحميل الاتصالات');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (open) void load();
+  }, [open]);
+
+  const currentSpec = PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[0];
+
+  const handleSave = async () => {
+    if (!fieldValue.trim()) {
+      toast.error(`أدخل ${currentSpec.fieldLabel}`);
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await bridge().control.saveConnection({
+        provider,
+        label: label.trim() || currentSpec.label,
+        config: { [currentSpec.fieldKey]: fieldValue.trim() },
+      });
+      if (!res.success) {
+        toast.error(res.error || 'تعذر حفظ الاتصال');
+        return;
+      }
+      setItems((prev) => [res.connection, ...prev]);
+      setLabel('');
+      setFieldValue('');
+      toast.success(`تم ربط «${res.connection.label}» على مستوى الشركة`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const res = await bridge().control.deleteConnection(id);
+    if (!res.success) {
+      toast.error(res.error || 'تعذر حذف الاتصال');
+      return;
+    }
+    setItems((prev) => prev.filter((item) => item.id !== id));
+    toast.success('تم فصل الاتصال');
+  };
+
+  return (
+    <Dialog open={open} onClose={onClose} title="الاتصالات والتكاملات (الشركة)" className="max-w-2xl">
+      <div className="space-y-4 p-4">
+        <p className="text-[13px] text-muted-foreground">
+          تُحفظ الاتصالات معزولة على مستوى شركتك في السيرفر (تعمل في الديسكتوب والويب والمهام المجدولة). إدارة الاتصالات متاحة للمالك والمدير العام فقط.
+        </p>
+
+        <div className="space-y-3 rounded-xl border border-border/70 bg-surface-subtle p-3.5">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-foreground">نوع الاتصال</label>
+              <select
+                value={provider}
+                onChange={(e) => {
+                  setProvider(e.target.value as ConnectionProvider);
+                  setFieldValue('');
+                }}
+                className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-sm text-foreground focus:border-petrol focus:outline-none"
+              >
+                {PROVIDERS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-foreground">اسم مميّز (اختياري)</label>
+              <input
+                type="text"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder={currentSpec.label}
+                className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+              />
+            </div>
+          </div>
+          <p className="text-[12px] text-muted-foreground">{currentSpec.hint}</p>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              dir="ltr"
+              value={fieldValue}
+              onChange={(e) => setFieldValue(e.target.value)}
+              placeholder={currentSpec.placeholder}
+              aria-label={currentSpec.fieldLabel}
+              className="h-9 min-w-0 flex-1 rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+            />
+            <Button size="md" disabled={saving || !fieldValue.trim()} onClick={() => void handleSave()}>
+              {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+              ربط
+            </Button>
+          </div>
+        </div>
+
+        <div className="max-h-64 overflow-y-auto divide-y divide-border/60 rounded-xl border border-border/70 bg-card">
+          {loading ? (
+            <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              جارٍ التحميل…
+            </p>
+          ) : items.length === 0 ? (
+            <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+              <Plug className="size-4" />
+              لا توجد اتصالات خارجية مربوطة بعد.
+            </p>
+          ) : (
+            items.map((item) => {
+              const spec = PROVIDERS.find((p) => p.id === item.provider);
+              const Icon = spec?.icon ?? Plug;
+              const target = Object.values(item.config || {})[0];
+              return (
+                <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
+                  <Icon className="size-4 shrink-0 text-petrol" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{item.label}</p>
+                    {target !== undefined && (
+                      <p className="truncate font-mono text-[12px] text-muted-foreground" dir="ltr">
+                        {String(target)}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(item.id)}
+                    aria-label={`فصل ${item.label}`}
+                    className="text-muted-foreground hover:text-destructive cursor-pointer"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </Dialog>
+  );
+};

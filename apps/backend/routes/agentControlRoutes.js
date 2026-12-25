@@ -930,4 +930,209 @@ router.post('/conflicts/:id/resolve', async (req, res) => {
   }
 });
 
+// ── v2.9.0: Owner/Admin guard for sensitive governance controls ──────────────
+const OWNER_ADMIN_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN']);
+function requireOwnerOrAdmin(req, res, next) {
+  const role = String(req.user?.role || '').toUpperCase();
+  if (OWNER_ADMIN_ROLES.has(role)) return next();
+  return res.status(403).json({
+    success: false,
+    code: 'OWNER_OR_ADMIN_REQUIRED',
+    error: 'هذا الإجراء متاح لمالك الشركة أو المدير العام فقط',
+  });
+}
+
+// ── v2.9.0: Multi-company Realtime SSE Stream (Desktop + Web) ────────────────
+router.get('/events/stream', async (req, res) => {
+  try {
+    const primaryCompanyId = getCompanyId(req);
+    const userId = req.user?.id;
+    const role = String(req.user?.role || '').toUpperCase();
+    const requested = String(req.query?.companyIds || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const verifiedIds = new Set(primaryCompanyId ? [String(primaryCompanyId)] : []);
+    if (requested.length && userId && role !== 'SUPER_ADMIN') {
+      const prisma = getSharedPrismaClient();
+      const memberships = await prisma.userCompany.findMany({
+        where: { userId, companyId: { in: requested }, isActive: true },
+        select: { companyId: true },
+      });
+      for (const m of memberships) verifiedIds.add(String(m.companyId));
+    } else if (role === 'SUPER_ADMIN') {
+      for (const id of requested) verifiedIds.add(id);
+    }
+
+    if (!verifiedIds.size) {
+      return res.status(400).json({ success: false, error: 'companyId is required' });
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+    const writeFrame = (eventName, payload) => {
+      try {
+        res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
+      } catch (_) {}
+    };
+
+    writeFrame('connected', { companies: [...verifiedIds], timestamp: new Date().toISOString() });
+
+    const agentRealtimeBus = require('../services/agentRealtimeBus');
+    const unsubscribe = agentRealtimeBus.subscribeCompanies([...verifiedIds], (evt) => {
+      writeFrame(evt.type || 'agent:event', evt);
+    });
+    const heartbeat = setInterval(() => {
+      try { res.write(': keepalive\n\n'); } catch (_) {}
+    }, 25_000);
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      unsubscribe();
+    });
+  } catch (error) {
+    if (!res.headersSent) return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── v2.9.0: Create schedule or Event-Driven Trigger ──────────────────────────
+router.post('/schedules', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const schedule = await agentSchedulesService.createSchedule(companyId, req.body || {});
+    return res.status(201).json({ success: true, schedule });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+  }
+});
+
+// ── v2.9.0: Conditional Auto-Approve Trust Policies (OWNER/COMPANY_ADMIN) ────
+const agentTrustPolicyService = require('../services/agentTrustPolicyService');
+
+router.get('/trust-policies', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const policies = await agentTrustPolicyService.listPolicies(companyId);
+    return res.json({ success: true, policies });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/trust-policies', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const policy = await agentTrustPolicyService.createPolicy(companyId, {
+      ...(req.body || {}),
+      createdBy: req.user?.id,
+    });
+    return res.status(201).json({ success: true, policy });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+  }
+});
+
+router.patch('/trust-policies/:id', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const ok = await agentTrustPolicyService.togglePolicy(companyId, req.params.id, req.body?.enabled !== false);
+    return res.json({ success: ok });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.delete('/trust-policies/:id', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const ok = await agentTrustPolicyService.deletePolicy(companyId, req.params.id);
+    return res.json({ success: ok });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── v2.9.0: Skills Hub SKILL.md Importer & Security Gate (OWNER/COMPANY_ADMIN)
+const skillHubImportService = require('../services/skillHubImportService');
+
+router.post('/skills/import-preview', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const report = await skillHubImportService.previewImport({
+      markdown: req.body?.markdown,
+      url: req.body?.url,
+    });
+    return res.json({ success: true, report });
+  } catch (error) {
+    return res.status(error.statusCode || 400).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/skills/import', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const result = await skillHubImportService.commitImport(companyId, {
+      markdown: req.body?.markdown,
+      url: req.body?.url,
+      nameOverride: req.body?.name,
+    });
+    return res.status(201).json({ success: true, ...result });
+  } catch (error) {
+    return res.status(error.statusCode || 400).json({
+      success: false,
+      error: error.message,
+      ...(error.findings ? { findings: error.findings } : {}),
+    });
+  }
+});
+
+// ── v2.9.0+: Company Connectors Hub (Google Sheets/Drive/Cal/Email/Remote MCP)
+const agentConnectionsService = require('../services/agentConnectionsService');
+
+router.get('/connections', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const connections = await agentConnectionsService.listConnections(companyId);
+    return res.json({ success: true, connections });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/connections', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const connection = await agentConnectionsService.upsertConnection(companyId, {
+      ...(req.body || {}),
+      createdBy: req.user?.id,
+    });
+    return res.status(201).json({ success: true, connection });
+  } catch (error) {
+    return res.status(error.statusCode || 400).json({ success: false, error: error.message });
+  }
+});
+
+router.delete('/connections/:id', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const ok = await agentConnectionsService.deleteConnection(companyId, req.params.id);
+    return res.json({ success: ok });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;

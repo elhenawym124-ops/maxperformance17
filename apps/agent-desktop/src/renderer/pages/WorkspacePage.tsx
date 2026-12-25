@@ -15,6 +15,7 @@ import type { ChatSnapshot } from '@/components/shell/AgentWorkspace';
 import { ChatTabs } from '@/components/shell/ChatTabs';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import type { PaletteItem } from '@/components/shell/CommandPalette';
+import { ConnectionsDialog } from '@/components/shell/ConnectionsDialog';
 import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
 import { ShellHeader } from '@/components/shell/ShellHeader';
 import { Sidebar } from '@/components/shell/Sidebar';
@@ -68,6 +69,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   /** The kind of request picked on the Today screen. */
   const [reviewLabel, setReviewLabel] = useState<string>();
   const [decisionSection, setDecisionSection] = useState<DecisionSection>('approvals');
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [approvalsOpen, setApprovalsOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [serverUp, setServerUp] = useState(true);
@@ -244,6 +246,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const { refresh: refreshExtras } = extras;
   // The background check is some seconds away: the first screen should not open without them.
   useEffect(() => void refresh(), [refresh]);
+  useEffect(() => {
+    if (!api.control?.onRealtimeEvent) return;
+    return api.control.onRealtimeEvent((evt) => {
+      if (evt.type === 'agent:approval_created' || evt.type === 'agent:approval_decided') void refresh();
+      if (evt.type === 'agent:knowledge_question_created') void refreshExtras();
+    });
+  }, [api, refresh, refreshExtras]);
   const openApprovals = useCallback(
     (label?: string, section: DecisionSection = 'approvals') => {
       setReviewLabel(label);
@@ -313,6 +322,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:approvals', group: 'أوامر', label: 'الموافقات', hint: 'Ctrl 2', keywords: 'approvals', run: () => openApprovals() },
       { id: 'command:schedules', group: 'أوامر', label: 'المهام المجدولة', hint: 'Ctrl 3', keywords: 'schedules', run: () => setView('schedules') },
       { id: 'command:reports', group: 'أوامر', label: 'التقارير', hint: 'Ctrl 4', keywords: 'reports', run: () => setView('reports') },
+      { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => setConnectionsOpen(true) },
       { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: onOpenSettings },
       ...agents.map((agent) => {
         const { name, job } = agentTitle(agent);
@@ -524,6 +534,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       </main>
 
       <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} onSearchRemote={searchRemote} />
+      <ConnectionsDialog open={connectionsOpen} onClose={() => setConnectionsOpen(false)} />
     </div>
   );
 };

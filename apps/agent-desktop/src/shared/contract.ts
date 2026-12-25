@@ -225,8 +225,8 @@ export interface ChatStreamRequest {
 export type ChatStreamEvent =
   | { type: 'session_ready'; sessionId: string; mode?: ChatMode }
   | { type: 'run_started'; thread_id?: string }
-  | { type: 'tool_call_start'; tool: string; call_id?: string }
-  | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string }
+  | { type: 'tool_call_start'; tool: string; call_id?: string; args_preview?: Record<string, unknown> }
+  | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string; duration_ms?: number; result_summary?: string }
   | { type: 'text_delta'; delta: string; replace?: boolean }
   | { type: 'approval_required'; draft_id: string; action_type?: string; action_args?: unknown }
   | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string }
@@ -280,9 +280,9 @@ export interface LookupItem {
 }
 
 // ── Scheduled work (GET /agent/schedules, /broadcast/campaigns) ─────────────
-export type ScheduleSource = 'agent' | 'job' | 'broadcast';
+export type ScheduleSource = 'agent' | 'job' | 'broadcast' | 'event';
 
-/** Something that runs on a timetable: an agent's own schedule, a company job, or a broadcast to customers. */
+/** Something that runs on a timetable or event trigger: an agent's own schedule, company job, broadcast, or event trigger. */
 export interface ScheduleItem {
   source: ScheduleSource;
   id: string;
@@ -290,7 +290,9 @@ export interface ScheduleItem {
   taskType: string;
   /** What it was asked to do, or the message it sends. */
   instruction: string | null;
-  scheduleType: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'INTERVAL' | 'CRON' | 'ONCE';
+  scheduleType: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'INTERVAL' | 'CRON' | 'ONCE' | 'EVENT';
+  eventType?: string;
+  threshold?: number;
   /** Every how many days, weeks or months. */
   every?: number;
   /** HH:MM, Cairo time. */
@@ -305,6 +307,71 @@ export interface ScheduleItem {
   lastResult?: string | null;
   /** The most customers one run of a broadcast reaches. */
   maxRecipients?: number;
+}
+
+export interface CreateScheduleInput {
+  scheduleType: 'DAILY' | 'INTERVAL' | 'EVENT';
+  agentId?: string | null;
+  taskType?: string;
+  eventType?: string;
+  threshold?: number;
+  targetTime?: string;
+  intervalMinutes?: number;
+  instruction: string;
+}
+
+export interface TrustPolicyItem {
+  id: string;
+  companyId: string;
+  agentId?: string | null;
+  tool: string;
+  maxValue?: number | null;
+  dailyLimit: number;
+  enabled: boolean;
+  createdAt?: string;
+}
+
+export interface SkillImportFinding {
+  id: string;
+  severity: 'high' | 'medium' | 'low';
+  message: string;
+}
+
+export interface SkillImportReport {
+  name: string;
+  description: string;
+  instructions: string;
+  mappedTools: string[];
+  unmappedTools: string[];
+  findings: SkillImportFinding[];
+  riskLevel: 'low' | 'medium' | 'high';
+  blocked: boolean;
+}
+
+export type ConnectionProvider =
+  | 'google_sheets'
+  | 'google_drive'
+  | 'google_calendar'
+  | 'email_inbound'
+  | 'email_smtp'
+  | 'remote_mcp';
+
+export interface CompanyConnectionItem {
+  id: string;
+  companyId: string;
+  provider: ConnectionProvider;
+  label: string;
+  status: string;
+  config: Record<string, unknown>;
+  enabled: boolean;
+  createdAt?: string;
+}
+
+export interface RealtimeEventPayload {
+  type: string;
+  companyId?: string;
+  timestamp?: string;
+  [key: string]: unknown;
 }
 
 // ── What agents produced (GET /agent-reports/reports, /agent/schedules/results) ─
@@ -432,6 +499,15 @@ export const IPC = {
   CONTROL_CHANNELS_SET: 'control:channels:set',
   CREDITS_SUMMARY: 'credits:summary',
   SKILLS_LIST: 'skills:list',
+  SKILLS_IMPORT_PREVIEW: 'skills:import:preview',
+  SKILLS_IMPORT_COMMIT: 'skills:import:commit',
+  TRUST_POLICIES_LIST: 'trust-policies:list',
+  TRUST_POLICIES_CREATE: 'trust-policies:create',
+  TRUST_POLICIES_TOGGLE: 'trust-policies:toggle',
+  TRUST_POLICIES_DELETE: 'trust-policies:delete',
+  CONNECTIONS_LIST: 'connections:list',
+  CONNECTIONS_SAVE: 'connections:save',
+  CONNECTIONS_DELETE: 'connections:delete',
 
   KNOWLEDGE_LIST_ALL: 'knowledge:list-all',
   KNOWLEDGE_ANSWER: 'knowledge:answer',
@@ -454,6 +530,7 @@ export const IPC = {
   BRANDING_GET: 'branding:get',
 
   SCHEDULES_LIST: 'schedules:list',
+  SCHEDULES_CREATE: 'schedules:create',
   SCHEDULES_SET: 'schedules:set',
   SCHEDULES_RUN: 'schedules:run',
   REPORTS_LIST: 'reports:list',
@@ -491,6 +568,7 @@ export const IPC_EVENTS = {
   SERVER_REACHABLE: 'server:reachable',
   NOTIFICATION_CLICKED: 'notification:clicked',
   APPROVALS_CHANGED: 'approvals:changed',
+  REALTIME_EVENT: 'realtime:event',
   QUICK_DISMISS: 'quick:dismissed',
 } as const;
 

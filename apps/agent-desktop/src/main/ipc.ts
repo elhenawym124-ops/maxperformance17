@@ -17,6 +17,7 @@ import {
 import { notify } from './notifier';
 import { continueInMainWindow, dismissQuickWindow } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
+import { restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
 import { refreshTrayLabel } from './tray';
 import type { NotifyPayload } from '../shared/bridge';
 import { IPC, IPC_EVENTS } from '../shared/contract';
@@ -27,6 +28,8 @@ import type {
   ChatFeedback,
   ChatStreamEvent,
   ChatStreamRequest,
+  ConnectionProvider,
+  CreateScheduleInput,
   LoginPayload,
   ScheduleSource,
 } from '../shared/contract';
@@ -184,12 +187,16 @@ export function registerIpcHandlers(): void {
 
   handle(IPC.AUTH_LOGIN, async (payload: LoginPayload) => {
     const result = await api.login(payload);
-    if (result.success) startApprovalWatcher();
+    if (result.success) {
+      startApprovalWatcher();
+      startRealtimeClient();
+    }
     return result;
   });
   handle(IPC.AUTH_LOGOUT, () => {
     abortAllStreams();
     stopApprovalWatcher();
+    stopRealtimeClient();
     dismissQuickWindow(false);
     session.clear();
   });
@@ -202,6 +209,7 @@ export function registerIpcHandlers(): void {
     dismissQuickWindow(false);
     stopApprovalWatcher();
     startApprovalWatcher();
+    restartRealtimeClient();
     kickApprovalWatcher();
     return { success: true, user };
   });
@@ -261,6 +269,36 @@ export function registerIpcHandlers(): void {
   }));
   handle(IPC.CREDITS_SUMMARY, async () => ({ success: true, credits: await api.getCreditsSummary() }));
   handle(IPC.SKILLS_LIST, async () => ({ success: true, skills: await api.listSkills() }));
+  handle(IPC.SKILLS_IMPORT_PREVIEW, async (input: { markdown?: string; url?: string }) => ({
+    success: true,
+    report: await api.previewSkillImport(input ?? {}),
+  }));
+  handle(IPC.SKILLS_IMPORT_COMMIT, async (input: { markdown?: string; url?: string; name?: string }) => ({
+    success: true,
+    report: await api.commitSkillImport(input ?? {}),
+  }));
+  handle(IPC.TRUST_POLICIES_LIST, async () => ({ success: true, policies: await api.listTrustPolicies() }));
+  handle(IPC.TRUST_POLICIES_CREATE, async (input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }) => ({
+    success: true,
+    policy: await api.createTrustPolicy(input),
+  }));
+  handle(IPC.TRUST_POLICIES_TOGGLE, async (id: string, enabled: boolean) => {
+    await api.toggleTrustPolicy(String(id), Boolean(enabled));
+    return { success: true };
+  });
+  handle(IPC.TRUST_POLICIES_DELETE, async (id: string) => {
+    await api.deleteTrustPolicy(String(id));
+    return { success: true };
+  });
+  handle(IPC.CONNECTIONS_LIST, async () => ({ success: true, connections: await api.listConnections() }));
+  handle(IPC.CONNECTIONS_SAVE, async (input: { id?: string; provider: ConnectionProvider; label: string; config: Record<string, unknown>; enabled?: boolean }) => ({
+    success: true,
+    connection: await api.saveConnection(input),
+  }));
+  handle(IPC.CONNECTIONS_DELETE, async (id: string) => {
+    await api.deleteConnection(String(id));
+    return { success: true };
+  });
 
   handle(IPC.KNOWLEDGE_LIST_ALL, async (status?: string) => ({
     success: true,
@@ -321,6 +359,10 @@ export function registerIpcHandlers(): void {
   });
 
   handle(IPC.SCHEDULES_LIST, async () => ({ success: true, schedules: await api.listSchedules() }));
+  handle(IPC.SCHEDULES_CREATE, async (input: CreateScheduleInput) => ({
+    success: true,
+    schedule: await api.createSchedule(input),
+  }));
   handle(IPC.SCHEDULES_SET, async (source: ScheduleSource, id: string, enabled: boolean) => {
     await api.setScheduleEnabled(source, String(id), Boolean(enabled));
     return { success: true };
@@ -403,6 +445,7 @@ export function registerIpcHandlers(): void {
   client.onSessionExpired = () => {
     abortAllStreams();
     stopApprovalWatcher();
+    stopRealtimeClient();
     dismissQuickWindow(false);
     sendToRenderer(IPC_EVENTS.AUTH_EXPIRED, {});
   };

@@ -21,8 +21,11 @@ import type {
   ChatMode,
   ChatStreamEvent,
   CompanyBranding,
+  CompanyConnectionItem,
   CompanyOption,
+  ConnectionProvider,
   CopyAgentPreview,
+  CreateScheduleInput,
   KnowledgeOverview,
   KnowledgeQuestionItem,
   LearnedRuleItem,
@@ -34,6 +37,8 @@ import type {
   ScheduleItem,
   ScheduleSource,
   SkillCatalogItem,
+  SkillImportReport,
+  TrustPolicyItem,
   AuthUser,
 } from '../../shared/contract';
 
@@ -525,6 +530,53 @@ export const api = {
       client.request<Json>('GET', '/api/v1/agent/schedules').then((data) => (data?.schedules ?? []) as ScheduleItem[]),
       ...['active', 'scheduled', 'paused'].map(broadcasts),
     ]);
+  },
+
+  async createSchedule(input: CreateScheduleInput): Promise<ScheduleItem> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/schedules', { body: input });
+    return data?.schedule as ScheduleItem;
+  },
+
+  async previewSkillImport(input: { markdown?: string; url?: string }): Promise<SkillImportReport> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/skills/import-preview', { body: input });
+    return data?.report as SkillImportReport;
+  },
+
+  async commitSkillImport(input: { markdown?: string; url?: string; name?: string }): Promise<SkillImportReport> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/skills/import', { body: input });
+    return data?.report as SkillImportReport;
+  },
+
+  async listTrustPolicies(): Promise<TrustPolicyItem[]> {
+    const data = await client.request<Json>('GET', '/api/v1/agent/trust-policies');
+    return Array.isArray(data?.policies) ? (data.policies as TrustPolicyItem[]) : [];
+  },
+
+  async createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }): Promise<TrustPolicyItem> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/trust-policies', { body: input });
+    return data?.policy as TrustPolicyItem;
+  },
+
+  toggleTrustPolicy(id: string, enabled: boolean): Promise<unknown> {
+    return client.request('PATCH', `/api/v1/agent/trust-policies/${encodeURIComponent(id)}`, { body: { enabled } });
+  },
+
+  deleteTrustPolicy(id: string): Promise<unknown> {
+    return client.request('DELETE', `/api/v1/agent/trust-policies/${encodeURIComponent(id)}`);
+  },
+
+  async listConnections(): Promise<CompanyConnectionItem[]> {
+    const data = await client.request<Json>('GET', '/api/v1/agent/connections');
+    return Array.isArray(data?.connections) ? (data.connections as CompanyConnectionItem[]) : [];
+  },
+
+  async saveConnection(input: { id?: string; provider: ConnectionProvider; label: string; config: Record<string, unknown>; enabled?: boolean }): Promise<CompanyConnectionItem> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/connections', { body: input });
+    return data?.connection as CompanyConnectionItem;
+  },
+
+  deleteConnection(id: string): Promise<unknown> {
+    return client.request('DELETE', `/api/v1/agent/connections/${encodeURIComponent(id)}`);
   },
 
   setScheduleEnabled(source: ScheduleSource, id: string, enabled: boolean): Promise<unknown> {

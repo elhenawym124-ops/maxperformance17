@@ -14,6 +14,12 @@ const TASK_LABELS: Record<string, string> = {
   GROWTH_DIRECTOR: 'متابعة النمو',
   BROADCAST_WHATSAPP: 'رسائل واتساب الجماعية',
   BROADCAST_MESSENGER: 'رسائل ماسنجر الجماعية',
+  'SHIPMENT.DELAYED': 'عند تأخر شحنة',
+  'INVENTORY.LOW_STOCK': 'عند انخفاض المخزون',
+  'ADS.ROAS_DROP': 'عند هبوط عائد الإعلانات (ROAS)',
+  'RETURN.HIGH_VALUE': 'عند مرتجع بقيمة مرتفعة',
+  'ORDER.UNCONFIRMED_TIMEOUT': 'عند تأخر تأكيد طلب',
+  'COMPETITOR.PRICE_CHANGED': 'عند تغيّر سعر منافس',
 };
 
 /** A kind of scheduled work by its Arabic name; one that has none yet is just a scheduled task. */
@@ -59,6 +65,8 @@ function cronAr(expression = ''): string | null {
 export function timetableAr(item: ScheduleItem): string {
   const time = item.targetTime ? ` ${at(item.targetTime)}` : '';
   switch (item.scheduleType) {
+    case 'EVENT':
+      return item.threshold !== undefined ? `عند الحدث (الحد: ${item.threshold})` : 'تلقائيًا عند وقوع الحدث';
     case 'ONCE':
       return 'مرة واحدة';
     case 'CRON':

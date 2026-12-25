@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Search, AlertCircle, Loader2, UsersRound, ChevronLeft, Sparkles, Check, X } from "lucide-react";
+import { Search, AlertCircle, Loader2, UsersRound, ChevronLeft, Sparkles, Check, X, Download, ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "../../hooks/useAuthSimple";
@@ -120,6 +120,20 @@ export default function AgentSkillsPage({
 
   const [inspectedSkill, setInspectedSkill] = useState<SkillDefinition | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importUrl, setImportUrl] = useState("");
+  const [importMarkdown, setImportMarkdown] = useState("");
+  const [importScanning, setImportScanning] = useState(false);
+  const [importSaving, setImportSaving] = useState(false);
+  const [importReport, setImportReport] = useState<{
+    name: string;
+    description: string;
+    mappedTools: string[];
+    unmappedTools: string[];
+    findings: Array<{ id: string; severity: string; message: string }>;
+    riskLevel: string;
+    blocked: boolean;
+  } | null>(null);
 
   const toolsMap = useMemo(() => new Map(tools.map((tool) => [tool.name, tool])), [tools]);
 
@@ -419,6 +433,115 @@ export default function AgentSkillsPage({
         onRefresh={loadAll}
         loading={loading}
       />
+
+      <div className="flex items-center justify-end">
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 gap-1.5 rounded-lg text-xs"
+          onClick={() => {
+            setImportReport(null);
+            setImportOpen((v) => !v);
+          }}
+        >
+          <Download className="size-3.5" />
+          <span>استيراد مهارة من هاب المهارات (SKILL.md)</span>
+        </Button>
+      </div>
+
+      {importOpen && (
+        <section className="rounded-xl border border-primary/25 bg-card p-4 space-y-3 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <ShieldCheck className="size-4 text-primary" />
+              <span>استيراد مهارة SKILL.md ببوابة الفحص الأمني (للمالك والمدير العام فقط)</span>
+            </h3>
+            <button type="button" onClick={() => setImportOpen(false)} className="text-xs text-muted-foreground hover:text-foreground">
+              إغلاق
+            </button>
+          </div>
+          <input
+            type="url"
+            dir="ltr"
+            value={importUrl}
+            onChange={(e) => setImportUrl(e.target.value)}
+            placeholder="https://github.com/.../SKILL.md (اختياري)"
+            className="h-9 w-full rounded-lg border border-border/70 bg-background px-3 text-xs text-foreground"
+          />
+          <textarea
+            rows={4}
+            dir="auto"
+            value={importMarkdown}
+            onChange={(e) => setImportMarkdown(e.target.value)}
+            placeholder="أو الصق محتوى SKILL.md هنا (نصي فقط — بدون سكربتات تنفيذية)…"
+            className="w-full rounded-lg border border-border/70 bg-background p-2.5 font-mono text-xs text-foreground"
+          />
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={importScanning || (!importUrl.trim() && !importMarkdown.trim())}
+              onClick={async () => {
+                setImportScanning(true);
+                try {
+                  const res = await apiPost<{ success: true; report: NonNullable<typeof importReport> }>(
+                    "agent/skills/import-preview",
+                    { url: importUrl.trim() || undefined, markdown: importMarkdown.trim() || undefined },
+                    effectiveCompanyId
+                  );
+                  setImportReport(res.report);
+                } catch (err) {
+                  toast.error(getErrorMessage(err));
+                } finally {
+                  setImportScanning(false);
+                }
+              }}
+            >
+              {importScanning ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />}
+              فحص الأمان ومعاينة
+            </Button>
+            {importReport && !importReport.blocked && (
+              <Button
+                size="sm"
+                disabled={importSaving}
+                onClick={async () => {
+                  setImportSaving(true);
+                  try {
+                    await apiPost(
+                      "agent/skills/import",
+                      { url: importUrl.trim() || undefined, markdown: importMarkdown.trim() || undefined },
+                      effectiveCompanyId
+                    );
+                    toast.success(`تم استيراد مهارة «${importReport.name}» بنجاح`);
+                    setImportUrl("");
+                    setImportMarkdown("");
+                    setImportReport(null);
+                    setImportOpen(false);
+                    await loadAll();
+                  } catch (err) {
+                    toast.error(getErrorMessage(err));
+                  } finally {
+                    setImportSaving(false);
+                  }
+                }}
+              >
+                اعتماد واستيراد للشركة
+              </Button>
+            )}
+          </div>
+          {importReport && (
+            <div className={`rounded-lg border p-3 text-xs space-y-1 ${importReport.blocked ? "border-destructive/40 bg-destructive/5" : "border-primary/30 bg-primary/5"}`}>
+              <p className="font-semibold text-foreground">{importReport.name} — المخاطرة: {importReport.riskLevel}</p>
+              {importReport.description && <p className="text-muted-foreground">{importReport.description}</p>}
+              {importReport.mappedTools.length > 0 && <p>الأدوات المطابقة: {importReport.mappedTools.join("، ")}</p>}
+              {importReport.unmappedTools.length > 0 && <p className="text-warning">غير متاح في متجرك: {importReport.unmappedTools.join("، ")}</p>}
+              {importReport.findings.map((f) => (
+                <p key={f.id} className="text-destructive">• {f.message}</p>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {error && (
         <Alert variant="destructive">

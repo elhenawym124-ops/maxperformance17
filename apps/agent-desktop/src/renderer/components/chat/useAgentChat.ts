@@ -403,6 +403,7 @@ export function useAgentChat({
             name: String(evt.tool),
             status: "running",
             callId: String(evt.call_id || ""),
+            ...(evt.args_preview ? { argsPreview: evt.args_preview } : {}),
           };
           setMessages((prev) =>
             prev.map((m) => (m.id === agentMsgId ? { ...m, toolCalls: [...(m.toolCalls ?? []), step] } : m)),
@@ -414,7 +415,14 @@ export function useAgentChat({
                 ? {
                     ...m,
                     toolCalls: m.toolCalls?.map((step) =>
-                      step.callId === evt.call_id ? { ...step, status: toolStatus(evt.status) } : step,
+                      step.callId === evt.call_id
+                        ? {
+                            ...step,
+                            status: toolStatus(evt.status),
+                            ...(typeof evt.duration_ms === "number" ? { durationMs: evt.duration_ms } : {}),
+                            ...(evt.result_summary ? { resultSummary: evt.result_summary } : {}),
+                          }
+                        : step,
                     ),
                   }
                 : m,
