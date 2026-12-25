@@ -27,13 +27,16 @@ def test_channel_and_carrier_scoping_matrix():
 
     wa_turbo = resolve_effective_tools(manifest, "whatsapp", ["TURBO"])
     wa_bosta = resolve_effective_tools(manifest, "whatsapp", ["BOSTA"])
+    wa_manual = resolve_effective_tools(manifest, "whatsapp", ["ANY"])
     dash_turbo = resolve_effective_tools(manifest, "dashboard", ["TURBO"])
     dash_bosta = resolve_effective_tools(manifest, "dashboard", ["BOSTA"])
 
     assert len(wa_turbo) == 15
     assert len(wa_bosta) == 14
+    assert len(wa_manual) == 14
     assert "shipping_ticket_create" in wa_turbo
     assert "shipping_ticket_create" not in wa_bosta
+    assert "shipping_ticket_create" not in wa_manual
     assert "whatsapp_send" not in wa_turbo
     assert "whatsapp_send" not in wa_bosta
     assert len(dash_turbo) == 54

@@ -196,3 +196,51 @@ async def test_shipping_customer_answer_uses_live_bosta_status():
     assert "خرجت مع المندوب للتسليم اليوم" in res["answer"]
     assert "طارق" in res["answer"]
     fake_client.track_shipment_by_code.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_shipment_track_skips_bosta_api_when_order_has_no_tracking_number():
+    local_order = {
+        "orderNumber": "ORD-UNSHIPPED-1",
+        "status": "CONFIRMED",
+        "shipmentStatus": "",
+        "shippingCarrier": "BOSTA",
+        "shippingCompany": "بوستا (Bosta)",
+        "trackingNumber": "",
+    }
+    fake_client = AsyncMock()
+    fake_client.track_bosta_shipment = AsyncMock()
+    fake_client.track_shipment_by_code = AsyncMock()
+
+    with (
+        patch("src.db.session.async_session", _fake_session_factory()),
+        patch(
+            "src.tools.repositories.order_repository.OrderRepository.get_order",
+            AsyncMock(return_value=local_order),
+        ),
+        patch("src.tools.backend_client.get_backend_client", return_value=fake_client),
+    ):
+        res = await shipment_track(ShipmentTrackInput(tracking_code="ORD-UNSHIPPED-1", company_id="comp_bosta"))
+
+    assert res["found"] is True
+    assert res["status"] == "CONFIRMED"
+    fake_client.track_bosta_shipment.assert_not_awaited()
+    fake_client.track_shipment_by_code.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_backend_client_url_encodes_tracking_codes():
+    from src.tools.backend_client import BackendClient
+
+    client = BackendClient.__new__(BackendClient)
+    client._request = AsyncMock(return_value={"success": True, "data": {}})
+
+    await client.track_bosta_shipment("c1", "../cancel/123?x=1#frag")
+    await client.track_qp_express_shipment("c1", "QP/99 88")
+    await client.track_shipment_by_code("c1", "ORD#42/1")
+
+    paths = [call.args[1] for call in client._request.await_args_list]
+    assert paths[0] == "/api/v1/bosta/track/..%2Fcancel%2F123%3Fx%3D1%23frag"
+    assert paths[1] == "/api/v1/qp-express/track/QP%2F99%2088"
+    assert paths[2] == "/api/v1/turbo/orders/ORD%2342%2F1/track"
+

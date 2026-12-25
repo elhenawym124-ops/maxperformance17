@@ -1078,6 +1078,8 @@ def _normalize_bosta_tracking(raw: dict[str, Any] | None) -> dict[str, Any] | No
     if not isinstance(raw, dict):
         return None
     data = raw.get("data") if isinstance(raw.get("data"), dict) else raw
+    if isinstance(data, dict) and isinstance(data.get("data"), dict) and "CurrentStatus" not in data and "state" not in data:
+        data = data["data"]
     if not isinstance(data, dict):
         return None
 
@@ -1088,6 +1090,8 @@ def _normalize_bosta_tracking(raw: dict[str, Any] | None) -> dict[str, Any] | No
         or data.get("status")
         or ""
     )
+    if isinstance(raw_state, dict):
+        raw_state = raw_state.get("value") or raw_state.get("state") or ""
     raw_state_str = str(raw_state or "").strip()
     if not raw_state_str:
         return None
@@ -1115,7 +1119,8 @@ def _normalize_bosta_tracking(raw: dict[str, Any] | None) -> dict[str, Any] | No
     return {
         "provider": "BOSTA",
         "shippingCompany": "بوستا (Bosta)",
-        "status": raw_state_str,
+        "status": internal_status,
+        "rawStatus": raw_state_str,
         "internalStatus": internal_status,
         "captainName": str(courier.get("name") or data.get("captainName") or "").strip(),
         "captainPhone": str(courier.get("phone") or data.get("captainPhone") or "").strip(),
@@ -1144,11 +1149,13 @@ def _normalize_qp_express_tracking(raw: dict[str, Any] | None) -> dict[str, Any]
 
     note = str(data.get("statusNote") or "").strip()
     upper = status_code.upper()
+    canonical_status = upper or status_label
     return {
         "provider": "QP_EXPRESS",
         "shippingCompany": "كيو بي إكسبريس (QP Express)",
-        "status": status_label or status_code,
-        "internalStatus": upper or status_label,
+        "status": canonical_status,
+        "rawStatus": status_label or status_code,
+        "internalStatus": canonical_status,
         "captainName": str(data.get("driverName") or data.get("captainName") or "").strip(),
         "captainPhone": str(data.get("driverPhone") or data.get("captainPhone") or "").strip(),
         "branchName": str(data.get("city") or "").strip(),
@@ -1183,21 +1190,23 @@ async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
 
     shipping_carrier = str((order_info and order_info.get("shippingCarrier")) or "").upper()
     shipping_company = str((order_info and order_info.get("shippingCompany")) or "")
-    resolved_tracking = str((order_info and order_info.get("trackingNumber")) or "")
-    turbo_tracking = str((order_info and order_info.get("turboTrackingNumber")) or "")
+    resolved_tracking = str((order_info and order_info.get("trackingNumber")) or "").strip()
+    turbo_tracking = str((order_info and order_info.get("turboTrackingNumber")) or "").strip()
 
     client = get_backend_client()
     carrier_tracking: dict[str, Any] | None = None
     # Dispatch live carrier API based on the order's actual shipping carrier.
-    if shipping_carrier == "BOSTA" and (resolved_tracking or code):
+    # For Bosta / QP Express, only call live tracking when a real tracking number exists
+    # (never send an unshipped MaxP orderNumber to external carrier tracking endpoints).
+    if shipping_carrier == "BOSTA" and resolved_tracking:
         try:
-            bosta_res = await client.track_bosta_shipment(company_id, resolved_tracking or code)
+            bosta_res = await client.track_bosta_shipment(company_id, resolved_tracking)
             carrier_tracking = _normalize_bosta_tracking(bosta_res)
         except Exception:
             pass
-    elif shipping_carrier in ("QP_EXPRESS", "QPEXPRESS") and (resolved_tracking or code):
+    elif shipping_carrier in ("QP_EXPRESS", "QPEXPRESS") and resolved_tracking:
         try:
-            qp_res = await client.track_qp_express_shipment(company_id, resolved_tracking or code)
+            qp_res = await client.track_qp_express_shipment(company_id, resolved_tracking)
             carrier_tracking = _normalize_qp_express_tracking(qp_res)
         except Exception:
             pass
@@ -1217,7 +1226,7 @@ async def shipment_track(input_data: ShipmentTrackInput) -> dict[str, Any]:
         }
 
     status = (
-        (carrier_tracking and (carrier_tracking.get("internalStatus") or carrier_tracking.get("status")))
+        (carrier_tracking and (carrier_tracking.get("status") or carrier_tracking.get("internalStatus")))
         or (order_info and (order_info.get("shipmentStatus") or order_info.get("status")))
         or "PROCESSING"
     )

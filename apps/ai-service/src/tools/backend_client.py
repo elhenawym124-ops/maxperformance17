@@ -879,8 +879,11 @@ class BackendClient:
         self, company_id: str, order_or_tracking_code: str
     ) -> dict[str, Any]:
         """Track a Turbo shipment in real-time by order number or tracking code."""
+        from urllib.parse import quote
+
+        safe_code = quote(str(order_or_tracking_code).strip(), safe="")
         return await self._request(
-            "GET", f"/api/v1/turbo/orders/{order_or_tracking_code}/track",
+            "GET", f"/api/v1/turbo/orders/{safe_code}/track",
             params={"companyId": company_id},
             headers={"x-company-id": company_id},
         )
@@ -889,8 +892,11 @@ class BackendClient:
         self, company_id: str, tracking_number: str
     ) -> dict[str, Any]:
         """Track a Bosta shipment in real-time by tracking number."""
+        from urllib.parse import quote
+
+        safe_tracking = quote(str(tracking_number).strip(), safe="")
         return await self._request(
-            "GET", f"/api/v1/bosta/track/{str(tracking_number).strip()}",
+            "GET", f"/api/v1/bosta/track/{safe_tracking}",
             params={"companyId": company_id},
             headers={"x-company-id": company_id},
         )
@@ -899,8 +905,11 @@ class BackendClient:
         self, company_id: str, tracking_number: str
     ) -> dict[str, Any]:
         """Track a QP Express shipment in real-time by serial / tracking number."""
+        from urllib.parse import quote
+
+        safe_tracking = quote(str(tracking_number).strip(), safe="")
         return await self._request(
-            "GET", f"/api/v1/qp-express/track/{str(tracking_number).strip()}",
+            "GET", f"/api/v1/qp-express/track/{safe_tracking}",
             params={"companyId": company_id},
             headers={"x-company-id": company_id},
         )

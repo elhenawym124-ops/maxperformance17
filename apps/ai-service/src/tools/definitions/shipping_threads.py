@@ -226,7 +226,10 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
                 or local_order.get("status")
                 or "PROCESSING"
             ).strip()
-            status_ar = status_translations.get(raw_status.upper(), (live_carrier_data and live_carrier_data.get("status")) or raw_status)
+            status_ar = status_translations.get(
+                raw_status.upper(),
+                (live_carrier_data and (live_carrier_data.get("rawStatus") or live_carrier_data.get("status"))) or raw_status,
+            )
             captain_name = (live_carrier_data and live_carrier_data.get("captainName")) or local_order.get("captainName") or None
             captain_phone = (live_carrier_data and live_carrier_data.get("captainPhone")) or local_order.get("captainPhone") or None
             last_update = (live_carrier_data and live_carrier_data.get("lastUpdate")) or ""

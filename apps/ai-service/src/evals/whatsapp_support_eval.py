@@ -104,8 +104,8 @@ def resolve_effective_tools(
 
     norm_carriers = [c.strip().upper() for c in (carriers or []) if c and c.strip()]
     if not norm_carriers or "ANY" in norm_carriers:
-        # Carrier-agnostic scenarios must work even on a non-Turbo (e.g. MANUAL/BOSTA) store.
-        caps = capabilities_for_carriers(["BOSTA"])
+        # Carrier-agnostic scenarios must work even on a zero-carrier (MANUAL) store.
+        caps = capabilities_for_carriers([])
     else:
         caps = capabilities_for_carriers(norm_carriers)
 
@@ -198,7 +198,14 @@ async def run_live_eval(
                     json={"message": effective_case.prompt, "mode": "customer_preview"},
                 )
                 latency_ms = int((time.monotonic() - t0) * 1000)
-                payload = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+                payload: dict[str, Any] = {}
+                if resp.headers.get("content-type", "").startswith("application/json"):
+                    try:
+                        parsed = resp.json()
+                        if isinstance(parsed, dict):
+                            payload = parsed
+                    except ValueError:
+                        payload = {}
                 sid = payload.get("sessionId")
                 if sid:
                     created_sessions.append(str(sid))
@@ -294,6 +301,10 @@ def _cli() -> int:
             only_names=args.only,
         )
     )
+
+    if report.total == 0:
+        print("ERROR: No live_safe scenarios matched the provided filter (--only).")
+        return 2
 
     print(f"=== LIVE EVAL SCORECARD ({report.passed}/{report.total} passed — {report.pass_rate}%) ===")
     for item in report.results:
