@@ -1,6 +1,7 @@
 """Worker test: scheduled MEDIA_BUYER review runs with a real prompt and writes the merchant outbox."""
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -112,6 +113,21 @@ async def test_media_buyer_scheduled_task_uses_instruction_and_delivers_outbox()
     assert params["cid"] == "c1"
     assert params["key"].startswith("media_buyer_review:c1:sched_1:")
     assert "ROAS حقيقي" in params["payload"]
+
+    # The merchant gets a notification that opens the report as a conversation in the ads page chat.
+    def _written(table):
+        return [p for sql, p in session.executed if f"INSERT INTO public.{table} " in sql]
+
+    (notification,) = _written("notifications")
+    (chat,) = _written("facebook_ads_ai_chat_sessions")
+    (message,) = _written("facebook_ads_ai_chat_messages")
+    assert notification["type"] == "MEDIA_BUYER_REVIEW"
+    assert notification["cid"] == chat["cid"] == "c1"
+    assert "ROAS حقيقي" in notification["message"]
+    assert message == {"id": message["id"], "chat_id": chat["chat_id"], "report": params["payload"]}
+    url = json.loads(notification["data"])["url"]
+    assert url.startswith(f"/advertising/facebook-ads?copilot={chat['chat_id']}&at=")
+    assert url.endswith("&switchCompany=c1")
 
     schedule_updates = [p for sql, p in session.executed if 'UPDATE ai_agent_schedules' in sql and p.get("status") == "SUCCESS"]
     assert len(schedule_updates) == 1

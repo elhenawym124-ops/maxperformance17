@@ -847,6 +847,69 @@ _MEDIA_BUYER_DEFAULT_REVIEW_PROMPT = (
 )
 
 
+async def _notify_scheduled_report(
+    session: AsyncSession, task_type: str, company_id: str, report: str, schedule_id: str | None, task_id: str
+) -> None:
+    """Put a scheduled report in the merchant's notifications. A failure here undoes nothing else."""
+    from sqlalchemy import text
+
+    now = datetime.utcnow()
+    data = {"scheduleId": schedule_id, "taskId": task_id, "deliveredAt": now.isoformat()}
+    title, notification_type = "تقرير الرصد الدوري للمنافسين", "COMPETITOR_PRICE_ALERT"
+    writes: list[tuple[Any, dict[str, Any]]] = []
+
+    if task_type == "MEDIA_BUYER":
+        title, notification_type = "مراجعة الحملات الإعلانية", "MEDIA_BUYER_REVIEW"
+        # The report is a conversation in the ads page chat, where the merchant can answer it.
+        chat_id = f"mb_review_{company_id}"
+        data["url"] = f"/advertising/facebook-ads?copilot={chat_id}&at={int(now.timestamp())}&switchCompany={company_id}"
+        writes += [
+            (
+                text("""
+                    INSERT INTO public.facebook_ads_ai_chat_sessions (id, "companyId", title, status, "createdAt", "updatedAt")
+                    VALUES (:chat_id, :cid, :title, 'ACTIVE', NOW(), NOW())
+                    ON CONFLICT (id) DO UPDATE SET status = 'ACTIVE', "updatedAt" = NOW()
+                """),
+                {"chat_id": chat_id, "cid": company_id, "title": title},
+            ),
+            (
+                text("""
+                    INSERT INTO public.facebook_ads_ai_chat_messages (id, "sessionId", role, content, "createdAt")
+                    VALUES (:id, :chat_id, 'agent', :report, NOW())
+                """),
+                {"id": f"msg_{_generate_id()}", "chat_id": chat_id, "report": report},
+            ),
+        ]
+
+    writes.append(
+        (
+            text("""
+                INSERT INTO public.notifications (
+                    id, title, message, type, data, "isRead", "createdAt", "companyId"
+                ) VALUES (
+                    :id, :title, :message, :type, CAST(:data AS jsonb), FALSE, NOW(), :cid
+                )
+            """),
+            {
+                "id": _generate_id(),
+                "title": title,
+                "message": report[:1000],
+                "type": notification_type,
+                "data": json.dumps(data),
+                "cid": company_id,
+            },
+        )
+    )
+
+    if hasattr(session, "begin_nested"):
+        async with session.begin_nested():
+            for statement, params in writes:
+                await session.execute(statement, params)
+    else:
+        for statement, params in writes:
+            await session.execute(statement, params)
+
+
 async def _log_scheduled_agent_run_public(
     session: AsyncSession,
     *,
@@ -1087,35 +1150,10 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
                             ),
                         },
                     )
-                    if task_type == "COMPETITOR":
-                        try:
-                            notif_stmt = text("""
-                                INSERT INTO public.notifications (
-                                    id, title, message, type, data, "isRead", "createdAt", "companyId"
-                                ) VALUES (
-                                    :id, :title, :message, 'COMPETITOR_PRICE_ALERT', CAST(:data AS jsonb), FALSE, NOW(), :cid
-                                )
-                            """)
-                            notif_params = {
-                                "id": _generate_id(),
-                                "title": "تقرير الرصد الدوري للمنافسين",
-                                "message": reply_text[:1000],
-                                "data": json.dumps(
-                                    {
-                                        "scheduleId": schedule_id,
-                                        "taskId": task_id,
-                                        "deliveredAt": datetime.utcnow().isoformat(),
-                                    }
-                                ),
-                                "cid": company_id,
-                            }
-                            if hasattr(session, "begin_nested"):
-                                async with session.begin_nested():
-                                    await session.execute(notif_stmt, notif_params)
-                            else:
-                                await session.execute(notif_stmt, notif_params)
-                        except Exception as notif_exc:
-                            logger.warning("competitor_schedule_notification_failed", error=str(notif_exc))
+                    try:
+                        await _notify_scheduled_report(session, task_type, company_id, reply_text, schedule_id, task_id)
+                    except Exception as notif_exc:
+                        logger.warning("scheduled_report_notification_failed", type=task_type, error=str(notif_exc))
 
             # 4. Release schedule lock and update telemetry
             if schedule_id:

@@ -14,6 +14,8 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { inCompany } = require('../utils/companyLink');
 const agentRealtimeBus = require('../services/agentRealtimeBus');
 const agentTrustPolicyService = require('../services/agentTrustPolicyService');
+const marketingCopilotSessionService = require('../services/marketingCopilotSessionService');
+const { hasPermission } = require('../services/permissionService');
 
 router.use(verifyToken.authenticateToken);
 
@@ -37,6 +39,32 @@ const SENSITIVE_APPROVAL_TOOLS = new Set([
 ]);
 
 const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'SUPER_ADMIN']);
+
+// Ads are also decided by staff who hold the campaigns permission, as in facebookAdsRoutes.
+const AD_TOOLS = new Set([
+  'facebook_ad_create_full_draft',
+  'facebook_ad_publish_draft',
+  'facebook_ad_update_status',
+  'facebook_ad_update_budget',
+]);
+
+const isApprover = (user) => APPROVER_ROLES.has(String(user?.role || '').toUpperCase());
+
+/** `tool` is the one stored with the request, never the one the caller names. */
+function mayApprove(user, tool) {
+  if (isApprover(user)) return true;
+  if (AD_TOOLS.has(tool)) return hasPermission(user?.userPermissions, 'marketing.campaigns');
+  return Boolean(tool) && !SENSITIVE_APPROVAL_TOOLS.has(tool);
+}
+
+/** The pending requests of the company: id -> the tool that will run. */
+async function pendingTools(companyId) {
+  const { approvals } = await aiSdkClient.listApprovals({ companyId, status: 'pending' });
+  return new Map(approvals.map((row) => [
+    String(row.draft_id || row.id),
+    String(row.action_type || '').toLowerCase().replace(/\./g, '_'),
+  ]));
+}
 
 const FORBIDDEN_CONSUMER_ROLES = new Set(['CUSTOMER', 'COURIER', 'STUDENT', 'PATIENT', 'PARENT']);
 router.use((req, res, next) => {
@@ -129,7 +157,7 @@ function buildApprovalNote({ approved, result, draftId }) {
   return `[بوابة الموافقات] تم اعتماد «${toolLabel}» لكن التنفيذ فشل (${failureDetail}) — يُرجى إعادة المحاولة أو مراجعة السبب.`;
 }
 
-async function mirrorApprovalOutcome(companyId, threadId, note) {
+async function mirrorApprovalOutcome(companyId, threadId, note, drafts = null) {
   if (!threadId || !note) return;
   try {
     // Only mirror into an existing chat session — approvals raised from
@@ -137,6 +165,15 @@ async function mirrorApprovalOutcome(companyId, threadId, note) {
     // note in, and appending would create an orphan session row.
     const existing = await agentStudioSessionService.getSession(companyId, threadId);
     if (!existing) {
+      // The media buyer chat on the ads page keeps its sessions in a store of its own.
+      if (await marketingCopilotSessionService.getSession(companyId, threadId)) {
+        await marketingCopilotSessionService.appendMessage(companyId, threadId, {
+          sender: 'agent',
+          text: note,
+          toolCalls: drafts ? [{ tool: 'facebook_ad_create_full_draft', status: 'success', result: { drafts } }] : null,
+        });
+        return;
+      }
       console.warn('[AgentApprovals] Skipping mirror: no chat session for thread', threadId);
       return;
     }
@@ -210,23 +247,21 @@ router.post('/:id/approve', async (req, res) => {
     // approved by an owner/admin, never by any employee who happens to see the
     // approval card. Live case ORD-357232-264 showed the card had no role check.
     const userRole = String(req.user?.role || '').toUpperCase();
-    const isApprover = APPROVER_ROLES.has(userRole);
     let requestedTool = '';
-    if (!isApprover) {
+    if (!isApprover(req.user)) {
       // What will run is what was stored. The tool named in the body is the caller's word: an
       // employee could get a refund through by calling it something harmless.
-      const { approvals } = await aiSdkClient.listApprovals({ companyId, status: 'pending' });
-      const stored = approvals.find((row) => String(row.draft_id || row.id) === req.params.id);
-      if (!stored) {
+      const pending = await pendingTools(companyId);
+      if (!pending.has(req.params.id)) {
         return res.status(409).json({
           success: false,
           error: 'APPROVAL_NOT_PENDING',
           message: 'هذا الطلب لم يعد بانتظار قرار.',
         });
       }
-      requestedTool = String(stored.action_type || '').toLowerCase().replace(/\./g, '_');
+      requestedTool = pending.get(req.params.id);
     }
-    if (!isApprover && (!requestedTool || SENSITIVE_APPROVAL_TOOLS.has(requestedTool))) {
+    if (!mayApprove(req.user, requestedTool)) {
       try {
         const prisma = getSharedPrismaClient();
         await prisma.activityLog.create({
@@ -249,7 +284,9 @@ router.post('/:id/approve', async (req, res) => {
       return res.status(403).json({
         success: false,
         error: 'APPROVAL_FORBIDDEN',
-        message: 'هذا الإجراء الحسّاس (أوردر/سعر/تعديل مهارات أو هوية الوكيل) متاح للمالك أو المدير فقط.',
+        message: AD_TOOLS.has(requestedTool)
+          ? 'اعتماد إجراءات الإعلانات متاح للمدير أو لمن لديه صلاحية إدارة الحملات.'
+          : 'هذا الإجراء الحسّاس (أوردر/سعر/تعديل مهارات أو هوية الوكيل) متاح للمالك أو المدير فقط.',
       });
     }
 
@@ -265,7 +302,8 @@ router.post('/:id/approve', async (req, res) => {
     // Mirror the outcome into the chat session ledger so the merchant and the
     // agent see the executed action instead of re-asking for approval.
     const approvedNote = buildApprovalNote({ approved: true, result: resumeResult, draftId: req.params.id });
-    await mirrorApprovalOutcome(companyId, req.body.threadId || null, approvedNote);
+    const drafts = resumeResult?.drafts || null;
+    await mirrorApprovalOutcome(companyId, req.body.threadId || null, approvedNote, drafts);
 
     try {
       const prisma = getSharedPrismaClient();
@@ -297,7 +335,7 @@ router.post('/:id/approve', async (req, res) => {
     }
 
     agentRealtimeBus.emitApprovalDecided(companyId, { id: req.params.id, approved: true });
-    return res.json({ success: true, message: 'Approved successfully', note: approvedNote, approvalStatus: resumeResult?.status || null });
+    return res.json({ success: true, message: 'Approved successfully', note: approvedNote, approvalStatus: resumeResult?.status || null, ...(drafts && { drafts }) });
   } catch (error) {
     console.error('[AgentApprovals] Error approving:', error.message);
     res.status(502).json({ error: 'AI service approval failed', detail: error.message });
@@ -375,20 +413,23 @@ router.post('/batch-approve', async (req, res) => {
     const items = Array.isArray(req.body?.items) ? req.body.items : [];
     if (!items.length) return res.status(400).json({ success: false, error: 'اختر طلب اعتماد واحدًا على الأقل' });
 
-    const userRole = String(req.user?.role || '').toUpperCase();
-    const isApprover = APPROVER_ROLES.has(userRole);
     const decidedBy = req.user?.username || 'merchant';
+    const pending = await pendingTools(companyId);
 
     const results = [];
     for (const item of items.slice(0, 25)) {
       const id = String(item?.id || '').trim();
-      const tool = String(item?.tool || extractToolFromDraftId(id)).toLowerCase();
       if (!id) continue;
+      const tool = pending.get(id);
+      if (!tool) {
+        results.push({ id, ok: false, error: 'هذا الطلب لم يعد بانتظار قرار' });
+        continue;
+      }
       if (agentTrustPolicyService.NEVER_AUTO_APPROVE_TOOLS.has(tool)) {
         results.push({ id, ok: false, error: 'هذه الأداة عالية الحساسية وتتطلب اعتمادًا فرديًا مباشرًا' });
         continue;
       }
-      if (!isApprover && SENSITIVE_APPROVAL_TOOLS.has(tool)) {
+      if (!mayApprove(req.user, tool)) {
         results.push({ id, ok: false, error: 'يتطلب اعتماد مالك الشركة أو المدير العام' });
         continue;
       }
@@ -443,6 +484,12 @@ const APPROVAL_ACTION_LABELS = {
   unlock_advanced_tools: 'فتح أدوات متقدمة',
   report_platform_request: 'رفع طلب أو مشكلة لفريق منصة MaxP',
   growth_automation_manage: 'أتمتة واتساب وقوالب ميتا',
+  facebook_ad_create_full_draft: 'تجهيز مسودات إعلان',
+  facebook_ad_publish_draft: 'نشر إعلان على فيسبوك',
+  facebook_ad_update_status: 'تشغيل أو إيقاف حملة',
+  facebook_ad_update_budget: 'تعديل ميزانية حملة',
+  facebook_ad_schedule_review: 'جدولة مراجعة الحملات',
+  facebook_ad_record_learned_rule: 'تثبيت قاعدة تشغيلية',
 };
 
 function normalizeOwnerPhone(raw) {

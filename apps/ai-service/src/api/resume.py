@@ -34,6 +34,14 @@ class ResumeResponse(BaseModel):
     thread_id: str
     action_type: str | None = None
     result_summary: str | None = None
+    # Ad drafts an approval created, so the chat can offer to publish them.
+    drafts: list[dict[str, Any]] | None = None
+
+
+def _created_drafts(approve_result: dict[str, Any]) -> list[dict[str, Any]] | None:
+    result = approve_result.get("result")
+    drafts = result.get("drafts") if isinstance(result, dict) else None
+    return drafts if isinstance(drafts, list) and drafts else None
 
 
 def _execution_result_summary(action_type: str | None, approve_result: dict[str, Any]) -> str | None:
@@ -156,6 +164,7 @@ async def resume(
                 thread_id=resolved_thread_id,
                 action_type=action_type,
                 result_summary=_execution_result_summary(action_type, result),
+                drafts=_created_drafts(result),
             )
         elif result.get("status") == "already_approved":
             return ResumeResponse(

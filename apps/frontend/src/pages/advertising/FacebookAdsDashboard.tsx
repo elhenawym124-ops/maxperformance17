@@ -62,6 +62,11 @@ const FacebookAdsDashboard: React.FC = () => {
     requiresAdAccountSelection,
   } = useFacebookAdsAccountContext();
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const linkedChat = searchParams.get("copilot");
+  const linkedChatAt = searchParams.get("at");
+  useEffect(() => {
+    if (linkedChat) setCopilotOpen(true);
+  }, [linkedChat, linkedChatAt]);
   const [showHealthTips, setShowHealthTips] = useState(false);
   const [requestedAccountNoticeDismissed, setRequestedAccountNoticeDismissed] = useState(false);
   const autoSyncedAccountsRef = useRef<Set<string>>(new Set());

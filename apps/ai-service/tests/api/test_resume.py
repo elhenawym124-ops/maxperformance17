@@ -306,3 +306,12 @@ def test_resume_reject_flow(client, mock_session, valid_headers):
     assert data["status"] == "ok"
     assert "رفض" in data["reply"]
     assert data["thread_id"] == "t1"
+
+
+def test_approval_returns_the_ad_drafts_it_created():
+    from src.api.resume import _created_drafts
+
+    drafts = [{"draft_id": "d1"}]
+    assert _created_drafts({"status": "completed", "result": {"success": True, "drafts": drafts}}) == drafts
+    assert _created_drafts({"status": "completed", "result": {"success": True}}) is None
+    assert _created_drafts({"status": "failed", "message": "x"}) is None

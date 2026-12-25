@@ -242,6 +242,20 @@ describe('Facebook Media Buyer Agent - Hard / Stress Testing Suite', () => {
       );
     });
 
+    it('says an action waits for approval instead of claiming it ran', async () => {
+      aiServiceAdminClient.listAgents.mockResolvedValue([{ id: 'agent_mb', role: 'MEDIA_BUYER', status: 'ACTIVE' }]);
+      aiServiceAdminClient.chatWithAgent.mockResolvedValue({
+        reply: '',
+        status: 'awaiting_approval',
+        tool_calls: [{ tool: 'facebook_ad_create_full_draft', status: 'awaiting_approval', draft_id: 'x' }],
+      });
+      const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+      await facebookAdsAiController.chat({ user: { companyId, id: userId }, body: { message: 'جهز إعلان' } }, res);
+      const { reply } = res.json.mock.calls[0][0];
+      expect(reply).toContain('مستني موافقتك');
+      expect(reply).not.toContain('تم');
+    });
+
     it('handles no active API key error gracefully as NEEDS_RECHARGE', async () => {
       aiServiceAdminClient.listAgents.mockResolvedValue([
         { id: 'agent_mb_existing', role: 'MEDIA_BUYER', status: 'ACTIVE' },
