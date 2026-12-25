@@ -579,7 +579,43 @@ exports.getBattlecard = async (req, res) => {
     }).filter(c => c.yourProduct);
 
     const lastReport = reports[0];
-    const insights = lastReport?.insights ? JSON.parse(lastReport.insights) : {};
+    let insights = {};
+    if (lastReport?.insights) {
+      try {
+        insights = typeof lastReport.insights === 'string' ? JSON.parse(lastReport.insights) : lastReport.insights;
+      } catch {
+        insights = {};
+      }
+    }
+
+    const meta = (competitor.metadata && typeof competitor.metadata === 'object') ? competitor.metadata : {};
+    const techStack = Array.isArray(meta.tech) ? meta.tech : [];
+    const recentChanges = Array.isArray(meta.changes) ? meta.changes.slice(0, 5) : [];
+
+    let socialProfiles = [];
+    let sentimentHighlights = [];
+    try {
+      const [profilesRows, sentimentRows] = await Promise.all([
+        prisma.competitorSocialProfile?.findMany
+          ? prisma.competitorSocialProfile.findMany({
+              where: { companyId, competitorId },
+              select: { platform: true, username: true, followersCount: true, engagementRate: true, profileUrl: true, lastScrapeAt: true },
+            })
+          : [],
+        prisma.competitorSentiment?.findMany
+          ? prisma.competitorSentiment.findMany({
+              where: { companyId, competitorId },
+              orderBy: { createdAt: 'desc' },
+              take: 3,
+              select: { platform: true, overallScore: true, sentimentLabel: true, topNegativeKeywords: true, topPositiveKeywords: true },
+            })
+          : [],
+      ]);
+      socialProfiles = profilesRows || [];
+      sentimentHighlights = sentimentRows || [];
+    } catch {
+      // optional enrichments
+    }
 
     const card = {
       competitor: {
@@ -588,11 +624,13 @@ exports.getBattlecard = async (req, res) => {
         platform: competitor.platform,
         url: competitor.url,
         status: competitor.status,
+        strengths: competitor.strengths || null,
+        weaknesses: competitor.weaknesses || null,
         monthlyPrice: competitor.monthlyPrice ? Number(competitor.monthlyPrice) : null,
         yearlyPrice: competitor.yearlyPrice ? Number(competitor.yearlyPrice) : null,
         pricingNotes: competitor.pricingNotes || null,
-        structuredPricing: competitor.metadata && typeof competitor.metadata === 'object' && competitor.metadata.structuredPricing
-          ? competitor.metadata.structuredPricing
+        structuredPricing: meta.structuredPricing
+          ? meta.structuredPricing
           : {
               price: competitor.monthlyPrice ? Number(competitor.monthlyPrice) : null,
               currency: 'EGP',
@@ -608,6 +646,10 @@ exports.getBattlecard = async (req, res) => {
         yourProducts: myProducts.length,
         priceComparisonCount: priceComparison.length,
       },
+      techStack,
+      recentChanges,
+      socialProfiles,
+      sentimentHighlights,
       lastReportDate: lastReport?.generatedAt || null,
       reportInsights: insights,
       priceComparison: priceComparison.slice(0, 10),
@@ -1488,5 +1530,78 @@ exports.summary = async (req, res) => {
   } catch (error) {
     console.error('Error fetching competitor summary:', error);
     res.status(500).json({ success: false, error: t('competitor.summary_failed') });
+  }
+};
+
+exports.getSettings = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const data = await intel.getRadarSettings(companyId);
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Error getting competitor radar settings:', error);
+    res.status(500).json({ success: false, error: 'فشل جلب إعدادات رادار المنافسين' });
+  }
+};
+
+exports.updateSettings = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const data = await intel.saveRadarSettings(companyId, req.body || {});
+    if (!data) return res.status(404).json({ success: false, error: 'الشركة غير موجودة' });
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Error saving competitor radar settings:', error);
+    res.status(500).json({ success: false, error: 'فشل حفظ إعدادات رادار المنافسين' });
+  }
+};
+
+exports.syncInstagram = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const result = await intel.syncInstagramCompetitor(companyId, {
+      competitorId: req.params.id || req.body?.competitorId || req.query?.competitorId || null,
+      username: req.body?.username || req.query?.username || null,
+      limit: req.body?.limit || req.query?.limit || 12,
+    });
+    res.status(result.success ? 200 : 400).json(result);
+  } catch (error) {
+    console.error('Error syncing competitor Instagram:', error);
+    res.status(500).json({ success: false, error: error.message || 'فشل مزامنة إنستجرام المنافس' });
+  }
+};
+
+exports.syncYouTube = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const result = await intel.syncYouTubeCompetitor(companyId, {
+      competitorId: req.params.id || req.body?.competitorId || req.query?.competitorId || null,
+      channel: req.body?.channel || req.query?.channel || null,
+      maxVideos: req.body?.maxVideos || req.query?.maxVideos || 10,
+      includeComments: req.body?.includeComments !== false,
+    });
+    res.status(result.success ? 200 : 400).json(result);
+  } catch (error) {
+    console.error('Error syncing competitor YouTube:', error);
+    res.status(500).json({ success: false, error: error.message || 'فشل تحليل يوتيوب المنافس' });
+  }
+};
+
+exports.getTimeline = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const data = await intel.getCompetitorTimeline(companyId, req.params.id, {
+      limit: req.query?.limit || 40,
+    });
+    if (!data) return res.status(404).json({ success: false, error: t('competitor.not_found') });
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Error fetching competitor timeline:', error);
+    res.status(500).json({ success: false, error: 'فشل جلب الخط الزمني للمنافس' });
   }
 };

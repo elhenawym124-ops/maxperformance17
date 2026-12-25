@@ -25,6 +25,11 @@
     "competitor.check.page.changes",
     "competitor.auto.discover",
     "competitor.ad.library.search",
+    "competitor.instagram.inspect",
+    "competitor.youtube.analyze",
+    "competitor.scan.tech",
+    "competitor.battlecard",
+    "competitor.timeline",
     "competitor.schedule.tracking",
     "web.search",
     "web.fetch",
@@ -40,7 +45,7 @@
   ],
   "budget": {
     "dailyUsd": 2,
-    "maxToolCallsPerRun": 8,
+    "maxToolCallsPerRun": 12,
     "maxRounds": 6
   }
 }

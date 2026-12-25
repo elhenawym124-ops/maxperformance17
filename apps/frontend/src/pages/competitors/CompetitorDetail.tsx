@@ -1184,7 +1184,14 @@ const CompetitorDetail: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-foreground">سجل تطويرات وتحديثات المنافس (Changelog)</h3>
-              <p className="text-xs text-muted-foreground">رصد تغيرات الأسعار، الباقات، والمزايا الدورية</p>
+              <p className="text-xs text-muted-foreground">
+                رصد تغيرات الأسعار، الباقات، صفحات الموقع (Snapshot Diff)، والمزايا الدورية
+                {competitor.metadata?.pageSnapshot?.lastCheckedAt && (
+                  <span className="ms-2 font-mono text-[10px] text-primary">
+                    · آخر فحص صفحة: {new Date(competitor.metadata.pageSnapshot.lastCheckedAt).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'en-US')}
+                  </span>
+                )}
+              </p>
             </div>
             <button
               type="button"
@@ -1219,6 +1226,7 @@ const CompetitorDetail: React.FC = () => {
               {competitor.metadata.changes.map((chg: any, i: number) => {
                 const isPackage = chg.type === 'PACKAGE_CHANGE';
                 const isFeature = chg.type === 'FEATURE_CHANGE';
+                const isPageChange = chg.type === 'PAGE_CHANGE';
 
                 return (
                   <div key={chg.id || i} className="border border-border/70 rounded-xl p-3.5 bg-card space-y-2 shadow-xs">
@@ -1227,9 +1235,10 @@ const CompetitorDetail: React.FC = () => {
                         <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
                           isPackage ? 'bg-primary/10 text-primary border border-primary/20' :
                           isFeature ? 'bg-info/10 text-info border border-info/20' :
+                          isPageChange ? 'bg-success/10 text-success border border-success/20' :
                           'bg-warning/10 text-warning border border-warning/20'
                         }`}>
-                          {isPackage ? 'باقة أسعار' : isFeature ? 'ميزة تنافسية' : 'تغيير سعر'}
+                          {isPackage ? 'باقة أسعار' : isFeature ? 'ميزة تنافسية' : isPageChange ? 'تغيير صفحة' : 'تغيير سعر'}
                         </span>
                         <h4 className="font-semibold text-xs text-foreground">{chg.title}</h4>
                       </div>

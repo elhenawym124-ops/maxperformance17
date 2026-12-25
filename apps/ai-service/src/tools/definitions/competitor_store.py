@@ -733,6 +733,11 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
     if not url:
         return {"success": False, "error": "url is required: this competitor has no saved website"}
 
+    # Public Telegram channels expose readable web feeds at https://t.me/s/<channel>
+    tg_match = re.match(r"^https?://(?:www\.)?(?:t\.me|telegram\.me)/(?!s/|joinchat/|\+)([A-Za-z0-9_]{4,})/?$", url, re.IGNORECASE)
+    if tg_match:
+        url = f"https://t.me/s/{tg_match.group(1)}"
+
     # Finding every saved product needs the whole catalog, not just its first page.
     store = _Store(url, company_id, input_data.query, enough=10_000 if saved else input_data.limit)
     source, products = await store.read()

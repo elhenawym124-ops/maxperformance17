@@ -840,42 +840,46 @@ class CompetitorService {
 
     if (competitor.url) {
       try {
-        const https = require('https');
-        const http = require('http');
-        const client = competitor.url.startsWith('https') ? https : http;
-
-        await new Promise((resolve) => {
-          const req = client.get(competitor.url, { timeout: 6000, headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
-            let data = '';
-            res.on('data', chunk => { if (data.length < 200000) data += chunk; });
-            res.on('end', () => {
-              const html = data.toLowerCase();
-              const headers = JSON.stringify(res.headers || {}).toLowerCase();
-
-              const rules = [
-                { name: 'Next.js', check: () => html.includes('__next') || html.includes('/_next/') },
-                { name: 'React', check: () => html.includes('react') },
-                { name: 'Vue.js', check: () => html.includes('vue') },
-                { name: 'Shopify', check: () => html.includes('shopify') },
-                { name: 'Salla', check: () => html.includes('salla') },
-                { name: 'Zid', check: () => html.includes('zid') },
-                { name: 'WordPress', check: () => html.includes('wp-content') },
-                { name: 'Cloudflare', check: () => headers.includes('cloudflare') },
-                { name: 'TailwindCSS', check: () => html.includes('tailwind') },
-                { name: 'Bootstrap', check: () => html.includes('bootstrap') },
-                { name: 'Google Analytics', check: () => html.includes('google-analytics') || html.includes('gtag') },
-                { name: 'Meta Pixel', check: () => html.includes('fbevents') || html.includes('fbq(') },
-              ];
-
-              for (const r of rules) {
-                if (r.check()) detectedTech.push(r.name);
-              }
-              resolve();
-            });
-          });
-          req.on('error', () => resolve());
-          req.on('timeout', () => { req.destroy(); resolve(); });
+        const axios = require('axios');
+        const targetUrl = competitor.url.includes('://') ? competitor.url : `https://${competitor.url}`;
+        const res = await axios.get(targetUrl, {
+          timeout: 7000,
+          maxRedirects: 3,
+          maxContentLength: 350000,
+          responseType: 'text',
+          validateStatus: (s) => s >= 200 && s < 400,
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MaxPRadar/1.0)' },
         });
+        const html = String(res.data || '').slice(0, 250000).toLowerCase();
+        const headers = JSON.stringify(res.headers || {}).toLowerCase();
+
+        const rules = [
+          { name: 'Next.js', check: () => html.includes('__next') || html.includes('/_next/') },
+          { name: 'React', check: () => html.includes('react') || html.includes('data-reactroot') },
+          { name: 'Vue.js', check: () => html.includes('vue') || html.includes('__nuxt') },
+          { name: 'Shopify', check: () => html.includes('cdn.shopify.com') || html.includes('shopify') },
+          { name: 'WooCommerce', check: () => html.includes('woocommerce') || html.includes('wc-blocks') },
+          { name: 'Salla', check: () => html.includes('salla.sa') || html.includes('cdn.salla') },
+          { name: 'Zid', check: () => html.includes('zid.sa') || html.includes('cdn.zid') },
+          { name: 'Easy Orders', check: () => html.includes('easy-orders') },
+          { name: 'WordPress', check: () => html.includes('wp-content') },
+          { name: 'Cloudflare', check: () => headers.includes('cloudflare') || headers.includes('cf-ray') },
+          { name: 'TailwindCSS', check: () => html.includes('tailwind') },
+          { name: 'Bootstrap', check: () => html.includes('bootstrap') },
+          { name: 'Google Analytics', check: () => html.includes('google-analytics') || html.includes('gtag(') },
+          { name: 'Google Tag Manager', check: () => html.includes('googletagmanager.com/gtm.js') },
+          { name: 'Meta Pixel', check: () => html.includes('fbevents.js') || html.includes('fbq(') },
+          { name: 'TikTok Pixel', check: () => html.includes('analytics.tiktok.com') || html.includes('ttq.load') },
+          { name: 'Snapchat Pixel', check: () => html.includes('sc-static.net/scevent') || html.includes('snaptr(') },
+          { name: 'WhatsApp Chat', check: () => html.includes('wa.me/') || html.includes('api.whatsapp.com') },
+          { name: 'Paymob', check: () => html.includes('paymob') || html.includes('accept.paymob') },
+          { name: 'Fawry', check: () => html.includes('fawry') },
+          { name: 'InstaPay', check: () => html.includes('instapay') },
+        ];
+
+        for (const r of rules) {
+          if (r.check()) detectedTech.push(r.name);
+        }
       } catch {
         // fallback
       }

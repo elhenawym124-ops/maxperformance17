@@ -7,6 +7,7 @@ import {
   Instagram,
   Facebook,
   Music,
+  Video,
   ThumbsUp,
   MessageCircle,
   Eye,
@@ -17,22 +18,25 @@ import {
   TrendingUp,
   Share2,
 } from 'lucide-react';
-import axios from 'axios';
+import { apiClient } from '../../../services/apiClient';
+import { toast } from 'sonner';
 import i18n from '../../../i18n';
 
 const platformIcons: Record<string, React.ReactNode> = {
   instagram: <Instagram className="size-5 text-[#E4405F]" />,
   facebook: <Facebook className="size-5 text-[#1877F2]" />,
   tiktok: <Music className="size-5 text-foreground" />,
+  youtube: <Video className="size-5 text-[#FF0000]" />,
 };
 
 const platformColors: Record<string, string> = {
   instagram: '#E4405F',
   facebook: '#1877F2',
   tiktok: '#6366f1',
+  youtube: '#FF0000',
 };
 
-const platforms = ['instagram', 'facebook', 'tiktok'];
+const platforms = ['instagram', 'youtube', 'facebook', 'tiktok'];
 
 export default function SocialOverview() {
   const { t } = useTranslation();
@@ -45,25 +49,29 @@ export default function SocialOverview() {
   const [sentimentData, setSentimentData] = useState<Record<string, any>>({});
   const [metricsTimeline, setMetricsTimeline] = useState<Record<string, any>>({});
 
+  const [syncingPlatform, setSyncingPlatform] = useState<string | null>(null);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [profilesRes, instagramStats, facebookStats, tiktokStats] = await Promise.all([
-        axios.get(`/api/v1/competitors/social/profiles/${competitorId}`),
-        axios.get(`/api/v1/competitors/social/engagement/${competitorId}/instagram`).catch(() => null),
-        axios.get(`/api/v1/competitors/social/engagement/${competitorId}/facebook`).catch(() => null),
-        axios.get(`/api/v1/competitors/social/engagement/${competitorId}/tiktok`).catch(() => null),
+      const [profilesRes, instagramStats, youtubeStats, facebookStats, tiktokStats] = await Promise.all([
+        apiClient.get(`/competitors/social/profiles/${competitorId}`),
+        apiClient.get(`/competitors/social/engagement/${competitorId}/instagram`).catch(() => null),
+        apiClient.get(`/competitors/social/engagement/${competitorId}/youtube`).catch(() => null),
+        apiClient.get(`/competitors/social/engagement/${competitorId}/facebook`).catch(() => null),
+        apiClient.get(`/competitors/social/engagement/${competitorId}/tiktok`).catch(() => null),
       ]);
 
-      setProfiles(profilesRes.data || []);
+      setProfiles(Array.isArray(profilesRes.data) ? profilesRes.data : []);
 
       const stats: Record<string, any> = {};
       if (instagramStats?.data) stats.instagram = instagramStats.data;
+      if (youtubeStats?.data) stats.youtube = youtubeStats.data;
       if (facebookStats?.data) stats.facebook = facebookStats.data;
       if (tiktokStats?.data) stats.tiktok = tiktokStats.data;
       setEngagementStats(stats);
-    } catch (error) {
-      console.error('Error fetching social data:', error);
+    } catch {
+      // handled gracefully
     } finally {
       setLoading(false);
     }
@@ -77,7 +85,7 @@ export default function SocialOverview() {
 
     const sentimentPromises = platforms.map(async (platform) => {
       try {
-        const res = await axios.get(`/api/v1/competitors/social/sentiment/${competitorId}/${platform}`, {
+        const res = await apiClient.get(`/competitors/social/sentiment/${competitorId}/${platform}`, {
           params: { months: 3 },
         });
         if (res.data && res.data.length > 0) {
@@ -90,7 +98,7 @@ export default function SocialOverview() {
 
     const metricsPromises = platforms.map(async (platform) => {
       try {
-        const res = await axios.get(`/api/v1/competitors/social/metrics/${competitorId}/${platform}`, {
+        const res = await apiClient.get(`/competitors/social/metrics/${competitorId}/${platform}`, {
           params: { days: 30 },
         });
         if (res.data && res.data.length > 0) {
@@ -105,6 +113,25 @@ export default function SocialOverview() {
     setSentimentData(sentimentResults);
     setMetricsTimeline(metricsResults);
   }, [competitorId]);
+
+  const handleLiveSync = async (platform: 'instagram' | 'youtube') => {
+    if (!competitorId) return;
+    setSyncingPlatform(platform);
+    try {
+      const res = await apiClient.post(`/competitors/${competitorId}/sync/${platform}`, {});
+      const payload = res.data || {};
+      if (payload.status === 'SYNCED') {
+        toast.success(`تمت مزامنة بيانات ${platform === 'instagram' ? 'إنستجرام' : 'يوتيوب'} بنجاح`);
+        await Promise.all([fetchData(), fetchSentimentAndMetrics()]);
+      } else {
+        toast.info(payload.message || payload.error || 'يلزم استكمال الربط أو إضافة رابط الحساب');
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'تعذر المزامنة حالياً');
+    } finally {
+      setSyncingPlatform(null);
+    }
+  };
 
   useEffect(() => {
     if (competitorId) {
@@ -158,12 +185,32 @@ export default function SocialOverview() {
 
   if (profiles.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-border/70 rounded-xl bg-card/40 my-6">
-        <Inbox className="size-10 text-muted-foreground/60 mb-2" />
+      <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-border/70 rounded-xl bg-card/40 my-6 space-y-3">
+        <Inbox className="size-10 text-muted-foreground/60" />
         <h3 className="text-sm font-semibold text-foreground">{t('competitors.social.noSocialProfiles')}</h3>
-        <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-          No social channels linked to this competitor dossier.
+        <p className="text-xs text-muted-foreground max-w-md">
+          لم يتم مزامنة حسابات إنستجرام أو يوتيوب لهذا المنافس بعد. أضف رابط الحساب في ملف المنافس أو شغّل المزامنة الرسمية الآن.
         </p>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => handleLiveSync('instagram')}
+            disabled={syncingPlatform !== null}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium cursor-pointer disabled:opacity-50"
+          >
+            <Instagram className="size-3.5 text-[#E4405F]" />
+            <span>{syncingPlatform === 'instagram' ? 'جاري مزامنة إنستجرام...' : 'مزامنة إنستجرام (رسمي)'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleLiveSync('youtube')}
+            disabled={syncingPlatform !== null}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium cursor-pointer disabled:opacity-50"
+          >
+            <Video className="size-3.5 text-[#FF0000]" />
+            <span>{syncingPlatform === 'youtube' ? 'جاري تحليل يوتيوب...' : 'تحليل يوتيوب والتعليقات (رسمي)'}</span>
+          </button>
+        </div>
       </div>
     );
   }
