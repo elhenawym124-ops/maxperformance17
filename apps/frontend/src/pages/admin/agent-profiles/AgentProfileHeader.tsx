@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Trash2,
   Archive,
+  Copy,
   Loader2,
   GitFork,
   Menu,
@@ -57,6 +58,8 @@ interface AgentProfileHeaderProps {
   onDiscard: () => void;
   onDelete: () => void;
   onArchive?: () => void;
+  /** Offered to someone with another company to copy the agent to. */
+  onCopy?: () => void;
   onRefresh: () => void;
   refreshLoading: boolean;
   onOpenDrawer?: () => void;
@@ -89,6 +92,7 @@ export default function AgentProfileHeader({
   onDiscard,
   onDelete,
   onArchive,
+  onCopy,
   onRefresh,
   refreshLoading,
   onOpenDrawer,
@@ -163,6 +167,12 @@ export default function AgentProfileHeader({
           <DropdownMenuItem onClick={onCreateAgent} className={MENU_ITEM}>
             <Plus className="size-3.5 text-muted-foreground" />
             {t("agentProfiles.sidebar.addTitle", "إضافة وكيل ذكي")}
+          </DropdownMenuItem>
+        )}
+        {onCopy && (
+          <DropdownMenuItem onClick={onCopy} className={MENU_ITEM}>
+            <Copy className="size-3.5 text-muted-foreground" />
+            {t("agentProfiles.copy.title", "نسخ لشركة أخرى")}
           </DropdownMenuItem>
         )}
         {canArchive && (

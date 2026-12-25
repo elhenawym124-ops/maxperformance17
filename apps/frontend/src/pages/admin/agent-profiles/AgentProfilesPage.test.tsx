@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import AgentProfilesPage from "./AgentProfilesPage";
 import { useAgentProfilesState } from "./useAgentProfilesState";
@@ -12,6 +12,12 @@ jest.mock("../../../services/apiClient", () => ({
 }));
 jest.mock("./AgentSettingsTab", () => ({ __esModule: true, default: () => null }));
 jest.mock("./CreateAgentDialog", () => ({ __esModule: true, default: () => null }));
+let mockCompanies: Array<{ id: string; name: string }> = [];
+jest.mock("@/hooks/useMyCompanies", () => ({ useMyCompanies: () => ({ companies: mockCompanies, openId: "company_1" }) }));
+jest.mock("./CopyAgentDialog", () => ({
+  __esModule: true,
+  default: ({ companies }: { companies: Array<{ name: string }> }) => <div>copy to {companies.map(({ name }) => name).join()}</div>,
+}));
 jest.mock("@/components/unified-agent-chat/UnifiedAgentChat", () => ({
   UnifiedAgentChat: ({ agentId }: { agentId: string }) => (
     <div data-testid="agent-chat">Chat with {agentId}</div>
@@ -100,6 +106,34 @@ describe("AgentProfilesPage", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCompanies = [];
+  });
+
+  const openMenu = async (state = mockState) => {
+    (useAgentProfilesState as jest.Mock).mockReturnValue(state);
+    render(
+      <MemoryRouter initialEntries={["/admin/agent-profiles?agent=agent_active_1"]}>
+        <AgentProfilesPage />
+      </MemoryRouter>,
+    );
+    const button = screen.getAllByRole("button", { name: "خيارات الوكيل" })[0]!;
+    fireEvent.pointerDown(button, { button: 0, ctrlKey: false });
+    fireEvent.click(button);
+    await screen.findByRole("menuitem", { name: "سوق الوكلاء" });
+    return screen.queryByRole("menuitem", { name: "نسخ لشركة أخرى" });
+  };
+
+  it("offers a copy to the user's other companies only", async () => {
+    mockCompanies = [{ id: "company_1", name: "سوان" }, { id: "company_2", name: "فلورا" }];
+    fireEvent.click((await openMenu())!);
+    expect(screen.getByText("copy to فلورا")).toBeInTheDocument();
+  });
+
+  it("offers no copy to someone with one company, nor of the manager of agents", async () => {
+    expect(await openMenu()).toBeNull();
+    cleanup();
+    mockCompanies = [{ id: "company_1", name: "سوان" }, { id: "company_2", name: "فلورا" }];
+    expect(await openMenu({ ...mockState, selectedAgent: { ...agent, role: "CEO" } } as typeof mockState)).toBeNull();
   });
 
   it("opens on the chat with the agent name in the switcher", () => {

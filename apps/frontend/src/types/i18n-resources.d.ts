@@ -7441,6 +7441,22 @@ declare module 'react-i18next' {
           helpStep3: string;
           helpStep4: string;
         };
+        copy: {
+          title: string;
+          company: string;
+          pick: string;
+          loading: string;
+          review: string;
+          removed: string;
+          leftBehind: string;
+          price: string;
+          currency: string;
+          submit: string;
+          submitPaid: string;
+          done: string;
+          open: string;
+          failed: string;
+        };
         archive: {
           title: string;
           menuDesc: string;

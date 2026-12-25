@@ -7,7 +7,9 @@ import "./agent-profiles.css";
 import { apiClient } from "../../../services/apiClient";
 import AgentProfileHeader from "./AgentProfileHeader";
 import { AgentUpdateBanner } from "./AgentUpdateBanner";
+import CopyAgentDialog from "./CopyAgentDialog";
 import CreateAgentDialog from "./CreateAgentDialog";
+import { useMyCompanies } from "@/hooks/useMyCompanies";
 import { UnifiedAgentChat } from "@/components/unified-agent-chat/UnifiedAgentChat";
 import type { AgentChatNav } from "@/components/unified-agent-chat/types";
 import { Button } from "@/components/ui/button";
@@ -40,6 +42,9 @@ export default function AgentProfilesPage() {
   const [chatNav, setChatNav] = useState<AgentChatNav | null>(null);
   const [subscriptions, setSubscriptions] = useState<AgentSubscriptionInfo[]>([]);
   const [switchingToId, setSwitchingToId] = useState<string | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const { companies, openId } = useMyCompanies();
+  const otherCompanies = companies.filter((company) => company.id !== openId);
 
   useEffect(() => {
     let active = true;
@@ -150,6 +155,8 @@ export default function AgentProfilesPage() {
 
   const openProfile = selectedAgent && profile ? profile : null;
   const isArchived = profile?.agent.status?.toUpperCase() === "ARCHIVED";
+  // Every company has its own manager of agents.
+  const canCopy = otherCompanies.length > 0 && !isArchived && selectedAgent?.role !== "CEO";
   const approvalMode = (profile?.agent as { config?: Record<string, string> } | undefined)?.config?.[
     "approval_mode"
   ];
@@ -259,6 +266,7 @@ export default function AgentProfilesPage() {
               onDiscard={discardChanges}
               onArchive={() => setActionConfirm("archive")}
               onDelete={() => setActionConfirm("delete")}
+              onCopy={canCopy ? () => setCopyOpen(true) : undefined}
               onRefresh={loadAgents}
               refreshLoading={agentsLoading}
               onOpenDrawer={isMobile ? () => setMobileDrawerOpen(true) : undefined}
@@ -438,6 +446,15 @@ export default function AgentProfilesPage() {
           });
         }}
       />
+
+      {copyOpen && canCopy && selectedAgent && (
+        <CopyAgentDialog
+          key={selectedAgent.id}
+          agentId={selectedAgent.id}
+          companies={otherCompanies}
+          onClose={() => setCopyOpen(false)}
+        />
+      )}
 
       {/* ── Archive & Delete Confirmation Dialogs ── */}
       <AgentActionConfirmModals

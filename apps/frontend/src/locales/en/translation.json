@@ -7448,6 +7448,22 @@
       "helpStep3": "Step 3: Paste the link here",
       "helpStep4": "Step 4: Select the sheet"
     },
+    "copy": {
+      "title": "Copy to another company",
+      "company": "Company",
+      "pick": "Choose the company",
+      "loading": "Loading",
+      "review": "Details of the current company: change or clear them",
+      "removed": "This line will not be copied",
+      "leftBehind": "Not copied: the company's own skills ({{skills}}), protection rules ({{rules}})",
+      "price": "Monthly subscription from the wallet of {{company}}",
+      "currency": "EGP",
+      "submit": "Copy",
+      "submitPaid": "Copy and subscribe",
+      "done": "“{{name}}” is in {{company}}, stopped until you review it",
+      "open": "Open",
+      "failed": "Could not copy the agent, try again"
+    },
     "archive": {
       "title": "Archive Agent",
       "menuDesc": "Move to archived list while preserving data for restoration",

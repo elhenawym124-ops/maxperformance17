@@ -821,6 +821,9 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
             )
         )
         existing_ship_agent = existing_shipping.scalars().first()
+        if existing_ship_agent and body.paused:
+            # The caller asked for a new one: handing back the working agent would pass for it.
+            raise HTTPException(status_code=409, detail="Shipping agent already exists for this company")
         if existing_ship_agent:
             logger.info(
                 "Shipping agent already exists for company, returning existing instance to prevent duplicates",
@@ -872,7 +875,7 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
         description=body.description,
         icon=body.icon or "🤖",
         template_slug=template_slug,
-        status="ACTIVE",
+        status="INACTIVE" if body.paused else "ACTIVE",
         model=model,
         soul=body.soul or (template.soul if template else None),
         rules=body.rules or (template.rules if template else None),
@@ -888,7 +891,7 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
         ) | (body.persona or {}),
         allowed_tools=allowed_tools,
         allowed_skills=allowed_skills,
-        channels=body.allowed_channels or (template.channels if template else []),
+        channels=[] if body.paused else (body.allowed_channels or (template.channels if template else [])),
         guardrails=body.guardrails or (template.guardrails if template else {}),
         budget=body.budget or (template.budget if template else {}),
         parent_id=body.parent_id,

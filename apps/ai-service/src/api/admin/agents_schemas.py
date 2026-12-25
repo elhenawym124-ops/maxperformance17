@@ -75,6 +75,9 @@ class AgentCreate(BaseModel):
     department: str | None = None
     department_id: str | None = None
     safety_mode: str | None = None
+    # Created stopped and on no channel: it answers nobody, and takes no channel from the company's
+    # working agents, until someone has read it through and turned it on.
+    paused: bool = False
 
 
 

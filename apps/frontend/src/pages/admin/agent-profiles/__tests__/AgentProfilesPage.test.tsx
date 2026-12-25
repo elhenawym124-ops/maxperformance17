@@ -10,6 +10,7 @@ jest.setTimeout(20000);
 
 // One stable `t`: the loaders memoise on it, and a fresh function per render refetches forever.
 const mockT = (key: string, fallback?: string) => fallback || key;
+jest.mock("@/hooks/useMyCompanies", () => ({ useMyCompanies: () => ({ companies: [], openId: null }) }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: mockT }),
 }));

@@ -199,6 +199,40 @@ def test_spawn_agent_with_template(client, mock_session, valid_headers):
     assert data["allowed_tools"] == ["get_product_details"]
 
 
+def test_spawn_paused_agent_answers_nobody(client, mock_session, valid_headers):
+    template = _make_mock_template()
+    template.channels = ["whatsapp", "messenger"]
+    setup_execute_mock(mock_session, template_return=template, agent_return=None)
+
+    resp = client.post(
+        "/admin/agents/spawn",
+        json={
+            "company_id": "comp_123",
+            "template_slug": "support-agent",
+            "allowed_channels": ["none"],
+            "paused": True,
+        },
+        headers=valid_headers,
+    )
+    assert resp.status_code == 201
+    assert resp.json()["status"] == "INACTIVE"
+    assert resp.json()["allowed_channels"] == []
+
+
+def test_spawn_paused_shipping_agent_never_returns_the_working_one(client, mock_session, valid_headers):
+    template = _make_mock_template()
+    template.role = "SHIPPING"
+    existing = _make_mock_agent(agent_id="working_shipping_agent")
+    setup_execute_mock(mock_session, template_return=template, agent_return=existing)
+
+    resp = client.post(
+        "/admin/agents/spawn",
+        json={"company_id": "comp_123", "name": "Copy", "role": "SHIPPING", "template_slug": "shipping-agent", "paused": True},
+        headers=valid_headers,
+    )
+    assert resp.status_code == 409
+
+
 def test_spawn_agent_duplicate_conflict(client, mock_session, valid_headers):
     template = _make_mock_template()
     existing = _make_mock_agent(agent_id="existing_id")
