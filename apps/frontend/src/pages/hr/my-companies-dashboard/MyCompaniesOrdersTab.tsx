@@ -340,13 +340,13 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
         <div className="flex flex-col md:flex-row gap-3">
           {/* بحث */}
           <div className="flex-1 relative">
-            <MagnifyingGlassIcon className="w-5 h-5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <MagnifyingGlassIcon className="w-5 h-5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث برقم الأوردر، اسم العميل، أو رقم الهاتف..."
-              className="w-full pe-10 ps-4 py-2 text-sm bg-muted dark:bg-muted border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary"
+              className="w-full ps-10 pe-4 py-2 text-sm bg-muted dark:bg-muted border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary"
             />
           </div>
 

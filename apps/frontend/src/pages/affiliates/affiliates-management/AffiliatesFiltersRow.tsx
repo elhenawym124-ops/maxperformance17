@@ -20,13 +20,13 @@ export const AffiliatesFiltersRow: React.FC<AffiliatesFiltersRowProps> = ({
   return (
     <div className="flex flex-col md:flex-row gap-3 sm:gap-4 mb-4 sm:mb-6">
       <div className="flex-1 relative">
-        <MagnifyingGlassIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+        <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
         <input
           type="text"
           placeholder="بحث بالاسم، البريد، أو الهاتف..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className={`w-full pe-10 ps-4 py-2.5 sm:py-3 text-sm rounded-xl border ${
+          className={`w-full ps-10 pe-4 py-2.5 sm:py-3 text-sm rounded-xl border ${
             isDark
               ? "bg-muted border-border text-white placeholder-muted-foreground"
               : "bg-card border-border text-foreground shadow-sm"

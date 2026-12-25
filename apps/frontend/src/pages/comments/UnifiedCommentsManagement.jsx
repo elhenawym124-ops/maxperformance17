@@ -632,10 +632,10 @@ const UnifiedCommentsManagement = () => {
                 بحث في المنشورات
               </label>
               <div className="relative">
-                <Search className="absolute right-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Search className="absolute start-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input
                   type="text"
-                  className="w-full pe-12 ps-4 py-3.5 bg-gradient-to-r from-slate-50 to-slate-100 dark:from-gray-700 dark:to-gray-600 border-2 border-border dark:border-border rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 text-foreground placeholder-muted-foreground transition-all text-right font-medium shadow-sm"
+                  className="w-full ps-12 pe-4 py-3.5 bg-gradient-to-r from-slate-50 to-slate-100 dark:from-gray-700 dark:to-gray-600 border-2 border-border dark:border-border rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 text-foreground placeholder-muted-foreground transition-all text-right font-medium shadow-sm"
                   placeholder="ابحث هنا..."
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}

@@ -46,12 +46,12 @@ export const EmployeeFilters: React.FC<EmployeeFiltersProps> = ({
       <CardContent className="p-6">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground/80 h-4 w-4" />
+            <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 text-muted-foreground/80 h-4 w-4" />
             <Input
               placeholder={t("employees.searchPlaceholder")}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pe-10 bg-card border-border text-foreground placeholder-muted-foreground"
+              className="ps-10 bg-card border-border text-foreground placeholder-muted-foreground"
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>

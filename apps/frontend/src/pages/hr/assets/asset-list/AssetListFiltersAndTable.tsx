@@ -58,12 +58,12 @@ export const AssetListFiltersAndTable: React.FC<
       <div className="p-4 border-b border-border dark:border-border">
         <div className="flex flex-col md:flex-row md:items-center space-y-4 md:space-y-0 md:space-x-4 md:space-x-reverse">
           <div className="flex-1 relative">
-            <div className="absolute inset-y-0 right-0 pe-3 flex items-center pointer-events-none">
+            <div className="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none">
               <MagnifyingGlassIcon className="h-5 w-5 text-muted-foreground" />
             </div>
             <input
               type="text"
-              className="block w-full pe-10 ps-3 py-2 border border-border rounded-md leading-5 bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
+              className="block w-full ps-10 pe-3 py-2 border border-border rounded-md leading-5 bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
               placeholder="بحث بالاسم، الكود، الرقم التسلسلي..."
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}

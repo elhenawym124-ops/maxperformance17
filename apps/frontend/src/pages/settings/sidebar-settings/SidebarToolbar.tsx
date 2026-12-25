@@ -24,13 +24,13 @@ export function SidebarToolbar({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative flex-1 max-w-md">
-        <MagnifyingGlassIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={t("sidebar.sidebarSearchPlaceholder")}
-          className="w-full rounded-xl border border-border bg-white py-2.5 pe-10 ps-4 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-border dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
+          className="w-full rounded-xl border border-border bg-white py-2.5 ps-10 pe-4 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-border dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
         />
       </div>
       <div className="flex items-center gap-2">

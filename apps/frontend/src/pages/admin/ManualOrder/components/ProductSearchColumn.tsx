@@ -440,7 +440,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
             id="manual-order-product-search"
             type="text"
             placeholder={t('manualOrder.searchPlaceholder')}
-            className="w-full ps-3 pe-9 py-2 text-xs sm:text-sm border border-border dark:border-border rounded-lg focus:ring-1 focus:ring-border focus:border-border dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground outline-none transition-all"
+            className="w-full pe-3 ps-9 py-2 text-xs sm:text-sm border border-border dark:border-border rounded-lg focus:ring-1 focus:ring-border focus:border-border dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground outline-none transition-all"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -449,7 +449,7 @@ const ProductSearchColumn: React.FC<ProductSearchColumnProps> = ({
               if (e.key === "Enter") fetchProducts(searchQuery);
             }}
           />
-          <MagnifyingGlassIcon className="w-4 h-4 text-muted-foreground/80 absolute right-3 top-2.5 pointer-events-none" />
+          <MagnifyingGlassIcon className="w-4 h-4 text-muted-foreground/80 absolute start-3 top-2.5 pointer-events-none" />
         </div>
       </div>
 

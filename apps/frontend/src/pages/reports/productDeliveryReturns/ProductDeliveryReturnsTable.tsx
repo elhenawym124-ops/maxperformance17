@@ -68,13 +68,13 @@ export const ProductDeliveryReturnsTable: React.FC<Props> = ({
       <div className="p-3 sm:p-4 border-b border-border dark:border-border flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         {/* Search */}
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="بحث باسم المنتج أو كود SKU..."
-            className="w-full pe-9 ps-3 py-1.5 text-xs bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-foreground dark:text-muted-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-border"
+            className="w-full ps-9 pe-3 py-1.5 text-xs bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-foreground dark:text-muted-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-border"
           />
         </div>
 
