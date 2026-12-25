@@ -26,8 +26,8 @@ import {
 } from "./types";
 import {
   MyDashboardFinancialTabContent,
-  MyDashboardGoalsAndFooterSection,
 } from "./MyDashboardFinancialAndGoalsSection";
+import { leaveTypeConfig } from "../../hr/leaves/types";
 
 interface MyDashboardActivityTabsAndFooterProps {
   t: TFunction;
@@ -56,7 +56,7 @@ export const MyDashboardActivityTabsAndFooter: React.FC<
       category: "LEAVE" as const,
       icon: Calendar,
       color: "green",
-      title: `${t("employee.dashboard.leaveRequest")} ${l.type}`,
+      title: `${t("employee.dashboard.leaveRequest")} ${t(leaveTypeConfig[l.type]?.labelKey ?? "")}`.trim(),
       date: l.createdAt || l.startDate,
     })),
     ...permissions.slice(0, 2).map((p) => ({
@@ -360,7 +360,6 @@ export const MyDashboardActivityTabsAndFooter: React.FC<
         </Tabs>
       </div>
 
-      <MyDashboardGoalsAndFooterSection t={t} />
     </>
   );
 };

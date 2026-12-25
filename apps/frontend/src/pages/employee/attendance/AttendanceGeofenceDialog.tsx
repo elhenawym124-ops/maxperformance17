@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../components/ui/dialog";
+import { isCapacitorNative } from "../../../config/environment";
 import { GeofenceModalData } from "./types";
 
 interface AttendanceGeofenceDialogProps {
@@ -200,10 +201,12 @@ export const AttendanceGeofenceDialog: React.FC<AttendanceGeofenceDialogProps> =
                 <div className="p-3 bg-muted/40 rounded-lg text-xs text-muted-foreground space-y-1">
                   <p className="font-medium text-foreground">الخطوات المقترحة:</p>
                   <p>
-                    {t(
-                      "employee.attendance.geofenceLocationRequiredSteps",
-                      "يرجى السماح بالوصول للموقع في إعدادات المتصفح وإعادة المحاولة."
-                    )}
+                    {isCapacitorNative()
+                      ? "من إعدادات الهاتف، افتح أذونات تطبيق MaxP واسمح بالموقع. لو إذن الموقع غير موجود، حدّث التطبيق."
+                      : t(
+                          "employee.attendance.geofenceLocationRequiredSteps",
+                          "يرجى السماح بالوصول للموقع في إعدادات المتصفح وإعادة المحاولة."
+                        )}
                   </p>
                 </div>
               </div>

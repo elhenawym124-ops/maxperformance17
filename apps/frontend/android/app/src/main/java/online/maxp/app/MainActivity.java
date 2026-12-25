@@ -6,12 +6,14 @@ import android.os.Bundle;
 import android.webkit.DownloadListener;
 import android.webkit.WebSettings;
 import com.getcapacitor.BridgeActivity;
+import online.maxp.app.files.MaxPFilesPlugin;
 import online.maxp.app.telephony.MaxPTelephonyPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MaxPTelephonyPlugin.class);
+        registerPlugin(MaxPFilesPlugin.class);
         super.onCreate(savedInstanceState);
         configureWebView();
     }
@@ -31,7 +33,7 @@ public class MainActivity extends BridgeActivity {
                 settings.setMediaPlaybackRequiresUserGesture(false);
                 String currentUa = settings.getUserAgentString();
                 if (currentUa != null && !currentUa.contains("MaxP-Native-Android")) {
-                    String versionName = "1.2.1";
+                    String versionName = "1.3.0";
                     try {
                         versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                     } catch (Exception ignored) {}

@@ -4138,18 +4138,6 @@ select {
 
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
-    .business-shell-whatsapp-link,
-  [data-theme="business-os-enterprise"]
-    .business-shell-header[data-mobile="true"]
-    .business-shell-utility-row a[href*="wa.me"] {
-    width: 2.25rem;
-    height: 2.25rem;
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-  }
-
-  [data-theme="business-os-enterprise"]
-    .business-shell-header[data-mobile="true"]
     .business-shell-language-switcher .business-shell-utility-button {
     width: 2.25rem;
     height: 2.25rem;
@@ -4271,32 +4259,20 @@ select {
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
     .business-mobile-menu-toggle {
-    width: 2rem;
-    height: 2rem;
-    min-width: 2rem;
-    min-height: 2rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
     border-radius: 10px;
   }
 
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
-    .business-shell-whatsapp-link,
-  [data-theme="business-os-enterprise"]
-    .business-shell-header[data-mobile="true"]
-    .business-shell-utility-row a[href*="wa.me"] {
-    width: 2rem;
-    height: 2rem;
-    min-width: 2rem;
-    min-height: 2rem;
-  }
-
-  [data-theme="business-os-enterprise"]
-    .business-shell-header[data-mobile="true"]
     .business-shell-company-switcher button {
-    width: 2rem;
-    height: 2rem;
-    min-width: 2rem;
-    min-height: 2rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
     border-radius: 10px;
   }
 }
@@ -4339,32 +4315,20 @@ select {
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
     .business-mobile-menu-toggle {
-    width: 1.875rem;
-    height: 1.875rem;
-    min-width: 1.875rem;
-    min-height: 1.875rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
     border-radius: 9px;
   }
 
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
-    .business-shell-whatsapp-link,
-  [data-theme="business-os-enterprise"]
-    .business-shell-header[data-mobile="true"]
-    .business-shell-utility-row a[href*="wa.me"] {
-    width: 1.875rem;
-    height: 1.875rem;
-    min-width: 1.875rem;
-    min-height: 1.875rem;
-  }
-
-  [data-theme="business-os-enterprise"]
-    .business-shell-header[data-mobile="true"]
     .business-shell-company-switcher button {
-    width: 1.875rem;
-    height: 1.875rem;
-    min-width: 1.875rem;
-    min-height: 1.875rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
     border-radius: 9px;
   }
 
@@ -4383,8 +4347,8 @@ select {
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
     .business-mobile-menu-toggle svg {
-    width: 1.05rem;
-    height: 1.05rem;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 }
 
@@ -4426,32 +4390,20 @@ select {
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
     .business-mobile-menu-toggle {
-    width: 1.75rem;
-    height: 1.75rem;
-    min-width: 1.75rem;
-    min-height: 1.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
     border-radius: 8px;
   }
 
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
-    .business-shell-whatsapp-link,
-  [data-theme="business-os-enterprise"]
-    .business-shell-header[data-mobile="true"]
-    .business-shell-utility-row a[href*="wa.me"] {
-    width: 1.75rem;
-    height: 1.75rem;
-    min-width: 1.75rem;
-    min-height: 1.75rem;
-  }
-
-  [data-theme="business-os-enterprise"]
-    .business-shell-header[data-mobile="true"]
     .business-shell-company-switcher button {
-    width: 1.75rem;
-    height: 1.75rem;
-    min-width: 1.75rem;
-    min-height: 1.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
     border-radius: 8px;
   }
 
@@ -4470,8 +4422,8 @@ select {
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
     .business-mobile-menu-toggle svg {
-    width: 0.95rem;
-    height: 0.95rem;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   [data-theme="business-os-enterprise"]

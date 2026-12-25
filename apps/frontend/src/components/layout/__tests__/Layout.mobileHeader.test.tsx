@@ -29,6 +29,10 @@ jest.mock("../../../hooks/useAuthSimple", () => ({
   useAuth: () => mockUseAuth(),
 }));
 
+jest.mock("../../../contexts/CompanyContext", () => ({
+  useCompany: () => ({ currentCompany: null, companies: [] }),
+}));
+
 jest.mock("../../../contexts/VisualThemeContext", () => ({
   useVisualTheme: () => mockUseVisualTheme(),
 }));
@@ -240,13 +244,18 @@ describe("Layout mobile account visibility", () => {
       container.querySelector(".business-shell-profile-row"),
     ).not.toBeInTheDocument();
 
-    expect(screen.getByText("Theme")).toBeInTheDocument();
-    expect(screen.getByText("Language")).toBeInTheDocument();
     expect(screen.getByText("Notifications")).toBeInTheDocument();
     expect(screen.getByText("Company Switcher")).toHaveAttribute(
       "data-collapsed",
       "true",
     );
+
+    // Theme, language and support live in the account menu, so the header keeps full-size buttons.
+    expect(screen.queryByText("Theme")).not.toBeInTheDocument();
+    act(() => (compactProfileButton as HTMLButtonElement).click());
+    expect(screen.getByText("Theme")).toBeInTheDocument();
+    expect(screen.getByText("English")).toBeInTheDocument();
+    expect(container.querySelector('a[href^="https://wa.me/"]')).toBeInTheDocument();
   });
 
   it("renders the super admin impersonation banner at the top without cluttering the primary header", async () => {

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MaxP</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --text: #111827; --muted: #4b5563; --petrol: #013735; --on-petrol: #fff; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0b1413; --text: #f3f4f6; --muted: #a3b1af; --petrol: #3ec8b7; --on-petrol: #04211f; } }
+    body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 12px; padding: 24px; box-sizing: border-box;
+      text-align: center; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    h1 { margin: 0; font-size: 20px; }
+    p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
+    button { margin-top: 12px; min-height: 48px; padding: 0 32px; border: 0; border-radius: 12px; font: 700 16px system-ui, sans-serif;
+      background: var(--petrol); color: var(--on-petrol); }
+    button:active { transform: scale(.97); }
+  </style>
+</head>
+<body>
+  <h1>تعذر الاتصال بـ MaxP</h1>
+  <p>تأكد من الإنترنت، وهيفتح التطبيق لوحده أول ما الاتصال يرجع.</p>
+  <button type="button" onclick="open_()">إعادة المحاولة</button>
+  <script>
+    // Android shows this page when maxp.online does not load; it is the only web file inside the APK.
+    var APP = 'https://maxp.online/';
+    function open_() { location.replace(APP); }
+    function retry() {
+      fetch(APP + 'api/v1/health', { mode: 'no-cors', cache: 'no-store' }).then(open_, function () {});
+    }
+    addEventListener('online', retry);
+    setInterval(retry, 10000);
+  </script>
+</body>
+</html>

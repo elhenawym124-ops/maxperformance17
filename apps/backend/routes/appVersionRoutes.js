@@ -49,30 +49,30 @@ const DEFAULT_ANDROID_VERSION_CONFIG = {
   platform: 'android',
   appName: 'MaxP',
   appId: 'online.maxp.app',
-  latestVersion: '1.2.1',
-  latestVersionCode: 13,
+  latestVersion: '1.3.0',
+  latestVersionCode: 14,
   minRequiredVersion: '1.0.8',
   minRequiredVersionCode: 8,
   forceUpdate: false,
   downloadUrl: 'https://maxp.online/download/maxp.apk',
   directApkUrl: 'https://maxp.online/download/maxp.apk',
   storeUrl: 'https://maxp.online/download/maxp.apk',
-  releaseNotesAr: 'تحديث رئيسي: خدمة المكالمات في الخلفية، تحسينات شاملة في الأداء والاستقرار.',
-  releaseNotesEn: 'Major update: background telephony service, performance and stability improvements.',
-  releaseDate: '2026-10-20',
-  fileSizeBytes: 179121520,
-  fileSizeFormatted: '171 MB',
+  releaseNotesAr: 'تطبيق أخف بكثير، مع تفعيل بصمة الموقع والرسائل الصوتية وحفظ الملفات والطباعة.',
+  releaseNotesEn: 'A much smaller app, with location attendance, voice messages, file saving and printing.',
+  releaseDate: '2026-12-25',
+  fileSizeBytes: 5242880,
+  fileSizeFormatted: '5 MB',
   featuresAr: [
-    'الاتصال الصادر السحابي بنقرة واحدة عبر هاتف الموظف',
-    'توثيق مدة المكالمة الرسمية تلقائياً وربطها بسجل الطلب',
-    'نافذة التوثيق السريع وتحديث حالات الطلبات بعد كل مكالمة',
-    'مزامنة فورية لحالة اتصال الهاتف بدون استهلاك للبطارية'
+    'تسجيل الحضور بالموقع من داخل التطبيق',
+    'إرسال الرسائل الصوتية في المحادثات',
+    'حفظ ملفات PDF و Excel والطباعة من الهاتف',
+    'مدة المكالمة محسوبة من لحظة رد العميل'
   ],
   featuresEn: [
-    'Outbound click-to-call via paired employee phone',
-    'Official call duration recording and order log linking',
-    'Quick disposition modal with one-click order transitions',
-    'Real-time socket-aware presence with zero battery drain'
+    'Location attendance inside the app',
+    'Voice messages in conversations',
+    'Save PDF and Excel files, and print from the phone',
+    'Call duration counted from when the customer answers'
   ]
 };
 

@@ -97,7 +97,7 @@ export function AppDownloadsTelemetryStrip({
           </span>
         </div>
         <span className="text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums block" dir="ltr">
-          155.7&nbsp;MB (APK) + Safari PWA
+          ~5&nbsp;MB (APK) + Safari PWA
         </span>
       </div>
 

@@ -7,9 +7,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
+import android.provider.CallLog;
 import android.provider.Settings;
 import android.telecom.PhoneAccountHandle;
 import android.telecom.TelecomManager;
@@ -38,6 +42,10 @@ import java.util.UUID;
         @Permission(
             alias = "callOnly",
             strings = { Manifest.permission.CALL_PHONE }
+        ),
+        @Permission(
+            alias = "callLog",
+            strings = { Manifest.permission.READ_CALL_LOG }
         )
     }
 )
@@ -50,14 +58,56 @@ public class MaxPTelephonyPlugin extends Plugin {
     @Override
     public void load() {
         super.load();
-        CallSessionManager.getInstance().setListener((sessionId, orderId, phone, durationSeconds) -> {
+        CallSessionManager.getInstance().setListener((sessionId, orderId, phone, lineSeconds, startedAt) -> {
             JSObject ret = new JSObject();
             ret.put("sessionId", sessionId);
             ret.put("orderId", orderId);
             ret.put("phone", phone);
-            ret.put("durationSeconds", durationSeconds);
-            notifyListeners("callEnded", ret);
+            ret.put("durationSeconds", lineSeconds);
+            ret.put("durationVerified", false);
+            reportCallEnd(ret, phone, startedAt, 0);
         });
+    }
+
+    /** مدة الحديث الفعلية من سجل المكالمات. النظام يكتبها بعد إغلاق الخط بلحظات، فننتظرها 3 ثوانٍ بحد أقصى. */
+    private void reportCallEnd(JSObject event, String phone, long startedAt, int attempt) {
+        Integer talkSeconds = readTalkSeconds(phone, startedAt);
+        if (talkSeconds == null && attempt < 6 && canReadCallLog()) {
+            new Handler(Looper.getMainLooper()).postDelayed(() -> reportCallEnd(event, phone, startedAt, attempt + 1), 500);
+            return;
+        }
+        if (talkSeconds != null) {
+            event.put("durationSeconds", talkSeconds.intValue());
+            event.put("durationVerified", true);
+        }
+        notifyListeners("callEnded", event);
+    }
+
+    private boolean canReadCallLog() {
+        return ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_CALL_LOG)
+            == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** null = السجل غير متاح أو المكالمة لم تُكتب بعد، 0 = لم يرد العميل */
+    private Integer readTalkSeconds(String phone, long startedAt) {
+        if (phone == null || !canReadCallLog()) return null;
+        String digits = phone.replaceAll("\\D", "");
+        String tail = digits.substring(Math.max(0, digits.length() - 9));
+        try (Cursor calls = getContext().getContentResolver().query(
+            CallLog.Calls.CONTENT_URI,
+            new String[] { CallLog.Calls.NUMBER, CallLog.Calls.DURATION },
+            CallLog.Calls.DATE + " >= ? AND " + CallLog.Calls.TYPE + " = ?",
+            new String[] { String.valueOf(startedAt - 2000), String.valueOf(CallLog.Calls.OUTGOING_TYPE) },
+            CallLog.Calls.DATE + " DESC"
+        )) {
+            while (calls != null && calls.moveToNext()) {
+                String number = calls.getString(0);
+                if (number != null && number.replaceAll("\\D", "").endsWith(tail)) return calls.getInt(1);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Call log read failed: " + e.getMessage());
+        }
+        return null;
     }
 
     @PluginMethod

@@ -146,10 +146,12 @@ const ModernLogin: React.FC = () => {
       description="أدخل بريدك وكلمة المرور للوصول إلى لوحة التشغيل الخاصة بك."
       eyebrow={t("auth.secureSignIn")}
       footer={
-        <div className="elite-form-link-row">
-          <span>ليس لديك حساب؟</span>
-          <Link to="/auth/register" className="elite-form-link">إنشاء حساب جديد</Link>
-        </div>
+        isCapacitorNative() ? undefined : (
+          <div className="elite-form-link-row">
+            <span>ليس لديك حساب؟</span>
+            <Link to="/auth/register" className="elite-form-link">إنشاء حساب جديد</Link>
+          </div>
+        )
       }
     >
       {success ? (

@@ -37,8 +37,8 @@ export interface UpdateCheckResult {
   error?: string | null;
 }
 
-const DEFAULT_CURRENT_VERSION = '1.2.1';
-const DEFAULT_CURRENT_BUILD = 13;
+const DEFAULT_CURRENT_VERSION = '1.3.0';
+const DEFAULT_CURRENT_BUILD = 14;
 const DISMISSED_UPDATE_KEY = 'maxp_dismissed_update';
 const SNOOZE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours snooze for optional updates
 
@@ -332,60 +332,16 @@ export function clearUpdateSnooze(): void {
   } catch {}
 }
 
-/**
- * Resolves the optimal download URL for Android APK.
- * In Capacitor Android WebView, any request to maxp.online is locked inside the WebView
- * by Capacitor's allowNavigation rules, where WebView silently drops binary downloads without a listener.
- * Routing through maxp-ai.pro (same server, SSL verified) breaks out of the WebView
- * and triggers Android's native ACTION_VIEW intent to open the default system browser / Download Manager.
- */
+const APK_URL = 'https://maxp.online/download/maxp.apk';
+
+/** Only our own domain may serve the APK: anything else falls back to the official link. */
 export function getAndroidDownloadUrl(targetUrl?: string): string {
-  const defaultUrl = 'https://maxp.online/download/maxp.apk';
-  const defaultExternalUrl = 'https://maxp-ai.pro/download/maxp.apk';
-
-  if (!targetUrl || typeof targetUrl !== 'string') {
-    return isAndroidAppEnvironment() ? defaultExternalUrl : defaultUrl;
-  }
-
-  const trimmed = targetUrl.trim();
-  if (!trimmed) {
-    return isAndroidAppEnvironment() ? defaultExternalUrl : defaultUrl;
-  }
-
-  // Prevent dangerous or non-web schemes
-  if (/^(javascript|data|file|blob):/i.test(trimmed)) {
-    return isAndroidAppEnvironment() ? defaultExternalUrl : defaultUrl;
-  }
-
-  // Handle relative URLs
-  if (trimmed.startsWith('/')) {
-    return isAndroidAppEnvironment()
-      ? `https://maxp-ai.pro${trimmed}`
-      : `https://maxp.online${trimmed}`;
-  }
-
   try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return isAndroidAppEnvironment() ? defaultExternalUrl : defaultUrl;
-    }
-
-    // Whitelist allowed domains for APK updates
-    const allowedHosts = ['maxp.online', 'maxp-ai.pro', 'www.maxp-ai.pro', 'www.maxp.online'];
-    const isAllowed = allowedHosts.some(
-      (h) => parsed.hostname === h || parsed.hostname.endsWith('.' + h)
-    );
-    if (!isAllowed) {
-      return isAndroidAppEnvironment() ? defaultExternalUrl : defaultUrl;
-    }
-
-    if (isAndroidAppEnvironment() && parsed.hostname.endsWith('maxp.online')) {
-      parsed.hostname = 'maxp-ai.pro';
-    }
-
-    return parsed.toString();
+    const parsed = new URL((targetUrl || '').trim() || APK_URL, 'https://maxp.online');
+    const isOurs = parsed.hostname === 'maxp.online' || parsed.hostname.endsWith('.maxp.online');
+    return parsed.protocol === 'https:' && isOurs ? parsed.toString() : APK_URL;
   } catch {
-    return isAndroidAppEnvironment() ? defaultExternalUrl : defaultUrl;
+    return APK_URL;
   }
 }
 
@@ -394,7 +350,6 @@ export function getAndroidDownloadUrl(targetUrl?: string): string {
  */
 export function openUpdateDownload(targetUrl?: string): void {
   const url = getAndroidDownloadUrl(targetUrl);
-  const fallbackUrl = targetUrl || 'https://maxp.online/download/maxp.apk';
   const win = window as any;
 
   // 1. If custom native plugin has openExternalUrl (available in updated APK builds)
@@ -417,10 +372,7 @@ export function openUpdateDownload(targetUrl?: string): void {
     }
   }
 
-  // 3. For Capacitor Android:
-  // Since `url` is on maxp-ai.pro, navigating via window.location.href triggers
-  // Capacitor Bridge's `launchIntent` which invokes `startActivity(Intent.ACTION_VIEW, url)`.
-  // This opens Chrome/System browser and starts the APK download immediately.
+  // 3. Shells without the plugin: the WebView's own download listener takes it from here.
   if (typeof win !== 'undefined' && win.Capacitor?.isNativePlatform?.()) {
     try {
       window.location.href = url;
@@ -441,7 +393,7 @@ export function openUpdateDownload(targetUrl?: string): void {
     link.click();
     document.body.removeChild(link);
   } catch {
-    window.location.href = fallbackUrl;
+    window.location.href = url;
   }
 }
 

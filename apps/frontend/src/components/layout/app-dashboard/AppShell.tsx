@@ -335,7 +335,7 @@ const AppShell: React.FC<AppShellProps> = ({
           </div>
         </div>
 
-        {!superAdminUnified && <AdminBottomNav />}
+        {!superAdminUnified && <AdminBottomNav sections={allSections} />}
       </div>
     </div>
   );

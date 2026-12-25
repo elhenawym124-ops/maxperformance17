@@ -21,7 +21,7 @@ jest.mock("react-i18next", () => ({
   }),
 }));
 
-let mockUser: { company?: { name?: string; activeApps?: string[] }; companyId?: string } = {
+let mockUser: { role?: string; company?: { name?: string; activeApps?: string[] }; companyId?: string } = {
   company: {
     name: "Harmoney Dental Lab",
     activeApps: ["dental-lab-app"],
@@ -133,7 +133,7 @@ describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
     expect(screen.getByTestId("specialty-header")).toBeInTheDocument();
 
     // Mode switcher buttons must be present
-    expect(screen.getByText("لوحة التخصص والأعمال")).toBeInTheDocument();
+    expect(screen.getByText("companyDashboard.tabs.specialty")).toBeInTheDocument();
 
     // The store onboarding checklist MUST NOT be displayed!
     expect(screen.queryByTestId("onboarding-checklist")).not.toBeInTheDocument();
@@ -146,6 +146,7 @@ describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
         activeApps: ["store"],
       },
       companyId: "store-456",
+      role: "OWNER",
     };
 
     mockDashboardData = {
@@ -160,9 +161,22 @@ describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
 
     // Welcome title & switcher must still exist (not blocked out of dashboard)
     expect(screen.getByText("أهلًا My Fashion Store")).toBeInTheDocument();
-    expect(screen.getByText("لوحة التخصص والأعمال")).toBeInTheDocument();
+    expect(screen.getByText("companyDashboard.tabs.specialty")).toBeInTheDocument();
 
     // Store onboarding checklist SHOULD be shown embedded
     expect(screen.getByTestId("onboarding-checklist")).toBeInTheDocument();
+  });
+
+  it("keeps the store setup steps away from staff", () => {
+    mockUser = { role: "AGENT", company: { name: "My Fashion Store", activeApps: ["store"] }, companyId: "store-456" };
+    mockDashboardData = {
+      company: { id: "store-456", name: "My Fashion Store", slug: "my-fashion-store" },
+      counts: { orders: 0, products: 0, customers: 0 },
+      financials: { totalRevenue: 0 },
+    };
+
+    render(<MainDashboardPage />);
+
+    expect(screen.queryByTestId("onboarding-checklist")).not.toBeInTheDocument();
   });
 });

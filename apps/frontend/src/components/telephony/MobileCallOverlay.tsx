@@ -115,7 +115,7 @@ export const MobileCallOverlay: React.FC = () => {
             </div>
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                مكالمة واردة من شاشة الطلبات
+                اتصال بعميل
               </div>
               <div className="text-base font-bold text-white flex items-center gap-1.5 mt-0.5">
                 <User className="w-4 h-4 text-slate-400" />
@@ -180,7 +180,7 @@ export const MobileCallOverlay: React.FC = () => {
             className="flex-1 flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition shadow-lg shadow-emerald-600/30 text-base"
           >
             <Phone className="w-5 h-5 fill-current" />
-            <span>اتصل الآن بالعميل</span>
+            <span>اتصل الآن</span>
           </button>
           <button
             onClick={handleDismiss}

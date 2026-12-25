@@ -8,6 +8,7 @@ public class CallSessionManager {
     private String currentSessionId;
     private String currentOrderId;
     private String currentCustomerPhone;
+    private long startTimestamp = 0;
     private long offhookTimestamp = 0;
     private long idleTimestamp = 0;
     private AtomicBoolean isCallInProgress = new AtomicBoolean(false);
@@ -15,7 +16,8 @@ public class CallSessionManager {
     private CallCompletionListener listener;
 
     public interface CallCompletionListener {
-        void onCallFinished(String sessionId, String orderId, String phone, int durationSeconds);
+        /** lineSeconds تشمل وقت الرنين: أندرويد يعلن OFFHOOK من لحظة الاتصال لا من لحظة الرد */
+        void onCallFinished(String sessionId, String orderId, String phone, int lineSeconds, long startedAt);
     }
 
     private CallSessionManager() {}
@@ -31,6 +33,7 @@ public class CallSessionManager {
         this.currentSessionId = sessionId;
         this.currentOrderId = orderId;
         this.currentCustomerPhone = customerPhone;
+        this.startTimestamp = System.currentTimeMillis();
         this.offhookTimestamp = 0;
         this.idleTimestamp = 0;
         this.isCallInProgress.set(true);
@@ -56,7 +59,8 @@ public class CallSessionManager {
                     this.currentSessionId,
                     this.currentOrderId,
                     this.currentCustomerPhone,
-                    Math.max(0, durationSeconds)
+                    Math.max(0, durationSeconds),
+                    this.startTimestamp
                 );
             }
         }

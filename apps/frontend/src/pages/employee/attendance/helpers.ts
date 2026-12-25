@@ -174,7 +174,7 @@ export const handleAttendanceActionError = (
 };
 
 export const formatTime = (date: Date, timezone: string = "Africa/Cairo") =>
-  date.toLocaleTimeString("ar-EG", {
+  date.toLocaleTimeString("ar-EG-u-nu-latn", {
     timeZone: timezone,
     hour: "2-digit",
     minute: "2-digit",
@@ -183,7 +183,7 @@ export const formatTime = (date: Date, timezone: string = "Africa/Cairo") =>
   });
 
 export const formatDate = (date: Date) =>
-  date.toLocaleDateString("ar-EG", {
+  date.toLocaleDateString("ar-EG-u-nu-latn", {
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -195,7 +195,7 @@ export const isSameDayTZ = (a: Date, b: Date, timezone: string) =>
   b.toLocaleDateString("en-CA", { timeZone: timezone });
 
 export const formatDateWithTZ = (date: string | Date, timezone: string) =>
-  new Date(date).toLocaleDateString("ar-EG", {
+  new Date(date).toLocaleDateString("ar-EG-u-nu-latn", {
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -204,7 +204,7 @@ export const formatDateWithTZ = (date: string | Date, timezone: string) =>
   });
 
 export const formatTimeWithTZ = (date: string | Date, timezone: string) =>
-  new Date(date).toLocaleTimeString("ar-EG", {
+  new Date(date).toLocaleTimeString("ar-EG-u-nu-latn", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,

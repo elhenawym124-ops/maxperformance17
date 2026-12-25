@@ -1,7 +1,7 @@
 {
   "appId": "online.maxp.app",
   "appName": "MaxP",
-  "webDir": "dist",
+  "webDir": "native-shell",
   "server": {
     "url": "https://maxp.online",
     "androidScheme": "https",
@@ -16,7 +16,7 @@
     "SplashScreen": {
       "launchShowDuration": 1800,
       "launchAutoHide": true,
-      "backgroundColor": "#0f172a",
+      "backgroundColor": "#ffffff",
       "androidSplashResourceName": "splash",
       "androidScaleType": "CENTER_CROP",
       "showSpinner": false

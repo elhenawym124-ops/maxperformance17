@@ -363,6 +363,7 @@ class TelephonyService {
     userId,
     sessionId,
     durationSeconds,
+    durationVerified = true,
     callStatus,
     callerPhone,
     result,
@@ -400,7 +401,8 @@ class TelephonyService {
         durationSeconds: duration,
         callStatus: finalStatus,
         callerPhone: callerPhone || callLog.callerPhone,
-        result: result || (duration > 0 ? 'reached' : 'unreached'),
+        // مدة غير مؤكدة (تشمل الرنين) لا تثبت أن العميل رد، فتُترك النتيجة للموظف
+        result: result || (durationVerified === false ? null : duration > 0 ? 'reached' : 'unreached'),
         notes: notes || callLog.notes,
         endedAt: new Date()
       }

@@ -25,7 +25,7 @@ export const NotificationsHeader: React.FC<NotificationsHeaderProps> = ({
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">مركز التنبيهات</h1>
+            <h1 className="text-xl font-bold tracking-tight text-foreground">الإشعارات</h1>
             {unreadCount > 0 && (
               <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
                 {unreadCount} غير مقروء

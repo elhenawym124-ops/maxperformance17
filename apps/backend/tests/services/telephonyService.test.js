@@ -387,6 +387,18 @@ describe('TelephonyService - Production Grade Unit Tests', () => {
       );
     });
 
+    test('completeCall does not claim the customer answered when the duration is unverified', async () => {
+      mockPrisma.callAttemptLog.findUnique.mockResolvedValue({ id: 'log_4', sessionId: 's4', orderId: 'ord_4', companyId });
+      mockPrisma.callAttemptLog.update.mockImplementation(({ data }) => Promise.resolve({ id: 'log_4', ...data }));
+      mockPrisma.order.update.mockResolvedValue({ id: 'ord_4' });
+      const complete = (extra) =>
+        telephonyService.completeCall({ companyId, userId, sessionId: 's4', durationSeconds: 25, ...extra });
+
+      expect((await complete({ durationVerified: false })).result).toBeNull();
+      expect((await complete({ durationVerified: true })).result).toBe('reached');
+      expect((await complete({ durationVerified: true, durationSeconds: 0 })).result).toBe('unreached');
+    });
+
     test('rejects completing a session owned by another employee', async () => {
       mockPrisma.callAttemptLog.findUnique.mockResolvedValue({
         id: 'log_3',

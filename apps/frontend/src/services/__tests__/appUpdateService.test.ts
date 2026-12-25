@@ -105,6 +105,19 @@ describe('appUpdateService', () => {
       expect(url).toBe('https://maxp.online/download/maxp.apk');
     });
 
+    it('never sends the native app to a domain that is not ours', () => {
+      (window as any).Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' };
+      try {
+        expect(getAndroidDownloadUrl('https://maxp.online/download/maxp.apk')).toBe('https://maxp.online/download/maxp.apk');
+        expect(getAndroidDownloadUrl('/download/maxp.apk')).toBe('https://maxp.online/download/maxp.apk');
+        for (const bad of ['https://maxp-ai.pro/download/maxp.apk', 'https://evilmaxp.online/a.apk', 'http://maxp.online/a.apk', 'javascript:alert(1)']) {
+          expect(getAndroidDownloadUrl(bad)).toBe('https://maxp.online/download/maxp.apk');
+        }
+      } finally {
+        delete (window as any).Capacitor;
+      }
+    });
+
     it('returns default fallback when no targetUrl is provided', () => {
       const url = getAndroidDownloadUrl();
       expect(url).toBe('https://maxp.online/download/maxp.apk');
@@ -115,8 +128,8 @@ describe('appUpdateService', () => {
     it('returns known: false when Capacitor App plugin is not available in web without debug flag', async () => {
       const current = await getCurrentAppVersion();
       expect(current.known).toBe(false);
-      expect(current.version).toBe('1.2.1');
-      expect(current.build).toBe(13);
+      expect(current.version).toBe('1.3.0');
+      expect(current.build).toBe(14);
     });
 
     it('returns fail-open APP_VERSION_UNKNOWN when current version is unknown', async () => {

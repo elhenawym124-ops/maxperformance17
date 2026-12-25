@@ -73,6 +73,7 @@ interface MaxPTelephonyNativePlugin {
       orderId: string;
       phone: string;
       durationSeconds: number;
+      durationVerified?: boolean;
     }) => void
   ): Promise<any>;
 }
@@ -95,6 +96,15 @@ async function waitForCapacitorBridge(timeoutMs = 3500): Promise<boolean> {
   return Boolean(win?.Capacitor?.isNativePlatform?.());
 }
 
+interface CallAgentUser {
+  role?: string | null;
+  permissions?: string[] | null;
+}
+
+/** Calls start from an order, so only people who work on orders need the always-on calls service. */
+export const canCallCustomers = (user?: CallAgentUser | null): boolean =>
+  ["OWNER", "COMPANY_ADMIN", "SUPER_ADMIN", "MANAGER"].includes(user?.role ?? "") ||
+  Boolean(user?.permissions?.some((permission) => permission.startsWith("orders.")));
 
 class TelephonyClientService {
   private isAgentInitialized = false;
@@ -212,6 +222,7 @@ class TelephonyClientService {
   async completeCall(payload: {
     sessionId: string;
     durationSeconds: number;
+    durationVerified?: boolean;
     callStatus?: string;
     callerPhone?: string;
     result?: string;
@@ -248,7 +259,7 @@ class TelephonyClientService {
    * تهيئة وكيل الاتصالات داخل تطبيق الأندرويد (Mobile Native Agent)
    * يتم استدعاؤها مرة واحدة عند إقلاع التطبيق على الموبايل
    */
-  async initMobileTelephonyAgent(): Promise<void> {
+  async initMobileTelephonyAgent(user?: CallAgentUser | null): Promise<void> {
     const isMobileDevice =
       isCapacitorNative() ||
       (typeof navigator !== "undefined" &&
@@ -256,6 +267,12 @@ class TelephonyClientService {
          (/Linux/i.test(navigator.userAgent || "") && navigator.maxTouchPoints > 0)));
 
     if (!isMobileDevice) {
+      return;
+    }
+
+    if (!canCallCustomers(user)) {
+      // A phone set up before this check may still be running the calls service.
+      if (isCapacitorNative()) void MaxPTelephony.stopTelephonyService().catch(() => {});
       return;
     }
 
@@ -425,7 +442,7 @@ class TelephonyClientService {
         try {
           if (typeof (MaxPTelephony as any).checkPermissions === "function") {
             const permStatus = await (MaxPTelephony as any).checkPermissions();
-            if (permStatus?.phone !== "granted" && typeof (MaxPTelephony as any).requestPermissions === "function") {
+            if ((permStatus?.phone !== "granted" || String(permStatus?.callLog).startsWith("prompt")) && typeof (MaxPTelephony as any).requestPermissions === "function") {
               await (MaxPTelephony as any).requestPermissions();
               this.logDiagnostic("PHONE_PERMISSIONS_REQUESTED");
             }
@@ -707,10 +724,13 @@ class TelephonyClientService {
           try {
             await MaxPTelephony.addListener("callEnded", async (eventData) => {
               try {
+                // Without the phone's call log we only know how long the line was open, ringing included.
+                const durationVerified = eventData.durationVerified === true;
                 await this.completeCall({
                   sessionId: eventData.sessionId,
                   durationSeconds: eventData.durationSeconds,
-                  callStatus: eventData.durationSeconds > 0 ? "COMPLETED" : "NO_ANSWER",
+                  durationVerified,
+                  callStatus: !durationVerified || eventData.durationSeconds > 0 ? "COMPLETED" : "NO_ANSWER",
                   callerPhone: undefined,
                 });
               } catch (error) {

@@ -18,6 +18,7 @@ import { telephonyClientService } from "./services/telephonyService";
 import { recoverFromChunkLoadError } from "./utils/chunkLoadRecovery";
 import RouteSeoManager from "./components/seo/RouteSeoManager";
 import { applyNativeSafeArea } from "./utils/nativeSafeArea";
+import { installNativeFiles } from "./utils/nativeFiles";
 // fallback for old deployed bundles that reference undefined getStatusText
 // (injected as inline script in index.html instead to avoid tree-shaking)
 
@@ -2354,7 +2355,7 @@ const AppContent = () => {
   useEffect(() => {
     if (isAuthenticated && user) {
       pushNotificationService.syncTokenWithBackend();
-      telephonyClientService.initMobileTelephonyAgent();
+      telephonyClientService.initMobileTelephonyAgent(user);
     }
   }, [isAuthenticated, user]);
 
@@ -2365,6 +2366,7 @@ const AppContent = () => {
 
     if (typeof win !== "undefined" && win.Capacitor?.isNativePlatform?.()) {
       void applyNativeSafeArea();
+      installNativeFiles();
     }
 
     if (typeof win !== "undefined" && win.Capacitor?.isNativePlatform?.() && win.Capacitor?.Plugins?.App) {

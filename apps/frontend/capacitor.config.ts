@@ -3,7 +3,8 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'online.maxp.app',
   appName: 'MaxP',
-  webDir: 'dist',
+  // The app opens the live site, so the APK carries only the page shown when it cannot be reached.
+  webDir: 'native-shell',
   server: {
     url: 'https://maxp.online',
     androidScheme: 'https',
@@ -18,7 +19,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 1800,
       launchAutoHide: true,
-      backgroundColor: '#0f172a',
+      backgroundColor: '#ffffff',
       androidSplashResourceName: 'splash',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,

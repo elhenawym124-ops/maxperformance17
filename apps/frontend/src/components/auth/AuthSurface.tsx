@@ -194,7 +194,7 @@ export const AuthSurface: React.FC<AuthSurfaceProps> = ({
           })()}
 
           <div className="form-header">
-            {eyebrow && <span className="elite-form-eyebrow font-mono tabular-nums">{eyebrow}</span>}
+            {eyebrow && <span className="elite-form-eyebrow">{eyebrow}</span>}
             <h2 className="form-title tracking-tight">{title}</h2>
             <p className="form-subtitle">{description}</p>
           </div>

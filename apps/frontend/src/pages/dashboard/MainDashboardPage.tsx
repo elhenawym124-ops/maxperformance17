@@ -54,6 +54,8 @@ export default function MainDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const activeApps: string[] = user?.company?.activeApps ?? [];
+  // Store setup is the owner's job; staff have no use for it on their home screen.
+  const canSetUpStore = ["OWNER", "COMPANY_ADMIN", "SUPER_ADMIN", "MANAGER"].includes(user?.role ?? "");
   const locale = i18n.language?.startsWith("ar") ? "ar-EG" : "en-US";
 
   const [period, setPeriod] = useState<PeriodPreset>("today");
@@ -268,7 +270,7 @@ export default function MainDashboardPage() {
             <DashboardStatusBar dashboard={dashboard} isRtl={isRtl} activeApps={activeApps} />
           )}
 
-          {dashboard && hasStoreApp && (
+          {dashboard && hasStoreApp && canSetUpStore && (
             isEmpty ? (
               <OnboardingChecklist
                 dashboard={dashboard}

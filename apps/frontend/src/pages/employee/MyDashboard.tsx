@@ -92,7 +92,7 @@ const MyDashboard: React.FC = () => {
 
   return (
     <div
-      className="space-y-6 w-full pb-8"
+      className="space-y-6 w-full pt-3 pb-8"
       dir="rtl"
     >
       <MyDashboardHeaderAndStats

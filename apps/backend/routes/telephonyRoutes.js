@@ -124,7 +124,7 @@ router.post('/complete', createEndpointRateLimiter('AGENT_ACTIONS'), async (req,
   try {
     const companyId = getCompanyId(req);
     const userId = req.user?.id;
-    const { sessionId, durationSeconds, callStatus, callerPhone, result, notes } = req.body || {};
+    const { sessionId, durationSeconds, durationVerified, callStatus, callerPhone, result, notes } = req.body || {};
 
     if (!sessionId) {
       return res.status(400).json({ success: false, message: 'معرف الجلسة (sessionId) مطلوب' });
@@ -135,6 +135,7 @@ router.post('/complete', createEndpointRateLimiter('AGENT_ACTIONS'), async (req,
       userId,
       sessionId,
       durationSeconds,
+      durationVerified,
       callStatus,
       callerPhone,
       result,

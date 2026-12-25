@@ -76,7 +76,7 @@ describe("Notifications Page", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("مركز التنبيهات")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "الإشعارات" })).toBeTruthy();
       expect(screen.getByText("إجمالي الإشعارات")).toBeTruthy();
       expect(screen.getByText("طلب بيع جديد #1042")).toBeTruthy();
       expect(screen.getByText("انقطاع الاتصال ببوابة الدفع")).toBeTruthy();

@@ -55,7 +55,7 @@ export const PolarisMyPayrollView: React.FC<PolarisMyPayrollViewProps> = ({
   return (
     <div
       data-polaris-my-payroll-view="true"
-      className="polaris-my-payroll-container max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 py-4 space-y-4"
+      className="polaris-my-payroll-container w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 py-4 space-y-4"
       dir="rtl"
     >
       {/* 1. Authentic Shopify Polaris Page Header */}
@@ -74,7 +74,7 @@ export const PolarisMyPayrollView: React.FC<PolarisMyPayrollViewProps> = ({
             {/* Month & Year Selectors */}
             <div className="flex items-center gap-1.5 bg-card p-1 rounded-lg border border-border/70 shadow-2xs">
               <Select value={String(month)} onValueChange={(val) => setMonth(Number(val))}>
-                <SelectTrigger className="w-[100px] h-7 text-xs bg-transparent border-0 shadow-none focus:ring-0">
+                <SelectTrigger className="min-w-0 w-[100px] h-7 text-xs bg-transparent border-0 shadow-none focus:ring-0">
                   <SelectValue placeholder="الشهر" />
                 </SelectTrigger>
                 <SelectContent>
@@ -87,7 +87,7 @@ export const PolarisMyPayrollView: React.FC<PolarisMyPayrollViewProps> = ({
               <div className="h-4 w-px bg-border/70" />
 
               <Select value={String(year)} onValueChange={(val) => setYear(Number(val))}>
-                <SelectTrigger className="w-[85px] h-7 text-xs bg-transparent border-0 shadow-none focus:ring-0 font-mono tabular-nums">
+                <SelectTrigger className="min-w-0 w-[85px] h-7 text-xs bg-transparent border-0 shadow-none focus:ring-0 font-mono tabular-nums">
                   <SelectValue placeholder="السنة" />
                 </SelectTrigger>
                 <SelectContent>

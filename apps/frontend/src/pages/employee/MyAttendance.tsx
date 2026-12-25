@@ -76,7 +76,7 @@ const MyAttendance: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 w-full" dir="rtl">
+    <div className="space-y-6 w-full pt-3" dir="rtl">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold text-foreground">

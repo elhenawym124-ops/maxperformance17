@@ -27,6 +27,7 @@ import CompanySwitcher from "../common/CompanySwitcher";
 import LanguageSwitcher from "../common/LanguageSwitcher";
 import NotificationDropdown from "../notifications/NotificationDropdown";
 import ThemeToggle from "../ui/theme-toggle";
+import { changeLanguage } from "../../i18n";
 import { apiClient } from "../../services/apiClient";
 import type { ApiRequestConfig } from "../../services/apiClient";
 import socketService from "../../services/socketService";
@@ -90,7 +91,7 @@ const ADMIN_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/products", title: "إدارة المنتجات والمخزون" },
   { prefix: "/customers", title: "إدارة العملاء" },
   { prefix: "/leads", title: "العملاء المحتملين (Leads)" },
-  { prefix: "/conversations", title: "صندوق الوارد والمحادثات" },
+  { prefix: "/conversations", title: "المحادثات" },
   { prefix: "/whatsapp-chat", title: "محادثات واتساب" },
   { prefix: "/whatsapp", title: "واتساب للأعمال" },
   { prefix: "/comments", title: "الردود التلقائية والتعليقات" },
@@ -712,6 +713,31 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
               )}
             </div>
 
+            {isMobile ? (
+              <>
+                <div className="-mx-1.5 my-1 h-px bg-border/60" />
+                <div className="flex items-center gap-2 pe-2">
+                  <button
+                    type="button"
+                    className="flex-1 rounded-lg px-2 py-1.5 text-[13px] text-foreground hover:bg-muted/60 transition-colors text-start"
+                    onClick={() => changeLanguage(i18n.language?.startsWith("ar") ? "en" : "ar")}
+                  >
+                    {i18n.language?.startsWith("ar") ? "English" : "العربية"}
+                  </button>
+                  <ThemeToggle />
+                </div>
+                <a
+                  href={`https://wa.me/${getSupportWhatsAppNumber()}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full rounded-lg px-2 py-1.5 text-[13px] text-foreground hover:bg-muted/60 transition-colors no-underline"
+                  onClick={() => setIsProfileMenuOpen(false)}
+                >
+                  {t("header.whatsapp") || "الدعم عبر واتساب"}
+                </a>
+              </>
+            ) : null}
+
             <div className="-mx-1.5 my-1 h-px bg-border/60" />
 
             <div className="space-y-px">
@@ -900,11 +926,12 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
               </a>
             )}
 
-            <ThemeToggle />
-
-            <LanguageSwitcher
-              className="business-shell-language-switcher shrink-0"
-            />
+            {isMobile ? null : (
+              <>
+                <ThemeToggle />
+                <LanguageSwitcher className="business-shell-language-switcher shrink-0" />
+              </>
+            )}
 
             <AppUpdateIndicator />
             <button
@@ -925,7 +952,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
             </button>
             <NotificationDropdown className="business-shell-notification-slot shrink-0" />
 
-            {!isSuperAdminRoute && (
+            {!isSuperAdminRoute && !isMobile && (
               <a
                 href={`https://wa.me/${getSupportWhatsAppNumber()}`}
                 target="_blank"
@@ -1051,7 +1078,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
                 allSections={menuSections}
               />
             </div>
-            <AdminBottomNav />
+            <AdminBottomNav sections={menuSections} />
           </React.Suspense>
         ) : (
           <React.Suspense fallback={<div className="min-h-screen" />}>
@@ -1336,7 +1363,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
          </div>
        )}
 
-        {showMobileDock ? <AdminBottomNav /> : null}
+        {showMobileDock ? <AdminBottomNav sections={menuSections} /> : null}
 
         {isSuperAdmin && showActiveUsers && (
          <ActiveUsersMonitor

@@ -789,7 +789,7 @@ export const APP_REGISTRY: AppDefinition[] = [
     bgGradient: 'from-blue-500 to-indigo-600',
     sectionIds: ['unified-inbox-section'],
     category: 'communication',
-    displayName: 'صندوق المحادثات الموحد',
+    displayName: 'المحادثات',
     route: '/unified-inbox',
   },
   {

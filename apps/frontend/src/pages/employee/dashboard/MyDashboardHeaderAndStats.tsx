@@ -90,9 +90,6 @@ export const MyDashboardHeaderAndStats: React.FC<
           className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden relative group cursor-pointer hover:border-border transition-colors"
           onClick={() => onNavigate("/my-attendance")}
         >
-          <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-500">
-            <Clock className="h-24 w-24" />
-          </div>
           <CardContent className="p-6 relative">
             <p className="text-muted-foreground text-xs font-semibold mb-3 flex items-center gap-2">
               <Clock className="h-4 w-4" />{" "}
@@ -103,7 +100,7 @@ export const MyDashboardHeaderAndStats: React.FC<
                 <>
                   <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums mb-1 text-foreground">
                     {new Date(todayAttendance.checkIn).toLocaleTimeString(
-                      "ar-EG",
+                      "ar-EG-u-nu-latn",
                       {
                         timeZone: attendanceTimezone,
                         hour: "2-digit",
@@ -120,9 +117,9 @@ export const MyDashboardHeaderAndStats: React.FC<
                   <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums mb-1 text-muted-foreground/60">
                     --:--
                   </span>
-                  <span className="text-xs text-primary font-medium">
-                    {t("employee.dashboard.notCheckedIn")}
-                  </span>
+                  <Button className="mt-2 w-full" onClick={() => onNavigate("/my-attendance")}>
+                    {t("employee.attendance.checkIn")}
+                  </Button>
                 </>
               )}
             </div>

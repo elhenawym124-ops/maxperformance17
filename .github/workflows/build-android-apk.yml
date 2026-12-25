@@ -21,6 +21,8 @@ on:
       - main
     paths:
       - 'apps/frontend/android/**'
+      - 'apps/frontend/native-shell/**'
+      - 'apps/frontend/capacitor.config.ts'
       - '.github/workflows/build-android-apk.yml'
 
 permissions:
@@ -63,17 +65,7 @@ jobs:
         working-directory: apps/frontend
         run: npm ci --legacy-peer-deps
 
-      - name: Build Web Bundle
-        working-directory: apps/frontend
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-          VITE_DISABLE_COMPRESSION: "true"
-          VITE_API_URL: "https://maxp.online/api/v1"
-          VITE_BACKEND_URL: "https://maxp.online"
-          VITE_WS_URL: "wss://maxp.online"
-        run: npm run build
-
-      - name: Sync Web Assets to Android Project
+      - name: Sync Android Project
         working-directory: apps/frontend
         run: npx cap sync android
 
@@ -126,6 +118,12 @@ jobs:
           echo "size_formatted=${FILE_SIZE_MB} MB" >> $GITHUB_OUTPUT
           echo "release_date=$RELEASE_DATE" >> $GITHUB_OUTPUT
 
+          # The app opens the live site: a large APK means the web build got packed in again.
+          if [ "$FILE_SIZE_MB" -gt 30 ]; then
+            echo "❌ APK is ${FILE_SIZE_MB} MB (limit 30 MB)."
+            exit 1
+          fi
+
           echo "📊 APK Metrics: $FILE_SIZE_BYTES bytes (~${FILE_SIZE_MB} MB) built on $RELEASE_DATE"
 
           VERSION_CODE=$(grep -E "versionCode\s+[0-9]+" apps/frontend/android/app/build.gradle | head -n 1 | awk '{print $2}')
@@ -148,16 +146,16 @@ jobs:
             "downloadUrl": "https://maxp.online/download/maxp.apk",
             "directApkUrl": "https://maxp.online/download/maxp.apk",
             "storeUrl": "https://maxp.online/download/maxp.apk",
-            "releaseNotesAr": "إصدار رسمي جديد يتضمن ميزة الاتصال الصادر بنقرة واحدة وربط المكالمات بالطلبات تلقائياً، مع تحسينات شاملة في سرعة الاستجابة والمزامنة.",
-            "releaseNotesEn": "Official update introducing Outbound Click-to-Call telephony integration, official call duration sync, and real-time connectivity fixes.",
+            "releaseNotesAr": "تطبيق أخف بكثير، مع تفعيل بصمة الموقع والرسائل الصوتية وحفظ الملفات والطباعة.",
+            "releaseNotesEn": "A much smaller app, with location attendance, voice messages, file saving and printing.",
             "releaseDate": "$RELEASE_DATE",
             "fileSizeBytes": $FILE_SIZE_BYTES,
             "fileSizeFormatted": "${FILE_SIZE_MB} MB",
             "featuresAr": [
-              "الاتصال الصادر السحابي بنقرة واحدة عبر هاتف الموظف",
-              "توثيق مدة المكالمة الرسمية تلقائياً وربطها بسجل الطلب",
-              "نافذة التوثيق السريع وتحديث حالات الطلبات بعد كل مكالمة",
-              "مزامنة فورية لحالة اتصال الهاتف بدون استهلاك للبطارية"
+              "تسجيل الحضور بالموقع من داخل التطبيق",
+              "إرسال الرسائل الصوتية في المحادثات",
+              "حفظ ملفات PDF و Excel والطباعة من الهاتف",
+              "مدة المكالمة محسوبة من لحظة رد العميل"
             ]
           }
           EOF
