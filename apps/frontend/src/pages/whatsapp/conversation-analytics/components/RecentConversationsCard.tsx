@@ -49,8 +49,10 @@ export const RecentConversationsCard: React.FC<RecentConversationsCardProps> = (
                   <TableCell>
                     <Badge
                       variant="outline"
-                      className={`rounded-full text-[10px] text-white border-transparent ${
-                        STATUS_COLORS[conv.status] || "bg-muted"
+                      className={`rounded-full text-[10px] border-transparent ${
+                        (STATUS_COLORS[conv.status] ?? "bg-muted") !== "bg-muted"
+                          ? `${STATUS_COLORS[conv.status]} text-white`
+                          : "bg-muted text-foreground"
                       }`}
                     >
                       {STATUS_LABELS[conv.status] || conv.status}

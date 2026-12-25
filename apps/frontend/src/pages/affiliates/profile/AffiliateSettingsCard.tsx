@@ -107,7 +107,7 @@ export const AffiliateSettingsCard: React.FC<AffiliateSettingsCardProps> = ({
         <button
           onClick={() => void savePolicy()}
           disabled={saving}
-          className="min-h-10 w-full rounded-xl bg-muted text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-foreground"
+          className="min-h-10 w-full rounded-xl bg-foreground hover:bg-foreground/90 text-sm font-semibold text-background disabled:opacity-60"
         >
           حفظ الضوابط
         </button>

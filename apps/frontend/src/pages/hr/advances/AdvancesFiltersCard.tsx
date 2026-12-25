@@ -70,7 +70,7 @@ export const AdvancesFiltersCard: React.FC<AdvancesFiltersCardProps> = ({
                 variant={statusFilter === item.key ? "default" : "outline"}
                 className={`text-xs font-semibold rounded-lg ${
                   statusFilter === item.key
-                    ? "bg-muted text-white hover:bg-muted dark:bg-white dark:text-foreground"
+                    ? "bg-foreground text-background hover:bg-foreground/90"
                     : "bg-white border-border text-foreground hover:border-border dark:bg-muted dark:border-border dark:text-muted-foreground"
                 }`}
                 onClick={() => onStatusFilterChange(item.key)}

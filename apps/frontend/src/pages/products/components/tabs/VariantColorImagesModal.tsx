@@ -404,7 +404,7 @@ export const VariantColorImagesModal: React.FC<VariantColorImagesModalProps> = (
                             <button
                               type="button"
                               onClick={() => handleUrlSubmit(group)}
-                              className="px-2.5 py-1.5 bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted text-white rounded-lg text-xs font-medium transition"
+                              className="px-2.5 py-1.5 bg-foreground hover:bg-foreground/90 text-background rounded-lg text-xs font-medium transition"
                             >
                               تطبيق
                             </button>

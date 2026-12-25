@@ -153,7 +153,7 @@ const PageCommentsManagement = () => {
                       </button>
                       <button
                         onClick={() => togglePageExpansion(page.pageId)}
-                        className="p-2 bg-muted text-white rounded-lg hover:bg-muted transition"
+                        className="p-2 bg-foreground text-background rounded-lg hover:bg-foreground/90 transition"
                       >
                         {expandedPage === page.pageId ? (
                           <ChevronUp className="w-5 h-5" />

@@ -76,7 +76,7 @@ export const ALL_CHANNELS: ChannelConfig[] = [
     label: "تيك توك (TikTok)",
     shortLabel: "تيك توك",
     activeClass:
-      "bg-muted text-white border-border dark:bg-muted dark:text-foreground dark:border-border shadow-xs",
+      "bg-foreground text-background border-foreground shadow-xs",
     inactiveClass:
       "bg-muted text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted",
     badgeClass:

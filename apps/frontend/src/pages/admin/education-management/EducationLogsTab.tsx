@@ -426,7 +426,7 @@ export const EducationLogsTab: React.FC = () => {
               <Icon className="w-3.5 h-3.5" />
               <span>{cfg.label}</span>
               {count > 0 && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted font-mono tabular-nums">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-mono tabular-nums">
                   {count}
                 </span>
               )}

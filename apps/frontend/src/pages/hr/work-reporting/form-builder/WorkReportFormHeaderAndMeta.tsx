@@ -78,7 +78,7 @@ export const WorkReportFormHeader: React.FC<WorkReportFormHeaderProps> = ({
           type="button"
           onClick={onSave}
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-muted px-4 py-3 text-sm font-medium text-white transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-foreground dark:hover:bg-muted"
+          className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-3 text-sm font-medium text-background transition hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
           {saving ? "جاري الحفظ..." : "حفظ الفورم"}

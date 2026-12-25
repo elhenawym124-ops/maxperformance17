@@ -244,7 +244,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 
         <button
           onClick={onClose}
-          className="w-full py-2.5 bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-white text-white dark:text-foreground rounded-xl font-medium transition-colors"
+          className="w-full py-2.5 bg-foreground hover:bg-foreground/90 text-background rounded-xl font-medium transition-colors"
         >
           {isEn ? 'Done & Close' : 'تم الحفظ وإغلاق'}
         </button>

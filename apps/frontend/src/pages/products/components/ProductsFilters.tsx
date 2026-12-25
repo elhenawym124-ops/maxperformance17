@@ -181,7 +181,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           <AdjustmentsHorizontalIcon className="h-4 w-4" />
           <span>{isEn ? "Filters" : "فلاتر"}</span>
           {activeCount > 0 && (
-            <span className="inline-flex items-center justify-center bg-muted dark:bg-muted text-white dark:text-foreground rounded-full h-4 w-4 text-[10px] font-bold font-mono">
+            <span className="inline-flex items-center justify-center bg-foreground text-background rounded-full h-4 w-4 text-[10px] font-bold font-mono">
               {activeCount}
             </span>
           )}
@@ -200,7 +200,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           <FunnelIcon className="h-3.5 w-3.5 text-muted-foreground" />
           <span>{isEn ? "Advanced Filters" : "فلاتر متقدمة"}</span>
           {activeCount > 0 && (
-            <span className="bg-muted dark:bg-muted text-white dark:text-foreground rounded-full px-1.5 py-0.2 text-[10px] font-bold font-mono">
+            <span className="bg-foreground text-background rounded-full px-1.5 py-0.2 text-[10px] font-bold font-mono">
               {activeCount}
             </span>
           )}
@@ -217,7 +217,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
             aria-label={isEn ? "Filter by category" : "تصفية حسب الفئة"}
             className={`shrink-0 px-2.5 py-1 text-xs font-medium border rounded-md transition-all cursor-pointer ${
               filters.categoryFilter !== "all"
-                ? "bg-muted text-white border-border dark:bg-muted dark:text-foreground dark:border-border shadow-2xs font-semibold"
+                ? "bg-foreground text-background border-foreground shadow-2xs font-semibold"
                 : "bg-white dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
             }`}
           >
@@ -235,7 +235,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           aria-label={isEn ? "Filter by stock" : "تصفية حسب المخزون"}
           className={`shrink-0 px-2.5 py-1 text-xs font-medium border rounded-md transition-all cursor-pointer ${
             filters.stockFilter !== "all"
-              ? "bg-muted text-white border-border dark:bg-muted dark:text-foreground dark:border-border shadow-2xs font-semibold"
+              ? "bg-foreground text-background border-foreground shadow-2xs font-semibold"
               : "bg-white dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
           }`}
         >

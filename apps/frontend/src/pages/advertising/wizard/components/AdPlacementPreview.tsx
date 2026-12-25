@@ -162,7 +162,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
           onClick={() => setMode("RIGHT_COLUMN")}
           className={`py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition-all ${
             mode === "RIGHT_COLUMN"
-              ? "bg-muted dark:bg-muted text-white shadow-sm"
+              ? "bg-foreground text-background shadow-sm"
               : "text-foreground dark:text-muted-foreground hover:bg-muted/50"
           }`}
           title="العمود الجانبي للكمبيوتر"
@@ -333,7 +333,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
             <div className="w-2/3 h-full bg-white rounded-full"></div>
           </div>
 
-          <div className="relative rounded-xl overflow-hidden aspect-[9/16] bg-muted flex flex-col justify-between p-3">
+          <div className="relative rounded-xl overflow-hidden aspect-[9/16] bg-white/10 flex flex-col justify-between p-3">
             {/* Background media */}
             {formData.customStoriesMedia && formData.storyVideoUrl ? (
               <video
@@ -360,7 +360,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
                 className="absolute inset-0 w-full h-full object-cover z-0 opacity-90"
               />
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-muted-foreground z-0">
+              <div className="absolute inset-0 flex items-center justify-center text-white/70 z-0">
                 <Smartphone className="w-12 h-12 opacity-30" />
               </div>
             )}
@@ -372,7 +372,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({
               </div>
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold leading-tight truncate">{pageName}</p>
-                <p className="text-[9px] text-muted-foreground leading-none">ممول</p>
+                <p className="text-[9px] text-white/70 leading-none">ممول</p>
               </div>
             </div>
 

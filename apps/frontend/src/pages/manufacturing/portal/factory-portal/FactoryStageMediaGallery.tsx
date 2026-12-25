@@ -26,7 +26,7 @@ export const FactoryStageMediaGallery: React.FC<
           >
             <div className="aspect-[4/3] rounded-lg overflow-hidden bg-black/10 relative">
               {att.kind === 'VIDEO' ? (
-                <div className="w-full h-full flex items-center justify-center bg-muted text-white">
+                <div className="w-full h-full flex items-center justify-center bg-black/80 text-white">
                   <Video className="w-6 h-6" />
                 </div>
               ) : (

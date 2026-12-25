@@ -45,7 +45,7 @@ export function TelegramUserbot2faStep({
             placeholder="Your 2FA Password"
             className={`w-full rounded-xl border p-3 text-xs pe-12 outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
               derivedTheme === "dark"
-                ? "border-border bg-muted text-white placeholder-muted"
+                ? "border-border bg-muted text-foreground placeholder-muted"
                 : "border-border bg-white text-foreground placeholder-muted"
             }`}
           />

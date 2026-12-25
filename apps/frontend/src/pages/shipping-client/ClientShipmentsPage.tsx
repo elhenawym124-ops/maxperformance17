@@ -138,7 +138,7 @@ export default function ClientShipmentsPage() {
 
           <button
             type="submit"
-            className="px-3 py-1.5 bg-muted hover:bg-muted text-white text-xs font-medium rounded transition-colors"
+            className="px-3 py-1.5 bg-foreground hover:bg-foreground/90 text-background text-xs font-medium rounded transition-colors"
           >
             بحث
           </button>

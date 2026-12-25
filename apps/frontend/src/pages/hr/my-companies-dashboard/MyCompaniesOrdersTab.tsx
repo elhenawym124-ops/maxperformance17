@@ -559,7 +559,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               <CheckCircleIcon className="w-5 h-5" />
                             </button>
                             {(order.isGuest || !perms.canChangeStatus) && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted rounded shadow-md whitespace-nowrap pointer-events-none">
+                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
                                 {order.isGuest
                                   ? "أوردر ضيف … افتحه من صفحة الشركة"
                                   : `مالكش صلاحية في شركة ${order.companyName}`}
@@ -594,7 +594,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               <XCircleIcon className="w-5 h-5" />
                             </button>
                             {(order.isGuest || !perms.canCancel) && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted rounded shadow-md whitespace-nowrap pointer-events-none">
+                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
                                 {order.isGuest
                                   ? "أوردر ضيف … افتحه من صفحة الشركة"
                                   : `مالكش صلاحية في شركة ${order.companyName}`}
@@ -627,7 +627,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                               <span className="hidden sm:inline">افتح</span>
                             </button>
                             {order.isGuest && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-white bg-muted rounded shadow-md whitespace-nowrap pointer-events-none">
+                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
                                 أوردر ضيف … افتحه من صفحة الشركة
                               </div>
                             )}

@@ -73,7 +73,7 @@ export const CreativeFlexibleAssetsSection: React.FC<CreativeFlexibleAssetsSecti
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-muted">
+                    <div className="w-full h-full flex items-center justify-center bg-black/80">
                       <Eye className="w-8 h-8 text-white" />
                     </div>
                   )}

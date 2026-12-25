@@ -108,7 +108,7 @@ export const CompanyInfoSection: React.FC<CompanyInfoSectionProps> = ({
                 type="button"
                 onClick={handleCompanyNameSave}
                 disabled={savingName || !companyName.trim()}
-                className="px-3 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:bg-muted disabled:cursor-not-allowed"
+                className="px-3 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
               >
                 {savingName ? "حفظ..." : "حفظ"}
               </button>
@@ -243,7 +243,7 @@ export const CompanyInfoSection: React.FC<CompanyInfoSectionProps> = ({
               <button
                 onClick={handleCompanyDescriptionSave}
                 disabled={savingDescription}
-                className="px-3 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary disabled:bg-muted"
+                className="px-3 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary disabled:bg-muted disabled:text-muted-foreground"
                 type="button"
               >
                 {savingDescription ? "حفظ..." : "حفظ"}

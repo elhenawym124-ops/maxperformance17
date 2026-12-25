@@ -183,7 +183,7 @@ export default function CategoryModal({ isOpen, onClose, onSuccess }: CategoryMo
             <button
               type="submit"
               disabled={loading || !name.trim()}
-              className="flex items-center gap-1.5 px-5 py-2 text-xs font-medium text-white bg-muted hover:bg-muted dark:bg-muted dark:text-foreground rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50"
+              className="flex items-center gap-1.5 px-5 py-2 text-xs font-medium text-background bg-foreground hover:bg-foreground/90 rounded-xl shadow-sm transition-all active:scale-[0.98] disabled:opacity-50"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{loading ? "جاري الحفظ..." : "حفظ التصنيف"}</span>

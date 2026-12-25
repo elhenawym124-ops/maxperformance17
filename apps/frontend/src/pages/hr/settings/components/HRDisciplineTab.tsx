@@ -42,7 +42,7 @@ export const HRDisciplineTab: React.FC<HRDisciplineTabProps> = ({
               </Label>
               <div className="group relative inline-block">
                 <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block px-3 py-2 bg-muted dark:bg-muted text-white text-xs rounded-lg shadow-lg z-50 whitespace-nowrap">
+                <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block px-3 py-2 bg-foreground text-background text-xs rounded-lg shadow-lg z-50 whitespace-nowrap">
                   عدد المخالفات المطلوبة لإصدار إنذار شفهي للموظف
                 </div>
               </div>

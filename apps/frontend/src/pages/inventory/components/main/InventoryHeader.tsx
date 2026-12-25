@@ -39,7 +39,7 @@ export const InventoryHeader: React.FC<InventoryHeaderProps> = ({
         <button
           type="button"
           onClick={onCreateProduct}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-muted hover:bg-muted dark:bg-white dark:text-foreground dark:hover:bg-muted shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-background bg-foreground hover:bg-foreground/90 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
           title="إنشاء طلب سريع / إضافة منتج"
         >
           <PlusIcon className="h-3.5 w-3.5" />

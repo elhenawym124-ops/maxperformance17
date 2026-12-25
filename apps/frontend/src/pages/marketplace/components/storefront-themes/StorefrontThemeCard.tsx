@@ -94,7 +94,7 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
         onClick: () => onApply(themeItem),
         className: isFreeActivation
           ? "bg-success text-white hover:bg-success shadow-sm"
-          : "bg-muted dark:bg-white text-white dark:text-foreground hover:opacity-90 shadow-sm",
+          : "bg-foreground text-background hover:opacity-90 shadow-sm",
       };
 
   return (
@@ -144,7 +144,7 @@ export const StorefrontThemeCard: React.FC<StorefrontThemeCardProps> = ({
 
         {/* PRICE OVERLAY */}
         <div className="absolute bottom-2 left-2">
-          <span className="/80/80bg-muted backdrop-blur-md text-white text-[9px] font-black px-2 py-0.5 rounded-md border border-white/10 tabular-nums font-mono">
+          <span className="bg-black/60 backdrop-blur-md text-white text-[9px] font-black px-2 py-0.5 rounded-md border border-white/10 tabular-nums font-mono">
             {formatThemePrice(themeItem, t)}
           </span>
         </div>

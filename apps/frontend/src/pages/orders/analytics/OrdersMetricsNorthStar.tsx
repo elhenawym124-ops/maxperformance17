@@ -47,7 +47,7 @@ export const OrdersMetricsNorthStar: React.FC<OrdersMetricsNorthStarProps> = Rea
         <div>
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-muted text-white dark:bg-white dark:dark:text-foreground flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-7 h-7 rounded-lg bg-foreground text-background flex items-center justify-center shrink-0 shadow-xs">
                 <ShoppingBagIcon className="h-4 w-4" />
               </div>
               <span className="text-xs font-bold text-foreground dark:text-white uppercase tracking-wider">

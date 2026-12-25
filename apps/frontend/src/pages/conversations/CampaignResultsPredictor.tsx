@@ -273,7 +273,7 @@ const CampaignResultsPredictor: React.FC = () => {
               <button
                 onClick={handleResetToHistorical}
                 disabled={!historicalStats}
-                className="px-4 py-2 bg-muted text-white rounded-lg hover:bg-muted disabled:bg-muted disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-foreground text-background rounded-lg hover:bg-foreground/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
               >
                 <RefreshCwIcon className="w-5 h-5" />
                 إعادة تعيين إلى المتوسط التاريخي

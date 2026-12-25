@@ -323,7 +323,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
               <button
                 type="button"
                 onClick={removeMedia}
-                className="absolute top-4 left-4 p-1.5 rounded-full bg-muted text-white hover:bg-muted transition"
+                className="absolute top-4 left-4 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 transition"
               >
                 <XMarkIcon className="h-4 w-4" />
               </button>
@@ -371,7 +371,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
               <button
                 type="button"
                 onClick={removeMedia}
-                className="absolute top-4 left-4 p-1.5 rounded-full bg-muted text-white hover:bg-muted transition"
+                className="absolute top-4 left-4 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 transition"
               >
                 <XMarkIcon className="h-4 w-4" />
               </button>
@@ -410,7 +410,7 @@ export const AdIdentityMediaStep: React.FC<AdIdentityMediaStepProps> = ({
             <button
               type="button"
               onClick={addCarouselCard}
-              className="inline-flex items-center gap-1 rounded-lg bg-muted px-2.5 py-1.5 text-xs font-bold text-white hover:bg-muted transition"
+              className="inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-bold text-background hover:bg-foreground/90 transition"
             >
               <PlusIcon className="h-3.5 w-3.5" />
               {isEn ? "Add Card" : "إضافة بطاقة"}

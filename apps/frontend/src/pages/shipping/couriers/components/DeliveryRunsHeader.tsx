@@ -36,7 +36,7 @@ export const DeliveryRunsHeader: React.FC<DeliveryRunsHeaderProps> = ({ onOpenCr
         </Link>
         <Link
           to="/shipping/courier-settlements"
-          className="px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-muted dark:bg-muted dark:text-foreground rounded-lg hover:bg-muted transition active:scale-95"
+          className="px-3.5 py-2 text-xs sm:text-sm font-medium text-background bg-foreground rounded-lg hover:bg-foreground/90 transition active:scale-95"
         >
           شاشة التوريد وتسوية الخزينة
         </Link>

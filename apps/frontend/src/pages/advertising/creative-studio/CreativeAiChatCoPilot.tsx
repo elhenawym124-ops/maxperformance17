@@ -349,7 +349,7 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
               <div
                 className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold ${
                   isUser
-                    ? "bg-muted text-white dark:bg-white dark:text-foreground"
+                    ? "bg-foreground text-background"
                     : "bg-primary text-white shadow-2xs"
                 }`}
               >
@@ -361,7 +361,7 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
                 <div
                   className={`p-3 rounded-xl text-xs leading-relaxed ${
                     isUser
-                      ? "bg-muted text-white dark:bg-muted dark:text-foreground rounded-tr-xs"
+                      ? "bg-foreground text-background rounded-tr-xs"
                       : "/90/90bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border rounded-tl-xs"
                   }`}
                 >

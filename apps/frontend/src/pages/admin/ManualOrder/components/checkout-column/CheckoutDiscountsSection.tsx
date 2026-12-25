@@ -46,10 +46,10 @@ export const CheckoutDiscountsSection: React.FC<CheckoutDiscountsSectionProps> =
           <button
             onClick={onApplyCoupon}
             disabled={loadingCoupon || !couponCode.trim()}
-            className="px-3 py-2 bg-primary dark:bg-primary text-white rounded-md text-sm hover:bg-primary dark:hover:bg-primary disabled:bg-muted dark:disabled:bg-muted disabled:cursor-not-allowed"
+            className="px-3 py-2 bg-primary dark:bg-primary text-white rounded-md text-sm hover:bg-primary dark:hover:bg-primary disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
           >
             {loadingCoupon ? (
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
             ) : (
               t("manualOrder.k_71")
             )}

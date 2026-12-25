@@ -184,7 +184,7 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
               <div>
                 <span className="text-muted-foreground">Event: </span>
-                <span className="text-white font-bold">{result.eventName}</span>
+                <span className="text-foreground font-bold">{result.eventName}</span>
               </div>
               <div className="truncate flex items-center gap-1">
                 <span className="text-muted-foreground">Event ID: </span>
@@ -192,7 +192,7 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
                 <button
                   type="button"
                   onClick={() => handleCopy(result.eventId)}
-                  className="p-0.5 text-muted-foreground hover:text-white"
+                  className="p-0.5 text-muted-foreground hover:text-foreground"
                   title="نسخ"
                 >
                   {copiedId === result.eventId ? (

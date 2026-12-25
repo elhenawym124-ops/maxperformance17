@@ -175,7 +175,7 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
               onClick={() => setFilterType("ALL")}
               className={`px-2.5 py-1 text-xs rounded-lg font-medium whitespace-nowrap transition ${
                 filterType === "ALL"
-                  ? "bg-muted text-white dark:bg-white dark:text-foreground"
+                  ? "bg-foreground text-background"
                   : "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground hover:bg-muted"
               }`}
             >

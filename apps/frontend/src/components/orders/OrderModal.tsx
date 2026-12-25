@@ -620,7 +620,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
                       <button
                         onClick={() => addProductToOrder(product)}
                         disabled={product.stock === 0}
-                        className="ms-4 p-2 bg-success dark:bg-success text-white rounded-full hover:bg-success dark:hover:bg-success disabled:disabled:bg-muted dark:disabled:dark:disabled:bg-muted disabled:cursor-not-allowed"
+                        className="ms-4 p-2 bg-success dark:bg-success text-white rounded-full hover:bg-success dark:hover:bg-success disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
                       >
                         <PlusIcon className="h-4 w-4" />
                       </button>
@@ -1023,7 +1023,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
             <button
               onClick={createOrderFromConversation}
               disabled={selectedProducts.length === 0 || creatingOrder}
-              className="flex items-center gap-2 px-6 py-2 bg-success dark:bg-success text-white rounded-lg hover:bg-success dark:hover:bg-success disabled:disabled:bg-muted dark:disabled:dark:disabled:bg-muted disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-6 py-2 bg-success dark:bg-success text-white rounded-lg hover:bg-success dark:hover:bg-success disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
             >
               {creatingOrder ? (
                 <>

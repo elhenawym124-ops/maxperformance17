@@ -85,7 +85,7 @@ export const TurboApiKeyCard: React.FC<TurboApiKeyCardProps> = ({
           type="button"
           onClick={onTestConnection}
           disabled={saving || (!apiKey && !hasApiKey)}
-          className="inline-flex items-center px-4 py-2 bg-muted dark:bg-muted text-white rounded-lg hover:bg-muted dark:hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+          className="inline-flex items-center px-4 py-2 bg-foreground text-background rounded-lg hover:bg-foreground/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
         >
           <InformationCircleIcon className="h-4 w-4 ms-1" />
           {t("turbo.k_30")}

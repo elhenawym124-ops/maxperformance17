@@ -79,7 +79,7 @@ export const EducationFlowNodeCard: React.FC<EducationFlowNodeCardProps> = ({
         return {
           icon: MessageSquare,
           label: 'رسالة تلقائية',
-          badgeCls: 'bg-muted text-white',
+          badgeCls: 'bg-foreground text-background',
           borderCls: 'border-border',
           textCls: 'text-foreground dark:text-muted-foreground',
         };

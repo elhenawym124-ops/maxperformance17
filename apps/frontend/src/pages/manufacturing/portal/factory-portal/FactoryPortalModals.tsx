@@ -183,7 +183,7 @@ export const FactoryPortalModals: React.FC<FactoryPortalModalsProps> = ({
                   {mediaPreviewUrl ? (
                     <div className="max-h-48 rounded-lg overflow-hidden flex items-center justify-center">
                       {selectedFile?.type.startsWith('video/') ? (
-                        <div className="text-xs p-4 bg-muted text-white rounded">
+                        <div className="text-xs p-4 bg-foreground text-background rounded">
                           تم اختيار فيديو: {selectedFile.name}
                         </div>
                       ) : (

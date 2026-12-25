@@ -83,7 +83,7 @@ export const CompanyOwnershipTab: React.FC<CompanyOwnershipTabProps> = ({
               type="button"
               onClick={() => setShowTransferConfirm(true)}
               disabled={!selectedNewOwner}
-              className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-destructive hover:bg-destructive focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-destructive disabled:bg-muted dark:disabled:bg-muted disabled:cursor-not-allowed"
+              className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-destructive hover:bg-destructive focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-destructive disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
             >
               نقل الملكية
             </button>

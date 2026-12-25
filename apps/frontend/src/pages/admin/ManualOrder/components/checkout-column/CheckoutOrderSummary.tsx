@@ -109,14 +109,14 @@ export const CheckoutOrderSummary: React.FC<CheckoutOrderSummaryProps> = ({
               ? "يرجى تحديد الطلب السابق المرتبط أولاً"
               : undefined
           }
-          className={`w-full py-3 px-4 rounded-lg flex items-center justify-center gap-2 text-white font-bold transition-all mt-3 active:scale-[0.98] ${
+          className={`w-full py-3 px-4 rounded-lg flex items-center justify-center gap-2 font-bold transition-all mt-3 active:scale-[0.98] ${
             isDisabled
-              ? "bg-muted dark:bg-muted cursor-not-allowed"
-              : "bg-success dark:bg-success hover:bg-success dark:hover:bg-success shadow-lg hover:shadow-xl"
+              ? "bg-muted text-muted-foreground cursor-not-allowed"
+              : "bg-success text-white dark:bg-success hover:bg-success dark:hover:bg-success shadow-lg hover:shadow-xl"
           }`}
         >
           {loading ? (
-            <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            <div className="w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin" />
           ) : (
             <>
               <CheckCircleIcon className="w-6 h-6" />

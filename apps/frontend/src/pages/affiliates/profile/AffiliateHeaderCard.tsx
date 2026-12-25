@@ -41,7 +41,7 @@ export const AffiliateHeaderCard: React.FC<AffiliateHeaderCardProps> = ({
         </button>
         <Link
           to={`/orders?page=1&limit=20&affiliateId=${affiliate.id}`}
-          className="inline-flex min-h-10 w-fit items-center gap-2 rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-white transition hover:bg-muted dark:bg-white dark:text-foreground"
+          className="inline-flex min-h-10 w-fit items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background transition hover:bg-foreground/90"
         >
           <ShoppingBagIcon className="h-4 w-4" />
           طلبات هذا المسوق

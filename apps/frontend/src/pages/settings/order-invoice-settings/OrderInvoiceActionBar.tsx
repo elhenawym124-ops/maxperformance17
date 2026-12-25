@@ -89,7 +89,7 @@ export function OrderInvoiceActionBar({
         <Button
           type="button"
           size="lg"
-          className="rounded-xl bg-muted text-white hover:bg-muted dark:bg-primary dark:hover:bg-primary"
+          className="rounded-xl bg-foreground text-background hover:bg-foreground/90"
           onClick={onSaveAll}
           disabled={saving}
         >

@@ -86,7 +86,7 @@ export function ToolCard({
             >
               {isSaving ? (
                 <span className="mx-auto flex items-center justify-center">
-                  <Loader2 className="h-3 w-3 animate-spin text-white" />
+                  <Loader2 className={`h-3 w-3 animate-spin ${enabled ? "text-white" : "text-muted-foreground"}`} />
                 </span>
               ) : (
                 <span

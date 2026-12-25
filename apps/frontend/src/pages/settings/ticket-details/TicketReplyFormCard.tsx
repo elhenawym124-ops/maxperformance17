@@ -109,7 +109,7 @@ export const TicketReplyFormCard: React.FC<TicketReplyFormCardProps> = ({
         <button
           type="submit"
           disabled={sendingReply || (!replyMessage.trim() && !replyImage)}
-          className="flex items-center gap-2 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary disabled:bg-muted disabled:cursor-not-allowed font-medium transition-colors"
+          className="flex items-center gap-2 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed font-medium transition-colors"
         >
           <PaperAirplaneIcon className="w-5 h-5 rtl:scale-x-[-1]" />
           <span>{sendingReply ? "جاري الإرسال..." : "إرسال الرد"}</span>

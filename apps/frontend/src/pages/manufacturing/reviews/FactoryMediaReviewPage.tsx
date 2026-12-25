@@ -323,9 +323,9 @@ export const FactoryMediaReviewPage: React.FC = () => {
                     onClick={() => setPreviewMedia(att)}
                   >
                     {isVideo ? (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-muted text-white">
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-black/80 text-white">
                         <Video className="w-10 h-10 mb-2 opacity-80" />
-                        <span className="text-xs text-muted-foreground">انقر لمعاينة الفيديو</span>
+                        <span className="text-xs text-white/70">انقر لمعاينة الفيديو</span>
                       </div>
                     ) : (
                       <img

@@ -232,7 +232,7 @@ export const CustomerFollowUpsTab: React.FC<CustomerFollowUpsTabProps> = ({
         <button
           type="button"
           onClick={() => setShowAddForm(!showAddForm)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-muted dark:bg-muted text-white dark:text-foreground rounded-lg text-xs font-semibold hover:bg-muted dark:hover:bg-muted transition-all shadow-xs"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-foreground text-background rounded-lg text-xs font-semibold hover:bg-foreground/90 transition-all shadow-xs"
         >
           <PlusIcon className="h-4 w-4" />
           <span>{showAddForm ? "إلغاء" : "تسجيل تواصل / متابعة جديدة"}</span>

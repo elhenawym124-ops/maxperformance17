@@ -44,7 +44,7 @@ export function TelegramUserbotReconnectStep({
           placeholder="+1234567890"
           className={`w-full rounded-xl border p-3 font-mono text-xs outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
             derivedTheme === "dark"
-              ? "border-border bg-muted text-white placeholder-muted"
+              ? "border-border bg-muted text-foreground placeholder-muted"
               : "border-border bg-white text-foreground placeholder-muted"
           }`}
         />

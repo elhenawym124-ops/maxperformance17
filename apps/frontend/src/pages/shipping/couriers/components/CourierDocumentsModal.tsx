@@ -236,7 +236,7 @@ export const CourierDocumentsModal: React.FC<CourierDocumentsModalProps> = ({
               <button
                 type="submit"
                 disabled={uploading || !file}
-                className="w-full sm:w-auto px-5 py-2 text-white bg-muted dark:bg-muted dark:text-foreground font-semibold rounded-lg hover:bg-muted transition active:scale-95 disabled:opacity-50 whitespace-nowrap text-xs"
+                className="w-full sm:w-auto px-5 py-2 text-background bg-foreground font-semibold rounded-lg hover:bg-foreground/90 transition active:scale-95 disabled:opacity-50 whitespace-nowrap text-xs"
               >
                 {uploading ? 'جاري الرفع...' : 'رفع المستند'}
               </button>

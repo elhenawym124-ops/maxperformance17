@@ -145,7 +145,7 @@ export const CustomerDetailsHeader: React.FC<CustomerDetailsHeaderProps> = ({
             <button
               onClick={onOpenQuickOrder}
               disabled={!customer.phone && !customer.id}
-              className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-white bg-muted dark:bg-muted dark:text-foreground border border-transparent hover:bg-muted dark:hover:bg-muted disabled:opacity-50 transition-all duration-150 active:scale-[0.97]"
+              className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-background bg-foreground border border-transparent hover:bg-foreground/90 disabled:opacity-50 transition-all duration-150 active:scale-[0.97]"
             >
               <ShoppingBagIcon className="h-4 w-4 ms-1.5" />
               أوردر سريع

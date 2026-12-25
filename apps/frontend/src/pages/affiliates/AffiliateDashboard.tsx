@@ -400,7 +400,7 @@ const AffiliateDashboard: React.FC = () => {
                 }
                 className={`mt-4 min-h-11 w-full rounded-xl border px-4 py-2 ${
                   isDark
-                    ? "border-border bg-muted text-white file:bg-foreground file:text-white"
+                    ? "border-border bg-muted text-foreground file:bg-foreground file:text-background"
                     : "border-border bg-card text-foreground"
                 }`}
               />

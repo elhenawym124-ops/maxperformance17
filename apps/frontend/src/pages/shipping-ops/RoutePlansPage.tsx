@@ -694,7 +694,7 @@ export const RoutePlansPage: React.FC = () => {
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-1.5 bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-white text-white dark:text-foreground text-xs font-semibold rounded-lg transition"
+                  className="w-full py-1.5 bg-foreground hover:bg-foreground/90 text-background text-xs font-semibold rounded-lg transition"
                 >
                   إضافة الوقفة
                 </button>

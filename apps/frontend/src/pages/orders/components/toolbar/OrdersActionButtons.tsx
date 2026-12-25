@@ -54,7 +54,7 @@ export const OrdersActionButtons: React.FC<OrdersActionButtonsProps> = ({
         aria-label={String(t("orders.filters"))}
         className={`inline-flex h-9 sm:h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs sm:text-sm font-semibold transition active:scale-[0.97] cursor-pointer ${
           showAdvancedFilters || advancedFilterCount > 0
-            ? "border-transparent bg-muted text-white dark:bg-white dark:dark:text-foreground shadow-xs"
+            ? "border-transparent bg-foreground text-background shadow-xs"
             : "border-border/70 bg-background/80 text-foreground hover:bg-muted"
         }`}
       >
@@ -66,8 +66,8 @@ export const OrdersActionButtons: React.FC<OrdersActionButtonsProps> = ({
           <span
             className={`inline-flex min-w-[20px] h-5 items-center justify-center rounded-full px-1 text-[11px] font-bold font-mono tabular-nums ${
               showAdvancedFilters || advancedFilterCount > 0
-                ? "bg-white/20 text-white dark:dark:bg-muted dark:dark:text-foreground"
-                : "bg-muted text-white dark:bg-white dark:dark:text-foreground"
+                ? "bg-background/20 text-background"
+                : "bg-foreground text-background"
             }`}
           >
             {advancedFilterCount}
@@ -82,7 +82,7 @@ export const OrdersActionButtons: React.FC<OrdersActionButtonsProps> = ({
         title={onlyUnseen ? t("orders.showAll") : t("orders.unseen")}
         className={`inline-flex h-9 sm:h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs sm:text-sm font-semibold transition active:scale-[0.97] cursor-pointer ${
           onlyUnseen
-            ? "border-transparent bg-muted text-white dark:bg-white dark:dark:text-foreground shadow-xs"
+            ? "border-transparent bg-foreground text-background shadow-xs"
             : "border-border/70 bg-background/80 text-foreground hover:bg-muted"
         }`}
       >

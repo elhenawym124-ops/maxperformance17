@@ -371,7 +371,7 @@ const AffiliateProductsVisibility: React.FC = () => {
               </button>
               <button
                 onClick={() => handleBulkUpdate({ allowAffiliateMarkup: false })}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-muted text-white text-xs font-bold hover:bg-muted"
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-foreground text-background text-xs font-bold hover:bg-foreground/90"
               >
                 <XMarkIcon className="h-4 w-4" /> إيقاف Markup
               </button>

@@ -55,7 +55,7 @@ export const CustomerListEmptyState: React.FC<CustomerListEmptyStateProps> = ({
           <div className="mt-6">
             <Link
               to="/customers/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2 border border-transparent shadow-xs text-xs font-semibold rounded-lg text-white bg-muted hover:bg-muted dark:bg-muted dark:text-foreground dark:hover:bg-muted"
+              className="inline-flex items-center gap-1.5 px-4 py-2 border border-transparent shadow-xs text-xs font-semibold rounded-lg text-background bg-foreground hover:bg-foreground/90"
             >
               <PlusIcon className="h-4 w-4" />
               <span>{t("customers.addCustomer")}</span>

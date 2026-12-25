@@ -117,7 +117,7 @@ export const HRPayrollTab: React.FC<HRPayrollTabProps> = ({
                 <Label>نسبة الضريبة (%)</Label>
                 <div className="group relative inline-block">
                   <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                  <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block px-3 py-2 bg-muted dark:bg-muted text-white text-xs rounded-lg shadow-lg z-50 whitespace-nowrap">
+                  <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block px-3 py-2 bg-foreground text-background text-xs rounded-lg shadow-lg z-50 whitespace-nowrap">
                     النسبة المئوية للضريبة المقتطعة من الراتب (عادة بين 0-30%)
                   </div>
                 </div>
@@ -155,7 +155,7 @@ export const HRPayrollTab: React.FC<HRPayrollTabProps> = ({
                 <Label>نسبة التأمينات الاجتماعية (%)</Label>
                 <div className="group relative inline-block">
                   <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                  <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block px-3 py-2 bg-muted dark:bg-muted text-white text-xs rounded-lg shadow-lg z-50 whitespace-nowrap">
+                  <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block px-3 py-2 bg-foreground text-background text-xs rounded-lg shadow-lg z-50 whitespace-nowrap">
                     النسبة المئوية للتأمينات الاجتماعية المقتطعة من الراتب (حسب قانون العمل المحلي)
                   </div>
                 </div>
@@ -208,7 +208,7 @@ export const HRPayrollTab: React.FC<HRPayrollTabProps> = ({
                 <Label>الحد الأقصى للسلفة (% من الراتب)</Label>
                 <div className="group relative inline-block">
                   <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                  <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block px-3 py-2 bg-muted dark:bg-muted text-white text-xs rounded-lg shadow-lg z-50 whitespace-nowrap">
+                  <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block px-3 py-2 bg-foreground text-background text-xs rounded-lg shadow-lg z-50 whitespace-nowrap">
                     أقصى نسبة من الراتب يمكن للموظف الحصول عليها كسلفة مالية (مثال: 50% يعني نصف الراتب)
                   </div>
                 </div>

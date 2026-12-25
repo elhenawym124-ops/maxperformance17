@@ -339,8 +339,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               className={`flex gap-3 items-start ${isUser ? "flex-row-reverse" : "flex-row"}`}
             >
               {/* Avatar */}
-              <div className={`size-8 rounded-full flex items-center justify-center text-white text-xs flex-shrink-0 select-none ${
-                isUser ? "bg-muted" : "bg-primary dark:bg-primary"
+              <div className={`size-8 rounded-full flex items-center justify-center text-xs flex-shrink-0 select-none ${
+                isUser ? "bg-foreground text-background" : "bg-primary text-white"
               }`}>
                 {isUser ? <User className="size-4" /> : <Bot className="size-4" />}
               </div>

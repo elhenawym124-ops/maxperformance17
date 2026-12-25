@@ -414,7 +414,7 @@ export const CourierModal: React.FC<CourierModalProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 text-white bg-muted dark:bg-muted dark:text-foreground rounded-lg hover:bg-muted transition active:scale-95 disabled:opacity-50 font-medium"
+              className="px-5 py-2 text-background bg-foreground rounded-lg hover:bg-foreground/90 transition active:scale-95 disabled:opacity-50 font-medium"
             >
               {saving ? 'جاري الحفظ...' : editingCourier ? 'حفظ التعديلات' : 'إضافة المندوب'}
             </button>

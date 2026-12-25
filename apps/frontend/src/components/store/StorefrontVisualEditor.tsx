@@ -400,7 +400,7 @@ const PreviewShellInner: React.FC<{
                         {sectionLabel}
                       </span>
                       {selected ? (
-                        <span className="rounded-full bg-muted px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+                        <span className="rounded-full bg-foreground px-3 py-1 text-[11px] font-bold text-background shadow-sm">
                           محدد
                         </span>
                       ) : null}

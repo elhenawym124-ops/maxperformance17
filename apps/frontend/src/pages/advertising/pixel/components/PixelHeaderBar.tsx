@@ -113,7 +113,7 @@ export const PixelHeaderBar: React.FC<PixelHeaderBarProps> = ({
             className={`px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all active:scale-[0.97] flex items-center gap-2 min-h-[38px] shadow-sm ${
               isDirty
                 ? "bg-primary hover:bg-primary/90 text-white ring-2 ring-primary/30"
-                : "bg-muted dark:bg-white text-white dark:text-foreground hover:opacity-90"
+                : "bg-foreground text-background hover:opacity-90"
             }`}
           >
             {isSaving ? (

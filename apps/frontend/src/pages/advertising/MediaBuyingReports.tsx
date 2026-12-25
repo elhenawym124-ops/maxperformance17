@@ -666,7 +666,7 @@ const MediaBuyingReports: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => downloadCsv(resultRows, tableFields)}
-                      className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs font-black text-white dark:bg-white dark:text-foreground"
+                      className="inline-flex items-center gap-2 rounded-lg bg-foreground hover:bg-foreground/90 px-3 py-2 text-xs font-black text-background"
                     >
                       <Download className="h-4 w-4" />
                       CSV

@@ -281,7 +281,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                         onClick={() => onPageChange(page)}
                         className={`relative inline-flex items-center px-3.5 py-2 border text-xs font-medium font-mono tabular-nums ${
                           page === pagination.page
-                            ? "z-10 bg-muted border-border text-white dark:bg-muted dark:border-border dark:text-foreground font-bold"
+                            ? "z-10 bg-foreground border-foreground text-background font-bold"
                             : "bg-white dark:bg-muted border-border dark:border-border text-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted"
                         }`}
                       >

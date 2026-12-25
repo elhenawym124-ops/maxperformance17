@@ -594,7 +594,7 @@ const AutomationRules: React.FC = () => {
               <button
                 onClick={handleCreateRule}
                 disabled={creating}
-                className="flex items-center gap-2 rounded-xl bg-muted px-6 py-2.5 font-bold text-white shadow-sm transition-all hover:bg-muted disabled:opacity-50 dark:bg-muted dark:text-foreground dark:hover:bg-white"
+                className="flex items-center gap-2 rounded-xl bg-foreground px-6 py-2.5 font-bold text-background shadow-sm transition-all hover:bg-foreground/90 disabled:opacity-50"
               >
                 {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
                 {isEn ? "Create Rule" : "إنشاء القاعدة"}

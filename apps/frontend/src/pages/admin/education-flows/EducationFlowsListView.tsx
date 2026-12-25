@@ -179,7 +179,7 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
                 onClick={() => setSelectedCategory(tab.id as FlowCategory)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   selectedCategory === tab.id
-                    ? 'bg-muted text-white dark:bg-white dark:text-foreground shadow-xs'
+                    ? 'bg-foreground text-background shadow-xs'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-muted'
                 }`}
               >

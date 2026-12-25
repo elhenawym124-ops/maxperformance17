@@ -302,7 +302,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
           {record.notes && (
             <button
               type="button"
-              className="p-2 rounded-lg bg-muted text-foreground hover:bg-muted hover:text-white transition-all border border-border"
+              className="p-2 rounded-lg bg-muted text-foreground hover:bg-foreground hover:text-background transition-all border border-border"
               onClick={() => {
                 setSelectedNotes(record.notes || "");
                 setShowNotesDialog(true);

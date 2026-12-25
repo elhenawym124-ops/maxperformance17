@@ -639,7 +639,7 @@ export default function StudiesTab() {
             <button
               onClick={() => void runBulk("labels")}
               disabled={bulkBusy !== null}
-              className="flex items-center gap-1.5 px-3 py-2 bg-muted text-white rounded-lg hover:bg-muted disabled:opacity-50 text-sm"
+              className="flex items-center gap-1.5 px-3 py-2 bg-foreground text-background rounded-lg hover:bg-foreground/90 disabled:opacity-50 text-sm"
             >
               {bulkBusy === "labels" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
               {t("radiology.order.bulkLabels")}

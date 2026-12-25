@@ -160,7 +160,7 @@ export const BranchTransferModal: React.FC<BranchTransferModalProps> = ({
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-5 py-2 bg-muted text-white hover:bg-muted dark:bg-muted dark:text-foreground rounded-xl text-xs font-semibold"
+                className="px-5 py-2 bg-foreground text-background hover:bg-foreground/90 rounded-xl text-xs font-semibold"
               >
                 {isEn ? 'Close' : 'إغلاق ومتابعة العهدة'}
               </button>

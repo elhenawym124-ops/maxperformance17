@@ -109,7 +109,7 @@ export const WorkReportRecordsHeaderAndCharts: React.FC<
           </button>
           <Link
             to={`/hr/reporting/forms/${payload.form.id}/preview`}
-            className="inline-flex items-center gap-2 rounded-xl bg-muted px-4 py-3 text-sm font-medium text-white transition hover:bg-muted dark:bg-white dark:text-foreground dark:hover:bg-muted"
+            className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-3 text-sm font-medium text-background transition hover:bg-foreground/90"
           >
             <BarChart3 className="h-4 w-4" />
             معاينة الفورم

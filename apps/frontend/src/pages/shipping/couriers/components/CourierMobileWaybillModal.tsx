@@ -64,7 +64,7 @@ export const CourierMobileWaybillModal: React.FC<CourierMobileWaybillModalProps>
             </div>
           )}
 
-          <div className="p-3 rounded-xl bg-muted text-white dark:bg-muted dark:text-foreground flex justify-between items-center">
+          <div className="p-3 rounded-xl bg-foreground text-background flex justify-between items-center">
             <div>
               <div className="text-[10px] opacity-80">المبلغ المطلوب تحصيله (COD)</div>
               <div className="text-xl font-bold tabular-nums font-mono">

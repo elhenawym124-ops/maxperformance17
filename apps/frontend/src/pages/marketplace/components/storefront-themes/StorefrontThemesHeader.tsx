@@ -70,7 +70,7 @@ export const StorefrontThemesHeader: React.FC<StorefrontThemesHeaderProps> = ({
         </Button>
 
         <Button
-          className="h-9 sm:h-10 rounded-xl px-3 sm:px-6 bg-muted dark:bg-white text-white dark:text-foreground font-black text-[10px] sm:text-[11px] uppercase tracking-widest hover:opacity-90 transition-all shadow-sm shrink-0"
+          className="h-9 sm:h-10 rounded-xl px-3 sm:px-6 bg-foreground text-background font-black text-[10px] sm:text-[11px] uppercase tracking-widest hover:opacity-90 transition-all shadow-sm shrink-0"
           onClick={onNavigateCustomize}
         >
           <Sparkles className="size-3.5 sm:size-4 ltr:me-1.5 rtl:ms-1.5" />

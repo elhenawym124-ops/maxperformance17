@@ -89,7 +89,7 @@ export const CompanySlugEditor: React.FC<CompanySlugEditorProps> = ({
             type="button"
             onClick={handleSlugSave}
             disabled={savingSlug || !slug.trim()}
-            className="px-3 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary disabled:bg-muted"
+            className="px-3 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary disabled:bg-muted disabled:text-muted-foreground"
           >
             {savingSlug ? "..." : "حفظ"}
           </button>

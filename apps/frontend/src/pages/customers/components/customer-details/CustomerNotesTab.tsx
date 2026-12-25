@@ -41,7 +41,7 @@ export const CustomerNotesTab: React.FC<CustomerNotesTabProps> = ({
           type="button"
           onClick={onAddNote}
           disabled={isAddingNote || !newNote.trim()}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted dark:bg-muted text-white dark:text-foreground rounded-lg hover:bg-muted dark:hover:bg-muted disabled:opacity-50 text-xs sm:text-sm font-semibold transition-all"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-foreground text-background rounded-lg hover:bg-foreground/90 disabled:opacity-50 text-xs sm:text-sm font-semibold transition-all"
         >
           {isAddingNote ? (
             <ArrowPathIcon className="h-4 w-4 animate-spin" />

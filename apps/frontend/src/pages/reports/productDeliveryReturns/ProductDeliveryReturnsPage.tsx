@@ -137,7 +137,7 @@ export const ProductDeliveryReturnsPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border dark:border-border pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-muted text-white dark:bg-muted dark:text-foreground flex items-center justify-center font-bold">
+            <div className="h-8 w-8 rounded-lg bg-foreground text-background flex items-center justify-center font-bold">
               <Package className="h-4 w-4" />
             </div>
             <h1 className="text-lg sm:text-xl font-bold text-foreground dark:text-muted-foreground">

@@ -692,7 +692,7 @@ const SidebarSettings: React.FC = () => {
               </div>
 
               <div
-                className="bg-muted text-white rounded-lg p-3 shadow-inner space-y-1.5 max-h-[600px] overflow-y-auto"
+                className="bg-muted text-foreground rounded-lg p-3 shadow-inner space-y-1.5 max-h-[600px] overflow-y-auto"
                 dir={previewLang === "ar" ? "rtl" : "ltr"}
               >
                 <div className="px-3 py-2 border-b border-border flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -707,7 +707,7 @@ const SidebarSettings: React.FC = () => {
                     return (
                       <div
                         key={item.key}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-md text-muted-foreground hover:text-white hover:bg-muted text-xs font-medium transition-colors cursor-default"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-card text-xs font-medium transition-colors cursor-default"
                       >
                         <span className="text-muted-foreground">
                           {renderItemIcon(item.iconName)}

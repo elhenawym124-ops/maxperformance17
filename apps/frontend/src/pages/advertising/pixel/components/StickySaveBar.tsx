@@ -22,7 +22,7 @@ export const StickySaveBar: React.FC<StickySaveBarProps> = ({
 
   return (
     <div className="fixed bottom-4 inset-x-0 z-40 flex justify-center px-4 pointer-events-none animate-in fade-in slide-in-from-bottom-4 duration-200">
-      <div className="pointer-events-auto flex items-center justify-between gap-4 p-2 sm:px-4 sm:py-2.5 rounded-xl bg-muted dark:bg-muted text-white border border-border shadow-2xl backdrop-blur-md max-w-lg w-full">
+      <div className="pointer-events-auto flex items-center justify-between gap-4 p-2 sm:px-4 sm:py-2.5 rounded-xl bg-card text-foreground border border-border shadow-2xl backdrop-blur-md max-w-lg w-full">
         <div className="flex items-center gap-2 pe-1">
           <span className="w-2 h-2 rounded-full bg-warning animate-pulse shrink-0" />
           <span className="text-xs font-medium text-muted-foreground truncate">
@@ -35,7 +35,7 @@ export const StickySaveBar: React.FC<StickySaveBarProps> = ({
             type="button"
             onClick={onReset}
             disabled={isSaving}
-            className="px-3 py-1.5 text-xs text-muted-foreground hover:text-white transition-colors active:scale-[0.97]"
+            className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97]"
           >
             تراجع
           </button>

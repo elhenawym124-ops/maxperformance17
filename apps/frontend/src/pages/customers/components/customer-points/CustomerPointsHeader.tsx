@@ -24,7 +24,7 @@ export const CustomerPointsHeader: React.FC<CustomerPointsHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenEnroll}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-muted dark:bg-white dark:text-foreground dark:hover:bg-muted active:scale-[0.98] transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background shadow-2xs hover:bg-foreground/90 active:scale-[0.98] transition-all cursor-pointer"
         >
           <UserPlus className="h-3.5 w-3.5" />
           إضافة عميل

@@ -47,7 +47,7 @@ export const MerchantProfileHeader: React.FC<MerchantProfileHeaderProps> = ({
         <div className="flex flex-wrap gap-2">
           <Link
             to={`/orders?page=1&limit=20&merchantId=${merchant.id}`}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-white transition hover:bg-muted dark:bg-white dark:text-foreground"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background transition hover:bg-foreground/90"
           >
             <ShoppingBagIcon className="h-4 w-4" />
             طلبات هذا التاجر

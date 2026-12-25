@@ -83,7 +83,7 @@ const CourierManagementPage: React.FC = () => {
           </Link>
           <button
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-muted dark:bg-muted dark:text-foreground rounded-lg hover:bg-muted transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-background bg-foreground rounded-lg hover:bg-foreground/90 transition active:scale-95"
           >
             <PlusIcon className="w-4 h-4" />
             إضافة مندوب جديد

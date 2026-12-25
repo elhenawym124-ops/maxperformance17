@@ -73,7 +73,7 @@ export const AdSetsListSection: React.FC<AdSetsListSectionProps> = ({
         </div>
         <button
           onClick={onAddAdSet}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-xs font-bold text-white hover:bg-muted transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-xs font-bold text-background hover:bg-foreground/90 transition-colors"
         >
           <PlusIcon className="h-4 w-4" />
           {isEn ? "Add Ad Set" : "إضافة مجموعة"}
@@ -118,7 +118,7 @@ export const AdSetsListSection: React.FC<AdSetsListSectionProps> = ({
             )}
             <button
               onClick={onAddAdSet}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-4 py-2 text-xs font-bold text-white hover:bg-muted transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-4 py-2 text-xs font-bold text-background hover:bg-foreground/90 transition-colors"
             >
               <PlusIcon className="h-4 w-4" />
               {isEn ? "Create Ad Set" : "إنشاء أول مجموعة"}

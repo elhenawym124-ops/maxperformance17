@@ -120,7 +120,7 @@ export const ReceiptDocumentPreview: React.FC<ReceiptDocumentPreviewProps> = ({
 
         {/* Employee Info Section */}
         <div className="mb-8">
-          <h4 className="text-xs font-black text-white bg-muted px-3 py-1.5 inline-block rounded mb-4">
+          <h4 className="text-xs font-black text-background bg-foreground px-3 py-1.5 inline-block rounded mb-4">
             أولاً: بيانات الموظف المستلم
           </h4>
           <div className="grid grid-cols-2 gap-y-4 gap-x-12">
@@ -161,7 +161,7 @@ export const ReceiptDocumentPreview: React.FC<ReceiptDocumentPreviewProps> = ({
 
         {/* Asset Details Section */}
         <div className="mb-8">
-          <h4 className="text-xs font-black text-white bg-muted px-3 py-1.5 inline-block rounded mb-4">
+          <h4 className="text-xs font-black text-background bg-foreground px-3 py-1.5 inline-block rounded mb-4">
             ثانياً: تفاصيل الأصل المستلم (العهدة)
           </h4>
           <div className="bg-muted border border-border rounded-xl p-6">

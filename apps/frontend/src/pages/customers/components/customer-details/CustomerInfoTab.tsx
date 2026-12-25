@@ -148,7 +148,7 @@ export const CustomerInfoTab: React.FC<CustomerInfoTabProps> = ({
                 <button
                   type="button"
                   onClick={onSaveBirthday}
-                  className="px-3 py-1 bg-muted dark:bg-muted text-white dark:text-foreground rounded-lg text-xs font-medium"
+                  className="px-3 py-1 bg-foreground hover:bg-foreground/90 text-background rounded-lg text-xs font-medium"
                 >
                   حفظ
                 </button>
@@ -258,7 +258,7 @@ export const CustomerInfoTab: React.FC<CustomerInfoTabProps> = ({
             type="button"
             onClick={onAddTag}
             disabled={!newTag.trim()}
-            className="inline-flex items-center px-3 py-2 bg-muted dark:bg-muted text-white dark:text-foreground rounded-lg hover:bg-muted dark:hover:bg-muted disabled:opacity-50 text-xs sm:text-sm font-medium transition-all"
+            className="inline-flex items-center px-3 py-2 bg-foreground text-background rounded-lg hover:bg-foreground/90 disabled:opacity-50 text-xs sm:text-sm font-medium transition-all"
           >
             <PlusIcon className="h-4 w-4" />
           </button>

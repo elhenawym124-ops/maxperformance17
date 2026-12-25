@@ -59,7 +59,7 @@ export const MultiplePixelsManager: React.FC<MultiplePixelsManagerProps> = ({
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-muted dark:bg-white text-white dark:text-foreground hover:opacity-90 transition-all active:scale-[0.97] min-h-[36px]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all active:scale-[0.97] min-h-[36px]"
           >
             <PlusIcon className="w-3.5 h-3.5" />
             <span>إضافة Pixel</span>

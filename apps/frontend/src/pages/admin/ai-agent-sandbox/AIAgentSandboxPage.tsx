@@ -384,7 +384,7 @@ const AIAgentSandboxPage: React.FC = () => {
 
       {/* Alerts Snackbar notification */}
       {snackbar.open && (
-        <div className="fixed bottom-4 right-4 z-50 bg-muted text-white dark:bg-muted dark:text-white rounded-xl shadow-lg p-3 text-xs flex items-center gap-2 animate-bounce">
+        <div className="fixed bottom-4 right-4 z-50 bg-muted text-foreground border border-border rounded-xl shadow-lg p-3 text-xs flex items-center gap-2 animate-bounce">
           {snackbar.severity === "success" ? (
             <CheckCircle2 className="size-4 text-success" />
           ) : (

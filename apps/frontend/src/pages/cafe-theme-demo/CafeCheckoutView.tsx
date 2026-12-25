@@ -229,7 +229,7 @@ export const CafeCheckoutView: React.FC<CafeCheckoutViewProps> = ({
                           alt={item.title}
                           className="w-14 h-14 rounded-xl object-cover border border-border/60"
                         />
-                        <span className="absolute -top-2 -right-2 bg-muted/300 text-white w-5 h-5 flex items-center justify-center rounded-full text-[10px] font-bold">
+                        <span className="absolute -top-2 -right-2 bg-foreground text-background w-5 h-5 flex items-center justify-center rounded-full text-[10px] font-bold">
                           {item.quantity}
                         </span>
                       </div>

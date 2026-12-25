@@ -174,7 +174,7 @@ export function FreeShippingSection({
           className={cn(
             "flex items-center gap-2.5 rounded-xl border px-4 py-2.5 transition-colors",
             preview.live
-              ? "border-border bg-muted text-white dark:border-border dark:bg-muted"
+              ? "border-foreground bg-foreground text-background"
               : "border-dashed border-border bg-muted text-muted-foreground dark:border-border dark:bg-muted dark:text-muted-foreground",
           )}
         >
@@ -186,7 +186,7 @@ export function FreeShippingSection({
             className={cn(
               "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
               preview.live
-                ? "bg-white/15 text-muted-foreground"
+                ? "bg-background/15 text-background"
                 : "/70/70bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground",
             )}
           >

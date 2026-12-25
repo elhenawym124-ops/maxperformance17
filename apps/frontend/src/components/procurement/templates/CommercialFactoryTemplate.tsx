@@ -91,7 +91,7 @@ export const CommercialFactoryTemplate: React.FC<ProcurementTemplateProps> = ({
             />
           ) : (
             <div className="flex flex-col items-center">
-              <div className="size-11 rounded-lg bg-muted text-white font-black text-sm flex items-center justify-center mb-1 shadow-xs">
+              <div className="size-11 rounded-lg bg-foreground text-background font-black text-sm flex items-center justify-center mb-1 shadow-xs">
                 {buyerInitials}
               </div>
               <div className="text-xs font-black tracking-wide text-foreground text-center max-w-[170px] truncate">

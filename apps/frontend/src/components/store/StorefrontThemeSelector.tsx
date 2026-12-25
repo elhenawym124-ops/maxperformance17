@@ -447,7 +447,7 @@ const StorefrontThemeSelector: React.FC<StorefrontThemeSelectorProps> = ({
                         <span className="rounded-full bg-white/80 px-3 py-1 text-[0.72rem] font-semibold text-foreground shadow-sm backdrop-blur">
                           {catalogTheme.category.secondary.label}
                         </span>
-                        <span className="rounded-full bg-muted px-3 py-1 text-[0.72rem] font-medium text-white shadow-sm backdrop-blur">
+                        <span className="rounded-full bg-black/60 px-3 py-1 text-[0.72rem] font-medium text-white shadow-sm backdrop-blur">
                           {catalogTheme.pageStats.totalSections} قسم
                         </span>
                       </div>

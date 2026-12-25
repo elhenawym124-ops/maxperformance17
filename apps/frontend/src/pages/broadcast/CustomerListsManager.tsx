@@ -480,7 +480,7 @@ const CustomerListsManager: React.FC = () => {
                     setShowEditModal(false);
                     setSelectedList(null);
                   }}
-                  className="px-4 py-2 bg-muted text-white text-base font-medium rounded-md shadow-sm hover:bg-muted"
+                  className="px-4 py-2 bg-foreground text-background text-base font-medium rounded-md shadow-sm hover:bg-foreground/90"
                 >
                   إغلاق
                 </button>

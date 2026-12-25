@@ -395,7 +395,7 @@ export const CreativeSceneLibraryTab: React.FC<CreativeSceneLibraryTabProps> = (
                         className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                           isApplied
                             ? "bg-success hover:bg-success text-white"
-                            : "bg-muted hover:bg-black text-white dark:bg-muted dark:hover:bg-white dark:text-foreground"
+                            : "bg-foreground hover:bg-foreground/90 text-background"
                         }`}
                       >
                         {isApplied ? (

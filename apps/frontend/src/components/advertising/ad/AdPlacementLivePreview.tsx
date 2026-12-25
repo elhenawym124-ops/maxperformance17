@@ -147,13 +147,13 @@ export const AdPlacementLivePreview: React.FC<AdPlacementLivePreviewProps> = ({
           </div>
         ) : (
           /* Reels / Stories 9:16 Mockup */
-          <div className="w-full max-w-[280px] h-[480px] rounded-xl border border-border/80 bg-muted text-muted-foreground relative overflow-hidden shadow-2xl flex flex-col justify-between p-4">
+          <div className="w-full max-w-[280px] h-[480px] rounded-xl border border-border/80 bg-black text-white/80 relative overflow-hidden shadow-2xl flex flex-col justify-between p-4">
             {formData.imagePreview ? (
               <img src={formData.imagePreview} alt="Reels Preview" className="absolute inset-0 w-full h-full object-cover opacity-85" />
             ) : formData.videoPreview ? (
               <video src={formData.videoPreview} className="absolute inset-0 w-full h-full object-cover opacity-85" autoPlay loop muted />
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
+              <div className="absolute inset-0 flex items-center justify-center text-xs text-white/70">
                 {isEn ? "Reels preview placeholder" : "معاينة تصميم الريلز"}
               </div>
             )}
@@ -166,10 +166,10 @@ export const AdPlacementLivePreview: React.FC<AdPlacementLivePreviewProps> = ({
                 </div>
                 <div>
                   <p className="font-bold text-[11px] leading-tight text-white">{pageName}</p>
-                  <p className="text-[9px] text-muted-foreground">{isEn ? "Sponsored" : "مُموَّل"}</p>
+                  <p className="text-[9px] text-white/70">{isEn ? "Sponsored" : "مُموَّل"}</p>
                 </div>
               </div>
-              <MoreHorizontal className="size-4 text-muted-foreground" />
+              <MoreHorizontal className="size-4 text-white/70" />
             </div>
 
             {/* Right side interaction icons */}

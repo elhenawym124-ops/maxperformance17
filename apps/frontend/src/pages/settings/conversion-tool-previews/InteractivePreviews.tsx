@@ -43,7 +43,7 @@ export const InactiveTabDemo = () => {
         <button
           type="button"
           onClick={() => setState("armed")}
-          className="rounded-lg bg-muted px-4 py-2 text-[11px] font-black text-white transition-colors hover:bg-muted"
+          className="rounded-lg bg-foreground px-4 py-2 text-[11px] font-black text-background transition-colors hover:bg-foreground/90"
         >
           جرّبها الآن
         </button>

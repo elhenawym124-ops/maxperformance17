@@ -99,7 +99,7 @@ const ACTION_MAP: Record<string, ActionConfig> = {
   CLOSED: {
     labelAr: 'إغلاق الشحنة',
     labelEn: 'Close Shipment',
-    btnClass: 'bg-muted hover:bg-muted text-white',
+    btnClass: 'bg-foreground hover:bg-foreground/90 text-background',
     icon: FileCheck,
   },
   CANCELLED: {
@@ -185,7 +185,7 @@ export const ShipmentTransitionsBar: React.FC<ShipmentTransitionsBarProps> = ({ 
           const config = ACTION_MAP[statusKey] || {
             labelAr: statusKey,
             labelEn: statusKey,
-            btnClass: 'bg-muted hover:bg-muted text-white',
+            btnClass: 'bg-foreground hover:bg-foreground/90 text-background',
             icon: CheckCircle2,
           };
           const Icon = config.icon;

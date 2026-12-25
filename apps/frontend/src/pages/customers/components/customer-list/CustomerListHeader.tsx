@@ -66,9 +66,9 @@ export const CustomerListHeader: React.FC<CustomerListHeaderProps> = ({
 
           <Link
             to="/customers/new"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold text-white bg-muted hover:bg-muted dark:bg-muted dark:text-foreground dark:hover:bg-muted shadow-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] transition-all duration-150 active:scale-[0.97]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold text-background bg-foreground hover:bg-foreground/90 shadow-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] transition-all duration-150 active:scale-[0.97]"
           >
-            <PlusIcon className="h-3.5 w-3.5 text-white dark:text-foreground" />
+            <PlusIcon className="h-3.5 w-3.5" />
             <span>{t("customers.addCustomer")}</span>
           </Link>
         </div>

@@ -191,12 +191,12 @@ export const CustomerPointsActionPanel: React.FC<CustomerPointsActionPanelProps>
             type="button"
             onClick={onSubmitAction}
             disabled={!selectedRecord || isSubmitting}
-            className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
+            className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
               actionType === "REDEEM"
-                ? "bg-warning hover:bg-warning"
+                ? "bg-warning text-white hover:bg-warning"
                 : actionType === "ADJUST"
-                ? "bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted"
-                : "bg-success hover:bg-success"
+                ? "bg-foreground text-background hover:bg-foreground/90"
+                : "bg-success text-white hover:bg-success"
             }`}
           >
             {actionType === "ADD" && <ArrowUpCircle className="h-4 w-4" />}

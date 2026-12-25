@@ -136,7 +136,7 @@ export const UpsellPostPurchaseSection: React.FC<UpsellPostPurchaseSectionProps>
                       <div className="h-3 w-2/3 rounded-full bg-muted dark:bg-muted" />
                       <div className="mt-2 h-3 w-1/4 rounded-full bg-muted dark:bg-muted" />
                     </div>
-                    <div className="rounded-full bg-muted px-3 py-1.5 text-[10px] font-bold text-white dark:bg-card dark:text-foreground">
+                    <div className="rounded-full bg-foreground px-3 py-1.5 text-[10px] font-bold text-background">
                       Add to cart
                     </div>
                   </div>

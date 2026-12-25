@@ -37,7 +37,7 @@ export const DeliveryRunWaybillModal: React.FC<DeliveryRunWaybillModalProps> = (
           <div className="flex items-center gap-2">
             <button
               onClick={onPrint}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-muted dark:bg-muted dark:text-foreground rounded-lg hover:bg-muted transition active:scale-95"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-background bg-foreground rounded-lg hover:bg-foreground/90 transition active:scale-95"
             >
               <PrinterIcon className="w-4 h-4" />
               طباعة الآن

@@ -18,7 +18,7 @@ export const StickyAddToCartPreview = () => (
         <p className="text-[11px] font-black text-foreground">1,299 ج.م</p>
       </div>
     </div>
-    <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-muted px-3 py-1.5 text-[11px] font-black text-white">
+    <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-foreground px-3 py-1.5 text-[11px] font-black text-background">
       <ShoppingCart className="h-3.5 w-3.5" />
       أضف للسلة
     </span>
@@ -47,7 +47,7 @@ export const CrossSellPreview = ({ settings }: { settings?: Record<string, unkno
             <p className="truncate text-[11px] font-bold text-foreground">{item.name}</p>
             <p className="mt-0.5 flex items-center justify-between text-[11px] font-black text-foreground">
               {item.price}
-              <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-white">
+              <span className="rounded-md bg-foreground px-2 py-0.5 text-[10px] text-background">
                 +
               </span>
             </p>

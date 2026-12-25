@@ -166,7 +166,7 @@ export const UpsellProductPageSection: React.FC<UpsellProductPageSectionProps> =
                     منتج ثالث
                   </span>
                 </div>
-                <div className="mt-3 inline-flex rounded-full bg-muted px-4 py-2 text-xs font-bold text-white dark:bg-card dark:text-foreground">
+                <div className="mt-3 inline-flex rounded-full bg-foreground px-4 py-2 text-xs font-bold text-background">
                   {String(copySettings["bundleAddLabel"] || "Add selected bundle")}
                 </div>
               </div>

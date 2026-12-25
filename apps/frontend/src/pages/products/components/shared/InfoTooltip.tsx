@@ -18,10 +18,10 @@ export const InfoTooltip: React.FC<{ text: string }> = ({ text }) => (
         />
       </svg>
     </div>
-    <div className="absolute bottom-full right-0 mb-2 hidden w-64 p-3 bg-muted border border-border text-white text-xs rounded-lg shadow-xl group-hover:block z-50 animate-fade-in-up">
+    <div className="absolute bottom-full right-0 mb-2 hidden w-64 p-3 bg-foreground border border-foreground text-background text-xs rounded-lg shadow-xl group-hover:block z-50 animate-fade-in-up">
       <div className="relative">
         {text}
-        <div className="absolute top-full right-4 -mb-1 w-2 h-2 bg-muted border-b border-l border-border transform -translate-x-1/2 -rotate-45"></div>
+        <div className="absolute top-full right-4 -mb-1 w-2 h-2 bg-foreground border-b border-l border-foreground transform -translate-x-1/2 -rotate-45"></div>
       </div>
     </div>
   </div>

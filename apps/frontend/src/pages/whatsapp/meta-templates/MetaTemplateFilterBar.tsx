@@ -53,7 +53,7 @@ export const MetaTemplateFilterBar: React.FC<MetaTemplateFilterBarProps> = ({
     amber: "bg-warning text-white",
     emerald: "bg-success text-white",
     red: "bg-destructive text-white",
-    slate: "bg-muted text-white",
+    slate: "bg-foreground text-background",
     blue: "bg-primary text-white",
   };
 
@@ -129,7 +129,7 @@ export const MetaTemplateFilterBar: React.FC<MetaTemplateFilterBarProps> = ({
               <span>{chip.label}</span>
               <span
                 className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums font-mono ${
-                  active ? "bg-white/20 text-white" : "bg-[color:var(--color-card)]/60"
+                  active ? "bg-current/20" : "bg-[color:var(--color-card)]/60"
                 }`}
               >
                 {count}

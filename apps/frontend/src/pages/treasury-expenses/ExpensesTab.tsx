@@ -340,7 +340,7 @@ export default function ExpensesTab({
                 setEditingExpense(null);
                 setIsModalOpen(true);
               }}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-muted hover:bg-muted dark:bg-muted dark:text-foreground dark:hover:bg-white rounded-xl shadow-sm transition-all active:scale-[0.97]"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-background bg-foreground hover:bg-foreground/90 rounded-xl shadow-sm transition-all active:scale-[0.97]"
             >
               <Plus className="w-4 h-4" />
               <span>تسجيل نفقة جديدة</span>

@@ -157,7 +157,7 @@ export const CreateDeliveryRunModal: React.FC<CreateDeliveryRunModalProps> = ({
               type="button"
               onClick={onConfirm}
               disabled={submittingDispatch}
-              className="px-4 py-2 text-xs font-semibold text-white bg-muted dark:bg-muted dark:text-foreground rounded-lg hover:bg-muted transition active:scale-95 disabled:opacity-50"
+              className="px-4 py-2 text-xs font-semibold text-background bg-foreground rounded-lg hover:bg-foreground/90 transition active:scale-95 disabled:opacity-50"
             >
               {submittingDispatch ? 'جارٍ إصدار المأمورية...' : 'إصدار المأمورية وخروج الطرود'}
             </button>

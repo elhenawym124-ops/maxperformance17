@@ -14,19 +14,19 @@ export const PayrollAutoStatusBar: React.FC<PayrollAutoStatusBarProps> = ({ auto
         <div className="flex items-center gap-1.5 text-success font-medium">
           <CheckCircle className="h-4 w-4 text-success" />
           <span>نظام الأتمتة:</span>
-          <span className="font-bold text-white">{autoStatus.autoDeductionEnabled ? 'مفعّل تلقائياً' : 'معطل'}</span>
+          <span className="font-bold text-foreground">{autoStatus.autoDeductionEnabled ? 'مفعّل تلقائياً' : 'معطل'}</span>
         </div>
-        <div className="h-3.5 w-px bg-muted hidden sm:block" />
+        <div className="h-3.5 w-px bg-border hidden sm:block" />
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Calendar className="h-3.5 w-3.5 text-primary" />
           <span>يوم الصرف الشهري:</span>
-          <span className="font-semibold text-white">يوم {autoStatus.payrollDay}</span>
+          <span className="font-semibold text-foreground">يوم {autoStatus.payrollDay}</span>
         </div>
-        <div className="h-3.5 w-px bg-muted hidden sm:block" />
+        <div className="h-3.5 w-px bg-border hidden sm:block" />
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Clock className="h-3.5 w-3.5 text-warning" />
           <span>معامل الغياب:</span>
-          <span className="font-semibold text-white">{autoStatus.absencePenaltyRate}x</span>
+          <span className="font-semibold text-foreground">{autoStatus.absencePenaltyRate}x</span>
           <span className="text-muted-foreground">({autoStatus.workingHoursPerDay}س/يوم)</span>
         </div>
       </div>
