@@ -129,4 +129,30 @@ describe('carrier ticket sync', () => {
     expect(autonomous.runCompanyCycle.mock.calls).toEqual([['on', { force: true, autoReturns: false }]]);
     expect(autonomous.runEnabledCompanies).not.toHaveBeenCalled();
   });
+
+  test('non-Turbo companies with autonomous support enabled are synced without calling Turbo discovery', async () => {
+    mockSettings.bosta_co = { enabled: true, autoReply: true, autoDiscover: true, maxPerRun: 10 };
+    mockPrisma.company = {
+      findMany: async () => [
+        { id: 'bosta_co', settings: JSON.stringify({ shipping_agent_threads: { enabled: true } }) },
+      ],
+      findUnique: async ({ where }) =>
+        where.id === 'bosta_co'
+          ? { turboApiKey: null, turboMainClientCode: null, turboEnabled: false }
+          : { turboApiKey: 'key', turboMainClientCode: '123', turboEnabled: true },
+    };
+    mockAdapter.listTickets.mockResolvedValue({ success: true, tickets: [] });
+
+    await cron.syncTickets({ repliesOnly: true });
+
+    // Only Turbo-enabled 'on' triggers Turbo discovery, while BOTH 'on' and 'bosta_co' run autonomous cycles
+    expect(mockAdapter.listTickets).toHaveBeenCalledTimes(1);
+    expect(mockAdapter.listTickets).toHaveBeenCalledWith(expect.objectContaining({ companyId: 'on' }));
+    expect(autonomous.runCompanyCycle.mock.calls).toEqual([
+      ['on', { force: true, autoReturns: false }],
+      ['bosta_co', { force: true, autoReturns: false }],
+    ]);
+    delete mockPrisma.company;
+    delete mockSettings.bosta_co;
+  });
 });

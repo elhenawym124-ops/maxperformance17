@@ -2,7 +2,7 @@
   "slug": "whatsapp-support-agent",
   "name": "ياسمين — مسؤولة الشحن والعمليات وخدمة العملاء",
   "role": "SUPPORT",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "modelPolicy": {
     "default": "deepseek-flash",
     "fallback": "groq/openai/gpt-oss-120b"
@@ -25,12 +25,12 @@
     "tier": "free",
     "priceMonthly": 0,
     "visible": true,
-    "requiredAppSlug": "whatsapp-business",
+    "requiredAppSlug": null,
     "allowedCompanyIds": [],
     "channels": ["whatsapp", "facebook", "store_chat", "dashboard"],
     "department": "operations",
     "position": "مسؤولة الشحن والعمليات وخدمة العملاء",
-    "summary": "تدير عمليات الشحن والطلبات عبر الموقع والواتساب وماسنجر ولوحة التاجر: تتبع الشحنات، تعديل العناوين والمواعيد، تأكيد وتعليق الطلبات، إدارة تذاكر شركات الشحن، ومراجعة المرتجعات بصلاحيات قراءة وكتابة محمية.",
+    "summary": "تدير خدمة العملاء وعمليات الطلبات والشحن والمرتجعات لأي متجر عبر القنوات المفعّلة (واتساب، ماسنجر، شات المتجر، ولوحة التاجر): استفسارات المنتجات، متابعة الشحنات عبر شركات الشحن المربوطة، تعديل وتأكيد الطلبات، إدارة تذاكر الشحن المدعومة، ومراجعة المرتجعات بصلاحيات محمية.",
     "sortOrder": 60
   },
   "channels": ["whatsapp", "messenger", "store_chat", "dashboard"],

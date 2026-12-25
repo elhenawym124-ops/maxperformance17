@@ -88,6 +88,13 @@ export interface ThreadDetailResponse {
   capabilities: ThreadCapabilities;
 }
 
+export interface AutonomousAgentOption {
+  id: string;
+  name: string;
+  role?: string | null;
+  templateSlug?: string | null;
+}
+
 export interface AgentSettings {
   enabled: boolean;
   autoReply: boolean;
@@ -97,6 +104,8 @@ export interface AgentSettings {
   autonomousAgentId?: string | null;
   autoReplyIntents: string[];
   maxPerRun: number;
+  cancelMaxTotal?: number | null;
+  cancelDailyLimit?: number | null;
 }
 
 export interface InboxFilters {

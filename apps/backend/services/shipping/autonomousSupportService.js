@@ -119,6 +119,10 @@ function parseSettingsObject(raw) {
   }
 }
 
+function getAgentTemplateSlug(agent) {
+  return String(agent?.template_slug || agent?.templateSlug || agent?.templateId || '').trim().toLowerCase();
+}
+
 function resolveSupportAgentFromList(agents = [], preferredId = null) {
   const active = (Array.isArray(agents) ? agents : []).filter(
     (a) => a && String(a.status || '').toUpperCase() === 'ACTIVE'
@@ -130,9 +134,11 @@ function resolveSupportAgentFromList(agents = [], preferredId = null) {
     return exact || null;
   }
 
+  // Prefer the dedicated operations/support template (whatsapp-support-agent) over
+  // unrelated SUPPORT agents (e.g. HR/internal support agents on the same tenant).
   return (
+    active.find((a) => getAgentTemplateSlug(a) === 'whatsapp-support-agent') ||
     active.find((a) => ['CUSTOMER_SUPPORT', 'SUPPORT'].includes(String(a.role || '').toUpperCase())) ||
-    active.find((a) => a.templateId === 'whatsapp-support-agent') ||
     null
   );
 }
@@ -174,7 +180,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
       orderBy: { createdAt: 'desc' },
       take: 10,
       include: {
-        order: { select: { orderNumber: true, turboTrackingNumber: true } },
+        order: { select: { orderNumber: true, trackingNumber: true, turboTrackingNumber: true, providerKey: true } },
       },
     });
 
@@ -198,7 +204,8 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
       returns.push({
         id: reqRow.id,
         orderNumber: reqRow.order?.orderNumber || reqRow.id,
-        trackingNumber: reqRow.trackingNumber || reqRow.order?.turboTrackingNumber || null,
+        trackingNumber: reqRow.trackingNumber || reqRow.order?.trackingNumber || reqRow.order?.turboTrackingNumber || null,
+        providerKey: reqRow.order?.providerKey || null,
         prevAdminNotes: reqRow.adminNotes || '',
         ledgerKey: key,
       });
@@ -373,20 +380,20 @@ async function finalizeLedgerItem(prisma, key, status) {
 }
 
 function buildReturnMicroPrompt(ret) {
+  const carrierLabel = ret.providerKey ? ` — شركة الشحن: ${ret.providerKey}` : '';
   return [
-    `مهمة تلقائية لمرتجع واحد فقط على /returns: ${ret.orderNumber}${ret.trackingNumber ? ` (شحنة ${ret.trackingNumber})` : ''}.`,
+    `مهمة تلقائية لمرتجع واحد فقط على /returns: ${ret.orderNumber}${ret.trackingNumber ? ` (شحنة ${ret.trackingNumber})` : ''}${carrierLabel}.`,
     'الخطوات المطلوبة فوراً بالترتيب:',
     '1) استدعي return_request_get و return_options_list و return_courier_audit و customer_chat_history لهذا الطلب.',
-    '2) حدّدي القرار بدقة بناءً على شات الواتساب وتيربو:',
-    '   - إذا تبيّن تلاعب أو كذب من المندوب أو عدم تواصل مع العميل رغم تأكيده في الواتساب: اجعلي responsible_party = "SHIPPING" والنوع «علي الراسل» (code SENDER_PAYS).',
-    '   - إذا رفض العميل فعلاً في الواتساب أو طلب الإلغاء/التبديل لأسباب العميل: اجعلي responsible_party = "CUSTOMER" والنوع المناسب (غالباً «علي العميل» code RECIPIENT_PAYS).',
+    '2) حدّدي القرار بدقة بناءً على شات العميل (واتساب/ماسنجر) وبيانات شركة الشحن:',
+    '   - إذا تبيّن تقصير أو تلاعب أو عدم تواصل من المندوب/شركة الشحن رغم تأكيد العميل: اجعلي responsible_party = "SHIPPING" واختاري من returnTypes النوع المالي بكود SENDER_PAYS.',
+    '   - إذا رفض العميل فعلاً أو ألغى أو تعذّر الوصول إليه بأسباب العميل: اجعلي responsible_party = "CUSTOMER" واختاري من returnTypes النوع المالي بكود RECIPIENT_PAYS.',
     '   - return_type_id = قيمة id من returnTypes المالية فقط (code SENDER_PAYS أو RECIPIENT_PAYS) في نتيجة return_options_list، ويُفضّل النوع الخاص بنفس شركة الشحن. ممنوع EXCHANGE/استبدال نهائياً لأن الاستبدال يُسجّل تلقائياً من طلب الاستبدال.',
-    '   - reason_id إجباري دائماً (اختاري من return_options_list.reasons ولا تتركيه فارغاً أبداً):',
-    '     • لو المسؤول SHIPPING أو تقصير/تأخير/كذب من المندوب: اختاري «مرتجع بسبب الشحن» (إلا لو طلب R-ORD جزئي فاختاري «مرتجع جزئي»، وممنوع اختيار «استبدال» لمشاكل الشحن!).',
-    '     • لو طلب مرتجع جزئي (يبدأ بـ R-ORD): اختاري «مرتجع جزئي».',
-    '     • لو العميل لغى: «العميل لاغي» أو «العميل لاغي قبل وصول المنتج اليه».',
-    '     • لو العميل لا يرد فعلاً / مقفول / متهرب: اختاري السبب المطابق من reasons («العميل لا يرد» / «الموبايل مقفول» / «تهرب من العميل»).',
-    '     • لا تختاري «استبدال» إلا إذا طلب العميل صراحةً استبدال مقاس/منتج في شات الواتساب.',
+    '   - reason_id إجباري دائماً (اختاري أنسب سبب من return_options_list.reasons الفعلية للمتجر، وفضّلي السبب اللي تصنيفه defaultRole مطابق لـ responsible_party ولا تتركيه فارغاً أبداً):',
+    '     • لو المرتجع بسبب تقصير/تأخير/خطأ من الشحن: اختاري السبب المطابق للشحن من القائمة (وممنوع اختيار «استبدال» لمشاكل الشحن!).',
+    '     • لو مرتجع جزئي: اختاري سبب المرتجع الجزئي إن وُجد في قائمة المتجر.',
+    '     • لو العميل ألغى أو رفض أو لا يرد / مغلق: اختاري السبب المطابق من قائمة reasons الخاصة بالمتجر.',
+    '     • لا تختاري «استبدال» إلا إذا طلب العميل صراحةً استبدال مقاس/منتج في شات العميل.',
     '3) يجب تنفيذ return_request_update الآن حفظاً للنتيجة: مرري responsible_party و reason_id و return_type_id و shipping_company_id و shipping_return_cost (من fixedAmount أو تكلفة شحن الطلب) و admin_notes (ملخص الدليل) و is_reviewed: true (إلا لو يوجد نزاع مالي يحتاج المالك فقط، وقتها اكتبي التنبيه في admin_notes مع is_reviewed: false).',
   ].join('\n');
 }
@@ -610,7 +617,7 @@ async function runCompanyCycle(companyId, options = {}, deps = {}) {
             companyId,
             type: 'AGENT_AUTONOMOUS_SUPPORT_RUN',
             severity: 'info',
-            title: `تشغيل تلقائي: ${agent.name || 'ياسمين'}`,
+            title: `تشغيل تلقائي: ${agent.name || 'وكيل الدعم والشحن'}`,
             message: `تمت المعالجة والحفظ: ${returnsDone} مرتجع، ${convsDone} محادثة شحنة، ${ticketsDone} تذكرة (${notesSummary.join('، ')}).`,
             metadata: JSON.stringify({
               agentId: agent.id,

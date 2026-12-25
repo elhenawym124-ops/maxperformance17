@@ -734,12 +734,25 @@ async def return_courier_audit(input_data: ReturnCourierAuditInput) -> dict[str,
     order_obj = (return_req or {}).get("order") or {}
     customer_obj = (return_req or {}).get("customer") or {}
     order_number = order_obj.get("orderNumber") or (target if target.upper().startswith("ORD-") else None)
-    tracking_code = order_obj.get("turboTrackingNumber") or (return_req or {}).get("trackingNumber") or (target if target.isdigit() else None)
+    turbo_tracking = order_obj.get("turboTrackingNumber") or None
+    tracking_code = (
+        order_obj.get("trackingNumber")
+        or turbo_tracking
+        or (return_req or {}).get("trackingNumber")
+        or (target if target.isdigit() else None)
+    )
+    carrier_key = str(
+        order_obj.get("providerKey")
+        or order_obj.get("shippingCarrier")
+        or ((return_req or {}).get("shippingCompany") or {}).get("providerKey")
+        or ""
+    ).strip().upper()
+    uses_turbo_api = bool(turbo_tracking) or carrier_key in ("", "TURBO")
     phone = customer_obj.get("phone") or None
 
     track_coro = (
         client.track_shipment_by_code(company_id, tracking_code or order_number or target)
-        if (tracking_code or order_number or target)
+        if uses_turbo_api and (tracking_code or order_number or target)
         else asyncio.sleep(0, result=None)
     )
     chat_coro = client.get_customer_chat_history(
@@ -751,7 +764,7 @@ async def return_courier_audit(input_data: ReturnCourierAuditInput) -> dict[str,
     )
     conv_coro = (
         client.get_shipment_conversation_messages(company_id, tracking_code)
-        if tracking_code
+        if uses_turbo_api and tracking_code
         else asyncio.sleep(0, result=None)
     )
 
@@ -799,6 +812,12 @@ async def return_courier_audit(input_data: ReturnCourierAuditInput) -> dict[str,
             "severity": "HIGH",
             "detail": "العميل يذكر أن المندوب لم يتصل أو لم يذهب إليه بينما حالة الشحنة/المندوب مسجلة كتعذر وصول أو رفض.",
         })
+    if not uses_turbo_api:
+        flags.append({
+            "code": "NON_TURBO_CARRIER_LIMITED_AUDIT",
+            "severity": "INFO",
+            "detail": f"الشحنة تابعة لشركة {carrier_key} (لا تدعم محادثات/تتبع تيربو الحي)، لذا اعتمدت المراجعة على بيانات الطلب والمرتجع وشات العميل.",
+        })
     if not customer_msgs and (chat_data.get("counts") or {}).get("notifications", 0) == 0:
         flags.append({
             "code": "NO_CUSTOMER_CHAT_EVIDENCE",
@@ -819,8 +838,9 @@ async def return_courier_audit(input_data: ReturnCourierAuditInput) -> dict[str,
         } if return_req else None,
         "order": chat_data.get("order") or order_obj or None,
         "tracking": {
+            "carrier": carrier_key or ("TURBO" if uses_turbo_api else None),
             "trackingCode": track_data.get("code") or tracking_code,
-            "status": track_data.get("status") or track_data.get("internalStatus"),
+            "status": track_data.get("status") or track_data.get("internalStatus") or order_obj.get("status"),
             "captainName": track_data.get("captainName"),
             "captainPhone": track_data.get("captainPhone"),
             "branchName": track_data.get("branchName"),

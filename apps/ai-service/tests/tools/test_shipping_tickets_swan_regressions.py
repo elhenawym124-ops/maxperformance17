@@ -214,3 +214,49 @@ async def test_turbo_ticket_is_refused_for_another_carriers_shipment(monkeypatch
     if not is_created:
         assert res["result"]["errorCode"] == "WRONG_CARRIER"
         assert "Mega" in res["result"]["error"]
+
+
+@pytest.mark.asyncio
+async def test_customer_answer_uses_local_non_turbo_carrier_without_hitting_turbo(monkeypatch):
+    client = _MockClient(exc=AssertionError("Turbo tracking must not be called for Bosta orders"))
+    _use_client(monkeypatch, client)
+
+    class _CtxMgr:
+        async def __aenter__(self):
+            return object()
+
+        async def __aexit__(self, *args):
+            return False
+
+    class _FakeOrderRepo:
+        def __init__(self, _sess):
+            pass
+
+        async def get_order(self, company_id, code):
+            return {
+                "orderNumber": "ORD-BOSTA-1",
+                "trackingNumber": "BST-100200",
+                "shippingCarrier": "BOSTA",
+                "shippingCompany": "بوسطة (Bosta)",
+                "shipmentStatus": "OUT_FOR_DELIVERY",
+                "captainName": "أحمد",
+                "captainPhone": "01099998888",
+            }
+
+    import src.db.session as _db_mod
+    import src.tools.repositories.order_repository as _repo_mod
+
+    monkeypatch.setattr(_db_mod, "async_session", lambda: _CtxMgr())
+    monkeypatch.setattr(_repo_mod, "OrderRepository", _FakeOrderRepo)
+
+    res = await shipping_customer_answer(ShippingCustomerAnswerInput(
+        order_or_tracking_code="ORD-BOSTA-1", company_id="comp_bosta",
+    ))
+
+    assert client.calls == []
+    assert res["success"] is True
+    assert res["found"] is True
+    assert res["carrier"] == "بوسطة (Bosta)"
+    assert "تربو" not in res["answer"]
+    assert "BST-100200" in res["answer"]
+    assert "أحمد" in res["answer"]

@@ -442,5 +442,28 @@ describe('carrier inbox API', () => {
       expect(JSON.parse(storedJson)).toEqual({ autoReply: true, maxPerRun: 12, autoReplyIntents: ['ADDRESS'] });
       expect(JSON.parse(storedJson).hacker).toBeUndefined();
     });
+
+    it('accepts per-company cancellation limits and rejects negative values', async () => {
+      const bad = await request(app)
+        .put('/api/v1/shipping-agent/settings')
+        .send({ cancelMaxTotal: -50 });
+      expect(bad.status).toBe(400);
+
+      prismaMock.company.findUnique.mockResolvedValue({
+        settings: JSON.stringify({
+          shipping_agent_threads: { cancelMaxTotal: 4000, cancelDailyLimit: 10 },
+        }),
+      });
+      prismaMock.$executeRawUnsafe.mockResolvedValue(1);
+
+      const ok = await request(app)
+        .put('/api/v1/shipping-agent/settings')
+        .send({ cancelMaxTotal: 4000, cancelDailyLimit: 10 });
+
+      expect(ok.status).toBe(200);
+      expect(ok.body.settings).toMatchObject({ cancelMaxTotal: 4000, cancelDailyLimit: 10 });
+      const storedJson = prismaMock.$executeRawUnsafe.mock.calls[0][1];
+      expect(JSON.parse(storedJson)).toEqual({ cancelMaxTotal: 4000, cancelDailyLimit: 10 });
+    });
   });
 });

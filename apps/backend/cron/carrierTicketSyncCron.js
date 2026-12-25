@@ -13,6 +13,69 @@ const LOCAL_REPLY_ID = /^(turbo-)?out-/;
 let cronInterval = null;
 let isRunning = false;
 
+const SHIPPING_APP_SLUGS = [
+  'order-shipping-hub',
+  'order-shipping-turbo',
+  'order-shipping-bosta',
+  'order-shipping-qpexpress',
+  'order-shipping',
+];
+
+async function collectSyncCompanyIds(prisma) {
+  const ids = new Set();
+
+  if (prisma.companyApp?.findMany) {
+    const appRows = await prisma.companyApp
+      .findMany({
+        where: {
+          status: 'ACTIVE',
+          app: { slug: { in: SHIPPING_APP_SLUGS } },
+        },
+        select: { companyId: true },
+        distinct: ['companyId'],
+      })
+      .catch(() => []);
+    for (const row of appRows || []) {
+      if (row?.companyId) ids.add(row.companyId);
+    }
+  }
+
+  if (prisma.company?.findMany) {
+    const activeCompanies = await prisma.company
+      .findMany({
+        where: { isActive: true },
+        select: { id: true, settings: true },
+      })
+      .catch(() => []);
+    for (const company of activeCompanies || []) {
+      try {
+        const parsed = typeof company.settings === 'object' ? company.settings : JSON.parse(company.settings || '{}');
+        if (parsed?.shipping_agent_threads?.enabled === true) {
+          ids.add(company.id);
+        }
+      } catch {
+        // ignore malformed settings JSON
+      }
+    }
+  }
+
+  return [...ids].map((cId) => ({ companyId: cId }));
+}
+
+async function companyHasTurbo(prisma, companyId) {
+  if (!prisma.company?.findUnique) return true;
+  try {
+    const comp = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { turboApiKey: true, turboMainClientCode: true, turboEnabled: true },
+    });
+    if (!comp) return true;
+    return Boolean((comp.turboApiKey || comp.turboMainClientCode) && comp.turboEnabled !== false);
+  } catch {
+    return true;
+  }
+}
+
 /** Fire-and-forget realtime hint so an open inbox refreshes without polling. */
 function notifyThreadUpdated(companyId, threadId, newMessagesCount = 0) {
   try {
@@ -250,24 +313,17 @@ async function syncTickets(options = {}) {
     return { success: true, syncedThreads: 1, newMessagesCount: res.newMessagesCount, threadId: demoThread.id };
   }
 
-  // General company sync
+  // General multi-carrier company sync (any shipping app OR enabled autonomous support)
   const companyQuery = companyId
     ? [{ companyId }]
-    : await prisma.companyApp.findMany({
-        where: {
-          status: 'ACTIVE',
-          app: { slug: 'order-shipping-turbo' },
-        },
-        select: { companyId: true },
-        distinct: ['companyId'],
-      });
+    : await collectSyncCompanyIds(prisma);
 
   for (const item of companyQuery) {
     const cId = item.companyId;
     const settings = await ticketThreadService.getSettings(cId);
     if (repliesOnly && !(settings.enabled === true && settings.autoReply === true)) continue;
 
-    if (settings.enabled === true && settings.autoDiscover === true) {
+    if (settings.enabled === true && settings.autoDiscover === true && (await companyHasTurbo(prisma, cId))) {
       try {
         await discoverTickets({ companyId: cId, providerKey: 'TURBO', limit: Math.min(settings.maxPerRun || 15, 25) });
       } catch (discErr) {

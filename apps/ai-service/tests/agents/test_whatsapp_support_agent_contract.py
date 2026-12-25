@@ -141,7 +141,8 @@ def test_marketplace_entry_matches_catalog_schema():
     manifest = _manifest()
     market = manifest.get("marketplace") or {}
     assert market.get("visible") is True
-    assert market.get("requiredAppSlug"), "companies without the app must not see this agent"
+    assert market.get("requiredAppSlug") is None, "agent must be open to all companies regardless of whatsapp-business"
+    assert market.get("allowedCompanyIds") == []
     assert market.get("category") in {
         "executive",
         "sales",
@@ -193,3 +194,14 @@ def test_cancellation_skill_is_enabled():
     manifest = _manifest()
     assert "order-cancellation" in (manifest.get("allowedSkills") or [])
     assert "order_cancel" in {canonical_tool_name(n) for n in manifest["allowedTools"]}
+
+
+def test_support_skills_use_human_escalation_not_agent_handoff():
+    skills_root = Path(__file__).resolve().parents[2] / "skills"
+    for skill_id in ("order-support", "exchange-support"):
+        md = (skills_root / skill_id / "SKILL.md").read_text(encoding="utf-8")
+        assert "escalate_to_human" in md, f"{skill_id} must instruct escalate_to_human for human escalation"
+        assert "طلب مشحون بدون handoff_to_agent" not in md
+        handoff_section = md.split("### handoff_to_agent", 1)[1].split("\n## ", 1)[0]
+        assert "محتاجة تدخل بشري" not in handoff_section
+        assert "محتاج تدخل بشري" not in handoff_section

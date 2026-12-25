@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { CarrierInboxError, carrierInboxApi } from '../api';
-import type { AgentSettings } from '../types';
+import type { AgentSettings, AutonomousAgentOption } from '../types';
 
 export function useCarrierSettings() {
   const [settings, setSettings] = useState<AgentSettings | null>(null);
+  const [agents, setAgents] = useState<AutonomousAgentOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -13,8 +14,12 @@ export function useCarrierSettings() {
     setLoading(true);
     setError(null);
     try {
-      const response = await carrierInboxApi.getSettings();
-      setSettings(response.settings);
+      const [settingsRes, agentsRes] = await Promise.all([
+        carrierInboxApi.getSettings(),
+        carrierInboxApi.listAgents().catch(() => ({ success: true, agents: [] })),
+      ]);
+      setSettings(settingsRes.settings);
+      setAgents(agentsRes.agents || []);
     } catch (loadError) {
       const message =
         loadError instanceof CarrierInboxError ? loadError.message : 'فشل تحميل الإعدادات';
@@ -42,5 +47,5 @@ export function useCarrierSettings() {
     }
   }, []);
 
-  return { settings, loading, saving, error, load, save };
+  return { settings, agents, loading, saving, error, load, save };
 }

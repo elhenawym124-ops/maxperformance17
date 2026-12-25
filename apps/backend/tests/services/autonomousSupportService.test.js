@@ -549,6 +549,31 @@ async function runTests() {
     assert.equal(calls, 1);
   }
 
+  // 6. resolveSupportAgentFromList prefers whatsapp-support-agent over unrelated SUPPORT agents
+  {
+    const { resolveSupportAgentFromList, buildReturnMicroPrompt } = autonomousSupportService;
+    const picked = resolveSupportAgentFromList([
+      { id: 'agent_hr', name: 'حازم HR', role: 'SUPPORT', status: 'ACTIVE', template_slug: 'support-agent' },
+      { id: 'agent_y', name: 'ياسمين — مسؤولة الدعم الفني', role: 'SUPPORT', status: 'ACTIVE', template_slug: 'whatsapp-support-agent' },
+    ]);
+    assert.equal(picked?.id, 'agent_y');
+
+    // Explicit preferredId still wins
+    const explicit = resolveSupportAgentFromList(
+      [
+        { id: 'agent_hr', name: 'حازم HR', role: 'SUPPORT', status: 'ACTIVE', template_slug: 'support-agent' },
+        { id: 'agent_y', name: 'ياسمين', role: 'SUPPORT', status: 'ACTIVE', template_slug: 'whatsapp-support-agent' },
+      ],
+      'agent_hr'
+    );
+    assert.equal(explicit?.id, 'agent_hr');
+
+    // Multi-carrier return prompt stays carrier-agnostic and carries providerKey when known
+    const prompt = buildReturnMicroPrompt({ orderNumber: 'ORD-77', trackingNumber: 'BST-998', providerKey: 'BOSTA' });
+    assert.match(prompt, /شركة الشحن: BOSTA/);
+    assert.doesNotMatch(prompt, /تيربو/);
+  }
+
   console.log('ALL autonomousSupportService TESTS PASSED');
 }
 

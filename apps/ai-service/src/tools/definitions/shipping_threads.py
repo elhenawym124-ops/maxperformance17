@@ -157,6 +157,74 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
 
     from src.tools.backend_client import BackendAPIError, get_backend_client
 
+    status_translations = {
+        "NEW": "جديدة وفي انتظار الاستلام",
+        "PENDING": "قيد الانتظار",
+        "PICKED_UP": "تم استلامها من المتجر وجاري النقل",
+        "IN_TRANSIT": "في طريقها للفرع الرئيسي",
+        "OUT_FOR_DELIVERY": "خرجت مع المندوب للتسليم اليوم",
+        "SHIPPED": "تم الشحن وفي الطريق للتسليم",
+        "DELIVERED": "تم التسليم للعميل بنجاح",
+        "CANCELLED": "تم إلغاء الشحنة",
+        "RETURNED": "مرتجع للمتجر",
+        "POSTPONED": "تم تأجيل موعد التسليم بناءً على طلب العميل",
+        "FAILED_ATTEMPT": "محاولة تسليم غير ناجحة (تعذر الوصول للعميل)",
+        "PROCESSING": "قيد التنفيذ",
+        "CONFIRMED": "تم تأكيد الطلب",
+        "TURBO_SENT": "في انتظار استلام شركة الشحن",
+        "DELAYED": "الشحنة مؤجلة",
+        "RETURNED_TO_COMPANY": "مرتجعة لشركة الشحن",
+    }
+
+    # Check local order/shipment first so non-Turbo carriers (Bosta, Mega, QP, Hashtag, LG, Manual)
+    # return their real carrier name and status without hitting Turbo's live endpoint.
+    local_order: dict[str, Any] | None = None
+    try:
+        import src.db.session as _db_mod
+        from src.tools.repositories.order_repository import OrderRepository
+
+        if _db_mod.async_session is not None:
+            async with _db_mod.async_session() as sess:
+                local_order = await OrderRepository(sess).get_order(company_id, code)
+    except Exception:
+        local_order = None
+
+    if isinstance(local_order, dict):
+        local_carrier_code = str(local_order.get("shippingCarrier") or "").upper()
+        local_turbo_tracking = str(local_order.get("turboTrackingNumber") or "").strip()
+        if local_carrier_code and local_carrier_code != "TURBO" and not local_turbo_tracking:
+            carrier = str(local_order.get("shippingCompany") or local_carrier_code or "شركة الشحن").strip()
+            raw_status = str(local_order.get("shipmentStatus") or local_order.get("status") or "PROCESSING").strip()
+            status_ar = status_translations.get(raw_status.upper(), raw_status)
+            captain_name = local_order.get("captainName") or None
+            captain_phone = local_order.get("captainPhone") or None
+            courier_part = f" مع المندوب {captain_name}" if captain_name else ""
+            if captain_phone:
+                courier_part += f" (هاتف: {captain_phone})"
+            display_code = str(local_order.get("trackingNumber") or local_order.get("orderNumber") or code)
+            answer = f"شحنتك رقم {display_code} تابعة لـ {carrier}. حالتها الحالية هي: {status_ar}{courier_part}."
+            appointment = appointment_info(local_order)
+            if appointment["isScheduled"] and appointment["scheduledDeliveryDate"]:
+                appt_label = appointment["scheduledDeliveryLabel"] or appointment["scheduledDeliveryDate"]
+                answer += f" موعد التوصيل المتفق عليه: {appt_label}."
+                if appointment["scheduledNotes"]:
+                    answer += f" ({appointment['scheduledNotes']})"
+            return {
+                "success": True,
+                "found": True,
+                "orderNumber": local_order.get("orderNumber") or code,
+                "carrier": carrier,
+                "status": raw_status,
+                "statusArabic": status_ar,
+                "courier": courier_part.strip(),
+                "answer": answer,
+                "isScheduled": appointment["isScheduled"],
+                "scheduledDeliveryDate": appointment["scheduledDeliveryDate"],
+                "scheduledDeliveryLabel": appointment["scheduledDeliveryLabel"],
+                "scheduledNotes": appointment["scheduledNotes"],
+                "appointmentNotDue": appointment["appointmentNotDue"],
+            }
+
     client = get_backend_client()
     not_found_answer = f"لم يتم العثور على بيانات شحنة مطابقة للرقم {code}. يرجى التحقق من الرقم."
 
@@ -182,23 +250,6 @@ async def shipping_customer_answer(input_data: ShippingCustomerAnswerInput) -> d
         captain_phone = data.get("captainPhone") or data.get("courierPhone") or data.get("captainNumber1") or None
         last_update = data.get("lastUpdate") or data.get("updatedAt") or ""
 
-        # Status translation map
-        status_translations = {
-            "NEW": "جديدة وفي انتظار الاستلام",
-            "PICKED_UP": "تم استلامها من المتجر وجاري النقل",
-            "IN_TRANSIT": "في طريقها للفرع الرئيسي",
-            "OUT_FOR_DELIVERY": "خرجت مع المندوب للتسليم اليوم",
-            "DELIVERED": "تم التسليم للعميل بنجاح",
-            "CANCELLED": "تم إلغاء الشحنة",
-            "RETURNED": "مرتجع للمتجر",
-            "POSTPONED": "تم تأجيل موعد التسليم بناءً على طلب العميل",
-            "FAILED_ATTEMPT": "محاولة تسليم غير ناجحة (تعذر الوصول للعميل)",
-            "PROCESSING": "قيد التنفيذ",
-            "CONFIRMED": "تم تأكيد الطلب",
-            "TURBO_SENT": "في انتظار استلام شركة الشحن",
-            "DELAYED": "الشحنة مؤجلة",
-            "RETURNED_TO_COMPANY": "مرتجعة لشركة الشحن",
-        }
         status_ar = status_translations.get(status_key, raw_status or internal_status)
 
         courier_part = f" مع المندوب {captain_name}" if captain_name else ""

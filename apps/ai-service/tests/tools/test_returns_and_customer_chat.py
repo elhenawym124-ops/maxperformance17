@@ -355,6 +355,67 @@ def test_return_courier_audit_flags_fraud_discrepancy():
     assert "NO_VISIT_OR_CONTACT_DISCREPANCY" in codes
 
 
+def test_return_courier_audit_skips_turbo_apis_for_non_turbo_carrier():
+    mock_client = SimpleNamespace(
+        request_capability=AsyncMock(
+            side_effect=[
+                {
+                    "data": [
+                        {
+                            "id": "ret_b1",
+                            "trackingNumber": "BST-555111",
+                            "order": {
+                                "orderNumber": "ORD-B-100",
+                                "trackingNumber": "BST-555111",
+                                "providerKey": "BOSTA",
+                                "status": "RETURNED",
+                            },
+                            "customer": {"phone": "01011112222"},
+                        }
+                    ]
+                },
+                {
+                    "id": "ret_b1",
+                    "customerNotes": "العميل لم يرد",
+                    "order": {
+                        "orderNumber": "ORD-B-100",
+                        "trackingNumber": "BST-555111",
+                        "providerKey": "BOSTA",
+                        "status": "RETURNED",
+                    },
+                    "customer": {"phone": "01011112222"},
+                },
+            ]
+        ),
+        track_shipment_by_code=AsyncMock(side_effect=AssertionError("Turbo track must not run for Bosta")),
+        get_shipment_conversation_messages=AsyncMock(side_effect=AssertionError("Turbo conv must not run for Bosta")),
+        get_customer_chat_history=AsyncMock(
+            return_value={
+                "success": True,
+                "counts": {"whatsapp": 1, "messenger": 0, "notifications": 0},
+                "timeline": [
+                    {"channel": "WHATSAPP", "isFromCustomer": True, "content": "المندوب مكلمنيش خالص"},
+                ],
+                "notificationLogs": [],
+            }
+        ),
+    )
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        res = asyncio.run(
+            return_courier_audit(
+                ReturnCourierAuditInput(company_id="comp_bosta", return_id_or_order="ORD-B-100")
+            )
+        )
+    assert res["success"] is True
+    assert res["tracking"]["carrier"] == "BOSTA"
+    assert res["tracking"]["trackingCode"] == "BST-555111"
+    codes = {f["code"] for f in res["flags"]}
+    assert "NON_TURBO_CARRIER_LIMITED_AUDIT" in codes
+    assert mock_client.track_shipment_by_code.call_count == 0
+    assert mock_client.get_shipment_conversation_messages.call_count == 0
+
+
 def test_customer_chat_history_calls_internal_endpoint():
     mock_client = SimpleNamespace(
         get_customer_chat_history=AsyncMock(return_value={"success": True, "found": True, "counts": {"whatsapp": 2}})

@@ -790,10 +790,11 @@ class OrderRepository(BaseRepository):
         Every block returns a machine-readable reason so the agent escalates
         instead of guessing, and every success writes an activity log row.
         """
+        import json
         import os
 
         row = await self._session.execute(text("""
-            SELECT id, status, total, "paymentStatus", "customerPhone", "turboTrackingNumber"
+            SELECT id, status, total, "paymentStatus", "customerPhone", "trackingNumber", "turboTrackingNumber"
             FROM orders
             WHERE "companyId" = :cid AND "orderNumber" = :onum
             LIMIT 1
@@ -801,6 +802,55 @@ class OrderRepository(BaseRepository):
         order = row.first()
         if not order:
             return {"success": False, "error": f"Order {order_number} not found"}
+
+        # Load per-company currency & cancellation policy overrides (falls back cleanly to server defaults)
+        company_currency = "EGP"
+        company_cancel_max: float | None = None
+        company_daily_limit: int | None = None
+        try:
+            comp_row = await self._session.execute(text("""
+                SELECT currency, settings FROM companies WHERE id = :cid LIMIT 1
+            """), {"cid": company_id})
+            comp = comp_row.first()
+            if comp is not None:
+                if getattr(comp, "currency", None):
+                    company_currency = str(comp.currency).strip().upper() or "EGP"
+                raw_settings = getattr(comp, "settings", None)
+                parsed_settings = (
+                    raw_settings if isinstance(raw_settings, dict)
+                    else (json.loads(raw_settings) if isinstance(raw_settings, str) and raw_settings.strip() else {})
+                )
+                if isinstance(parsed_settings, dict):
+                    for section_key in ("support_agent", "shipping_agent_threads"):
+                        sec = parsed_settings.get(section_key)
+                        if not isinstance(sec, dict):
+                            continue
+                        if company_cancel_max is None and sec.get("cancelMaxTotal") is not None:
+                            try:
+                                company_cancel_max = float(sec["cancelMaxTotal"])
+                            except (TypeError, ValueError):
+                                pass
+                        if company_daily_limit is None and sec.get("cancelDailyLimit") is not None:
+                            try:
+                                company_daily_limit = int(sec["cancelDailyLimit"])
+                            except (TypeError, ValueError):
+                                pass
+        except Exception:
+            pass
+
+        currency_labels = {
+            "EGP": "ج",
+            "SAR": "ر.س",
+            "AED": "د.إ",
+            "KWD": "د.ك",
+            "QAR": "ر.ق",
+            "BHD": "د.ب",
+            "OMR": "ر.ع",
+            "JOD": "د.أ",
+            "USD": "$",
+            "EUR": "€",
+        }
+        currency_label = currency_labels.get(company_currency, company_currency)
 
         status = str(order.status or "").upper()
 
@@ -844,11 +894,14 @@ class OrderRepository(BaseRepository):
                 "error": "الأوردر مدفوع/محصّل — الإلغاء بيحتاج استرداد مالي من الفريق المالي.",
             }
 
-        # 4) Value cap
-        try:
-            max_total = float(os.environ.get("AGENT_CANCEL_MAX_TOTAL_EGP", "1500"))
-        except ValueError:
-            max_total = 1500.0
+        # 4) Value cap (per-company setting → server env → 1500 default)
+        if company_cancel_max is not None:
+            max_total = company_cancel_max
+        else:
+            try:
+                max_total = float(os.environ.get("AGENT_CANCEL_MAX_TOTAL_EGP", "1500"))
+            except ValueError:
+                max_total = 1500.0
         order_total = float(order.total or 0)
         if max_total > 0 and order_total > max_total:
             return {
@@ -857,14 +910,18 @@ class OrderRepository(BaseRepository):
                 "orderNumber": order_number,
                 "total": order_total,
                 "limit": max_total,
-                "error": f"قيمة الأوردر ({order_total:.0f} ج) أكبر من حد الإلغاء التلقائي ({max_total:.0f} ج) — بيحتاج موافقة التاجر.",
+                "currency": company_currency,
+                "error": f"قيمة الأوردر ({order_total:.0f} {currency_label}) أكبر من حد الإلغاء التلقائي ({max_total:.0f} {currency_label}) — بيحتاج موافقة التاجر.",
             }
 
-        # 5) Daily cap for agent-initiated cancellations
-        try:
-            daily_limit = int(os.environ.get("AGENT_CANCEL_DAILY_LIMIT", "5"))
-        except ValueError:
-            daily_limit = 5
+        # 5) Daily cap for agent-initiated cancellations (per-company setting → server env → 5 default)
+        if company_daily_limit is not None:
+            daily_limit = company_daily_limit
+        else:
+            try:
+                daily_limit = int(os.environ.get("AGENT_CANCEL_DAILY_LIMIT", "5"))
+            except ValueError:
+                daily_limit = 5
         if daily_limit > 0:
             count_row = await self._session.execute(text("""
                 SELECT COUNT(*)::int AS n FROM activity_logs
@@ -882,14 +939,19 @@ class OrderRepository(BaseRepository):
                     "error": f"تم الوصول للحد اليومي ({daily_limit}) لإلغاء الأوردرات من الوكيل — لازم مراجعة بشرية.",
                 }
 
-        # 6) Not handed to the carrier
+        # 6) Not handed to any carrier (Turbo, Bosta, Mega, QP, Hashtag, LG, etc.)
         shipment_row = await self._session.execute(text("""
             SELECT "trackingNumber", status FROM shipments
             WHERE "orderId" = :oid
             ORDER BY "createdAt" DESC LIMIT 1
         """), {"oid": order.id})
         shipment = shipment_row.first()
-        tracking = (order.turboTrackingNumber or (shipment.trackingNumber if shipment else "") or "").strip()
+        tracking = (
+            getattr(order, "trackingNumber", None)
+            or getattr(order, "turboTrackingNumber", None)
+            or (shipment.trackingNumber if shipment else "")
+            or ""
+        ).strip()
         carrier_status = str((shipment.status if shipment else "") or "").lower()
         if tracking or carrier_status in {
             "turbo_sent", "picked_up", "in_transit", "out_for_delivery", "shipped", "with_courier",
@@ -921,10 +983,10 @@ class OrderRepository(BaseRepository):
                         :desc, 'ORDER', :oid, :onum, :meta, 'HIGH', true, NOW(), NOW())
             """), {
                 "cid": company_id,
-                "desc": f"AI agent cancelled order {order_number} (total {order_total:.2f} EGP)",
+                "desc": f"AI agent cancelled order {order_number} (total {order_total:.2f} {company_currency})",
                 "oid": order.id,
                 "onum": order_number,
-                "meta": f'{{"orderNumber":"{order_number}","total":{order_total:.2f},"channel":"agent"}}',
+                "meta": f'{{"orderNumber":"{order_number}","total":{order_total:.2f},"currency":"{company_currency}","channel":"agent"}}',
             })
         except Exception:
             pass

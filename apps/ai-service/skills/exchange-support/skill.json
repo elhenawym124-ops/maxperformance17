@@ -1,13 +1,14 @@
 {
   "id": "exchange-support",
   "displayName": "سياسة دعم الاستبدال",
-  "version": "1.0.0",
-  "description": "التحقق من قواعد وشروط الاستبدال للطلبات المستلمة خلال 14 يوماً مع توضيح العميل للمشكلة.",
+  "version": "1.1.0",
+  "description": "التحقق من قواعد وشروط الاستبدال والاسترجاع حسب سياسة المتجر المعتمدة مع توضيح العميل للمشكلة.",
   "allowedTools": [
     "order_lookup",
     "customer_info",
+    "escalate_to_human",
     "handoff_to_agent"
   ],
   "requiresHumanApproval": false,
-  "maxToolCount": 3
+  "maxToolCount": 4
 }
