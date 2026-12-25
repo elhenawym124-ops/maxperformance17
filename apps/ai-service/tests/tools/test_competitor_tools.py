@@ -440,7 +440,9 @@ async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
             "results": [
                 {"title": "Rival Academy", "link": "https://www.rival.com/kids", "snippet": "already tracked"},
                 {"title": "alexschools.info", "link": "https://alexschools.info/coding", "snippet": "Directory listing"},
-                {"title": "megaminds-academy.com", "link": "https://megaminds-academy.com/", "snippet": "Megaminds Academy — robotics and programming for kids"},
+                {"title": "megaminds-academy.com", "link": "https://megaminds-academy.com/", "snippet": "* **Megaminds Academy**: robotics and programming for kids"},
+                {"title": "zaky.lovable.app", "link": "https://zaky.lovable.app/", "snippet": "* **Al-Zaki Academy**: programming for kids aged 7-15"},
+                {"title": "metanoiaplanet.org", "link": "https://www.metanoiaplanet.org/ar", "snippet": "* **Metanoia Planet** - robotics and programming in Alexandria"},
                 {"title": "Future Coders Alexandria", "link": "https://futurecoders.eg/", "snippet": "Kids coding in Alexandria"},
             ],
         }
@@ -450,7 +452,12 @@ async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
         CompetitorAutoDiscoverInput(company_id="mine", query="أكاديمية برمجة أطفال", location="الإسكندرية", max_results=5)
     )
     assert live["success"] is True and live["source"] == "live_web_discovery"
-    assert [c["suggestedName"] for c in live["competitors"]] == ["Megaminds Academy", "Future Coders Alexandria"]
+    assert [c["suggestedName"] for c in live["competitors"]] == [
+        "Megaminds Academy",
+        "Al-Zaki Academy",
+        "Metanoia Planet",
+        "Future Coders Alexandria",
+    ]
     assert all("alexschools.info" not in c["url"] for c in live["competitors"])
 
 

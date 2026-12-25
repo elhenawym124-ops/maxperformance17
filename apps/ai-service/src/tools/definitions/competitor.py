@@ -460,17 +460,27 @@ _DISCOVERY_BLOCKED_DOMAINS = {
 }
 
 
+def _strip_markdown(text_val: str) -> str:
+    cleaned = re.sub(r"\*\*|__|~~|`", "", text_val or "")
+    cleaned = re.sub(r"^\s*(?:[\*\-•–—]+|\d+[\.\)])\s*", "", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 def _clean_discovered_name(title: str, dom: str, snippet: str) -> str:
     """Turn a bare hostname title (e.g. megaminds-academy.com) into a readable business name."""
-    t = (title or "").strip()
+    t = _strip_markdown(title)
     t_low = t.lower()
     if t and not re.match(r"^[a-z0-9-]+(\.[a-z0-9-]+)+$", t_low):
         return t[:120]
-    # Try leading entity phrase in snippet before common separators
-    m = re.match(r"^([^\.\-—–:\|،]{3,55}?)(?:\s*[\-—–:\|،]|\s+(?:is|offers|provides|هي|تقدم|تعد|أكاديمية)\b)", (snippet or "").strip())
+    clean_snip = _strip_markdown(snippet)
+    # Only split on spaced dashes (not in-word hyphens like Al-Zaki), colons, pipes, Arabic commas, or verbs
+    m = re.match(
+        r"^([^\.—–:\|،]{4,60}?)(?:\s+[-—–]\s+|\s*[:\|،]|\s+(?:is|offers|provides|in|for|هي|تقدم|تعد|في)\b)",
+        clean_snip,
+    )
     if m:
-        candidate = m.group(1).strip(" \"'«»()")
-        if 3 <= len(candidate) <= 55:
+        candidate = m.group(1).strip(" \"'«»()*•-–—:")
+        if 4 <= len(candidate) <= 60:
             return candidate
     stem = (dom or t_low).split(".")[0]
     pretty = re.sub(r"[-_]+", " ", stem).strip().title()
@@ -599,7 +609,7 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
                         "url": link,
                         "domain": dom,
                         "source": row.get("source") or "Live Web Discovery",
-                        "reason": snippet[:240],
+                        "reason": _strip_markdown(snippet)[:240],
                     })
                     if len(live_candidates) >= input_data.max_results:
                         break
