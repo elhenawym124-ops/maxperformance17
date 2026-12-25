@@ -126,6 +126,11 @@ def _extract_channel_tool_profiles(agent: Any) -> dict[str, list[str]]:
     return {}
 
 
+# Skill progressive-disclosure meta-tools: never blocked by channelToolProfiles
+# when the agent declares allowed_skills (load_skill / read_skill_resource).
+_SKILL_LOADER_TOOLS = frozenset({"load_skill", "read_skill_resource"})
+
+
 def _resolve_channel_tool_profile(ctx: PipelineContext) -> set[str] | None:
     """Return the canonical tool allowlist for the current channel profile, or None if unscoped."""
     agent = getattr(ctx, "agent", None)
@@ -227,6 +232,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         _allowed_runtime_tools = {
             canonical_tool_name(str(t)).lower() for t in ctx.agent.allowed_tools
         }
+        if getattr(ctx.agent, "allowed_skills", None):
+            _allowed_runtime_tools.update(_SKILL_LOADER_TOOLS)
     if _allowed_runtime_tools is not None:
         _canon_call = canonical_tool_name(func_name).lower()
         if _canon_call not in _allowed_runtime_tools and func_name.lower() not in _allowed_runtime_tools:
@@ -350,7 +357,14 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             }
 
     _channel_profile = _resolve_channel_tool_profile(ctx)
-    if _channel_profile is not None and _canonical_lower not in _channel_profile:
+    if (
+        _channel_profile is not None
+        and _canonical_lower not in _channel_profile
+        and not (
+            _canonical_lower in _SKILL_LOADER_TOOLS
+            and bool(getattr(getattr(ctx, "agent", None), "allowed_skills", None))
+        )
+    ):
         logger.warning(
             "tool_blocked_by_channel_profile",
             tool=func_name,
@@ -368,6 +382,29 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             ),
             "result": {"success": False, "error": "TOOL_OUTSIDE_CHANNEL_PROFILE"},
         }
+
+    _active_carrier_caps = getattr(ctx, "active_carrier_capabilities", None)
+    if _active_carrier_caps is not None:
+        from src.tools.carrier_scope import required_carrier_capability
+
+        _req_carrier_cap = required_carrier_capability(_canonical_lower)
+        if _req_carrier_cap and _req_carrier_cap not in _active_carrier_caps:
+            logger.warning(
+                "tool_blocked_by_carrier_capability",
+                tool=func_name,
+                required_capability=_req_carrier_cap,
+                company_id=ctx.company_id,
+                agent=str(getattr(getattr(ctx, "agent", None), "id", "") or ""),
+            )
+            return {
+                "tool": func_name,
+                "status": "forbidden",
+                "error": (
+                    f"Tool '{func_name}' requires carrier capability '{_req_carrier_cap}' "
+                    "which is not supported by this store's active shipping carriers — escalate to human instead."
+                ),
+                "result": {"success": False, "error": "CARRIER_CAPABILITY_UNSUPPORTED"},
+            }
 
     if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:
         agent_obj = getattr(ctx, "agent", None)
@@ -1076,6 +1113,17 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
             if app_slug and app_slug not in active_apps:
                 allowed_names.discard(name)
 
+    # Carrier capability gating: drop carrier-specific tools (e.g. Turbo tickets/chat/areas)
+    # when the tenant's active shipping carriers do not support that capability.
+    active_carrier_caps = getattr(ctx, "active_carrier_capabilities", None)
+    if active_carrier_caps is not None and allowed_names:
+        from src.tools.carrier_scope import required_carrier_capability
+
+        for name in list(allowed_names):
+            req_cap = required_carrier_capability(name)
+            if req_cap and req_cap not in active_carrier_caps:
+                allowed_names.discard(name)
+
     # Hard block self-edit and store-wide merchant ops tools on customer channels and customer_preview mode
     if _is_customer_or_preview(ctx):
         from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, SELF_EDIT_ONLY_TOOLS
@@ -1091,7 +1139,8 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
     # while preserving full operational/admin tools on dashboard & autonomous runs).
     channel_profile = _resolve_channel_tool_profile(ctx)
     if channel_profile is not None and allowed_names:
-        allowed_names &= channel_profile
+        keep_loaders = _SKILL_LOADER_TOOLS if getattr(ctx.agent, "allowed_skills", None) else frozenset()
+        allowed_names &= (channel_profile | keep_loaders)
 
     # customer_preview is a simulation: never offer tools that can mutate real data.
     if _is_customer_preview(ctx):
@@ -1160,9 +1209,12 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
     # items only; core tools/skills are unaffected).
     if ctx.company_id:
         from src.tools.app_scope import get_company_app_slugs
+        from src.tools.carrier_scope import get_company_carrier_capabilities
 
         _apps = await get_company_app_slugs(ctx.company_id)
         ctx.active_app_slugs = _apps if _apps is not None else set()
+        if ctx.active_carrier_capabilities is None:
+            ctx.active_carrier_capabilities = await get_company_carrier_capabilities(ctx.company_id)
     else:
         ctx.active_app_slugs = set()
 
@@ -2081,6 +2133,7 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
 
     allowed = getattr(ctx.agent, "allowed_tools", None) or []
     channel_profile = _resolve_channel_tool_profile(ctx)
+    active_carrier_caps = getattr(ctx, "active_carrier_capabilities", None)
     block_self_edit = _is_customer_or_preview(ctx)
     _blocked_self_edit = frozenset()
     if block_self_edit:
@@ -2097,8 +2150,18 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
         tname = str(tool_name).lower().replace(".", "_")
         if block_self_edit and tname in _blocked_self_edit:
             continue
-        if channel_profile is not None and tname not in channel_profile:
+        if (
+            channel_profile is not None
+            and tname not in channel_profile
+            and not (tname in _SKILL_LOADER_TOOLS and bool(getattr(ctx.agent, "allowed_skills", None)))
+        ):
             continue
+        if active_carrier_caps is not None:
+            from src.tools.carrier_scope import required_carrier_capability
+
+            req_cap = required_carrier_capability(tname)
+            if req_cap and req_cap not in active_carrier_caps:
+                continue
         if tname not in seen_names:
             tool = registry.resolve(tname)
             if tool:

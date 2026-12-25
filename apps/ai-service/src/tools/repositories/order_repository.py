@@ -894,7 +894,7 @@ class OrderRepository(BaseRepository):
                 "error": "الأوردر مدفوع/محصّل — الإلغاء بيحتاج استرداد مالي من الفريق المالي.",
             }
 
-        # 4) Value cap (per-company setting → server env → 1500 default)
+        # 4) Value cap (per-company setting → server env → 1500 default; 0 = disabled)
         if company_cancel_max is not None:
             max_total = company_cancel_max
         else:
@@ -903,6 +903,16 @@ class OrderRepository(BaseRepository):
             except ValueError:
                 max_total = 1500.0
         order_total = float(order.total or 0)
+        if company_cancel_max is not None and company_cancel_max <= 0:
+            return {
+                "success": False,
+                "blockedReason": "VALUE_LIMIT",
+                "orderNumber": order_number,
+                "total": order_total,
+                "limit": 0.0,
+                "currency": company_currency,
+                "error": "الإلغاء التلقائي للأوردرات معطّل في إعدادات المتجر — بيحتاج موافقة التاجر.",
+            }
         if max_total > 0 and order_total > max_total:
             return {
                 "success": False,
@@ -914,7 +924,7 @@ class OrderRepository(BaseRepository):
                 "error": f"قيمة الأوردر ({order_total:.0f} {currency_label}) أكبر من حد الإلغاء التلقائي ({max_total:.0f} {currency_label}) — بيحتاج موافقة التاجر.",
             }
 
-        # 5) Daily cap for agent-initiated cancellations (per-company setting → server env → 5 default)
+        # 5) Daily cap for agent-initiated cancellations (per-company setting → server env → 5 default; 0 = disabled)
         if company_daily_limit is not None:
             daily_limit = company_daily_limit
         else:
@@ -922,6 +932,14 @@ class OrderRepository(BaseRepository):
                 daily_limit = int(os.environ.get("AGENT_CANCEL_DAILY_LIMIT", "5"))
             except ValueError:
                 daily_limit = 5
+        if company_daily_limit is not None and company_daily_limit <= 0:
+            return {
+                "success": False,
+                "blockedReason": "DAILY_LIMIT",
+                "orderNumber": order_number,
+                "limit": 0,
+                "error": "الإلغاء التلقائي للأوردرات معطّل في إعدادات المتجر — لازم مراجعة بشرية.",
+            }
         if daily_limit > 0:
             count_row = await self._session.execute(text("""
                 SELECT COUNT(*)::int AS n FROM activity_logs

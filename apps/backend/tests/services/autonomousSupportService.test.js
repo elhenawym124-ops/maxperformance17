@@ -574,6 +574,35 @@ async function runTests() {
     assert.doesNotMatch(prompt, /تيربو/);
   }
 
+  // 7. collectPendingWork skips unsupported carrier tickets (e.g. BOSTA/MEGA/MANUAL)
+  {
+    const mockPrisma = {
+      carrierTicket: {
+        findMany: async () => [
+          { id: 't_bosta', providerKey: 'BOSTA', externalId: 'B1', code: 'BST-1', status: 'OPEN', unreadCount: 1 },
+          { id: 't_mega', providerKey: 'MEGA', externalId: 'M1', code: 'MG-1', status: 'OPEN', unreadCount: 1 },
+          { id: 't_turbo', providerKey: 'TURBO', externalId: 'T1', code: '3941', status: 'OPEN', unreadCount: 1 },
+        ],
+      },
+      carrierTicketMessage: {
+        findFirst: async () => ({ id: 'msg1', externalId: 'e1', direction: 'INBOUND', body: 'برجاء تأكيد العنوان' }),
+      },
+      aiRuntimeLedger: {
+        findUnique: async () => null,
+        count: async () => 0,
+      },
+    };
+    const work = await autonomousSupportService.collectPendingWork(
+      'comp_multi',
+      { enabled: true, autoReply: true, autoReturns: false, autoShipmentConversations: false, autoReplyIntents: ['ADDRESS'] },
+      { prisma: mockPrisma, ticketThreadService }
+    );
+    assert.deepEqual(
+      work.tickets.map((t) => t.id),
+      ['t_turbo']
+    );
+  }
+
   console.log('ALL autonomousSupportService TESTS PASSED');
 }
 

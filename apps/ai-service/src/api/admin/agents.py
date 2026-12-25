@@ -1928,6 +1928,14 @@ async def reconcile_agent(
         agent.soul = None
         agent.rules = None
         agent.persona = {}
+    else:
+        # Layered Prompt Architecture: TOOLS.md is the platform tool-usage contract and
+        # must stay synchronized with updated allowed_tools, while preserving merchant
+        # edits in soulInstructions, personaInstructions, agentInstructions & merchantRules.
+        merged_persona = dict(agent.persona or {})
+        if template.instructions_tools and not merged_persona.get("customToolsInstructions"):
+            merged_persona["toolsInstructions"] = template.instructions_tools
+            agent.persona = merged_persona
     agent.model_policy = template.model_policy
     if template.model_policy.get("default"):
         agent.model = template.model_policy["default"]

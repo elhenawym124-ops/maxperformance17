@@ -138,6 +138,12 @@ _CONTRACT_TEMPLATE = """\
 </company_context>
 {% endif %}
 
+{% if merchant_rules_block %}
+<merchant_rules>
+{{ merchant_rules_block }}
+</merchant_rules>
+{% endif %}
+
 </agent_contract>
 """
 
@@ -377,6 +383,7 @@ class PromptTemplateRegistry:
         persona_override: str | None = None,
         tools_override: str | None = None,
         agents_override: str | None = None,
+        merchant_rules: str | None = None,
     ) -> HydratedPrompt:
         """
         Build a hydrated system prompt from a template.
@@ -433,7 +440,12 @@ class PromptTemplateRegistry:
             agents=agents_override if agents_override else template.agents,
         )
 
-        return self._assemble_contract(template_copy, vars_, company_context)
+        return self._assemble_contract(
+            template_copy,
+            vars_,
+            company_context,
+            merchant_rules=merchant_rules,
+        )
 
     def _find_channel_template(
         self, role: str, channel: str
@@ -488,6 +500,8 @@ class PromptTemplateRegistry:
         template: PromptTemplate,
         variables: dict[str, Any],
         company_context: str | None = None,
+        *,
+        merchant_rules: str | None = None,
     ) -> HydratedPrompt:
         """Assemble a contract-based prompt from template components."""
 
@@ -501,6 +515,8 @@ class PromptTemplateRegistry:
         rendered_persona = self._render_component(template.persona, hydrated_vars) if template.persona else ""
         rendered_tools = self._render_component(template.tools, hydrated_vars) if template.tools else ""
         rendered_agents = self._render_component(template.agents, hydrated_vars) if template.agents else ""
+        raw_merchant_rules = str(merchant_rules or variables.get("merchant_rules") or "").strip()
+        rendered_merchant_rules = self._render_component(raw_merchant_rules, hydrated_vars) if raw_merchant_rules else ""
 
         # Goal block from soul
         goal_block = rendered_soul or f"Help users as a {template.role} agent."
@@ -557,6 +573,7 @@ class PromptTemplateRegistry:
             "agents_block": rendered_agents,
             "failure_protocol": failure_protocol,
             "company_context": company_context or "",
+            "merchant_rules_block": rendered_merchant_rules,
         }
 
         try:
