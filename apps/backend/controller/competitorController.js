@@ -831,9 +831,9 @@ exports.autoDiscover = async (req, res) => {
         include: { businessSpecialty: true },
       }),
       prisma.product.findMany({
-        where: { companyId, isActive: true, ...(category ? { category } : {}) },
+        where: { companyId, isActive: true },
         take: 100,
-        select: { id: true, name: true, sku: true, category: true },
+        select: { id: true, name: true, sku: true },
       }),
       prisma.competitor.findMany({
         where: { companyId },
@@ -867,7 +867,22 @@ exports.autoDiscover = async (req, res) => {
       industryKey = 'electronics';
     } else if (specialtySlug.includes('beauty') || specialtyNameAr.includes('تجميل') || reqCategory.includes('beauty')) {
       industryKey = 'beauty';
-    } else if (specialtySlug.includes('academy') || specialtyNameAr.includes('تعليم') || reqCategory.includes('academy')) {
+    } else if (
+      specialtySlug.includes('academy') ||
+      specialtySlug.includes('education') ||
+      specialtyNameAr.includes('تعليم') ||
+      specialtyNameAr.includes('أكاديمية') ||
+      specialtyNameAr.includes('برمجة') ||
+      reqCategory.includes('academy') ||
+      reqCategory.includes('education') ||
+      reqCategory.includes('coding') ||
+      reqCategory.includes('kids') ||
+      reqCategory.includes('stem') ||
+      reqCategory.includes('robotics') ||
+      reqCategory.includes('تعليم') ||
+      reqCategory.includes('برمجة') ||
+      reqCategory.includes('أكاديمية')
+    ) {
       industryKey = 'academy';
     } else if (specialtySlug.includes('ecommerce') || specialtySlug.includes('software') || specialtySlug.includes('services')) {
       industryKey = 'software';

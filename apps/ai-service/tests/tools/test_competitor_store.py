@@ -230,16 +230,21 @@ async def test_reads_course_jsonld_and_opengraph_price_tags(site):
 
 
 async def test_service_page_without_jsonld_returns_readable_page_content_fallback(site):
+    filler = "<p>محتوى تعريفي عن الأكاديمية والمدربين والأنشطة التفاعلية للطلاب. </p>" * 180
     html = (
         "<html><head><title>Codez Academy</title></head><body><main>"
         "<h1>كورسات برمجة للأطفال في الإسكندرية</h1>"
-        "<p>باقة المبتدئين سكراتش وبايثون بسعر 1200 جنيه شهرياً وتشمل 8 حصص عملية وتدريب مستمر للطلاب.</p>"
-        "<p>باقة الروبوتيكس والذكاء الاصطناعي بسعر 1800 جنيه مع مشاريع تخرج وشهادة معتمدة للأولاد والبنات.</p>"
+        '<a href="/pricing">الباقات والأسعار</a>'
+        '<a href="/programs">البرامج</a>'
+        f"{filler}"
+        "<h2>الباقات</h2>"
+        "<p>الباقة الشهرية بسعر 740 ج.م وتشمل 4 حصص، وباقة 3 أشهر بسعر 2025 ج.م، وباقة 6 أشهر بسعر 4050 ج.م.</p>"
         "</main></body></html>"
     )
-    site.pages["https://codez.example/pricing"] = html
-    res = await read(url="https://codez.example/pricing")
+    site.pages["https://codez.example/pricing-home"] = html
+    res = await read(url="https://codez.example/pricing-home")
     assert res["success"] is False and res["error"] == "NO_PRODUCT_DATA"
     assert "products" not in res
-    assert "pageContent" in res and "1200" in res["pageContent"]
+    assert "pageContent" in res and "740" in res["pageContent"] and "4050" in res["pageContent"]
     assert res["untrusted"] is True
+    assert any(link["url"] == "https://codez.example/pricing" for link in res.get("pricingLinks", []))

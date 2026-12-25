@@ -412,12 +412,20 @@ async def test_competitor_auto_discover_calls_backend_endpoint(monkeypatch):
     class _Client:
         async def request_capability(self, method, path, params=None, json_body=None):
             calls.append((method, path, params))
-            return {"success": True, "industry": "academy", "data": [{"name": "Codez Academy", "url": "https://codez.example"}]}
+            return {
+                "success": True,
+                "data": {
+                    "discovered": [{"suggestedName": "Almentor", "url": "https://www.almentor.net"}],
+                    "industrySpecialty": "تعليم وأكاديميات",
+                    "suggestion": "ابدأ التتبع",
+                },
+            }
 
     monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _Client())
     res = await competitor_auto_discover(CompetitorAutoDiscoverInput(company_id="mine", category="academy", max_results=5))
     assert res["success"] is True and res["count"] == 1
-    assert res["competitors"][0]["name"] == "Codez Academy"
+    assert res["competitors"][0]["suggestedName"] == "Almentor"
+    assert res["industry"] == "تعليم وأكاديميات"
     assert calls == [("GET", "/api/v1/competitors/auto-discover", {"companyId": "mine", "maxResults": 5, "category": "academy"})]
 
 

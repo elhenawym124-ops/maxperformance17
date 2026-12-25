@@ -451,14 +451,29 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
         return {"success": False, "error": exc.message, "competitors": []}
 
     raw = response.get("data")
-    candidates = raw if isinstance(raw, list) else (response.get("competitors") or [])
+    if isinstance(raw, dict):
+        candidates = raw.get("discovered") or []
+        industry = raw.get("industrySpecialty") or response.get("industry")
+        suggestion = raw.get("suggestion")
+    elif isinstance(raw, list):
+        candidates = raw
+        industry = response.get("industry")
+        suggestion = None
+    else:
+        candidates = response.get("competitors") or []
+        industry = response.get("industry")
+        suggestion = None
+
     shown = fit_rows(candidates[: input_data.max_results])
-    return {
+    result: dict[str, Any] = {
         "success": True,
         "count": len(shown),
         "competitors": shown,
-        "industry": response.get("industry"),
+        "industry": industry,
     }
+    if suggestion:
+        result["suggestion"] = suggestion
+    return result
 
 
 async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInput) -> dict[str, Any]:

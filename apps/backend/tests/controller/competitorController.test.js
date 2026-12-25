@@ -482,6 +482,35 @@ describe('CompetitorController', () => {
       const hasFashionComp = discovered.some(d => d.suggestedName.includes('Town Team') || d.suggestedName.includes('تاون تيم') || d.suggestedName.includes('دالي دريس'));
       expect(hasFashionComp).toBe(true);
     });
+
+    it('accepts category query hint without passing invalid string category filter to prisma.product.findMany', async () => {
+      mockPrisma.company.findUnique.mockResolvedValue({
+        id: 'company-academy',
+        name: 'CodeTreps',
+        businessSpecialty: null,
+      });
+      mockPrisma.product.findMany.mockResolvedValue([
+        { id: 'pa1', name: 'كورس برمجة أطفال', sku: 'CODE-1' },
+      ]);
+      mockPrisma.competitor.findMany.mockResolvedValue([]);
+
+      const req = { user: { companyId: 'company-academy' }, query: { category: 'academy', maxResults: '5' } };
+      const res = createResponse();
+
+      await controller.autoDiscover(req, res);
+
+      const findManyArg = mockPrisma.product.findMany.mock.calls.at(-1)[0];
+      expect(findManyArg.where).not.toHaveProperty('category');
+      expect(findManyArg.select).not.toHaveProperty('category');
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        success: true,
+        data: expect.objectContaining({
+          discovered: expect.arrayContaining([
+            expect.objectContaining({ suggestedName: expect.stringContaining('Almentor') }),
+          ]),
+        }),
+      }));
+    });
   });
 
   describe('structuredPricing in getBattlecard', () => {

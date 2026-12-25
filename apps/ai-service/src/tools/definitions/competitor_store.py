@@ -29,6 +29,18 @@ _SCHEMA_OFFER_TYPES = ("Product", "Course", "Service", "EducationalOccupationalP
 _META_TAG = re.compile(r"<meta\s+[^>]*>", re.IGNORECASE)
 _META_ATTR = re.compile(r'([a-zA-Z0-9_:-]+)\s*=\s*["\']([^"\']*)["\']')
 _TITLE_TAG = re.compile(r"<title[^>]*>(.*?)</title>", re.DOTALL | re.IGNORECASE)
+_LINK_TAG = re.compile(r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', re.DOTALL | re.IGNORECASE)
+_PRICE_SIGNAL = re.compile(
+    r"(?:جنيه|ج\.م|ريال|درهم|دولار|\bEGP\b|\bLE\b|\bUSD\b|\bSAR\b|\$|باقة|باقات|سعر|أسعار|السعر|pricing|price|plans?|packages?)",
+    re.IGNORECASE,
+)
+_PRICING_LINK_KEYWORDS = (
+    "pricing", "price", "prices", "plans", "plan", "packages", "package", "bundles", "bundle",
+    "courses", "programs", "tracks", "shop", "store", "products",
+    "الباقات", "باقات", "الأسعار", "اسعار", "أسعار", "الكورسات", "كورسات", "البرامج", "برامج", "الخطط",
+)
+_FALLBACK_FETCH_CHARS = 15000
+_FALLBACK_RETURN_CHARS = 8000
 
 
 class CompetitorReadStoreInput(BaseModel):
@@ -267,6 +279,83 @@ class _Store:
         return "", []
 
 
+def _price_focused_excerpt(content: str, max_len: int = _FALLBACK_RETURN_CHARS) -> str:
+    """Keep the full page up to max_len, or head + price/package windows for longer pages."""
+    if len(content) <= max_len:
+        return content
+
+    # Preserve the wrapping <untrusted_web_content ...> tag when present
+    open_end = content.find(">")
+    close_start = content.rfind("</untrusted_web_content>")
+    if content.startswith("<untrusted_web_content") and open_end != -1 and close_start > open_end:
+        prefix = content[: open_end + 1] + "\n"
+        suffix = "\n</untrusted_web_content>"
+        inner = content[open_end + 1 : close_start].strip()
+    else:
+        prefix, suffix, inner = "", "", content
+
+    budget = max(1000, max_len - len(prefix) - len(suffix))
+    if len(inner) <= budget:
+        return f"{prefix}{inner}{suffix}"
+
+    head_len = min(2200, budget // 3)
+    spans: list[tuple[int, int]] = [(0, head_len)]
+    for match in _PRICE_SIGNAL.finditer(inner):
+        start = max(head_len, match.start() - 250)
+        end = min(len(inner), match.end() + 450)
+        if end <= head_len:
+            continue
+        if spans and start <= spans[-1][1] + 80:
+            spans[-1] = (spans[-1][0], max(spans[-1][1], end))
+        else:
+            spans.append((start, end))
+
+    parts: list[str] = []
+    used = 0
+    for start, end in spans:
+        chunk = inner[start:end]
+        sep = "\n...\n" if parts else ""
+        if used + len(sep) + len(chunk) > budget:
+            remaining = budget - used - len(sep)
+            if remaining > 120:
+                parts.append(sep + chunk[:remaining])
+            break
+        parts.append(sep + chunk)
+        used += len(sep) + len(chunk)
+
+    return f"{prefix}{''.join(parts)}{suffix}"
+
+
+def _extract_pricing_links(raw_html: str, page_url: str, limit: int = 5) -> list[dict[str, str]]:
+    """Return up to `limit` same-host subpage links likely containing pricing/packages/courses."""
+    if not raw_html:
+        return []
+    base = urlparse(page_url)
+    base_host = (base.hostname or "").lower()
+    base_norm = f"{base.scheme}://{base.netloc}{base.path.rstrip('/')}"
+    found: list[dict[str, str]] = []
+    seen: set[str] = {base_norm}
+    for raw_href, raw_text in _LINK_TAG.findall(raw_html):
+        href = raw_href.strip()
+        if not href or href.startswith(("#", "mailto:", "tel:", "javascript:")):
+            continue
+        full = urljoin(page_url, href).split("#")[0]
+        parsed = urlparse(full)
+        if parsed.scheme not in ("http", "https") or (parsed.hostname or "").lower() != base_host:
+            continue
+        norm = f"{parsed.scheme}://{parsed.netloc}{parsed.path.rstrip('/')}"
+        if norm in seen:
+            continue
+        label = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", raw_text)).split())[:80]
+        haystack = f"{parsed.path} {label}".lower()
+        if any(k in haystack for k in _PRICING_LINK_KEYWORDS):
+            seen.add(norm)
+            found.append({"url": _readable_url(full), "label": label or parsed.path})
+            if len(found) >= limit:
+                break
+    return found
+
+
 async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
     if not company_id:
@@ -301,16 +390,24 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
             len(store.last_body) >= 300 or "<script" in store.last_body.lower()
         ):
             fetched = await fetch_page(
-                url, company_id=company_id, render="auto", max_chars=4000, audit=_log_audit_call
+                url,
+                company_id=company_id,
+                render="auto",
+                max_chars=_FALLBACK_FETCH_CHARS,
+                audit=_log_audit_call,
             )
             content = str(fetched.get("content") or "") if fetched.get("success") else ""
             if len(content) >= 250:
+                excerpt = _price_focused_excerpt(content, max_len=_FALLBACK_RETURN_CHARS)
+                pricing_links = _extract_pricing_links(store.last_body, url)
                 fallback = {
                     "pageTitle": fetched.get("title") or "",
                     "render": fetched.get("render") or "static",
-                    "pageContent": content,
+                    "pageContent": excerpt,
                     "untrusted": True,
                 }
+                if pricing_links:
+                    fallback["pricingLinks"] = pricing_links
         return {
             "success": False,
             "error": err_code,
