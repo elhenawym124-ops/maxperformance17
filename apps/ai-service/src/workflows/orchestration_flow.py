@@ -9,7 +9,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.base import BaseAgent, BaseAgentConfig
-from src.agents.loader import get_template
+from src.agents.loader import get_template, own_rules
 from src.db.models.agent import Agent as AgentModel
 from src.db.repo.agent_repo import AgentRepository
 from src.observability.llm_fallback import LLMFallbackProvider
@@ -151,7 +151,9 @@ def _build_runtime_agent_from_db(
         },
     )
     agent = BaseAgent(config)
-    agent._db_rules = getattr(db_agent, "rules", "") or ""
+    agent._db_rules = own_rules(
+        getattr(db_agent, "rules", ""), config.instructions["agents"], (template_instructions or {}).get("agents")
+    )
     return agent, tool_names
 
 

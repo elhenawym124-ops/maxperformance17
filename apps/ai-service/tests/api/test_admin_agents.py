@@ -199,6 +199,34 @@ def test_spawn_agent_with_template(client, mock_session, valid_headers):
     assert data["allowed_tools"] == ["get_product_details"]
 
 
+def test_hired_agent_keeps_no_second_copy_of_its_instructions(client, mock_session, valid_headers):
+    template = _make_mock_template()
+    template.instructions_agents = "# Support Agent Operating Rules\n- old"
+    setup_execute_mock(mock_session, template_return=template, agent_return=None)
+
+    resp = client.post(
+        "/admin/agents/spawn", json={"company_id": "comp_123", "template_slug": "support-agent"}, headers=valid_headers
+    )
+    assert resp.status_code == 201
+    assert mock_session.add.call_args.args[0].rules is None
+    assert resp.json()["persona"]["agentInstructions"] == template.instructions_agents
+
+
+@pytest.mark.parametrize(
+    ("rules", "shown"),
+    [("# Support Agent Operating Rules\n- old", None), ("ممنوع خصم أكتر من 20%", "ممنوع خصم أكتر من 20%")],
+)
+def test_agent_shows_only_the_rules_written_for_it(client, mock_session, valid_headers, rules, shown):
+    agent = _make_mock_agent()
+    agent.persona = {"agentInstructions": "# Support Agent Operating Rules\n- edited"}
+    agent.rules = rules
+    setup_execute_mock(mock_session, agent_return=agent)
+
+    resp = client.get("/admin/agents/agent_123?company_id=comp_123", headers=valid_headers)
+    assert resp.status_code == 200
+    assert resp.json()["rules"] == shown
+
+
 def test_spawn_paused_agent_answers_nobody(client, mock_session, valid_headers):
     template = _make_mock_template()
     template.channels = ["whatsapp", "messenger"]

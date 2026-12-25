@@ -823,19 +823,12 @@ class BaseAgent:
         Subclasses may override this to provide role-specific prompts.
         """
         now = _utcnow().timestamp()
-        explicit_merchant_rules = str(
+        # The agent's `rules` column is not read here: the context assembler adds it once, as <rules>.
+        merchant_rules_text = str(
             self.persona.get("merchantRules")
             or self.persona.get("merchant_rules")
             or ""
         ).strip()
-        # Avoid duplicating AGENTS.md: spawn_agent historically copied template.rules
-        # (== instructions_agents) into agent.rules. Only treat _db_rules as a separate
-        # merchant overlay when it genuinely differs from instructions["agents"].
-        raw_db_rules = str(getattr(self, "_db_rules", "") or "").strip()
-        agents_text = str(self._instructions.get("agents") or "").strip()
-        merchant_rules_text = explicit_merchant_rules or (
-            raw_db_rules if (raw_db_rules and raw_db_rules != agents_text) else ""
-        )
         cache_key = (
             hash(json.dumps(self._instructions, sort_keys=True, default=str)),
             self.model,
