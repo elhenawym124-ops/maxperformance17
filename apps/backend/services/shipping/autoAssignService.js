@@ -9,7 +9,9 @@ const { normalizeGovernorateName } = require('../../utils/orderLocationNormalize
 const { recordShipmentEvent } = require('./shipmentEventService');
 const { getPolicy } = require('./policyService');
 
-const TERMINAL_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED', 'RETURNED', 'CANCELLED'];
+const { RETURN_STATUSES } = require('./parcelStatuses');
+
+const TERMINAL_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED', ...RETURN_STATUSES, 'CANCELLED'];
 const OPEN_LOAD_STATUSES = ['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PENDING', 'ASSIGNED'];
 
 // Cache for recent suggestion results per company to correlate suggest -> apply

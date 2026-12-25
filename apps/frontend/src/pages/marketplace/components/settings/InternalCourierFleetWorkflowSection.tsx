@@ -104,6 +104,21 @@ export const InternalCourierFleetWorkflowSection: React.FC<InternalCourierFleetW
               </span>
             </div>
           </label>
+
+          <label className="flex items-start gap-3 p-3.5 rounded-xl border border-border/40 bg-muted/20 hover:bg-muted/40 cursor-pointer transition">
+            <input
+              type="checkbox"
+              checked={Boolean(courierWorkflow["trackCourierLocation"] ?? false)}
+              onChange={(e) => updateAtPath("fieldWorkflow.trackCourierLocation", e.target.checked)}
+              className="mt-0.5 rounded border-border text-primary focus:ring-primary"
+            />
+            <div>
+              <span className="text-xs font-medium text-foreground block">تتبع موقع المندوب أثناء الرحلة</span>
+              <span className="text-[11px] text-muted-foreground block mt-0.5">
+                يعمل طالما صفحة الرحلة مفتوحة على موبايل المندوب.
+              </span>
+            </div>
+          </label>
         </div>
       </div>
 

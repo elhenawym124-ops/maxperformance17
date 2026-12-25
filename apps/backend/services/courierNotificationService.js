@@ -208,7 +208,7 @@ function notifyFieldUpdate(companyId, { status, order, courier, collectedAmount,
   const eventType =
     status === 'DELIVERED'
       ? COURIER_NOTIFICATION_EVENTS.DELIVERED
-      : status === 'RETURNED' || (status === 'FAILED' && willRetry)
+      : status === 'RETURNED_AT_COMPANY' || (status === 'FAILED' && willRetry)
       ? COURIER_NOTIFICATION_EVENTS.RETURNED
       : null;
   if (!eventType) return;

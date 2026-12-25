@@ -25,6 +25,15 @@ import { shippingOpsService, ShipmentItem } from '../../services/shippingOpsServ
 import { getStatusBadge, formatDate, formatCurrency, printShipmentLabel } from './shippingOpsShared';
 import { ShipmentTransitionsBar } from './ShipmentTransitionsBar';
 
+/** The photo a courier attached to a report, kept in the event's JSON metadata */
+const proofPhotoOf = (metadata?: string | null): string | null => {
+  try {
+    return JSON.parse(metadata || '{}').photoUrl || null;
+  } catch {
+    return null;
+  }
+};
+
 export const ShippingParcelDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -474,6 +483,7 @@ export const ShippingParcelDetails: React.FC = () => {
           <div className="relative border-r-2 border-border dark:border-border me-3 pe-6 space-y-6">
             {shipment.events.map((evt) => {
               const toBadge = getStatusBadge(evt.toStatus, isEn);
+              const photoUrl = proofPhotoOf(evt.metadata);
               return (
                 <div key={evt.id} className="relative">
                   {/* Circle dot on timeline */}
@@ -496,6 +506,17 @@ export const ShippingParcelDetails: React.FC = () => {
                       <p className="text-xs text-foreground dark:text-muted-foreground">
                         {evt.notes}
                       </p>
+                    )}
+
+                    {photoUrl && (
+                      <a href={photoUrl} target="_blank" rel="noreferrer" className="inline-block">
+                        <img
+                          src={photoUrl}
+                          alt="صورة الإثبات"
+                          loading="lazy"
+                          className="h-24 w-24 rounded-lg border border-border object-cover"
+                        />
+                      </a>
                     )}
 
                     <div className="text-[11px] text-muted-foreground">

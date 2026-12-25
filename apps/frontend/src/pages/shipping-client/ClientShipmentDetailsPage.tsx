@@ -7,15 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { shippingClientApi } from './useShippingClientApi';
-
-const STATUS_LABELS: Record<string, { label: string; className: string }> = {
-  PENDING: { label: 'قيد المراجعة', className: 'bg-amber-50 text-warning border-warning' },
-  ACCEPTED: { label: 'تم القبول', className: 'bg-blue-50 text-primary border-primary' },
-  OUT_FOR_DELIVERY: { label: 'خرج للتوصيل', className: 'bg-indigo-50 text-primary border-primary' },
-  DELIVERED: { label: 'تم التسليم', className: 'bg-emerald-50 text-success border-success' },
-  RETURNED: { label: 'مرتجع', className: 'bg-rose-50 text-destructive border-destructive' },
-  CANCELLED: { label: 'ملغي', className: 'bg-muted text-foreground border-border' },
-};
+import { CLIENT_STATUS_LABELS } from './clientStatusLabels';
 
 export default function ClientShipmentDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -63,7 +55,7 @@ export default function ClientShipmentDetailsPage() {
     );
   }
 
-  const statusInfo = STATUS_LABELS[shipment.status] || {
+  const statusInfo = CLIENT_STATUS_LABELS[shipment.status] || {
     label: shipment.status,
     className: 'bg-muted/30 text-foreground border-border',
   };
@@ -178,7 +170,7 @@ export default function ClientShipmentDetailsPage() {
                   <div key={ev.id || idx} className="relative pe-4">
                     <div className="absolute -right-[7px] top-1 w-2.5 h-2.5 rounded-full bg-primary ring-4 ring-white" />
                     <div className="text-xs font-semibold text-foreground">
-                      {STATUS_LABELS[ev.toStatus]?.label || ev.toStatus || 'تحديث'}
+                      {CLIENT_STATUS_LABELS[ev.toStatus]?.label || ev.toStatus || 'تحديث'}
                     </div>
                     {ev.notes && <div className="text-xs text-foreground mt-0.5">{ev.notes}</div>}
                     <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">

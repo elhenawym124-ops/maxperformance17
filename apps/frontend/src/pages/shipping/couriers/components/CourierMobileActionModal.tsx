@@ -1,6 +1,7 @@
 import React from 'react';
 import { DeliveryRun, DeliveryRunItem } from '../../../../services/courierService';
 import { recipientOf } from '../recipient';
+import { ProofPhotoInput } from '../../../courier-portal/ProofPhotoInput';
 
 interface CourierMobileActionModalProps {
   selectedShipment: DeliveryRunItem | null;
@@ -12,6 +13,8 @@ interface CourierMobileActionModalProps {
   setCollectedAmount: (val: number) => void;
   deliveryOtp: string;
   setDeliveryOtp: (val: string) => void;
+  photo: string;
+  setPhoto: (val: string) => void;
   deliveryNotes: string;
   setDeliveryNotes: (val: string) => void;
   submitting: boolean;
@@ -29,6 +32,8 @@ export const CourierMobileActionModal: React.FC<CourierMobileActionModalProps> =
   setCollectedAmount,
   deliveryOtp,
   setDeliveryOtp,
+  photo,
+  setPhoto,
   deliveryNotes,
   setDeliveryNotes,
   submitting,
@@ -138,6 +143,12 @@ export const CourierMobileActionModal: React.FC<CourierMobileActionModalProps> =
             className="w-full px-3 py-2 bg-muted dark:bg-muted border border-border dark:border-border rounded-xl text-xs focus:outline-none"
           />
         </div>
+
+        <ProofPhotoInput
+          photo={photo}
+          onChange={setPhoto}
+          required={Boolean(run.photoRequired) && actionType !== 'DELIVERED'}
+        />
 
         <div className="grid grid-cols-2 gap-3 pt-2">
           <button

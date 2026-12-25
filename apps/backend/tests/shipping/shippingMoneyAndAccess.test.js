@@ -59,6 +59,34 @@ describe('client statements', () => {
     expect([preview.summary.netPayout, issued.netPayout, issued.lines.create[0].net]).toEqual([420, 420, 420]);
   });
 
+  test('a statement takes what was delivered or came back in its period, whenever it was created', async () => {
+    const at = (day) => new Date(`2026-12-${day}T12:00:00Z`);
+    mockDb = statementDb({ parcels: [
+      parcel('oldDeliveredNow', 'DELIVERED', { createdAt: new Date('2026-10-05'), collectedAt: at('10') }),
+      parcel('deliveredAfter', 'DELIVERED', { createdAt: at('05'), collectedAt: at('25') }),
+      parcel('cameBackNow', 'RETURNED_RECEIVED', { collectedAmount: 0, updatedAt: at('28'), events: [{ toStatus: 'RETURNED_AT_COMPANY', createdAt: at('12') }, { toStatus: 'RETURNED_RECEIVED', createdAt: at('28') }] }),
+      parcel('noDateButEvent', 'DELIVERED', { updatedAt: at('28'), events: [{ toStatus: 'DELIVERED', createdAt: at('14') }] }),
+    ] });
+    const { lines } = await settlement.preview({ companyId, merchantId: 'm1', from: '2026-12-08', to: '2026-12-15' });
+    expect(lines.map((l) => l.shipmentId)).toEqual(['oldDeliveredNow', 'cameBackNow', 'noDateButEvent']);
+
+    const open = await settlement.preview({ companyId, merchantId: 'm1' });
+    expect([open.summary.periodStart, open.summary.periodEnd]).toEqual([at('10'), at('25')]);
+  });
+
+  test('cash still with the courier is flagged, and hidden from the client', async () => {
+    const courierParcel = (id, settlementStatus, extra = {}) => parcel(id, 'DELIVERED', { courierId: 'k1', settlementStatus, collectedAt: new Date('2026-12-02'), ...extra });
+    const parcels = [courierParcel('held', 'PENDING'), courierParcel('handedIn', 'SETTLED'), parcel('noCourier', 'DELIVERED', { settlementStatus: 'PENDING' }), courierParcel('prepaid', 'PENDING', { collectedAmount: 0 })];
+    mockDb = statementDb({ parcels });
+    const { lines } = await settlement.preview({ companyId, merchantId: 'm1' });
+    expect(lines.filter((l) => l.cashWithCourier).map((l) => l.shipmentId)).toEqual(['held']);
+
+    mockDb.shippingSettlement.findFirst = async () => ({ id: 's1', merchantId: 'm1', lines: parcels.map((p) => ({ shipmentId: p.id, collectedAmount: p.collectedAmount, shippingFee: 0, codFee: 0, returnFee: 0, net: p.collectedAmount, shipment: p })) });
+    expect((await settlement.getById('s1', { companyId })).cashWithCourier).toBe(500);
+    const forClient = await settlement.getById('s1', { companyId, merchantId: 'm1', isClient: true });
+    expect(JSON.stringify(forClient)).not.toMatch(/cashWithCourier|courierId|settlementStatus/);
+  });
+
   test('partial, prepaid and hub-returned parcels are billed; already remitted and lost ones are not', async () => {
     mockDb = statementDb({
       parcels: [
@@ -202,7 +230,7 @@ describe('courier cash', () => {
     await report({ status: 'DELIVERED', collectedAmount: 450, courierId: 'k1' });
     expect(written).toEqual({});
     await report({ status: 'RETURNED' });
-    expect(written.status).toBe('RETURNED');
+    expect(written.status).toBe('RETURNED_AT_COMPANY');
   });
 
   function settleDb(shipments) {

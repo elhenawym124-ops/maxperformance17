@@ -26,6 +26,8 @@ export interface SettlementLine {
   createdAt: string;
   deliveredAt?: string;
   returnedAt?: string;
+  /** Collected by our courier and not handed in yet */
+  cashWithCourier?: boolean;
   shipment?: {
     id: string;
     barcode?: string;
@@ -57,6 +59,8 @@ export interface SettlementItem {
   returnFeesTotal: number;
   extraFeesTotal?: number;
   netPayout: number;
+  /** How much of this statement the couriers have not handed in yet */
+  cashWithCourier?: number;
   paymentMethod?: string;
   paymentReference?: string;
   treasuryTransactionId?: string;

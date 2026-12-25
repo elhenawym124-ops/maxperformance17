@@ -5,6 +5,7 @@ const internationalShippingService = require('../services/shipping/international
  */
 
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const { RETURN_STATUSES } = require('../services/shipping/parcelStatuses');
 const { quotePrice } = require('../services/shipping/policyService');
 const { recordShipmentEvent } = require('../services/shipping/shipmentEventService');
 const crypto = require('crypto');
@@ -89,7 +90,7 @@ function formatShipment(shipment) {
     remittedAt: raw.remittedAt || null,
     parentShipmentId: raw.parentShipmentId || null,
     latestEvent: raw.events?.[0] || null,
-    isStale: !['DELIVERED', 'RETURNED', 'CANCELLED', 'DELIVERED_TO_SENDER'].includes(raw.status) &&
+    isStale: !['DELIVERED', ...RETURN_STATUSES, 'CANCELLED', 'DELIVERED_TO_SENDER'].includes(raw.status) &&
       Boolean(raw.createdAt && (Date.now() - new Date(raw.createdAt).getTime()) > (11 * 24 * 60 * 60 * 1000)),
   };
 }
@@ -423,7 +424,7 @@ async function getShipments(req, res) {
           reasonCode: 'NEEDS_RTO_REVIEW'
         }
       };
-      where.status = { notIn: ['RETURNED', 'DELIVERED', 'CANCELLED'] };
+      where.status = { notIn: [...RETURN_STATUSES, 'DELIVERED', 'CANCELLED'] };
     }
 
     if (search) {
@@ -885,7 +886,7 @@ async function getDashboardStats(req, res) {
         where: { companyId, status: 'DELIVERED' },
       }),
       prisma.shipment.count({
-        where: { companyId, status: { in: ['RETURNED', 'FAILED_ATTEMPT', 'RETURN_REQUESTED'] } },
+        where: { companyId, status: { in: [...RETURN_STATUSES, 'FAILED_ATTEMPT', 'RETURN_REQUESTED'] } },
       }),
       prisma.shipment.count({
         where: { companyId, status: 'PENDING' },
@@ -902,7 +903,7 @@ async function getDashboardStats(req, res) {
       prisma.shipment.aggregate({
         where: {
           companyId,
-          status: { notIn: ['CANCELLED', 'RETURNED'] },
+          status: { notIn: ['CANCELLED', ...RETURN_STATUSES] },
           codAmount: { not: null },
         },
         _sum: { codAmount: true },
@@ -1225,7 +1226,7 @@ async function reattemptShipment(req, res) {
       return res.status(404).json({ success: false, error: 'الشحنة غير موجودة' });
     }
 
-    if (['DELIVERED', 'CANCELLED', 'RETURNED'].includes(shipment.status)) {
+    if (['DELIVERED', 'CANCELLED', ...RETURN_STATUSES].includes(shipment.status)) {
       return res.status(400).json({
         success: false,
         error: 'لا يمكن إعادة جدولة شحنة مكتملة أو ملغاة أو مرتجعة بالكامل'
@@ -2862,7 +2863,7 @@ async function getStaleShipments(req, res) {
         companyId,
         createdAt: { lte: cutoffDate },
         status: {
-          notIn: ['DELIVERED', 'RETURNED', 'CANCELLED', 'DELIVERED_TO_SENDER'],
+          notIn: ['DELIVERED', ...RETURN_STATUSES, 'CANCELLED', 'DELIVERED_TO_SENDER'],
         },
       },
       include: {

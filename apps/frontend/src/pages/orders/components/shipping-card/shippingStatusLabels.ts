@@ -10,6 +10,8 @@ const SHIPMENT_STATUS_LABELS: Record<string, string> = {
   OUT_FOR_DELIVERY: "خارج للتوصيل",
   DELIVERED: "تم التسليم",
   RETURNED: "مرتجع",
+  RETURNED_AT_COMPANY: "مرتجع",
+  POSTPONED: "مؤجل",
   RETURNED_TO_ORIGIN: "مرتجع للمصدر",
   RETURNED_TO_SENDER: "مرتجع للمرسل",
   CANCELLED: "ملغاة",

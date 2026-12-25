@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { shippingClientApi } from './useShippingClientApi';
+import { CLIENT_STATUS_LABELS } from './clientStatusLabels';
 
 interface DashboardData {
   totalShipments: number;
@@ -27,15 +28,6 @@ interface DashboardData {
     createdAt: string;
   }>;
 }
-
-const STATUS_LABELS: Record<string, { label: string; className: string }> = {
-  PENDING: { label: 'قيد المراجعة', className: 'bg-amber-50 text-warning border-warning' },
-  ACCEPTED: { label: 'تم القبول', className: 'bg-blue-50 text-primary border-primary' },
-  OUT_FOR_DELIVERY: { label: 'خرج للتوصيل', className: 'bg-indigo-50 text-primary border-primary' },
-  DELIVERED: { label: 'تم التسليم', className: 'bg-emerald-50 text-success border-success' },
-  RETURNED: { label: 'مرتجع', className: 'bg-rose-50 text-destructive border-destructive' },
-  CANCELLED: { label: 'ملغي', className: 'bg-muted text-foreground border-border' },
-};
 
 export default function ClientDashboardPage() {
   const navigate = useNavigate();
@@ -178,7 +170,7 @@ export default function ClientDashboardPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {data.recentShipments.map((s) => {
-                  const statusInfo = STATUS_LABELS[s.status] || {
+                  const statusInfo = CLIENT_STATUS_LABELS[s.status] || {
                     label: s.status,
                     className: 'bg-muted/30 text-foreground border-border',
                   };

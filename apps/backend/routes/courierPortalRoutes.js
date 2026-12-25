@@ -63,5 +63,6 @@ router.use(verifyToken.authenticateToken);
 
 router.get('/me', courierPortalController.getMe);
 router.post('/sync', courierPortalController.syncOffline);
+router.post('/location', courierPortalController.saveLocation);
 
 module.exports = router;

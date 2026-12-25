@@ -294,7 +294,7 @@ describe('Shipping Portal W3 Acceptance Tests', () => {
       expect(mockPrisma.shipment.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'ship-rto-candidate' },
-          data: expect.objectContaining({ status: 'RETURNED' }),
+          data: expect.objectContaining({ status: 'RETURNED_AT_COMPANY' }),
         })
       );
 
@@ -303,7 +303,7 @@ describe('Shipping Portal W3 Acceptance Tests', () => {
         expect.objectContaining({
           data: expect.objectContaining({
             shipmentId: 'ship-rto-candidate',
-            toStatus: 'RETURNED',
+            toStatus: 'RETURNED_AT_COMPANY',
             reasonCode: 'AUTO_RTO',
             actorType: 'SYSTEM',
           }),

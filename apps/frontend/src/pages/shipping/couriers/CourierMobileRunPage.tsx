@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowPathIcon, KeyIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import { useCourierMobileRunData } from './hooks/useCourierMobileRunData';
+import { LocationSharing } from '../../courier-portal/LocationSharing';
 import { CourierMobileTopBar } from './components/CourierMobileTopBar';
 import { CourierMobileShipmentCard } from './components/CourierMobileShipmentCard';
 import { CourierMobileActionModal } from './components/CourierMobileActionModal';
@@ -22,6 +23,9 @@ const CourierMobileRunPage: React.FC = () => {
     fieldPin,
     setFieldPin,
     deliveryOtp,
+    photo,
+    setPhoto,
+    activeToken,
     setDeliveryOtp,
     submitting,
     viewingWaybillShipment,
@@ -131,6 +135,7 @@ const CourierMobileRunPage: React.FC = () => {
 
       {/* Orders List */}
       <div className="p-3.5 sm:p-6 space-y-3 w-full max-w-[1800px] mx-auto">
+        {run.trackLocation && <LocationSharing runId={run.id} token={activeToken} />}
         {displayedShipments.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted-foreground">لا توجد طلبات في هذا التبويب</div>
         ) : (
@@ -159,6 +164,8 @@ const CourierMobileRunPage: React.FC = () => {
         setCollectedAmount={setCollectedAmount}
         deliveryOtp={deliveryOtp}
         setDeliveryOtp={setDeliveryOtp}
+        photo={photo}
+        setPhoto={setPhoto}
         deliveryNotes={deliveryNotes}
         setDeliveryNotes={setDeliveryNotes}
         submitting={submitting}

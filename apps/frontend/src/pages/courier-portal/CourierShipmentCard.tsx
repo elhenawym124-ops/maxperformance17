@@ -8,6 +8,7 @@ import {
   CloudArrowUpIcon,
 } from '@heroicons/react/24/outline';
 import { recipientOf } from '../shipping/couriers/recipient';
+import { isUndelivered, parcelStatusText } from '../shipping/couriers/parcelStatus';
 
 interface CourierShipmentCardProps {
   shipment: any;
@@ -27,7 +28,7 @@ export const CourierShipmentCard: React.FC<CourierShipmentCardProps> = ({
   const city = shipment.destinationCity || shipment.destinationGovernorate || shipment.order?.governorate || '';
   const totalCod = Number(shipment.order?.total ?? shipment.codAmount ?? 0);
   const isDelivered = shipment.status === 'DELIVERED';
-  const isReturned = ['RETURNED', 'FAILED', 'CANCELLED'].includes(shipment.status);
+  const isReturned = isUndelivered(shipment.status);
 
   return (
     <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl p-3.5 shadow-xs space-y-3">
@@ -47,13 +48,13 @@ export const CourierShipmentCard: React.FC<CourierShipmentCardProps> = ({
             {isReturned && (
               <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive border border-destructive">
                 <XCircleIcon className="w-3 h-3" />
-                تعذر / مرتجع
+                {parcelStatusText(shipment.status)}
               </span>
             )}
             {!isDelivered && !isReturned && (
               <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border border-primary">
                 <ClockIcon className="w-3 h-3" />
-                قيد التوصيل
+                {parcelStatusText(shipment.status)}
               </span>
             )}
           </div>

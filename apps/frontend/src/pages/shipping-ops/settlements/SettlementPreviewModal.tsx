@@ -6,6 +6,7 @@ import {
   PreviewData,
   formatEgp,
 } from './SettlementTypes';
+import { CashWithCourierNotice } from './CashWithCourierNotice';
 
 interface SettlementPreviewModalProps {
   isOpen: boolean;
@@ -154,7 +155,7 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
           </div>
           <div>
             <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-              من تاريخ
+              التسليم من
             </label>
             <input
               type="date"
@@ -165,7 +166,7 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
           </div>
           <div>
             <label className="block text-xs font-medium text-foreground dark:text-muted-foreground mb-1">
-              إلى تاريخ
+              إلى
             </label>
             <input
               type="date"
@@ -187,6 +188,11 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
         <div className="flex-1 overflow-auto p-4 space-y-4">
           {preview ? (
             <>
+              <CashWithCourierNotice
+                amount={preview.lines
+                  .filter((l) => l.cashWithCourier && selectedShipmentIds.includes(l.shipmentId))
+                  .reduce((sum, l) => sum + l.collectedAmount, 0)}
+              />
               {/* Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-6 gap-2 text-center">
                 <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">
@@ -299,6 +305,9 @@ export const SettlementPreviewModal: React.FC<SettlementPreviewModalProps> = ({
                               >
                                 {l.status === 'DELIVERED' ? 'مسلمة' : 'مرتجع'}
                               </span>
+                              {l.cashWithCourier && (
+                                <div className="mt-0.5 text-[10px] text-warning">مع المندوب</div>
+                              )}
                             </td>
                             <td className="p-2 text-left tabular-nums">{formatEgp(l.collectedAmount)}</td>
                             <td className="p-2 text-left tabular-nums text-destructive">

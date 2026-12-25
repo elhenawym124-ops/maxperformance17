@@ -36,7 +36,7 @@ function mapCarrierStatusToStoreStatus(carrierStatus) {
   if (['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DISPATCHED', 'SHIPPED'].includes(norm)) {
     return { orderStatus: 'SHIPPED', customStatusCode: 'OUT_FOR_DELIVERY', paymentStatus: null, isCancelled: false };
   }
-  if (norm === 'DELAYED') {
+  if (norm === 'DELAYED' || norm === 'POSTPONED') {
     return { orderStatus: 'SHIPPED', customStatusCode: 'DELAYED_WITH_CAPTAIN', paymentStatus: null, isCancelled: false };
   }
   if (norm === 'CANCELLED') {

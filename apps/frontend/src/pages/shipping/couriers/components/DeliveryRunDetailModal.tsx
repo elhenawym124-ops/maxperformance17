@@ -7,12 +7,14 @@ import {
   ArrowRightCircleIcon,
   XMarkIcon,
   NoSymbolIcon,
-  KeyIcon
+  KeyIcon,
+  MapPinIcon
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import courierService, { DeliveryRun, DeliveryRunItem } from '../../../../services/courierService';
 import { codDue } from '../codDue';
 import { recipientOf } from '../recipient';
+import { isUndelivered, parcelStatusText } from '../parcelStatus';
 
 interface DeliveryRunDetailModalProps {
   selectedRun: DeliveryRun;
@@ -115,6 +117,17 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
               <div className="text-xs text-muted-foreground">المندوب المستلم</div>
               <div className="font-semibold text-foreground dark:text-muted-foreground mt-0.5">{selectedRun.courier?.name}</div>
               <div className="text-[11px] text-muted-foreground font-mono" dir="ltr">{selectedRun.courier?.phone}</div>
+              {selectedRun.lastLocation && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${selectedRun.lastLocation.latitude},${selectedRun.lastLocation.longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline print:hidden"
+                >
+                  <MapPinIcon className="w-3.5 h-3.5" />
+                  آخر موقع {new Date(selectedRun.lastLocation.recordedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
+                </a>
+              )}
             </div>
             <div>
               <div className="text-xs text-muted-foreground">تاريخ الخروج</div>
@@ -169,7 +182,7 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
                     </td>
                     <td className="py-2.5 px-3">
                       <span className="font-medium text-foreground dark:text-muted-foreground">
-                        {s.status === 'DELIVERED' ? 'تم التسليم' : s.status === 'RETURNED' ? 'مرتجع' : s.status === 'DELAYED' ? 'مؤجل' : 'في الطريق'}
+                        {parcelStatusText(s.status)}
                       </span>
                     </td>
                     <td className="py-2.5 px-3 print:hidden">
@@ -183,7 +196,7 @@ export const DeliveryRunDetailModal: React.FC<DeliveryRunDetailModalProps> = ({
                           بوليصة
                         </button>
                         {!['SETTLED', 'CANCELLED'].includes(selectedRun.status) &&
-                         !['DELIVERED', 'RETURNED', 'FAILED', 'CANCELLED'].includes(s.status) && (
+                         s.status !== 'DELIVERED' && !isUndelivered(s.status) && (
                           <button
                             onClick={() => onOpenReassign(s)}
                             title="إعادة إسناد الطرد لمندوب آخر"

@@ -6,6 +6,7 @@ import {
   SETTLEMENT_STATUS_MAP,
   formatEgp,
 } from './SettlementTypes';
+import { CashWithCourierNotice } from './CashWithCourierNotice';
 
 interface SettlementDetailModalProps {
   isOpen: boolean;
@@ -156,6 +157,9 @@ export const SettlementDetailModal: React.FC<SettlementDetailModalProps> = ({
             <div className="text-center py-12 text-muted-foreground">جارٍ تحميل البيانات...</div>
           ) : settlement ? (
             <>
+              {settlement.status !== 'PAID' && settlement.status !== 'REJECTED' && (
+                <CashWithCourierNotice amount={settlement.cashWithCourier} />
+              )}
               {/* Metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-6 gap-2 text-center">
                 <div className="bg-muted dark:bg-muted p-2.5 rounded-lg border border-border dark:border-border">

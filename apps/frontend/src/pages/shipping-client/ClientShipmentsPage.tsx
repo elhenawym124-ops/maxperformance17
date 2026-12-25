@@ -7,6 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { shippingClientApi } from './useShippingClientApi';
+import { CLIENT_STATUS_LABELS } from './clientStatusLabels';
 
 const STATUS_FILTERS = [
   { value: 'ALL', label: 'جميع الحالات' },
@@ -17,15 +18,6 @@ const STATUS_FILTERS = [
   { value: 'RETURNED', label: 'مرتجع' },
   { value: 'CANCELLED', label: 'ملغي' },
 ];
-
-const STATUS_STYLES: Record<string, { label: string; className: string }> = {
-  PENDING: { label: 'قيد المراجعة', className: 'bg-amber-50 text-warning border-warning' },
-  ACCEPTED: { label: 'تم القبول', className: 'bg-blue-50 text-primary border-primary' },
-  OUT_FOR_DELIVERY: { label: 'خرج للتوصيل', className: 'bg-indigo-50 text-primary border-primary' },
-  DELIVERED: { label: 'تم التسليم', className: 'bg-emerald-50 text-success border-success' },
-  RETURNED: { label: 'مرتجع', className: 'bg-rose-50 text-destructive border-destructive' },
-  CANCELLED: { label: 'ملغي', className: 'bg-muted text-foreground border-border' },
-};
 
 export default function ClientShipmentsPage() {
   const navigate = useNavigate();
@@ -176,7 +168,7 @@ export default function ClientShipmentsPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {shipments.map((s) => {
-                  const statusInfo = STATUS_STYLES[s.status] || {
+                  const statusInfo = CLIENT_STATUS_LABELS[s.status] || {
                     label: s.status,
                     className: 'bg-muted/30 text-foreground border-border',
                   };

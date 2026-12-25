@@ -7,16 +7,23 @@ const { getJwtSecret } = require('../utils/jwtSecret');
 const { buildInstalledMarketplaceAppSettings } = require('../utils/marketplaceAppSettings');
 const { notifyRunDispatched, notifyFieldUpdate, sendCourierNotification, COURIER_NOTIFICATION_EVENTS } = require('./courierNotificationService');
 
+const { currentStatus, RETURN_STATUSES, WITH_COURIER_STATUSES } = require('./shipping/parcelStatuses');
+const { validateTransition, getCustomerFacingStatus } = require('./shipping/shippingStatusMachine');
+const { saveMegaProofImages } = require('./mega/megaProofImages');
+
 const DELIVERED_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED'];
 
 // Field-facing statuses a courier may set — anything else is rejected instead of stored verbatim
-const ALLOWED_FIELD_STATUSES = ['DELIVERED', 'PARTIALLY_DELIVERED', 'COMPLETED', 'REMITTED', 'RETURNED', 'FAILED', 'DELAYED'];
+const ALLOWED_FIELD_STATUSES = ['DELIVERED', 'PARTIALLY_DELIVERED', 'COMPLETED', 'REMITTED', 'RETURNED', 'RETURNED_AT_COMPANY', 'FAILED', 'DELAYED', 'POSTPONED'];
 
 // Parcels still in the courier's hands: a run holding any of these cannot be closed or settled
 const IN_FIELD_STATUSES = ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PENDING'];
 
 // Run states whose shipments are financially or operationally closed
 const LOCKED_RUN_STATUSES = ['SETTLED', 'CANCELLED'];
+
+// A courier's position is only followed while the run is out
+const TRACKED_RUN_STATUSES = ['DISPATCHED', 'IN_PROGRESS'];
 
 const serviceError = (message, statusCode, code) => {
   const err = new Error(message);
@@ -157,7 +164,7 @@ async function listCouriers(companyId, { search, status, isActive, restrictToCou
     }),
     prisma.shipment.groupBy({
       by: ['courierId'],
-      where: { companyId, courierId: { in: courierIds }, status: { in: ['RETURNED', 'FAILED', 'CANCELLED'] } },
+      where: { companyId, courierId: { in: courierIds }, status: { in: [...RETURN_STATUSES, 'FAILED', 'CANCELLED'] } },
       _count: { _all: true }
     })
   ]);
@@ -731,8 +738,8 @@ async function listDeliveryRuns(companyId, { courierId, status, dateFrom, dateTo
     totalCODExpected: normalizeAmount(run.totalCODExpected),
     totalCODCollected: normalizeAmount(run.totalCODCollected),
     deliveredCount: run.shipments.filter((s) => DELIVERED_STATUSES.includes(s.status)).length,
-    returnedCount: run.shipments.filter((s) => ['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)).length,
-    pendingCount: run.shipments.filter((s) => !DELIVERED_STATUSES.includes(s.status) && !['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)).length
+    returnedCount: run.shipments.filter((s) => [...RETURN_STATUSES, 'FAILED', 'CANCELLED'].includes(s.status)).length,
+    pendingCount: run.shipments.filter((s) => !DELIVERED_STATUSES.includes(s.status) && ![...RETURN_STATUSES, 'FAILED', 'CANCELLED'].includes(s.status)).length
   }));
 
   return {
@@ -795,6 +802,10 @@ async function getDeliveryRunById(companyId, runId) {
   const pinRequired = run.courierId ? await isCourierPinRequired(companyId, run.courierId) : false;
   // OTP delivery proof gating: exposed so the mobile page collects the customer's code
   const otpRequired = await isDeliveryOtpRequired(companyId);
+  const fieldWorkflow = await getFieldWorkflow(companyId);
+  const lastLocation = await prisma.courierLocation
+    ?.findFirst({ where: { courierId: run.courierId, runId: run.id } })
+    .catch(() => null);
 
   let mobileToken = null;
   try {
@@ -824,6 +835,9 @@ async function getDeliveryRunById(companyId, runId) {
     mobileToken,
     pinRequired,
     otpRequired,
+    photoRequired: Boolean(fieldWorkflow.requirePhotoProofOnReturn),
+    trackLocation: Boolean(fieldWorkflow.trackCourierLocation) && TRACKED_RUN_STATUSES.includes(run.status),
+    lastLocation: lastLocation || null,
     totalCODExpected: normalizeAmount(run.totalCODExpected),
     totalCODCollected: normalizeAmount(run.totalCODCollected),
     courier: {
@@ -869,10 +883,10 @@ function withoutOtpHash({ otpHash: _otpHash, ...shipment }) {
  * - runId and courierId (when the caller is a field courier) are enforced as ownership filters
  * - shipments of SETTLED/CANCELLED runs are locked
  */
-async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status, collectedAmount, deliveryNotes, userId, courierId, pin, pinVerified, otp, failureReasonCode, nextAttemptDate, localId }) {
+async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status, collectedAmount, deliveryNotes, userId, courierId, pin, pinVerified, otp, photo, failureReasonCode, nextAttemptDate, localId }) {
   const prisma = getSharedPrismaClient();
 
-  const normalizedStatus = String(status || '').toUpperCase();
+  const normalizedStatus = currentStatus(String(status || '').toUpperCase());
   if (!ALLOWED_FIELD_STATUSES.includes(normalizedStatus)) {
     throw serviceError(`حالة تسليم غير معروفة: ${normalizedStatus || '(فارغة)'}`, 400);
   }
@@ -910,6 +924,12 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
       resolveCollectedCash(shipment, collectedAmount) === collectedOrDue(shipment);
     if (sameReport) return withoutOtpHash(shipment); // a retry of the same delivery
     throw serviceError('الشحنة مسجلة كمُسلّمة، والتعديل عليها من الإدارة فقط', 409, 'ALREADY_DELIVERED');
+  }
+
+  if (courierId && !WITH_COURIER_STATUSES.includes(shipment.status)) {
+    if (currentStatus(shipment.status) === normalizedStatus) return withoutOtpHash(shipment); // a retry
+    const { labelAr } = getCustomerFacingStatus(shipment.status);
+    throw serviceError(`الطرد لم يعد معك (${labelAr})، والتعديل عليه من الإدارة فقط`, 409, 'NOT_WITH_COURIER');
   }
 
   // 🔐 Field PIN: when the fleet setting requires it and the courier has a PIN set,
@@ -998,13 +1018,13 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
     updateData.collectedAmount = resolveCollectedCash(shipment, collectedAmount);
     updateData.collectedAt = new Date();
     updateData.otpAttempts = 0;
-  } else if (normalizedStatus === 'RETURNED' || normalizedStatus === 'FAILED') {
-    updateData.status = normalizedStatus === 'FAILED' ? 'FAILED' : 'RETURNED';
+  } else if (normalizedStatus === 'RETURNED_AT_COMPANY' || normalizedStatus === 'FAILED') {
+    updateData.status = normalizedStatus;
     const priorCollected = normalizeAmount(shipment.collectedAmount);
     // Never silently erase cash already collected — it stays on the shipment for reconciliation
     updateData.collectedAmount = priorCollected > 0 ? priorCollected : 0;
 
-    if (normalizedStatus === 'RETURNED') {
+    if (normalizedStatus === 'RETURNED_AT_COMPANY') {
       try {
         const policyService = require('./shipping/policyService');
         const policy = await policyService.getPolicy(companyId, prisma);
@@ -1045,7 +1065,22 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
       }
     }
   } else {
-    updateData.status = 'DELAYED';
+    // Same rule as the office: the company may have switched postponing off
+    const policy = await require('./shipping/policyService').getPolicy(companyId, prisma).catch(() => ({}));
+    const check = validateTransition('OUT_FOR_DELIVERY', 'POSTPONED', { policy });
+    if (!check.allowed) throw serviceError(check.error, 409, check.code);
+    updateData.status = 'POSTPONED';
+    if (nextAttemptDate) updateData.nextAttemptDate = new Date(nextAttemptDate);
+  }
+
+  // 📷 Proof photo: optional on delivery, and required on the rest when the fleet asks for it
+  let photoUrl = null;
+  if (photo) {
+    const [image] = await saveMegaProofImages({ companyId, trackingNumber: shipment.trackingNumber || shipment.id, images: [photo] });
+    if (!image) throw serviceError('صورة الإثبات غير صالحة، التقطها مرة أخرى', 400, 'INVALID_PHOTO');
+    photoUrl = image.url;
+  } else if (courierId && !isDelivered && (await getFieldWorkflow(companyId)).requirePhotoProofOnReturn) {
+    throw serviceError('صورة الإثبات مطلوبة عند تعذر التسليم أو تأجيله', 400, 'PHOTO_REQUIRED');
   }
 
   const savedShipment = await prisma.$transaction(async (tx) => {
@@ -1056,6 +1091,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
 
     const eventMetadata = {};
     if (localId) eventMetadata.localId = localId;
+    if (photoUrl) eventMetadata.photoUrl = photoUrl;
     if (failureReasonCode) eventMetadata.failureReasonCode = failureReasonCode;
     if (normalizedStatus === 'FAILED') {
       eventMetadata.attemptCount = (shipment.attemptCount || 0) + 1;
@@ -1094,9 +1130,9 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
 
         if (updateData.status === 'DELIVERED') {
           orderStatus = 'DELIVERED';
-        } else if (updateData.status === 'RETURNED') {
+        } else if (updateData.status === 'RETURNED_AT_COMPANY') {
           orderStatus = 'RETURNED';
-        } else if (updateData.status === 'DELAYED') {
+        } else if (updateData.status === 'POSTPONED') {
           orderStatus = 'OUT_FOR_DELIVERY';
           customStatusCode = 'DELAYED_WITH_CAPTAIN';
         }
@@ -1134,7 +1170,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
       } catch (profitErr) {
         console.warn('⚠️ [COURIER_SERVICE] Profit calculation warning:', profitErr.message);
       }
-    } else if (updateData.status === 'RETURNED') {
+    } else if (updateData.status === 'RETURNED_AT_COMPANY') {
       try {
         const policyService = require('./shipping/policyService');
         const policy = await policyService.getPolicy(companyId, tx);
@@ -1165,7 +1201,7 @@ async function updateDeliveryRunShipment(companyId, { shipmentId, runId, status,
               companyId,
               shipmentId,
               fromStatus: shipment.status,
-              toStatus: 'RETURNED',
+              toStatus: 'RETURNED_AT_COMPANY',
               reasonCode: 'RTO_COST_APPLIED',
               notes: `تطبيق تكلفة رحلة العودة (RTO): ${rtoPrice} ج.م`,
               actorType: 'COURIER',
@@ -1617,6 +1653,19 @@ async function isCourierPinRequired(companyId, courierId) {
   }
 }
 
+/** The fleet's field rules, with defaults filled in */
+async function getFieldWorkflow(companyId) {
+  try {
+    const fleetApp = await getSharedPrismaClient().companyApp.findFirst({
+      where: { companyId, app: { slug: 'internal-courier-fleet' } },
+      select: { settings: true }
+    });
+    return buildInstalledMarketplaceAppSettings('internal-courier-fleet', fleetApp?.settings || {}, {})?.fieldWorkflow || {};
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Is OTP delivery proof enabled for this company? (fleet setting fieldWorkflow.requireDeliveryOtp)
  */
@@ -1805,12 +1854,12 @@ async function getCouriersPerformance(companyId, { from, to } = {}) {
     }),
     prisma.shipment.groupBy({
       by: ['courierId'],
-      where: { ...baseWhere, status: { in: ['RETURNED', 'FAILED', 'CANCELLED'] } },
+      where: { ...baseWhere, status: { in: [...RETURN_STATUSES, 'FAILED', 'CANCELLED'] } },
       _count: { _all: true }
     }),
     prisma.shipment.groupBy({
       by: ['courierId'],
-      where: { ...baseWhere, status: { in: ['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PENDING', 'DELAYED'] } },
+      where: { ...baseWhere, status: { in: ['OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PENDING', 'DELAYED', 'POSTPONED'] } },
       _count: { _all: true }
     }),
     prisma.courier.findMany({
@@ -2306,6 +2355,8 @@ module.exports = {
   getCouriersPerformance,
   reassignShipments,
   resendShipmentOtp,
+  getFieldWorkflow,
+  TRACKED_RUN_STATUSES,
   revokeDeliveryRunLink,
   ensureCourierTables,
   uploadCourierDocument,

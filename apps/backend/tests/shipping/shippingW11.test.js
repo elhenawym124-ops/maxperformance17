@@ -689,7 +689,7 @@ describe('SHIP-W11 Acceptance Gate', () => {
 
       expect(res.success).toBe(true);
       expect(res.rtoCount).toBe(1);
-      expect(updatedData.status).toBe('RETURNED');
+      expect(updatedData.status).toBe('RETURNED_AT_COMPANY');
       expect(updatedData.rtoCost).toBe(40);
       expect(updatedData.marginAmount).toBe(30); // 70 - 0 - 40 = 30
 
@@ -783,7 +783,7 @@ describe('SHIP-W11 Acceptance Gate', () => {
 
       const res = await shippingRtoService.evaluate('company-w11-1');
       expect(res.success).toBe(true);
-      expect(updatedData.status).toBe('RETURNED');
+      expect(updatedData.status).toBe('RETURNED_AT_COMPANY');
       expect(updatedData.rtoCost).toBe(null);
       expect(updatedData.marginAmount).toBe(70);
 

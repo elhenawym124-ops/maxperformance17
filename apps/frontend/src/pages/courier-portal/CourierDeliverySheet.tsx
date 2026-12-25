@@ -15,6 +15,7 @@ import courierPortalApi, {
 } from './services/courierPortalApi';
 import { dropRefused, enqueueAction, newLocalId } from './services/offlineQueue';
 import { recipientOf } from '../shipping/couriers/recipient';
+import { ProofPhotoInput } from './ProofPhotoInput';
 import { DateInput } from '../../components/ui/DateInput';
 
 export type DeliverySheetActionType = 'DELIVERED' | 'FAILED' | 'DELAYED';
@@ -25,6 +26,8 @@ interface CourierDeliverySheetProps {
   runId: string;
   shipment: any;
   otpRequired?: boolean;
+  /** The company asks for a photo whenever a parcel is not delivered */
+  photoRequired?: boolean;
   onActionComplete: (result: {
     status: DeliverySheetActionType;
     collectedAmount?: number;
@@ -39,6 +42,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
   runId,
   shipment,
   otpRequired = false,
+  photoRequired = false,
   onActionComplete,
 }) => {
   const navigate = useNavigate();
@@ -49,6 +53,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
   const [failureReasonCode, setFailureReasonCode] = useState<string>('');
   const [nextAttemptDate, setNextAttemptDate] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
+  const [photo, setPhoto] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   // Initialize values when shipment changes or modal opens
@@ -58,6 +63,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
       setCollectedAmount(orderTotal);
       setOtp('');
       setNotes('');
+      setPhoto('');
       setFailureReasonCode(failureReasons[0]?.code || "CUSTOMER_UNAVAILABLE");
       // default next attempt date to tomorrow
       const tomorrow = new Date();
@@ -116,6 +122,11 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
       }
     }
 
+    if (photoRequired && actionType !== 'DELIVERED' && !photo) {
+      toast.error('التقط صورة الإثبات أولاً');
+      return;
+    }
+
     setSubmitting(true);
 
     const payload = {
@@ -125,6 +136,7 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
       otp: actionType === 'DELIVERED' && otp.trim() ? otp.trim() : undefined,
       failureReasonCode: actionType === 'FAILED' ? failureReasonCode : undefined,
       notes: notes.trim() || undefined,
+      photo: photo || undefined,
       nextAttemptDate: actionType !== 'DELIVERED' ? nextAttemptDate : undefined,
     };
 
@@ -343,6 +355,12 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
               </div>
             </div>
           )}
+
+          <ProofPhotoInput
+            photo={photo}
+            onChange={setPhoto}
+            required={photoRequired && actionType !== 'DELIVERED'}
+          />
 
           {/* Notes field for all options */}
           <div>

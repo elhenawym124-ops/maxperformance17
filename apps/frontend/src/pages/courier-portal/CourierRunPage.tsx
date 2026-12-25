@@ -15,6 +15,8 @@ import CourierBarcodeScannerModal from './CourierBarcodeScannerModal';
 import CourierRefusedActions from './CourierRefusedActions';
 import { useOfflineQueue } from './services/offlineQueue';
 import { recipientOf } from '../shipping/couriers/recipient';
+import { isUndelivered } from '../shipping/couriers/parcelStatus';
+import { LocationSharing } from './LocationSharing';
 
 type FilterTab = 'ALL' | 'PENDING' | 'DELIVERED' | 'RETURNED';
 
@@ -70,7 +72,7 @@ export const CourierRunPage: React.FC = () => {
 
   const filteredShipments = shipments.filter((s) => {
     const isDelivered = s.status === 'DELIVERED';
-    const isReturned = ['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status);
+    const isReturned = isUndelivered(s.status);
     const isPending = !isDelivered && !isReturned;
 
     if (tab === 'PENDING' && !isPending) return false;
@@ -99,7 +101,7 @@ export const CourierRunPage: React.FC = () => {
     let returned = 0;
     for (const s of shipments) {
       if (s.status === 'DELIVERED') delivered++;
-      else if (['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)) returned++;
+      else if (isUndelivered(s.status)) returned++;
       else remaining++;
     }
     return { all: shipments.length, pending: remaining, delivered, returned };
@@ -194,6 +196,7 @@ export const CourierRunPage: React.FC = () => {
               <p className="text-[11px] text-muted-foreground">
                 {counts.delivered} مسلّم من {counts.all} طرد
               </p>
+              {run.trackLocation && <LocationSharing runId={run.id} />}
             </div>
           </div>
 
@@ -321,6 +324,7 @@ export const CourierRunPage: React.FC = () => {
           runId={run.id}
           shipment={activeShipment}
           otpRequired={Boolean(run.otpRequired)}
+          photoRequired={Boolean(run.photoRequired)}
           onActionComplete={handleActionComplete}
         />
       )}

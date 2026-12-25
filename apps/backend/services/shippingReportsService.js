@@ -8,6 +8,7 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { normalizeGovernorateName } = require('../utils/orderLocationNormalizer');
 const { parseCourierGovernorates } = require('./shipping/autoAssignService');
+const { RETURN_STATUSES } = require('./shipping/parcelStatuses');
 
 function round2(num) {
   const n = Number(num);
@@ -68,7 +69,7 @@ async function getSummaryReport(companyId, { from, to } = {}) {
     const st = String(group.status || '').toUpperCase();
     if (st === 'DELIVERED') {
       delivered += count;
-    } else if (st === 'RETURNED') {
+    } else if (RETURN_STATUSES.includes(st)) {
       returned += count;
     } else if (st === 'FAILED' || st === 'FAILED_ATTEMPT') {
       failed += count;
@@ -302,7 +303,7 @@ async function getByGovernorateReport(companyId, { from, to } = {}) {
     const st = String(group.status || '').toUpperCase();
     if (st === 'DELIVERED') {
       target.delivered += count;
-    } else if (st === 'RETURNED') {
+    } else if (RETURN_STATUSES.includes(st)) {
       target.returned += count;
     } else if (st === 'FAILED' || st === 'FAILED_ATTEMPT') {
       target.failed += count;
@@ -450,7 +451,7 @@ async function getByClientReport(companyId, { from, to } = {}) {
         : Number(group._sum.codAmount || 0);
       target.codCollected += collected;
       target.shippingFees += Number(group._sum.cost || 0);
-    } else if (st === 'RETURNED') {
+    } else if (RETURN_STATUSES.includes(st)) {
       target.returned += count;
       target.shippingFees += Number(group._sum.cost || 0);
     } else {
@@ -570,7 +571,7 @@ async function getByCourierReport(companyId, { from, to } = {}) {
     const st = String(group.status || '').toUpperCase();
     if (st === 'DELIVERED') {
       stat.delivered += count;
-    } else if (st === 'RETURNED') {
+    } else if (RETURN_STATUSES.includes(st)) {
       stat.returned += count;
     }
   }
@@ -903,7 +904,7 @@ async function getCoverageReport(companyId, { from, to, governorate } = {}) {
   }
 
   // 2. Fetch open shipments for this company
-  const TERMINAL_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED', 'RETURNED', 'CANCELLED'];
+  const TERMINAL_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED', ...RETURN_STATUSES, 'CANCELLED'];
   const dateFilter = buildDateFilter(from, to);
   const whereShipments = {
     companyId,
@@ -1084,7 +1085,7 @@ async function getGeoReport(companyId, { from, to } = {}) {
   });
 
   const DELIVERED_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED'];
-  const RTO_STATUSES = ['RETURNED', 'RTO', 'FAILED'];
+  const RTO_STATUSES = [...RETURN_STATUSES, 'RTO', 'FAILED'];
 
   const groups = new Map();
 
@@ -1315,7 +1316,7 @@ async function getMissionsReport(companyId, { from, to } = {}) {
   });
 
   const DELIVERED_STATUSES = ['DELIVERED', 'COMPLETED', 'REMITTED'];
-  const FAILED_STATUSES = ['FAILED', 'FAILED_ATTEMPT', 'RETURNED', 'CANCELLED'];
+  const FAILED_STATUSES = ['FAILED', 'FAILED_ATTEMPT', ...RETURN_STATUSES, 'CANCELLED'];
 
   const rows = runs.map((run) => {
     const totalShipments = run.totalShipments || run.shipments.length;

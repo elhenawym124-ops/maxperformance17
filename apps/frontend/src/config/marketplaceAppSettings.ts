@@ -390,6 +390,7 @@ export const DEFAULT_INTERNAL_COURIER_FLEET_SETTINGS = {
     autoUpdateOrderStatusOnDelivery: true,
     allowPartialDelivery: true,
     requirePhotoProofOnReturn: false,
+    trackCourierLocation: false,
   },
   commission: {
     defaultType: "PER_ORDER",

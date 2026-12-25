@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, DollarSign, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { SettlementItem, formatEgp } from './SettlementTypes';
+import { CashWithCourierNotice } from './CashWithCourierNotice';
 
 interface SettlementPayModalProps {
   isOpen: boolean;
@@ -23,6 +24,18 @@ export const SettlementPayModal: React.FC<SettlementPayModalProps> = ({
   const [treasuryAccountId, setTreasuryAccountId] = useState('');
   const [accounts, setAccounts] = useState<{ id: string; name: string; balance?: number }[]>([]);
   const [loading, setLoading] = useState(false);
+  const [cashWithCourier, setCashWithCourier] = useState(0);
+  const settlementId = settlement?.id;
+
+  // The list opens this without the statement's details, so ask for the live amount
+  useEffect(() => {
+    setCashWithCourier(0);
+    if (!isOpen || !settlementId) return;
+    fetch(`/api/v1/shipping-portal/settlements/${settlementId}`, { headers: authHeaders })
+      .then((res) => res.json())
+      .then((data) => setCashWithCourier(data?.data?.cashWithCourier || 0))
+      .catch(() => {});
+  }, [isOpen, settlementId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -102,6 +115,8 @@ export const SettlementPayModal: React.FC<SettlementPayModalProps> = ({
               {settlement.settlementNumber}
             </span>
           </div>
+
+          <CashWithCourierNotice amount={cashWithCourier} />
 
           <div>
             <label className="block font-medium text-foreground dark:text-muted-foreground mb-1">

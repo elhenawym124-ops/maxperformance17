@@ -464,6 +464,11 @@ async function applyTransition(shipmentOrId, toStatus, ctx = {}) {
       }
     }
 
+    if (targetStatus === 'POSTPONED' && ctx.nextAttemptDate) {
+      updateData.nextAttemptDate = new Date(ctx.nextAttemptDate);
+      eventMetadata.nextAttemptDate = updateData.nextAttemptDate;
+    }
+
     // 4.3 RETURNED_AT_COMPANY
     if (updateData.status === 'RETURNED_AT_COMPANY' || targetStatus === 'RETURNED_AT_COMPANY') {
       if (policy?.rtoChargeReturnLeg) {

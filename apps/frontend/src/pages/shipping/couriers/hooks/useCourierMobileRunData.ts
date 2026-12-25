@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { codDue } from '../codDue';
+import { isUndelivered } from '../parcelStatus';
 import courierService, {
   DeliveryRun,
   DeliveryRunItem,
@@ -37,6 +38,7 @@ export const useCourierMobileRunData = () => {
   const [deliveryNotes, setDeliveryNotes] = useState<string>('');
   const [fieldPin, setFieldPin] = useState<string>('');
   const [deliveryOtp, setDeliveryOtp] = useState<string>('');
+  const [photo, setPhoto] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [viewingWaybillShipment, setViewingWaybillShipment] = useState<DeliveryRunItem | null>(null);
 
@@ -117,6 +119,7 @@ export const useCourierMobileRunData = () => {
     setCollectedAmount(codDue(shipment));
     setDeliveryNotes('');
     setDeliveryOtp('');
+    setPhoto('');
   };
 
   const handleConfirmAction = async () => {
@@ -137,6 +140,11 @@ export const useCourierMobileRunData = () => {
       return;
     }
 
+    if (run.photoRequired && actionType !== 'DELIVERED' && !photo) {
+      toast.error('التقط صورة الإثبات أولاً');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await courierService.updateShipmentStatus(
@@ -148,6 +156,7 @@ export const useCourierMobileRunData = () => {
           deliveryNotes: deliveryNotes?.trim() || undefined,
           pin: run.pinRequired ? fieldPin.trim() : undefined,
           otp: actionType === 'DELIVERED' && run.otpRequired ? deliveryOtp.trim() : undefined,
+          photo: photo || undefined,
         },
         sessionToken || token
       );
@@ -173,9 +182,9 @@ export const useCourierMobileRunData = () => {
 
   const allShipments = run?.shipments || [];
   const deliveredShipments = allShipments.filter((s) => s.status === 'DELIVERED');
-  const returnedShipments = allShipments.filter((s) => ['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status));
+  const returnedShipments = allShipments.filter((s) => isUndelivered(s.status));
   const pendingShipments = allShipments.filter(
-    (s) => !['DELIVERED', 'RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)
+    (s) => s.status !== 'DELIVERED' && !isUndelivered(s.status)
   );
 
   const displayedShipments =
@@ -202,6 +211,9 @@ export const useCourierMobileRunData = () => {
     setFieldPin,
     deliveryOtp,
     setDeliveryOtp,
+    photo,
+    setPhoto,
+    activeToken: sessionToken || token,
     submitting,
     viewingWaybillShipment,
     setViewingWaybillShipment,

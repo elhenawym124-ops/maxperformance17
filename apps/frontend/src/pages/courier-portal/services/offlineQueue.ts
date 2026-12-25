@@ -13,6 +13,8 @@ export interface QueuedDeliveryAction {
   otp?: string;
   failureReasonCode?: string;
   notes?: string;
+  /** Proof photo as a small JPEG data URL */
+  photo?: string;
   nextAttemptDate?: string;
   occurredAt: string;
   /** Set when the server refused the action: it waits for the courier and is never re-sent as is */
@@ -78,10 +80,22 @@ export interface SyncResult {
   waiting: number;
 }
 
+// Photos make actions heavy: small batches fit a weak connection, and each one that gets through is kept
+const BATCH_SIZE = 5;
+
 const sendPending = async (): Promise<SyncResult> => {
   const pending = (await getQueuedActions()).filter((item) => !item.refusedReason);
-  if (pending.length === 0) return { synced: 0, refused: 0, waiting: 0 };
+  const total: SyncResult = { synced: 0, refused: 0, waiting: 0 };
+  for (let i = 0; i < pending.length; i += BATCH_SIZE) {
+    const result = await sendBatch(pending.slice(i, i + BATCH_SIZE));
+    total.synced += result.synced;
+    total.refused += result.refused;
+    total.waiting += result.waiting;
+  }
+  return total;
+};
 
+const sendBatch = async (pending: QueuedDeliveryAction[]): Promise<SyncResult> => {
   const answers = new Map(
     (await courierPortalApi.syncDeliveryActions(pending)).map((answer) => [answer.localId, answer])
   );

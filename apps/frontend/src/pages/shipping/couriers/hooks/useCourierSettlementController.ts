@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { codDue } from '../codDue';
+import { isUndelivered } from '../parcelStatus';
 import courierService, {
   type DeliveryRun,
 } from '../../../../services/courierService';
@@ -124,15 +125,13 @@ export const useCourierSettlementController = () => {
   );
   const returnedShipments = useMemo(
     () =>
-      selectedRun?.shipments?.filter((s) =>
-        ['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)
-      ) || [],
+      selectedRun?.shipments?.filter((s) => isUndelivered(s.status)) || [],
     [selectedRun]
   );
   const pendingShipments = useMemo(
     () =>
       selectedRun?.shipments?.filter(
-        (s) => !['DELIVERED', 'RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)
+        (s) => s.status !== 'DELIVERED' && !isUndelivered(s.status)
       ) || [],
     [selectedRun]
   );

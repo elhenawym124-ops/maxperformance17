@@ -6,6 +6,7 @@
 
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { recordShipmentEvent } = require('./shipmentEventService');
+const { RETURN_STATUSES } = require('./parcelStatuses');
 
 function round2(num) {
   const n = Number(num);
@@ -179,7 +180,7 @@ async function recalcForPeriod({ companyId, from, to, forceAll = false }) {
     companyId,
     OR: [
       { status: { in: ['DELIVERED', 'PARTIALLY_DELIVERED'] } },
-      { status: 'RETURNED', rtoCost: { not: null } },
+      { status: { in: RETURN_STATUSES }, rtoCost: { not: null } },
     ],
   };
 
@@ -220,7 +221,7 @@ async function getProfitReport({ companyId, from, to, groupBy = 'client' }) {
     companyId,
     OR: [
       { status: { in: ['DELIVERED', 'PARTIALLY_DELIVERED'] } },
-      { status: 'RETURNED', rtoCost: { not: null } },
+      { status: { in: RETURN_STATUSES }, rtoCost: { not: null } },
     ],
   };
 

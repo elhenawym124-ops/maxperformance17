@@ -15,6 +15,10 @@ jest.mock('../../services/whatsapp/WhatsAppNotificationService', () => ({ sendNo
 jest.mock('../../services/portalPushFirstHelper', () => ({ tryPushFirstNotification: jest.fn(async () => ({ pushed: false })) }));
 jest.mock('../../services/browserPushService', () => ({ sendToPortalActor: jest.fn(async () => ({})) }));
 
+const mockSaveImages = jest.fn(async ({ companyId, images }) =>
+  images.filter((i) => i.startsWith('data:image/jpeg')).map(() => ({ url: `/uploads/shipping-proof/${companyId}/x.jpg` })));
+jest.mock('../../services/mega/megaProofImages', () => ({ saveMegaProofImages: mockSaveImages }));
+
 const bcrypt = require('bcryptjs');
 const courier = require('../../services/courierService');
 const portal = require('../../services/courierPortalService');
@@ -32,13 +36,15 @@ const parcel = (extra = {}) => ({
 function db({ row = parcel(), settings = {}, documentsStatus = 'VERIFIED', otpRequired = false, reason = null } = {}) {
   const writes = [];
   const events = [];
+  const orders = [];
   const tx = {
     shipment: {
       findFirst: async () => ({ ...row }), findMany: async () => [{ ...row }], updateMany: async () => ({}), count: async () => 1,
       update: async ({ data }) => { writes.push(data); return { ...row, ...data }; },
     },
     deliveryRun: { create: async ({ data }) => ({ id: 'r1', ...data }), update: async () => ({}), count: async () => 0 },
-    order: { updateMany: async () => ({}) },
+    order: { updateMany: async () => ({}), update: async ({ data }) => { orders.push(data); return data; } },
+    orderStatusHistory: { create: async () => ({}) },
     courier: { update: async () => ({}), findFirst: async () => ({ id: 'k1', name: 'كابتن علي', phone: '0100', pinHash: row.courier.pinHash, documentsStatus }) },
     shipmentEvent: { create: async ({ data }) => { events.push(data); return data; }, findFirst: async () => null },
     company: { findUnique: async () => ({ name: 'شحن سريع' }) },
@@ -47,13 +53,13 @@ function db({ row = parcel(), settings = {}, documentsStatus = 'VERIFIED', otpRe
     deliveryFailureReason: { findFirst: async () => reason },
   };
   mockDb = { ...tx, $transaction: (fn) => fn(tx) };
-  return { writes, events };
+  return { writes, events, orders };
 }
 
 const report = (body) => courier.updateDeliveryRunShipment(companyId, { shipmentId: 'p1', courierId: 'k1', ...body });
 const sentTexts = () => mockSend.mock.calls.map(([m]) => m.variables.contentOverride);
 
-beforeEach(() => mockSend.mockClear());
+beforeEach(() => { mockSend.mockClear(); mockSaveImages.mockClear(); });
 beforeAll(() => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -140,7 +146,7 @@ describe('proof asked from the courier', () => {
     const settings = { fieldWorkflow: { requireCourierPin: true } };
     db({ row, settings });
     await expect(report({ status: 'DELAYED' })).rejects.toMatchObject({ statusCode: 403 });
-    await expect(report({ status: 'DELAYED', pinVerified: true })).resolves.toMatchObject({ status: 'DELAYED' });
+    await expect(report({ status: 'DELAYED', pinVerified: true })).resolves.toMatchObject({ status: 'POSTPONED' });
     const { results } = await portal.syncOfflineEvents(companyId, 'k1', [{ localId: 'a', shipmentId: 'p1', status: 'DELAYED' }], { pinVerified: true });
     expect(results).toEqual([{ localId: 'a', status: 'accepted' }]);
   });
@@ -172,6 +178,107 @@ describe('sending what was saved offline', () => {
     ({ results } = await portal.syncOfflineEvents(companyId, 'k1', events));
     expect(results[0]).toMatchObject({ status: 'rejected', retryable: true });
     expect(results[0].reason).not.toContain('10.0.0.5');
+  });
+});
+
+describe('one set of statuses for the office and the couriers', () => {
+  test.each([
+    ['RETURNED', 'RETURNED_AT_COMPANY', { status: 'RETURNED' }],
+    ['DELAYED', 'POSTPONED', { status: 'OUT_FOR_DELIVERY', customStatusCode: 'DELAYED_WITH_CAPTAIN' }],
+  ])('a courier reporting %s is stored as %s, and the store order follows', async (sent, stored, order) => {
+    const { writes, events, orders } = db({ row: parcel({ orderId: 'o1', order: { id: 'o1', total: 450, status: 'OUT_FOR_DELIVERY' } }) });
+    await expect(report({ status: sent, nextAttemptDate: '2026-12-28' })).resolves.toMatchObject({ status: stored });
+    expect(events[0].toStatus).toBe(stored);
+    expect(orders).toEqual([order]);
+    if (stored === 'POSTPONED') expect(writes[0].nextAttemptDate).toEqual(new Date('2026-12-28'));
+  });
+
+  test('a courier cannot report on a parcel that is no longer with them, the office still can', async () => {
+    const { writes } = db({ row: parcel({ status: 'RETURNED_RECEIVED' }) });
+    await expect(report({ status: 'DELIVERED', collectedAmount: 450 })).rejects.toMatchObject({ statusCode: 409, code: 'NOT_WITH_COURIER' });
+    expect(writes).toEqual([]);
+    await expect(courier.updateDeliveryRunShipment(companyId, { shipmentId: 'p1', status: 'DELIVERED' })).resolves.toMatchObject({ status: 'DELIVERED' });
+  });
+
+  test('repeating the same return is accepted without a second record', async () => {
+    const { writes } = db({ row: parcel({ status: 'RETURNED_AT_COMPANY' }) });
+    await report({ status: 'RETURNED' });
+    expect(writes).toEqual([]);
+  });
+
+  test('a second try after a failed one still works', async () => {
+    db({ row: parcel({ status: 'FAILED' }) });
+    await expect(report({ status: 'DELIVERED' })).resolves.toMatchObject({ status: 'DELIVERED' });
+  });
+
+  test('postponing follows the company policy, as in the office', async () => {
+    db();
+    mockDb.shippingPolicySettings.findUnique = async () => ({ allowPostponedStatus: false });
+    await expect(report({ status: 'DELAYED' })).rejects.toMatchObject({ code: 'STATUS_DISABLED_BY_POLICY' });
+  });
+});
+
+describe('proof photo', () => {
+  const required = { fieldWorkflow: { requirePhotoProofOnReturn: true } };
+  const photo = 'data:image/jpeg;base64,/9j/4AAQ';
+
+  test('when the fleet asks for it, a courier cannot fail or postpone without one, and can deliver', async () => {
+    db({ settings: required });
+    await expect(report({ status: 'FAILED', failureReasonCode: 'REFUSED' })).rejects.toMatchObject({ code: 'PHOTO_REQUIRED' });
+    await expect(report({ status: 'DELAYED' })).rejects.toMatchObject({ code: 'PHOTO_REQUIRED' });
+    await expect(report({ status: 'DELIVERED' })).resolves.toMatchObject({ status: 'DELIVERED' });
+  });
+
+  test('the photo is kept on the event, online and from the offline queue', async () => {
+    const { events } = db({ settings: required });
+    await report({ status: 'FAILED', failureReasonCode: 'REFUSED', photo });
+    await portal.syncOfflineEvents(companyId, 'k1', [{ localId: 'a', shipmentId: 'p1', status: 'FAILED', failureReasonCode: 'REFUSED', photo }]);
+    expect(events.map((e) => JSON.parse(e.metadata).photoUrl)).toEqual(['/uploads/shipping-proof/c1/x.jpg', '/uploads/shipping-proof/c1/x.jpg']);
+  });
+
+  test('something that is not a photo is refused before anything is recorded', async () => {
+    const { writes } = db();
+    await expect(report({ status: 'DELIVERED', photo: '<svg onload=alert(1)>' })).rejects.toMatchObject({ code: 'INVALID_PHOTO' });
+    expect(writes).toEqual([]);
+  });
+
+  test('a wrong delivery code does not store the photo', async () => {
+    db({ otpRequired: true, row: parcel({ otpHash: bcrypt.hashSync('1234', 4) }) });
+    await expect(report({ status: 'DELIVERED', otp: '9999', photo })).rejects.toMatchObject({ code: 'OTP_INVALID' });
+    expect(mockSaveImages).not.toHaveBeenCalled();
+  });
+});
+
+describe('courier position', () => {
+  function trackingDb({ on = true, status = 'DISPATCHED' } = {}) {
+    const upsert = jest.fn(async () => ({}));
+    const findFirst = jest.fn(async ({ where }) => (where.courierId === 'k1' && where.id === 'r1' ? { id: 'r1', status } : null));
+    mockDb = { deliveryRun: { findFirst }, companyApp: { findFirst: async () => ({ settings: { fieldWorkflow: { trackCourierLocation: on } } }) }, courierLocation: { upsert } };
+    return upsert;
+  }
+  const here = { runId: 'r1', latitude: 30.04, longitude: 31.23, accuracy: 12 };
+
+  test('is replaced on every report during the courier\'s own run', async () => {
+    const upsert = trackingDb();
+    await portal.saveLocation(companyId, 'k1', here);
+    expect(upsert.mock.calls[0][0]).toMatchObject({ where: { courierId: 'k1' }, update: { companyId, runId: 'r1', latitude: 30.04, longitude: 31.23 } });
+  });
+
+  test.each([
+    ['the company does not follow couriers', { on: false }, 'k1', here, 'TRACKING_OFF'],
+    ['the run is over', { status: 'COMPLETED' }, 'k1', here, 'TRACKING_OFF'],
+    ['the run belongs to someone else', {}, 'k2', here, 'TRACKING_OFF'],
+    ['the position is empty', {}, 'k1', { runId: 'r1', latitude: null, longitude: null }, 'INVALID_LOCATION'],
+    ['the position is impossible', {}, 'k1', { ...here, latitude: 200 }, 'INVALID_LOCATION'],
+  ])('is not kept when %s', async (_why, setup, who, position, code) => {
+    const upsert = trackingDb(setup);
+    await expect(portal.saveLocation(companyId, who, position)).rejects.toMatchObject({ code });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  test('is off unless the company turns it on', () => {
+    const { getDefaultMarketplaceAppSettings } = require('../../utils/marketplaceAppSettings');
+    expect(getDefaultMarketplaceAppSettings('internal-courier-fleet').fieldWorkflow.trackCourierLocation).toBe(false);
   });
 });
 

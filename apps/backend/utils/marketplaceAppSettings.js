@@ -211,6 +211,7 @@ const DEFAULT_MARKETPLACE_APP_SETTINGS = {
       autoUpdateOrderStatusOnDelivery: true,
       allowPartialDelivery: true,
       requirePhotoProofOnReturn: false,
+      trackCourierLocation: false,
     },
     commission: {
       defaultType: 'PER_ORDER',

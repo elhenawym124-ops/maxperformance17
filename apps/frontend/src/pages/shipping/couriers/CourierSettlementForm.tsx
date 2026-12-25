@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { DeliveryRun } from '../../../services/courierService';
 import { codDue } from './codDue';
+import { isUndelivered, parcelStatusText } from './parcelStatus';
 
 interface CourierSettlementFormProps {
   selectedRun: DeliveryRun;
@@ -201,12 +202,12 @@ export const CourierSettlementForm: React.FC<CourierSettlementFormProps> = ({
                     className={`inline-block text-[10px] px-2 py-0.5 rounded font-medium mt-0.5 ${
                       s.status === 'DELIVERED'
                         ? 'bg-emerald-500/10 text-success dark:text-success border border-success/20'
-                        : s.status === 'RETURNED'
+                        : isUndelivered(s.status)
                         ? 'bg-rose-500/10 text-destructive dark:text-destructive border border-destructive/20'
                         : 'bg-amber-500/10 text-warning dark:text-warning border border-warning/20'
                     }`}
                   >
-                    {s.status === 'DELIVERED' ? 'تم التسليم' : s.status === 'RETURNED' ? 'مرتجع' : 'مؤجل / جاري'}
+                    {parcelStatusText(s.status)}
                   </span>
                 </div>
               </div>

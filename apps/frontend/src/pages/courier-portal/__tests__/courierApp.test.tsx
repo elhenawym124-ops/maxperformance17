@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const { store, api, toast } = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
-  api: { getRun: vi.fn(), getFailureReasons: vi.fn(), updateDeliveryAction: vi.fn(), syncDeliveryActions: vi.fn() },
+  api: { getRun: vi.fn(), getFailureReasons: vi.fn(), updateDeliveryAction: vi.fn(), syncDeliveryActions: vi.fn(), sendLocation: vi.fn() },
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
@@ -22,6 +22,7 @@ vi.mock('../services/courierPortalApi', async (original) => ({
 }));
 
 import CourierRunPage from '../CourierRunPage';
+import { LocationSharing } from '../LocationSharing';
 import { enqueueAction, getQueuedActions, syncOfflineQueue } from '../services/offlineQueue';
 
 const saved = (localId: string, extra = {}) => ({
@@ -82,6 +83,68 @@ describe('actions saved on the phone', () => {
   });
 });
 
+it('sends saved actions in small batches, and keeps what a dropped connection left behind', async () => {
+  for (let i = 1; i <= 7; i++) await enqueueAction(saved(`a${i}`, { shipmentId: `a${i}` }));
+  api.syncDeliveryActions
+    .mockImplementationOnce(async (batch: { localId: string }[]) => batch.map((a) => ({ localId: a.localId, status: 'accepted' })))
+    .mockRejectedValueOnce(new Error('Network Error'));
+  await expect(syncOfflineQueue()).rejects.toThrow();
+  expect(api.syncDeliveryActions.mock.calls.map(([batch]) => batch.length)).toEqual([5, 2]);
+  expect((await getQueuedActions()).map((a) => a.localId)).toEqual(['a6', 'a7']);
+});
+
+describe('position sharing', () => {
+  const withGeolocation = (getCurrentPosition: unknown) =>
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
+  const here = (done: (p: unknown) => void) => done({ coords: { latitude: 30.04, longitude: 31.23, accuracy: 9 } });
+
+  it('reports the position and tells the courier it is visible', async () => {
+    withGeolocation(vi.fn(here));
+    api.sendLocation.mockResolvedValue(undefined);
+    render(<LocationSharing runId="r1" />);
+    expect(await screen.findByText(/موقعك ظاهر للإدارة/)).toBeTruthy();
+    expect(api.sendLocation.mock.calls[0][0]).toEqual({ runId: 'r1', latitude: 30.04, longitude: 31.23, accuracy: 9 });
+  });
+
+  it('stops once the run is over, and when the page closes', async () => {
+    vi.useFakeTimers();
+    try {
+      const ask = vi.fn(here);
+      withGeolocation(ask);
+      api.sendLocation.mockResolvedValueOnce(undefined).mockRejectedValueOnce(refusal(409));
+      const { unmount } = render(<LocationSharing runId="r1" />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(screen.queryByText(/موقعك ظاهر/)).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(180_000); });
+      expect(ask).toHaveBeenCalledTimes(2);
+      unmount();
+
+      api.sendLocation.mockResolvedValue(undefined);
+      const second = render(<LocationSharing runId="r2" />);
+      second.unmount();
+      await vi.advanceTimersByTimeAsync(180_000);
+      expect(ask).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says so when the permission is refused', async () => {
+    withGeolocation((_ok: unknown, fail: (e: unknown) => void) => fail({ code: 1, PERMISSION_DENIED: 1 }));
+    render(<LocationSharing runId="r1" />);
+    expect(await screen.findByText(/فعّل إذن الموقع/)).toBeTruthy();
+    expect(api.sendLocation).not.toHaveBeenCalled();
+  });
+
+  it('is not asked for when the company does not follow couriers', async () => {
+    const ask = vi.fn(here);
+    withGeolocation(ask);
+    render(<MemoryRouter initialEntries={['/courier-portal/runs/r1']}><Routes><Route path="/courier-portal/runs/:id" element={<CourierRunPage />} /></Routes></MemoryRouter>);
+    await screen.findByText('منى');
+    expect(ask).not.toHaveBeenCalled();
+  });
+});
+
 describe('run page', () => {
   const open = async () => {
     render(
@@ -131,6 +194,31 @@ describe('run page', () => {
     fireEvent.click(screen.getByText('تأكيد تعذر التسليم'));
     await waitFor(() => expect(api.updateDeliveryAction).toHaveBeenCalled());
     expect(api.updateDeliveryAction.mock.calls[0][2]).toMatchObject({ status: 'FAILED', failureReasonCode: 'WRONG_ADDRESS' });
+  });
+
+  it('asks for a photo when the company requires one, and sends it', async () => {
+    const run = await api.getRun();
+    api.getRun.mockResolvedValue({ ...run, data: { ...run.data, photoRequired: true } });
+    // jsdom has no canvas or image decoding
+    vi.stubGlobal('Image', class { src = ''; naturalWidth = 2560; naturalHeight = 1920; decode = async () => undefined; });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }));
+    const sizes: number[] = [];
+    HTMLCanvasElement.prototype.getContext = (() => ({ drawImage: (...a: number[]) => sizes.push(a[3]!, a[4]!) })) as never;
+    HTMLCanvasElement.prototype.toDataURL = () => 'data:image/jpeg;base64,/9j/';
+
+    await openSheet();
+    fireEvent.click(screen.getByText('تعذر / مرتجع'));
+    fireEvent.click(screen.getByText('تأكيد تعذر التسليم'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('التقط صورة الإثبات أولاً'));
+    expect(api.updateDeliveryAction).not.toHaveBeenCalled();
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await act(async () => { fireEvent.change(input, { target: { files: [new File(['x'], 'p.jpg', { type: 'image/jpeg' })] } }); });
+    expect(await screen.findByAltText('صورة الإثبات')).toBeTruthy();
+    expect(sizes).toEqual([1280, 960]);
+    fireEvent.click(screen.getByText('تأكيد تعذر التسليم'));
+    await waitFor(() => expect(api.updateDeliveryAction).toHaveBeenCalled());
+    expect(api.updateDeliveryAction.mock.calls[0][2]).toMatchObject({ status: 'FAILED', photo: 'data:image/jpeg;base64,/9j/' });
   });
 
   it('lists what the server refused, and a corrected action clears it', async () => {

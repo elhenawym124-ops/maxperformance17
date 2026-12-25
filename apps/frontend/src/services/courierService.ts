@@ -178,6 +178,11 @@ export interface DeliveryRun {
   pinRequired?: boolean;
   /** Fleet setting requires the customer's OTP code to mark parcels DELIVERED */
   otpRequired?: boolean;
+  /** Fleet setting requires a photo whenever a parcel is not delivered */
+  photoRequired?: boolean;
+  /** Fleet setting follows the courier while this run is out */
+  trackLocation?: boolean;
+  lastLocation?: { latitude: number; longitude: number; accuracy?: number | null; recordedAt: string } | null;
   createdAt: string;
   courier?: {
     id: string;
@@ -318,7 +323,7 @@ const courierService = {
   createDeliveryRun: (payload: { courierId: string; shipmentIds?: string[]; orderIds?: string[]; notes?: string }): Promise<{ success: boolean; data: DeliveryRun }> =>
     api.post<{ success: boolean; data: DeliveryRun }>('/couriers/runs', payload).then((r) => r.data),
 
-  updateShipmentStatus: (runId: string, shipmentId: string, payload: { status: string; collectedAmount?: number; deliveryNotes?: string; pin?: string; otp?: string }, token?: string): Promise<{ success: boolean; data: any }> => {
+  updateShipmentStatus: (runId: string, shipmentId: string, payload: { status: string; collectedAmount?: number; deliveryNotes?: string; pin?: string; otp?: string; photo?: string }, token?: string): Promise<{ success: boolean; data: any }> => {
     const requestConfig: any = {};
     if (token) {
       requestConfig.headers = { Authorization: `Bearer ${token}` };

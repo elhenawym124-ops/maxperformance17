@@ -107,7 +107,8 @@ async function releaseDispatchLock(lockHandle) {
   }
 }
 
-const INACTIVE_SHIPMENT_STATUSES = new Set(['CANCELLED', 'FAILED', 'RETURNED']);
+const { RETURN_STATUSES } = require('./parcelStatuses');
+const INACTIVE_SHIPMENT_STATUSES = new Set(['CANCELLED', 'FAILED', ...RETURN_STATUSES]);
 
 const POST_SHIPMENT_ORDER_STATUSES = new Set([
   'SHIPPED',

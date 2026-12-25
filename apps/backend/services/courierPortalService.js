@@ -5,6 +5,7 @@ const { getJwtSecret } = require('../utils/jwtSecret');
 const { getPhoneVariants } = require('../utils/phoneNormalization');
 const { recordShipmentEvent } = require('./shipping/shipmentEventService');
 const courierService = require('./courierService');
+const { RETURN_STATUSES } = require('./shipping/parcelStatuses');
 
 const DEFAULT_FAILURE_REASONS = [
   { code: 'CUSTOMER_ABSENT', labelAr: 'العميل غير متواجد', labelEn: 'Customer Absent', requiresReschedule: true },
@@ -231,7 +232,7 @@ async function getCourierMe(courierId, companyId) {
     activeRuns: activeRuns.map(({ shipments, ...run }) => ({
       ...run,
       deliveredCount: shipments.filter((s) => s.status === 'DELIVERED').length,
-      totalReturnedCount: shipments.filter((s) => ['RETURNED', 'FAILED', 'CANCELLED'].includes(s.status)).length,
+      totalReturnedCount: shipments.filter((s) => [...RETURN_STATUSES, 'FAILED', 'CANCELLED'].includes(s.status)).length,
       totalCODCollected: shipments.reduce((sum, s) => sum + Number(s.collectedAmount || 0), 0)
     }))
   };
@@ -324,7 +325,7 @@ async function syncOfflineEvents(companyId, courierId, events = [], { pinVerifie
   const results = [];
 
   for (const event of events) {
-    const { localId, shipmentId, status, collectedAmount, otp, failureReasonCode, notes, occurredAt, pin, nextAttemptDate } = event;
+    const { localId, shipmentId, status, collectedAmount, otp, failureReasonCode, notes, occurredAt, pin, photo, nextAttemptDate } = event;
 
     if (!localId && !shipmentId) {
       results.push({ localId, status: 'rejected', reason: 'معرف الشحنة أو المعرف المحلي مفقود' });
@@ -433,6 +434,7 @@ async function syncOfflineEvents(companyId, courierId, events = [], { pinVerifie
         pin,
         pinVerified,
         otp,
+        photo,
         failureReasonCode,
         nextAttemptDate,
         localId
@@ -456,7 +458,43 @@ async function syncOfflineEvents(companyId, courierId, events = [], { pinVerifie
   return { results };
 }
 
+/**
+ * Keep the courier's last position, only for their own run while it is out and only when the
+ * company follows its couriers.
+ */
+async function saveLocation(companyId, courierId, { runId, latitude, longitude, accuracy } = {}) {
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (latitude == null || longitude == null || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) {
+    throw serviceError('إحداثيات الموقع غير صالحة', 400, 'INVALID_LOCATION');
+  }
+
+  const prisma = getSharedPrismaClient();
+  const [run, workflow] = await Promise.all([
+    prisma.deliveryRun.findFirst({ where: { id: String(runId || ''), companyId, courierId }, select: { id: true, status: true } }),
+    courierService.getFieldWorkflow(companyId)
+  ]);
+  if (!run || !workflow.trackCourierLocation || !courierService.TRACKED_RUN_STATUSES.includes(run.status)) {
+    throw serviceError('تتبع الموقع غير مفعّل لهذه المأمورية', 409, 'TRACKING_OFF');
+  }
+
+  const position = {
+    companyId,
+    runId: run.id,
+    latitude: lat,
+    longitude: lng,
+    accuracy: Number.isFinite(Number(accuracy)) ? Number(accuracy) : null,
+    recordedAt: new Date()
+  };
+  await prisma.courierLocation.upsert({
+    where: { courierId },
+    create: { courierId, ...position },
+    update: position
+  });
+}
+
 module.exports = {
+  saveLocation,
   getFailureReasons,
   loginCourier,
   getCourierMe,

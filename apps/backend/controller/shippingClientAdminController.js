@@ -5,6 +5,7 @@
  */
 
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const { RETURN_STATUSES } = require('../services/shipping/parcelStatuses');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 
@@ -186,7 +187,7 @@ async function listClients(req, res) {
       const st = String(s.status || '').toUpperCase();
       if (st === 'DELIVERED') {
         m.deliveredCount += 1;
-      } else if (['RETURNED', 'RETURN_REQUESTED', 'FAILED_ATTEMPT'].includes(st)) {
+      } else if ([...RETURN_STATUSES, 'RETURN_REQUESTED', 'FAILED_ATTEMPT'].includes(st)) {
         m.returnedCount += 1;
       } else if (['PENDING', 'ACCEPTED', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(st)) {
         m.pendingCount += 1;
@@ -673,7 +674,7 @@ async function getClientSummary(req, res) {
           where: {
             companyId,
             merchantId: merchant.id,
-            status: { in: ['RETURNED', 'RETURN_REQUESTED', 'FAILED_ATTEMPT'] },
+            status: { in: [...RETURN_STATUSES, 'RETURN_REQUESTED', 'FAILED_ATTEMPT'] },
           },
         }),
         prisma.shipment.count({

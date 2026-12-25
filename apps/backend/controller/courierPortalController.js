@@ -225,7 +225,29 @@ async function syncOffline(req, res) {
   }
 }
 
+/**
+ * POST /api/v1/courier-portal/location
+ */
+async function saveLocation(req, res) {
+  try {
+    const { courierId, companyId } = getCourierContext(req);
+    if (req.user?.role !== 'COURIER' || !courierId || !companyId) {
+      return res.status(401).json({ success: false, message: 'غير مصرح بالوصول', code: 'UNAUTHORIZED' });
+    }
+    await courierPortalService.saveLocation(companyId, courierId, req.body);
+    res.json({ success: true });
+  } catch (error) {
+    if (!error.statusCode) console.error('❌ [COURIER-PORTAL-CTRL] saveLocation error:', error);
+    res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : 'تعذر حفظ الموقع',
+      code: error.code
+    });
+  }
+}
+
 module.exports = {
+  saveLocation,
   login,
   logout,
   getMe,

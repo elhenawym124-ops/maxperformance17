@@ -12,6 +12,7 @@
 
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { normalizeGovernorateName } = require('../../utils/orderLocationNormalizer');
+const { RETURN_STATUSES } = require('./parcelStatuses');
 
 const round = (num) => Math.round((Number(num || 0) + Number.EPSILON) * 100) / 100;
 
@@ -36,22 +37,39 @@ function matchRateCard(rateCards, governorate) {
 }
 
 // REMITTED is left out on purpose: it means the client was already paid outside a statement.
-const RETURNED_STATUSES = ['RETURNED', 'RETURNED_AT_COMPANY', 'RETURNED_RECEIVED'];
-const BILLABLE_STATUSES = ['DELIVERED', 'PARTIALLY_DELIVERED', ...RETURNED_STATUSES];
+const BILLABLE_STATUSES = ['DELIVERED', 'PARTIALLY_DELIVERED', ...RETURN_STATUSES];
 
 // A flat monthly package prices its parcels at 0 because the subscription already paid for them
 const isPackagePriced = (shipment) =>
   Boolean(shipment.pricingPackageId) || /"pricingSource":"[A-Z_]*PACKAGE/.test(String(shipment.metadata || ''));
 
+// A partial delivery whose remainder already came back still holds the client's cash.
+const isDeliveredParcel = (shipment) =>
+  ['DELIVERED', 'PARTIALLY_DELIVERED'].includes(shipment.status) ||
+  (shipment.status === 'RETURNED_RECEIVED' && Number(shipment.collectedAmount || 0) > 0);
+
+/** When the parcel was delivered or came back: this, not its creation, decides its statement */
+function closedAt(shipment) {
+  const delivered = isDeliveredParcel(shipment);
+  if (delivered && shipment.collectedAt) return new Date(shipment.collectedAt);
+  const reached = delivered ? ['DELIVERED', 'PARTIALLY_DELIVERED'] : RETURN_STATUSES;
+  const event = (shipment.events || []).find((e) => reached.includes(e.toStatus));
+  return new Date(event?.createdAt || shipment.updatedAt || shipment.createdAt);
+}
+
+/** Collected by our courier and not handed in yet: paying the client now is paying from our own money */
+const isCashWithCourier = (shipment) =>
+  isDeliveredParcel(shipment) &&
+  Boolean(shipment.courierId) &&
+  shipment.settlementStatus !== 'SETTLED' &&
+  Number(shipment.collectedAmount || 0) > 0;
+
 /**
  * Calculate line item fees for a single shipment
  */
 function calculateShipmentLineFees(shipment, card) {
-  // A partial delivery whose remainder already came back still holds the client's cash.
-  const isDelivered =
-    ['DELIVERED', 'PARTIALLY_DELIVERED'].includes(shipment.status) ||
-    (shipment.status === 'RETURNED_RECEIVED' && Number(shipment.collectedAmount || 0) > 0);
-  const isReturned = !isDelivered && RETURNED_STATUSES.includes(shipment.status);
+  const isDelivered = isDeliveredParcel(shipment);
+  const isReturned = !isDelivered && RETURN_STATUSES.includes(shipment.status);
 
   const codAmount = round(shipment.codAmount || 0);
 
@@ -108,7 +126,8 @@ function calculateShipmentLineFees(shipment, card) {
       returnFee,
       net,
       createdAt: shipment.createdAt,
-      deliveredAt: shipment.collectedAt || shipment.updatedAt || shipment.createdAt,
+      deliveredAt: closedAt(shipment),
+      cashWithCourier: isCashWithCourier(shipment),
     };
   }
 
@@ -140,7 +159,7 @@ function calculateShipmentLineFees(shipment, card) {
       returnFee,
       net,
       createdAt: shipment.createdAt,
-      returnedAt: shipment.updatedAt || shipment.createdAt,
+      returnedAt: closedAt(shipment),
     };
   }
 
@@ -175,22 +194,26 @@ async function preview({ companyId, merchantId, from, to, prismaClient = null })
     OR: [{ settlementLine: null }, { settlementLine: { settlement: { status: 'REJECTED' } } }],
   };
 
-  if (from || to) {
-    where.createdAt = {};
-    if (from) where.createdAt.gte = new Date(from);
-    if (to) {
-      const end = new Date(to);
-      if (typeof to === 'string' && !to.includes('T')) end.setHours(23, 59, 59, 999);
-      where.createdAt.lte = end;
-    }
-  }
+  const start = from ? new Date(from) : null;
+  const end = to ? new Date(to) : null;
+  if (end && typeof to === 'string' && !to.includes('T')) end.setHours(23, 59, 59, 999);
+  if (end) where.createdAt = { lte: end };
 
-  const rawShipments = await prisma.shipment.findMany({
+  const unbilled = await prisma.shipment.findMany({
     where,
     include: {
       order: { select: { id: true, orderNumber: true } },
+      events: {
+        where: { toStatus: { in: BILLABLE_STATUSES } },
+        orderBy: { createdAt: 'asc' },
+        select: { toStatus: true, createdAt: true },
+      },
     },
     orderBy: { createdAt: 'asc' },
+  });
+  const rawShipments = unbilled.filter((s) => {
+    const closed = closedAt(s);
+    return (!start || closed >= start) && (!end || closed <= end);
   });
 
   const shipmentIds = rawShipments.map((s) => s.id);
@@ -234,11 +257,11 @@ async function preview({ companyId, merchantId, from, to, prismaClient = null })
 
   if (lines.length > 0) {
     if (!periodStart) {
-      const dates = lines.map((l) => new Date(l.createdAt).getTime()).filter(Boolean);
+      const dates = lines.map((l) => (l.deliveredAt || l.returnedAt).getTime()).filter(Boolean);
       periodStart = new Date(Math.min(...dates));
     }
     if (!periodEnd) {
-      const dates = lines.map((l) => new Date(l.createdAt).getTime()).filter(Boolean);
+      const dates = lines.map((l) => (l.deliveredAt || l.returnedAt).getTime()).filter(Boolean);
       periodEnd = new Date(Math.max(...dates));
     }
   } else {
@@ -689,6 +712,8 @@ async function getById(id, { companyId, merchantId, isClient = false }) {
               collectedAmount: true,
               createdAt: true,
               collectedAt: true,
+              courierId: true,
+              settlementStatus: true,
             },
           },
         },
@@ -721,10 +746,14 @@ async function getById(id, { companyId, merchantId, isClient = false }) {
     lines,
     extraFeesTotal: round(lines.reduce((sum, l) => sum + l.extraFees, 0)),
     merchant: merchant || null,
+    cashWithCourier: round(
+      lines.reduce((sum, l) => sum + (l.shipment && isCashWithCourier(l.shipment) ? Number(l.collectedAmount) : 0), 0)
+    ),
   };
 
   // If client portal, strip any internal cost fields (P0 Security & Transparency)
   if (isClient) {
+    delete response.cashWithCourier;
     response.lines = lines.map((l) => ({
       id: l.id,
       shipmentId: l.shipmentId,

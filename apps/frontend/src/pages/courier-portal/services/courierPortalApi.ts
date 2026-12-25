@@ -317,10 +317,22 @@ export const courierPortalApi = {
       notes?: string;
       nextAttemptDate?: string;
       localId?: string;
+      photo?: string;
     }
   ): Promise<void> => {
     const { notes, ...rest } = payload;
     await courierClient.patch(`/couriers/runs/${runId}/shipments/${shipmentId}`, { ...rest, deliveryNotes: notes });
+  },
+
+  sendLocation: async (
+    position: { runId: string; latitude: number; longitude: number; accuracy: number },
+    token?: string
+  ): Promise<void> => {
+    await courierClient.post(
+      '/courier-portal/location',
+      position,
+      token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
+    );
   },
 
   /** One answer per action. An action without an answer was not handled and must be kept. */

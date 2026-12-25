@@ -7,6 +7,7 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const policyService = require('./policyService');
 const { recordShipmentEvent } = require('./shipmentEventService');
+const { RETURN_STATUSES } = require('./parcelStatuses');
 
 /**
  * Evaluate failed shipments for a company and apply policy (AUTO_RTO or REVIEW)
@@ -38,7 +39,7 @@ async function evaluate(companyId) {
           attemptCount: { gte: maxAttempts }
         },
         {
-          status: 'RETURNED',
+          status: { in: ['RETURNED', 'RETURNED_AT_COMPANY'] },
           attemptCount: { gte: maxAttempts },
           rtoCost: null
         }
@@ -60,6 +61,9 @@ async function evaluate(companyId) {
 
   for (const shipment of candidateShipments) {
     if (isAutoRto) {
+      const alreadyReturned = RETURN_STATUSES.includes(shipment.status);
+      const returnStatus = alreadyReturned ? shipment.status : 'RETURNED_AT_COMPANY';
+
       // 1. Determine RTO return leg cost according to policy (SHIP-W11.1 / SHP-30)
       let rtoCostToApply = null;
       let priceSource = 'NONE';
@@ -105,25 +109,25 @@ async function evaluate(companyId) {
       const effectiveRtoCost = finalRtoCost !== null ? Number(finalRtoCost) : 0;
       const marginAmount = Math.round((currentCost - courierCost - effectiveRtoCost) * 100) / 100;
 
-      // AUTO_RTO: Change status to RETURNED + persist rtoCost & recalculated margin
+      // AUTO_RTO: Change status to returned + persist rtoCost & recalculated margin
       await prisma.$transaction(async (tx) => {
         await tx.shipment.update({
           where: { id: shipment.id },
           data: {
-            status: 'RETURNED',
+            status: returnStatus,
             rtoCost: finalRtoCost,
             courierCost,
             marginAmount
           }
         });
 
-        // Record AUTO_RTO event if fromStatus is not already RETURNED
-        if (shipment.status !== 'RETURNED') {
+        // Record AUTO_RTO event if it was not already returned
+        if (!alreadyReturned) {
           await recordShipmentEvent(tx, {
             companyId,
             shipmentId: shipment.id,
             fromStatus: shipment.status,
-            toStatus: 'RETURNED',
+            toStatus: returnStatus,
             reasonCode: 'AUTO_RTO',
             notes: `تحويل تلقائي إلى مرتجع (AUTO_RTO) لتجاوز الحد الأقصى للمحاولات (${shipment.attemptCount}/${maxAttempts})`,
             actorType: 'SYSTEM',
@@ -149,7 +153,7 @@ async function evaluate(companyId) {
               companyId,
               shipmentId: shipment.id,
               fromStatus: shipment.status,
-              toStatus: 'RETURNED',
+              toStatus: returnStatus,
               reasonCode: 'RTO_COST_APPLIED',
               notes: `تطبيق تكلفة رحلة العودة (RTO): ${effectiveRtoCost} ج.م`,
               actorType: 'SYSTEM',
@@ -198,7 +202,7 @@ async function evaluate(companyId) {
         trackingNumber: shipment.trackingNumber,
         action: 'AUTO_RTO',
         previousStatus: shipment.status,
-        newStatus: 'RETURNED',
+        newStatus: returnStatus,
         attemptCount: shipment.attemptCount,
         rtoCost: finalRtoCost,
         marginAmount

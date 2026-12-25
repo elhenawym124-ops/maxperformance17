@@ -4,6 +4,7 @@
  */
 
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const { RETURN_STATUSES } = require('../services/shipping/parcelStatuses');
 const { quotePrice } = require('../services/shipping/policyService');
 const { recordShipmentEvent } = require('../services/shipping/shipmentEventService');
 const crypto = require('crypto');
@@ -65,7 +66,7 @@ async function getSummary(req, res) {
         where: {
           companyId,
           merchantId,
-          status: { in: ['RETURNED', 'RETURN_REQUESTED', 'FAILED_ATTEMPT'] },
+          status: { in: [...RETURN_STATUSES, 'RETURN_REQUESTED', 'FAILED_ATTEMPT'] },
         },
       }),
       prisma.shipment.count({
@@ -143,7 +144,8 @@ async function getShipments(req, res) {
     };
 
     if (status && String(status).toUpperCase() !== 'ALL') {
-      where.status = String(status).toUpperCase();
+      const wanted = String(status).toUpperCase();
+      where.status = wanted === 'RETURNED' ? { in: RETURN_STATUSES } : wanted;
     }
 
     if (from || to) {
