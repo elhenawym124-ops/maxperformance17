@@ -1248,4 +1248,51 @@ router.delete('/connections/:id', requireOwnerOrAdmin, async (req, res) => {
   }
 });
 
+// ── v3.1.0: Isolated Inbound Email + Remote MCP Health Ping ──────────────────
+const agentInboundEmailService = require('../services/agentInboundEmailService');
+
+router.get('/inbound-emails', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const [emails, forwardingAddress] = await Promise.all([
+      agentInboundEmailService.listEmails(companyId),
+      Promise.resolve(agentInboundEmailService.getForwardingAddress(companyId)),
+    ]);
+    return res.json({ success: true, forwardingAddress, emails });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/inbound-emails/ingest', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const result = await agentInboundEmailService.ingestEmail(companyId, req.body || {});
+    return res.status(201).json({ success: true, ...result });
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/mcp/ping', requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const url = String(req.body?.url || '').trim();
+    if (!/^https:\/\//i.test(url)) {
+      return res.status(400).json({ success: false, error: 'رابط خادم MCP يجب أن يبدأ بـ https://' });
+    }
+    const axios = require('axios');
+    const started = Date.now();
+    const response = await axios.post(
+      url,
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'maxp-platform', version: '3.1.0' } } },
+      { timeout: 8_000, headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' } },
+    );
+    return res.json({ success: true, status: response.status, latencyMs: Date.now() - started });
+  } catch (error) {
+    return res.status(502).json({ success: false, error: error.message || 'تعذر الوصول إلى خادم MCP' });
+  }
+});
+
 module.exports = router;

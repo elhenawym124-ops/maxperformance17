@@ -1,6 +1,7 @@
 import { ApiClient, toApiError } from './client';
 import { brandingCache, companiesCache, session } from '../store';
 import { describeDevice } from '../device';
+import { loadOfflineSnapshot, saveOfflineSnapshot } from '../offlineCache';
 import { SseParser } from '../../shared/sse';
 import type {
   AgentChatSession,
@@ -220,8 +221,20 @@ export const api = {
       .then((data) => (Array.isArray(data?.sessions) ? data.sessions : []));
   },
 
-  listRecentChats(): Promise<RecentChat[]> {
-    return client.request<Json>('GET', '/api/v1/ai-sandbox/chat/recent').then((data) => (Array.isArray(data?.chats) ? data.chats : []));
+  async listRecentChats(): Promise<RecentChat[]> {
+    const user = session.user;
+    try {
+      const data = await client.request<Json>('GET', '/api/v1/ai-sandbox/chat/recent');
+      const chats = Array.isArray(data?.chats) ? (data.chats as RecentChat[]) : [];
+      if (user) saveOfflineSnapshot(user.id, user.companyId, 'recent', chats.slice(0, 20));
+      return chats;
+    } catch (err) {
+      if (user) {
+        const cached = loadOfflineSnapshot<RecentChat[]>(user.id, user.companyId, 'recent');
+        if (cached) return cached;
+      }
+      throw err;
+    }
   },
 
   searchChats(query: string): Promise<RecentChat[]> {
@@ -708,7 +721,18 @@ export const api = {
         }),
       );
     };
-    return (await fromAny([pages(), results()])).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    const user = session.user;
+    try {
+      const sorted = (await fromAny([pages(), results()])).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      if (user) saveOfflineSnapshot(user.id, user.companyId, 'reports', sorted.slice(0, 20));
+      return sorted;
+    } catch (err) {
+      if (user) {
+        const cached = loadOfflineSnapshot<ReportItem[]>(user.id, user.companyId, 'reports');
+        if (cached) return cached;
+      }
+      throw err;
+    }
   },
 
   async getReportPage(id: string): Promise<string> {

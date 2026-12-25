@@ -120,12 +120,22 @@ const electronAPI: ElectronAPI = {
   },
   os: {
     captureScreen: () => invoke(IPC.OS_CAPTURE_SCREEN),
+    captureRegion: (region) => invoke(IPC.OS_CAPTURE_REGION, region),
+    peekClipboard: () => invoke(IPC.OS_CLIPBOARD_PEEK),
     openExternal: (url) => invoke(IPC.OS_OPEN_EXTERNAL, url),
     notify: (payload) => invoke(IPC.OS_NOTIFY, payload),
     savePage: (name, html) => invoke(IPC.OS_SAVE_PAGE, name, html),
     savePdf: (name, html) => invoke(IPC.OS_SAVE_PDF, name, html),
     saveCsv: (name, headers, rows) => invoke(IPC.OS_SAVE_CSV, name, headers, rows),
     onNotificationClicked: (callback) => subscribe(IPC_EVENTS.NOTIFICATION_CLICKED, callback),
+  },
+  localWorkspace: {
+    pickFolder: () => invoke(IPC.LOCAL_WORKSPACE_PICK),
+    listFiles: () => invoke(IPC.LOCAL_WORKSPACE_LIST),
+    readFile: (relativePath) => invoke(IPC.LOCAL_WORKSPACE_READ, relativePath),
+  },
+  localMcp: {
+    ping: (server) => invoke(IPC.LOCAL_MCP_PING, server),
   },
   window: {
     minimize: () => invoke(IPC.WINDOW_MINIMIZE),

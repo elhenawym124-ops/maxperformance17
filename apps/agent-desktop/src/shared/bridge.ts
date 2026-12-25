@@ -20,6 +20,7 @@ import type {
   ChatStreamEndEnvelope,
   ChatStreamEventEnvelope,
   ChatStreamRequest,
+  ClipboardPeekResult,
   CompanyBranding,
   CompanyConnectionItem,
   CompanyOption,
@@ -28,6 +29,8 @@ import type {
   CreateScheduleInput,
   KnowledgeOverview,
   LearnedRuleItem,
+  LocalMcpServerConfig,
+  LocalWorkspaceFile,
   LoginPayload,
   LoginResult,
   LookupItem,
@@ -36,6 +39,7 @@ import type {
   ReportItem,
   ScheduleItem,
   ScheduleSource,
+  ScreenRegion,
   SkillCatalogItem,
   SkillImportReport,
   TeamStreamEndEnvelope,
@@ -183,6 +187,8 @@ export interface ElectronAPI {
   };
   os: {
     captureScreen(): Promise<Result<{ dataUrl: string }>>;
+    captureRegion(region: ScreenRegion): Promise<Result<{ dataUrl: string }>>;
+    peekClipboard(): Promise<Result<ClipboardPeekResult>>;
     openExternal(url: string): Promise<Result<Record<string, never>>>;
     notify(payload: NotifyPayload): Promise<Result<Record<string, never>>>;
     /** Asks where to save it. `saved` is false when the user changed their mind. */
@@ -192,6 +198,14 @@ export interface ElectronAPI {
     /** Saves tabular data as a UTF-8 BOM CSV file that opens cleanly in Excel. */
     saveCsv(name: string, headers: string[], rows: string[][]): Promise<Result<{ saved: boolean }>>;
     onNotificationClicked(callback: (payload: Record<string, unknown>) => void): Unsubscribe;
+  };
+  localWorkspace: {
+    pickFolder(): Promise<Result<{ folderPath: string | null }>>;
+    listFiles(): Promise<Result<{ files: LocalWorkspaceFile[] }>>;
+    readFile(relativePath: string): Promise<Result<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean }>>;
+  };
+  localMcp: {
+    ping(server: LocalMcpServerConfig): Promise<Result<{ ok: boolean; detail: string }>>;
   };
   window: {
     minimize(): Promise<boolean>;

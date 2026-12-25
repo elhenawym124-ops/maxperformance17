@@ -1,4 +1,4 @@
-import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, screen, shell } from 'electron';
+import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, screen, shell } from 'electron';
 import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
 import { writeFile } from 'fs/promises';
@@ -18,6 +18,9 @@ import { notify } from './notifier';
 import { continueInMainWindow, dismissQuickWindow } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
+import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
+import { pingLocalMcpServer } from './localMcp';
+import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
 import type { NotifyPayload } from '../shared/bridge';
 import { IPC, IPC_EVENTS } from '../shared/contract';
@@ -31,7 +34,9 @@ import type {
   ConnectionProvider,
   CreateScheduleInput,
   LoginPayload,
+  LocalMcpServerConfig,
   ScheduleSource,
+  ScreenRegion,
   TeamStreamEvent,
   TeamStreamRequest,
 } from '../shared/contract';
@@ -199,6 +204,7 @@ export function registerIpcHandlers(): void {
     abortAllStreams();
     stopApprovalWatcher();
     stopRealtimeClient();
+    clearOfflineCache();
     dismissQuickWindow(false);
     session.clear();
   });
@@ -414,6 +420,58 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   ipcMain.handle(IPC.OS_CAPTURE_SCREEN, (event) =>
     captureScreen(BrowserWindow.fromWebContents(event.sender)).catch(() => ({ success: false, error: 'تعذر التقاط الشاشة' })),
   );
+  ipcMain.handle(IPC.OS_CAPTURE_REGION, async (event, region: ScreenRegion) => {
+    try {
+      const windowRef = BrowserWindow.fromWebContents(event.sender);
+      const display = windowRef ? screen.getDisplayMatching(windowRef.getBounds()) : screen.getPrimaryDisplay();
+      const { width, height } = display.size;
+      windowRef?.setOpacity(0);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 180));
+        const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } });
+        const source = sources.find((item) => item.display_id === String(display.id)) || sources[0];
+        if (!source) return { success: false, error: 'تعذر التقاط المنطقة' };
+        const cropped = source.thumbnail.crop({
+          x: Math.max(0, Math.round(region?.x || 0)),
+          y: Math.max(0, Math.round(region?.y || 0)),
+          width: Math.max(16, Math.round(region?.width || width)),
+          height: Math.max(16, Math.round(region?.height || height)),
+        });
+        return { success: true, dataUrl: `data:image/jpeg;base64,${cropped.toJPEG(85).toString('base64')}` };
+      } finally {
+        windowRef?.setOpacity(1);
+      }
+    } catch {
+      return { success: false, error: 'تعذر التقاط المنطقة المحددة' };
+    }
+  });
+  handle(IPC.OS_CLIPBOARD_PEEK, () => {
+    const text = clipboard.readText().trim();
+    const hasImage = !clipboard.readImage().isEmpty();
+    return { success: true, text: text ? text.slice(0, 1500) : null, hasImage };
+  });
+  handle(IPC.LOCAL_WORKSPACE_PICK, async () => {
+    const windowRef = getMainWindow();
+    const opts = { properties: ['openDirectory' as const] };
+    const { canceled, filePaths } = await (windowRef ? dialog.showOpenDialog(windowRef, opts) : dialog.showOpenDialog(opts));
+    const folderPath = canceled || !filePaths[0] ? null : filePaths[0];
+    if (folderPath) settings.set({ localWorkspacePath: folderPath });
+    return { success: true, folderPath };
+  });
+  handle(IPC.LOCAL_WORKSPACE_LIST, async () => {
+    const root = settings.get().localWorkspacePath;
+    if (!root) return { success: true, files: [] };
+    return { success: true, files: await listWorkspaceFiles(root) };
+  });
+  handle(IPC.LOCAL_WORKSPACE_READ, async (relativePath: string) => {
+    const root = settings.get().localWorkspacePath;
+    if (!root) throw new Error('لم يتم اختيار مجلد عمل محلي في الإعدادات');
+    return { success: true, ...(await readWorkspaceFileForAgent(root, String(relativePath))) };
+  });
+  handle(IPC.LOCAL_MCP_PING, async (server: LocalMcpServerConfig) => ({
+    success: true,
+    ...(await pingLocalMcpServer(server)),
+  }));
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
     void shell.openExternal(String(url));

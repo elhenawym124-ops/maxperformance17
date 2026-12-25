@@ -405,6 +405,34 @@ export interface CompanyConnectionItem {
   createdAt?: string;
 }
 
+export interface LocalWorkspaceFile {
+  name: string;
+  relativePath: string;
+  ext: string;
+  size: number;
+  updatedAt: string;
+}
+
+export interface LocalMcpServerConfig {
+  id: string;
+  name: string;
+  command: string;
+  args: string[];
+  enabled: boolean;
+}
+
+export interface ClipboardPeekResult {
+  text: string | null;
+  hasImage: boolean;
+}
+
+export interface ScreenRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface RealtimeEventPayload {
   type: string;
   companyId?: string;
@@ -583,11 +611,18 @@ export const IPC = {
   QUICK_CONTINUE: 'quick:continue',
 
   OS_CAPTURE_SCREEN: 'os:capture-screen',
+  OS_CAPTURE_REGION: 'os:capture-region',
+  OS_CLIPBOARD_PEEK: 'os:clipboard-peek',
   OS_OPEN_EXTERNAL: 'os:open-external',
   OS_NOTIFY: 'os:notify',
   OS_SAVE_PAGE: 'os:save-page',
   OS_SAVE_PDF: 'os:save-pdf',
   OS_SAVE_CSV: 'os:save-csv',
+
+  LOCAL_WORKSPACE_PICK: 'local-workspace:pick',
+  LOCAL_WORKSPACE_LIST: 'local-workspace:list',
+  LOCAL_WORKSPACE_READ: 'local-workspace:read',
+  LOCAL_MCP_PING: 'local-mcp:ping',
 
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',
@@ -652,6 +687,10 @@ export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
   /** Opens the quick question window. */
   globalShortcut: string;
+  /** User-approved local sandbox directory for large CSV/Excel sheets and product image folders. */
+  localWorkspacePath?: string | null;
+  /** Owner/admin configured local stdio MCP servers. */
+  localMcpServers?: LocalMcpServerConfig[];
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -660,4 +699,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notificationsEnabled: true,
   theme: 'system',
   globalShortcut: 'Alt+Space',
+  localWorkspacePath: null,
+  localMcpServers: [],
 };

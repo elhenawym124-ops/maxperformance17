@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Building2, ExternalLink, Loader2, Plus, X } from 'lucide-react';
+import { Building2, Clipboard, ExternalLink, Loader2, Plus, X } from 'lucide-react';
 import { toast, Toaster } from 'sonner';
 import type { AgentRecord, CompanyOption } from '@shared/contract';
 import { UnifiedApprovalCard, useAgentChat } from '@/components/chat';
@@ -167,6 +167,15 @@ const Question: React.FC<{
   const { addFiles } = useAttachments(attachments, setAttachments);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const [clipText, setClipText] = useState<string | null>(null);
+
+  useEffect(() => {
+    const api = bridge();
+    if (!api.os?.peekClipboard) return;
+    void api.os.peekClipboard().then((res) => {
+      if (res.success && res.text && res.text.length >= 4) setClipText(res.text);
+    });
+  }, []);
 
   // Always a new conversation, carrying over what was written for the agent picked before this one.
   useEffect(() => {
@@ -286,7 +295,27 @@ const Question: React.FC<{
             </div>
           )}
         </div>
-        <div className="shrink-0 p-3 pt-0">
+        <div className="shrink-0 space-y-2 p-3 pt-0">
+          {clipText && !input.trim() && messages.length === 0 && (
+            <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-surface-subtle px-2.5 py-1.5 text-[12px]">
+              <Clipboard className="size-3.5 shrink-0 text-petrol" />
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">في الحافظة: {clipText}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setInput(clipText);
+                  setClipText(null);
+                  inputRef.current?.focus();
+                }}
+                className="shrink-0 font-medium text-petrol hover:underline cursor-pointer"
+              >
+                استخدام
+              </button>
+              <button type="button" onClick={() => setClipText(null)} aria-label="إخفاء الحافظة" className="text-muted-foreground hover:text-foreground cursor-pointer">
+                <X className="size-3.5" />
+              </button>
+            </div>
+          )}
           <UnifiedChatComposer
             agentName={name}
             mode={chat.mode}

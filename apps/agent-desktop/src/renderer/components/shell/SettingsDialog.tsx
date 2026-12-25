@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { FolderOpen, Plug, RefreshCw, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import type { LocalMcpServerConfig } from '@shared/contract';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/cn';
@@ -39,6 +41,54 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, app, updater }) => {
   const [platform, setPlatform] = useState('');
   const [shortcut, setShortcut] = useState(app.settings.globalShortcut);
+  const [mcpName, setMcpName] = useState('');
+  const [mcpCommand, setMcpCommand] = useState('npx');
+  const [mcpArgs, setMcpArgs] = useState('');
+  const [pingingId, setPingingId] = useState<string | null>(null);
+
+  const pickWorkspace = async () => {
+    const res = await bridge().localWorkspace?.pickFolder?.();
+    if (!res) return;
+    if (!res.success) {
+      toast.error(res.error || 'تعذر اختيار المجلد');
+      return;
+    }
+    if (res.folderPath) {
+      await app.updateSettings({ localWorkspacePath: res.folderPath });
+      toast.success('تم ربط مجلد العمل المحلي الآمن');
+    }
+  };
+
+  const localMcps = app.settings.localMcpServers ?? [];
+  const addLocalMcp = async () => {
+    if (!mcpName.trim()) {
+      toast.error('أدخل اسمًا لخادم MCP المحلي');
+      return;
+    }
+    const next: LocalMcpServerConfig = {
+      id: `mcp_${Date.now()}`,
+      name: mcpName.trim(),
+      command: mcpCommand,
+      args: mcpArgs.trim() ? mcpArgs.trim().split(/\s+/) : [],
+      enabled: true,
+    };
+    await app.updateSettings({ localMcpServers: [...localMcps, next] });
+    setMcpName('');
+    setMcpArgs('');
+    toast.success(`تمت إضافة خادم MCP المحلي «${next.name}»`);
+  };
+
+  const pingLocalMcp = async (server: LocalMcpServerConfig) => {
+    setPingingId(server.id);
+    try {
+      const res = await bridge().localMcp?.ping?.(server);
+      if (!res?.success) toast.error(res?.error || 'تعذر اختبار الخادم');
+      else if (res.ok) toast.success(res.detail);
+      else toast.error(res.detail);
+    } finally {
+      setPingingId(null);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -145,6 +195,82 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
         {app.shortcutActive === false && (
           <p className="pt-2 text-[13px] text-warning">الاختصار غير مفعّل: محجوز لبرنامج آخر.</p>
         )}
+      </Section>
+
+      <Section title="مجلد العمل المحلي الآمن (Sandbox)">
+        <Row label="المجلد المصرح به">
+          <span className="max-w-[14rem] truncate font-mono text-[12px] text-muted-foreground" dir="ltr" title={app.settings.localWorkspacePath || undefined}>
+            {app.settings.localWorkspacePath || 'غير محدد'}
+          </span>
+        </Row>
+        <div className="flex items-center gap-2 pt-2">
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[13px]" onClick={() => void pickWorkspace()}>
+            <FolderOpen className="size-3.5" />
+            اختيار مجلد
+          </Button>
+          {app.settings.localWorkspacePath && (
+            <Button size="sm" variant="ghost" className="h-8 text-[13px] text-destructive" onClick={() => void app.updateSettings({ localWorkspacePath: null })}>
+              إزالة الربط
+            </Button>
+          )}
+        </div>
+      </Section>
+
+      <Section title="خوادم MCP المحلية (stdio — للمالك والمدير)">
+        <div className="space-y-2 pt-1">
+          <div className="grid grid-cols-3 gap-1.5">
+            <input
+              type="text"
+              value={mcpName}
+              onChange={(e) => setMcpName(e.target.value)}
+              placeholder="الاسم (مثلًا: ERP)"
+              className="h-8 rounded-md border border-border/70 bg-surface-subtle px-2 text-[12px] text-foreground"
+            />
+            <select
+              value={mcpCommand}
+              onChange={(e) => setMcpCommand(e.target.value)}
+              className="h-8 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[12px] text-foreground"
+            >
+              <option value="npx">npx</option>
+              <option value="node">node</option>
+              <option value="uvx">uvx</option>
+              <option value="python">python</option>
+            </select>
+            <input
+              type="text"
+              dir="ltr"
+              value={mcpArgs}
+              onChange={(e) => setMcpArgs(e.target.value)}
+              placeholder="-y server-pkg"
+              className="h-8 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[12px] text-foreground"
+            />
+          </div>
+          <Button size="sm" variant="outline" className="h-7 gap-1 text-[12px]" onClick={() => void addLocalMcp()}>
+            <Plug className="size-3.5" />
+            إضافة خادم محلي
+          </Button>
+          {localMcps.length > 0 && (
+            <ul className="divide-y divide-border/60 rounded-lg border border-border/70 bg-surface-subtle">
+              {localMcps.map((srv) => (
+                <li key={srv.id} className="flex items-center gap-2 px-2.5 py-1.5 text-[12px]">
+                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{srv.name}</span>
+                  <span className="font-mono text-[11px] text-muted-foreground" dir="ltr">{srv.command}</span>
+                  <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" disabled={pingingId === srv.id} onClick={() => void pingLocalMcp(srv)}>
+                    {pingingId === srv.id ? 'يفحص…' : 'فحص'}
+                  </Button>
+                  <button
+                    type="button"
+                    aria-label={`حذف ${srv.name}`}
+                    onClick={() => void app.updateSettings({ localMcpServers: localMcps.filter((item) => item.id !== srv.id) })}
+                    className="text-muted-foreground hover:text-destructive cursor-pointer"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </Section>
 
       <Section title="التحديثات">
