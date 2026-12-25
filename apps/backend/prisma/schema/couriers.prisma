@@ -33,7 +33,6 @@ model Courier {
   commissions      CourierCommission[]
   documents        CourierDocument[]
   payrolls         CourierPayroll[]
-  location         CourierLocation?
 
   @@index([companyId])
   @@index([isActive])
@@ -118,19 +117,4 @@ model DeliveryFailureReason {
   @@unique([companyId, code])
   @@index([companyId, isActive])
   @@map("delivery_failure_reasons")
-}
-
-/// A courier's last position during a run: one row each, replaced on every report
-model CourierLocation {
-  courierId  String   @id
-  companyId  String
-  runId      String
-  latitude   Float
-  longitude  Float
-  accuracy   Float?
-  recordedAt DateTime
-  courier    Courier  @relation(fields: [courierId], references: [id], onDelete: Cascade)
-
-  @@index([companyId])
-  @@map("courier_locations")
 }
