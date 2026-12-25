@@ -38,6 +38,9 @@ import type {
   ScheduleSource,
   SkillCatalogItem,
   SkillImportReport,
+  TeamStreamEndEnvelope,
+  TeamStreamEventEnvelope,
+  TeamStreamRequest,
   TrustPolicyItem,
   UpdateStatusPayload,
 } from './contract';
@@ -133,6 +136,11 @@ export interface ElectronAPI {
     feedback(payload: ChatFeedback): Promise<Result<{ guardrailSaved: boolean }>>;
     onEvent(callback: (envelope: ChatStreamEventEnvelope) => void): Unsubscribe;
     onEnd(callback: (envelope: ChatStreamEndEnvelope) => void): Unsubscribe;
+  };
+  team: {
+    streamStart(request: TeamStreamRequest): Promise<Result<{ requestId: string }>>;
+    onEvent(callback: (envelope: TeamStreamEventEnvelope) => void): Unsubscribe;
+    onEnd(callback: (envelope: TeamStreamEndEnvelope) => void): Unsubscribe;
   };
   approvals: {
     /** The open company's requests. */

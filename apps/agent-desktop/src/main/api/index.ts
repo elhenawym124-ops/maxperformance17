@@ -1,6 +1,7 @@
 import { ApiClient, toApiError } from './client';
 import { brandingCache, companiesCache, session } from '../store';
 import { describeDevice } from '../device';
+import { SseParser } from '../../shared/sse';
 import type {
   AgentChatSession,
   AgentConflictItem,
@@ -38,6 +39,8 @@ import type {
   ScheduleSource,
   SkillCatalogItem,
   SkillImportReport,
+  TeamStreamEvent,
+  TeamStreamRequest,
   TrustPolicyItem,
   AuthUser,
 } from '../../shared/contract';
@@ -517,7 +520,89 @@ export const api = {
           ? { kind: 'customer', id: String(id), title: name || String(phone), detail: name && isolated(phone), text: `العميل ${[name, phone && `(${phone})`].filter(Boolean).join(' ')}` }
           : null;
       }),
+      // v3.0.0: @agent, @campaign, @shipment mentions (best-effort)
+      client.request<Json>('GET', '/api/v1/ai-sandbox/agents', { timeout: 10_000 }).then((res) => {
+        const q = query.toLowerCase();
+        const rows = (Array.isArray(res?.agents) ? res.agents : []) as Json[];
+        return rows
+          .filter((a) => `${a.name || ''} ${a.role || ''}`.toLowerCase().includes(q))
+          .slice(0, LOOKUP_LIMIT)
+          .map((a): LookupItem => ({
+            kind: 'agent',
+            id: String(a.id),
+            title: String(a.name || a.id),
+            detail: String(a.role || ''),
+            text: `الوكيل «${a.name}»`,
+          }));
+      }),
+      client.request<Json>('GET', '/api/v1/facebook-ads/campaigns', { query: { search: query, limit: String(LOOKUP_LIMIT) }, timeout: 10_000 }).then((res) => {
+        const rows = (Array.isArray(res?.campaigns)
+          ? res.campaigns
+          : Array.isArray(res?.data)
+            ? res.data.filter((c: Json) => c && (c.campaignId || c.objective || c.adAccountId || c.dailyBudget !== undefined))
+            : []) as Json[];
+        return rows.slice(0, LOOKUP_LIMIT).map((c): LookupItem => ({
+          kind: 'campaign',
+          id: String(c.id || c.campaignId || ''),
+          title: String(c.name || c.campaignName || 'حملة إعلانية'),
+          detail: String(c.status || ''),
+          text: `الحملة «${c.name || c.campaignName}»`,
+        }));
+      }),
+      client.request<Json>('GET', '/api/v1/orders-new/simple', { query: { search: query, page: '1', limit: String(LOOKUP_LIMIT) }, timeout: 10_000 }).then((res) => {
+        const rows = (Array.isArray(res?.data) ? res.data : []) as Json[];
+        return rows
+          .filter((o) => o.trackingNumber || o.shipmentId || o.shippingTrackingNumber)
+          .slice(0, LOOKUP_LIMIT)
+          .map((o): LookupItem => {
+            const trk = String(o.trackingNumber || o.shippingTrackingNumber || o.shipmentId);
+            return {
+              kind: 'shipment',
+              id: trk,
+              title: trk,
+              detail: String(o.orderNumber || o.customerName || ''),
+              text: `الشحنة ${trk}`,
+            };
+          });
+      }),
     ]);
+  },
+
+  /** Streams a Multi-Agent Team Room orchestration over SSE. */
+  async streamTeamOrchestrate(
+    request: TeamStreamRequest,
+    onEvent: (event: TeamStreamEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const token = session.token;
+    const baseUrl = session.serverUrl.replace(/\/+$/, '');
+    const res = await fetch(`${baseUrl}/api/v1/agent/agents/orchestrate/stream`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        'x-client': 'maxp-agent-studio',
+      },
+      body: JSON.stringify({ goal: request.goal, agentIds: request.agentIds }),
+      signal,
+    });
+    if (!res.ok || !res.body) throw new Error(`تعذر تشغيل غرفة الفريق (${res.status})`);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    const parser = new SseParser();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      for (const frame of parser.push(decoder.decode(value, { stream: true }))) {
+        try {
+          const parsed = JSON.parse(frame.data) as TeamStreamEvent;
+          if (parsed && parsed.type) onEvent(parsed);
+        } catch {
+          // ignore non-JSON keepalive
+        }
+      }
+    }
   },
 
   /** What the agents and the company's broadcasts do on a timetable. */

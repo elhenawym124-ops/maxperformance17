@@ -32,6 +32,8 @@ import type {
   CreateScheduleInput,
   LoginPayload,
   ScheduleSource,
+  TeamStreamEvent,
+  TeamStreamRequest,
 } from '../shared/contract';
 
 type Failure = { success: false; error: string; code?: string };
@@ -327,7 +329,35 @@ export function registerIpcHandlers(): void {
     return { success: true };
   });
 
+function startTeamStream(request: TeamStreamRequest, sender: WebContents): { success: boolean; requestId: string } {
+  const send = (channel: string, payload: unknown) => {
+    if (!sender.isDestroyed()) sender.send(channel, payload);
+  };
+  const requestId = randomUUID();
+  const controller = new AbortController();
+  activeStreams.set(requestId, controller);
+  void (async () => {
+    try {
+      await api.streamTeamOrchestrate(
+        request,
+        (event: TeamStreamEvent) => {
+          send(IPC_EVENTS.TEAM_STREAM_EVENT, { requestId, event });
+          if (event.type === 'approval_bundle_created') kickApprovalWatcher();
+        },
+        controller.signal,
+      );
+      send(IPC_EVENTS.TEAM_STREAM_END, { requestId });
+    } catch (err) {
+      send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
+    } finally {
+      activeStreams.delete(requestId);
+    }
+  })();
+  return { success: true, requestId };
+}
+
   ipcMain.handle(IPC.CHAT_STREAM_START, (event, request: ChatStreamRequest) => startStream(request, event.sender));
+  ipcMain.handle(IPC.TEAM_STREAM_START, (event, request: TeamStreamRequest) => startTeamStream(request, event.sender));
   handle(IPC.CHAT_STOP, async (agentId: string, sessionId: string) => ({
     success: true,
     stopped: await api.stopChat(String(agentId), String(sessionId)),

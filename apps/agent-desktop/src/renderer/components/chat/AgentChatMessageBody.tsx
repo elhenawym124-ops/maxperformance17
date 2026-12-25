@@ -290,9 +290,57 @@ function AgentChatMessageBody({ text }: { text: string }) {
     }
     flushList();
     if (trimmed.startsWith("```")) {
+      const lang = trimmed.slice(3).trim().toLowerCase();
       const code: string[] = [];
       for (index += 1; index < lines.length && !(lines[index] ?? "").trim().startsWith("```"); index += 1) {
         code.push(lines[index] ?? "");
+      }
+      if (lang === "maxp-card" || lang === "a2ui-card") {
+        try {
+          const card = JSON.parse(code.join("\n")) as {
+            kind?: string;
+            title?: string;
+            subtitle?: string;
+            badge?: string;
+            image?: string;
+            metrics?: Array<{ label: string; value: string }>;
+            url?: string;
+          };
+          blocks.push(
+            <div key={index} className="my-2.5 flex items-start gap-3 rounded-xl border border-border bg-card p-3.5 shadow-2xs">
+              {card.image && isPlatformHost(new URL(card.image).hostname.replace(/^www\./, "")) && (
+                <img src={card.image} alt={card.title || ""} className="size-16 shrink-0 rounded-lg border border-border/70 object-cover" />
+              )}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-foreground">{card.title || "بطاقة MaxP"}</p>
+                  {card.badge && (
+                    <span className="rounded-full bg-petrol-tint px-2 py-0.5 text-[11px] font-medium text-petrol">{card.badge}</span>
+                  )}
+                </div>
+                {card.subtitle && <p className="text-xs text-muted-foreground">{card.subtitle}</p>}
+                {Array.isArray(card.metrics) && card.metrics.length > 0 && (
+                  <dl className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 text-xs">
+                    {card.metrics.map((m, mi) => (
+                      <div key={mi} className="flex items-baseline gap-1">
+                        <dt className="text-muted-foreground">{m.label}:</dt>
+                        <dd className="font-mono font-semibold text-foreground" dir="ltr">{m.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {card.url && (
+                  <a href={card.url} target="_blank" rel="noreferrer" className="inline-block text-xs text-petrol underline underline-offset-2">
+                    فتح في المنصة
+                  </a>
+                )}
+              </div>
+            </div>,
+          );
+          continue;
+        } catch {
+          // Fall back to regular code block if JSON is incomplete while streaming.
+        }
       }
       blocks.push(
         <pre key={index} dir="auto" className="my-2 overflow-x-auto rounded-md bg-muted/70 p-3 font-mono text-[13px] leading-relaxed">

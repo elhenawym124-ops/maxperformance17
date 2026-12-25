@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, AtSign, Check, ChevronDown, Loader2, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, User, X } from "lucide-react";
+import { ArrowUp, AtSign, Bot, Check, ChevronDown, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, Truck, User, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +41,9 @@ const LOOKUP_KINDS = {
   order: { label: "أوردر", Icon: Package },
   product: { label: "منتج", Icon: ShoppingBag },
   customer: { label: "عميل", Icon: User },
+  agent: { label: "وكيل", Icon: Bot },
+  campaign: { label: "حملة", Icon: Megaphone },
+  shipment: { label: "شحنة", Icon: Truck },
 };
 
 export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({

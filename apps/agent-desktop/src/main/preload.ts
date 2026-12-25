@@ -82,6 +82,11 @@ const electronAPI: ElectronAPI = {
     onEvent: (callback) => subscribe(IPC_EVENTS.CHAT_STREAM_EVENT, callback),
     onEnd: (callback) => subscribe(IPC_EVENTS.CHAT_STREAM_END, callback),
   },
+  team: {
+    streamStart: (request) => invoke(IPC.TEAM_STREAM_START, request),
+    onEvent: (callback) => subscribe(IPC_EVENTS.TEAM_STREAM_EVENT, callback),
+    onEnd: (callback) => subscribe(IPC_EVENTS.TEAM_STREAM_END, callback),
+  },
   approvals: {
     list: (status) => invoke(IPC.APPROVALS_LIST, status),
     listAll: (status) => invoke(IPC.APPROVALS_LIST_ALL, status),

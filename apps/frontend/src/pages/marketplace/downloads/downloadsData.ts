@@ -218,7 +218,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "سطح المكتب (AI)",
     platform: "ويندوز (Windows 10 / 11 x64)",
     platformEn: "Windows 64-bit",
-    version: "v2.9.0",
+    version: "v3.0.0",
     releaseDate: "2026-12",
     icon: Bot,
     summary: "مركز قيادة سطح المكتب لوكلاء شركاتك: محادثة بث حي، شاشة اليوم، صندوق قرارات موحّد (موافقات + أسئلة عملاء + تعلّم)، تحكم فوري بالقنوات والمهارات، وتصدير Excel وPDF.",
@@ -258,6 +258,15 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       pairingNotes: "سجل الدخول بنفس بريدك وكلمة مرورك في منصة MaxP للوصول الفوري لكافة وكلاء شركتك ومحادثاتهم واعتماداتهم.",
       changelog: [
+        {
+          version: "v3.0.0",
+          date: "2026-12",
+          changes: [
+            "غرفة الفريق (Multi-Agent Orchestrator): وجّه هدفًا تجاريًا واحدًا ليتعاون عليه عدة وكلاء بخطة عمل حية وحزمة اعتمادات موحّدة (Ctrl + 5).",
+            "توسيع إشارات @ لتشمل @وكيل و@حملة إعلانية و@شحنة بالإضافة للأوردر والمنتج والعميل.",
+            "بطاقات كيانات MaxP التفاعلية (A2UI) داخل المحادثة، وتوسيع شاشة الاتصالات لتشمل Google Drive (مجلد محدد) وGoogle Calendar.",
+          ],
+        },
         {
           version: "v2.9.0",
           date: "2026-12",

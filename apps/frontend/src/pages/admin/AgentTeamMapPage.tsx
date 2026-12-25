@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { GitBranch, Users, ExternalLink, RefreshCw } from "lucide-react";
+import { GitBranch, Users, ExternalLink, RefreshCw, Send, Loader2, CheckCircle2 } from "lucide-react";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
 import { useTheme } from "@/hooks/useTheme";
@@ -48,6 +48,54 @@ export default function AgentTeamMapPage() {
   const [tree, setTree] = useState<AgentNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [teamGoal, setTeamGoal] = useState("");
+  const [teamRunning, setTeamRunning] = useState(false);
+  const [teamPlan, setTeamPlan] = useState<Array<{ id: string; title: string; status: string }>>([]);
+  const [teamResults, setTeamResults] = useState<Array<{ agentId: string; agentName: string; summary: string }>>([]);
+
+  const runTeamGoal = async () => {
+    const goal = teamGoal.trim();
+    if (!goal || teamRunning) return;
+    setTeamRunning(true);
+    setTeamPlan([]);
+    setTeamResults([]);
+    try {
+      const response = await fetch(buildApiUrl("agent/agents/orchestrate/stream"), {
+        method: "POST",
+        headers: { ...tokenManager.createAuthHeaders(), "Content-Type": "application/json", Accept: "text/event-stream" },
+        body: JSON.stringify({ goal }),
+      });
+      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+        let idx = buf.indexOf("\n\n");
+        while (idx !== -1) {
+          const raw = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          const dataLine = raw.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("\n");
+          if (dataLine) {
+            try {
+              const evt = JSON.parse(dataLine);
+              if (evt.type === "plan_updated" && Array.isArray(evt.plan)) setTeamPlan(evt.plan);
+              if (evt.type === "agent_step_result") {
+                setTeamResults((prev) => [...prev.filter((r) => r.agentId !== evt.agentId), evt]);
+              }
+            } catch {}
+          }
+          idx = buf.indexOf("\n\n");
+        }
+      }
+    } catch (err: any) {
+      setError(err?.message || "تعذر تشغيل غرفة الفريق");
+    } finally {
+      setTeamRunning(false);
+    }
+  };
 
   const loadTree = useCallback(async () => {
     setLoading(true);
@@ -81,6 +129,48 @@ export default function AgentTeamMapPage() {
           <Button variant="ghost" size="icon" onClick={loadTree} className="backdrop-blur-sm">{loading ? <LoadingSpinner size="sm" /> : <RefreshCw className="size-5" />}</Button>
         </>}
       />
+
+      <section className="mb-5 rounded-xl border border-border/80 bg-card p-4 space-y-3 shadow-xs">
+        <div className="flex items-center gap-2">
+          <Users className="size-4 text-primary" />
+          <h2 className="text-sm font-semibold text-foreground">غرفة الفريق (المنسّق الجماعي — A2A)</h2>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="text"
+            value={teamGoal}
+            disabled={teamRunning}
+            onChange={(e) => setTeamGoal(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && void runTeamGoal()}
+            placeholder="اكتب هدفًا تجاريًا مركّبًا ليتعاون عليه فريق الوكلاء (مخزون + تسويق + شحن)…"
+            className="h-9 flex-1 rounded-lg border border-border/70 bg-background px-3 text-xs text-foreground focus:outline-none"
+          />
+          <Button size="sm" disabled={teamRunning || !teamGoal.trim()} onClick={() => void runTeamGoal()} className="gap-1.5">
+            {teamRunning ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
+            <span>{teamRunning ? "الفريق يعمل…" : "توجيه الفريق"}</span>
+          </Button>
+        </div>
+        {teamPlan.length > 0 && (
+          <ul className="flex flex-wrap gap-2 pt-1">
+            {teamPlan.map((step) => (
+              <li key={step.id} className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 text-[11px]">
+                {step.status === "done" ? <CheckCircle2 className="size-3 text-primary" /> : step.status === "running" ? <Loader2 className="size-3 animate-spin text-primary" /> : null}
+                <span>{step.title}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {teamResults.length > 0 && (
+          <div className="grid gap-2.5 pt-1 md:grid-cols-2">
+            {teamResults.map((r) => (
+              <div key={r.agentId} className="rounded-lg border border-border/70 bg-background p-3 text-xs space-y-1">
+                <p className="font-semibold text-foreground">{r.agentName}</p>
+                <p className="whitespace-pre-wrap text-muted-foreground">{r.summary}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {error && (
         <div

@@ -268,15 +268,53 @@ export interface ChatSendResult {
   drafts?: ApprovalDraftDto[];
 }
 
-// ── Mentions (GET /orders-new/simple, /products, /customers/search) ──────────
+// ── Mentions (GET /orders-new/simple, /products, /customers/search, agents, campaigns, shipments)
 /** Something of the company's a message can point at with "@". */
 export interface LookupItem {
-  kind: 'order' | 'product' | 'customer';
+  kind: 'order' | 'product' | 'customer' | 'agent' | 'campaign' | 'shipment';
   id: string;
   title: string;
   detail: string;
   /** How the message names it, so the agent can find the same one. */
   text: string;
+}
+
+// ── Team Room Multi-Agent Orchestrator (POST /agent/agents/orchestrate/stream)
+export interface TeamPlanStep {
+  id: string;
+  title: string;
+  status: 'pending' | 'running' | 'done' | 'failed';
+  agentId?: string;
+}
+
+export interface TeamAgentContribution {
+  agentId: string;
+  agentName: string;
+  summary: string;
+  failed?: boolean;
+}
+
+export interface TeamStreamRequest {
+  goal: string;
+  agentIds?: string[];
+}
+
+export type TeamStreamEvent =
+  | { type: 'plan_updated'; bundleId: string; plan: TeamPlanStep[] }
+  | { type: 'agent_delegated'; bundleId: string; fromAgent: string; toAgentId: string; toAgentName: string; subtask: string }
+  | { type: 'agent_step_result'; bundleId: string; agentId: string; agentName: string; summary: string; failed?: boolean }
+  | { type: 'approval_bundle_created'; bundleId: string; drafts: Array<{ id: string; tool?: string; action_type?: string; args?: unknown; action_args?: unknown; agentId?: string; agentName?: string }> }
+  | { type: 'team_finished'; bundleId: string; summaries: TeamAgentContribution[]; drafts: unknown[] }
+  | { type: 'team_error'; bundleId?: string; error: string };
+
+export interface TeamStreamEventEnvelope {
+  requestId: string;
+  event: TeamStreamEvent;
+}
+
+export interface TeamStreamEndEnvelope {
+  requestId: string;
+  error?: string;
 }
 
 // ── Scheduled work (GET /agent/schedules, /broadcast/campaigns) ─────────────
@@ -519,6 +557,7 @@ export const IPC = {
   CONFLICTS_RESOLVE: 'conflicts:resolve',
 
   CHAT_STREAM_START: 'chat:stream:start',
+  TEAM_STREAM_START: 'team:stream:start',
   CHAT_STOP: 'chat:stop',
   CHAT_SEND: 'chat:send',
   CHAT_FEEDBACK: 'chat:feedback',
@@ -563,6 +602,8 @@ export const IPC = {
 export const IPC_EVENTS = {
   CHAT_STREAM_EVENT: 'chat:stream:event',
   CHAT_STREAM_END: 'chat:stream:end',
+  TEAM_STREAM_EVENT: 'team:stream:event',
+  TEAM_STREAM_END: 'team:stream:end',
   UPDATE_STATUS: 'update:status',
   AUTH_EXPIRED: 'auth:expired',
   SERVER_REACHABLE: 'server:reachable',

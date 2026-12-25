@@ -619,6 +619,119 @@ router.post('/agents/orchestrate', async (req, res) => {
   }
 });
 
+// ── v3.0.0: Streaming Multi-Agent Team Room Orchestrator (A2A + AG-UI SSE) ──
+router.post('/agents/orchestrate/stream', async (req, res) => {
+  const companyId = getCompanyId(req);
+  if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+  const goal = String(req.body?.goal || '').trim();
+  if (!goal) return res.status(400).json({ success: false, error: 'اكتب الهدف المطلوب من الفريق' });
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+  const emit = (type, data = {}) => {
+    try {
+      res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+    } catch (_) {}
+  };
+
+  const bundleId = `bundle_${Date.now()}`;
+  const requestedIds = Array.isArray(req.body?.agentIds) ? req.body.agentIds.map(String).filter(Boolean) : [];
+
+  try {
+    const allAgents = (await aiServiceAdminClient.listAgents(companyId).catch(() => [])) || [];
+    const participants = requestedIds.length
+      ? allAgents.filter((a) => requestedIds.includes(String(a.id)))
+      : allAgents.slice(0, 4);
+
+    const plan = [
+      { id: 'analyze', title: 'تحليل الهدف وتوزيع الأدوار على الفريق', status: 'running' },
+      ...participants.map((a) => ({ id: `agent_${a.id}`, title: `مراجعة وتنفيذ عبر ${a.name}`, status: 'pending', agentId: a.id })),
+      { id: 'synthesize', title: 'تجميع المخرجات وحزمة الاعتمادات', status: 'pending' },
+    ];
+    emit('plan_updated', { bundleId, plan });
+
+    plan[0].status = 'done';
+    emit('plan_updated', { bundleId, plan });
+
+    const drafts = [];
+    const summaries = [];
+    const customerId = req.user?.id || req.user?.userId || undefined;
+
+    if (participants.length === 0) {
+      const outcome = await aiServiceAdminClient.chatWithAgent({
+        companyId,
+        agentId: 'manager-ceo',
+        customerId,
+        message: goal,
+        threadId: bundleId,
+      });
+      const reply = String(outcome?.reply || outcome?.response || '').trim();
+      summaries.push({ agentId: 'manager-ceo', agentName: 'المنسّق العام', summary: reply || 'تم استلام الهدف.' });
+      if (Array.isArray(outcome?.drafts)) drafts.push(...outcome.drafts);
+      emit('agent_step_result', { bundleId, agentId: 'manager-ceo', agentName: 'المنسّق العام', summary: reply });
+    } else {
+      for (let i = 0; i < participants.length; i += 1) {
+        const agent = participants[i];
+        const stepIdx = i + 1;
+        plan[stepIdx].status = 'running';
+        emit('plan_updated', { bundleId, plan });
+        emit('agent_delegated', {
+          bundleId,
+          fromAgent: 'المنسّق',
+          toAgentId: String(agent.id),
+          toAgentName: String(agent.name || agent.id),
+          subtask: goal,
+        });
+
+        try {
+          const outcome = await aiServiceAdminClient.chatWithAgent({
+            companyId,
+            agentId: String(agent.id),
+            customerId,
+            message: `[مهمة فريق مشتركة — دورك كـ ${agent.name}]: ${goal}\nقدّم مساهمتك المختصرة والعملية فقط ضمن تخصصك، وجهّز أي إجراء يتطلب اعتماد المدير.`,
+            threadId: `${bundleId}_${agent.id}`,
+          });
+          const text = String(outcome?.reply || outcome?.response || 'تمت المراجعة.').trim();
+          summaries.push({ agentId: String(agent.id), agentName: String(agent.name), summary: text });
+          if (Array.isArray(outcome?.drafts)) {
+            for (const d of outcome.drafts) {
+              drafts.push({ ...d, agentId: String(agent.id), agentName: String(agent.name) });
+            }
+          }
+          plan[stepIdx].status = 'done';
+          emit('agent_step_result', { bundleId, agentId: String(agent.id), agentName: String(agent.name), summary: text });
+        } catch (agentErr) {
+          plan[stepIdx].status = 'failed';
+          emit('agent_step_result', {
+            bundleId,
+            agentId: String(agent.id),
+            agentName: String(agent.name),
+            summary: 'تعذر إكمال مساهمة هذا الوكيل في هذه الجولة.',
+            failed: true,
+          });
+        }
+        emit('plan_updated', { bundleId, plan });
+      }
+    }
+
+    plan[plan.length - 1].status = 'done';
+    emit('plan_updated', { bundleId, plan });
+
+    if (drafts.length > 0) {
+      emit('approval_bundle_created', { bundleId, drafts });
+    }
+    emit('team_finished', { bundleId, summaries, drafts });
+  } catch (error) {
+    emit('team_error', { bundleId, error: error.message || 'تعذر تشغيل غرفة الفريق' });
+  } finally {
+    res.end();
+  }
+});
+
 // ── Scheduler (in-memory) ──────────────────────────────────────────────
 
 const aiCronSchedulerService = require('../services/aiCronSchedulerService');

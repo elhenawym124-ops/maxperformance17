@@ -10,6 +10,7 @@ import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
 import { relativeAr, SessionList } from '@/components/chat';
 import { ReportsView } from '@/components/reports/ReportsView';
 import { SchedulesView } from '@/components/schedules/SchedulesView';
+import { TeamRoomView } from '@/components/team/TeamRoomView';
 import { AgentWorkspace } from '@/components/shell/AgentWorkspace';
 import type { ChatSnapshot } from '@/components/shell/AgentWorkspace';
 import { ChatTabs } from '@/components/shell/ChatTabs';
@@ -307,6 +308,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     Digit2: () => openApprovals(),
     Digit3: () => setView('schedules'),
     Digit4: () => setView('reports'),
+    Digit5: () => setView('team'),
     KeyB: () => setCollapsed((value) => !value),
     KeyI: () => setAboutOpen((value) => !value),
     KeyW: () => current && closeTab(current),
@@ -322,6 +324,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:approvals', group: 'أوامر', label: 'الموافقات', hint: 'Ctrl 2', keywords: 'approvals', run: () => openApprovals() },
       { id: 'command:schedules', group: 'أوامر', label: 'المهام المجدولة', hint: 'Ctrl 3', keywords: 'schedules', run: () => setView('schedules') },
       { id: 'command:reports', group: 'أوامر', label: 'التقارير', hint: 'Ctrl 4', keywords: 'reports', run: () => setView('reports') },
+      { id: 'command:team', group: 'أوامر', label: 'غرفة الفريق (المنسّق الجماعي)', hint: 'Ctrl 5', keywords: 'team orchestrate multi-agent', run: () => setView('team') },
       { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => setConnectionsOpen(true) },
       { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: onOpenSettings },
       ...agents.map((agent) => {
@@ -479,6 +482,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             )}
             {view === 'schedules' && <SchedulesView agents={agents} onAsk={askAgent} />}
             {view === 'reports' && <ReportsView agents={agents} serverUrl={app.serverUrl} />}
+            {view === 'team' && <TeamRoomView agents={agents} onOpenApprovals={() => openApprovals()} />}
             {agents
               .filter((agent) => agent.id === activeAgent.id || runs.running.some((run) => run.agentId === agent.id))
               .map((agent) => (

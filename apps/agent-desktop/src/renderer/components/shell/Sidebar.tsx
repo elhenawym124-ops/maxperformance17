@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Plus, Search, Settings, ShieldCheck, Sun } from 'lucide-react';
+import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Plus, Search, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
 import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption, RecentChat } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { initialOf } from '@/lib/agentPresentation';
@@ -9,7 +9,7 @@ import { AgentRow } from './AgentRow';
 import { CompanyMenu } from './CompanyMenu';
 import { PinnedChats, RecentChats } from './RecentChats';
 
-export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'chat';
+export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'team' | 'chat';
 
 export interface SidebarProps {
   view: View;
@@ -54,6 +54,7 @@ const SCREENS = [
   { view: 'approvals', label: 'الموافقات', icon: ShieldCheck },
   { view: 'schedules', label: 'المجدول', icon: CalendarClock },
   { view: 'reports', label: 'التقارير', icon: FileText },
+  { view: 'team', label: 'الفريق', icon: Users },
 ] as const;
 
 const ICON_BUTTON =
@@ -132,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className={cn('shrink-0 px-2 pb-2', collapsed && 'space-y-1')}>
         {collapsed && company}
-        <nav aria-label="الشاشات" className={cn('grid gap-1', collapsed ? 'grid-cols-1' : 'grid-cols-4 pt-1')}>
+        <nav aria-label="الشاشات" className={cn('grid gap-1', collapsed ? 'grid-cols-1' : 'grid-cols-5 pt-1')}>
           {SCREENS.map(({ view: screen, label, icon: Icon }) => {
             const current = view === screen;
             const count = screen === 'approvals' ? pendingApprovals : 0;
