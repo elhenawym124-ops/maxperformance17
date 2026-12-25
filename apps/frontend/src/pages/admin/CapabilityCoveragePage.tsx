@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../../hooks/useAuthSimple";
 import { apiClient } from "../../services/apiClient";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ const stateBadge = (state: string) => {
 };
 
 export default function CapabilityCoveragePage() {
+  const canReview = useAuth().user?.role === "SUPER_ADMIN";
   const [domains, setDomains] = useState<DomainRow[]>([]);
   const [capabilities, setCapabilities] = useState<Capability[]>([]);
   const [filter, setFilter] = useState<"all" | "draft" | "active" | "stale">("draft");
@@ -202,13 +204,13 @@ export default function CapabilityCoveragePage() {
                     <p className="text-xs text-muted-foreground line-clamp-1">{c.description_en}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {c.exposure_state === "draft" && (
+                    {canReview && c.exposure_state === "draft" && (
                       <Button size="sm" variant="outline" className="gap-1 text-xs h-7"
                         disabled={busy === c.name} onClick={() => act(c.name, "activate")}>
                         <ShieldCheck className="w-3.5 h-3.5" /> تفعيل
                       </Button>
                     )}
-                    {c.exposure_state === "active" && c.source === "auto" && (
+                    {canReview && c.exposure_state === "active" && c.source === "auto" && (
                       <Button size="sm" variant="ghost" className="gap-1 text-xs h-7 text-destructive hover:text-destructive"
                         disabled={busy === c.name} onClick={() => act(c.name, "hide")}>
                         <EyeOff className="w-3.5 h-3.5" /> إخفاء
