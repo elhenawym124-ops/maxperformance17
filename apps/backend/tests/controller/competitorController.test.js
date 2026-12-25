@@ -6,7 +6,7 @@ const mockPrisma = {
   competitorSocialProfile: { create: jest.fn() },
   competitorPriceHistory: { create: jest.fn(), findMany: jest.fn() },
   product: { findMany: jest.fn() },
-  company: { findUnique: jest.fn() },
+  company: { findUnique: jest.fn(), update: jest.fn() },
 };
 
 jest.mock('../../services/sharedDatabase', () => ({
@@ -558,6 +558,96 @@ describe('CompetitorController', () => {
           }),
         }),
       }));
+    });
+  });
+
+  describe('Phase 1 radar settings, timeline, and comment sentiment', () => {
+    it('saves encrypted BYOK settings and redacts secrets on read', async () => {
+      const prevKey = process.env.DATA_ENCRYPTION_KEY;
+      process.env.DATA_ENCRYPTION_KEY = '0123456789abcdef0123456789abcdef';
+      try {
+        mockPrisma.company.findUnique.mockResolvedValue({ settings: JSON.stringify({ theme: 'dark' }) });
+        mockPrisma.company.update.mockResolvedValue({});
+
+        const req = {
+          user: { companyId: 'company-1' },
+          body: {
+            keyMode: 'own',
+            priceChangeThreshold: 15,
+            whatsappAlerts: true,
+            youtubeApiKey: 'AIzaSyTestSecretKey123',
+            enabledChannels: { youtube: true, instagram: true, telegram: false },
+          },
+        };
+        const res = createResponse();
+        await controller.updateSettings(req, res);
+
+        expect(mockPrisma.company.update).toHaveBeenCalledTimes(1);
+        const savedJson = JSON.parse(mockPrisma.company.update.mock.calls[0][0].data.settings);
+        expect(savedJson.theme).toBe('dark');
+        expect(savedJson.competitorRadar.secrets.youtubeApiKey).toMatch(/^enc:v1:/);
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+          success: true,
+          data: expect.objectContaining({
+            keyMode: 'own',
+            whatsappAlerts: true,
+            hasYoutubeApiKey: true,
+            enabledChannels: expect.objectContaining({ youtube: true, telegram: false }),
+          }),
+        }));
+        const returnedData = res.json.mock.calls[0][0].data;
+        expect(returnedData.youtubeApiKey).toBeUndefined();
+        expect(returnedData.secrets).toBeUndefined();
+      } finally {
+        if (prevKey === undefined) delete process.env.DATA_ENCRYPTION_KEY;
+        else process.env.DATA_ENCRYPTION_KEY = prevKey;
+      }
+    });
+
+    it('builds unified chronological timeline from page changes, ads, and social posts', async () => {
+      mockPrisma.competitor.findFirst.mockResolvedValue({
+        id: 'c1',
+        name: '3C Coding',
+        url: 'https://3cschool.net',
+        updatedAt: new Date('2026-12-25T10:00:00Z'),
+        metadata: {
+          tech: ['Next.js', 'Meta Pixel'],
+          changes: [{ id: 'chg1', type: 'PRICE_CHANGE', title: 'تغير سعر', detectedAt: '2026-12-25T09:00:00Z' }],
+        },
+        ads: [{ id: 'ad1', platform: 'facebook', headline: 'خصم 20%', copy: 'سجل الآن', lastSeen: new Date('2026-12-24T10:00:00Z') }],
+        reports: [],
+        socialProfiles: [{
+          platform: 'youtube',
+          socialPosts: [{ id: 'p1', content: 'فيديو برمجة', likesCount: 50, commentsCount: 10, viewsCount: 1000, publishedAt: new Date('2026-12-23T10:00:00Z') }],
+        }],
+      });
+
+      const req = { user: { companyId: 'company-1' }, params: { id: 'c1' }, query: {} };
+      const res = createResponse();
+      await controller.getTimeline(req, res);
+
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        success: true,
+        data: expect.objectContaining({
+          competitorId: 'c1',
+          totalEvents: 3,
+          techStack: ['Next.js', 'Meta Pixel'],
+        }),
+      }));
+    });
+
+    it('extracts Arabic pain points and audience questions from YouTube comments', () => {
+      const intel = require('../../services/competitorIntelConnectors');
+      const summary = intel.summarizeCommentsSentiment([
+        { text: 'الكورس كويس بس السعر غالي شوية' },
+        { text: 'بكام باقة 3 شهور للأطفال؟' },
+        { text: 'ممتاز جداً ومفيد للأطفال' },
+      ]);
+      expect(summary.totalAnalyzed).toBe(3);
+      expect(summary.negativeCount).toBe(1);
+      expect(summary.positiveCount).toBe(1);
+      expect(summary.painPointSamples[0]).toContain('غالي');
+      expect(summary.audienceQuestions[0]).toContain('بكام');
     });
   });
 });

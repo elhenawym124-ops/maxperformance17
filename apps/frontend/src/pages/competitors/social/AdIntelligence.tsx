@@ -19,7 +19,7 @@ import {
   CheckCircle2,
   RefreshCw,
 } from 'lucide-react';
-import axios from 'axios';
+import { apiClient } from '../../../services/apiClient';
 import { toast } from 'sonner';
 import i18n from '../../../i18n';
 
@@ -51,16 +51,16 @@ export default function AdIntelligence() {
     setLoading(true);
     try {
       const [summaryRes, campaignsRes, topCreativesRes, compRes] = await Promise.all([
-        axios.get(`/api/v1/competitors/ads/summary/${competitorId}`, {
+        apiClient.get(`/competitors/ads/summary/${competitorId}`, {
           params: platformFilter ? { platform: platformFilter } : {},
         }),
-        axios.get(`/api/v1/competitors/ads/campaigns/${competitorId}`, {
+        apiClient.get(`/competitors/ads/campaigns/${competitorId}`, {
           params: platformFilter ? { platform: platformFilter } : {},
         }),
-        axios.get(`/api/v1/competitors/ads/top-creatives/${competitorId}`, {
+        apiClient.get(`/competitors/ads/top-creatives/${competitorId}`, {
           params: { platform: platformFilter || 'facebook', limit: 10 },
         }),
-        axios.get(`/api/v1/competitors/${competitorId}`).catch(() => null),
+        apiClient.get(`/competitors/${competitorId}`).catch(() => null),
       ]);
 
       setSummary(summaryRes.data);
@@ -69,8 +69,8 @@ export default function AdIntelligence() {
       if (compRes?.data?.data?.name) {
         setCompetitorName(compRes.data.data.name);
       }
-    } catch (error) {
-      console.error('Error fetching ad data:', error);
+    } catch {
+      // handled gracefully
     } finally {
       setLoading(false);
     }
@@ -79,7 +79,7 @@ export default function AdIntelligence() {
   const handleSync = async () => {
     setSyncing(true);
     try {
-      const res = await axios.post(`/api/v1/competitors/ads/sync/${competitorId}`, {
+      const res = await apiClient.post(`/competitors/ads/sync/${competitorId}`, {
         platform: platformFilter || 'facebook',
       });
       toast.success(res.data?.message || 'تم تفعيل وجدولة رصد مكتبة إعلانات Meta بنجاح');

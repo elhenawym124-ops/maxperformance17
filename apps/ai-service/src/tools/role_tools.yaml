@@ -420,6 +420,11 @@ roles:
     - competitor_check_page_changes
     - competitor_auto_discover
     - competitor_ad_library_search
+    - competitor_instagram_inspect
+    - competitor_youtube_analyze
+    - competitor_scan_tech
+    - competitor_battlecard
+    - competitor_timeline
     - competitor_schedule_tracking
     - product_search
     - inventory_check

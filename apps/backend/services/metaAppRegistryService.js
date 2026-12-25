@@ -555,6 +555,14 @@ function getKnownScopesCatalog() {
       defaultStatus: 'approved'
     },
     {
+      permission: 'instagram_manage_insights',
+      category: 'Instagram',
+      description: 'قراءة إحصاءات إنستجرام وتشغيل Business Discovery لتحليل حسابات المنافسين العامة',
+      defaultAccessLevel: 'standard',
+      defaultStatus: 'pending_review',
+      note: 'مطلوبة بجانب instagram_basic و pages_read_engagement لتشغيل Business Discovery لكل الشركات'
+    },
+    {
       permission: 'instagram_manage_messages',
       category: 'Instagram',
       description: 'إدارة واستقبال والرد على رسائل الدايركت (IG Direct Messages)',

@@ -1,6 +1,6 @@
-const { PrismaClient } = require('../prisma/generated/postgresql_v2');
+const { getSharedPrismaClient } = require('./sharedDatabase');
 
-const prisma = new PrismaClient();
+const prisma = new Proxy({}, { get: (_, prop) => getSharedPrismaClient()[prop] });
 
 class CompetitorSocialService {
   async getOrCreateProfile(companyId, competitorId, platform) {
