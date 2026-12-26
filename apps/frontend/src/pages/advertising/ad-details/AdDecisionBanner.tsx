@@ -2,6 +2,13 @@ import React from "react";
 import { FacebookAdDetailResponse } from "../../../services/facebookAdsService";
 import { getVerdictClass } from "./helpers";
 
+const COST_SOURCES: Record<string, { ar: string; en: string }> = {
+  PRODUCT: { ar: "مسجلة في المنتج", en: "From the product" },
+  VARIANT_AVERAGE: { ar: "متوسط أنواع المنتج", en: "Average of variants" },
+  ORDER_ITEMS: { ar: "من الأوردرات", en: "From the orders" },
+  ESTIMATED_60_PERCENT: { ar: "تقديرية: 60% من السعر", en: "Estimate: 60% of the price" },
+};
+
 interface AdDecisionBannerProps {
   decision: FacebookAdDetailResponse["decision"];
   isEn: boolean;
@@ -18,6 +25,15 @@ export const AdDecisionBanner: React.FC<AdDecisionBannerProps> = ({
   formatDecimal,
 }) => {
   if (!decision) return null;
+
+  const { deliveredProfit, estimatedProfit, deliveryRate } = decision.metrics ?? {};
+  const isDelivered = typeof deliveredProfit === "number";
+  const hasRate = typeof deliveryRate === "number";
+  const adOrders = decision.attribution?.exactOrders ?? 0;
+  const inTransit = decision.attribution?.exactInTransitOrders ?? 0;
+  // In Arabic text a leading minus moves to the other side of its number without this mark.
+  const formatProfit = (value?: number) => `${(value ?? 0) < 0 ? "\u200E" : ""}${formatCurrency(value)}`;
+  const costSource = COST_SOURCES[decision.economics?.costSource ?? ""];
 
   return (
     <div className="rounded-lg border border-border bg-card p-2.5 shadow-sm">
@@ -54,28 +70,53 @@ export const AdDecisionBanner: React.FC<AdDecisionBannerProps> = ({
         </div>
         <div className="rounded-md border border-border px-2.5 py-2">
           <p className="text-[10px] font-bold text-muted-foreground">
-            {isEn ? "Estimated Profit" : "ربح تقديري"}
+            {isDelivered
+              ? isEn ? "Profit from delivered orders" : "ربح الأوردرات المتسلّمة"
+              : isEn ? "Estimated Profit" : "ربح تقديري"}
           </p>
           <p className="mt-0.5 text-sm font-black text-foreground tabular-nums">
-            {formatCurrency(decision.metrics?.estimatedProfit)}
+            {formatProfit(isDelivered ? deliveredProfit : estimatedProfit)}
           </p>
+          {isDelivered && inTransit > 0 ? (
+            <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
+              {hasRate
+                ? isEn ? "Expected" : "المتوقع"
+                : isEn ? "If all arrive" : "لو كلها اتسلّمت"}{" "}
+              {formatProfit(estimatedProfit)}
+            </p>
+          ) : !isDelivered && (
+            <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
+              {hasRate
+                ? `${isEn ? "Delivery rate" : "نسبة التسليم"} ${formatNumber(deliveryRate * 100)}%`
+                : isEn ? "Returns not counted" : "من غير حساب المرتجع"}
+            </p>
+          )}
         </div>
         <div className="rounded-md border border-border px-2.5 py-2">
           <p className="text-[10px] font-bold text-muted-foreground">
-            {isEn ? "Attributed Orders" : "طلبات منسوبة"}
+            {isEn ? "Ad's orders delivered" : "اتسلّم من أوردرات الإعلان"}
           </p>
           <p className="mt-0.5 text-sm font-black text-foreground tabular-nums">
-            {formatNumber(decision.attribution?.exactDeliveredOrders)} /{" "}
-            {formatNumber(decision.attribution?.relatedDeliveredOrders)}
+            {adOrders > 0
+              ? `${formatNumber(decision.attribution?.exactDeliveredOrders)} ${isEn ? "of" : "من"} ${formatNumber(adOrders)}`
+              : "—"}
           </p>
+          {inTransit > 0 && (
+            <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
+              {isEn ? "On the way" : "في الطريق"} {formatNumber(inTransit)}
+            </p>
+          )}
         </div>
         <div className="rounded-md border border-border px-2.5 py-2">
           <p className="text-[10px] font-bold text-muted-foreground">
             {isEn ? "Product Cost" : "تكلفة المنتج"}
           </p>
-          <p className="mt-0.5 truncate text-sm font-black text-foreground">
-            {decision.economics?.costSource || (isEn ? "Not available" : "غير متاح")}
+          <p className="mt-0.5 text-sm font-black text-foreground tabular-nums">
+            {costSource ? formatCurrency(decision.economics?.unitCost) : isEn ? "Not available" : "غير متاح"}
           </p>
+          {costSource && (
+            <p className="mt-0.5 text-[10px] text-muted-foreground">{isEn ? costSource.en : costSource.ar}</p>
+          )}
         </div>
       </div>
     </div>

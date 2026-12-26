@@ -357,7 +357,12 @@ export interface FacebookAdDecision {
   metrics: Partial<FacebookAdsPerformanceTotals> & {
     estimatedCogs?: number;
     estimatedShipping?: number;
+    /** Once every order of the ad has ended. */
     estimatedProfit?: number;
+    /** From the orders delivered so far. Null when the store cannot tie enough orders to the ad. */
+    deliveredProfit?: number | null;
+    /** The share of the store's orders that reach the customer. Null when it does not record deliveries. */
+    deliveryRate?: number | null;
   };
   economics: {
     productId?: string | null;
@@ -375,6 +380,7 @@ export interface FacebookAdDecision {
   attribution: {
     exactOrders: number;
     exactDeliveredOrders: number;
+    exactInTransitOrders?: number;
     relatedOrders: number;
     relatedDeliveredOrders: number;
     cancelledOrders: number;

@@ -44,6 +44,7 @@ const mockPrisma = {
     findFirst: jest.fn(),
   },
   order: {
+    groupBy: jest.fn().mockResolvedValue([]),
     findMany: jest.fn(),
   },
 };

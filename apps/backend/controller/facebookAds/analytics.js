@@ -582,7 +582,7 @@ const getDecisionSummary = async (req, res) => {
           gte: dateRange.rangeStart,
           lte: dateRange.rangeEnd,
         },
-        status: { notIn: ["DRAFT", "TRASH"] },
+        status: { notIn: facebookAdsDecisionService.IGNORED_ORDER_STATUSES },
       },
       select: {
         id: true,
@@ -605,6 +605,8 @@ const getDecisionSummary = async (req, res) => {
       },
     });
 
+    const deliveryRate = await facebookAdsDecisionService.getStoreDeliveryRate(prisma, companyId);
+
     const rows = await Promise.all(
       ads.map(async (ad) => {
         const summary = aggregatePersistedInsights(ad.facebookAdInsights || []);
@@ -617,6 +619,7 @@ const getDecisionSummary = async (req, res) => {
           dateRange,
           preFetchedOrders: allOrders,
           preFetchedProductMap: productMap,
+          deliveryRate,
         });
 
         return {

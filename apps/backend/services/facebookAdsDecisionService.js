@@ -10,9 +10,18 @@ const DECISION_STATUS = {
   FIX_OFFER: "FIX_OFFER",
 };
 
-const DELIVERED_STATUSES = new Set(["DELIVERED", "COMPLETED", "CONFIRMED"]);
+// How an order ended, as the media buyer agent counts it too (facebook_ads.py). An order in any
+// other state, a confirmed one included, is still on its way: neither sold nor lost.
+const DELIVERED_STATUSES = new Set(["DELIVERED", "COMPLETED"]);
 const CANCELLED_STATUSES = new Set(["CANCELLED", "CANCELED", "REJECTED"]);
-const RETURNED_STATUSES = new Set(["RETURNED", "REFUNDED"]);
+const RETURNED_STATUSES = new Set(["RETURNED", "REFUNDED", "LOST"]);
+const IGNORED_ORDER_STATUSES = ["DRAFT", "TRASH", "DUPLICATE_ORDER"];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Orders of the last two weeks are left out of the delivery rate: many have not ended yet. */
+const RATE_FROM_DAYS = 74;
+const RATE_TO_DAYS = 14;
+const RATE_MIN_ORDERS = 10;
 
 function toNumber(value, fallback = 0) {
   const numericValue = Number(value);
@@ -58,12 +67,16 @@ function parseProductSlug(linkUrl) {
   }
 }
 
-function getAverage(values) {
-  const validValues = values
-    .map((value) => Number(value))
-    .filter((value) => Number.isFinite(value) && value >= 0);
-  if (!validValues.length) return null;
-  return validValues.reduce((sum, value) => sum + value, 0) / validValues.length;
+/** A cost of nothing is a cost nobody recorded: as zero it would turn the whole price into profit. */
+function getRecordedCost(value) {
+  const cost = Number(value);
+  return Number.isFinite(cost) && cost > 0 ? cost : null;
+}
+
+function getAverageCost(values) {
+  const costs = values.map(getRecordedCost).filter((cost) => cost !== null);
+  if (!costs.length) return null;
+  return costs.reduce((sum, cost) => sum + cost, 0) / costs.length;
 }
 
 function getOrderAttribution(order) {
@@ -118,87 +131,113 @@ function getOrderMatchStrength(order, ad) {
 }
 
 function getItemUnitCost(item) {
-  const itemPrice = toNumber(item.price);
-  const explicitCost = [
-    item.productVariant?.cost,
-    item.product?.cost,
-    item.basePrice,
-    item.merchantPrice,
-  ]
-    .map((value) => Number(value))
-    .find((value) => Number.isFinite(value) && value >= 0);
+  return (
+    getRecordedCost(item.productVariant?.cost) ??
+    getRecordedCost(item.product?.cost) ??
+    getRecordedCost(item.basePrice) ??
+    getRecordedCost(item.merchantPrice) ??
+    toNumber(item.price) * 0.6
+  );
+}
 
-  return explicitCost ?? itemPrice * 0.6;
+function getOrderOutcome(status) {
+  const value = normalizeText(status).toUpperCase();
+  if (DELIVERED_STATUSES.has(value)) return "delivered";
+  if (CANCELLED_STATUSES.has(value)) return "cancelled";
+  return RETURNED_STATUSES.has(value) ? "returned" : "inTransit";
 }
 
 function summarizeOrders(orders) {
-  return orders.reduce(
-    (summary, order) => {
-      const status = normalizeToken(order.status).toUpperCase();
-      const total = toNumber(order.total);
-      const shipping = toNumber(order.shipping);
-      const isDelivered = DELIVERED_STATUSES.has(status);
+  const empty = () => ({ orders: 0, revenue: 0, cogs: 0, shipping: 0, units: 0 });
+  const summary = {
+    placed: empty(),
+    delivered: empty(),
+    inTransit: empty(),
+    cancelled: empty(),
+    returned: empty(),
+  };
 
-      summary.totalOrders += 1;
-      summary.totalRevenue += total;
-
-      if (isDelivered) {
-        summary.deliveredOrders += 1;
-        summary.deliveredRevenue += total;
-        summary.shipping += shipping;
-      } else if (CANCELLED_STATUSES.has(status)) {
-        summary.cancelledOrders += 1;
-      } else if (RETURNED_STATUSES.has(status)) {
-        summary.returnedOrders += 1;
-      }
-
-      (order.orderItems || []).forEach((item) => {
+  orders.forEach((order) => {
+    const items = order.orderItems || [];
+    for (const group of [summary.placed, summary[getOrderOutcome(order.status)]]) {
+      group.orders += 1;
+      group.revenue += toNumber(order.total);
+      group.shipping += toNumber(order.shipping);
+      items.forEach((item) => {
         const quantity = toNumber(item.quantity);
-        if (isDelivered) {
-          summary.units += quantity;
-          summary.cogs += getItemUnitCost(item) * quantity;
-        }
+        group.units += quantity;
+        group.cogs += getItemUnitCost(item) * quantity;
       });
+    }
+  });
 
-      return summary;
+  return summary;
+}
+
+/**
+ * The share of the store's orders that reach the customer, from orders old enough to have ended.
+ * Null when it cannot be told: too few orders, or a store that does not record deliveries.
+ */
+async function getStoreDeliveryRate(prisma, companyId) {
+  const daysAgo = (days) => new Date(Date.now() - days * DAY_MS);
+  const groups = await prisma.order.groupBy({
+    by: ["status"],
+    where: {
+      companyId,
+      createdAt: { gte: daysAgo(RATE_FROM_DAYS), lte: daysAgo(RATE_TO_DAYS) },
+      status: { notIn: IGNORED_ORDER_STATUSES },
     },
-    {
-      totalOrders: 0,
-      deliveredOrders: 0,
-      cancelledOrders: 0,
-      returnedOrders: 0,
-      totalRevenue: 0,
-      deliveredRevenue: 0,
-      cogs: 0,
-      shipping: 0,
-      units: 0,
-    },
-  );
+    _count: { _all: true },
+  });
+  const counts = { delivered: 0, cancelled: 0, returned: 0, inTransit: 0 };
+  groups.forEach((group) => {
+    counts[getOrderOutcome(group.status)] += group._count._all;
+  });
+  const ended = counts.delivered + counts.cancelled + counts.returned;
+  const isRecorded = counts.delivered > 0 && ended >= counts.inTransit;
+  return isRecorded && ended >= RATE_MIN_ORDERS ? counts.delivered / ended : null;
+}
+
+/**
+ * What the ad's sales come to once its orders end. Meta counts a sale when it is placed. When the
+ * store has at least half of those orders on this ad, their own outcomes are used, and the store's
+ * rate only for those still on their way. Below that the ad is not tracked well enough.
+ */
+function expectDeliveries(summary, exactOrders, deliveryRate) {
+  const { placed, delivered, inTransit } = exactOrders;
+  const purchases = Math.max(toNumber(summary.purchases), placed.orders);
+  const purchaseValue = Math.max(toNumber(summary.purchaseValue), placed.revenue);
+  const hasOwnOrders = placed.orders > 0 && placed.orders * 2 >= purchases;
+  const rate = deliveryRate ?? 1;
+  const share = (key) =>
+    hasOwnOrders && placed[key] > 0 ? (delivered[key] + inTransit[key] * rate) / placed[key] : rate;
+
+  return {
+    purchases,
+    purchaseValue,
+    hasOwnOrders,
+    // Without a rate, orders still on their way are taken as if all of them arrive.
+    knowsDelivery: deliveryRate !== null || (hasOwnOrders && inTransit.orders === 0),
+    deliveredPurchases: purchases * share("orders"),
+    deliveredValue: purchaseValue * share("revenue"),
+  };
 }
 
 function getProductEconomics(product, relatedOrderStats, summary) {
   const productPrice = toNumber(product?.price);
-  const productCost = Number(product?.cost);
-  const variantAverageCost = getAverage(
+  const productCost = getRecordedCost(product?.cost);
+  const variantAverageCost = getAverageCost(
     (product?.productVariants || []).map((variant) => variant.cost),
   );
-  const unitRevenueFromOrders =
-    relatedOrderStats.units > 0
-      ? relatedOrderStats.deliveredRevenue / relatedOrderStats.units
-      : 0;
-  const unitCostFromOrders =
-    relatedOrderStats.units > 0 ? relatedOrderStats.cogs / relatedOrderStats.units : 0;
+  const { placed } = relatedOrderStats;
+  const unitRevenueFromOrders = placed.units > 0 ? placed.revenue / placed.units : 0;
+  const unitCostFromOrders = placed.units > 0 ? placed.cogs / placed.units : 0;
   const price =
     productPrice ||
     unitRevenueFromOrders ||
     (summary.purchases > 0 ? toNumber(summary.purchaseValue) / summary.purchases : 0);
-  const cost = Number.isFinite(productCost)
-    ? productCost
-    : (variantAverageCost ?? (unitCostFromOrders || price * 0.6));
-  const avgShipping =
-    relatedOrderStats.deliveredOrders > 0
-      ? relatedOrderStats.shipping / relatedOrderStats.deliveredOrders
-      : 0;
+  const cost = productCost ?? variantAverageCost ?? (unitCostFromOrders || price * 0.6);
+  const avgShipping = placed.orders > 0 ? placed.shipping / placed.orders : 0;
   const grossProfitPerPurchase = Math.max(0, price - cost - avgShipping);
   const targetCpa = grossProfitPerPurchase > 0 ? grossProfitPerPurchase * 0.8 : 0;
   const breakEvenRoas =
@@ -216,7 +255,7 @@ function getProductEconomics(product, relatedOrderStats, summary) {
     targetCpa: round(targetCpa),
     breakEvenRoas: round(breakEvenRoas, 3),
     targetRoas: round(targetRoas, 3),
-    costSource: Number.isFinite(productCost)
+    costSource: productCost !== null
       ? "PRODUCT"
       : variantAverageCost !== null
         ? "VARIANT_AVERAGE"
@@ -301,8 +340,8 @@ function getConfidence({ economics, exactOrders, relatedOrders, summary, campaig
 
   if (economics.productId) score += 15;
   if (economics.costSource !== "ESTIMATED_60_PERCENT") score += 20;
-  if (exactOrders.deliveredOrders > 0) score += 15;
-  else if (relatedOrders.deliveredOrders > 0) score += 8;
+  if (exactOrders.delivered.orders > 0) score += 15;
+  else if (relatedOrders.delivered.orders > 0) score += 8;
   if (summary.purchases >= 3 || summary.spend >= Math.max(100, economics.targetCpa || 0)) {
     score += 15;
   }
@@ -317,15 +356,14 @@ function getConfidence({ economics, exactOrders, relatedOrders, summary, campaig
   };
 }
 
-function chooseDecision({ summary, economics, exactOrders, relatedOrders, campaign }) {
+function chooseDecision({ summary, economics, exactOrders, relatedOrders, campaign, expected }) {
   const spend = toNumber(summary.spend);
-  const purchases = Math.max(toNumber(summary.purchases), exactOrders.deliveredOrders);
-  const purchaseValue = Math.max(
-    toNumber(summary.purchaseValue),
-    exactOrders.deliveredRevenue,
-  );
-  const cpa = purchases > 0 ? spend / purchases : 0;
-  const roas = spend > 0 ? purchaseValue / spend : 0;
+  const { purchases, deliveredPurchases, deliveredValue } = expected;
+  // Per order that reaches the customer: one that comes back brings nothing.
+  const cpa = deliveredPurchases > 0 ? spend / deliveredPurchases : 0;
+  const roas = spend > 0 ? deliveredValue / spend : 0;
+  const costName = expected.knowsDelivery ? "تكلفة الأوردر المتسلّم" : "تكلفة الأوردر";
+  const roasName = expected.knowsDelivery ? "ROAS بعد التسليم" : "ROAS";
   const linkClicks = toNumber(summary.linkClicks || summary.clicks);
   const landingPageViews = toNumber(summary.landingPageViews);
   const landingRate = linkClicks > 0 ? landingPageViews / linkClicks : 0;
@@ -358,13 +396,19 @@ function chooseDecision({ summary, economics, exactOrders, relatedOrders, campai
 
   if (purchases >= 3 && targetCpa > 0 && cpa <= targetCpa && roas >= targetRoas) {
     return buildDecisionPayload(DECISION_STATUS.SCALE, {
-      reason: `CPA ${round(cpa)} أقل من الهدف ${round(targetCpa)} وROAS ${round(roas, 2)}x فوق الهدف.`,
+      reason: `${costName} ${round(cpa)} أقل من الهدف ${round(targetCpa)} و${roasName} ${round(roas, 2)}x فوق الهدف.`,
     });
   }
 
-  if (purchases > 0 && breakEvenCpa > 0 && cpa > breakEvenCpa * 1.15) {
+  if (deliveredPurchases > 0 && breakEvenCpa > 0 && cpa > breakEvenCpa * 1.15) {
     return buildDecisionPayload(DECISION_STATUS.KILL, {
-      reason: `CPA ${round(cpa)} أعلى من نقطة التعادل ${round(breakEvenCpa)}.`,
+      reason: `${costName} ${round(cpa)} أعلى من نقطة التعادل ${round(breakEvenCpa)}.`,
+    });
+  }
+
+  if (purchases >= 3 && deliveredPurchases === 0 && spend >= Math.max(100, targetCpa * 1.25)) {
+    return buildDecisionPayload(DECISION_STATUS.KILL, {
+      reason: `صرف ${round(spend)} وكل أوردرات الإعلان اتلغت أو رجعت.`,
     });
   }
 
@@ -382,7 +426,7 @@ function chooseDecision({ summary, economics, exactOrders, relatedOrders, campai
     return buildDecisionPayload(DECISION_STATUS.LEARNING);
   }
 
-  const hasRelatedOrders = relatedOrders.deliveredOrders > exactOrders.deliveredOrders;
+  const hasRelatedOrders = relatedOrders.delivered.orders > exactOrders.delivered.orders;
   return buildDecisionPayload(DECISION_STATUS.WATCH, {
     reason: hasRelatedOrders
       ? "يوجد طلبات مرتبطة بالحملة/المجموعة لكن ليست منسوبة للإعلان بدقة."
@@ -435,7 +479,7 @@ async function getRelatedOrders(prisma, companyId, ad, dateRange) {
         gte: dateRange.rangeStart,
         lte: dateRange.rangeEnd,
       },
-      status: { notIn: ["DRAFT", "TRASH"] },
+      status: { notIn: IGNORED_ORDER_STATUSES },
     },
     select: {
       id: true,
@@ -486,6 +530,7 @@ async function buildAdDecisionForAd({
   dateRange,
   preFetchedOrders,
   preFetchedProductMap,
+  deliveryRate,
 }) {
   const campaign = ad?.facebookAdset?.facebookCampaign || {};
   const product = await resolveProduct(prisma, companyId, ad, preFetchedProductMap);
@@ -508,6 +553,9 @@ async function buildAdDecisionForAd({
   const exactOrders = summarizeOrders(orders.exact);
   const relatedOrders = summarizeOrders(orders.related);
   const economics = getProductEconomics(product, relatedOrders, summary || {});
+  const storeRate =
+    deliveryRate === undefined ? await getStoreDeliveryRate(prisma, companyId) : deliveryRate;
+  const expected = expectDeliveries(summary || {}, exactOrders, storeRate);
   const baseDecision = chooseDecision({
     summary: summary || {},
     economics,
@@ -515,6 +563,7 @@ async function buildAdDecisionForAd({
     relatedOrders,
     campaign,
     campaignSummary,
+    expected,
   });
   const confidence = getConfidence({
     economics,
@@ -524,41 +573,43 @@ async function buildAdDecisionForAd({
     campaign,
   });
   const spend = toNumber(summary?.spend);
-  const purchases = Math.max(toNumber(summary?.purchases), exactOrders.deliveredOrders);
-  const revenue = Math.max(toNumber(summary?.purchaseValue), exactOrders.deliveredRevenue);
-  const cogs =
-    exactOrders.units > 0
-      ? exactOrders.cogs
-      : economics.unitCost * purchases;
-  const shipping =
-    exactOrders.deliveredOrders > 0
-      ? exactOrders.shipping
-      : economics.avgShipping * purchases;
-  const contributionProfit = revenue - cogs - shipping - spend;
+  const { delivered, placed } = exactOrders;
+  const costPerOrder = expected.hasOwnOrders
+    ? { cogs: placed.cogs / placed.orders, shipping: placed.shipping / placed.orders }
+    : { cogs: economics.unitCost, shipping: economics.avgShipping };
+  const cogs = costPerOrder.cogs * expected.deliveredPurchases;
+  const shipping = costPerOrder.shipping * expected.deliveredPurchases;
 
   return {
     ...baseDecision,
     confidence,
     metrics: {
       spend: round(spend),
-      purchases: round(purchases, 0),
-      purchaseValue: round(revenue),
-      cpa: purchases > 0 ? round(spend / purchases) : 0,
-      roas: spend > 0 ? round(revenue / spend, 3) : 0,
+      purchases: round(expected.purchases, 0),
+      purchaseValue: round(expected.purchaseValue),
+      // From here on, only what is expected to reach the customer counts.
+      cpa: expected.deliveredPurchases > 0 ? round(spend / expected.deliveredPurchases) : 0,
+      roas: spend > 0 ? round(expected.deliveredValue / spend, 3) : 0,
       estimatedCogs: round(cogs),
       estimatedShipping: round(shipping),
-      estimatedProfit: round(contributionProfit),
+      estimatedProfit: round(expected.deliveredValue - cogs - shipping - spend),
+      // What the delivered orders alone have brought so far. Null when the ad's orders are not known.
+      deliveredProfit: expected.hasOwnOrders
+        ? round(delivered.revenue - delivered.cogs - delivered.shipping - spend)
+        : null,
+      deliveryRate: storeRate === null ? null : round(storeRate, 3),
       ctr: round(summary?.ctr),
       frequency: round(summary?.frequency),
     },
     economics,
     attribution: {
-      exactOrders: exactOrders.totalOrders,
-      exactDeliveredOrders: exactOrders.deliveredOrders,
-      relatedOrders: relatedOrders.totalOrders,
-      relatedDeliveredOrders: relatedOrders.deliveredOrders,
-      cancelledOrders: relatedOrders.cancelledOrders,
-      returnedOrders: relatedOrders.returnedOrders,
+      exactOrders: placed.orders,
+      exactDeliveredOrders: delivered.orders,
+      exactInTransitOrders: exactOrders.inTransit.orders,
+      relatedOrders: relatedOrders.placed.orders,
+      relatedDeliveredOrders: relatedOrders.delivered.orders,
+      cancelledOrders: relatedOrders.cancelled.orders,
+      returnedOrders: relatedOrders.returned.orders,
     },
     tracking: {
       pixelId: campaign?.pixelId || null,
@@ -571,5 +622,7 @@ async function buildAdDecisionForAd({
 
 module.exports = {
   DECISION_STATUS,
+  IGNORED_ORDER_STATUSES,
   buildAdDecisionForAd,
+  getStoreDeliveryRate,
 };

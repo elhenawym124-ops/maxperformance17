@@ -269,6 +269,12 @@ const DecisionSummarySection: React.FC<DecisionSummarySectionProps> = ({
                         <span>{formatNumber(purchases)}</span>
                       </div>
                     </div>
+                    {typeof row.decision.metrics.deliveryRate === "number" && (
+                      <p className="mt-1.5 text-[11px] text-muted-foreground tabular-nums">
+                        {isEn ? "ROAS and CPA after delivery, store rate" : "ROAS وCPA بعد التسليم، نسبة المتجر"}{" "}
+                        {formatNumber(row.decision.metrics.deliveryRate * 100)}%
+                      </p>
+                    )}
 
                     <div className="mt-2.5">
                       {isExecuted ? (
