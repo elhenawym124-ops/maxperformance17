@@ -686,7 +686,7 @@ class FacebookAdsService {
   /**
    * جلب جميع الحملات
    */
-  async getCampaigns(adAccountId = null, fields = ['id', 'name', 'objective', 'account_id', 'status', 'configured_status', 'effective_status']) {
+  async getCampaigns(adAccountId = null, fields = ['id', 'name', 'objective', 'account_id', 'status', 'configured_status', 'effective_status'], { effectiveStatus } = {}) {
     try {
       const accountId = adAccountId || this.adAccountId;
       
@@ -700,7 +700,8 @@ class FacebookAdsService {
       const result = await this.fetchPagedData(`${this.baseUrl}/${normalizedAccountId}/campaigns`, {
         access_token: this.accessToken,
         fields: fields.join(','),
-        limit: 100
+        limit: 100,
+        ...(effectiveStatus && { effective_status: JSON.stringify(effectiveStatus) })
       });
 
       return {

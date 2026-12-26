@@ -1607,6 +1607,7 @@ export const getSidebarConfig = (
                     hidden: !isAppActive('ai-video-studio'),
                 },
                 // 2. إعلانات Meta (فيسبوك) والحملات
+                { to: '/advertising/all-companies', icon: Building2, label: isEn ? 'Ads of All Companies' : 'إعلانات كل الشركات', hidden: !hasMultipleCompanies },
                 {
                     to: '/advertising/facebook-ads',
                     icon: Megaphone,

@@ -782,6 +782,9 @@ const FacebookAdsConnection = React.lazy(
 const BudgetAlertsPage = React.lazy(
   () => import("./pages/advertising/BudgetAlertsPage"),
 );
+const AllCompaniesAdsPage = React.lazy(
+  () => import("./pages/advertising/all-companies/AllCompaniesAdsPage"),
+);
 const FacebookAdsGeoPage = React.lazy(
   () => import("./pages/advertising/FacebookAdsGeoPage"),
 );
@@ -5293,6 +5296,14 @@ const AppContent = () => {
                   }
                 />
                 <Route
+                  path="/advertising/all-companies"
+                  element={
+                    <Layout>
+                      <AllCompaniesAdsPage />
+                    </Layout>
+                  }
+                />
+                <Route
                   path="/advertising/facebook-ads/geo"
                   element={
                     <Layout>
@@ -7874,6 +7885,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <BudgetAlertsPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/advertising/all-companies"
+                  element={
+                    <Layout>
+                      <AllCompaniesAdsPage />
                     </Layout>
                   }
                 />

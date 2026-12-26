@@ -213,6 +213,8 @@ router.post('/upload-video', upload.single('video'), facebookAdsController.uploa
 
 // GET /api/v1/facebook-ads/reports/performance-summary - ملخص أداء وتوصيات
 router.get('/reports/performance-summary', facebookAdsController.getPerformanceSummary);
+// GET /api/v1/facebook-ads/overview - سطر لكل حساب إعلاني في الشركة، مباشرة من Meta
+router.get('/overview', facebookAdsController.getAdsOverview);
 // GET /api/v1/facebook-ads/reports/decision-summary - قرارات توسع/إيقاف read-only
 router.get('/reports/decision-summary', facebookAdsController.getDecisionSummary);
 // GET /api/v1/facebook-ads/reports/geo-performance - أداء جغرافي للحساب المختار
