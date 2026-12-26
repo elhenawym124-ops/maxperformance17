@@ -1,6 +1,6 @@
 {
   "name": "maxp-agent-studio",
-  "version": "3.3.1",
+  "version": "3.3.2",
   "description": "MaxP Agent Studio — Desktop client for each company's AI agents: live chat, sessions and approvals",
   "main": "dist/main/main/main.js",
   "author": "MaxP",

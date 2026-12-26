@@ -218,7 +218,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "سطح المكتب (AI)",
     platform: "ويندوز (Windows 10 / 11 x64)",
     platformEn: "Windows 64-bit",
-    version: "v3.3.1",
+    version: "v3.3.2",
     releaseDate: "2026-12",
     icon: Bot,
     summary: "مركز قيادة سطح المكتب لوكلاء شركاتك: محادثة بث حي، شاشة اليوم، صندوق قرارات موحّد (موافقات + أسئلة عملاء + تعلّم)، تحكم فوري بالقنوات والمهارات، وتصدير Excel وPDF.",

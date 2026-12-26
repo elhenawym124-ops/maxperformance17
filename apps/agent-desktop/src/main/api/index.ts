@@ -208,12 +208,20 @@ export const api = {
     }
   },
 
-  listAgents(): Promise<{ success: boolean; agents: AgentRecord[]; error?: string }> {
-    return client.request<Json>('GET', '/api/v1/ai-sandbox/agents').then((data) => ({
-      success: Boolean(data?.success),
-      agents: Array.isArray(data?.agents) ? data.agents : [],
-      error: data?.error,
-    }));
+  async listAgents(): Promise<{ success: boolean; agents: AgentRecord[]; error?: string }> {
+    const user = session.user;
+    try {
+      const data = await client.request<Json>('GET', '/api/v1/ai-sandbox/agents');
+      const agents = Array.isArray(data?.agents) ? (data.agents as AgentRecord[]) : [];
+      if (data?.success && user && agents.length > 0) saveOfflineSnapshot(user.id, user.companyId, 'agents', agents);
+      return { success: Boolean(data?.success), agents, error: data?.error };
+    } catch (err) {
+      if (user) {
+        const cached = loadOfflineSnapshot<AgentRecord[]>(user.id, user.companyId, 'agents');
+        if (cached?.length) return { success: true, agents: cached };
+      }
+      throw err;
+    }
   },
 
   listSessions(agentId: string, pinnedSessionId?: string | null): Promise<AgentChatSession[]> {
@@ -447,19 +455,50 @@ export const api = {
   async listConflicts(): Promise<AgentConflictItem[]> {
     const data = await client.request<Json>('GET', '/api/v1/agent/conflicts');
     const rows = Array.isArray(data?.conflicts) ? data.conflicts : Array.isArray(data?.data) ? data.data : [];
-    return (rows as Json[]).map((row) => ({
-      id: String(row.id ?? ''),
-      title: row.title || row.field ? String(row.title || row.field) : 'تعارض بيانات',
-      description: row.description || row.message ? String(row.description || row.message) : '',
-      severity: row.severity ? String(row.severity) : undefined,
-      status: row.status ? String(row.status) : 'open',
-      createdAt: row.createdAt || row.created_at ? String(row.createdAt || row.created_at) : null,
-    })).filter((row) => row.id);
+    const KEY_LABELS: Record<string, string> = {
+      product_price: 'سعر المنتج',
+      shipping_cost: 'تكلفة الشحن',
+      return_window_days: 'مهلة الاسترجاع',
+      discount_pct: 'نسبة الخصم',
+      min_order: 'الحد الأدنى للطلب',
+      stock_qty: 'كمية المخزون',
+    };
+    return (rows as Json[]).map((row) => {
+      const key = String(row.conflictKey || row.conflict_key || row.field || '').trim();
+      const keyLabel = KEY_LABELS[key] || key;
+      const written = String(row.writtenValue || row.written_value || '').trim();
+      const live = String(row.liveValue || row.live_value || '').trim();
+      const source = String(row.liveSource || row.live_source || row.surface || '').trim();
+      const computedTitle = row.title
+        ? String(row.title)
+        : keyLabel
+          ? `تعارض في ${keyLabel}`
+          : 'تعارض بيانات';
+      const computedDesc =
+        row.description || row.message
+          ? String(row.description || row.message)
+          : [
+              written ? `المكتوب في التعليمات: «${written}»` : '',
+              live ? `الفعلي في النظام: «${live}»` : '',
+              source ? `(${source})` : '',
+            ]
+              .filter(Boolean)
+              .join(' — ');
+      return {
+        id: String(row.id ?? ''),
+        title: computedTitle,
+        description: computedDesc,
+        severity: row.severity ? String(row.severity) : undefined,
+        status: row.status ? String(row.status) : 'open',
+        createdAt: row.createdAt || row.created_at ? String(row.createdAt || row.created_at) : null,
+      };
+    }).filter((row) => row.id);
   },
 
   resolveConflict(conflictId: string, resolution?: string): Promise<unknown> {
+    const decision = resolution === 'CORRECT_WRITTEN' || resolution === 'IGNORE' ? resolution : 'DATA_IS_RIGHT';
     return client.request('POST', `/api/v1/agent/conflicts/${encodeURIComponent(conflictId)}/resolve`, {
-      body: { resolution: resolution || 'resolved_from_desktop' },
+      body: { decision, notes: resolution || 'resolved_from_desktop' },
     });
   },
 

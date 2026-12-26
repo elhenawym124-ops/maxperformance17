@@ -35,14 +35,14 @@ function writeBag(bag: CacheBag): void {
   }
 }
 
-export function saveOfflineSnapshot(userId: string, companyId: string, bucket: 'recent' | 'reports', payload: unknown): void {
+export function saveOfflineSnapshot(userId: string, companyId: string, bucket: 'recent' | 'reports' | 'agents', payload: unknown): void {
   if (!userId || !companyId) return;
   const bag = readBag();
   bag[`${userId}:${companyId}:${bucket}`] = { savedAt: new Date().toISOString(), payload };
   writeBag(bag);
 }
 
-export function loadOfflineSnapshot<T>(userId: string, companyId: string, bucket: 'recent' | 'reports'): T | null {
+export function loadOfflineSnapshot<T>(userId: string, companyId: string, bucket: 'recent' | 'reports' | 'agents'): T | null {
   if (!userId || !companyId) return null;
   const entry = readBag()[`${userId}:${companyId}:${bucket}`];
   return entry ? (entry.payload as T) : null;

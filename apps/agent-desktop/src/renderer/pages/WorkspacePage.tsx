@@ -275,7 +275,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       const res = await api.search.chats(query).catch(() => ({ success: false as const, error: '' }));
       if (!res.success) return [];
       return res.chats
-        .filter((item) => agentsRef.current.some((agent) => agent.id === item.agentId))
+        .filter((item) => agentsRef.current.length === 0 || agentsRef.current.some((agent) => agent.id === item.agentId))
         .map((item) => ({
           id: `session:${item.id}`,
           group: 'داخل المحادثات',

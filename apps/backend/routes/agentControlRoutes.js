@@ -1055,6 +1055,16 @@ function requireOwnerOrAdmin(req, res, next) {
   });
 }
 
+function requireServiceOrOwnerAdmin(req, res, next) {
+  const role = String(req.user?.role || '').toUpperCase();
+  if (req.user?.service || OWNER_ADMIN_ROLES.has(role)) return next();
+  return res.status(403).json({
+    success: false,
+    code: 'OWNER_OR_ADMIN_REQUIRED',
+    error: 'هذا الإجراء متاح لمالك الشركة أو المدير العام أو خدمة الوكلاء فقط',
+  });
+}
+
 // ── v2.9.0: Multi-company Realtime SSE Stream (Desktop + Web) ────────────────
 router.get('/events/stream', async (req, res) => {
   try {
@@ -1114,7 +1124,7 @@ router.get('/events/stream', async (req, res) => {
 });
 
 // ── v2.9.0: Create schedule or Event-Driven Trigger ──────────────────────────
-router.post('/schedules', async (req, res) => {
+router.post('/schedules', requireServiceOrOwnerAdmin, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -1142,7 +1152,7 @@ router.get('/trust-policies', async (req, res) => {
   }
 });
 
-router.post('/events/dispatch', async (req, res) => {
+router.post('/events/dispatch', requireServiceOrOwnerAdmin, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -1321,12 +1331,16 @@ router.post('/connections/execute/mcp-call', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const method = String(req.body?.method || 'tools/list').trim();
+    const role = String(req.user?.role || '').toUpperCase();
+    if (method !== 'tools/list' && !req.user?.service && !OWNER_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ success: false, code: 'OWNER_OR_ADMIN_REQUIRED', error: 'تشغيل أدوات MCP الخارجية يتطلب اعتماد المالك أو خدمة الوكلاء' });
+    }
     const rows = await agentConnectionsService.listConnectionsRaw(companyId, 'remote_mcp');
     const conn = req.body?.connectionId ? rows.find((r) => r.id === req.body.connectionId) : rows[0];
     if (!conn) return res.status(404).json({ success: false, error: 'لا يوجد خادم MCP سحابي مفعّل لهذه الشركة' });
     const url = String(conn.config?.url || '').trim();
     await assertSafeOutboundUrl(url);
-    const method = String(req.body?.method || 'tools/list').trim();
     const params = req.body?.params && typeof req.body.params === 'object' ? req.body.params : {};
     const axios = require('axios');
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
@@ -1342,7 +1356,7 @@ router.post('/connections/execute/mcp-call', async (req, res) => {
   }
 });
 
-router.post('/connections/execute/email-send', async (req, res) => {
+router.post('/connections/execute/email-send', requireServiceOrOwnerAdmin, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -1358,6 +1372,9 @@ router.post('/connections/execute/email-send', async (req, res) => {
 
     const smtpRows = await agentConnectionsService.listConnectionsRaw(companyId, 'email_smtp');
     const smtpConn = smtpRows[0]?.config;
+    if (smtpConn?.host) {
+      await assertSafeOutboundUrl(`https://${String(smtpConn.host).trim()}`);
+    }
     const nodemailer = require('nodemailer');
     const transporter = smtpConn?.host
       ? nodemailer.createTransport({

@@ -52,7 +52,9 @@ async def company_connections_list(input_data: CompanyConnectionsListInput) -> d
         return {"success": False, "error": "company_id is required"}
     try:
         res = await get_backend_client().request_capability(
-            "GET", "/api/v1/agent/connections", headers={"X-Company-Id": company_id}
+            "GET",
+            "/api/v1/agent/connections",
+            params={"companyId": company_id},
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
@@ -73,7 +75,7 @@ async def google_sheets_read(input_data: GoogleSheetsReadInput) -> dict[str, Any
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
-    body: dict[str, Any] = {"range": input_data.range}
+    body: dict[str, Any] = {"companyId": company_id, "range": input_data.range}
     if input_data.connection_id:
         body["connectionId"] = input_data.connection_id
     try:
@@ -81,7 +83,6 @@ async def google_sheets_read(input_data: GoogleSheetsReadInput) -> dict[str, Any
             "POST",
             "/api/v1/agent/connections/execute/sheets-read",
             json_body=body,
-            headers={"X-Company-Id": company_id},
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
@@ -101,8 +102,8 @@ async def inbound_email_list(input_data: InboundEmailListInput) -> dict[str, Any
     try:
         res = await get_backend_client().request_capability(
             "GET",
-            f"/api/v1/agent/inbound-emails?includeBody=1&limit={input_data.limit}",
-            headers={"X-Company-Id": company_id},
+            "/api/v1/agent/inbound-emails",
+            params={"companyId": company_id, "includeBody": "1", "limit": input_data.limit},
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
@@ -120,7 +121,7 @@ async def remote_mcp_tools_list(input_data: RemoteMcpListInput) -> dict[str, Any
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
-    body: dict[str, Any] = {"method": "tools/list", "params": {}}
+    body: dict[str, Any] = {"companyId": company_id, "method": "tools/list", "params": {}}
     if input_data.connection_id:
         body["connectionId"] = input_data.connection_id
     try:
@@ -128,7 +129,6 @@ async def remote_mcp_tools_list(input_data: RemoteMcpListInput) -> dict[str, Any
             "POST",
             "/api/v1/agent/connections/execute/mcp-call",
             json_body=body,
-            headers={"X-Company-Id": company_id},
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
@@ -146,6 +146,7 @@ async def remote_mcp_call_tool(input_data: RemoteMcpCallInput) -> dict[str, Any]
     if not company_id:
         return {"success": False, "error": "company_id is required"}
     body: dict[str, Any] = {
+        "companyId": company_id,
         "method": "tools/call",
         "params": {"name": input_data.tool_name, "arguments": input_data.arguments},
     }
@@ -156,7 +157,6 @@ async def remote_mcp_call_tool(input_data: RemoteMcpCallInput) -> dict[str, Any]
             "POST",
             "/api/v1/agent/connections/execute/mcp-call",
             json_body=body,
-            headers={"X-Company-Id": company_id},
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
@@ -228,8 +228,7 @@ async def email_send(input_data: EmailSendInput) -> dict[str, Any]:
         return await get_backend_client().request_capability(
             "POST",
             "/api/v1/agent/connections/execute/email-send",
-            json_body={"to": input_data.to, "subject": input_data.subject, "body": input_data.body},
-            headers={"X-Company-Id": company_id},
+            json_body={"companyId": company_id, "to": input_data.to, "subject": input_data.subject, "body": input_data.body},
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
@@ -248,8 +247,7 @@ async def google_drive_list(input_data: GoogleDriveListInput) -> dict[str, Any]:
         return await get_backend_client().request_capability(
             "POST",
             "/api/v1/agent/connections/execute/drive-list",
-            json_body={},
-            headers={"X-Company-Id": company_id},
+            json_body={"companyId": company_id},
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
@@ -268,8 +266,7 @@ async def google_calendar_list(input_data: GoogleCalendarListInput) -> dict[str,
         return await get_backend_client().request_capability(
             "POST",
             "/api/v1/agent/connections/execute/calendar-list",
-            json_body={},
-            headers={"X-Company-Id": company_id},
+            json_body={"companyId": company_id},
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
