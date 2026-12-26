@@ -20,6 +20,7 @@ import FacebookAdsDashboardContent from "./facebook-ads-dashboard/FacebookAdsDas
 import FacebookAdsDashboardHeader from "./facebook-ads-dashboard/FacebookAdsDashboardHeader";
 import FacebookAdsDashboardKpiStrip from "./facebook-ads-dashboard/FacebookAdsDashboardKpiStrip";
 import FacebookAdsDashboardNotices from "./facebook-ads-dashboard/FacebookAdsDashboardNotices";
+import FacebookAdsSyncProblemNotice from "./facebook-ads-dashboard/FacebookAdsSyncProblemNotice";
 import FacebookAdsDashboardSkeleton from "./facebook-ads-dashboard/FacebookAdsDashboardSkeleton";
 import { useFacebookAdsDashboardData } from "./facebook-ads-dashboard/useFacebookAdsDashboardData";
 
@@ -243,6 +244,7 @@ const FacebookAdsDashboard: React.FC = () => {
       toast.error(getApiErrorMessage(error, "فشلت المزامنة المباشرة مع Meta"));
     } finally {
       setSyncing(false);
+      void refreshAdAccounts();
     }
   };
 
@@ -283,6 +285,13 @@ const FacebookAdsDashboard: React.FC = () => {
           showHealthTips={showHealthTips}
           syncing={syncing}
           updateFilters={updateFilters}
+        />
+
+        <FacebookAdsSyncProblemNotice
+          problem={selectedAdAccount?.syncProblem}
+          isEn={isEn}
+          syncing={syncing}
+          onSync={handleSyncWithMeta}
         />
 
         <FacebookAdsDashboardNotices

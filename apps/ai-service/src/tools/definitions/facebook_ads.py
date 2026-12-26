@@ -854,6 +854,34 @@ def _insights_synced_at(account_settings: Any) -> datetime | None:
         return None
 
 
+# Why an account cannot be read, as apps/backend/utils/facebookAdSyncProblem.js keeps it.
+_SYNC_PROBLEMS = {
+    "LOGIN_EXPIRED": "ربط فيسبوك انتهى، والحل إعادة الربط من صفحة ربط الإعلانات.",
+    "NO_PERMISSION": "فيسبوك رفض قراءة الحساب الإعلاني لأن الربط الحالي مالوش صلاحية عليه، والحل إعادة الربط من صفحة ربط الإعلانات.",
+    "NOT_CONNECTED": "الشركة مالهاش ربط إعلانات، والحل ربط فيسبوك من صفحة ربط الإعلانات.",
+    "ACCOUNT_NOT_REACHED": "الحساب الإعلاني مش ضمن حسابات فيسبوك المربوط حالياً، والحل ربط الحساب الصح.",
+    "BUSY": "فيسبوك ماردش في آخر مزامنة، والحل إعادة المزامنة من صفحة الإعلانات.",
+    "OTHER": "آخر مزامنة ماكملتش، والحل إعادة المزامنة من صفحة الإعلانات.",
+}
+
+
+async def _sync_problem(session: Any, company_id: str) -> dict[str, str] | None:
+    """The reason the company's active ad account is not being read, if there is one."""
+    rows = (
+        await session.execute(
+            text('SELECT settings FROM public.facebook_ad_accounts WHERE "companyId" = :cid AND "isActive" = true ORDER BY "updatedAt" DESC'),
+            {"cid": company_id},
+        )
+    ).fetchall()
+    for row in rows:
+        try:
+            reason = str(json.loads(row.settings)["syncProblem"]["reason"])
+        except (ValueError, TypeError, KeyError):
+            continue
+        return {"reason": reason, "note": _SYNC_PROBLEMS.get(reason, _SYNC_PROBLEMS["OTHER"])}
+    return None
+
+
 def _as_utc(value: datetime | None) -> datetime | None:
     if value is None:
         return None
@@ -1106,6 +1134,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         sync_times += [_insights_synced_at(r._mapping.get("account_settings")) for r in camp_rows]
         latest_synced = max((t for t in sync_times if t), default=None)
         is_stale = not _is_recent(latest_synced)
+        sync_problem = await _sync_problem(session, company_id)
         data_freshness = {
             "period_days": _DECISION_DAYS,
             "latest_insight_date": latest_date.isoformat() if latest_date else None,
@@ -1117,11 +1146,12 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                 if is_stale
                 else "بيانات Insights متزامنة خلال آخر يوم."
             ),
+            "sync_problem": sync_problem,
         }
 
         # Fallback if no campaigns or ads exist:
         if not camp_rows and not ads_rows:
-            rec_text = (
+            rec_text = f"مفيش حملات متزامنة: {sync_problem['note']}" if sync_problem else (
                 f"لا توجد حملات أو إعلانات مسجلة حالياً. يمكنك البدء فوراً بإنشاء 3 زوايا إعلانية لمنتج '{base_match.name}' بسعر {base_match.price} باستخدام أمر إنشاء المسودة."
                 if base_match and base_match.name else
                 "لا توجد حملات إعلانية نشطة أو إعلانات مسجلة حالياً. يُرجى رفع منتجات بالمتجر أولاً للبدء في توليد الحملات."

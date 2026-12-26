@@ -6,6 +6,7 @@ const {
   isHiddenAdAccount,
   withAdAccountVisibility,
 } = require("../../utils/facebookAdAccountVisibility");
+const { syncProblemOf } = require("../../utils/facebookAdSyncProblem");
 const {
   resolveEffectiveSystemUserToken,
   hasAnyRequiredScope,
@@ -185,6 +186,15 @@ const getAdAccounts = async (req, res) => {
     );
     // Once a company hides any, the login is shared: an account never saved here stays out too.
     const isShared = savedAdAccounts.length < allSavedAdAccounts.length;
+    // Read fresh each time: the list itself may come from the cache below.
+    const syncProblems = new Map(
+      savedAdAccounts.map((account) => [normalizeAdAccountId(account.accountId), syncProblemOf(account)]),
+    );
+    const withSyncProblem = (accounts) =>
+      accounts.map((account) => ({
+        ...account,
+        syncProblem: syncProblems.get(normalizeAdAccountId(account.account_id || account.id)) || null,
+      }));
     const isOpenHere = (account) =>
       !isShared || savedIds.has(normalizeAdAccountId(account.account_id || account.id));
 
@@ -193,7 +203,7 @@ const getAdAccounts = async (req, res) => {
       if (cached && Date.now() < cached.expiresAt) {
         return res.json({
           success: true,
-          data: cached.data.filter(isOpenHere),
+          data: withSyncProblem(cached.data.filter(isOpenHere)),
           meta: {
             ...cached.meta,
             cached: true,
@@ -207,11 +217,11 @@ const getAdAccounts = async (req, res) => {
     if (!accessToken) {
       return res.json({
         success: true,
-        data: buildSavedAdAccountFallbacks(
+        data: withSyncProblem(buildSavedAdAccountFallbacks(
           savedAdAccounts,
           new Set(),
           "NO_COMPANY_ACCESS_TOKEN",
-        ),
+        )),
         meta: {
           configured: false,
           reason: "NO_ACCESS_TOKEN",
@@ -225,11 +235,11 @@ const getAdAccounts = async (req, res) => {
     if (!result.success) {
       return res.json({
         success: true,
-        data: buildSavedAdAccountFallbacks(
+        data: withSyncProblem(buildSavedAdAccountFallbacks(
           savedAdAccounts,
           new Set(),
           "FACEBOOK_API_ERROR",
-        ),
+        )),
         meta: {
           configured: false,
           reason: "FACEBOOK_API_ERROR",
@@ -281,7 +291,7 @@ const getAdAccounts = async (req, res) => {
 
     res.json({
       success: true,
-      data: finalAccounts,
+      data: withSyncProblem(finalAccounts),
     });
   } catch (error) {
     console.error("❌ Error getting Ad Accounts:", error);

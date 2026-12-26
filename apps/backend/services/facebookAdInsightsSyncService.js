@@ -4,6 +4,7 @@
  */
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { readSettings } = require('../utils/facebookAdAccountVisibility');
+const { describeSyncProblem } = require('../utils/facebookAdSyncProblem');
 const { buildInsightPersistenceData } = require('../controller/facebookAds/_shared/insightsHelpers');
 
 const WINDOW_DAYS = 30;
@@ -56,6 +57,18 @@ async function noteOnAccount(prisma, accountRowId, note) {
   });
 }
 
+/** Keeps why an account could not be synced. The next sync that works clears it. */
+async function noteSyncProblem(companyId, accountId, error) {
+  const number = String(accountId || '').replace(/^act_/, '');
+  if (!number) return;
+  const prisma = getSharedPrismaClient();
+  const account = await prisma.facebookAdAccount.findFirst({
+    where: { companyId, accountId: { in: [number, `act_${number}`] } },
+    select: { id: true },
+  });
+  if (account) await noteOnAccount(prisma, account.id, { syncProblem: describeSyncProblem(error) });
+}
+
 /** Saves the last 30 days of every ad in the account. Ads not saved here yet are left out: sync the structure first. */
 async function syncAccountInsights({ companyId, adAccount, adsService, now = new Date() }) {
   const prisma = getSharedPrismaClient();
@@ -78,7 +91,7 @@ async function syncAccountInsights({ companyId, adAccount, adsService, now = new
       .map((insight) => ({ adId: adIdByMetaId.get(insight.ad_id), insight })),
     ...range,
   });
-  await noteOnAccount(prisma, adAccount.id, { insightsSyncedAt: now.toISOString() });
+  await noteOnAccount(prisma, adAccount.id, { insightsSyncedAt: now.toISOString(), syncProblem: undefined });
   const unknownAds = metaAdIds.length - adIdByMetaId.size;
   if (unknownAds) console.warn(`⚠️ [ADS-INSIGHTS] ${companyId}: ${unknownAds} ads with numbers are not saved here`);
   return { success: true, saved, unknownAds, ...range };
@@ -121,4 +134,4 @@ async function syncDueAccounts({ limit = 25, now = new Date() } = {}) {
   return outcome;
 }
 
-module.exports = { lastDays, replaceDailyInsights, syncAccountInsights, syncDueAccounts };
+module.exports = { lastDays, noteSyncProblem, replaceDailyInsights, syncAccountInsights, syncDueAccounts };
