@@ -14,6 +14,7 @@ const {
   resolveAlertTargets,
   dispatchWhatsAppAlert,
   dispatchTelegramAlert,
+  mapWhatsAppFailureReason,
 } = require('./orderStatusAlertService');
 const { getHandoverSettings, buildQuestionCode } = require('./handoverSettingsService');
 
@@ -23,6 +24,9 @@ const ACTION_BY_KIND = {
   escalation: 'AI_HANDOVER_ESCALATED',
 };
 const SOCKET_EVENT = 'ai:handover';
+// Stamped on every outgoing alert so the delivery webhook can recognise it.
+const ALERT_SOURCE = 'ai_handover_alert';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function buildLink(path) {
   const base = String(process.env.FRONTEND_URL || 'https://maxp.online').replace(/\/+$/, '');
@@ -95,6 +99,76 @@ async function logEvent({ companyId, kind, targetUserIds, questionCode, conversa
     });
   } catch (error) {
     console.warn('[HANDOVER-NOTIFIER] activity log failed:', error.message);
+  }
+}
+
+/**
+ * WhatsApp accepts a message first and refuses it seconds later through the
+ * status webhook (e.g. 131047, outside the 24h window). The activity log was
+ * written as sent by then, so correct it once the refusal arrives.
+ */
+async function recordAlertDeliveryFailure({ companyId, messageId, reason, prisma: prismaOverride = null, retryDelayMs = 3000 }) {
+  if (!companyId || !messageId) return false;
+  try {
+    const prisma = prismaOverride || getSharedPrismaClient();
+    const findLog = () => prisma.activityLog.findFirst({
+      where: {
+        companyId,
+        createdAt: { gte: new Date(Date.now() - 2 * DAY_MS) },
+        action: { in: Object.values(ACTION_BY_KIND) },
+        metadata: { contains: messageId },
+      },
+      select: { id: true, action: true, metadata: true },
+    });
+    let entry = await findLog();
+    if (!entry) {
+      // The refusal can beat the log write by a moment.
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      entry = await findLog();
+    }
+    if (!entry) return false;
+
+    const metadata = JSON.parse(entry.metadata);
+    const results = metadata.whatsapp?.results || [];
+    // Re-read every recipient, so two refusals arriving together don't undo each other.
+    const failed = await prisma.whatsAppMessage.findMany({
+      where: { messageId: { in: results.map((r) => r.messageId).filter(Boolean) }, status: 'FAILED' },
+      select: { messageId: true },
+    });
+    const failedIds = new Set([messageId, ...failed.map((m) => m.messageId)]);
+    const mappedReason = mapWhatsAppFailureReason(reason);
+    for (const result of results) {
+      if (failedIds.has(result.messageId)) {
+        result.ok = false;
+        result.reason = result.reason || mappedReason;
+      }
+    }
+    const sent = results.filter((r) => r.ok).length;
+    metadata.whatsapp = {
+      ...metadata.whatsapp,
+      success: sent > 0,
+      sent,
+      reason: sent > 0 ? null : mappedReason,
+      results,
+    };
+
+    const reachedSomeone = sent > 0 || Number(metadata.inApp || 0) > 0 || Boolean(metadata.telegram?.success);
+    const what = entry.action === ACTION_BY_KIND.knowledge_question
+      ? `سؤال معرفة${metadata.questionCode ? ` (${metadata.questionCode})` : ''}`
+      : 'تصعيد بشري';
+    const why = mappedReason === 'outside_24h_window' ? ': آخر رسالة من المستلم أقدم من 24 ساعة' : '';
+    await prisma.activityLog.update({
+      where: { id: entry.id },
+      data: {
+        metadata: JSON.stringify(metadata),
+        ...(sent > 0 ? {} : { description: `لم يصل على واتساب — ${what}${why}` }),
+        ...(reachedSomeone ? {} : { isSuccess: false, errorMessage: mappedReason }),
+      },
+    });
+    return true;
+  } catch (error) {
+    console.warn('[HANDOVER-NOTIFIER] delivery failure not recorded:', error.message);
+    return false;
   }
 }
 
@@ -202,6 +276,7 @@ async function deliver(params = {}) {
         title: payload.title,
         content: outboundText,
         recipients: whatsAppRecipients,
+        messageMetadata: { source: ALERT_SOURCE },
         prisma,
       });
     }
@@ -267,6 +342,8 @@ module.exports = {
   KINDS,
   ACTION_BY_KIND,
   SOCKET_EVENT,
+  ALERT_SOURCE,
+  recordAlertDeliveryFailure,
   buildLink,
   buildOutboundText,
   deliver,

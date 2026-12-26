@@ -112,6 +112,25 @@ function normalizeWhatsAppContactIdentity(remoteJid) {
     };
 }
 
+/**
+ * The phone WhatsApp itself says the message came from, or '' when it does not say.
+ *
+ * Use this, not the phone on the customer record, to decide who the sender is.
+ */
+async function getVerifiedSenderPhone({ prisma, sessionId, remoteJid }) {
+    const phoneOf = (jid) => String(jid || '').match(/^(\d{8,15})(?::\d+)?@(?:s\.whatsapp\.net|c\.us)$/)?.[1] || '';
+    const direct = phoneOf(remoteJid);
+    if (direct || !String(remoteJid || '').endsWith('@lid')) return direct;
+    if (!sessionId || !prisma?.whatsAppLidMapping?.findUnique) return '';
+    const mapping = await prisma.whatsAppLidMapping.findUnique({
+        where: { sessionId_lidJid: { sessionId, lidJid: remoteJid } },
+        select: { phoneJid: true, source: true }
+    });
+    // Only the mapping WhatsApp sent counts as verified.
+    return mapping?.source === 'HISTORY_SYNC' ? phoneOf(mapping.phoneJid) : '';
+}
+
 module.exports = {
-    normalizeWhatsAppContactIdentity
+    normalizeWhatsAppContactIdentity,
+    getVerifiedSenderPhone
 };

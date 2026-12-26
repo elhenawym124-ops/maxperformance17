@@ -234,6 +234,39 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         }
         if getattr(ctx.agent, "allowed_skills", None):
             _allowed_runtime_tools.update(_SKILL_LOADER_TOOLS)
+
+    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, is_owner_whatsapp
+
+    _is_owner_tool = canonical_tool_name(func_name).lower() in OWNER_WHATSAPP_TOOLS
+    if _is_owner_tool:
+        if not is_owner_whatsapp(getattr(ctx, "channel", None)) or _is_customer_or_preview(ctx):
+            logger.warning(
+                "owner_tool_blocked_outside_owner_whatsapp",
+                tool=func_name,
+                channel=getattr(ctx, "channel", None),
+                company_id=ctx.company_id,
+            )
+            return {
+                "tool": func_name,
+                "status": "forbidden",
+                "error": f"Tool '{func_name}' works only in the owner's own WhatsApp conversation",
+                "result": {"success": False, "error": "OWNER_WHATSAPP_ONLY"},
+            }
+        # A voice note reaches us as a transcript, and a misheard price would be
+        # quoted to every customer: the owner confirms the numbers first.
+        _memory = getattr(ctx, "external_memory_context", None)
+        if isinstance(_memory, dict) and _memory.get("isVoiceInput") and re.search(r"\d", str(ctx.message or "")):
+            return {
+                "tool": func_name,
+                "status": "error",
+                "error": (
+                    "NOT SAVED YET: these numbers came from a voice transcript. Restate every number and date "
+                    "to the owner, ask them to confirm, and call the tool again after they confirm."
+                ),
+                "result": {"success": False, "error": "CONFIRM_VOICE_NUMBERS_FIRST"},
+            }
+        if _allowed_runtime_tools is not None:
+            _allowed_runtime_tools |= OWNER_WHATSAPP_TOOLS
     if _allowed_runtime_tools is not None:
         _canon_call = canonical_tool_name(func_name).lower()
         if _canon_call not in _allowed_runtime_tools and func_name.lower() not in _allowed_runtime_tools:
@@ -359,6 +392,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     _channel_profile = _resolve_channel_tool_profile(ctx)
     if (
         _channel_profile is not None
+        and not _is_owner_tool
         and _canonical_lower not in _channel_profile
         and not (
             _canonical_lower in _SKILL_LOADER_TOOLS
@@ -1141,6 +1175,17 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
     if channel_profile is not None and allowed_names:
         keep_loaders = _SKILL_LOADER_TOOLS if getattr(ctx.agent, "allowed_skills", None) else frozenset()
         allowed_names &= (channel_profile | keep_loaders)
+
+    # Every agent the owner writes to on WhatsApp can store what they say,
+    # whatever its role; no other conversation is even offered the tool.
+    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, is_owner_whatsapp
+
+    if is_owner_whatsapp(getattr(ctx, "channel", None)) and not _is_customer_or_preview(ctx):
+        if allowed_names:
+            allowed_names |= OWNER_WHATSAPP_TOOLS
+    else:
+        allowed_names -= OWNER_WHATSAPP_TOOLS
+        all_available = [s for s in all_available if s.name.lower() not in OWNER_WHATSAPP_TOOLS]
 
     # customer_preview is a simulation: never offer tools that can mutate real data.
     if _is_customer_preview(ctx):

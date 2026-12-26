@@ -362,6 +362,9 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     "delayed_orders_check",
     "order_target_settings",
     "manage_todo",
+    # The owner is the approver and is the one speaking; gated to their own
+    # WhatsApp conversation by OWNER_WHATSAPP_TOOLS.
+    "save_owner_knowledge",
 }
 
 

@@ -12,8 +12,20 @@ from sqlalchemy import text
 
 logger = structlog.get_logger(__name__)
 
+# Agents on a customer number are written to qualify and sell, so without this
+# they ask the owner how old their child is (found live 2026-12-25).
+OWNER_ON_WHATSAPP_LINES = (
+    "  Sender: the company owner/manager, on their own WhatsApp — NOT a customer",
+    "  - Report to them; never qualify, sell, offer a booking, or ask for their phone number.",
+    "  - \"The management\" is this person: never answer that you will ask the management.",
+    "  - When they state a business fact (price, date, offer, policy, new program), store it with"
+    " save_owner_knowledge. Say it is saved only after the tool succeeds.",
+    "  - Facts from a voice note: restate the numbers and get a confirmation before saving.",
+)
+
 CHANNEL_LABELS_AR: dict[str, str] = {
     "whatsapp": "واتساب",
+    "whatsapp_admin": "واتساب",
     "telegram": "تليجرام",
     "messenger": "ماسنجر",
     "facebook": "ماسنجر",
@@ -48,9 +60,12 @@ def build_conversation_context_block(
     lines = [f"  Channel: {channel_label_ar(current)}"]
     if account_label:
         lines.append(f"  Account: {account_label}")
-    lines.append(
-        "  Sender: " + ("customer" if is_customer_channel else "merchant / team member")
-    )
+    if current == "whatsapp_admin":
+        lines.extend(OWNER_ON_WHATSAPP_LINES)
+    else:
+        lines.append(
+            "  Sender: " + ("customer" if is_customer_channel else "merchant / team member")
+        )
 
     others = [
         channel_label_ar(name)
@@ -115,7 +130,7 @@ async def fetch_channel_account_label(
     key = str(channel or "").strip().lower()
     params = {"aid": str(account_id), "cid": company_id}
     try:
-        if key == "whatsapp":
+        if key in ("whatsapp", "whatsapp_admin"):
             result = await session.execute(
                 text(
                     'SELECT name, "phoneNumber" FROM public.whatsapp_sessions '

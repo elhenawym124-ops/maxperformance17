@@ -79,6 +79,17 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
 )
 
 
+# Reachable only while the owner/manager writes from their own WhatsApp number
+# (the backend verifies the phone before it picks this channel). An allowlist on
+# purpose: "not a customer channel" also covers phone calls and internal runs.
+OWNER_WHATSAPP_CHANNEL = "whatsapp_admin"
+OWNER_WHATSAPP_TOOLS: frozenset[str] = frozenset({"save_owner_knowledge"})
+
+
+def is_owner_whatsapp(channel: Any) -> bool:
+    return str(channel or "").strip().lower() == OWNER_WHATSAPP_CHANNEL
+
+
 def is_manager_training_session(
     channel: Any,
     memory_context: dict[str, Any] | None = None,

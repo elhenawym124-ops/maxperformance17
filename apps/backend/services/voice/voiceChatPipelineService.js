@@ -216,6 +216,7 @@ async function processInboundVoiceMessage(params) {
     accessToken,
     pushName,
     memoryContext,
+    onTranscript = null,
   } = params;
 
   const prisma = getSharedPrismaClient();
@@ -300,6 +301,18 @@ async function processInboundVoiceMessage(params) {
     console.warn('⚠️ [VOICE-PIPELINE] Failed to persist transcript to DB:', dbErr.message);
   }
 
+  // The caller may answer the note itself (e.g. an owner answering an open
+  // knowledge question). When it does, the agent must not reply a second time.
+  if (typeof onTranscript === 'function') {
+    try {
+      if (await onTranscript(transcribedText)) {
+        return { success: true, transcribedText, handledByCaller: true };
+      }
+    } catch (hookErr) {
+      console.warn('⚠️ [VOICE-PIPELINE] onTranscript hook failed:', hookErr.message);
+    }
+  }
+
   // ── Step 3: Run AI Agent with the Transcribed Egyptian Text ─────────────
   console.log(`🤖 [VOICE-PIPELINE] Sending transcribed text to AI Agent...`);
 
@@ -317,7 +330,9 @@ async function processInboundVoiceMessage(params) {
       isVoiceInput: true,
       inputModality: 'voice',
       voiceNoteLanguage: 'ar-EG',
-      conversationalPromptBias: 'العميل أرسل فويس نوت. رد عليه بالعامية المصرية الطبيعية بجمل واضحة وقصيرة وسلسة تناسب الاستماع الصوتي.',
+      conversationalPromptBias: channel === 'WHATSAPP_ADMIN'
+        ? 'صاحب الشركة أو مديرها أرسل فويس نوت، وده مش عميل. النص ده تفريغ آلي وممكن يكون فيه أخطاء، خصوصًا في الأرقام والأسعار. رد عليه بالعامية المصرية بجمل واضحة وقصيرة.'
+        : 'العميل أرسل فويس نوت. رد عليه بالعامية المصرية الطبيعية بجمل واضحة وقصيرة وسلسة تناسب الاستماع الصوتي.',
     },
   });
 

@@ -182,8 +182,8 @@ class TelegramBotService {
                     telegramChatId: ctx.chat?.id ? String(ctx.chat.id) : null,
                     channel: 'TELEGRAM',
                 });
-                if (captured?.captured) {
-                    console.log(`✅ [TG-HANDOVER] knowledge answer captured (${captured.questionCode})`);
+                if (captured?.handled) {
+                    console.log(`✅ [TG-HANDOVER] handled (${captured.reason || captured.questionCode})`);
                     return;
                 }
             } catch (captureErr) {
