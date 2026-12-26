@@ -32,3 +32,77 @@ model AgentStudioMessage {
   @@index([sessionId, createdAt(sort: Asc)])
   @@map("agent_studio_messages")
 }
+
+model AgentApprovalPolicy {
+  id         String   @id
+  companyId  String
+  agentId    String?
+  tool       String
+  maxValue   Float?
+  dailyLimit Int      @default(20)
+  enabled    Boolean  @default(true)
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([companyId, tool, enabled], map: "agent_approval_policies_company_idx")
+  @@map("agent_approval_policies")
+}
+
+model AgentAutoApprovedLog {
+  id        String   @id
+  companyId String
+  policyId  String
+  tool      String
+  draftId   String?
+  summary   String?
+  createdAt DateTime @default(now())
+
+  @@map("agent_auto_approved_log")
+}
+
+model AgentCompanyConnection {
+  id        String   @id
+  companyId String
+  provider  String
+  label     String
+  status    String   @default("connected")
+  config    Json     @default("{}")
+  enabled   Boolean  @default(true)
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([companyId, provider], map: "agent_company_connections_company_idx")
+  @@map("agent_company_connections")
+}
+
+model AgentInboundEmail {
+  id               String   @id
+  companyId        String
+  fromAddress      String
+  subject          String
+  safeBody         String
+  injectionFlagged Boolean  @default(false)
+  receivedAt       DateTime @default(now())
+
+  @@index([companyId, receivedAt(sort: Desc)], map: "agent_inbound_emails_company_idx")
+  @@map("agent_inbound_emails")
+}
+
+model AgentEventTrigger {
+  id          String    @id
+  companyId   String
+  agentId     String?
+  eventType   String
+  instruction String
+  threshold   Float?
+  enabled     Boolean   @default(true)
+  lastRunAt   DateTime?
+  lastStatus  String?
+  lastResult  String?
+  createdAt   DateTime  @default(now())
+
+  @@index([companyId, eventType, enabled], map: "agent_event_triggers_company_idx")
+  @@map("agent_event_triggers")
+}
