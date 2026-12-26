@@ -13,14 +13,19 @@ const day = (ad_id, date_start, spend) => ({ ad_id, date_start, date_stop: date_
 
 let prisma;
 let accounts;
+let tx;
 beforeEach(() => {
   jest.clearAllMocks();
+  tx = { deleteMany: jest.fn(async () => {}), createMany: jest.fn(async () => {}) };
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   accounts = [];
   prisma = {
-    $transaction: jest.fn((writes) => Promise.all(writes)),
+    $transaction: jest.fn(async (work) => {
+      // As the shared client does: it takes a function, and refuses a list of queries.
+      if (typeof work !== 'function') throw new Error('array-form $transaction is not supported');
+      return work({ facebookAdInsight: tx });
+    }),
     facebookAd: { findMany: jest.fn().mockResolvedValue([]) },
-    facebookAdInsight: { deleteMany: jest.fn(), createMany: jest.fn() },
     facebookAdAccount: {
       findMany: jest.fn(async () => accounts),
       findUnique: jest.fn(async ({ where }) => accounts.find((a) => a.id === where.id)),
@@ -55,10 +60,11 @@ describe('one account', () => {
 
     expect(result).toMatchObject({ success: true, saved: 2, unknownAds: 1 });
     // Both copies of an ad saved twice are cleared, one is filled.
-    expect(prisma.facebookAdInsight.deleteMany.mock.calls[0][0].where).toEqual({
+    expect(tx.deleteMany.mock.calls[0][0].where).toEqual({
       adId: { in: ['copy', 'ad1'] }, date: { gte: new Date('2026-11-26'), lte: new Date('2026-12-25') },
     });
-    const rows = prisma.facebookAdInsight.createMany.mock.calls[0][0].data;
+    expect(tx.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(tx.createMany.mock.invocationCallOrder[0]);
+    const rows = tx.createMany.mock.calls[0][0].data;
     expect(rows.map((r) => [r.adId, r.date.toISOString().slice(0, 10), r.spend])).toEqual([['ad1', '2026-12-23', 50], ['ad1', '2026-12-24', 70]]);
     expect(settingsOf('acc')).toEqual({ hidden: false, insightsSyncedAt: NOW.toISOString() });
   });
@@ -66,6 +72,21 @@ describe('one account', () => {
   it('keeps the saved days and stays unsynced when Meta fails', async () => {
     expect(await run({ success: false, error: 'expired' })).toEqual({ success: false, error: 'expired' });
     expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(settingsOf('acc').insightsSyncedAt).toBeUndefined();
+  });
+
+  it('writes after the old days are gone, never at the same time', async () => {
+    prisma.facebookAd.findMany.mockResolvedValue([{ id: 'ad1', facebookAdId: '1' }]);
+    let cleared = false;
+    tx.deleteMany.mockImplementation(async () => { await new Promise((done) => setTimeout(done, 20)); cleared = true; });
+    tx.createMany.mockImplementation(async () => { expect(cleared).toBe(true); });
+    expect((await run({ success: true, data: [day('1', '2026-12-24', 70)] })).saved).toBe(1);
+  });
+
+  it('is not synced when saving fails', async () => {
+    prisma.facebookAd.findMany.mockResolvedValue([{ id: 'ad1', facebookAdId: '1' }]);
+    tx.createMany.mockRejectedValue(new Error('database'));
+    await expect(run({ success: true, data: [day('1', '2026-12-24', 70)] })).rejects.toThrow('database');
     expect(settingsOf('acc').insightsSyncedAt).toBeUndefined();
   });
 

@@ -1,7 +1,11 @@
 /** The sync button and the ad page save numbers day by day. */
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn(), create: jest.fn(() => ({})) }));
 const mockPrisma = {
-  $transaction: jest.fn((writes) => Promise.all(writes)),
+  // As the shared client does: it takes a function, and refuses a list of queries.
+  $transaction: jest.fn(async (work) => {
+    if (typeof work !== 'function') throw new Error('array-form $transaction is not supported');
+    return work(mockPrisma);
+  }),
   company: { findUnique: jest.fn().mockResolvedValue({ facebookAdsAccessToken: 'token' }) },
   facebookAdAccount: {
     findFirst: jest.fn().mockResolvedValue({ id: 'acc', accountId: '9', isActive: true, timezone: 'Africa/Cairo' }),

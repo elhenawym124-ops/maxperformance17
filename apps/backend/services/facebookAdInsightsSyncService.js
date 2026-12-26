@@ -35,15 +35,14 @@ async function replaceDailyInsights(prisma, { adIds, rows, since, until }) {
     date: new Date(insight.date_start),
     ...buildInsightPersistenceData(insight),
   }));
-  const writes = [
-    prisma.facebookAdInsight.deleteMany({
+  await prisma.$transaction(async (tx) => {
+    await tx.facebookAdInsight.deleteMany({
       where: { adId: { in: adIds }, date: { gte: new Date(since), lte: new Date(until) } },
-    }),
-  ];
-  for (let i = 0; i < data.length; i += CREATE_CHUNK) {
-    writes.push(prisma.facebookAdInsight.createMany({ data: data.slice(i, i + CREATE_CHUNK), skipDuplicates: true }));
-  }
-  await prisma.$transaction(writes);
+    });
+    for (let i = 0; i < data.length; i += CREATE_CHUNK) {
+      await tx.facebookAdInsight.createMany({ data: data.slice(i, i + CREATE_CHUNK), skipDuplicates: true });
+    }
+  }, { timeout: 60000 });
   return data.length;
 }
 
