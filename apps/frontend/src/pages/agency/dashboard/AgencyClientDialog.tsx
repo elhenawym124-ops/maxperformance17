@@ -1,5 +1,6 @@
 import React from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Layers } from "lucide-react";
+import { apiClient } from "../../../services/apiClient";
 import { Button } from "../../../components/ui/button";
 import {
   Dialog,
@@ -52,6 +53,8 @@ interface AgencyClientDialogProps {
     targetRoas: number;
     targetCpa: number;
     notes: string;
+    blueprintId?: string;
+    autoRunAudit?: boolean;
   };
   onFormChange: (data: any) => void;
   onSave: () => void;
@@ -88,10 +91,21 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
   teamMembers = [],
 }) => {
   const [nameTouched, setNameTouched] = React.useState(false);
+  const [blueprints, setBlueprints] = React.useState<Array<{ id: string; name: string; version: number }>>([]);
 
   React.useEffect(() => {
-    if (open) setNameTouched(false);
-  }, [open]);
+    if (open) {
+      setNameTouched(false);
+      if (!editingClient) {
+        apiClient
+          .get<{ success: boolean; data: Array<{ id: string; name: string; version: number }> }>("/agency/blueprints")
+          .then((res) => {
+            if (Array.isArray(res.data?.data)) setBlueprints(res.data.data);
+          })
+          .catch(() => {});
+      }
+    }
+  }, [open, editingClient]);
 
   const nameMissing = !clientForm.name.trim();
   const adAccountInvalid = !isValidAdAccountIdInput(clientForm.adAccountId);
@@ -530,6 +544,51 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
               </div>
             </div>
           </details>
+
+          {!editingClient && (
+            <div className="space-y-2.5 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
+              <div className="flex items-center gap-2 text-[12px] font-bold text-primary">
+                <Layers className="size-4 shrink-0" />
+                <span>التجهيز التلقائي عند الإنشاء (قالب الوكالة + فحص 30 يوم)</span>
+              </div>
+              <div>
+                <Label className="text-[11px] font-bold text-muted-foreground">
+                  تطبيق قالب وكالة (Playbook) بضغطة زر
+                </Label>
+                <Select
+                  value={clientForm.blueprintId || "__none__"}
+                  onValueChange={(value) =>
+                    onFormChange({
+                      ...clientForm,
+                      blueprintId: value === "__none__" ? "" : value,
+                    })
+                  }
+                >
+                  <SelectTrigger className="mt-1 h-9 w-full bg-card text-[12px]">
+                    <SelectValue placeholder="بدون قالب — تجهيز يدوي لاحقاً" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">بدون قالب (تجهيز يدوي لاحقاً)</SelectItem>
+                    {blueprints.map((bp) => (
+                      <SelectItem key={bp.id} value={bp.id}>
+                        {bp.name} (v{bp.version})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-[11px] text-foreground">
+                <input
+                  type="checkbox"
+                  checked={Boolean(clientForm.autoRunAudit)}
+                  onChange={(e) =>
+                    onFormChange({ ...clientForm, autoRunAudit: e.target.checked })
+                  }
+                />
+                <span>تشغيل فحص ميتا الأولي (آخر 30 يوم) تلقائياً بعد الحفظ</span>
+              </label>
+            </div>
+          )}
         </div>
 
         <DialogFooter className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/70 p-3.5 sm:flex-row sm:justify-start sm:p-4">

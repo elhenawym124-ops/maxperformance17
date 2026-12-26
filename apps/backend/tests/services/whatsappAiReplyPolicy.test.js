@@ -4,6 +4,7 @@ const {
   sanitizePolicyPatch,
   findMatchedStopKeyword,
   evaluatePolicyRules,
+  updateAiReplyPolicySettings,
 } = require('../../services/whatsapp/WhatsAppAiReplyPolicyService');
 
 describe('WhatsAppAiReplyPolicyService', () => {
@@ -168,5 +169,28 @@ describe('WhatsAppAiReplyPolicyService', () => {
     expect(sanitized.autoPauseOnHumanMinutes).toBe(10080);
     expect(sanitized.stopKeywords).toEqual(['شكوى']);
     expect(sanitized.proactiveRateCapPerHour).toBe(1);
+  });
+
+  test('syncs autoPauseOnHumanMinutes into canonical ai_settings.channelReplyPolicy.WHATSAPP', async () => {
+    const updateAiSetting = jest.fn().mockResolvedValue({});
+    const fakePrisma = {
+      whatsAppSettings: {
+        findUnique: jest.fn().mockResolvedValue({ metadata: '{}' }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      aiSetting: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ai_1',
+          channelReplyPolicy: JSON.stringify({ MESSENGER: { humanPauseMinutes: 60 } }),
+        }),
+        update: updateAiSetting,
+      },
+    };
+
+    await updateAiReplyPolicySettings('comp_1', { autoPauseOnHumanMinutes: 30 }, fakePrisma);
+    expect(updateAiSetting).toHaveBeenCalledTimes(1);
+    const written = JSON.parse(updateAiSetting.mock.calls[0][0].data.channelReplyPolicy);
+    expect(written.WHATSAPP.humanPauseMinutes).toBe(30);
+    expect(written.MESSENGER.humanPauseMinutes).toBe(60);
   });
 });

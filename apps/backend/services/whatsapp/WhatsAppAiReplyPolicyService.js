@@ -14,6 +14,7 @@
 
 const { getSharedPrismaClient, safeQuery } = require('../sharedDatabase');
 const { getEffectiveAiAutoReplySetting } = require('../aiSettingsResolver');
+const aiReplyPolicy = require('../aiReplyPolicy');
 
 const DEFAULT_STOP_KEYWORDS = [
   'شكوى',
@@ -145,18 +146,34 @@ function sanitizePolicyPatch(incoming = {}, current = DEFAULT_AI_REPLY_POLICY) {
 
 /**
  * Load company's AI reply policy from whatsAppSettings.metadata.aiReplyPolicyConfig
+ * and synchronize timing (`autoPauseOnHumanMinutes`) with canonical `aiReplyPolicy.js`
+ * (`public.ai_settings.channelReplyPolicy.WHATSAPP`) so Cloud API, Baileys, and Channel Routing
+ * share a single source of truth.
  */
-async function getAiReplyPolicySettings(companyId, prisma = getSharedPrismaClient()) {
+async function getAiReplyPolicySettings(companyId, prisma = null) {
   if (!companyId) return { ...DEFAULT_AI_REPLY_POLICY };
   try {
-    const row = await safeQuery(() =>
-      prisma.whatsAppSettings.findUnique({
+    const db = prisma || getSharedPrismaClient();
+    const readRow = () =>
+      db.whatsAppSettings.findUnique({
         where: { companyId },
         select: { metadata: true },
-      })
-    );
+      });
+    const [row, canonicalPauseMinutes] = await Promise.all([
+      prisma ? readRow() : safeQuery(readRow),
+      aiReplyPolicy.getHumanPauseMinutes(companyId, 'WHATSAPP', db).catch(() => null),
+    ]);
     const meta = parseJsonSafe(row?.metadata, {});
-    return sanitizePolicyPatch(meta.aiReplyPolicyConfig || {}, DEFAULT_AI_REPLY_POLICY);
+    const saved = sanitizePolicyPatch(meta.aiReplyPolicyConfig || {}, DEFAULT_AI_REPLY_POLICY);
+    // Prefer canonical aiReplyPolicy timing unless explicitly set to permanent (-1)
+    if (
+      saved.autoPauseOnHumanMinutes !== -1 &&
+      typeof canonicalPauseMinutes === 'number' &&
+      Number.isFinite(canonicalPauseMinutes)
+    ) {
+      saved.autoPauseOnHumanMinutes = canonicalPauseMinutes;
+    }
+    return saved;
   } catch (err) {
     console.warn(`⚠️ [WA-AI-POLICY] Failed loading policy for ${companyId}:`, err.message);
     return { ...DEFAULT_AI_REPLY_POLICY };
@@ -164,17 +181,55 @@ async function getAiReplyPolicySettings(companyId, prisma = getSharedPrismaClien
 }
 
 /**
- * Update company's AI reply policy inside whatsAppSettings.metadata.aiReplyPolicyConfig
+ * Sync WHATSAPP channel `humanPauseMinutes` into canonical `public.ai_settings.channelReplyPolicy`
+ * so Baileys (`WhatsAppManager.js`), Cloud API (`resolveAiGate`), and Channel Routing stay in sync.
  */
-async function updateAiReplyPolicySettings(companyId, incomingPatch = {}, prisma = getSharedPrismaClient()) {
+async function syncHumanPauseToCanonicalPolicy(companyId, autoPauseOnHumanMinutes, prisma) {
+  if (!companyId || !prisma?.aiSetting?.findUnique) return;
+  try {
+    const minutes =
+      autoPauseOnHumanMinutes < 0
+        ? aiReplyPolicy.MAX_HUMAN_PAUSE_MINUTES
+        : Math.min(Math.max(Math.round(Number(autoPauseOnHumanMinutes) || 0), 0), aiReplyPolicy.MAX_HUMAN_PAUSE_MINUTES);
+
+    const existing = await prisma.aiSetting.findUnique({
+      where: { companyId },
+      select: { id: true, channelReplyPolicy: true },
+    });
+    if (!existing) return;
+
+    const currentMap = aiReplyPolicy.parseChannelPolicyMap(existing.channelReplyPolicy);
+    const prevWa = currentMap.WHATSAPP && typeof currentMap.WHATSAPP === 'object' ? currentMap.WHATSAPP : {};
+    const nextMap = {
+      ...currentMap,
+      WHATSAPP: {
+        ...prevWa,
+        humanPauseMinutes: minutes,
+      },
+    };
+    await prisma.aiSetting.update({
+      where: { companyId },
+      data: { channelReplyPolicy: JSON.stringify(nextMap) },
+    });
+  } catch (err) {
+    console.warn('[WA-AI-POLICY] Failed syncing humanPauseMinutes to ai_settings:', err.message);
+  }
+}
+
+/**
+ * Update company's AI reply policy inside whatsAppSettings.metadata.aiReplyPolicyConfig
+ * and mirror `autoPauseOnHumanMinutes` to canonical `aiReplyPolicy.js` (`ai_settings`).
+ */
+async function updateAiReplyPolicySettings(companyId, incomingPatch = {}, prisma = null) {
   if (!companyId) throw new Error('companyId is required');
 
-  const currentRow = await safeQuery(() =>
-    prisma.whatsAppSettings.findUnique({
+  const db = prisma || getSharedPrismaClient();
+  const readRow = () =>
+    db.whatsAppSettings.findUnique({
       where: { companyId },
       select: { metadata: true },
-    })
-  );
+    });
+  const currentRow = prisma ? await readRow() : await safeQuery(readRow);
   const existingMeta = parseJsonSafe(currentRow?.metadata, {});
   const nextPolicy = sanitizePolicyPatch(incomingPatch, existingMeta.aiReplyPolicyConfig || DEFAULT_AI_REPLY_POLICY);
 
@@ -184,17 +239,21 @@ async function updateAiReplyPolicySettings(companyId, incomingPatch = {}, prisma
   };
 
   if (currentRow) {
-    await prisma.whatsAppSettings.update({
+    await db.whatsAppSettings.update({
       where: { companyId },
       data: { metadata: JSON.stringify(nextMeta) },
     });
   } else {
-    await prisma.whatsAppSettings.create({
+    await db.whatsAppSettings.create({
       data: {
         companyId,
         metadata: JSON.stringify(nextMeta),
       },
     });
+  }
+
+  if (incomingPatch.autoPauseOnHumanMinutes !== undefined) {
+    await syncHumanPauseToCanonicalPolicy(companyId, nextPolicy.autoPauseOnHumanMinutes, db);
   }
 
   return nextPolicy;

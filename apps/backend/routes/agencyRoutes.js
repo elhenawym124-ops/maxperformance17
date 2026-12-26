@@ -286,6 +286,7 @@ router.get('/copilot/digest', agencyAuth, async (req, res) => {
     try {
         const digest = await agencyAdsCopilotService.buildPortfolioAdsDigest({
             agencyCompanyId: req.user.companyId,
+            userId: req.user.id,
             days: Number(req.query.days) || 7,
         });
         res.json({ success: true, data: digest });
@@ -298,6 +299,7 @@ router.post('/copilot/digest-deliver', agencyAuth, async (req, res) => {
     try {
         const result = await agencyAdsCopilotService.deliverPortfolioDigestToAdmins({
             agencyCompanyId: req.user.companyId,
+            userId: req.user.id,
             days: Number(req.body?.days) || 7,
         });
         res.json({ success: true, data: result });
