@@ -6,7 +6,7 @@
 const { getSharedPrismaClient, executeWithRetry } = require('../sharedDatabase');
 const { resolveAiGate } = require('./aiGate');
 const WhatsAppSyncService = require('./WhatsAppSyncService');
-const { normalizeWhatsAppContactIdentity } = require('./contactIdentity');
+const { normalizeWhatsAppContactIdentity, getVerifiedSenderPhone } = require('./contactIdentity');
 const socketService = require('../socketService');
 const {
   emitToAudience,
@@ -565,6 +565,7 @@ async function saveIncomingMessage(payload) {
           companyId: syncedCustomer.companyId,
           sessionId,
           normalizedJid,
+          quotedMessageId: quotedMessageId || metadata?.context?.id || null,
         }, async (entries) => {
           if (entries.length === 0) return;
 
@@ -576,7 +577,7 @@ async function saveIncomingMessage(payload) {
           const channel = await resolveWhatsAppAdminChannel({
             prisma,
             companyId: first.companyId,
-            phone: first.customerPhone,
+            sessionId: first.sessionId,
             remoteJid: first.normalizedJid,
             logPrefix: '[WA-DEBOUNCE]',
           });
@@ -586,12 +587,15 @@ async function saveIncomingMessage(payload) {
             const { tryCaptureInboundAnswer } = require('../knowledgeAnswerCapture');
             const captureResult = await tryCaptureInboundAnswer({
               companyId: first.companyId,
-              text: first.message,
-              phone: first.customerPhone || (first.normalizedJid || '').split('@')[0],
+              text: entries.map((e) => e.message).join('\n'),
+              phone: await getVerifiedSenderPhone({ prisma, sessionId: first.sessionId, remoteJid: first.normalizedJid }),
               channel: 'WHATSAPP',
+              sessionId: first.sessionId,
+              quotedMessageId: entries.find((e) => e.quotedMessageId)?.quotedMessageId || null,
             });
-            if (captureResult?.captured) {
-              console.log(`✅ [WA-HANDOVER] knowledge answer captured (${captureResult.questionCode})`);
+            // The sender already got a reply — a second one from the AI is noise.
+            if (captureResult?.handled) {
+              console.log(`✅ [WA-HANDOVER] handled (${captureResult.reason || captureResult.questionCode})`);
               return;
             }
           } catch (captureErr) {
@@ -760,6 +764,8 @@ async function saveIncomingMessage(payload) {
       mimeType: mediaMimeType,
       messageId,
       pushName,
+      quotedMessageId: quotedMessageId || metadata?.context?.id || null,
+      captureAnswers: true,
       logPrefix: '[WA-VOICE]',
     });
   }
@@ -864,6 +870,19 @@ async function updateMessageStatus(companyId, messageId, status, options = {}) {
       },
       data: updateData
     });
+  }
+
+  if (status === 'FAILED') {
+    const { ALERT_SOURCE, recordAlertDeliveryFailure } = require('../handoverNotifier');
+    if (messagesToUpdate.some((m) => parseMessageMetadata(m.metadata).source === ALERT_SOURCE)) {
+      const error = errors[0] || {};
+      void recordAlertDeliveryFailure({
+        companyId,
+        messageId,
+        reason: [error.code, error.message || error.title].filter(Boolean).join(' '),
+        prisma,
+      });
+    }
   }
 
   // Update BroadcastRecipient tracking fields when status callbacks arrive
@@ -982,16 +1001,35 @@ async function updateMessageStatus(companyId, messageId, status, options = {}) {
   }
 }
 
-async function resolveWhatsAppAdminChannel({ prisma, companyId, phone, remoteJid, logPrefix = '[WA-DEBOUNCE]' }) {
+async function resolveWhatsAppAdminChannel({ prisma, companyId, sessionId, remoteJid, logPrefix = '[WA-DEBOUNCE]' }) {
   try {
-    const senderPhone = String(phone || String(remoteJid || '').split('@')[0]).replace(/\D/g, '');
+    const senderPhone = await getVerifiedSenderPhone({ prisma, sessionId, remoteJid });
     if (!senderPhone || !companyId || !prisma?.user?.findMany) return 'WHATSAPP';
 
-    const adminUsers = await prisma.user.findMany({
-      where: { companyId, role: { in: ['OWNER', 'COMPANY_ADMIN', 'MANAGER'] }, phone: { not: null } },
-      select: { phone: true },
-      take: 20,
-    });
+    // The role that counts is the one held in THIS company: an owner can carry
+    // role AGENT on `users` and OWNER on `user_companies` (found live 2026-12-25),
+    // and was answered as a customer.
+    const roles = ['OWNER', 'COMPANY_ADMIN', 'MANAGER'];
+    const [directUsers, memberships] = await Promise.all([
+      prisma.user.findMany({
+        where: { companyId, isActive: true, role: { in: roles }, phone: { not: null } },
+        select: { phone: true },
+        take: 20,
+      }),
+      prisma.userCompany?.findMany
+        ? prisma.userCompany.findMany({
+            where: {
+              companyId,
+              isActive: true,
+              role: { in: roles },
+              user: { isActive: true, phone: { not: null } },
+            },
+            select: { user: { select: { phone: true } } },
+            take: 50,
+          })
+        : [],
+    ]);
+    const adminUsers = [...directUsers, ...memberships.map((m) => m.user)];
     const adminPhones = adminUsers.map((u) => {
       const p = u.phone.replace(/\D/g, '');
       return p.startsWith('0') ? '20' + p.slice(1) : p;
@@ -1044,6 +1082,8 @@ function dispatchInboundVoiceAutoReply({
   mimeType,
   messageId,
   pushName,
+  quotedMessageId = null,
+  captureAnswers = false,
   logPrefix = '[WA-VOICE]',
 }) {
   if (!companyId || !audioSource) return;
@@ -1108,7 +1148,7 @@ function dispatchInboundVoiceAutoReply({
       const channel = await resolveWhatsAppAdminChannel({
         prisma,
         companyId,
-        phone: customerPhone,
+        sessionId,
         remoteJid,
         logPrefix,
       });
@@ -1141,6 +1181,23 @@ function dispatchInboundVoiceAutoReply({
         sessionId,
         remoteJid,
         pushName,
+        ...(captureAnswers
+          ? {
+              onTranscript: async (transcript) => {
+                const { tryCaptureInboundAnswer } = require('../knowledgeAnswerCapture');
+                const result = await tryCaptureInboundAnswer({
+                  companyId,
+                  text: transcript,
+                  phone: await getVerifiedSenderPhone({ prisma, sessionId, remoteJid }),
+                  channel: 'WHATSAPP',
+                  sessionId,
+                  quotedMessageId,
+                  heardFromVoice: true,
+                });
+                return Boolean(result?.handled);
+              },
+            }
+          : {}),
       });
     } catch (voiceErr) {
       console.error(`❌ ${logPrefix} Error processing incoming voice note:`, voiceErr.message);
@@ -1152,6 +1209,7 @@ module.exports = {
   saveIncomingMessage,
   updateMessageStatus,
   dispatchInboundVoiceAutoReply,
+  resolveWhatsAppAdminChannel,
   __testing: {
     shouldApplyMessageStatus,
     buildStatusMetadata,

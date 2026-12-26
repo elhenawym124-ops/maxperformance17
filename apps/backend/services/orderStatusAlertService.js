@@ -1136,6 +1136,7 @@ async function dispatchWhatsAppAlert({
   content,
   recipients,
   whatsappService,
+  messageMetadata = null,
   prisma = null,
 }) {
   if (!recipients || recipients.length === 0) {
@@ -1229,9 +1230,21 @@ async function dispatchWhatsAppAlert({
   for (const recipient of recipients) {
     try {
       const formattedPhone = formatPhoneNumber(recipient.phone) || recipient.phone;
-      await WhatsAppMessageHandler.sendText(session.id, formattedPhone, fullText);
+      const sent = await WhatsAppMessageHandler.sendText(
+        session.id,
+        formattedPhone,
+        fullText,
+        ...(messageMetadata ? [{ metadata: messageMetadata }] : [])
+      );
       sentCount += 1;
-      results.push({ recipient: recipient.phone, name: recipient.name, ok: true, reason: null, sessionId: session.id });
+      results.push({
+        recipient: recipient.phone,
+        name: recipient.name,
+        ok: true,
+        reason: null,
+        sessionId: session.id,
+        ...(messageMetadata ? { messageId: sent?.messageId || null } : {}),
+      });
     } catch (waErr) {
       lastReason = mapWhatsAppFailureReason(waErr?.message || 'send_failed');
       results.push({
@@ -2083,6 +2096,7 @@ module.exports = {
   resolveActiveWhatsAppSession,
   resolveActiveTelegramConfig,
   dispatchWhatsAppAlert,
+  mapWhatsAppFailureReason,
   dispatchTelegramAlert,
   alertStatusChange,
   alertNewOrder,
