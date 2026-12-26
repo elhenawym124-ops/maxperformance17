@@ -215,6 +215,25 @@ export const getAccountMoneyLine = (
   };
 };
 
+/** Why the last check of an alert had no amount to compare, or null when it had one. */
+export const getAlertCheckProblem = (
+  lastObservedLabel?: string | null,
+  isEn = false,
+): string | null => {
+  // A check that worked saves the amount as text; one that did not saves a code.
+  if (!lastObservedLabel || !/^[A-Z_]+$/.test(lastObservedLabel)) return null;
+  switch (lastObservedLabel) {
+    case "NOTHING_LEFT_TO_MEASURE":
+      return isEn
+        ? "Billed after spending, with no spend cap: nothing left to measure"
+        : "الحساب يدفع بعد الصرف وبدون حد إنفاق: لا يوجد متبقٍ نقيسه";
+    case "NO_SPEND_CAP":
+      return isEn ? "The account has no spend cap" : "لا يوجد حد إنفاق على الحساب";
+    default:
+      return isEn ? "Could not read the amount from Meta" : "تعذرت قراءة المبلغ من Meta";
+  }
+};
+
 export interface PrimaryResultMeta {
   value: number;
   type: NonNullable<

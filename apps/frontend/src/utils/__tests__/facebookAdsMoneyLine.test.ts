@@ -1,4 +1,4 @@
-import { getAccountMoneyLine } from "../facebookAdsHelpers";
+import { getAccountMoneyLine, getAlertCheckProblem } from "../facebookAdsHelpers";
 
 describe("getAccountMoneyLine", () => {
   it("shows a card account's bill as owed, not as money left", () => {
@@ -28,5 +28,19 @@ describe("getAccountMoneyLine", () => {
   it("shows nothing when Meta sent no amount", () => {
     expect(getAccountMoneyLine(null)).toBeNull();
     expect(getAccountMoneyLine({ isPrepaid: null, balance: null })).toBeNull();
+  });
+});
+
+describe("getAlertCheckProblem", () => {
+  it("explains a check that had no amount", () => {
+    expect(getAlertCheckProblem("NOTHING_LEFT_TO_MEASURE")).toContain("لا يوجد متبقٍ");
+    expect(getAlertCheckProblem("NO_SPEND_CAP")).toBe("لا يوجد حد إنفاق على الحساب");
+    expect(getAlertCheckProblem("MONEY_LEFT_UNREADABLE")).toBe("تعذرت قراءة المبلغ من Meta");
+    expect(getAlertCheckProblem("NO_ACCESS_TOKEN", true)).toBe("Could not read the amount from Meta");
+  });
+
+  it("stays quiet when the check read an amount or never ran", () => {
+    expect(getAlertCheckProblem("٧٥٫٥ EGP")).toBeNull();
+    expect(getAlertCheckProblem(null)).toBeNull();
   });
 });

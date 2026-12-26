@@ -26,6 +26,7 @@ import {
   formatCurrency,
   formatDate,
   getAccountMoneyLine,
+  getAlertCheckProblem,
   getApiErrorMessage,
 } from "../../utils/facebookAdsHelpers";
 
@@ -48,7 +49,7 @@ const defaultBudgetAlertForm: BudgetAlertFormState = {
 };
 
 const getMetricLabels = (isEn: boolean): Record<FacebookAdsBudgetAlertMetric, string> => ({
-  ACCOUNT_BALANCE: isEn ? "Ad Account Balance" : "رصيد الحساب الإعلاني",
+  ACCOUNT_BALANCE: isEn ? "Left to Spend" : "المتبقي للصرف",
   SPEND_CAP_REMAINING: isEn ? "Spend Cap Remaining" : "المتبقي من حد إنفاق الحساب",
   CAMPAIGN_BUDGET_REMAINING: isEn ? "Campaign Budget Remaining" : "المتبقي من ميزانية الحملة",
   CAMPAIGN_FINISHED: isEn ? "When campaign ends or budget depletes" : "عند انتهاء الحملة أو نفاد ميزانيتها",
@@ -66,7 +67,7 @@ const getMetricOptionsByScope = (
   Array<{ value: FacebookAdsBudgetAlertMetric; label: string }>
 > => ({
   AD_ACCOUNT: [
-    { value: "ACCOUNT_BALANCE", label: isEn ? "Account balance less than..." : "رصيد الحساب أقل من..." },
+    { value: "ACCOUNT_BALANCE", label: isEn ? "Left to spend less than..." : "المتبقي للصرف أقل من..." },
     { value: "SPEND_CAP_REMAINING", label: isEn ? "Remaining spend cap less than..." : "المتبقي من حد الإنفاق أقل من..." },
   ],
   CAMPAIGN: [
@@ -665,6 +666,7 @@ export const BudgetAlertsPage: React.FC = () => {
                 ) : (
                   selectedAccountAlertRules.map((rule) => {
                     const isCampaign = rule.scope === "CAMPAIGN";
+                    const checkProblem = getAlertCheckProblem(rule.lastObservedLabel, isEn);
                     const title = isCampaign
                       ? rule.campaign?.name || (isEn ? "Specific Campaign" : "حملة محددة")
                       : rule.adAccount?.name || (isEn ? "Ad Account" : "الحساب الإعلاني");
@@ -709,6 +711,10 @@ export const BudgetAlertsPage: React.FC = () => {
                                 {isEn ? "Cooldown: " : "منع التكرار: "}<strong className="text-foreground dark:text-muted-foreground">{rule.cooldownMinutes} {isEn ? "min" : "دقيقة"}</strong>
                               </span>
                             </div>
+
+                            {checkProblem && (
+                              <p className="mt-1 text-[11px] font-bold text-warning">{checkProblem}</p>
+                            )}
 
                             <div className="mt-1.5 flex flex-wrap items-center gap-1">
                               <PhoneCall className="h-3 w-3 text-muted-foreground" />

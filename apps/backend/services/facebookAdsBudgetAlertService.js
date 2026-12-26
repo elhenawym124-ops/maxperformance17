@@ -2,6 +2,7 @@ const FacebookAdsService = require("./facebookAdsService");
 const WhatsAppNotificationService = require("./whatsapp/WhatsAppNotificationService");
 const { getSharedPrismaClient, safeQuery } = require("./sharedDatabase");
 const { resolveSystemUserDirectToken } = require("./facebookSystemUserTokenService");
+const { readMoneyLeft } = require("../utils/facebookAdMoneyLeft");
 
 const ALERT_SCOPES = {
   AD_ACCOUNT: "AD_ACCOUNT",
@@ -28,10 +29,17 @@ const TERMINAL_CAMPAIGN_STATUSES = new Set([
 ]);
 
 const METRIC_LABELS = {
-  [ALERT_METRICS.ACCOUNT_BALANCE]: "رصيد الحساب الإعلاني",
+  [ALERT_METRICS.ACCOUNT_BALANCE]: "المتبقي للصرف",
   [ALERT_METRICS.SPEND_CAP_REMAINING]: "المتبقي من حد إنفاق الحساب",
   [ALERT_METRICS.CAMPAIGN_BUDGET_REMAINING]: "المتبقي من ميزانية الحملة",
   [ALERT_METRICS.CAMPAIGN_FINISHED]: "انتهاء الحملة أو نفاد الميزانية",
+};
+
+/** Why an account has no amount to compare. The alerts page explains the same codes. */
+const NO_AMOUNT_REASONS = {
+  MONEY_LEFT_UNREADABLE: "تعذرت قراءة المبلغ المتبقي من Meta",
+  NOTHING_LEFT_TO_MEASURE: "الحساب يدفع بعد الصرف وبدون حد إنفاق، فلا يوجد مبلغ متبقٍ",
+  NO_SPEND_CAP: "لا يوجد حد إنفاق على الحساب",
 };
 
 function normalizeAdAccountId(adAccountId) {
@@ -294,33 +302,38 @@ async function getRemoteAdAccount(rule, context) {
 function buildAccountObservation(rule, remoteAccountResult) {
   const { adAccount, remoteAccount } = remoteAccountResult;
   const currency = remoteAccount.currency || adAccount.currency || rule.currency || "EGP";
-  const balance = toMajorCurrencyUnit(remoteAccount.balance);
-  const spendCap = toMajorCurrencyUnit(remoteAccount.spend_cap);
-  const amountSpent = toMajorCurrencyUnit(remoteAccount.amount_spent) || 0;
-  const targetName = remoteAccount.name || adAccount.name || "حساب إعلاني";
-
-  if (rule.metric === ALERT_METRICS.ACCOUNT_BALANCE) {
-    return {
-      available: balance !== null,
-      observedValue: balance,
-      currency,
-      targetName,
-      targetKind: "الحساب الإعلاني",
-      metricLabel: METRIC_LABELS[rule.metric],
-      metadata: { balance, spendCap, amountSpent },
-    };
-  }
-
-  const remainingSpendCap = spendCap === null ? null : spendCap - amountSpent;
-  return {
-    available: remainingSpendCap !== null,
-    observedValue: remainingSpendCap,
+  const { isPrepaid, prepaidLeft, capLeft } = readMoneyLeft(remoteAccount);
+  const observation = {
+    available: true,
     currency,
-    targetName,
+    targetName: remoteAccount.name || adAccount.name || "حساب إعلاني",
     targetKind: "الحساب الإعلاني",
     metricLabel: METRIC_LABELS[rule.metric],
-    metadata: { balance, spendCap, amountSpent, remainingSpendCap },
+    metadata: {
+      billDue: toMajorCurrencyUnit(remoteAccount.balance),
+      isPrepaid,
+      prepaidLeft,
+      capLeft,
+    },
   };
+  const withoutAmount = (reason) => ({ ...observation, available: false, reason });
+
+  if (rule.metric === ALERT_METRICS.SPEND_CAP_REMAINING) {
+    if (capLeft !== null) return { ...observation, observedValue: capLeft };
+    return withoutAmount(
+      toNullableNumber(remoteAccount.spend_cap) === 0 ? "NO_SPEND_CAP" : "MONEY_LEFT_UNREADABLE",
+    );
+  }
+
+  // Ads stop at whichever runs out first: the prepaid money or the spending limit.
+  const amounts = [prepaidLeft, capLeft].filter((amount) => amount !== null);
+  const lowest = amounts.length > 0 ? Math.min(...amounts) : null;
+  const isLow = lowest !== null && lowest <= toNullableNumber(rule.thresholdAmount);
+  const prepaidIsUnknown = isPrepaid === null || (isPrepaid && prepaidLeft === null);
+
+  if (prepaidIsUnknown && !isLow) return withoutAmount("MONEY_LEFT_UNREADABLE");
+  if (lowest === null) return withoutAmount("NOTHING_LEFT_TO_MEASURE");
+  return { ...observation, observedValue: lowest };
 }
 
 async function getCampaignSpend(campaign, context) {
@@ -511,7 +524,10 @@ function buildAlertMessage(rule, observation, checkedAt = new Date()) {
     "⚠️ تنبيه رصيد الإعلانات",
     "",
     `${observation.targetKind}: ${observation.targetName}`,
-    `${observation.metricLabel}: ${formatMoney(observation.observedValue, observation.currency)}`,
+    `${observation.metricLabel}: ${
+      NO_AMOUNT_REASONS[observation.reason] ||
+      formatMoney(observation.observedValue, observation.currency)
+    }`,
     thresholdLine,
     `آخر تحديث: ${formatDateTime(checkedAt)}`,
     "",
