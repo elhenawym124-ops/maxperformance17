@@ -44,6 +44,9 @@ export interface DemoDayAttendee {
   branchId?: string | null;
   branchName?: string | null;
   branch?: { id: string; name: string } | null;
+  assignedToId?: string | null;
+  assignedToName?: string | null;
+  assignedAt?: string | null;
   studentCode?: string | null;
   attendanceStatus: "REGISTERED" | "CONFIRMED" | "ATTENDED" | "ABSENT" | "CANCELLED";
   conversionStatus: "PENDING" | "CONVERTED" | "NOT_INTERESTED" | "FOLLOW_UP";
@@ -124,7 +127,39 @@ export interface UnifiedRegistrationItem {
   sourceChannel?: string;
   registeredByName?: string;
   conversationId?: string | null;
+  assignedToId?: string | null;
+  assignedToName?: string | null;
+  assignedAt?: string | null;
   createdAt: string;
+}
+
+export type DemoLeadDistributionStrategy = "ROUND_ROBIN" | "LEAST_LOAD" | "BRANCH_ROUND_ROBIN";
+
+export interface DemoLeadDistributionStaff {
+  id: string;
+  name: string;
+  email?: string | null;
+  role: string;
+  activeLoad: number;
+}
+
+export interface DemoLeadDistributionSettings {
+  enabled: boolean;
+  strategy: DemoLeadDistributionStrategy;
+  assigneeUserIds: string[];
+  branchAssignees: Record<string, string[]>;
+  notifyAssignee: boolean;
+  syncCustomerOwner: boolean;
+  lastAssignedUserId?: string | null;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+}
+
+export interface DemoLeadDistributionResponse {
+  config: DemoLeadDistributionSettings;
+  staff: DemoLeadDistributionStaff[];
+  strategies: DemoLeadDistributionStrategy[];
+  unassignedCount: number;
 }
 
 export interface UnifiedRegistrationsCounts {

@@ -671,6 +671,9 @@ model EducationDemoAttendee {
   age                Int?
   grade              String?
   branchId           String?
+  assignedToId       String?
+  assignedToName     String?
+  assignedAt         DateTime?
   attendanceStatus   String   @default("REGISTERED")
   conversionStatus   String   @default("PENDING")
   convertedStudentId String?
@@ -695,5 +698,6 @@ model EducationDemoAttendee {
   @@index([customerId], map: "idx_edu_demo_att_customer")
   @@index([phone], map: "idx_edu_demo_att_phone")
   @@index([attendanceStatus], map: "idx_edu_demo_att_status")
+  @@index([assignedToId], map: "idx_edu_demo_att_assigned")
   @@map("education_demo_attendees")
 }

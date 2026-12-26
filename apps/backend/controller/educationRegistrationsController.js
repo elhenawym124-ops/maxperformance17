@@ -7,6 +7,7 @@ const {
   resolveClassroomName,
 } = require('../services/educationDemoDayService');
 const { logEducationEvent } = require('../services/educationAuditService');
+const demoLeadDistributionService = require('../services/educationDemoLeadDistributionService');
 const {
   normalizeSourceChannel,
   normalizeRegisteredByType,
@@ -309,6 +310,22 @@ const createDemoDayRequest = async (req, res) => {
       resolvedConversationId
     );
 
+    let assignedResult = { assigned: false, assignedToId: null, assignedToName: null };
+    try {
+      assignedResult = await demoLeadDistributionService.autoAssignDemoLead({
+        companyId,
+        kind: 'DEMO_REQUEST',
+        recordId: id,
+        customerId,
+        branchId: resolvedBranchId,
+        studentName: cleanStudent,
+        phone: cleanPhone,
+        prismaClient: prisma,
+      });
+    } catch (distErr) {
+      console.warn('[DemoDayRequest] auto-assign warn:', distErr.message);
+    }
+
     const locArabic = normalizedLoc === 'ONLINE'
       ? 'أونلاين'
       : (resolvedBranchName ? `حضوري (${resolvedBranchName})` : (normalizedLoc === 'OFFLINE' ? 'حضوري' : 'حضوري أو أونلاين'));
@@ -373,6 +390,8 @@ const createDemoDayRequest = async (req, res) => {
         branchId: resolvedBranchId,
         branchName: resolvedBranchName,
         followUpStatus: 'NEW',
+        assignedToId: assignedResult.assignedToId || null,
+        assignedToName: assignedResult.assignedToName || null,
         notes: cleanNotes,
         sourceChannel,
         staffNotified,
@@ -456,6 +475,9 @@ const getUnifiedRegistrations = async (req, res) => {
           r."sourceChannel",
           r."registeredByName",
           r."conversationId",
+          r."assignedToId",
+          r."assignedToName",
+          r."assignedAt",
           r."createdAt"
         FROM "education_demo_requests" r
         LEFT JOIN "branches" b ON b.id = r."branchId" AND b."companyId" = r."companyId"
@@ -483,6 +505,9 @@ const getUnifiedRegistrations = async (req, res) => {
           a."sourceChannel",
           a."registeredByName",
           a."conversationId",
+          a."assignedToId",
+          a."assignedToName",
+          a."assignedAt",
           a."createdAt",
           d.title AS "demoDayTitle",
           d."scheduledAt" AS "scheduledAt",
@@ -577,6 +602,9 @@ const getUnifiedRegistrations = async (req, res) => {
         sourceChannel: r.sourceChannel || 'OTHER',
         registeredByName: r.registeredByName || '',
         conversationId: r.conversationId || null,
+        assignedToId: r.assignedToId || null,
+        assignedToName: r.assignedToName || null,
+        assignedAt: r.assignedAt || null,
         createdAt: r.createdAt,
       });
     }
@@ -612,6 +640,9 @@ const getUnifiedRegistrations = async (req, res) => {
         sourceChannel: b.sourceChannel || 'OTHER',
         registeredByName: b.registeredByName || '',
         conversationId: b.conversationId || null,
+        assignedToId: b.assignedToId || null,
+        assignedToName: b.assignedToName || null,
+        assignedAt: b.assignedAt || null,
         createdAt: b.createdAt,
       });
     }
@@ -951,12 +982,14 @@ const assignDemoDayRequests = async (req, res) => {
           "phone", "age", "grade", "attendanceStatus", "conversionStatus",
           "branchId", "notes", "conversationId",
           "registeredByType", "registeredByName", "sourceChannel",
+          "assignedToId", "assignedToName", "assignedAt",
           "createdAt", "updatedAt"
         ) VALUES (
           $1, $2, $3, $4, $5, $6,
           $7, $8, $9, $10, 'PENDING',
           $11, $12, $13,
           $14, $15, $16,
+          $17, $18, CASE WHEN $17::text IS NOT NULL THEN COALESCE($19, NOW()) ELSE NULL END,
           NOW(), NOW()
         )`,
         attendeeId,
@@ -974,8 +1007,24 @@ const assignDemoDayRequests = async (req, res) => {
         item.conversationId || null,
         item.registeredByType || 'EMPLOYEE',
         item.registeredByName || 'قائمة انتظار الديمو داي',
-        item.sourceChannel || 'OTHER'
+        item.sourceChannel || 'OTHER',
+        item.assignedToId || null,
+        item.assignedToName || null,
+        item.assignedAt || null
       );
+
+      if (!item.assignedToId) {
+        await demoLeadDistributionService.autoAssignDemoLead({
+          companyId,
+          kind: 'DEMO_BOOKING',
+          recordId: attendeeId,
+          customerId: item.customerId || null,
+          branchId: resolvedBranchId,
+          studentName: item.studentName,
+          phone: item.phone,
+          prismaClient: prisma,
+        }).catch(() => {});
+      }
 
       await prisma.$executeRawUnsafe(
         `UPDATE "education_demo_requests"
@@ -1083,6 +1132,227 @@ const deleteDemoDayRequest = async (req, res) => {
   }
 };
 
+/**
+ * 7. Get Demo Day Lead Distribution Settings & Eligible Staff
+ * GET /api/v1/education/demo-day/lead-distribution/settings
+ */
+const getLeadDistributionSettings = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const [config, staff, unassignedRows] = await Promise.all([
+      demoLeadDistributionService.getDistributionConfig(companyId, prisma),
+      demoLeadDistributionService.listEligibleStaff(companyId, prisma),
+      prisma.$queryRawUnsafe(
+        `SELECT
+          (SELECT COUNT(*)::int FROM "education_demo_requests"
+            WHERE "companyId" = $1 AND "assignedAttendeeId" IS NULL AND "assignedToId" IS NULL
+              AND COALESCE("followUpStatus", 'NEW') IN ('NEW', 'PHONE_CONFIRMED')) AS reqs,
+          (SELECT COUNT(*)::int FROM "education_demo_attendees"
+            WHERE "companyId" = $1 AND "assignedToId" IS NULL
+              AND COALESCE("attendanceStatus", 'REGISTERED') IN ('REGISTERED', 'CONFIRMED')) AS bookings`,
+        companyId
+      ).catch(() => [{ reqs: 0, bookings: 0 }]),
+    ]);
+
+    const counts = unassignedRows?.[0] || {};
+    return res.json({
+      success: true,
+      data: {
+        config,
+        staff,
+        strategies: demoLeadDistributionService.STRATEGIES,
+        unassignedCount: Number(counts.reqs || 0) + Number(counts.bookings || 0),
+      },
+    });
+  } catch (error) {
+    console.error('Error in getLeadDistributionSettings:', error);
+    return res.status(500).json({ success: false, error: 'فشل جلب إعدادات توزيع الليدز' });
+  }
+};
+
+/**
+ * 8. Update Demo Day Lead Distribution Settings (Owner / Manager approval)
+ * PUT /api/v1/education/demo-day/lead-distribution/settings
+ */
+const updateLeadDistributionSettings = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const actor = {
+      id: req.user?.id || null,
+      email: req.user?.email || null,
+      name: [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ').trim() || req.user?.name || req.user?.email || null,
+    };
+
+    const updated = await demoLeadDistributionService.updateDistributionConfig(
+      companyId,
+      req.body || {},
+      actor,
+      prisma
+    );
+
+    logEducationEvent({
+      companyId,
+      req,
+      action: 'UPDATE_DEMO_LEAD_DISTRIBUTION_SETTINGS',
+      entityType: 'DEMO_DAY',
+      entityId: companyId,
+      description: updated.enabled
+        ? `تم تفعيل التوزيع التلقائي لليدز الديمو داي (${updated.strategy})`
+        : 'تم إيقاف التوزيع التلقائي لليدز الديمو داي',
+      details: {
+        enabled: updated.enabled,
+        strategy: updated.strategy,
+        assigneesCount: updated.assigneeUserIds.length,
+      },
+    }).catch(() => {});
+
+    return res.json({
+      success: true,
+      data: updated,
+      message: updated.enabled
+        ? 'تم حفظ وتفعيل التوزيع التلقائي للـ Leads في الديمو داي'
+        : 'تم حفظ إعدادات توزيع الـ Leads',
+    });
+  } catch (error) {
+    console.error('Error in updateLeadDistributionSettings:', error);
+    return res.status(500).json({ success: false, error: 'فشل حفظ إعدادات توزيع الليدز' });
+  }
+};
+
+/**
+ * 9. Run auto-distribution immediately on unassigned Demo Day leads
+ * POST /api/v1/education/demo-day/lead-distribution/run
+ */
+const runLeadDistribution = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const prisma = getSharedPrismaClient();
+    const result = await demoLeadDistributionService.distributeUnassignedLeads(companyId, prisma);
+    if (result.reason === 'no_candidates') {
+      return res.status(400).json({
+        success: false,
+        error: 'اختر موظفاً واحداً على الأقل في قائمة التوزيع قبل التشغيل',
+      });
+    }
+
+    logEducationEvent({
+      companyId,
+      req,
+      action: 'RUN_DEMO_LEAD_DISTRIBUTION',
+      entityType: 'DEMO_DAY',
+      entityId: companyId,
+      description: `تم توزيع ${result.distributedCount} ليد ديمو داي تلقائياً على الفريق`,
+      details: result,
+    }).catch(() => {});
+
+    return res.json({
+      success: true,
+      data: result,
+      message: result.distributedCount > 0
+        ? `تم توزيع ${result.distributedCount} ليد على الفريق بنجاح`
+        : 'لا توجد ليدز غير معيّنة للتوزيع حالياً',
+    });
+  } catch (error) {
+    console.error('Error in runLeadDistribution:', error);
+    return res.status(500).json({ success: false, error: 'فشل تشغيل توزيع الليدز' });
+  }
+};
+
+/**
+ * 10. Manually assign/reassign a Demo Day registration lead
+ * PUT /api/v1/education/demo-day/registrations/:kind/:id/assignee
+ */
+const assignRegistrationAssignee = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const kind = String(req.params?.kind || '').trim().toUpperCase();
+    const id = String(req.params?.id || '').trim();
+    const rawAssignedToId = req.body?.assignedToId ? String(req.body.assignedToId).trim() : null;
+
+    if (!['DEMO_REQUEST', 'DEMO_BOOKING'].includes(kind)) {
+      return res.status(400).json({ success: false, error: 'يمكن تعيين مسؤول المتابعة لطلبات وحجوزات الديمو داي فقط' });
+    }
+    if (!id) return res.status(400).json({ success: false, error: 'معرف السجل مطلوب' });
+
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    let assignee = null;
+    if (rawAssignedToId) {
+      const staff = await demoLeadDistributionService.listEligibleStaff(companyId, prisma);
+      assignee = staff.find((s) => s.id === rawAssignedToId) || null;
+      if (!assignee) {
+        return res.status(400).json({ success: false, error: 'الموظف غير موجود أو غير نشط في هذه الشركة' });
+      }
+    }
+
+    const row = kind === 'DEMO_REQUEST'
+      ? (await prisma.$queryRawUnsafe(
+          `SELECT id, "customerId", "studentName", phone FROM "education_demo_requests" WHERE id = $1 AND "companyId" = $2`,
+          id,
+          companyId
+        ))[0]
+      : (await prisma.$queryRawUnsafe(
+          `SELECT id, "customerId", "studentName", phone FROM "education_demo_attendees" WHERE id = $1 AND "companyId" = $2`,
+          id,
+          companyId
+        ))[0];
+
+    if (!row) {
+      return res.status(404).json({ success: false, error: 'السجل غير موجود' });
+    }
+
+    const applied = await demoLeadDistributionService.applyAssignmentToRecord({
+      companyId,
+      kind,
+      recordId: id,
+      customerId: row.customerId || null,
+      assignee,
+      syncCustomerOwner: true,
+      notifyAssignee: Boolean(assignee),
+      studentName: row.studentName,
+      phone: row.phone,
+      prismaClient: prisma,
+    });
+
+    logEducationEvent({
+      companyId,
+      req,
+      action: 'ASSIGN_DEMO_LEAD',
+      entityType: 'DEMO_DAY',
+      entityId: id,
+      entityName: row.studentName,
+      description: assignee
+        ? `تم إسناد ليد الديمو داي (${row.studentName}) إلى ${assignee.name}`
+        : `تم إلغاء إسناد ليد الديمو داي (${row.studentName})`,
+      details: { kind, assignedToId: applied.assignedToId, assignedToName: applied.assignedToName },
+    }).catch(() => {});
+
+    return res.json({
+      success: true,
+      data: { id, kind, ...applied },
+      message: assignee ? `تم إسناد الليد إلى ${assignee.name}` : 'تم إلغاء تعيين المسؤول',
+    });
+  } catch (error) {
+    console.error('Error in assignRegistrationAssignee:', error);
+    return res.status(500).json({ success: false, error: 'فشل تحديث مسؤول المتابعة' });
+  }
+};
+
 module.exports = {
   FOLLOW_UP_STATUSES,
   ATTENDANCE_TO_FOLLOW_UP,
@@ -1093,4 +1363,8 @@ module.exports = {
   updateRegistrationFollowUpStatus,
   assignDemoDayRequests,
   deleteDemoDayRequest,
+  getLeadDistributionSettings,
+  updateLeadDistributionSettings,
+  runLeadDistribution,
+  assignRegistrationAssignee,
 };

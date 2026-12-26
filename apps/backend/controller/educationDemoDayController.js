@@ -7,6 +7,7 @@ const {
   resolveClassroomName
 } = require('../services/educationDemoDayService');
 const { logEducationEvent } = require('../services/educationAuditService');
+const demoLeadDistributionService = require('../services/educationDemoLeadDistributionService');
 const { generateUniqueStudentCode } = require('./educationStudentsController');
 const {
   normalizeSourceChannel,
@@ -1056,6 +1057,22 @@ const registerAttendee = async (req, res) => {
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 
+    let assignedResult = { assigned: false, assignedToId: null, assignedToName: null };
+    try {
+      assignedResult = await demoLeadDistributionService.autoAssignDemoLead({
+        companyId,
+        kind: 'DEMO_BOOKING',
+        recordId: attendeeId,
+        customerId: customer.id,
+        branchId: resolvedBranchId,
+        studentName: studentName.trim(),
+        phone: cleanPhone,
+        prismaClient: prisma,
+      });
+    } catch (distErr) {
+      console.warn('[DemoDayRegister] auto-assign warn:', distErr.message);
+    }
+
     // Auto-send WhatsApp Confirmation Notification
     // رسالة تأكيد واحدة لكل ولي أمر لكل فعالية: الأشقاء بيتجمعوا في نفس الرسالة،
     // والتسجيل التاني لنفس الرقم مش بيبعت تأكيد مكرر (billable + spam risk).
@@ -1113,6 +1130,8 @@ const registerAttendee = async (req, res) => {
         studentCode: student.code,
         customerId: customer.id,
         branchId: resolvedBranchId,
+        assignedToId: assignedResult.assignedToId || null,
+        assignedToName: assignedResult.assignedToName || null,
         credentials: creds,
         whatsappSent
       }
@@ -1903,6 +1922,21 @@ const registerPublicAttendee = async (req, res) => {
        student.id, resolvedBranchId, finalNotes,
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
+
+    try {
+      await demoLeadDistributionService.autoAssignDemoLead({
+        companyId,
+        kind: 'DEMO_BOOKING',
+        recordId: attendeeId,
+        customerId: customer.id,
+        branchId: resolvedBranchId,
+        studentName: studentName.trim(),
+        phone: cleanPhone,
+        prismaClient: prisma,
+      });
+    } catch (distErr) {
+      console.warn('[DemoDayPublicRegister] auto-assign warn:', distErr.message);
+    }
 
     // Auto WhatsApp confirmation for public registrant (نرجّع النتيجة للواجهة بدل ما نفشل بصمت)
     let publicConfirmationName = studentName.trim();

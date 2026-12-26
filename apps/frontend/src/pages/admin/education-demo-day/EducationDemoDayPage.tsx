@@ -28,6 +28,8 @@ import {
   RegistrationFollowUpStatus,
   RegistrationKind,
   UnifiedRegistrationsResponse,
+  DemoLeadDistributionResponse,
+  DemoLeadDistributionSettings,
 } from "./types";
 import {
   fetchDemoDays,
@@ -53,6 +55,10 @@ import {
   updateRegistrationFollowUp,
   assignDemoDayRequests,
   deleteDemoDayRequest,
+  fetchDemoLeadDistributionSettings,
+  updateDemoLeadDistributionSettings,
+  runDemoLeadDistribution,
+  assignRegistrationAssignee,
 } from "./api";
 import { DemoDayEventsList } from "./DemoDayEventsList";
 import { DemoDayAttendeesTable } from "./DemoDayAttendeesTable";
@@ -104,6 +110,7 @@ export default function EducationDemoDayPage({
   // Unified Registrations Tracking state
   const [registrationsData, setRegistrationsData] = useState<UnifiedRegistrationsResponse | null>(null);
   const [loadingRegistrations, setLoadingRegistrations] = useState<boolean>(false);
+  const [distributionData, setDistributionData] = useState<DemoLeadDistributionResponse | null>(null);
   const [pendingAssignRequestIds, setPendingAssignRequestIds] = useState<string[]>([]);
 
   // Filters & Tabs
@@ -347,8 +354,12 @@ export default function EducationDemoDayPage({
   const loadRegistrations = useCallback(async () => {
     setLoadingRegistrations(true);
     try {
-      const reg = await fetchUnifiedRegistrations();
+      const [reg, dist] = await Promise.all([
+        fetchUnifiedRegistrations(),
+        fetchDemoLeadDistributionSettings().catch(() => null),
+      ]);
       setRegistrationsData(reg);
+      if (dist) setDistributionData(dist);
     } catch {
       /* keep page usable if registrations endpoint fails transiently */
     } finally {
@@ -550,6 +561,41 @@ export default function EducationDemoDayPage({
     } catch (err: any) {
       toast.error(err.message || (isEn ? "Failed to create request" : "فشل تسجيل الطلب"));
       throw err;
+    }
+  };
+
+  const handleSaveDistributionSettings = async (patch: Partial<DemoLeadDistributionSettings>) => {
+    try {
+      await updateDemoLeadDistributionSettings(patch);
+      toast.success(isEn ? "Auto-distribution settings saved" : "تم حفظ إعدادات التوزيع التلقائي بنجاح");
+      await loadRegistrations();
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Failed to save settings" : "فشل حفظ إعدادات التوزيع"));
+      throw err;
+    }
+  };
+
+  const handleRunDistribution = async () => {
+    try {
+      const res = await runDemoLeadDistribution();
+      toast.success(
+        res.message ||
+          (isEn ? `Distributed ${res.distributedCount} lead(s)` : `تم توزيع ${res.distributedCount} ليد بنجاح`)
+      );
+      await Promise.all([loadRegistrations(), loadData()]);
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Failed to distribute leads" : "فشل توزيع الليدز"));
+      throw err;
+    }
+  };
+
+  const handleAssignAssignee = async (kind: RegistrationKind, id: string, assignedToId: string | null) => {
+    try {
+      await assignRegistrationAssignee(kind, id, assignedToId);
+      toast.success(isEn ? "Lead assignee updated" : "تم تحديث مسؤول المتابعة");
+      await loadRegistrations();
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Failed to update assignee" : "فشل تحديث مسؤول المتابعة"));
     }
   };
 
@@ -802,10 +848,14 @@ export default function EducationDemoDayPage({
           loading={loadingRegistrations}
           demoDays={allDemoDays}
           branches={branches}
+          distributionData={distributionData}
           onUpdateFollowUp={handleUpdateUnifiedFollowUp}
           onAssignRequests={handleAssignWaitlistRequests}
           onDeleteRequest={handleDeleteWaitlistRequest}
           onCreateRequest={handleCreateWaitlistRequest}
+          onSaveDistributionSettings={handleSaveDistributionSettings}
+          onRunDistribution={handleRunDistribution}
+          onAssignAssignee={handleAssignAssignee}
           onQuickCreateDemoDay={(reqIds) => {
             setPendingAssignRequestIds(reqIds);
             setEditingEvent(null);

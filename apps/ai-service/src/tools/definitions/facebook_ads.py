@@ -95,6 +95,7 @@ class AdAngleDraft(BaseModel):
     age_min: int = Field(default=18, description="Minimum age")
     age_max: int = Field(default=45, description="Maximum age")
     image_url: str | None = Field(default=None, description="Image creative URL")
+    video_url: str | None = Field(default=None, description="Optional video creative URL (switches creativeType to SINGLE_VIDEO)")
     notes: str | None = Field(default=None, description="Strategy rationale or key selling points")
     placement_type: str | None = Field(default="AUTOMATIC", description="AUTOMATIC or MANUAL placements")
     placements: list[str] | None = Field(default=None, description="List of placements if MANUAL (e.g. ['FACEBOOK_FEED', 'INSTAGRAM_FEED', 'FACEBOOK_REELS', 'INSTAGRAM_REELS'])")
@@ -550,6 +551,14 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                 except Exception:
                     pass
 
+            cand_angle_video = getattr(angle, "video_url", None)
+            if cand_angle_video and isinstance(cand_angle_video, str) and cand_angle_video.startswith("/"):
+                try:
+                    parsed_purl = urllib.parse.urlparse(resolved_product_url)
+                    cand_angle_video = f"{parsed_purl.scheme}://{parsed_purl.netloc}{cand_angle_video}"
+                except Exception:
+                    pass
+
             full_ad_data = {
                 "productId": resolved_product_id,
                 "productUrl": attributed_product_url,
@@ -593,6 +602,8 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                 "description": angle.description or "",
                 "callToAction": angle.call_to_action or "SHOP_NOW",
                 "imageUrl": cand_angle_img,
+                "videoUrl": cand_angle_video,
+                "creativeType": "SINGLE_VIDEO" if cand_angle_video else "SINGLE_IMAGE",
                 "adAccountId": resolved_ad_account_id,
                 "pageId": resolved_page_id,
                 "pixelId": resolved_pixel_id,

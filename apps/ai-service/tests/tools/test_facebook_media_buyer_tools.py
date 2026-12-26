@@ -575,3 +575,42 @@ async def test_store_profit_analytics_reads_backend(monkeypatch):
     res = await fb.store_profit_analytics(fb.StoreProfitAnalyticsInput(company_id="c_swan", start_date="2026-12-01"))
     assert res["success"] is True
     assert res["data"]["netProfit"] == 18000
+
+
+@pytest.mark.asyncio
+async def test_create_full_draft_supports_video_url(monkeypatch):
+    inserted_drafts: list[dict[str, Any]] = []
+
+    def handler(sql: str, params: dict[str, Any]):
+        if "FROM public.products" in sql:
+            return _Result([])
+        if "INSERT INTO public.facebook_ads_ai_drafts" in sql:
+            inserted_drafts.append(params)
+        return _Result([])
+
+    _wire_session(monkeypatch, handler)
+    res = await fb.facebook_ad_create_full_draft(
+        fb.FacebookAdCreateFullDraftInput(
+            company_id="c_swan",
+            product_url="https://swan.maxp.online/product/heels-1",
+            ad_account_id="act_123",
+            page_id="page_1",
+            pixel_id="pix_1",
+            angles=[
+                fb.AdAngleDraft(
+                    angle="video_reels",
+                    campaign_name="Swan Video",
+                    adset_name="Reels EG",
+                    ad_name="Heels Video Ad",
+                    primary_text="أشيك هيلز مريح ليكي",
+                    headline="اطلبي دلوقتي",
+                    video_url="https://swan.maxp.online/uploads/video_studio/demo.mp4",
+                )
+            ],
+        )
+    )
+    assert res["success"] is True
+    assert len(inserted_drafts) == 1
+    payload = json.loads(inserted_drafts[0]["createFullAdData"])
+    assert payload["creativeType"] == "SINGLE_VIDEO"
+    assert payload["videoUrl"] == "https://swan.maxp.online/uploads/video_studio/demo.mp4"

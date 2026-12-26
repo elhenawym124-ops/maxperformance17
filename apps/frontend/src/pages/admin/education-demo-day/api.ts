@@ -6,6 +6,8 @@ import {
   RegistrationKind,
   RegistrationFollowUpStatus,
   UnifiedRegistrationsResponse,
+  DemoLeadDistributionResponse,
+  DemoLeadDistributionSettings,
 } from "./types";
 
 export const getCompanyId = (): string | null => {
@@ -409,4 +411,55 @@ export const deleteDemoDayRequest = async (requestId: string): Promise<void> => 
   });
   const data = await res.json();
   if (!data.success) throw new Error(data.error || "فشل حذف الطلب");
+};
+
+export const fetchDemoLeadDistributionSettings = async (): Promise<DemoLeadDistributionResponse> => {
+  const res = await fetch(demoDayApi("lead-distribution/settings"), {
+    headers: getAuthHeaders(),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل جلب إعدادات توزيع الليدز");
+  return data.data;
+};
+
+export const updateDemoLeadDistributionSettings = async (
+  patch: Partial<DemoLeadDistributionSettings>
+): Promise<DemoLeadDistributionSettings> => {
+  const res = await fetch(demoDayApi("lead-distribution/settings"), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(patch),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل حفظ إعدادات توزيع الليدز");
+  return data.data;
+};
+
+export const runDemoLeadDistribution = async (): Promise<{
+  distributedCount: number;
+  skippedCount: number;
+  message?: string;
+}> => {
+  const res = await fetch(demoDayApi("lead-distribution/run"), {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل تشغيل توزيع الليدز");
+  return { ...(data.data || {}), message: data.message };
+};
+
+export const assignRegistrationAssignee = async (
+  kind: RegistrationKind,
+  id: string,
+  assignedToId: string | null
+): Promise<{ assignedToId: string | null; assignedToName: string | null }> => {
+  const res = await fetch(demoDayApi(`registrations/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/assignee`), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ assignedToId }),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل تحديث مسؤول المتابعة");
+  return data.data;
 };

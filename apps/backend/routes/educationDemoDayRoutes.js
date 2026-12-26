@@ -29,6 +29,10 @@ router.post('/credentials/generate', requireDbPermission('education.demoday.mana
 // Unified Registrations Board & Demo Day Waitlist Requests (MUST be before /:id)
 router.get('/registrations', requireDbPermission(['education.view', 'education.demoday.manage']), registrationsController.getUnifiedRegistrations);
 router.put('/registrations/:kind/:id/status', requireDbPermission('education.demoday.manage'), registrationsController.updateRegistrationFollowUpStatus);
+router.put('/registrations/:kind/:id/assignee', requireDbPermission('education.demoday.manage'), registrationsController.assignRegistrationAssignee);
+router.get('/lead-distribution/settings', requireDbPermission(['education.view', 'education.demoday.manage']), registrationsController.getLeadDistributionSettings);
+router.put('/lead-distribution/settings', requireDbPermission('education.demoday.manage'), registrationsController.updateLeadDistributionSettings);
+router.post('/lead-distribution/run', requireDbPermission('education.demoday.manage'), registrationsController.runLeadDistribution);
 router.get('/requests', requireDbPermission(['education.view', 'education.demoday.manage']), registrationsController.listDemoDayRequests);
 router.post('/requests', requireDbPermission('education.demoday.manage'), registrationsController.createDemoDayRequest);
 router.post('/requests/assign', requireDbPermission('education.demoday.manage'), registrationsController.assignDemoDayRequests);
