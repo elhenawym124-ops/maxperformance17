@@ -22,12 +22,12 @@ export function AppHistoryFilterBar({
   return (
     <div className="p-2 sm:p-3 rounded-xl border border-border/40 bg-card/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
       <div className="relative flex-1 min-w-[240px]">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="ابحث باسم التطبيق، اسم الموظف المنفذ، أو البريد الإلكتروني..."
-          className="pe-9 ps-3 h-10 rounded-xl border-border/40 text-xs bg-background/80"
+          className="ps-9 pe-3 h-10 rounded-xl border-border/40 text-xs bg-background/80"
         />
       </div>
 

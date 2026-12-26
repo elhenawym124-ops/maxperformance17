@@ -27,12 +27,12 @@ export const StockMovementsFilterBar: React.FC<StockMovementsFilterBarProps> = (
   return (
     <div className="p-3 bg-muted/20 border-b border-border/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div className="relative flex-1">
-        <Search className="h-3.5 w-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Search className="h-3.5 w-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="ابحث باسم المنتج، SKU، أو رقم المرجع..."
-          className="h-8 pe-9 ps-3 text-xs bg-background border-border/70"
+          className="h-8 ps-9 pe-3 text-xs bg-background border-border/70"
         />
       </div>
 

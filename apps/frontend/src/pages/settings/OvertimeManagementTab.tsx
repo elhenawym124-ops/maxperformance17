@@ -133,13 +133,13 @@ export const OvertimeManagementTab: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/40 p-3 rounded-lg border border-border/40">
         <div className="flex items-center gap-2">
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute right-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث بالموظف أو السبب..."
-              className="w-full pe-8 ps-3 py-1.5 text-xs bg-background border border-border/60 rounded-md outline-none focus:ring-1 focus:ring-primary"
+              className="w-full ps-8 pe-3 py-1.5 text-xs bg-background border border-border/60 rounded-md outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1">

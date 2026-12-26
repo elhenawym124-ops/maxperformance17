@@ -206,7 +206,7 @@ export const BranchCustodyTab: React.FC<BranchCustodyTabProps> = ({ branches }) 
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               {/* Search */}
               <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
                   value={search}
@@ -215,7 +215,7 @@ export const BranchCustodyTab: React.FC<BranchCustodyTabProps> = ({ branches }) 
                     setPage(1);
                   }}
                   placeholder="ابحث بالباركود أو رقم التتبع أو اسم المستلم..."
-                  className="w-full pe-9 ps-3 py-2 border border-border dark:border-border rounded-xl bg-muted dark:bg-muted text-xs outline-none"
+                  className="w-full ps-9 pe-3 py-2 border border-border dark:border-border rounded-xl bg-muted dark:bg-muted text-xs outline-none"
                 />
               </div>
 

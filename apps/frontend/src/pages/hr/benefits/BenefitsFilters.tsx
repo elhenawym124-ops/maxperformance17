@@ -25,12 +25,12 @@ export const BenefitsFilters: React.FC<BenefitsFiltersProps> = ({
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
       <div className="md:col-span-8 relative group">
-        <div className="absolute inset-y-0 right-0 pe-4 flex items-center pointer-events-none">
+        <div className="absolute inset-y-0 start-0 ps-4 flex items-center pointer-events-none">
           <Search className="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
         </div>
         <Input
           placeholder="ابحث عن ميزة بالاسم أو الوصف..."
-          className="w-full pe-12 h-14 rounded-xl border-none bg-white dark:bg-muted shadow-sm shadow-gray-200/50 dark:shadow-none focus:ring-2 focus:ring-primary/20 text-lg transition-all"
+          className="w-full ps-12 h-14 rounded-xl border-none bg-white dark:bg-muted shadow-sm shadow-gray-200/50 dark:shadow-none focus:ring-2 focus:ring-primary/20 text-lg transition-all"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

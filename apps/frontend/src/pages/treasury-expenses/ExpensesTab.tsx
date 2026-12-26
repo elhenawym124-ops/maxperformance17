@@ -269,7 +269,7 @@ export default function ExpensesTab({
           <div className="flex flex-wrap items-center gap-2 flex-1">
             {/* Search */}
             <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
-              <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
@@ -278,7 +278,7 @@ export default function ExpensesTab({
                   setPage(1);
                 }}
                 placeholder="بحث بالاسم أو المستفيد أو رقم الفاتورة..."
-                className="w-full ps-3 pe-9 py-1.5 text-xs bg-muted dark:bg-muted border border-border dark:border-border rounded-xl focus:ring-1 focus:ring-border focus:outline-none"
+                className="w-full pe-3 ps-9 py-1.5 text-xs bg-muted dark:bg-muted border border-border dark:border-border rounded-xl focus:ring-1 focus:ring-border focus:outline-none"
               />
             </div>
 

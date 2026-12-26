@@ -97,9 +97,9 @@ export default function PatientsTab({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
+            <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
             <input
-              className={`${MODAL_INPUT_CLS} pe-8 ps-3 py-1.5 text-xs sm:text-sm w-44 sm:w-56`}
+              className={`${MODAL_INPUT_CLS} ps-8 pe-3 py-1.5 text-xs sm:text-sm w-44 sm:w-56`}
               placeholder="بحث بالاسم أو الهاتف..."
               value={search}
               onChange={e => onSearchChange(e.target.value)}

@@ -25,12 +25,12 @@ export const AuthorizedDevicesFilterToolbar: React.FC<AuthorizedDevicesFilterToo
   return (
     <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
       <div className="relative w-full sm:w-80">
-        <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="بحث بالموظف أو اسم الجهاز أو البصمة…"
-          className="pe-9 h-9 text-xs"
+          className="ps-9 h-9 text-xs"
         />
       </div>
 

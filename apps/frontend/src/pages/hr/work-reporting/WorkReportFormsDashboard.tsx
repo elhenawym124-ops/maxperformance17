@@ -198,12 +198,12 @@ const WorkReportFormsDashboard: React.FC = () => {
 
         <div className="mb-6 flex flex-col gap-4 rounded-xl border border-border bg-white p-4 shadow-sm dark:border-border dark:bg-muted lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full max-w-xl">
-            <Search className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute start-3 top-3.5 h-4 w-4 text-muted-foreground" />
             <input
               type="search"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              className="w-full rounded-xl border border-border bg-muted py-3 pe-10 ps-4 text-sm outline-none transition focus:border-border focus:bg-white dark:border-border dark:bg-muted dark:text-white dark:focus:border-border"
+              className="w-full rounded-xl border border-border bg-muted py-3 ps-10 pe-4 text-sm outline-none transition focus:border-border focus:bg-white dark:border-border dark:bg-muted dark:text-white dark:focus:border-border"
               placeholder="ابحث بالاسم أو وصف الفورم"
             />
           </div>

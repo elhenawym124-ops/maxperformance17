@@ -130,13 +130,13 @@ export const SessionList: React.FC<SessionListProps> = ({
 
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-2.5 top-2.5 size-3.5 text-muted-foreground pointer-events-none" />
+          <Search className="absolute end-2.5 top-2.5 size-3.5 text-muted-foreground pointer-events-none" />
           <Input
             type="text"
             placeholder="Search sessions..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="ps-8 text-xs h-8 dark:bg-muted dark:border-border focus-visible:ring-indigo-650"
+            className="pe-8 text-xs h-8 dark:bg-muted dark:border-border focus-visible:ring-indigo-650"
           />
         </div>
       </div>

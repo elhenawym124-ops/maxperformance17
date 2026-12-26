@@ -312,7 +312,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
             كلمة البحث
           </label>
           <div className="relative">
-            <MagnifyingGlassIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <MagnifyingGlassIcon className="absolute start-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <input
               type="text"
               value={filters.query}
@@ -320,7 +320,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
                 setFilters({ ...filters, query: e.target.value })
               }
               placeholder="ابحث في المهام..."
-              className="w-full pe-10 ps-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full ps-10 pe-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 

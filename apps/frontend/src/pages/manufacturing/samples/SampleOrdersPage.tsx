@@ -294,9 +294,9 @@ export const SampleOrdersPage: React.FC = () => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="بحث برقم العينة (SMP-...)، اسم المنتج، العميل، أو البراند..."
-                className="w-full pe-9 ps-4 py-2 text-xs rounded-lg border border-border bg-background outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-foreground"
+                className="w-full ps-9 pe-4 py-2 text-xs rounded-lg border border-border bg-background outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-foreground"
               />
-              <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-2.5" />
+              <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-2.5" />
             </div>
             <button
               onClick={fetchSamples}

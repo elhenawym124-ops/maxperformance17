@@ -171,13 +171,13 @@ export const FactoryAgreementsPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
             {/* Search */}
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-2.5 pointer-events-none" />
+              <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-2.5 pointer-events-none" />
               <input
                 type="text"
                 placeholder="البحث بالكود، مسمى الاتفاقية، أو اسم المصنع..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full text-xs py-2 pe-9 ps-3 bg-background border border-border rounded-xl text-foreground focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                className="w-full text-xs py-2 ps-9 pe-3 bg-background border border-border rounded-xl text-foreground focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
             </div>
 

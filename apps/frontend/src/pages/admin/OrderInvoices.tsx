@@ -515,7 +515,7 @@ const OrderInvoices: React.FC = () => {
               {/* Search & Status Filter */}
               <div className="flex flex-wrap items-center gap-2 flex-1">
                 <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
-                  <Search className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="order-invoices-search"
                     name="orderInvoicesSearch"
@@ -527,7 +527,7 @@ const OrderInvoices: React.FC = () => {
                       }
                     }}
                     placeholder={t("orders.orderInvoices_searchInputPlaceholder")}
-                    className="h-8.5 text-xs pe-8 text-right bg-background/80"
+                    className="h-8.5 text-xs ps-8 text-right bg-background/80"
                   />
                 </div>
 

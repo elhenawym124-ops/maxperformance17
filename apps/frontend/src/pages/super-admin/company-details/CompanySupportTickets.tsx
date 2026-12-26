@@ -46,12 +46,12 @@ export function CompanySupportTickets({ tickets, companyId, loading }: {
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={query}
           onChange={(event) => { setQuery(event.target.value); setVisible(PAGE_SIZE); }}
           placeholder="ابحث برقم التذكرة أو الموضوع أو مقدّم التذكرة..."
-          className="h-10 rounded-xl pe-9 text-sm"
+          className="h-10 rounded-xl ps-9 text-sm"
         />
       </div>
 

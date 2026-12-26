@@ -288,12 +288,12 @@ const SuperAdminAITemplates: React.FC = () => {
       {/* Search & Filter Bar */}
       <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl border border-border/80 dark:border-border/60 bg-card shadow-2xs text-xs">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
             value={search}
             onChange={(e) => setFilter("search", e.target.value)}
             placeholder="البحث بالاسم، المعرف، أو الدور..."
-            className="pe-8 h-8 text-xs bg-muted/20 border-border/70 font-mono"
+            className="ps-8 h-8 text-xs bg-muted/20 border-border/70 font-mono"
           />
         </div>
         <select

@@ -31,10 +31,10 @@ export const PayrollEmployeeSidebar: React.FC<PayrollEmployeeSidebarProps> = ({
           اختيار موظف للاختبار
         </CardTitle>
         <div className="relative mt-2">
-          <Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="بحث باسم أو رقم الموظف..."
-            className="pe-9"
+            className="ps-9"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />

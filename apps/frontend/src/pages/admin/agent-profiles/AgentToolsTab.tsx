@@ -467,7 +467,7 @@ export default function AgentToolsTab({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("agentProfiles.tools.searchPlaceholder", "بحث في اسم الأداة أو الوصف...")}
               aria-label={t("agentProfiles.tools.search", "بحث")}
-              className="h-9 pe-8 text-base sm:h-8 sm:text-xs"
+              className="h-9 ps-8 text-base sm:h-8 sm:text-xs"
             />
           </div>
 

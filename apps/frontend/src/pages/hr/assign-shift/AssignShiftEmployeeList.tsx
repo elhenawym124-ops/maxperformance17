@@ -37,12 +37,12 @@ export const AssignShiftEmployeeList: React.FC<
       </div>
 
       <div className="relative">
-        <Search className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <Search className="absolute start-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
         <Input
           placeholder="ابحث عن الموظف باسمه أو رقمه..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pe-10 bg-muted focus:bg-card/50"
+          className="ps-10 bg-muted focus:bg-card/50"
         />
       </div>
 

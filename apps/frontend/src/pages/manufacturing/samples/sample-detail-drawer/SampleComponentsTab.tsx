@@ -242,9 +242,9 @@ export const SampleComponentsTab: React.FC<SampleComponentsTabProps> = ({ sample
                   }}
                   onFocus={() => setIsAddProductDropdownOpen(true)}
                   placeholder="ابحث عن خامة من المخزن أو اكتب اسم حر..."
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-background outline-none focus:ring-1 focus:ring-primary ps-8"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-background outline-none focus:ring-1 focus:ring-primary pe-8"
                 />
-                <Shirt className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2" />
+                <Shirt className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-2" />
               </div>
 
               {isAddProductDropdownOpen && (
@@ -386,9 +386,9 @@ export const SampleComponentsTab: React.FC<SampleComponentsTabProps> = ({ sample
                           }}
                           onFocus={() => setIsEditProductDropdownOpen(true)}
                           placeholder="ابحث عن خامة من المخزن أو اكتب اسم حر..."
-                          className="w-full px-2 py-1 text-xs rounded-md border border-border bg-background outline-none focus:ring-1 focus:ring-primary ps-8"
+                          className="w-full px-2 py-1 text-xs rounded-md border border-border bg-background outline-none focus:ring-1 focus:ring-primary pe-8"
                         />
-                        <Shirt className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1.5" />
+                        <Shirt className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-1.5" />
                       </div>
 
                       {isEditProductDropdownOpen && (

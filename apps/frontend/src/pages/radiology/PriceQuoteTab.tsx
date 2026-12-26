@@ -96,9 +96,9 @@ export default function PriceQuoteTab() {
       )}
 
       <div className="relative">
-        <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-muted-foreground" />
+        <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
         <input
-          className={`${MODAL_INPUT_CLS} pe-9`}
+          className={`${MODAL_INPUT_CLS} ps-9`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t("radiology.priceQuote.searchPlaceholder")}

@@ -219,7 +219,7 @@ export const CourierRunPage: React.FC = () => {
         {/* Search Bar & Barcode Scanner Button */}
         <div className="w-full max-w-[1800px] mx-auto mt-2 flex items-center gap-2">
           <div className="relative flex-1">
-            <div className="absolute inset-y-0 right-0 pe-3 flex items-center pointer-events-none text-muted-foreground">
+            <div className="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-muted-foreground">
               <MagnifyingGlassIcon className="w-4 h-4" />
             </div>
             <input
@@ -227,7 +227,7 @@ export const CourierRunPage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث باسم العميل، الهاتف، أو رقم الطلب..."
-              className="w-full pe-9 ps-3 py-1.5 text-xs rounded-xl border border-border dark:border-border bg-muted dark:bg-muted text-foreground dark:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full ps-9 pe-3 py-1.5 text-xs rounded-xl border border-border dark:border-border bg-muted dark:bg-muted text-foreground dark:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <button

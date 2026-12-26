@@ -226,14 +226,14 @@ const CustomerListsManager: React.FC = () => {
 
           {/* Search */}
           <div className="relative">
-            <div className="absolute inset-y-0 right-0 pe-3 flex items-center pointer-events-none">
+            <div className="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none">
               <MagnifyingGlassIcon className="h-5 w-5 text-muted-foreground" />
             </div>
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="block w-full pe-10 border-border rounded-md focus:ring-primary focus:border-primary sm:text-sm"
+              className="block w-full ps-10 border-border rounded-md focus:ring-primary focus:border-primary sm:text-sm"
               placeholder="البحث في القوائم..."
             />
           </div>

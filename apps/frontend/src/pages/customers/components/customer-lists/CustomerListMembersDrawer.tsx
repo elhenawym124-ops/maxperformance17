@@ -65,12 +65,12 @@ export const CustomerListMembersDrawer: React.FC<CustomerListMembersDrawerProps>
         <div className="flex flex-col gap-3 py-4">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={memberSearch}
                 onChange={(e) => onMemberSearchChange(e.target.value)}
                 placeholder="ابحث في الأعضاء..."
-                className="h-10 rounded-full border-border/70 pe-9"
+                className="h-10 rounded-full border-border/70 ps-9"
               />
             </div>
             <Button

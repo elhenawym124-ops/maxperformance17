@@ -186,7 +186,7 @@ export const TaskFilters: React.FC<TaskFiltersProps> = ({
       <div className="flex items-center gap-2 px-3 py-2.5">
         {/* Search */}
         <div className="relative min-w-0 flex-1">
-          <MagnifyingGlassIcon className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/60" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/60" />
           <Input
             id="tasks-search"
             value={searchQuery}
@@ -195,7 +195,7 @@ export const TaskFilters: React.FC<TaskFiltersProps> = ({
               setCurrentPage(1);
             }}
             placeholder="بحث..."
-            className="business-control-input h-8 rounded-lg border-transparent bg-transparent pe-8 text-xs shadow-none focus:border-border/60 focus:bg-background/80"
+            className="business-control-input h-8 rounded-lg border-transparent bg-transparent ps-8 text-xs shadow-none focus:border-border/60 focus:bg-background/80"
           />
         </div>
 

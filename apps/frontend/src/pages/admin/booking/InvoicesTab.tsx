@@ -120,9 +120,9 @@ export default function InvoicesTab({
             {Object.entries(INVOICE_STATUS_MAP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute right-2.5 top-2.5 text-muted-foreground" />
+            <Search className="w-3.5 h-3.5 absolute start-2.5 top-2.5 text-muted-foreground" />
             <input
-              className="border border-border/70 rounded-xl pe-8 ps-3 py-1.5 text-xs w-44 bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
+              className="border border-border/70 rounded-xl ps-8 pe-3 py-1.5 text-xs w-44 bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
               placeholder="بحث برقم الفاتورة أو العميل..."
               value={search}
               onChange={e => onSearchChange(e.target.value)}

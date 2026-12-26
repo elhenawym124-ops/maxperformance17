@@ -187,13 +187,13 @@ export const OwnerAttendanceHeaderAndFilters: React.FC<
       <div className="bg-card p-4 rounded-xl shadow-sm border border-border dark:border-border space-y-4">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="relative flex-1">
-            <MagnifyingGlassIcon className="w-5 h-5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <MagnifyingGlassIcon className="w-5 h-5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               placeholder="ابحث باسم الموظف أو البريد الإلكتروني..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="block w-full rounded-lg border border-border bg-white px-3 py-2 pe-10 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-primary dark:border-border dark:bg-muted dark:text-white"
+              className="block w-full rounded-lg border border-border bg-white px-3 py-2 ps-10 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-primary dark:border-border dark:bg-muted dark:text-white"
             />
           </div>
           <div className="w-full md:w-48">

@@ -35,13 +35,13 @@ export const DeductionFilters: React.FC<DeductionFiltersProps> = ({
             بحث
           </label>
           <div className="relative">
-            <Search className="absolute right-3 top-2.5 h-5 w-5 text-muted-foreground" />
+            <Search className="absolute start-3 top-2.5 h-5 w-5 text-muted-foreground" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="ابحث عن موظف أو سبب..."
-              className="w-full pe-10 border border-border rounded-md px-3 py-2 bg-card text-foreground"
+              className="w-full ps-10 border border-border rounded-md px-3 py-2 bg-card text-foreground"
             />
           </div>
         </div>

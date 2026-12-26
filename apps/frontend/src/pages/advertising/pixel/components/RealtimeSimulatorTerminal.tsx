@@ -115,9 +115,9 @@ export const RealtimeSimulatorTerminal: React.FC<RealtimeSimulatorTerminalProps>
                   min="1"
                   value={value}
                   onChange={(e) => setValue(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg border border-border dark:border-border bg-card text-foreground text-xs font-mono tabular-nums focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[38px] ps-10"
+                  className="w-full px-3 py-2 rounded-lg border border-border dark:border-border bg-card text-foreground text-xs font-mono tabular-nums focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[38px] pe-10"
                 />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
+                <span className="absolute end-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
                   EGP
                 </span>
               </div>

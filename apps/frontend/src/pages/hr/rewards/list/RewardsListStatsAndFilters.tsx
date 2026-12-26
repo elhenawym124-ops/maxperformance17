@@ -121,7 +121,7 @@ export const RewardsListStatsAndFilters: React.FC<
                 بحث
               </label>
               <div className="relative">
-                <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input
                   type="text"
                   value={filters.search}
@@ -132,7 +132,7 @@ export const RewardsListStatsAndFilters: React.FC<
                     }))
                   }
                   placeholder="ابحث..."
-                  className="w-full pe-10 ps-3 py-2 border border-border dark:bg-muted dark:text-white rounded-lg focus:ring-2 focus:ring-primary"
+                  className="w-full ps-10 pe-3 py-2 border border-border dark:bg-muted dark:text-white rounded-lg focus:ring-2 focus:ring-primary"
                 />
               </div>
             </div>

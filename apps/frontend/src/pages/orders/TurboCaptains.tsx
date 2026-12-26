@@ -163,9 +163,9 @@ const TurboCaptains: React.FC = () => {
               onChange={e => setSearch(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && fetchData()}
               placeholder="ابحث باسم المندوب..."
-              className="w-full ps-8 pe-3 py-1.5 border border-border/70 rounded-lg text-xs bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full pe-8 ps-3 py-1.5 border border-border/70 rounded-lg text-xs bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
-            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-1/2 -translate-y-1/2" />
           </div>
           <button
             type="button"

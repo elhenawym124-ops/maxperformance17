@@ -93,13 +93,13 @@ export const BenchFilterBar: React.FC<BenchFilterBarProps> = ({
       {/* Search & View Mode */}
       <div className="flex items-center gap-2">
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="بحث برقم الحالة، الطبيب..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full ps-3 pe-9 py-1.5 text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-primary outline-hidden"
+            className="w-full pe-3 ps-9 py-1.5 text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-primary outline-hidden"
           />
         </div>
 

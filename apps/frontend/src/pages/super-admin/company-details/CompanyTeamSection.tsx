@@ -278,13 +278,13 @@ export function CompanyTeamSection({
             {/* Search, Filters & Sort Bar */}
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               <div className="relative">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input
                   placeholder="ابحث بالاسم أو البريد..."
                   aria-label="بحث في أعضاء الفريق"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="h-10 pe-9 rounded-xl text-xs"
+                  className="h-10 ps-9 rounded-xl text-xs"
                 />
               </div>
 

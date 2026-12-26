@@ -39,13 +39,13 @@ export const MessengerConversationsSidebar: React.FC<
         <h2 className="text-lg font-semibold text-foreground">المحادثات</h2>
 
         <div className="mt-3 relative">
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <MagnifyingGlassIcon className="absolute end-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             type="text"
             placeholder="ابحث عن محادثة..."
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            className="w-full ps-10 pe-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+            className="w-full pe-10 ps-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
           />
         </div>
 

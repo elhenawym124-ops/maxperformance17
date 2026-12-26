@@ -140,13 +140,13 @@ export const DocumentsHeaderAndFilters: React.FC<
       <div className="bg-card rounded-xl p-4 shadow-sm border border-border dark:border-border">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <MagnifyingGlassIcon className="h-5 w-5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <MagnifyingGlassIcon className="h-5 w-5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               placeholder="بحث في المستندات..."
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
-              className="w-full pe-10 ps-4 py-2 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+              className="w-full ps-10 pe-4 py-2 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
             />
           </div>
 

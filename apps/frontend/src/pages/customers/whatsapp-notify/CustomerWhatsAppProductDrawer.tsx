@@ -34,13 +34,13 @@ export const CustomerWhatsAppProductDrawer: React.FC<CustomerWhatsAppProductDraw
     <div className="rounded-lg border border-border/80 bg-muted/20 p-3 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="relative flex-1">
-          <Search className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             type="text"
             placeholder={t("whatsappNotify.searchProduct", "بحث في كتالوج المنتجات...")}
             value={productSearch}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="h-8 pe-8 text-xs"
+            className="h-8 ps-8 text-xs"
           />
         </div>
         <button

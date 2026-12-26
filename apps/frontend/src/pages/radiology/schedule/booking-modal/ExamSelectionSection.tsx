@@ -53,7 +53,7 @@ export const ExamSelectionSection: React.FC<ExamSelectionSectionProps> = ({
         </label>
         <div className="relative">
           <input
-            className={`${MODAL_INPUT_CLS} ps-8`}
+            className={`${MODAL_INPUT_CLS} pe-8`}
             value={examSearch}
             onChange={e => {
               onExamSearchChange(e.target.value);
@@ -63,7 +63,7 @@ export const ExamSelectionSection: React.FC<ExamSelectionSectionProps> = ({
             onBlur={() => setExamOpen(false)}
             placeholder={t('radiology.schedule.searchExam')}
           />
-          <ChevronDown className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground/80 pointer-events-none" />
+          <ChevronDown className="w-4 h-4 absolute end-3 top-2.5 text-muted-foreground/80 pointer-events-none" />
           {examOpen ? (
             <div
               className="absolute z-20 mt-1 w-full max-h-52 overflow-y-auto bg-card border dark:border-border rounded-lg shadow-xl"

@@ -298,9 +298,9 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                   value={pageUrl}
                   onChange={(e) => setPageUrl(e.target.value)}
                   placeholder="https://maxp.online/... أو مسار الصفحة"
-                  className="w-full h-10 px-3.5 ps-8 rounded-xl border border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-primary/40 text-xs"
+                  className="w-full h-10 px-3.5 pe-8 rounded-xl border border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-primary/40 text-xs"
                 />
-                <LinkIcon className="size-4 absolute left-2.5 top-3 text-muted-foreground pointer-events-none" />
+                <LinkIcon className="size-4 absolute end-2.5 top-3 text-muted-foreground pointer-events-none" />
               </div>
             </div>
 

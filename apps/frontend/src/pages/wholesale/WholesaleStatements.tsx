@@ -162,13 +162,13 @@ export default function WholesaleStatements() {
           <div className="space-y-1 relative">
             <label className="text-[11px] font-medium text-foreground">بحث واختيار التاجر</label>
             <div className="relative">
-              <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
               <input
                 type="text"
                 value={customerSearch}
                 onChange={(e) => void searchCustomers(e.target.value)}
                 placeholder="ابحث بالاسم أو السجل..."
-                className="w-full bg-background border border-border/80 rounded-md pe-8 ps-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                className="w-full bg-background border border-border/80 rounded-md ps-8 pe-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
               />
             </div>
             {customers.length > 0 && (

@@ -70,8 +70,8 @@ export default function ExamAdditionsTab() {
         </div>
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground/80" />
-            <input className={`${MODAL_INPUT_CLS} pe-9 w-44`} placeholder={t("radiology.examAdditions.searchPlaceholder")} value={search} onChange={e => setSearch(e.target.value)} />
+            <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground/80" />
+            <input className={`${MODAL_INPUT_CLS} ps-9 w-44`} placeholder={t("radiology.examAdditions.searchPlaceholder")} value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <button onClick={() => refresh()} className="flex items-center gap-2 px-4 py-2 border dark:border-border rounded-lg text-sm hover:bg-muted/50">
             <RefreshCw className="w-4 h-4" />{t("radiology.refresh")}

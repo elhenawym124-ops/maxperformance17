@@ -184,9 +184,9 @@ export const WizardRequirementsPreviewStep: React.FC<WizardRequirementsPreviewSt
                   }}
                   onFocus={() => setShowProductDropdown(true)}
                   placeholder="ابحث في المخزن أو اكتب اسم حر..."
-                  className="w-full p-2 pe-8 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full p-2 ps-8 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
                 />
-                <Search className="w-3.5 h-3.5 absolute right-2.5 top-2.5 text-muted-foreground" />
+                <Search className="w-3.5 h-3.5 absolute start-2.5 top-2.5 text-muted-foreground" />
               </div>
 
               {/* Dropdown Menu */}

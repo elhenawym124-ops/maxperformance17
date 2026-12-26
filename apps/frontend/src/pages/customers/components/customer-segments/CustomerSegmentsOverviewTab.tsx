@@ -132,7 +132,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
       <div className="rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2.5 sm:p-3 shadow-2xs">
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Search className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
@@ -141,7 +141,7 @@ export const CustomerSegmentsOverviewTab: React.FC<CustomerSegmentsOverviewTabPr
                 onSelectCustomer(null);
               }}
               placeholder="ابحث باسم العميل، إيميل، رقم الهاتف..."
-              className="w-full rounded-lg border border-border dark:border-border bg-muted dark:bg-muted py-1.5 ps-3 pe-9 text-right text-xs sm:text-sm text-foreground outline-none focus:bg-white dark:focus:bg-muted focus:border-border transition-all"
+              className="w-full rounded-lg border border-border dark:border-border bg-muted dark:bg-muted py-1.5 pe-3 ps-9 text-right text-xs sm:text-sm text-foreground outline-none focus:bg-white dark:focus:bg-muted focus:border-border transition-all"
             />
           </div>
           <select

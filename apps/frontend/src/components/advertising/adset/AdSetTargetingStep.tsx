@@ -332,7 +332,7 @@ export const AdSetTargetingStep: React.FC<AdSetTargetingStepProps> = ({
 
         {/* Search Input */}
         <div className="relative mb-3">
-          <MagnifyingGlassIcon className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <MagnifyingGlassIcon className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
             value={searchQuery}
@@ -341,10 +341,10 @@ export const AdSetTargetingStep: React.FC<AdSetTargetingStepProps> = ({
               handleSearch(e.target.value);
             }}
             placeholder="ابحث عن اهتمام (مثال: تسوق، أحذية، موضة، رياضة...)"
-            className="w-full pe-10 ps-4 py-2.5 bg-card border border-border dark:border-border rounded-xl text-xs sm:text-sm text-foreground focus:ring-2 focus:ring-info"
+            className="w-full ps-10 pe-10 py-2.5 bg-card border border-border dark:border-border rounded-xl text-xs sm:text-sm text-foreground focus:ring-2 focus:ring-info"
           />
           {isSearching && (
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2">
+            <div className="absolute end-3.5 top-1/2 -translate-y-1/2">
               <div className="w-4 h-4 border-2 border-info border-t-transparent rounded-full animate-spin"></div>
             </div>
           )}

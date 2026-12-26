@@ -165,12 +165,12 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                 {t('aiCatalog.price')} <span className="text-destructive">*</span>
               </label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm">💲</span>
+                <span className="absolute end-2.5 top-1/2 -translate-y-1/2 text-sm">💲</span>
                 <Input
                   value={formData.price}
                   onChange={e => handleField('price', e.target.value)}
                   type="number"
-                  className="ps-8 bg-background/80 dark:bg-black/30 border-border tabular-nums"
+                  className="pe-8 bg-background/80 dark:bg-black/30 border-border tabular-nums"
                   required
                 />
               </div>
@@ -180,12 +180,12 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                 {t('aiCatalog.stock')}
               </label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm">📦</span>
+                <span className="absolute end-2.5 top-1/2 -translate-y-1/2 text-sm">📦</span>
                 <Input
                   value={formData.stock}
                   onChange={e => handleField('stock', e.target.value)}
                   type="number"
-                  className="ps-8 bg-background/80 dark:bg-black/30 border-border tabular-nums"
+                  className="pe-8 bg-background/80 dark:bg-black/30 border-border tabular-nums"
                 />
               </div>
             </div>

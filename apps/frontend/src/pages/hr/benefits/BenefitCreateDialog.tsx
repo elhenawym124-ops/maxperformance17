@@ -135,7 +135,7 @@ export const BenefitCreateDialog: React.FC<BenefitCreateDialogProps> = ({
                   التكلفة الشهرية
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-sm">
+                  <span className="absolute end-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-sm">
                     EGP
                   </span>
                   <Input
@@ -147,7 +147,7 @@ export const BenefitCreateDialog: React.FC<BenefitCreateDialogProps> = ({
                         cost: parseFloat(e.target.value) || 0,
                       })
                     }
-                    className="h-14 rounded-xl bg-card border-border dark:border-border shadow-sm ps-16 text-lg font-black font-mono tabular-nums"
+                    className="h-14 rounded-xl bg-card border-border dark:border-border shadow-sm pe-16 text-lg font-black font-mono tabular-nums"
                   />
                 </div>
               </div>

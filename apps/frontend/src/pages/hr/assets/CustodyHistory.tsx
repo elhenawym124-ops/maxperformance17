@@ -112,13 +112,13 @@ const CustodyHistory: React.FC = () => {
           </p>
         </div>
         <div className="relative max-w-sm w-full">
-          <MagnifyingGlassIcon className="h-5 w-5 absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-indigo-500 transition-colors" />
+          <MagnifyingGlassIcon className="h-5 w-5 absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-indigo-500 transition-colors" />
           <input
             type="text"
             placeholder="بحث عن موظف أو أصل..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pe-12 ps-4 py-3 border-2 border-border dark:border-border rounded-xl bg-card text-foreground focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all shadow-sm font-medium"
+            className="w-full ps-12 pe-4 py-3 border-2 border-border dark:border-border rounded-xl bg-card text-foreground focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all shadow-sm font-medium"
           />
         </div>
       </div>

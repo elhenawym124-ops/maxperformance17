@@ -112,8 +112,8 @@ export default function RadiologyContractsTab() {
         </div>
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground/80" />
-            <input className="border dark:border-border rounded-lg ps-3 pe-9 py-2 text-sm dark:bg-muted dark:text-muted-foreground" placeholder={t("radiology.contracts.searchPlaceholder")} value={search} onChange={e => setSearch(e.target.value)} />
+            <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground/80" />
+            <input className="border dark:border-border rounded-lg pe-3 ps-9 py-2 text-sm dark:bg-muted dark:text-muted-foreground" placeholder={t("radiology.contracts.searchPlaceholder")} value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <button onClick={() => refresh()} className="flex items-center gap-2 px-4 py-2 border dark:border-border rounded-lg text-sm hover:bg-muted/50">
             <RefreshCw className="w-4 h-4" />{t("radiology.refresh")}

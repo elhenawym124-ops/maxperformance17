@@ -100,12 +100,12 @@ export const MyFeedbackListSection: React.FC<MyFeedbackListSectionProps> = ({
         </TabsList>
 
         <div className="relative w-full md:w-80 px-2">
-          <Search className="absolute right-5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={String(t("employee.feedback.searchPlaceholder"))}
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            className="pe-10 bg-muted/30 border-none focus-visible:ring-1 focus-visible:ring-primary"
+            className="ps-10 bg-muted/30 border-none focus-visible:ring-1 focus-visible:ring-primary"
           />
         </div>
       </div>

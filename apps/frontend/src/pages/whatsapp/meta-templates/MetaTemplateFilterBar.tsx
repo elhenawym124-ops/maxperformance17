@@ -67,13 +67,13 @@ export const MetaTemplateFilterBar: React.FC<MetaTemplateFilterBarProps> = ({
       {/* Search and Section Row */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--color-muted-foreground)]" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--color-muted-foreground)]" />
           <Input
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
             placeholder="ابحث بالاسم أو ID..."
             aria-label="البحث في القوالب"
-            className="h-9 w-56 rounded-full bg-[color:var(--color-muted)] pe-9 ps-3 text-xs"
+            className="h-9 w-56 rounded-full bg-[color:var(--color-muted)] ps-9 pe-3 text-xs"
           />
         </div>
         <span

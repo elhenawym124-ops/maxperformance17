@@ -300,9 +300,9 @@ export function SuperAdminCompanyActivity() {
             <div className="p-3 md:p-4 bg-muted/20 border-b border-border/60 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[280px]">
                 <div className="relative flex-1 min-w-[200px] max-w-sm">
-                  <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+                  <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
                   <Input
-                    className="h-8 pe-8 text-xs font-mono bg-background"
+                    className="h-8 ps-8 text-xs font-mono bg-background"
                     placeholder="بحث بالاسم أو البريد أو الهاتف..."
                     value={searchTerm}
                     onChange={(e) => {

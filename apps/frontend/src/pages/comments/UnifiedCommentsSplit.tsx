@@ -227,11 +227,11 @@ const UnifiedCommentsSplit: React.FC = () => {
           {/* Filter Toolbar */}
           <div className="p-3 bg-card border-b border-border/70 flex flex-wrap items-center gap-2.5 flex-shrink-0">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input
                 type="text"
                 placeholder="بحث في معرف أو محتوى المنشور..."
-                className="w-full pe-8 ps-3 py-1.5 text-xs rounded-md border border-border/70 bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full ps-8 pe-3 py-1.5 text-xs rounded-md border border-border/70 bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 value={filters.search}
                 onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
               />

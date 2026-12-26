@@ -48,13 +48,13 @@ export const AssetRequestsTableAndFilters: React.FC<
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
           <div className="relative">
-            <MagnifyingGlassIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <MagnifyingGlassIcon className="absolute start-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <input
               type="text"
               placeholder="بحث..."
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
-              className="w-full pe-10 ps-4 py-2 border border-border rounded-lg bg-card text-foreground"
+              className="w-full ps-10 pe-4 py-2 border border-border rounded-lg bg-card text-foreground"
             />
           </div>
         </div>

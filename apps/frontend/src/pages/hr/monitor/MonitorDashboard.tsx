@@ -157,13 +157,13 @@ export const MonitorDashboard: React.FC = () => {
               )
             </h2>
             <div className="relative">
-              <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="بحث بالاسم أو القسم..."
-                className="h-7 w-36 sm:w-52 rounded-lg border border-border/60 bg-muted/50 dark:bg-muted pe-8 ps-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-info/50 focus:outline-none"
+                className="h-7 w-36 sm:w-52 rounded-lg border border-border/60 bg-muted/50 dark:bg-muted ps-8 pe-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-info/50 focus:outline-none"
               />
             </div>
           </div>

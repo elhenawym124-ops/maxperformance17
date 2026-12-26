@@ -166,9 +166,9 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                       searchOrders(e.target.value);
                     }}
                     placeholder="ابحث برقم الطلب أو اسم العميل أو الهاتف..."
-                    className="w-full pe-9 ps-3 py-2 text-xs sm:text-sm bg-muted dark:dark:bg-muted border border-border dark:dark:border-border rounded-xl focus:ring-2 focus:ring-success text-foreground"
+                    className="w-full ps-9 pe-3 py-2 text-xs sm:text-sm bg-muted dark:dark:bg-muted border border-border dark:dark:border-border rounded-xl focus:ring-2 focus:ring-success text-foreground"
                   />
-                  <MagnifyingGlassIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 </div>
 
                 {/* Search Results Dropdown */}

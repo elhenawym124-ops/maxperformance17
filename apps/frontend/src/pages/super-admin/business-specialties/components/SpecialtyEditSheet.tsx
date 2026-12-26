@@ -391,12 +391,12 @@ export const SpecialtyEditSheet: React.FC<SpecialtyEditSheetProps> = ({
             {activeTab === "apps" && (
               <div className="space-y-3">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={appSearch}
                     onChange={(e) => setAppSearch(e.target.value)}
                     placeholder="ابحث عن تطبيق لربطه..."
-                    className="h-8 pe-8 text-xs rounded-lg"
+                    className="h-8 ps-8 text-xs rounded-lg"
                   />
                 </div>
 

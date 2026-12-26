@@ -67,13 +67,13 @@ export const InventoryStockAlertsTable: React.FC<InventoryStockAlertsTableProps>
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="h-3.5 w-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search className="h-3.5 w-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="text"
             placeholder="بحث بالمنتج أو رمز SKU..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="h-8 pe-9 ps-3 text-xs bg-background border-border/70"
+            className="h-8 ps-9 pe-3 text-xs bg-background border-border/70"
           />
         </div>
       </div>

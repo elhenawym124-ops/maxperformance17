@@ -71,9 +71,9 @@ export default function LabPatientsTab() {
         <h2 className="text-xl font-bold">المرضى</h2>
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="بحث بالاسم أو الهاتف"
-              className={`${MODAL_INPUT_CLS} pe-9 max-w-xs`} />
+              className={`${MODAL_INPUT_CLS} ps-9 max-w-xs`} />
           </div>
           <button onClick={openNew} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary text-sm">
             <Plus className="w-4 h-4" />مريض جديد

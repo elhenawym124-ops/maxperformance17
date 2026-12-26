@@ -168,13 +168,13 @@ export const AccountingCoaPage: React.FC = () => {
         {/* Filters and search toolbar */}
         <div className="p-3 rounded-xl bg-card border border-border/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 w-full sm:w-80 relative">
-            <Search className="w-4 h-4 text-muted-foreground absolute right-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-muted-foreground absolute start-3 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث برقم الحساب أو الاسم العربي/الإنجليزي..."
-              className="w-full pe-9 ps-3 py-1.5 rounded-lg border border-border/70 bg-background text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full ps-9 pe-3 py-1.5 rounded-lg border border-border/70 bg-background text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 

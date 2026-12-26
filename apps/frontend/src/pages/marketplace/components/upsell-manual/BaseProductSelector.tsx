@@ -55,14 +55,14 @@ export function BaseProductSelector({
         <div className="relative">
           <Search
             size={18}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
           <input
             value={productQuery}
             onChange={(event) => setProductQuery(event.target.value)}
             placeholder="ابحث بالاسم أو SKU أو الفئة"
             autoComplete="off"
-            className="w-full rounded-xl border border-border bg-white py-3 ps-11 pe-4 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 dark:border-border dark:bg-muted dark:text-white dark:focus-visible:ring-blue-900/40"
+            className="w-full rounded-xl border border-border bg-white py-3 pe-11 ps-4 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 dark:border-border dark:bg-muted dark:text-white dark:focus-visible:ring-blue-900/40"
           />
         </div>
       </label>

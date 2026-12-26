@@ -156,8 +156,8 @@ const WarehouseManagement: React.FC = () => {
       <div className="border border-border/70 rounded-xl bg-card overflow-hidden shadow-sm">
         <div className="p-3 bg-muted/20 border-b border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative w-full sm:w-72">
-            <Search className="h-3.5 w-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input type="text" placeholder="بحث باسم المستودع أو الموقع..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 pe-9 ps-3 text-xs bg-background border-border/70" />
+            <Search className="h-3.5 w-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input type="text" placeholder="بحث باسم المستودع أو الموقع..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 ps-9 pe-3 text-xs bg-background border-border/70" />
           </div>
           <div className="text-xs text-muted-foreground">المستودعات: <strong className="text-foreground font-mono">{filtered.length}</strong></div>
         </div>

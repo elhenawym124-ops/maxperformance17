@@ -64,9 +64,9 @@ export function DoctorsTable({
           </span>
         </div>
         <div className="relative">
-          <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-muted-foreground" />
+          <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
           <input
-            className={`${inputCls} pe-9 w-64`}
+            className={`${inputCls} ps-9 w-64`}
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("dentalLab.common.search")}

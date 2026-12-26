@@ -26,12 +26,12 @@ export const TeamPerformance360Filters: React.FC<
   return (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border/50">
       <div className="relative flex-1">
-        <Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="بحث باسم الموظف، الرقم الوظيفي، أو المسمى..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pe-9 text-xs h-9 bg-background border-border/60"
+          className="ps-9 text-xs h-9 bg-background border-border/60"
         />
       </div>
 

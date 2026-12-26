@@ -203,9 +203,9 @@ export default function ReceptionTab() {
         <div className={cardCls}>
           <h3 className="font-bold mb-4 text-foreground dark:text-muted-foreground">{t("radiology.reception.patientData")}</h3>
           <div className="relative mb-4">
-            <Search className="w-4 h-4 absolute right-3 top-3 text-muted-foreground/80" />
-            <input className={`${inputCls} pe-9`} placeholder={t("radiology.reception.searchPatient")} value={patientSearch} onChange={e => setPatientSearch(e.target.value)} />
-            {searching && <Loader2 className="w-4 h-4 absolute left-3 top-3 animate-spin text-muted-foreground" />}
+            <Search className="w-4 h-4 absolute start-3 top-3 text-muted-foreground/80" />
+            <input className={`${inputCls} ps-9 pe-9`} placeholder={t("radiology.reception.searchPatient")} value={patientSearch} onChange={e => setPatientSearch(e.target.value)} />
+            {searching && <Loader2 className="w-4 h-4 absolute end-3 top-3 animate-spin text-muted-foreground" />}
             {patientResults.length > 0 ? (
               <div className="absolute z-20 mt-1 w-full bg-card border dark:border-border rounded-lg shadow-xl max-h-48 overflow-y-auto">
                 {patientResults.map(p => (

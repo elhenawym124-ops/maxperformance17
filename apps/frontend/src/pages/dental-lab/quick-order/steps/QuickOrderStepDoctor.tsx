@@ -49,9 +49,9 @@ export function QuickOrderStepDoctor({
       )}
 
       <div className="relative">
-        <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-muted-foreground" />
+        <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
         <input
-          className={`${inputCls} pe-9`}
+          className={`${inputCls} ps-9`}
           placeholder="بحث باسم الطبيب، العيادة، أو رقم الهاتف..."
           value={doctorSearch}
           onChange={(e) => onDoctorSearchChange(e.target.value)}

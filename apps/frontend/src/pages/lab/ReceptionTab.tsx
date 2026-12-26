@@ -243,8 +243,8 @@ export default function ReceptionTab() {
           <div className={cardCls}>
             <h3 className="font-bold mb-4 text-foreground dark:text-muted-foreground">اختيار الاختبارات</h3>
             <div className="relative mb-3">
-              <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground/80" />
-              <input className={`${inputCls} pe-9`} placeholder="بحث عن اختبار..." value={testSearch} onChange={e => setTestSearch(e.target.value)} />
+              <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground/80" />
+              <input className={`${inputCls} ps-9`} placeholder="بحث عن اختبار..." value={testSearch} onChange={e => setTestSearch(e.target.value)} />
             </div>
             {categories.length > 0 && (
               <select className={`${inputCls} mb-3`} value={category} onChange={e => setCategory(e.target.value)}>

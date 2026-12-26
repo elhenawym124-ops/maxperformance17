@@ -187,12 +187,12 @@ const AuditLogViewer: React.FC = () => {
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3">
           {/* Employee Filter */}
           <div className="w-full md:w-64 relative">
-            <Filter className="w-3.5 h-3.5 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Filter className="w-3.5 h-3.5 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <select
               value={selectedUserId}
               onChange={(e) => handleEmployeeChange(e.target.value)}
               disabled={loading || loadingEmployees}
-              className="w-full pe-8 ps-3 py-2 rounded-lg border border-border/70 bg-background text-foreground text-xs font-medium cursor-pointer"
+              className="w-full ps-8 pe-3 py-2 rounded-lg border border-border/70 bg-background text-foreground text-xs font-medium cursor-pointer"
             >
               <option value="">{t('orderWorkflow.allEmployees', 'جميع الموظفين (سجل كامل)')}</option>
               {employees.map((emp) => (
@@ -205,13 +205,13 @@ const AuditLogViewer: React.FC = () => {
 
           {/* Order Search */}
           <div className="flex-1 relative">
-            <Search className="w-3.5 h-3.5 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value)}
               placeholder={t('orderSettings.k_132', 'البحث برقم الطلب (مثال: 1042)...')}
-              className="w-full pe-8 ps-3 py-2 rounded-lg border border-border/70 bg-background text-foreground font-mono text-xs"
+              className="w-full ps-8 pe-3 py-2 rounded-lg border border-border/70 bg-background text-foreground font-mono text-xs"
             />
           </div>
 

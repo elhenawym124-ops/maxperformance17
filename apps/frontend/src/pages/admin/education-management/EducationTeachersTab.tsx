@@ -258,7 +258,7 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
                 <select
                   value={subjectFilter}
                   onChange={(e) => setSubjectFilter(e.target.value)}
-                  className="bg-background border border-input rounded-lg pe-3 ps-8 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                  className="bg-background border border-input rounded-lg ps-3 pe-8 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
                 >
                   <option value="all">{isEn ? "All Subjects" : "جميع المواد"}</option>
                   {subjects.map((s) => (
@@ -267,7 +267,7 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
                     </option>
                   ))}
                 </select>
-                <Filter className="w-3 h-3 absolute left-2.5 top-2.5 text-muted-foreground pointer-events-none" />
+                <Filter className="w-3 h-3 absolute end-2.5 top-2.5 text-muted-foreground pointer-events-none" />
               </div>
             )}
 

@@ -165,9 +165,9 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                                             const val = parseFloat(e.target.value) || 0;
                                                             onUpdateItem(item.productId, { price: val }, item.variantId);
                                                         }}
-                                                        className={`w-full text-sm border-border rounded-md focus:ring-primary focus:border-primary pe-2 ps-8 font-bold dark:bg-muted dark:text-muted-foreground ${isAffiliate ? 'bg-muted dark:bg-muted' : (item.price !== item.originalPrice ? 'text-warning dark:text-warning bg-warning/10 dark:bg-warning/20 border-warning dark:border-warning' : 'text-foreground')}`}
+                                                        className={`w-full text-sm border-border rounded-md focus:ring-primary focus:border-primary ps-2 pe-8 font-bold dark:bg-muted dark:text-muted-foreground ${isAffiliate ? 'bg-muted dark:bg-muted' : (item.price !== item.originalPrice ? 'text-warning dark:text-warning bg-warning/10 dark:bg-warning/20 border-warning dark:border-warning' : 'text-foreground')}`}
                                                     />
-                                                    <span className="absolute left-2 top-1.5 text-xs text-muted-foreground/80">{t('manualOrder.k_75')}</span>
+                                                    <span className="absolute end-2 top-1.5 text-xs text-muted-foreground/80">{t('manualOrder.k_75')}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -188,10 +188,10 @@ const CartColumn: React.FC<CartColumnProps> = ({
                                                                     price: item.originalPrice + markup
                                                                 }, item.variantId);
                                                             }}
-                                                            className="w-full text-xs border-primary dark:border-primary rounded-md focus:ring-primary focus:border-primary pe-2 ps-8 font-bold bg-primary/10 dark:bg-primary/10 text-primary dark:text-primary"
+                                                            className="w-full text-xs border-primary dark:border-primary rounded-md focus:ring-primary focus:border-primary ps-2 pe-8 font-bold bg-primary/10 dark:bg-primary/10 text-primary dark:text-primary"
                                                             placeholder="0"
                                                         />
-                                                        <span className="absolute left-2 top-1 text-[10px] text-primary dark:text-primary">{t('manualOrder.k_75')}</span>
+                                                        <span className="absolute end-2 top-1 text-[10px] text-primary dark:text-primary">{t('manualOrder.k_75')}</span>
                                                     </div>
                                                 </div>
                                                 <div className="flex flex-col justify-end items-end pb-1 pe-1">

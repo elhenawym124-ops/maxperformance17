@@ -259,7 +259,7 @@ const DevEvaluation: React.FC = () => {
             <select
               value={periodType}
               onChange={(e) => setPeriodType(e.target.value)}
-              className="pe-7 ps-3 py-1.5 border border-border/70 rounded-lg bg-card text-foreground text-xs font-mono focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+              className="ps-7 pe-3 py-1.5 border border-border/70 rounded-lg bg-card text-foreground text-xs font-mono focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
             >
               {periodOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -267,7 +267,7 @@ const DevEvaluation: React.FC = () => {
                 </option>
               ))}
             </select>
-            <Filter className="absolute right-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
+            <Filter className="absolute start-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
           </div>
 
           <button

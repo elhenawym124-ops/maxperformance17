@@ -124,13 +124,13 @@ export const AbandonedCartTable: React.FC<AbandonedCartTableProps> = ({
             </div>
 
             <div className="relative w-full sm:w-60">
-              <Search className="h-3.5 w-3.5 text-muted-foreground absolute right-2.5 top-2.5 pointer-events-none" />
+              <Search className="h-3.5 w-3.5 text-muted-foreground absolute start-2.5 top-2.5 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="بحث بالاسم أو الهاتف أو السلة..."
-                className="w-full text-xs rounded-md border border-border/70 bg-background py-1.5 pe-8 ps-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                className="w-full text-xs rounded-md border border-border/70 bg-background py-1.5 ps-8 pe-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
           </div>

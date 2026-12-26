@@ -958,13 +958,13 @@ export default function WholesaleCustomerDetail() {
                     ربط بحساب عميل مسجل مسبقاً (اختياري)
                   </label>
                   <div className="relative">
-                    <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                    <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                     <Input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => void searchCustomers(e.target.value)}
                       placeholder="ابحث باسم العميل أو رقم الهاتف للربط..."
-                      className="h-8 pe-8 text-xs font-mono bg-background border-border/70"
+                      className="h-8 ps-8 text-xs font-mono bg-background border-border/70"
                     />
                   </div>
                   {searchResults.length > 0 && (
@@ -1446,13 +1446,13 @@ export default function WholesaleCustomerDetail() {
               </Badge>
             </div>
             <div className="relative w-full sm:w-64">
-              <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
               <Input
                 type="text"
                 placeholder="ابحث بالاسم أو كود SKU..."
                 value={priceSearch}
                 onChange={(e) => setPriceSearch(e.target.value)}
-                className="h-7 pe-8 text-xs font-mono"
+                className="h-7 ps-8 text-xs font-mono"
               />
             </div>
           </div>

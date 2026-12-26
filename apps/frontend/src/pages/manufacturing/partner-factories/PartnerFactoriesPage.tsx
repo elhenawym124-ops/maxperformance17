@@ -256,13 +256,13 @@ export const PartnerFactoriesPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-border/70 bg-card flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <div className="flex flex-1 items-center gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 placeholder="بحث بالاسم، الكود، جهة الاتصال، أو الهاتف..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pe-9 ps-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                className="w-full ps-9 pe-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
 

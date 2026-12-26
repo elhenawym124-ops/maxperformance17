@@ -219,9 +219,9 @@ export default function MinimumOrderSettings() {
                     })
                   }
                   disabled={!settings.minimumOrderEnabled}
-                  className="w-full rounded-lg border border-border/80 bg-background px-3 py-1.5 ps-14 text-xs text-foreground font-mono tabular-nums focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary disabled:opacity-50"
+                  className="w-full rounded-lg border border-border/80 bg-background px-3 py-1.5 pe-14 text-xs text-foreground font-mono tabular-nums focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary disabled:opacity-50"
                 />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-muted-foreground">
+                <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs font-mono text-muted-foreground">
                   ج.م
                 </span>
               </div>

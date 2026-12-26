@@ -147,7 +147,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
                   وقت البدء
                 </Label>
                 <div className="relative">
-                  <Clock className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Clock className="absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     type="time"
                     value={formData.startTime}
@@ -157,7 +157,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
                         startTime: e.target.value,
                       })
                     }
-                    className="pe-10 rounded-xl border-border dark:border-border dark:bg-muted focus:ring-primary font-black h-11 dark:text-white font-mono tabular-nums"
+                    className="ps-10 rounded-xl border-border dark:border-border dark:bg-muted focus:ring-primary font-black h-11 dark:text-white font-mono tabular-nums"
                   />
                 </div>
               </div>
@@ -166,7 +166,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
                   وقت الانتهاء
                 </Label>
                 <div className="relative">
-                  <Clock className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Clock className="absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     type="time"
                     value={formData.endTime}
@@ -177,7 +177,7 @@ export const ShiftFormDialog: React.FC<ShiftFormDialogProps> = ({
                       })
                     }
                     className={cn(
-                      "pe-10 rounded-xl border-border dark:border-border dark:bg-muted focus:ring-primary font-black h-11 dark:text-white font-mono tabular-nums",
+                      "ps-10 rounded-xl border-border dark:border-border dark:bg-muted focus:ring-primary font-black h-11 dark:text-white font-mono tabular-nums",
                       formErrors["endTime"] ? "border-destructive" : "",
                     )}
                   />

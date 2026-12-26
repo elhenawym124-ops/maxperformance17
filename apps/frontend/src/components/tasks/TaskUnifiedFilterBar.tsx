@@ -320,7 +320,7 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
 
         {/* 6. Tag Filter */}
         <div className="relative flex items-center">
-          <TagIcon className="pointer-events-none absolute right-2 size-3.5 text-muted-foreground/70" />
+          <TagIcon className="pointer-events-none absolute start-2 size-3.5 text-muted-foreground/70" />
           <input
             type="text"
             value={tagInput}
@@ -336,7 +336,7 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
               }
             }}
             placeholder="التاجات..."
-            className="h-8 w-24 rounded-lg border border-border/60 bg-background/90 pe-6 ps-2 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none sm:w-28"
+            className="h-8 w-24 rounded-lg border border-border/60 bg-background/90 ps-6 pe-2 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none sm:w-28"
             title="اضغط Enter للتطبيق"
           />
         </div>

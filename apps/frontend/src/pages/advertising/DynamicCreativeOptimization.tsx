@@ -515,7 +515,7 @@ const DynamicCreativeOptimization: React.FC = () => {
           {formData.linkUrls.map((url, index) => (
             <div key={index} className="flex gap-2 mb-2">
               <div className="flex-1 relative">
-                <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Link className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input
                   type="url"
                   value={url}
@@ -523,7 +523,7 @@ const DynamicCreativeOptimization: React.FC = () => {
                     updateItem("linkUrls", index, e.target.value)
                   }
                   placeholder="https://example.com"
-                  className="w-full pe-10 ps-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
+                  className="w-full ps-10 pe-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
                 />
               </div>
             </div>

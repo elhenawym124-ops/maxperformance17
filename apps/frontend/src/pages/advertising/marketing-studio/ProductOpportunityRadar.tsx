@@ -158,13 +158,13 @@ export const ProductOpportunityRadar: React.FC<ProductOpportunityRadarProps> = (
         {/* Search & Smart Marketing Filters */}
         <div className="p-3 border-b border-border dark:border-border space-y-2 bg-white dark:bg-muted">
           <div className="relative">
-            <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث بالاسم أو التصنيف..."
-              className="w-full ps-3 pe-9 py-2 text-xs rounded-xl border border-border dark:border-border bg-muted dark:bg-muted text-foreground dark:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full pe-3 ps-9 py-2 text-xs rounded-xl border border-border dark:border-border bg-muted dark:bg-muted text-foreground dark:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               autoFocus
             />
           </div>

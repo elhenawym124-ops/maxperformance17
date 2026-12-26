@@ -57,7 +57,7 @@ export const QuickStatusControlBox: React.FC<QuickStatusControlBoxProps> = ({
               disabled={searchLoading || !!duplicateModal}
             />
             <Search
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              className="absolute end-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
               size={18}
             />
           </div>

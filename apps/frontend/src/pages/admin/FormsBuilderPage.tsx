@@ -158,12 +158,12 @@ export default function FormsBuilderPage() {
       <div className="rounded-xl border border-border/80 bg-card/40 overflow-hidden shadow-xs">
         <div className="p-2.5 border-b border-border/60 bg-muted/20 flex items-center gap-2">
           <div className="relative flex-1 max-w-sm">
-            <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث في أسماء وروابط النماذج..."
-              className="w-full pe-8 ps-3 py-1 bg-background/50 border border-border/70 rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary font-mono"
+              className="w-full ps-8 pe-3 py-1 bg-background/50 border border-border/70 rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary font-mono"
             />
           </div>
           <span className="text-[11px] text-muted-foreground font-mono tabular-nums me-auto">{filtered.length} نموذج</span>

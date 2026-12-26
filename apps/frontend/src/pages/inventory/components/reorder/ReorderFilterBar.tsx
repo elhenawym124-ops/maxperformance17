@@ -60,12 +60,12 @@ export const ReorderFilterBar: React.FC<ReorderFilterBarProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <MagnifyingGlassIcon className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <MagnifyingGlassIcon className="h-4 w-4 absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(event) => onSearchChange(event.target.value)}
                 placeholder={t("reorderPoints.search", "بحث بالاسم أو SKU...") as string}
-                className="ps-9 w-56"
+                className="pe-9 w-56"
               />
             </div>
             <div className="flex items-center gap-2">

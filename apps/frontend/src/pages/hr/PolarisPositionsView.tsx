@@ -58,13 +58,13 @@ export const PolarisPositionsView: React.FC<PolarisPositionsViewProps> = ({
         {/* Integrated Search Bar */}
         <div className="p-2.5 sm:p-3 border-b border-border/70 bg-muted/15 flex items-center">
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               type="text"
               placeholder="ابحث بالمسمى، الكود، أو الوصف..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pe-9 h-8 text-xs bg-background border-border/70 rounded-lg shadow-none focus-visible:ring-1"
+              className="ps-9 h-8 text-xs bg-background border-border/70 rounded-lg shadow-none focus-visible:ring-1"
             />
           </div>
         </div>

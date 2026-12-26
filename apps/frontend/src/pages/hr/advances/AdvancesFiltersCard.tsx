@@ -53,12 +53,12 @@ export const AdvancesFiltersCard: React.FC<AdvancesFiltersCardProps> = ({
 
         <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
           <div className="relative w-full md:w-1/2">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-muted-foreground h-4 w-4" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-muted-foreground h-4 w-4" />
             <Input
               placeholder="بحث باسم الموظف..."
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="pe-10 bg-white border border-border text-foreground placeholder:text-muted-foreground focus:border-info focus:ring-2 focus:ring-info dark:bg-muted dark:border-border dark:text-white dark:placeholder:text-muted-foreground rounded-xl text-sm"
+              className="ps-10 bg-white border border-border text-foreground placeholder:text-muted-foreground focus:border-info focus:ring-2 focus:ring-info dark:bg-muted dark:border-border dark:text-white dark:placeholder:text-muted-foreground rounded-xl text-sm"
             />
           </div>
 

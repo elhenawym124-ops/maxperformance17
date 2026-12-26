@@ -26,14 +26,14 @@ export const AuditLogsFilters: React.FC<AuditLogsFiltersProps> = ({
       <CardContent className="p-4">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="بحث في السجلات..."
               value={filters.search}
               onChange={(e) =>
                 onFilterChange({ ...filters, search: e.target.value })
               }
-              className="pe-9"
+              className="ps-9"
             />
           </div>
 

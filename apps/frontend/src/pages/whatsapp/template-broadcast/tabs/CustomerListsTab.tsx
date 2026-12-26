@@ -88,12 +88,12 @@ export const CustomerListsTab: React.FC<CustomerListsTabProps> = ({
       {/* Search & Filter Toolbar */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
-          <Search className="absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={listsSearch}
             onChange={(e) => setListsSearch(e.target.value)}
             placeholder="ابحث في القوائم..."
-            className="h-8 rounded-lg pe-8 text-xs"
+            className="h-8 rounded-lg ps-8 text-xs"
           />
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-border/50 bg-card p-0.5">

@@ -74,14 +74,14 @@ export const BranchModal: React.FC<BranchModalProps> = ({
               {t("storeBranches.address")}
             </label>
             <div className="relative">
-              <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <MapPin className="absolute start-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <input
                 type="text"
                 value={branch.address || ""}
                 onChange={(e) =>
                   onChange({ ...branch, address: e.target.value })
                 }
-                className="w-full pe-9 ps-3.5 py-2 text-xs bg-background border border-border/70 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary transition-all"
+                className="w-full ps-9 pe-3.5 py-2 text-xs bg-background border border-border/70 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary transition-all"
                 placeholder={t("storeBranches.addressPlaceholder")}
               />
             </div>
@@ -148,14 +148,14 @@ export const BranchModal: React.FC<BranchModalProps> = ({
               {t("storeBranches.workingHours")}
             </label>
             <div className="relative">
-              <Clock className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <Clock className="absolute start-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <input
                 type="text"
                 value={branch.workingHours || ""}
                 onChange={(e) =>
                   onChange({ ...branch, workingHours: e.target.value })
                 }
-                className="w-full pe-9 ps-3.5 py-2 text-xs bg-background border border-border/70 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary transition-all font-mono tabular-nums"
+                className="w-full ps-9 pe-3.5 py-2 text-xs bg-background border border-border/70 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary transition-all font-mono tabular-nums"
                 placeholder={t("storeBranches.workingHoursPlaceholder")}
               />
             </div>

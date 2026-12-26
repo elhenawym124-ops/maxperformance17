@@ -301,7 +301,7 @@ export const CustomDomainPage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative flex-1">
+                  <div className="relative flex-1" dir="ltr">
                     <div className="absolute inset-y-0 start-0 flex items-center ps-2.5 pointer-events-none text-muted-foreground text-xs font-mono">
                       https://
                     </div>

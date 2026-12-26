@@ -45,13 +45,13 @@ export const ApplicationFormsHeaderAndGrid: React.FC<
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="relative flex-1 md:w-80">
-            <MagnifyingGlassIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <input
               type="text"
               placeholder="البحث في الاستبيانات..."
               value={searchTerm}
               onChange={(e) => onSearchTermChange(e.target.value)}
-              className="w-full pe-10 ps-4 py-3 bg-card border-2 border-border dark:border-border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              className="w-full ps-10 pe-4 py-3 bg-card border-2 border-border dark:border-border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
             />
           </div>
         </div>

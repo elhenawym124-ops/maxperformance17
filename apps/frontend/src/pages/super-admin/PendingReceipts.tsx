@@ -200,9 +200,9 @@ const PendingReceipts: React.FC = () => {
         {/* Chassis Controls */}
         <div className="p-2.5 sm:p-3 border-b border-border/60 bg-muted/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           <div className="relative w-full sm:w-72">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <Input
-              className="h-8 pe-8 text-xs font-mono bg-background border-border/70"
+              className="h-8 ps-8 text-xs font-mono bg-background border-border/70"
               placeholder="بحث بالمرجع أو اسم الشركة..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

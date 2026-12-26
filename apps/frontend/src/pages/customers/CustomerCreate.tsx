@@ -475,12 +475,12 @@ const CustomerCreate: React.FC = () => {
                     data-1p-ignore="true"
                     minLength={6}
                     placeholder="أدخل كلمة مرور العميل (6 أحرف على الأقل)"
-                    className="w-full rounded-lg border border-border/70 bg-background px-3.5 py-2 ps-10 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full rounded-lg border border-border/70 bg-background px-3.5 py-2 pe-10 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute left-3 top-2.5 text-muted-foreground transition-colors hover:text-foreground"
+                    className="absolute end-3 top-2.5 text-muted-foreground transition-colors hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>

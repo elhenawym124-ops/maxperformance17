@@ -46,13 +46,13 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
     <div className="bg-white dark:bg-muted border-b border-border dark:border-border px-4 py-3 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("storefrontThemes.searchPlaceholder")}
-            className="w-full h-9 ps-4 pe-10 bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-[11px] font-bold text-foreground dark:text-white placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-all"
+            className="w-full h-9 pe-4 ps-10 bg-muted dark:bg-muted border border-border dark:border-border rounded-lg text-[11px] font-bold text-foreground dark:text-white placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-all"
           />
         </div>
 

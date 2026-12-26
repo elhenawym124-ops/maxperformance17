@@ -44,12 +44,12 @@ export const NotificationLogsFilterBar: React.FC<NotificationLogsFilterBarProps>
   return (
     <div className="grid gap-2.5 rounded-lg border border-border/50 bg-card p-3 sm:grid-cols-2 lg:grid-cols-5">
       <div className="relative">
-        <Search className="absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="ابحث بالاسم أو رقم الهاتف..."
-          className="h-8 rounded-lg pe-8 text-xs"
+          className="h-8 rounded-lg ps-8 text-xs"
         />
       </div>
 

@@ -172,9 +172,9 @@ const OverlayCampaignDetails: React.FC = () => {
                 value={searchQuery} 
                 onChange={(e) => handleSearch(e.target.value)}
                 placeholder="ابحث باسم المنتج أو كود SKU..."
-                className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary ps-8" 
+                className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary pe-8" 
               />
-              <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-muted-foreground absolute end-3 top-1/2 -translate-y-1/2" />
             </div>
             {searching && <p className="text-[11px] text-muted-foreground">جارِ البحث عن المنتجات المطابقة...</p>}
 

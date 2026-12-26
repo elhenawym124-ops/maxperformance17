@@ -521,8 +521,8 @@ export default function StudiesTab() {
           {Object.entries(RadiologyStatusMap).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
         </select>
         <div className="relative">
-          <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground/80" />
-          <input className={`${filterCls} pe-9 w-48`} placeholder={t("radiology.studies.searchByName") as string} value={search} onChange={e => setSearch(e.target.value)} />
+          <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground/80" />
+          <input className={`${filterCls} ps-9 w-48`} placeholder={t("radiology.studies.searchByName") as string} value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <input className={filterCls} dir="ltr" placeholder={t("radiology.studies.nationalId") as string} value={nationalSearch} onChange={e => setNationalSearch(e.target.value)} />
         <input className={filterCls} dir="ltr" placeholder={t("radiology.studies.insuranceNumber") as string} value={insuranceSearch} onChange={e => setInsuranceSearch(e.target.value)} />

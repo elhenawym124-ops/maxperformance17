@@ -157,13 +157,13 @@ const ShippingCompanies: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             {/* Search */}
             <div className="relative flex-1 max-w-sm">
-              <MagnifyingGlassIcon className="absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+              <MagnifyingGlassIcon className="absolute start-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="ابحث بالاسم، الكود، أو المعرف..."
-                className="w-full pe-8 ps-3 py-1.5 text-xs bg-background/80 border border-border/80 rounded-lg text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:ring-1 focus:ring-primary"
+                className="w-full ps-8 pe-3 py-1.5 text-xs bg-background/80 border border-border/80 rounded-lg text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:ring-1 focus:ring-primary"
               />
             </div>
 

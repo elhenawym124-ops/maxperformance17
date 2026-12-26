@@ -535,14 +535,14 @@ export const CreativeAiChatCoPilot: React.FC<CreativeAiChatCoPilotProps> = ({
             onKeyDown={handleKeyDown}
             disabled={isLoading}
             placeholder="اكتب بالعامية أو اضغط / للأوامر السريعة (مثال: /luxury)..."
-            className="w-full ps-10 pe-3.5 py-2 text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition shadow-2xs"
+            className="w-full pe-10 ps-3.5 py-2 text-xs rounded-xl border border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition shadow-2xs"
           />
 
           <button
             type="button"
             disabled={!inputMessage.trim() || isLoading}
             onClick={() => handleSendMessage()}
-            className="absolute left-1.5 p-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white disabled:opacity-40 transition cursor-pointer shadow-xs"
+            className="absolute end-1.5 p-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white disabled:opacity-40 transition cursor-pointer shadow-xs"
             title="إرسال الفكرة"
           >
             <Send className="w-3.5 h-3.5 rotate-180" />

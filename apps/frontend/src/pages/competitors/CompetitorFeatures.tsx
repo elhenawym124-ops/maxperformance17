@@ -158,13 +158,13 @@ const CompetitorFeatures: React.FC<Props> = ({ competitorId }) => {
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={15} className="absolute ltr:left-3 rtl:right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder={t('competitors.features.searchFeatures')}
-            className="w-full ltr:ps-9 ltr:pe-3 rtl:pe-9 rtl:ps-3 py-2 border border-border/70 rounded-lg text-xs bg-background text-foreground focus:ring-1 focus:ring-primary outline-none"
+            className="w-full ps-9 pe-3 py-2 border border-border/70 rounded-lg text-xs bg-background text-foreground focus:ring-1 focus:ring-primary outline-none"
           />
         </div>
         <select

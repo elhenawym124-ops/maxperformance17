@@ -219,13 +219,13 @@ export const UpsellHubEditRelationsModal: React.FC<
               إضافة منتجات جديدة للربط:
             </label>
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 value={relationSearch}
                 onChange={(e) => setRelationSearch(e.target.value)}
                 placeholder="ابحث عن منتج من الكتالوج لإضافته..."
-                className="w-full rounded-xl border border-border bg-card py-2 ps-3 pe-8 text-xs text-foreground focus:border-primary focus:outline-none dark:border-border dark:bg-muted dark:text-white"
+                className="w-full rounded-xl border border-border bg-card py-2 pe-3 ps-8 text-xs text-foreground focus:border-primary focus:outline-none dark:border-border dark:bg-muted dark:text-white"
               />
             </div>
 

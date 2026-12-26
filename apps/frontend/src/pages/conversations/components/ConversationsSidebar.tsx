@@ -116,7 +116,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
             <label htmlFor="conversations-search" className="sr-only">
               البحث في المحادثات
             </label>
-            <MagnifyingGlassIcon className="h-5 w-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-white/60" />
+            <MagnifyingGlassIcon className="h-5 w-5 absolute end-3 top-1/2 transform -translate-y-1/2 text-white/60" />
             <input
               id="conversations-search"
               name="searchQuery"
@@ -125,7 +125,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
               placeholder="البحث في المحادثات..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full ps-10 pe-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/60 focus:ring-2 focus:ring-white/50 focus:border-white/50 backdrop-blur-sm transition-all duration-200"
+              className="w-full pe-10 ps-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/60 focus:ring-2 focus:ring-white/50 focus:border-white/50 backdrop-blur-sm transition-all duration-200"
             />
           </div>
           <div className="flex items-center space-x-2 space-x-reverse">

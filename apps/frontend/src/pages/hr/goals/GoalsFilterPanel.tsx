@@ -40,13 +40,13 @@ export const GoalsFilterPanel: React.FC<GoalsFilterPanelProps> = ({
     >
       <div className="grid gap-3 lg:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))]">
         <div className="relative">
-          <Filter className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Filter className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             data-testid="goals-search-input"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="ابحث بعنوان الهدف أو المسؤول"
-            className="rounded-xl pe-10"
+            className="rounded-xl ps-10"
           />
         </div>
 

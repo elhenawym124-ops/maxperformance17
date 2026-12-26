@@ -49,9 +49,9 @@ export function DoctorCasesTab({
       {/* Search and Filter Chips */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-3 sm:p-4 rounded-xl border dark:border-border">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-muted-foreground" />
+          <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
           <input
-            className={`${MODAL_INPUT_CLS} pe-9 text-sm`}
+            className={`${MODAL_INPUT_CLS} ps-9 text-sm`}
             placeholder="ابحث باسم المريض، رقم الحالة، نوع الشغل..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}

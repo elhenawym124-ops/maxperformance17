@@ -196,13 +196,13 @@ export const InstalledAppsDashboard: React.FC<InstalledAppsDashboardProps> = ({
       {/* Toolbar & Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
         <div className="relative flex-1 max-w-sm">
-          <Search className="size-3.5 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="size-3.5 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="بحث بين التطبيقات..."
-            className="w-full ps-3 pe-9 py-1.5 text-xs rounded-lg bg-background border border-border/70 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-colors placeholder:text-muted-foreground text-foreground"
+            className="w-full pe-3 ps-9 py-1.5 text-xs rounded-lg bg-background border border-border/70 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-colors placeholder:text-muted-foreground text-foreground"
           />
         </div>
 

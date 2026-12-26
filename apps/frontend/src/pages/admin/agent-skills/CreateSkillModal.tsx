@@ -166,12 +166,12 @@ export const CreateSkillModal: React.FC<CreateSkillModalProps> = ({
               الأدوات المسموح للوكيل باستدعائها ({selectedTools.size} محددة)
             </label>
             <div className="relative mb-2">
-              <Search className="absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="بحث في الأدوات المتاحة..."
                 value={toolSearch}
                 onChange={(e) => setToolSearch(e.target.value)}
-                className="pe-8 h-8 text-xs"
+                className="ps-8 h-8 text-xs"
               />
             </div>
             <div className="max-h-[140px] space-y-1 overflow-y-auto rounded-xl border border-border/70 p-2 bg-muted/20">

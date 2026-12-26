@@ -80,9 +80,9 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
           {t("radiology.schedule.today")}
         </button>
         <div className="relative">
-          <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground/80" />
+          <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground/80" />
           <input
-            className={`${MODAL_INPUT_CLS} pe-9 w-44`}
+            className={`${MODAL_INPUT_CLS} ps-9 w-44`}
             placeholder={t("radiology.schedule.searchByPatient")}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}

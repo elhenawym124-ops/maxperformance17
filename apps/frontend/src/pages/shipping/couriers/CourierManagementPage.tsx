@@ -97,13 +97,13 @@ const CourierManagementPage: React.FC = () => {
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
         <div className="relative w-full sm:w-80">
-          <MagnifyingGlassIcon className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <MagnifyingGlassIcon className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             placeholder="بحث بالاسم، الهاتف، أو رقم اللوحة..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full ps-3 pe-9 py-2 text-xs sm:text-sm bg-muted dark:bg-muted border border-border dark:border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-border dark:focus:ring-border"
+            className="w-full pe-3 ps-9 py-2 text-xs sm:text-sm bg-muted dark:bg-muted border border-border dark:border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-border dark:focus:ring-border"
           />
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">

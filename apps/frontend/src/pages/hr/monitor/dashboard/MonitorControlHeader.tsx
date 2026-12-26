@@ -61,13 +61,13 @@ export const MonitorControlHeader: React.FC<MonitorControlHeaderProps> = ({
 
       <div className="flex flex-wrap items-center gap-1.5">
         <div className="relative flex items-center">
-          <Search className="absolute right-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <input
             type="text"
             placeholder="بحث بالاسم أو القسم…"
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            className="h-8 w-40 rounded-lg border border-border/60 bg-muted/50 dark:bg-muted pe-8 ps-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:w-52"
+            className="h-8 w-40 rounded-lg border border-border/60 bg-muted/50 dark:bg-muted ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:w-52"
           />
         </div>
 

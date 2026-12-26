@@ -238,10 +238,10 @@ const CommentsManagement = () => {
                 {t("commentsManagement.search")}
               </label>
               <div className="relative">
-                <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input
                   type="text"
-                  className="w-full pe-10 ps-4 py-3 bg-muted border-2 border-border rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-all text-right"
+                  className="w-full ps-10 pe-4 py-3 bg-muted border-2 border-border rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-all text-right"
                   placeholder={t("commentsManagement.searchPlaceholder")}
                   value={filters.search}
                   onChange={(e) => handleFilterChange("search", e.target.value)}

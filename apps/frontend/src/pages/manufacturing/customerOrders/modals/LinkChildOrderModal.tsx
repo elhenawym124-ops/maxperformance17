@@ -229,14 +229,14 @@ export const LinkChildOrderModal: React.FC<LinkChildOrderModalProps> = ({
                     سعر بيع القطعة للعميل ({currency})
                   </label>
                   <div className="relative">
-                    <DollarSign className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <DollarSign className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
                       type="number"
                       min="0"
                       step="0.01"
                       value={linkSalePrice}
                       onChange={(e) => setLinkSalePrice(parseFloat(e.target.value) || 0)}
-                      className="w-full ps-2.5 pe-8 py-1.5 text-xs font-mono font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums"
+                      className="w-full pe-2.5 ps-8 py-1.5 text-xs font-mono font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums"
                     />
                   </div>
                 </div>
@@ -281,7 +281,7 @@ export const LinkChildOrderModal: React.FC<LinkChildOrderModalProps> = ({
                     سعر بيع القطعة للعميل ({currency}) *
                   </label>
                   <div className="relative">
-                    <DollarSign className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <DollarSign className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
                       type="number"
                       min="0"
@@ -289,7 +289,7 @@ export const LinkChildOrderModal: React.FC<LinkChildOrderModalProps> = ({
                       required
                       value={createSalePrice}
                       onChange={(e) => setCreateSalePrice(parseFloat(e.target.value) || 0)}
-                      className="w-full ps-2.5 pe-8 py-1.5 text-xs font-mono font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums"
+                      className="w-full pe-2.5 ps-8 py-1.5 text-xs font-mono font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums"
                     />
                   </div>
                 </div>

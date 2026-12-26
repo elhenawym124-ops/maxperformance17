@@ -96,7 +96,7 @@ export function PortalPinDialog({
             <label className={labelCls}>{t("dentalLab.doctors.portalPin")} *</label>
             <div className="relative">
               <input
-                className={`${inputCls} ps-10`}
+                className={`${inputCls} pe-10`}
                 type={showPin ? "text" : "password"}
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
@@ -108,7 +108,7 @@ export function PortalPinDialog({
                 type="button"
                 onClick={() => setShowPin((s) => !s)}
                 aria-label={showPin ? "إخفاء رمز الدخول" : "إظهار رمز الدخول"}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground rounded"
+                className="absolute end-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground rounded"
               >
                 {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>

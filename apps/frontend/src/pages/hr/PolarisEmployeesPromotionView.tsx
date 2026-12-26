@@ -193,12 +193,12 @@ export const PolarisEmployeesPromotionView: React.FC<
         {/* Filters and Search Bar */}
         <div className="p-3 border-b border-border/70 bg-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="البحث بالاسم، المسمى الوظيفي، أو سبب الترقية..."
-              className="pe-9 h-9 text-xs rounded-xl bg-background border-border/70"
+              className="ps-9 h-9 text-xs rounded-xl bg-background border-border/70"
             />
           </div>
 

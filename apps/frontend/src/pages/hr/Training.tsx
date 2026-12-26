@@ -230,12 +230,12 @@ const Training: React.FC = () => {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="بحث عن برنامج أو موظف..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-8 pe-8 text-xs border-border/70 bg-card"
+            className="h-8 ps-8 text-xs border-border/70 bg-card"
           />
         </div>
       </div>

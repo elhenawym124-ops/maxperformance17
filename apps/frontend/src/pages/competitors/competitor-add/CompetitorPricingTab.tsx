@@ -78,9 +78,9 @@ export const CompetitorPricingTab: React.FC<CompetitorPricingTabProps> = ({
                   value={formData.monthlyPrice}
                   onChange={e => handleInputChange('monthlyPrice', e.target.value)}
                   placeholder={t('competitors.pricePlaceholder')}
-                  className="ltr:ps-7 rtl:pe-7 tabular-nums"
+                  className="ps-10 tabular-nums"
                 />
-                <span className="absolute top-1/2 -translate-y-1/2 ltr:left-2.5 rtl:right-2.5 text-xs text-muted-foreground font-mono">
+                <span className="absolute top-1/2 -translate-y-1/2 start-2.5 text-xs text-muted-foreground font-mono">
                   {formData.currency || 'EGP'}
                 </span>
               </div>
@@ -93,9 +93,9 @@ export const CompetitorPricingTab: React.FC<CompetitorPricingTabProps> = ({
                   value={formData.yearlyPrice}
                   onChange={e => handleInputChange('yearlyPrice', e.target.value)}
                   placeholder={t('competitors.pricePlaceholder')}
-                  className="ltr:ps-7 rtl:pe-7 tabular-nums"
+                  className="ps-10 tabular-nums"
                 />
-                <span className="absolute top-1/2 -translate-y-1/2 ltr:left-2.5 rtl:right-2.5 text-xs text-muted-foreground font-mono">
+                <span className="absolute top-1/2 -translate-y-1/2 start-2.5 text-xs text-muted-foreground font-mono">
                   {formData.currency || 'EGP'}
                 </span>
               </div>

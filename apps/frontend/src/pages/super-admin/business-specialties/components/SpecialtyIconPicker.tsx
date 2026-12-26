@@ -77,12 +77,12 @@ export const SpecialtyIconPicker: React.FC<SpecialtyIconPickerProps> = ({
         className="w-80 rounded-xl border border-border/80 bg-card p-3 shadow-xl backdrop-blur-md"
       >
         <div className="relative mb-2.5">
-          <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ابحث عن أيقونة (عربي أو English)..."
-            className="h-8 rounded-lg pe-8 text-xs"
+            className="h-8 rounded-lg ps-8 text-xs"
             autoFocus
           />
         </div>

@@ -38,10 +38,10 @@ export const DentalInvoicesQueryFilters: React.FC<DentalInvoicesQueryFiltersProp
     <div className="bg-white dark:bg-muted border dark:border-border rounded-xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
       {/* Search */}
       <div className="relative flex-1 min-w-[220px]">
-        <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
-          className="w-full ps-3 pe-9 py-1.5 border dark:border-border rounded-lg text-xs sm:text-sm dark:bg-muted focus:ring-2 focus:ring-primary"
+          className="w-full pe-9 ps-9 py-1.5 border dark:border-border rounded-lg text-xs sm:text-sm dark:bg-muted focus:ring-2 focus:ring-primary"
           placeholder="بحث برقم الفاتورة، اسم الدكتور، المريض..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -50,7 +50,7 @@ export const DentalInvoicesQueryFilters: React.FC<DentalInvoicesQueryFiltersProp
           <button
             type="button"
             onClick={() => onSearchChange("")}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
             aria-label="مسح البحث"
           >
             <XMarkIcon className="w-4 h-4" />

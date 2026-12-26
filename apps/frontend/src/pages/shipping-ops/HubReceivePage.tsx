@@ -191,7 +191,7 @@ export const HubReceivePage: React.FC = () => {
                 {isEn ? 'Barcode / Waybill / Tracking # *' : 'رقم الباركود / رقم البوليصة / التتبع (مسح فوري) *'}
               </label>
               <div className="relative">
-                <ScanLine className="w-5 h-5 absolute top-3 rtl:right-3 ltr:left-3 text-primary" />
+                <ScanLine className="w-5 h-5 absolute top-3 start-3 text-primary" />
                 <input
                   ref={barcodeInputRef}
                   type="text"
@@ -200,7 +200,7 @@ export const HubReceivePage: React.FC = () => {
                   onChange={(e) => setBarcodeInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={isEn ? 'Scan barcode or enter tracking # and press Enter...' : 'امسح الباركود بالمسدس أو اكتب واضغط Enter...'}
-                  className="w-full rtl:pe-10 ltr:ps-10 py-2.5 text-base sm:text-lg font-mono font-bold bg-muted dark:bg-muted border-2 border-primary dark:border-primary/60 rounded-xl focus:border-primary dark:focus:border-primary outline-none transition"
+                  className="w-full ps-10 py-2.5 text-base sm:text-lg font-mono font-bold bg-muted dark:bg-muted border-2 border-primary dark:border-primary/60 rounded-xl focus:border-primary dark:focus:border-primary outline-none transition"
                   autoFocus
                 />
               </div>
@@ -212,7 +212,7 @@ export const HubReceivePage: React.FC = () => {
                 {isEn ? 'Actual Weight (Kg)' : 'الوزن الفعلي (كجم)'}
               </label>
               <div className="relative">
-                <Scale className="w-4 h-4 absolute top-3.5 rtl:right-3 ltr:left-3 text-muted-foreground" />
+                <Scale className="w-4 h-4 absolute top-3.5 start-3 text-muted-foreground" />
                 <input
                   type="number"
                   step="0.05"
@@ -221,7 +221,7 @@ export const HubReceivePage: React.FC = () => {
                   onChange={(e) => setActualWeightInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="مثال: 3.2"
-                  className="w-full rtl:pe-9 ltr:ps-9 py-2.5 text-sm font-semibold bg-muted dark:bg-muted border border-border dark:border-border rounded-xl outline-none focus:ring-2 focus:ring-primary tabular-nums"
+                  className="w-full ps-9 py-2.5 text-sm font-semibold bg-muted dark:bg-muted border border-border dark:border-border rounded-xl outline-none focus:ring-2 focus:ring-primary tabular-nums"
                 />
               </div>
             </div>
@@ -232,11 +232,11 @@ export const HubReceivePage: React.FC = () => {
                 {isEn ? 'Hub / Branch' : 'فرع الاستلام / الهاَب'}
               </label>
               <div className="relative">
-                <Building2 className="w-4 h-4 absolute top-3.5 rtl:right-3 ltr:left-3 text-muted-foreground" />
+                <Building2 className="w-4 h-4 absolute top-3.5 start-3 text-muted-foreground" />
                 <select
                   value={selectedBranchId}
                   onChange={(e) => setSelectedBranchId(e.target.value)}
-                  className="w-full rtl:pe-9 ltr:ps-9 py-2.5 text-xs sm:text-sm bg-muted dark:bg-muted border border-border dark:border-border rounded-xl outline-none font-medium"
+                  className="w-full ps-9 py-2.5 text-xs sm:text-sm bg-muted dark:bg-muted border border-border dark:border-border rounded-xl outline-none font-medium"
                 >
                   <option value="">{isEn ? 'Auto Main Hub' : 'الهاَب المركزي الرئيسي'}</option>
                   {branches.map((b) => (

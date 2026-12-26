@@ -210,14 +210,14 @@ export const TurboRecords: React.FC = () => {
 
         <div className="flex items-center gap-2 w-full md:w-80">
           <div className="relative flex-1">
-            <MagnifyingGlassIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
               type="text"
               placeholder={t("orders.turboRecordsSearchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearchClick()}
-              className="w-full ps-3 pe-9 py-1.5 border border-border rounded-lg text-xs bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+              className="w-full pe-3 ps-9 py-1.5 border border-border rounded-lg text-xs bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
             />
           </div>
           <button

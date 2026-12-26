@@ -186,12 +186,12 @@ const SuperAdminLandingPages: React.FC = () => {
         {/* Filter and Search Bar */}
         <div className="p-3 border-b border-border/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-muted/20">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="البحث بالاسم أو المسار..."
-              className="h-8 pe-8 text-xs font-mono bg-background border-border/70"
+              className="h-8 ps-8 text-xs font-mono bg-background border-border/70"
             />
           </div>
 

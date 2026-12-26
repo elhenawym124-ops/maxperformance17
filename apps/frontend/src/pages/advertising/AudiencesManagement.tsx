@@ -188,8 +188,8 @@ const AudiencesManagement: React.FC = () => {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-          <Input placeholder="بحث في أسماء الجماهير..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-8 pe-8 text-xs border-border/70 bg-card" />
+          <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Input placeholder="بحث في أسماء الجماهير..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-8 ps-8 text-xs border-border/70 bg-card" />
         </div>
       </div>
 

@@ -132,13 +132,13 @@ export const TicketsSidebar: React.FC<TicketsSidebarProps> = ({
 
         {/* Search Input */}
         <div className="relative">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground w-3.5 h-3.5" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground w-3.5 h-3.5" />
           <input
             type="text"
             placeholder="البحث برقم التذكرة أو الموضوع..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pe-8 ps-3 py-1.5 text-xs rounded-lg border border-border/80 bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-transparent transition-all"
+            className="w-full ps-8 pe-3 py-1.5 text-xs rounded-lg border border-border/80 bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-transparent transition-all"
           />
         </div>
       </div>

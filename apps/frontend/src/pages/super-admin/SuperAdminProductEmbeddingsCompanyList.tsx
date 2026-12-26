@@ -57,13 +57,13 @@ export function SuperAdminProductEmbeddingsCompanyList({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
+          <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             placeholder="ابحث باسم الشركة أو المعرف..."
             value={productSearch}
             onChange={(e) => setProductSearch(e.target.value)}
-            className="w-full h-7 rounded border border-border/70 bg-background/50 pe-7 ps-3 text-xs font-mono outline-none focus:ring-1 focus:ring-ring"
+            className="w-full h-7 rounded border border-border/70 bg-background/50 ps-7 pe-3 text-xs font-mono outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
         <Badge variant="outline" className="text-[10px] font-mono border-border/70">

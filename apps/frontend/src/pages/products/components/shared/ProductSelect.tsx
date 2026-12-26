@@ -97,14 +97,14 @@ export const ProductSelect: React.FC<ProductSelectProps> = ({
 
       <div className="space-y-3">
         <div className="relative">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={placeholder}
             autoComplete="off"
-            className="w-full rounded-lg border border-border bg-white py-2.5 ps-9 pe-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary dark:border-border dark:bg-muted dark:text-white dark:focus:border-primary dark:focus:ring-primary/40"
+            className="w-full rounded-lg border border-border bg-white py-2.5 pe-9 ps-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary dark:border-border dark:bg-muted dark:text-white dark:focus:border-primary dark:focus:ring-primary/40"
           />
         </div>
 

@@ -49,10 +49,10 @@ export const WarningsFilterBar: React.FC<WarningsFilterBarProps> = ({
 
       <div className="flex items-center gap-2 w-full md:w-auto">
         <div className="relative flex-1 md:flex-none md:w-64">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="بحث باسم الموظف أو المخالفة..."
-            className="pe-9 bg-background/50 border-muted"
+            className="ps-9 bg-background/50 border-muted"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
           />

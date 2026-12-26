@@ -99,7 +99,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               المبلغ المدفوع فعلياً ({currency}) *
             </label>
             <div className="relative">
-              <DollarSign className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <DollarSign className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="number"
                 min="0.01"
@@ -107,7 +107,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 required
                 value={paidAmount}
                 onChange={(e) => setPaidAmount(parseFloat(e.target.value) || 0)}
-                className="w-full ps-2.5 pe-8 py-1.5 text-xs font-mono font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums"
+                className="w-full pe-2.5 ps-8 py-1.5 text-xs font-mono font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums"
               />
             </div>
           </div>
@@ -118,11 +118,11 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               طريقة / وسيلة الدفع *
             </label>
             <div className="relative">
-              <CreditCard className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <CreditCard className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full ps-2.5 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                className="w-full pe-2.5 ps-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary font-medium"
               >
                 <option value="BANK_TRANSFER">تحويل بنكي / إيداع</option>
                 <option value="INSTAPAY">إنستاباي (InstaPay)</option>

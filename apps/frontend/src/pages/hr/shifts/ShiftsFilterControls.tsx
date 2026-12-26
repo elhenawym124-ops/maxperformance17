@@ -32,13 +32,13 @@ export const ShiftsFilterControls: React.FC<ShiftsFilterControlsProps> = ({
   return (
     <div className="flex flex-col md:flex-row gap-3">
       <div className="flex-1 relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           ref={searchInputRef as any}
           placeholder="ابحث عن مناوبة... (/)"
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pe-10 bg-card border-border dark:border-border rounded-xl text-sm"
+          className="ps-10 bg-card border-border dark:border-border rounded-xl text-sm"
         />
       </div>
 

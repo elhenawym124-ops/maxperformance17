@@ -211,7 +211,7 @@ export const InterviewScheduleModal: React.FC<InterviewScheduleModalProps> = ({
 
                 {/* Dynamic Location/Link Input */}
                 <div className="relative">
-                  <div className="absolute inset-y-0 right-0 flex items-center pe-4 pointer-events-none">
+                  <div className="absolute inset-y-0 start-0 flex items-center ps-4 pointer-events-none">
                     {newInterview.type === "VIDEO" ? (
                       <VideoCameraIcon className="h-5 w-5 text-muted-foreground" />
                     ) : newInterview.type === "PHONE" ? (
@@ -236,7 +236,7 @@ export const InterviewScheduleModal: React.FC<InterviewScheduleModalProps> = ({
                           ? "رقم الهاتف للتواصل..."
                           : "رقم القاعة / الطابق / الفرع..."
                     }
-                    className="w-full pe-11 ps-4 py-3 bg-card border-none rounded-xl shadow-sm ring-1 ring-border dark:ring-border focus:ring-2 focus:ring-primary transition-all"
+                    className="w-full ps-11 pe-4 py-3 bg-card border-none rounded-xl shadow-sm ring-1 ring-border dark:ring-border focus:ring-2 focus:ring-primary transition-all"
                   />
                 </div>
               </div>

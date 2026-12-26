@@ -245,10 +245,10 @@ export default function AffiliateProducts() {
       {/* Controls Bar */}
       <div className="p-2.5 sm:p-3 rounded-lg border border-border/70 bg-card shadow-xs flex items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
             type="text"
-            className="h-8 pe-8 text-xs font-mono bg-background border-border/70"
+            className="h-8 ps-8 text-xs font-mono bg-background border-border/70"
             placeholder="بحث في كتالوج المنتجات..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

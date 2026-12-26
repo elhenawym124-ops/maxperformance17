@@ -119,13 +119,13 @@ export const CohortOrdersDrawer: React.FC<Props> = ({
         {/* Search bar */}
         <div className="border-b border-border bg-muted p-3 dark:border-border dark:bg-muted">
           <div className="relative">
-            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث برقم الطلب، اسم العميل، الهاتف، أو المحافظة..."
-              className="w-full rounded-lg border border-border bg-white py-2 pe-9 ps-3 text-xs outline-none transition focus:border-primary focus:ring-1 focus:ring-primary dark:border-border dark:bg-muted dark:text-white"
+              className="w-full rounded-lg border border-border bg-white py-2 ps-9 pe-3 text-xs outline-none transition focus:border-primary focus:ring-1 focus:ring-primary dark:border-border dark:bg-muted dark:text-white"
             />
           </div>
         </div>

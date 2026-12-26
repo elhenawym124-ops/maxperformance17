@@ -230,12 +230,12 @@ const CampaignAttributionAnalytics: React.FC = () => {
         </select>
 
         <div className="relative min-w-[200px] flex-1">
-          <Search className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="بحث بالحملة أو المعرفات..."
-            className="w-full rounded-md border border-border/70 bg-background pe-8 ps-2.5 py-1.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            className="w-full rounded-md border border-border/70 bg-background ps-8 pe-2.5 py-1.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
 

@@ -200,7 +200,7 @@ export const ConvertToPresentationModal: React.FC<
           </div>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               ref={inputRef}
               type="text"
@@ -208,7 +208,7 @@ export const ConvertToPresentationModal: React.FC<
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث بالاسم أو الـ SKU أو المعرّف..."
               autoComplete="off"
-              className="w-full rounded-lg border border-border/70 bg-background pe-9 ps-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-muted-foreground font-medium"
+              className="w-full rounded-lg border border-border/70 bg-background ps-9 pe-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-muted-foreground font-medium"
             />
           </div>
 

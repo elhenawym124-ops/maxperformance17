@@ -470,13 +470,13 @@ export const ShippingSectionV2: React.FC<ShippingSectionV2Props> = ({
       {/* Search and Filter */}
       <div className="mb-4 flex gap-3">
         <div className="flex-1 relative">
-          <MagnifyingGlassIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <MagnifyingGlassIcon className="absolute start-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="ابحث عن منطقة أو محافظة..."
-            className="w-full pe-10 ps-3 py-2 bg-card border border-border text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full ps-10 pe-3 py-2 bg-card border border-border text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
 

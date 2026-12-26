@@ -42,12 +42,12 @@ const InboxHeader: React.FC<InboxHeaderProps> = ({
         {/* Search & Actions */}
         <div className="flex items-center gap-2 flex-1 max-w-md justify-end">
           <div className="relative w-full max-w-xs">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               placeholder="بحث في المحادثات والرسائل..."
               onChange={(e) => onSearch(e.target.value)}
-              className="w-full bg-background border border-border/70 rounded-lg pe-9 ps-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+              className="w-full bg-background border border-border/70 rounded-lg ps-9 pe-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
             />
           </div>
 

@@ -225,12 +225,12 @@ export function CompanyActivationCenter({
           {/* Search + status filter — 20 أداة + 8 باقات مش قابلة للتصفح بدونهم */}
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="ابحث باسم الأداة أو الباقة..."
-                className="h-10 rounded-xl pe-9 text-sm"
+                className="h-10 rounded-xl ps-9 text-sm"
               />
             </div>
             <div className="flex gap-1 rounded-xl bg-muted/60 p-1">

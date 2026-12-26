@@ -382,10 +382,10 @@ const ProductImagePickerModal: React.FC<ProductImagePickerModalProps> = ({
                   placeholder="بحث عن منتج..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="business-chat-input w-full ps-4 pe-10 py-2"
+                  className="business-chat-input w-full pe-4 ps-10 py-2"
                 />
                 <MagnifyingGlassIcon
-                  className="absolute right-3 top-2.5 h-5 w-5"
+                  className="absolute start-3 top-2.5 h-5 w-5"
                   style={mutedStyle}
                 />
               </div>

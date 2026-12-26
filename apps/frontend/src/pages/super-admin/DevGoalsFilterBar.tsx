@@ -35,13 +35,13 @@ export function DevGoalsFilterBar({
     <div className="bg-card rounded-lg border border-border/70 p-2.5 sm:p-3 shadow-xs">
       <div className="flex items-center gap-2.5 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="text"
             placeholder="بحث في الأهداف والمسؤولين..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-8 ps-3 pe-8 text-xs font-mono bg-background border-border/70"
+            className="h-8 pe-3 ps-8 text-xs font-mono bg-background border-border/70"
           />
         </div>
 

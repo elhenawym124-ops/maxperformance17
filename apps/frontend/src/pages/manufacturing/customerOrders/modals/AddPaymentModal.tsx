@@ -123,13 +123,13 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
               مسمى الدفعة
             </label>
             <div className="relative">
-              <Tag className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Tag className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="مثال: دفعة اعتماد القماش، دفعة تسليم الشحنة الأولى..."
-                className="w-full ps-2.5 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full pe-2.5 ps-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
@@ -177,7 +177,7 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
                 المبلغ ({currency}) *
               </label>
               <div className="relative">
-                <DollarSign className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <DollarSign className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="number"
                   min="0"
@@ -185,7 +185,7 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
                   required
                   value={amount}
                   onChange={(e) => handleAmountChange(parseFloat(e.target.value) || 0)}
-                  className="w-full ps-2.5 pe-8 py-1.5 text-xs font-mono font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums"
+                  className="w-full pe-2.5 ps-8 py-1.5 text-xs font-mono font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary tabular-nums"
                 />
               </div>
             </div>

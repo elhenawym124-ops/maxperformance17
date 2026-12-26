@@ -53,17 +53,17 @@ export const MyTrainingHeaderAndStats: React.FC<
 
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
           <div className="relative w-full sm:w-64 group">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-purple-500 transition-colors" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-purple-500 transition-colors" />
             <Input
               placeholder={String(t("employee.training.searchPlaceholder"))}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pe-9 border-primary focus:border-primary focus:ring-primary rounded-xl bg-white/50 backdrop-blur-sm shadow-sm"
+              className="ps-9 pe-9 border-primary focus:border-primary focus:ring-primary rounded-xl bg-white/50 backdrop-blur-sm shadow-sm"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm("")}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 aria-label="مسح البحث"
               >
                 <X className="h-3 w-3" />

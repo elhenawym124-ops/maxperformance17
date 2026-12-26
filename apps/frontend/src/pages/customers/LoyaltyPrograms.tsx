@@ -637,7 +637,7 @@ const LoyaltyPrograms: React.FC = () => {
                           }
                           className="w-full px-3 py-1.5 rounded-lg border border-border dark:border-border bg-white dark:bg-muted text-sm pe-8"
                         />
-                        <Percent className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                        <Percent className="w-4 h-4 text-muted-foreground absolute end-3 top-1/2 -translate-y-1/2" />
                       </div>
                     </div>
                   )}

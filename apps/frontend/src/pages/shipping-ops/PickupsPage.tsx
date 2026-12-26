@@ -317,7 +317,7 @@ export const PickupsPage: React.FC = () => {
       {/* Filters Toolbar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-white dark:bg-muted p-3 rounded-xl border border-border dark:border-border">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute top-3 rtl:right-3 ltr:left-3 text-muted-foreground" />
+          <Search className="w-4 h-4 absolute top-3 start-3 text-muted-foreground" />
           <input
             type="text"
             value={search}
@@ -326,7 +326,7 @@ export const PickupsPage: React.FC = () => {
               setPage(1);
             }}
             placeholder={isEn ? 'Search by pickup #, name, phone, address...' : 'البحث برقم الطلب، الاسم، الهاتف، العنوان...'}
-            className="w-full rtl:pe-9 ltr:ps-9 py-2 text-sm bg-muted dark:bg-muted border border-border dark:border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+            className="w-full ps-9 py-2 text-sm bg-muted dark:bg-muted border border-border dark:border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
           />
         </div>
 

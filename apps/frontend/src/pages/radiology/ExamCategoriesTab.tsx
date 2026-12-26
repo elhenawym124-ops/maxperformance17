@@ -197,8 +197,8 @@ export default function ExamCategoriesTab() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-muted-foreground" />
-          <input className={`${MODAL_INPUT_CLS} pe-9`} value={search} onChange={e => setSearch(e.target.value)} placeholder={t("radiology.examCategories.searchPlaceholder")} />
+          <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
+          <input className={`${MODAL_INPUT_CLS} ps-9`} value={search} onChange={e => setSearch(e.target.value)} placeholder={t("radiology.examCategories.searchPlaceholder")} />
         </div>
         <label className="flex items-center gap-2 text-sm text-muted-foreground whitespace-nowrap">
           <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} className="rounded border-border" />

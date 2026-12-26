@@ -256,13 +256,13 @@ export default function ProductFulfillmentAnalytics() {
             <h3 className="text-sm font-semibold text-foreground mb-3">فلاتر تحليل المنتجات</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="relative">
-                <Search className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                 <input
                   type="text"
                   placeholder="بحث باسم المنتج أو SKU..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full rounded-md border border-border/70 bg-background pe-8 ps-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground"
+                  className="w-full rounded-md border border-border/70 bg-background ps-8 pe-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground"
                 />
               </div>
 

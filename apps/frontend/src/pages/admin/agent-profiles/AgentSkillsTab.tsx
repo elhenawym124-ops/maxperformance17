@@ -184,12 +184,12 @@ export default function AgentSkillsTab({ skills, agentName }: AgentSkillsTabProp
       {/* ── Toolbar: Search & Action ── */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="relative flex-1 max-w-full sm:max-w-sm">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50 pointer-events-none" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50 pointer-events-none" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t("agentProfiles.skills.searchPlaceholder", "بحث في المهارات والأدوات...")}
-            className="h-9 sm:h-8 pe-8 text-base sm:text-xs bg-card"
+            className="h-9 sm:h-8 ps-8 text-base sm:text-xs bg-card"
           />
         </div>
 

@@ -151,12 +151,12 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
 
           {/* Inline Quick Search */}
           <div className="hidden sm:flex items-center relative w-44 md:w-48 shrink-0">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               placeholder={String(t("inbox.searchPlaceholder", "بحث..."))}
               onChange={(e) => onSearch(e.target.value)}
-              className="w-full h-8 bg-background border border-border/60 rounded-lg pe-8 ps-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
+              className="w-full h-8 bg-background border border-border/60 rounded-lg ps-8 pe-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
             />
           </div>
 

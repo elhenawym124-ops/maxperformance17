@@ -220,13 +220,13 @@ export const ShippingReportsProfitTab: React.FC<Props> = ({ getEffectiveDateRang
       {/* Search Toolbar */}
       <div className="flex items-center justify-between gap-3 pt-2">
         <div className="relative max-w-xs w-full">
-          <Search className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             placeholder={groupBy === 'client' ? 'بحث باسم العميل...' : groupBy === 'governorate' ? 'بحث بالمحافظة...' : 'بحث باسم المندوب...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full text-xs pe-8 ps-3 py-1.5 rounded-lg border border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full text-xs ps-8 pe-3 py-1.5 rounded-lg border border-border dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
         <div className="text-xs text-muted-foreground dark:text-muted-foreground">

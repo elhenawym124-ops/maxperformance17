@@ -209,9 +209,9 @@ export const StorefrontThemesToolbar: React.FC<StorefrontThemesToolbarProps> = (
         <div className="grid grid-cols-12 gap-2 items-center">
           <div className="col-span-12 md:col-span-4">
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                className="w-full pe-10"
+                className="w-full ps-10"
                 placeholder="ابحث بالاسم أو الوصف أو themeId..."
                 value={themeSearchQuery}
                 onChange={(event) => setThemeSearchQuery(event.target.value)}

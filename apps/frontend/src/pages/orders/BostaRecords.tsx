@@ -88,14 +88,14 @@ export const BostaRecords: React.FC = () => {
 
         <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-72">
-            <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               placeholder={String(t("orders.bostaRecordsSearchPlaceholder"))}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && fetchOrders()}
-              className="h-8 w-full rounded-md border border-border/70 bg-background/80 pe-8 ps-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground/30 focus:outline-none focus:ring-1 focus:ring-foreground/5 transition-all"
+              className="h-8 w-full rounded-md border border-border/70 bg-background/80 ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground/30 focus:outline-none focus:ring-1 focus:ring-foreground/5 transition-all"
             />
           </div>
           <button

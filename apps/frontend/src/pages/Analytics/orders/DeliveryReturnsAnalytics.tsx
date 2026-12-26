@@ -192,8 +192,8 @@ const DeliveryReturnsAnalytics: React.FC = () => {
 
           {activeTab !== "overview" && (
             <div className="relative max-w-xs w-full">
-              <Search className="h-3.5 w-3.5 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="بحث في النتائج…" className="w-full pe-8 ps-3 py-1.5 text-xs bg-card border border-border/70 rounded-md outline-none focus:ring-1 focus:ring-primary text-foreground font-mono" />
+              <Search className="h-3.5 w-3.5 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="بحث في النتائج…" className="w-full ps-8 pe-3 py-1.5 text-xs bg-card border border-border/70 rounded-md outline-none focus:ring-1 focus:ring-primary text-foreground font-mono" />
             </div>
           )}
         </div>

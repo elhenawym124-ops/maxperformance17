@@ -36,13 +36,13 @@ export const CustomerBlockRulesTable: React.FC<CustomerBlockRulesTableProps> = (
         </h3>
         <div className="flex gap-2">
           <div className="relative w-full md:w-64">
-            <Search className="absolute right-3 top-2.5 size-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-2.5 size-4 text-muted-foreground" />
             <Input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t('customerBlocks.k_29', 'بحث بالهاتف أو البريد...')}
-              className="pe-9"
+              className="ps-9"
             />
           </div>
           <Button

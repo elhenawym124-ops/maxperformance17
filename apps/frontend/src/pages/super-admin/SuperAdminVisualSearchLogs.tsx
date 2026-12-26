@@ -212,9 +212,9 @@ export default function SuperAdminVisualSearchLogs() {
         {/* Search Toolbar */}
         <div className="p-2.5 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-muted/20">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <Input
-              className="pe-8 h-8 text-xs font-mono bg-background border-border/60"
+              className="ps-8 h-8 text-xs font-mono bg-background border-border/60"
               placeholder="البحث في الاستعلامات والشركات..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

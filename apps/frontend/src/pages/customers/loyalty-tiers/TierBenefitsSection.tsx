@@ -102,9 +102,9 @@ export const TierBenefitsSection: React.FC<TierBenefitsSectionProps> = ({
                   setEditingTier({ ...editingTier, discountPercent: val });
                 }}
                 placeholder="مثال: 10"
-                className="w-full ps-9 pe-4 py-2 rounded-lg border border-border dark:border-border bg-white dark:bg-muted text-sm font-medium focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="w-full pe-9 ps-4 py-2 rounded-lg border border-border dark:border-border bg-white dark:bg-muted text-sm font-medium focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
               />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground select-none">
+              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground select-none">
                 %
               </span>
             </div>

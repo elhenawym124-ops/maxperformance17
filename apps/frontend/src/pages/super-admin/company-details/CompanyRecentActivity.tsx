@@ -134,12 +134,12 @@ export function CompanyRecentActivity({ activities, loading }: {
     <div className="space-y-3">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
             onChange={(event) => { setQuery(event.target.value); setVisible(PAGE_SIZE); }}
             placeholder="ابحث في النشاط (الحدث، المستخدم، الفئة)..."
-            className="h-10 rounded-xl pe-9 text-sm"
+            className="h-10 rounded-xl ps-9 text-sm"
           />
         </div>
         <div className="flex flex-wrap gap-1 rounded-xl bg-muted/60 p-1">

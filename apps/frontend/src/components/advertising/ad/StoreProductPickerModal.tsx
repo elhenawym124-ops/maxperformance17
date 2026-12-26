@@ -139,13 +139,13 @@ export const StoreProductPickerModal: React.FC<StoreProductPickerModalProps> = (
         {/* Search Bar */}
         <div className="p-4 border-b border-border/60 bg-card">
           <form onSubmit={handleSearchSubmit} className="relative">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isEn ? "Search by product name..." : "ابحث باسم المنتج..."}
-              className="w-full rounded-lg border border-border/70 bg-muted/20 pe-10 ps-4 py-2 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-lg border border-border/70 bg-muted/20 ps-10 pe-4 py-2 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </form>
         </div>

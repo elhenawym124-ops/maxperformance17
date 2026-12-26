@@ -29,13 +29,13 @@ export const BulkStatusResultsTable: React.FC<BulkStatusResultsTableProps> = ({
           <span>سجل تفاصيل معالجة الطلبات</span>
         </CardTitle>
         <div className="relative w-full sm:w-64">
-          <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <input
             type="text"
             value={filterQuery}
             onChange={(e) => onFilterQueryChange(e.target.value)}
             placeholder="بحث برقم الطلب..."
-            className="w-full pe-8 ps-3 py-1 text-xs bg-background border border-border/70 rounded-md text-foreground focus:outline-hidden"
+            className="w-full ps-8 pe-3 py-1 text-xs bg-background border border-border/70 rounded-md text-foreground focus:outline-hidden"
           />
         </div>
       </CardHeader>

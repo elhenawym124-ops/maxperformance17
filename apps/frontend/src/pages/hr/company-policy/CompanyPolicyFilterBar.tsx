@@ -29,10 +29,10 @@ export const CompanyPolicyFilterBar: React.FC<CompanyPolicyFilterBarProps> = ({
       <CardContent className="p-4">
         <div className="flex flex-col md:flex-row gap-4 items-center">
           <div className="relative flex-1 w-full">
-            <Search className="absolute right-3 top-2.5 h-5 w-5 text-muted-foreground" />
+            <Search className="absolute start-3 top-2.5 h-5 w-5 text-muted-foreground" />
             <Input
               placeholder="بحث في السياسات..."
-              className="pe-10 w-full"
+              className="ps-10 w-full"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
             />

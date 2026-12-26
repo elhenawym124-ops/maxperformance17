@@ -201,8 +201,8 @@ const ActiveTimers: React.FC = () => {
           </div>
 
           <div className="relative w-full sm:w-64">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-            <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="بحث بالمهمة أو العضو..." className="h-8 text-xs font-mono pe-8 rounded-lg bg-background border-border/70" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="بحث بالمهمة أو العضو..." className="h-8 text-xs font-mono ps-8 rounded-lg bg-background border-border/70" />
           </div>
         </div>
 

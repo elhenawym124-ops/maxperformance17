@@ -168,13 +168,13 @@ const CashbackSettingsPage: React.FC = () => {
                 onChange={(e) =>
                   setSettings({ ...settings, status: e.target.value as any })
                 }
-                className="w-full ps-8 pe-3 py-2 bg-background border border-border/70 rounded-lg text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full pe-8 ps-3 py-2 bg-background border border-border/70 rounded-lg text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="ACTIVE">نشط (Active) - احتساب الكاش باك لجميع الطلبات المؤهلة</option>
                 <option value="INACTIVE">متوقف (Inactive) - إيقاف مؤقت دون حذف الإعدادات</option>
                 <option value="DRAFT">مسودة (Draft) - قيد المراجعة والإعداد</option>
               </select>
-              <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
+              <div className="absolute end-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
                 {settings.status === "ACTIVE" ? (
                   <CheckCircle2 className="w-4 h-4 text-success" />
                 ) : (
@@ -221,9 +221,9 @@ const CashbackSettingsPage: React.FC = () => {
                     cashbackPercent: Number(e.target.value),
                   })
                 }
-                className="w-full ps-8 pe-3 py-2 bg-background border border-border/70 rounded-lg text-xs font-mono font-bold tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full pe-8 ps-3 py-2 bg-background border border-border/70 rounded-lg text-xs font-mono font-bold tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none">
+              <div className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none">
                 <Percent className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -248,10 +248,10 @@ const CashbackSettingsPage: React.FC = () => {
                     maxPerOrder: Number(e.target.value),
                   })
                 }
-                className="w-full ps-14 pe-3 py-2 bg-background border border-border/70 rounded-lg text-xs font-mono font-bold tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full pe-24 ps-3 py-2 bg-background border border-border/70 rounded-lg text-xs font-mono font-bold tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 placeholder="0"
               />
-              <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground font-mono pointer-events-none">
+              <div className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground font-mono pointer-events-none">
                 عملة المتجر
               </div>
             </div>

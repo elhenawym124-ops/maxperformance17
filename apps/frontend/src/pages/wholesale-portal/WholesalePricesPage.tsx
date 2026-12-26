@@ -106,13 +106,13 @@ export const WholesalePricesPage: React.FC = () => {
       {/* Search Bar */}
       <div className="bg-card p-4 rounded-xl border border-border shadow-sm">
         <div className="relative">
-          <Search size={18} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ابحث بالاسم أو الرمز (SKU)..."
-            className="w-full pe-10 ps-4 py-2 text-sm border border-border rounded-xl bg-muted focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full ps-10 pe-4 py-2 text-sm border border-border rounded-xl bg-muted focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
       </div>

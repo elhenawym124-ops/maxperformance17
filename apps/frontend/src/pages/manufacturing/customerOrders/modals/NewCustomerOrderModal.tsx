@@ -121,7 +121,7 @@ export const NewCustomerOrderModal: React.FC<NewCustomerOrderModalProps> = ({
             </label>
             <div className="space-y-1.5">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
                   value={customerSearch}
@@ -130,7 +130,7 @@ export const NewCustomerOrderModal: React.FC<NewCustomerOrderModalProps> = ({
                     loadCustomers(e.target.value);
                   }}
                   placeholder="ابحث باسم العميل أو رقم الهاتف..."
-                  className="w-full ps-3 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full pe-3 ps-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -162,14 +162,14 @@ export const NewCustomerOrderModal: React.FC<NewCustomerOrderModalProps> = ({
                 اسم البراند / العلامة التجارية *
               </label>
               <div className="relative">
-                <Building2 className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Building2 className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
                   required
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
                   placeholder="مثال: Brand X, Zara, إلخ"
-                  className="w-full ps-2.5 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full pe-2.5 ps-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>
@@ -179,13 +179,13 @@ export const NewCustomerOrderModal: React.FC<NewCustomerOrderModalProps> = ({
                 دولة العميل / التصدير
               </label>
               <div className="relative">
-                <Globe className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Globe className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
                   value={customerCountry}
                   onChange={(e) => setCustomerCountry(e.target.value)}
                   placeholder="مصر، السعودية، ألمانيا..."
-                  className="w-full ps-2.5 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full pe-2.5 ps-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>

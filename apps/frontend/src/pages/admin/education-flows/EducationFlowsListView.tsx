@@ -155,13 +155,13 @@ export const EducationFlowsListView: React.FC<EducationFlowsListViewProps> = ({
         {/* Search & Category Filter Bar */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white dark:bg-muted p-2.5 rounded-xl border border-border dark:border-border shadow-xs">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="بحث في أسماء المسارات، المشغلات، أو الوصف..."
-              className="w-full pe-9 ps-4 py-2 text-xs rounded-xl bg-muted dark:bg-muted border border-border dark:border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full ps-9 pe-4 py-2 text-xs rounded-xl bg-muted dark:bg-muted border border-border dark:border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
 

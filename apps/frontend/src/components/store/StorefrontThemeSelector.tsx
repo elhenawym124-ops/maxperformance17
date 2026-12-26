@@ -261,13 +261,13 @@ const StorefrontThemeSelector: React.FC<StorefrontThemeSelectorProps> = ({
       >
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div className="relative">
-            <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="ابحث باسم القالب أو الفئة أو الوصف"
-              className="h-11 rounded-[18px] bg-background pe-10"
+              className="h-11 rounded-[18px] bg-background ps-10"
             />
           </div>
 

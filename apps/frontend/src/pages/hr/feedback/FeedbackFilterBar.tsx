@@ -58,10 +58,10 @@ export const FeedbackFilterBar: React.FC<FeedbackFilterBarProps> = ({
 
       <div className="flex items-center gap-3 w-full lg:w-auto">
         <div className="relative flex-1 lg:w-72">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="ابحث في المحتوى أو الموظفين..."
-            className="pe-10 bg-background/50 border-muted-foreground/20"
+            className="ps-10 bg-background/50 border-muted-foreground/20"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
           />

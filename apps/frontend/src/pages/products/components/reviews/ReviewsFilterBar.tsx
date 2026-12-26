@@ -24,13 +24,13 @@ export const ReviewsFilterBar: React.FC<ReviewsFilterBarProps> = ({
         {/* Search */}
         <div className="md:col-span-1">
           <div className="relative">
-            <MagnifyingGlassIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
               type="text"
               placeholder={t("productReviews.k_10")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pe-9 ps-3.5 py-2 text-xs border border-border/70 bg-background text-foreground rounded-lg focus:ring-1 focus:ring-primary focus:outline-none placeholder:text-muted-foreground"
+              className="w-full ps-9 pe-3.5 py-2 text-xs border border-border/70 bg-background text-foreground rounded-lg focus:ring-1 focus:ring-primary focus:outline-none placeholder:text-muted-foreground"
             />
           </div>
         </div>

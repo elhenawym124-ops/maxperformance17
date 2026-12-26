@@ -318,13 +318,13 @@ const ProductsAnalytics: React.FC = () => {
       <Card className="border-border/70 bg-card overflow-hidden">
         <div className="p-4 border-b border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative max-w-sm w-full">
-            <Search className="h-3.5 w-3.5 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="h-3.5 w-3.5 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="بحث باسم المنتج أو الباركود…"
-              className="w-full pe-8 ps-3 py-1.5 text-xs bg-background border border-border/70 rounded-md outline-none focus:ring-1 focus:ring-primary text-foreground"
+              className="w-full ps-8 pe-3 py-1.5 text-xs bg-background border border-border/70 rounded-md outline-none focus:ring-1 focus:ring-primary text-foreground"
             />
           </div>
           <span className="text-xs text-muted-foreground font-mono">{filteredProducts.length} صنف</span>

@@ -230,8 +230,8 @@ const ProductOffersRedesign: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="relative">
-                    <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--color-muted-foreground)]" />
-                    <Input value={productSearch} onChange={(e) => { setProductSearch(e.target.value); loadProducts(e.target.value); }} placeholder="ابحثي بالاسم…" className="rounded-xl pe-9" />
+                    <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--color-muted-foreground)]" />
+                    <Input value={productSearch} onChange={(e) => { setProductSearch(e.target.value); loadProducts(e.target.value); }} placeholder="ابحثي بالاسم…" className="rounded-xl ps-9" />
                   </div>
                   {productsLoading ? (
                     <div className="space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>

@@ -32,12 +32,12 @@ export const EditPromotionMovementSection: React.FC<
             الراتب الحالي
           </Label>
           <div className="relative">
-            <DollarSign className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <DollarSign className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="number"
               {...register("fromSalary", { valueAsNumber: true })}
               placeholder="0.00"
-              className="pe-9 bg-white border-border font-mono tabular-nums"
+              className="ps-9 bg-white border-border font-mono tabular-nums"
             />
           </div>
         </div>
@@ -74,12 +74,12 @@ export const EditPromotionMovementSection: React.FC<
             الراتب الجديد
           </Label>
           <div className="relative">
-            <DollarSign className="absolute right-3 top-2.5 h-4 w-4 text-primary" />
+            <DollarSign className="absolute start-3 top-2.5 h-4 w-4 text-primary" />
             <Input
               type="number"
               {...register("toSalary", { valueAsNumber: true })}
               placeholder="0.00"
-              className="pe-9 bg-primary/10 border-primary text-primary font-bold font-mono tabular-nums"
+              className="ps-9 bg-primary/10 border-primary text-primary font-bold font-mono tabular-nums"
             />
           </div>
         </div>

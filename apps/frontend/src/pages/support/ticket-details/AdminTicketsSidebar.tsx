@@ -34,13 +34,13 @@ export const AdminTicketsSidebar: React.FC<AdminTicketsSidebarProps> = ({
         </div>
         {/* Search */}
         <div className="relative">
-          <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
             placeholder="بحث في التذاكر..."
             value={ticketsSearchQuery}
             onChange={(e) => setTicketsSearchQuery(e.target.value)}
-            className="w-full pe-10 ps-4 py-2.5 border border-border dark:border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
+            className="w-full ps-10 pe-4 py-2.5 border border-border dark:border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-muted dark:bg-muted text-foreground dark:text-muted-foreground"
           />
         </div>
       </div>

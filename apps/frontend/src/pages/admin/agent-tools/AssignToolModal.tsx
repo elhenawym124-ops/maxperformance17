@@ -112,12 +112,12 @@ export const AssignToolModal: React.FC<AssignToolModalProps> = ({
         )}
 
         <div className="relative mb-2">
-          <Search className="absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="بحث في أسماء أو أدوار الوكلاء..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pe-8 text-xs h-8"
+            className="ps-8 text-xs h-8"
           />
         </div>
 

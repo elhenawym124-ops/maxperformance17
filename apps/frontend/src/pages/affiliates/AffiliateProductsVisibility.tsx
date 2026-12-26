@@ -332,13 +332,13 @@ const AffiliateProductsVisibility: React.FC = () => {
         {/* Search + Filter */}
         <div className="flex gap-4 items-center">
           <div className="relative flex-1">
-            <MagnifyingGlassIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <input
               type="text"
               placeholder="ابحث عن منتج..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className={`w-full pe-10 ps-4 py-3 rounded-xl border ${isDark ? "bg-muted border-border text-white" : "bg-white border-border text-foreground"} outline-none focus:ring-2 focus:ring-primary`}
+              className={`w-full ps-10 pe-4 py-3 rounded-xl border ${isDark ? "bg-muted border-border text-white" : "bg-white border-border text-foreground"} outline-none focus:ring-2 focus:ring-primary`}
             />
           </div>
         </div>

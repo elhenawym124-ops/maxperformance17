@@ -412,12 +412,12 @@ export default function SuperAdminPaymentSettings() {
                 value={settings.apiKey}
                 onChange={(e) => handleChange("apiKey", e.target.value)}
                 placeholder="api_key_xxxxxxxxxxxxxx"
-                className="h-8 text-xs font-mono bg-background ps-8"
+                className="h-8 text-xs font-mono bg-background pe-8"
               />
               <button
                 type="button"
                 onClick={() => setShowApiKey(!showApiKey)}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 {showApiKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
               </button>
@@ -442,12 +442,12 @@ export default function SuperAdminPaymentSettings() {
                     ? "محفوظ بأمان — أدخل قيمة جديدة للتغيير"
                     : "secret_key_xxxxxxxxxxxxxx"
                 }
-                className="h-8 text-xs font-mono bg-background ps-8"
+                className="h-8 text-xs font-mono bg-background pe-8"
               />
               <button
                 type="button"
                 onClick={() => setShowSecretKey(!showSecretKey)}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 {showSecretKey ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
               </button>
@@ -564,7 +564,7 @@ export default function SuperAdminPaymentSettings() {
                 handleChange("platformFeePercent", Number(e.target.value) || 0)
               }
               inputMode="decimal"
-              className="h-8 text-xs font-mono bg-background pe-6"
+              className="h-8 text-xs font-mono bg-background px-6"
               dir="ltr"
             />
             <span className="absolute end-2 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground">%</span>
@@ -627,7 +627,7 @@ export default function SuperAdminPaymentSettings() {
                         setFeeDraft((prev) => ({ ...prev, [request.companyId]: e.target.value }))
                       }
                       inputMode="decimal"
-                      className="h-7 text-[11px] font-mono bg-background pe-5"
+                      className="h-7 text-[11px] font-mono bg-background px-5"
                       dir="ltr"
                     />
                     <span className="absolute end-1.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">%</span>

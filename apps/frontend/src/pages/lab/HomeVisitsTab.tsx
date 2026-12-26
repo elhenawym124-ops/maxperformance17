@@ -196,9 +196,9 @@ export default function HomeVisitsTab() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 right-3 text-muted-foreground" />
+          <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
           <input
-            className={`${MODAL_INPUT_CLS} pe-9`}
+            className={`${MODAL_INPUT_CLS} ps-9`}
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
             placeholder="بحث باسم المريض أو الهاتف..."

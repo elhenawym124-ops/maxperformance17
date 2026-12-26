@@ -35,14 +35,14 @@ export const CreateTrainingInvestmentCard: React.FC<
                 تكلفة البرنامج التدريبي
               </Label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-muted-foreground text-sm">
+                <span className="absolute end-3 top-1/2 -translate-y-1/2 font-bold text-muted-foreground text-sm">
                   EGP
                 </span>
                 <Input
                   id="cost"
                   type="number"
                   placeholder="0.00"
-                  className="h-14 ps-12 text-lg font-bold font-mono tabular-nums border-primary focus:ring-primary rounded-xl bg-muted"
+                  className="h-14 pe-12 text-lg font-bold font-mono tabular-nums border-primary focus:ring-primary rounded-xl bg-muted"
                   {...register("cost")}
                 />
               </div>
@@ -53,13 +53,13 @@ export const CreateTrainingInvestmentCard: React.FC<
                 الدرجة أو النتيجة النهائية
               </Label>
               <div className="relative">
-                <Award className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-warning" />
+                <Award className="absolute start-4 top-1/2 -translate-y-1/2 h-5 w-5 text-warning" />
                 <Input
                   id="score"
                   type="number"
                   max="100"
                   placeholder="الدرجة من 100"
-                  className="h-14 pe-12 text-lg font-bold font-mono tabular-nums border-primary focus:ring-primary rounded-xl bg-muted"
+                  className="h-14 ps-12 text-lg font-bold font-mono tabular-nums border-primary focus:ring-primary rounded-xl bg-muted"
                   {...register("score")}
                 />
               </div>

@@ -296,12 +296,12 @@ export default function SuperAdminAIImageGeneratorSettings() {
           </div>
 
           <div className="relative w-full sm:w-64">
-            <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث عن شركة..."
-              className="w-full pe-8 ps-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:ring-1 focus:ring-primary"
+              className="w-full ps-8 pe-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>

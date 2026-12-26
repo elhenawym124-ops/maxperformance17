@@ -215,9 +215,9 @@ export const CreateFactoryAgreementModal: React.FC<CreateFactoryAgreementModalPr
                     placeholder="مثال: 12000"
                     value={totalValue}
                     onChange={(e) => setTotalValue(e.target.value)}
-                    className="w-full text-xs py-2 px-3 pe-8 bg-background border border-border rounded-lg text-foreground font-mono tabular-nums focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                    className="w-full text-xs py-2 px-3 pe-12 bg-background border border-border rounded-lg text-foreground font-mono tabular-nums focus:ring-2 focus:ring-primary/20 focus:outline-none"
                   />
-                  <span className="absolute left-3 top-2.5 text-xs text-muted-foreground pointer-events-none">
+                  <span className="absolute end-3 top-2.5 text-xs text-muted-foreground pointer-events-none">
                     {currency}
                   </span>
                 </div>

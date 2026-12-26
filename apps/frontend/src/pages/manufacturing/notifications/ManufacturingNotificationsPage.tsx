@@ -208,7 +208,7 @@ export const ManufacturingNotificationsPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3 flex-1">
             {/* Search */}
             <div className="relative min-w-[220px] flex-1 max-w-xs">
-              <Search className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 value={searchTerm}
@@ -217,7 +217,7 @@ export const ManufacturingNotificationsPage: React.FC = () => {
                   setPage(1);
                 }}
                 placeholder="بحث بالاسم أو الرقم أو السبب..."
-                className="w-full pe-8 ps-3 py-1.5 text-xs rounded-lg border border-border/70 bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full ps-8 pe-3 py-1.5 text-xs rounded-lg border border-border/70 bg-background focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 

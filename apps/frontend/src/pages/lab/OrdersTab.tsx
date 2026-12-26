@@ -394,8 +394,8 @@ export default function OrdersTab() {
           {Object.entries(LAB_REPORT_STATUS_MAP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
         <div className="relative">
-          <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground/80" />
-          <input className={`${filterCls} pe-9 w-48`} placeholder="بحث بالاسم أو رقم الطلب..." value={search} onChange={e => setSearch(e.target.value)} />
+          <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground/80" />
+          <input className={`${filterCls} ps-9 w-48`} placeholder="بحث بالاسم أو رقم الطلب..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <DateInput className={filterCls} value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
         <DateInput className={filterCls} value={dateTo} onChange={e => setDateTo(e.target.value)} />

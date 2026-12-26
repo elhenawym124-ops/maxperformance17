@@ -63,19 +63,19 @@ export const UpsellHubCatalogTable: React.FC<UpsellHubCatalogTableProps> = ({
       {/* Filters and Search Bar */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث بالاسم، SKU أو الفئة..."
-            className="w-full rounded-xl border border-border bg-muted py-2.5 ps-3 pe-9 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:outline-none dark:border-border dark:bg-muted dark:text-white dark:placeholder:text-muted-foreground"
+            className="w-full rounded-xl border border-border bg-muted py-2.5 pe-9 ps-9 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:outline-none dark:border-border dark:bg-muted dark:text-white dark:placeholder:text-muted-foreground"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               aria-label="مسح البحث"
             >
               <X className="h-3.5 w-3.5" />

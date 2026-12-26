@@ -409,7 +409,7 @@ const DevKanbanBoard: React.FC = () => {
         <div className="flex items-center gap-2 self-start sm:self-auto">
           {/* Search */}
           <div className="relative">
-            <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input
               type="text"
               placeholder="بحث في المهام..."
@@ -417,7 +417,7 @@ const DevKanbanBoard: React.FC = () => {
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, search: e.target.value }))
               }
-              className="pe-8 h-8 text-xs font-mono w-48 sm:w-60 bg-background/50"
+              className="ps-8 h-8 text-xs font-mono w-48 sm:w-60 bg-background/50"
             />
           </div>
 

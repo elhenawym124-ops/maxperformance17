@@ -292,9 +292,9 @@ export const BillingActivity: React.FC = () => {
           </div>
 
           <div className="relative w-full md:w-64">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <Input
-              className="h-8 pe-8 text-xs font-mono bg-background border-border/70"
+              className="h-8 ps-8 text-xs font-mono bg-background border-border/70"
               placeholder="بحث بالشركة أو المرجع..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

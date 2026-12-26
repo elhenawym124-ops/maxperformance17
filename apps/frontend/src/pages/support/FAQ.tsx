@@ -194,14 +194,14 @@ export const FAQ: React.FC = () => {
       {/* Search Bar & Category Filters Strip */}
       <div className="bg-card border border-border/70 rounded-xl p-3.5 space-y-3 shadow-2xs">
         <div className="relative">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <input
             type="text"
             placeholder="ابحث بالكلمات المفتاحية في الأسئلة الشائعة..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && void fetchFAQs()}
-            className="w-full h-9 pe-9 ps-3 text-xs rounded-lg border border-border/80 bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+            className="w-full h-9 ps-9 pe-3 text-xs rounded-lg border border-border/80 bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
           />
         </div>
 

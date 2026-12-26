@@ -115,16 +115,16 @@ export const MergeCustomerModal: React.FC<MergeCustomerModalProps> = ({
 
         {/* Search input */}
         <div className="relative mb-3">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
             placeholder="ابحث عن العميل المكرر (اسم أو هاتف)..."
-            className="w-full pe-9 ps-3 py-2 text-xs border border-border dark:border-border rounded-xl bg-white dark:bg-muted text-foreground dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-warning/40"
+            className="w-full ps-9 pe-9 py-2 text-xs border border-border dark:border-border rounded-xl bg-white dark:bg-muted text-foreground dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-warning/40"
           />
           {isSearching && (
-            <Loader2 className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 animate-spin text-muted-foreground" />
+            <Loader2 className="absolute end-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 animate-spin text-muted-foreground" />
           )}
         </div>
 

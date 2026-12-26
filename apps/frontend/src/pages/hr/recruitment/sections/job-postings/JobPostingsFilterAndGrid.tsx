@@ -53,13 +53,13 @@ export const JobPostingsFilterAndGrid: React.FC<
       <div className="bg-card rounded-xl p-6 shadow-lg border-2 border-border dark:border-border">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <MagnifyingGlassIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <MagnifyingGlassIcon className="absolute start-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <input
               type="text"
               placeholder="ابحث عن وظيفة..."
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full pe-10 ps-4 py-3 border-2 border-border rounded-xl focus:ring-2 focus:ring-primary dark:bg-muted dark:text-white"
+              className="w-full ps-10 pe-4 py-3 border-2 border-border rounded-xl focus:ring-2 focus:ring-primary dark:bg-muted dark:text-white"
             />
           </div>
           <select

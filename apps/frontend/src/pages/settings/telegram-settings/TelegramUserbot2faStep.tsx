@@ -43,7 +43,7 @@ export function TelegramUserbot2faStep({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Your 2FA Password"
-            className={`w-full rounded-xl border p-3 text-xs pe-12 outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
+            className={`w-full rounded-xl border p-3 text-xs ps-12 outline-none transition focus:border-success focus:ring-1 focus:ring-success ${
               derivedTheme === "dark"
                 ? "border-border bg-muted text-foreground placeholder-muted-foreground"
                 : "border-border bg-white text-foreground placeholder-muted-foreground"
@@ -53,7 +53,7 @@ export function TelegramUserbot2faStep({
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
+            className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
           >
             {showPassword ? <EyeSlashIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
           </button>

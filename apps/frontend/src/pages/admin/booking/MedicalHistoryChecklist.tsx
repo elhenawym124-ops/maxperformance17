@@ -190,13 +190,13 @@ export default function MedicalHistoryChecklist({ value, onChange, readOnly }: P
     <div className="space-y-3 font-sans">
       {/* Quick Search */}
       <div className="relative">
-        <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
+        <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="بحث سريع في الحالات المرضية أو مسببات الحساسية..."
-          className="w-full bg-card border border-border/70 text-foreground text-xs rounded-xl pe-9 ps-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary/50 shadow-xs"
+          className="w-full bg-card border border-border/70 text-foreground text-xs rounded-xl ps-9 pe-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary/50 shadow-xs"
         />
       </div>
 

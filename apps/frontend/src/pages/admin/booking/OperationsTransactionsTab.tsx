@@ -74,11 +74,11 @@ export default function OperationsTransactionsTab() {
       <div className="bg-card border border-border/70 rounded-xl p-4 flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="relative">
-            <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="text"
               placeholder="بحث في الوصف أو الدافع..."
-              className={`${MODAL_INPUT_CLS} pe-8 w-48 sm:w-64 text-sm py-1.5`}
+              className={`${MODAL_INPUT_CLS} ps-8 w-48 sm:w-64 text-sm py-1.5`}
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             />

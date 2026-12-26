@@ -322,9 +322,9 @@ const EmployeeEdit: React.FC = () => {
                         type="number"
                         step="0.01"
                         {...register("baseSalary")}
-                        className="ps-10"
+                        className="pe-10"
                       />
-                      <DollarSign className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+                      <DollarSign className="absolute end-3 top-2.5 h-5 w-5 text-muted-foreground" />
                     </div>
                   </div>
                 </div>

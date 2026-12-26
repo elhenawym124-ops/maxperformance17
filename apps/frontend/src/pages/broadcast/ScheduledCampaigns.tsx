@@ -240,13 +240,13 @@ const ScheduledCampaigns: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {/* Search */}
           <div className="relative">
-            <MagnifyingGlassIcon className="h-5 w-5 absolute right-3 top-3 text-muted-foreground" />
+            <MagnifyingGlassIcon className="h-5 w-5 absolute start-3 top-3 text-muted-foreground" />
             <input
               type="text"
               placeholder="البحث في الحملات..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pe-10 ps-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary dark:bg-muted dark:text-white"
+              className="w-full ps-10 pe-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary dark:bg-muted dark:text-white"
             />
           </div>
 

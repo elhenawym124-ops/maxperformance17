@@ -41,9 +41,9 @@ export const DepartmentFilters: React.FC<DepartmentFiltersProps> = ({
               placeholder="ابحث عن قسم بالاسم أو الوصف..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full ps-10 h-12 bg-muted dark:bg-muted border-none rounded-xl focus-visible:ring-2 focus-visible:ring-primary/20 transition-all font-medium"
+              className="w-full pe-10 h-12 bg-muted dark:bg-muted border-none rounded-xl focus-visible:ring-2 focus-visible:ring-primary/20 transition-all font-medium"
             />
-            <Activity className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+            <Activity className="absolute end-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
           </div>
           <div className="flex gap-2">
             <Select

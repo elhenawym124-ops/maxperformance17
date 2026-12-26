@@ -48,9 +48,9 @@ export default function BranchesTab({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
+            <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
             <input
-              className="border border-border/70 rounded-lg pe-8 ps-3 py-1.5 text-xs sm:text-sm w-44 sm:w-56 bg-card text-foreground shadow-sm hover:border-border transition-colors focus:outline-none focus:ring-1 focus:ring-primary/40"
+              className="border border-border/70 rounded-lg ps-8 pe-3 py-1.5 text-xs sm:text-sm w-44 sm:w-56 bg-card text-foreground shadow-sm hover:border-border transition-colors focus:outline-none focus:ring-1 focus:ring-primary/40"
               placeholder="بحث بالاسم أو العنوان..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(0); }}

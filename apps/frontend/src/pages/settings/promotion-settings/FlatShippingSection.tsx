@@ -79,12 +79,12 @@ export function FlatShippingSection({
               aria-invalid={feeError}
               aria-describedby="flatShippingFeeHint flatShippingFeeError"
               className={cn(
-                "h-11 rounded-xl bg-white/90 font-semibold tabular-nums ltr:pe-14 rtl:ps-14 dark:border-border dark:bg-muted dark:text-muted-foreground",
+                "h-11 rounded-xl bg-white/90 font-semibold tabular-nums pe-14 dark:border-border dark:bg-muted dark:text-muted-foreground",
                 !flatShippingEnabled && lockedFieldsClass,
                 feeError && "border-destructive focus-visible:ring-rose-200",
               )}
             />
-            <span className="pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground ltr:right-3 rtl:left-3 dark:bg-muted dark:text-muted-foreground">
+            <span className="pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground end-3 dark:bg-muted dark:text-muted-foreground">
               {t("promotionSettings.currency")}
             </span>
           </div>

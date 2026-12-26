@@ -88,11 +88,11 @@ const ForwardModal: React.FC<ForwardModalProps> = ({
         {/* Search Input */}
         <div className="p-3 border-b border-border/60 bg-muted/10">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               placeholder="بحث عن اسم العميل أو الصفحة..."
-              className="w-full bg-background border border-border/70 rounded-lg pe-9 ps-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+              className="w-full bg-background border border-border/70 rounded-lg ps-9 pe-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               autoFocus

@@ -61,7 +61,7 @@ export const DevTasksFilterBar: React.FC<DevTasksFilterBarProps> = ({
         {/* Search */}
         <form onSubmit={handleSearch} className="flex-1 min-w-[200px]">
           <div className="relative">
-            <MagnifyingGlassIcon className="size-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <MagnifyingGlassIcon className="size-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               placeholder="بحث في المهام بالاسم، الوصف، أو الرقم..."
@@ -69,7 +69,7 @@ export const DevTasksFilterBar: React.FC<DevTasksFilterBarProps> = ({
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, search: e.target.value }))
               }
-              className="w-full h-8 rounded-lg border border-border bg-background py-1.5 pe-9 ps-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full h-8 rounded-lg border border-border bg-background py-1.5 ps-9 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         </form>

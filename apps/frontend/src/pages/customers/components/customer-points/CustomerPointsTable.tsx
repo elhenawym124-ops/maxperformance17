@@ -37,13 +37,13 @@ export const CustomerPointsTable: React.FC<CustomerPointsTableProps> = ({
       {/* Controls Bar */}
       <div className="flex flex-col sm:flex-row gap-2.5 rounded-xl border border-border dark:border-border bg-white dark:bg-muted p-2 sm:p-2.5 shadow-2xs">
         <div className="relative flex-1">
-          <Search className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Search className="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="ابحث باسم العميل، إيميل، رقم الهاتف..."
-            className="w-full rounded-lg border border-border bg-muted py-1.5 ps-3 pe-9 text-right text-xs sm:text-sm text-foreground outline-none focus:bg-white focus:border-border dark:border-border dark:bg-muted dark:text-white transition-all"
+            className="w-full rounded-lg border border-border bg-muted py-1.5 pe-3 ps-9 text-right text-xs sm:text-sm text-foreground outline-none focus:bg-white focus:border-border dark:border-border dark:bg-muted dark:text-white transition-all"
           />
         </div>
         <div className="flex items-center gap-1 p-0.5 bg-muted dark:bg-muted rounded-lg shrink-0">

@@ -178,9 +178,9 @@ const PayoutRequestsPage: React.FC = () => {
       {/* Filter and Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl border border-border/80 dark:border-border/60 bg-card shadow-2xs font-mono text-xs">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+          <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
           <Input
-            className="h-8 pe-8 text-xs font-mono bg-muted/20 border-border/70"
+            className="h-8 ps-8 text-xs font-mono bg-muted/20 border-border/70"
             placeholder="بحث باسم الشريك أو رقم الهاتف..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}

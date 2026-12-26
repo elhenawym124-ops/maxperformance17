@@ -191,13 +191,13 @@ const TransitionRules: React.FC<Props> = ({ statuses, onUpdate }) => {
                 </div>
 
                 <div className="relative pt-0.5">
-                  <Search className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <input
                     type="text"
                     value={employeeSearch}
                     onChange={(e) => setEmployeeSearch(e.target.value)}
                     placeholder={t("orderSettings.k_167")}
-                    className="w-full pe-8 ps-3 py-1.5 text-xs rounded-xl border border-border/70 bg-background text-foreground"
+                    className="w-full ps-8 pe-3 py-1.5 text-xs rounded-xl border border-border/70 bg-background text-foreground"
                   />
                 </div>
 

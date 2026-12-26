@@ -131,7 +131,7 @@ export default function AgentCatalogPage() {
           ) : (
             <>
               <div className="relative w-[260px]">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder={t('aiCatalog.search')}
                   value={search}
@@ -139,7 +139,7 @@ export default function AgentCatalogPage() {
                     setSearch(e.target.value);
                     setPage(0);
                   }}
-                  className="ps-8"
+                  className="pe-8"
                 />
               </div>
               <TooltipProvider>
@@ -174,7 +174,7 @@ export default function AgentCatalogPage() {
       {isMobile && (
         <div className="sticky top-0 z-10 -mx-4 mb-4 bg-background px-4 pb-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder={t('aiCatalog.search')}
               value={search}
@@ -182,7 +182,7 @@ export default function AgentCatalogPage() {
                 setSearch(e.target.value);
                 setPage(0);
               }}
-              className="ps-8"
+              className="pe-8"
             />
           </div>
         </div>

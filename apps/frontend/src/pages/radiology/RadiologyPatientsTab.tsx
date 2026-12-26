@@ -207,9 +207,9 @@ export default function RadiologyPatientsTab() {
         <h2 className="text-xl font-bold">{t("radiology.patients.title")}</h2>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="relative">
-            <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground" />
             <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} placeholder={t("radiology.patients.searchPlaceholder")}
-              className={`${MODAL_INPUT_CLS} pe-9 max-w-xs`} />
+              className={`${MODAL_INPUT_CLS} ps-9 max-w-xs`} />
           </div>
           <select className={MODAL_INPUT_CLS} value={insuranceCompanyId} onChange={e => { setInsuranceCompanyId(e.target.value); setPage(1); }}>
             <option value="">{t("radiology.patients.allInsuranceCompanies")}</option>

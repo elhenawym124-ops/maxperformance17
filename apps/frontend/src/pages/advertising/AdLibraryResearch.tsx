@@ -212,11 +212,11 @@ const AdLibraryResearch: React.FC = () => {
                   {searchMode === "terms" ? "البحث" : "Page IDs"}
                 </span>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <input
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    className="w-full rounded-lg border border-border bg-white py-3 ps-3 pe-10 text-sm font-semibold outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-border dark:bg-muted"
+                    className="w-full rounded-lg border border-border bg-white py-3 pe-3 ps-10 text-sm font-semibold outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-border dark:bg-muted"
                     placeholder={
                       searchMode === "terms"
                         ? "مثال: boots أو skincare"

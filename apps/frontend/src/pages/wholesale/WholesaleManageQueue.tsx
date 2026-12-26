@@ -508,18 +508,18 @@ export default function WholesaleManageQueue() {
         <div className="flex items-center gap-2">
           {/* Quick Search */}
           <div className="relative flex-1 md:w-64">
-            <Search className="size-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="size-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
               placeholder="بحث بالطلب أو اسم/هاتف الموزع..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-8 pe-8 ps-3 text-xs bg-muted/20 border-border/70"
+              className="h-8 ps-8 pe-8 text-xs bg-muted/20 border-border/70"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm("")}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <X className="size-3" />
               </button>

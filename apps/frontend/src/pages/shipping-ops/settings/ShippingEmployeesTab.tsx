@@ -191,13 +191,13 @@ export const ShippingEmployeesTab: React.FC = () => {
       {/* Top action bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground" />
+          <Search className="w-4 h-4 absolute start-3 top-2.5 text-muted-foreground" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={isEn ? 'Search employees by name, code, phone...' : 'بحث بالاسم، الكود، الهاتف، أو المسمى...'}
-            className="w-full pe-9 ps-3 py-2 text-xs sm:text-sm border border-border dark:border-border rounded-lg bg-transparent focus:ring-1 focus:ring-primary"
+            className="w-full ps-9 pe-3 py-2 text-xs sm:text-sm border border-border dark:border-border rounded-lg bg-transparent focus:ring-1 focus:ring-primary"
           />
         </div>
         <div className="flex items-center gap-2">
