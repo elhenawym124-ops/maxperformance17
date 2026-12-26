@@ -1,5 +1,6 @@
 const BostaService = require('../services/bostaService');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
+const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
 const {
   buildOrderDispatchLockKeys,
   acquireDispatchLock,
@@ -102,6 +103,8 @@ exports.createShipment = async (req, res) => {
       })
     , 2);
 
+    const computedCodAmount = calculateCollectableCodAmount(order);
+
     if (existingShipment) {
       await safeQuery(() =>
         prisma.shipment.update({
@@ -112,6 +115,7 @@ exports.createShipment = async (req, res) => {
             shippingCompanyId: bostaCompany?.id || existingShipment.shippingCompanyId,
             status: 'CREATED',
             carrierType: 'BOSTA',
+            ...(existingShipment.codAmount === null ? { codAmount: computedCodAmount } : {}),
             metadata: JSON.stringify({
               bostaDeliveryId: result._id,
               bostaTrackingNumber: result.trackingNumber,
@@ -130,6 +134,7 @@ exports.createShipment = async (req, res) => {
             trackingNumber: result.trackingNumber,
             status: 'CREATED',
             carrierType: 'BOSTA',
+            codAmount: computedCodAmount,
             destinationGovernorate: order.governorate || null,
             destinationCity: order.city || null,
             destinationAddress: order.customerAddress || order.shippingAddress || null,
@@ -222,6 +227,13 @@ exports.bulkCreateShipments = async (req, res) => {
     const results = [];
     const processedPhonesInBatch = new Set();
 
+    const bostaCompany = await safeQuery(() =>
+      prisma.shippingCompany.findFirst({
+        where: { companyId: req.user.companyId, providerKey: 'BOSTA' },
+        select: { id: true },
+      })
+    , 2);
+
     for (const order of orders) {
       if (invalidShippingStatuses.includes(String(order.status || '').toUpperCase())) {
         skippedCount++;
@@ -255,15 +267,19 @@ exports.bulkCreateShipments = async (req, res) => {
         const payload = service.formatOrderForBosta(order, order.customer);
         const result = await service.createDelivery(payload);
 
+        const computedCodAmount = calculateCollectableCodAmount(order);
+
         if (existingBostaShipment) {
           await safeQuery(() =>
             prisma.shipment.update({
               where: { id: existingBostaShipment.id },
               data: {
+                shippingCompanyId: bostaCompany?.id || existingBostaShipment.shippingCompanyId || null,
                 externalShipmentId: result._id,
                 trackingNumber: result.trackingNumber,
                 status: 'CREATED',
                 carrierType: 'BOSTA',
+                ...(existingBostaShipment.codAmount === null ? { codAmount: computedCodAmount } : {}),
                 metadata: JSON.stringify({
                   bostaDeliveryId: result._id,
                   bostaTrackingNumber: result.trackingNumber,
@@ -277,10 +293,16 @@ exports.bulkCreateShipments = async (req, res) => {
               data: {
                 companyId: req.user.companyId,
                 orderId: order.id,
+                shippingCompanyId: bostaCompany?.id || null,
                 externalShipmentId: result._id,
                 trackingNumber: result.trackingNumber,
                 status: 'CREATED',
                 carrierType: 'BOSTA',
+                codAmount: computedCodAmount,
+                destinationGovernorate: order.governorate || null,
+                destinationCity: order.city || null,
+                destinationAddress: order.customerAddress || order.shippingAddress || null,
+                cost: order.shipping !== null && order.shipping !== undefined ? Number(order.shipping) : null,
                 metadata: JSON.stringify({
                   bostaDeliveryId: result._id,
                   bostaTrackingNumber: result.trackingNumber,

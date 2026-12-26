@@ -25,6 +25,7 @@ vi.mock('../../../services/shippingReportsService', () => ({
 const mockReport = {
   success: true,
   range: { from: '2026-11-01', to: '2026-11-30' },
+  currency: 'EGP',
   rows: [
     {
       shippingCompanyId: 'carrier-turbo',
@@ -37,6 +38,7 @@ const mockReport = {
       failed: 0,
       cancelled: 0,
       inProgress: 0,
+      resolvedCount: 12,
       deliveryRate: 83.3,
       returnRate: 16.7,
       avgDeliveryHours: 15,
@@ -60,17 +62,42 @@ const mockReport = {
       failed: 1,
       cancelled: 0,
       inProgress: 1,
-      deliveryRate: 54.5,
-      returnRate: 27.3,
-      avgDeliveryHours: 12,
-      avgDeliverySamples: 5,
-      avgDeliveryCoveragePct: 83.3,
+      resolvedCount: 10,
+      deliveryRate: 60,
+      returnRate: 30,
+      avgDeliveryHours: 0,
+      avgDeliverySamples: 0,
+      avgDeliveryCoveragePct: 0,
       avgActualCost: null,
       avgShippingCharge: null,
       shippingMarginPerShipment: null,
       costSamples: 0,
       costCoveragePct: 0,
       codCollected: 2200,
+    },
+    {
+      shippingCompanyId: 'carrier-qp',
+      name: 'QP Express',
+      providerKey: 'QP_EXPRESS',
+      isActive: false,
+      shipments: 0,
+      delivered: 0,
+      returned: 0,
+      failed: 0,
+      cancelled: 0,
+      inProgress: 0,
+      resolvedCount: 0,
+      deliveryRate: 0,
+      returnRate: 0,
+      avgDeliveryHours: 0,
+      avgDeliverySamples: 0,
+      avgDeliveryCoveragePct: 0,
+      avgActualCost: null,
+      avgShippingCharge: null,
+      shippingMarginPerShipment: null,
+      costSamples: 0,
+      costCoveragePct: 0,
+      codCollected: 0,
     },
   ],
   totals: {
@@ -80,11 +107,12 @@ const mockReport = {
     failed: 1,
     cancelled: 0,
     inProgress: 1,
-    deliveryRate: 69.6,
-    returnRate: 21.7,
-    avgDeliveryHours: 14,
-    avgDeliverySamples: 13,
-    avgDeliveryCoveragePct: 81.3,
+    resolvedCount: 22,
+    deliveryRate: 72.7,
+    returnRate: 22.7,
+    avgDeliveryHours: 15,
+    avgDeliverySamples: 8,
+    avgDeliveryCoveragePct: 50,
     avgActualCost: 65,
     avgShippingCharge: 80,
     shippingMarginPerShipment: 15,
@@ -105,7 +133,7 @@ describe('ShippingCompaniesPerformance', () => {
     cleanup();
   });
 
-  it('loads external carrier comparison for the selected period', async () => {
+  it('loads external carrier comparison, hides inactive zero rows by default, and renders cost margin table', async () => {
     render(
       <MemoryRouter>
         <ShippingCompaniesPerformance />
@@ -122,34 +150,50 @@ describe('ShippingCompaniesPerformance', () => {
       });
       expect(screen.getAllByText('Turbo').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Bosta').length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText('QP Express')).not.toBeInTheDocument();
       expect(screen.getAllByText('83.3%').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/3,500\.00/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/3,500\.00 EGP/).length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText(/8 شحنة/).length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText('التكلفة المسجلة وفرق الشحن')).toBeInTheDocument();
       expect(screen.getByText('غير مسجل')).toBeInTheDocument();
       expect(screen.getAllByText(/\+15\.00 EGP/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText('…')).not.toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(screen.getByText('QP Express')).toBeInTheDocument();
   });
 
-  it('matches Arabic carrier aliases in search', async () => {
+  it('matches Arabic carrier aliases in search and updates totals dynamically', async () => {
     render(
       <MemoryRouter>
         <ShippingCompaniesPerformance />
       </MemoryRouter>,
     );
 
-    await waitFor(() => expect(screen.getAllByText('Turbo').length).toBeGreaterThanOrEqual(1));
-    fireEvent.change(screen.getByPlaceholderText('بحث بشركة الشحن...'), { target: { value: 'تربو' } });
+    await waitFor(() => {
+      expect(screen.getAllByText('Turbo').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('5,700.00 EGP')).toBeInTheDocument();
+    });
+
+    const input = screen.getByPlaceholderText('بحث بشركة الشحن...');
+    fireEvent.change(input, { target: { value: 'تربو' } });
 
     expect(screen.getAllByText('Turbo').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText('Bosta')).not.toBeInTheDocument();
+    expect(screen.queryByText('5,700.00 EGP')).not.toBeInTheDocument();
+    expect(screen.getAllByText('إجمالي نتائج البحث').length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.change(input, { target: { value: 'شركة غير موجودة' } });
+    expect(screen.getByText('لا توجد شركات شحن مطابقة للبحث')).toBeInTheDocument();
+    expect(screen.queryByText('إجمالي نتائج البحث')).not.toBeInTheDocument();
   });
 
-  it('shows empty state when there are no carrier shipments', async () => {
+  it('shows empty state and disables CSV export when totalShipments is zero', async () => {
     vi.mocked(shippingReportsService.getByShippingCompany).mockResolvedValue({
       ...mockReport,
-      rows: [],
-      totals: { ...mockReport.totals, totalShipments: 0, delivered: 0, returned: 0, codCollected: 0 },
+      rows: [mockReport.rows[2]],
+      totals: { ...mockReport.totals, totalShipments: 0, delivered: 0, returned: 0, codCollected: 0, costSamples: 0 },
     });
 
     render(
@@ -160,6 +204,24 @@ describe('ShippingCompaniesPerformance', () => {
 
     await waitFor(() => {
       expect(screen.getByText('لا توجد شحنات مسجلة لشركات الشحن في هذه الفترة')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /تصدير CSV/ })).toBeDisabled();
+    });
+  });
+
+  it('displays Arabic error message from API response', async () => {
+    vi.mocked(shippingReportsService.getByShippingCompany).mockRejectedValue({
+      message: 'Request failed with status code 403',
+      response: { data: { message: 'ليس لديك صلاحية لهذا الإجراء' } },
+    });
+
+    render(
+      <MemoryRouter>
+        <ShippingCompaniesPerformance />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('ليس لديك صلاحية لهذا الإجراء')).toBeInTheDocument();
     });
   });
 });

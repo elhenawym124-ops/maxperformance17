@@ -9,6 +9,9 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
 const { normalizeGovernorateName } = require('../utils/orderLocationNormalizer');
 const { parseCourierGovernorates } = require('./shipping/autoAssignService');
 const { RETURN_STATUSES } = require('./shipping/parcelStatuses');
+const { classifyCarrierShipmentStage } = require('../utils/statusNormalizer');
+const { calculateDeliveredOrderCodAmount } = require('../utils/shippingFinancialUtils');
+const { buildDateRangeFilter, isValidTimeZone, EGYPT_TIMEZONE } = require('../utils/dateUtils');
 
 function round2(num) {
   const n = Number(num);
@@ -20,24 +23,10 @@ function round1(num) {
   return Number.isFinite(n) ? Math.round(n * 10) / 10 : 0;
 }
 
-function buildDateFilter(from, to) {
+function buildDateFilter(from, to, timezone = EGYPT_TIMEZONE) {
   if (!from && !to) return {};
-  const filter = {};
-  if (from) {
-    const fromDate = new Date(from);
-    if (!isNaN(fromDate.getTime())) {
-      filter.gte = fromDate;
-    }
-  }
-  if (to) {
-    const toDate = new Date(to);
-    if (!isNaN(toDate.getTime())) {
-      if (typeof to === 'string' && to.length === 10) {
-        toDate.setHours(23, 59, 59, 999);
-      }
-      filter.lte = toDate;
-    }
-  }
+  const tz = isValidTimeZone(timezone) ? timezone : EGYPT_TIMEZONE;
+  const filter = buildDateRangeFilter(from, to, tz);
   return Object.keys(filter).length > 0 ? { createdAt: filter } : {};
 }
 
@@ -645,84 +634,283 @@ async function getByCourierReport(companyId, { from, to } = {}) {
 
 /**
  * 4b. By Shipping Company Report (carrier comparison)
- * Compares registered carriers using Shipment.shippingCompanyId, not field couriers.
+ * Compares registered carriers across Shipment rows (including carrierType fallback)
+ * and unsynced Order carrier shipments (e.g. legacy Turbo orders without Shipment rows).
  */
-const CARRIER_DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED']);
+const CARRIER_DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED', 'COMPLETED', 'SUPPLIED']);
 const CARRIER_RETURNED_STATUSES = new Set([
   'RETURNED', 'PARTIALLY_RETURNED', 'RETURNED_AT_COMPANY', 'RETURNED_RECEIVED',
-  'RETURNED_DAMAGED', 'RETURNED_LOST', 'RETURNED_TO_COMPANY', 'RETURNED_TO_CUSTOMER',
-  'REFUNDED', 'PARTIALLY_REFUNDED',
+  'RETURNED_DAMAGED', 'RETURNED_LOST', 'RETURNED_MISSING', 'RETURNED_DESTROYED',
+  'RETURNED_TO_COMPANY', 'RETURNED_TO_CUSTOMER', 'REFUNDED', 'PARTIALLY_REFUNDED',
 ]);
 const CARRIER_FAILED_STATUSES = new Set(['FAILED', 'FAILED_ATTEMPT', 'LOST']);
+const CARRIER_CANCELLED_STATUSES = new Set(['CANCELLED', 'CANCELED', 'ARCHIVED']);
+const STANDARD_PROVIDER_KEYS = new Set(['TURBO', 'BOSTA', 'QP_EXPRESS', 'HASHTAG', 'LG_EXPRESS', 'MEGA']);
+const STAGE_TO_BUCKET = {
+  delivered: 'delivered',
+  remitted: 'delivered',
+  returned_to_company: 'returned',
+  returned_received: 'returned',
+  returned_missing: 'returned',
+  returned_destroyed: 'returned',
+  cancelled: 'cancelled',
+};
+
+function classifySingleStatusBucket(rawStatus) {
+  const raw = String(rawStatus || '').trim();
+  if (!raw) return null;
+  const upper = raw.toUpperCase();
+  if (CARRIER_DELIVERED_STATUSES.has(upper)) return 'delivered';
+  if (CARRIER_RETURNED_STATUSES.has(upper)) return 'returned';
+  if (CARRIER_FAILED_STATUSES.has(upper)) return 'failed';
+  if (CARRIER_CANCELLED_STATUSES.has(upper)) return 'cancelled';
+
+  const stage = classifyCarrierShipmentStage(raw);
+  if (STAGE_TO_BUCKET[stage]) return STAGE_TO_BUCKET[stage];
+  return 'inProgress';
+}
+
+function classifyCarrierShipmentBucket({ status, orderStatus, turboShipmentStatus, isTurbo = false }) {
+  const upper = String(status || '').trim().toUpperCase();
+  if (upper === 'CLOSED') {
+    const ordBucket = classifySingleStatusBucket(orderStatus);
+    if (ordBucket && ordBucket !== 'inProgress') return ordBucket;
+  }
+
+  const primary = classifySingleStatusBucket(status);
+  if (primary && primary !== 'inProgress') return primary;
+
+  if (isTurbo && turboShipmentStatus) {
+    const turboBucket = classifySingleStatusBucket(turboShipmentStatus);
+    if (turboBucket && turboBucket !== 'inProgress') return turboBucket;
+  }
+
+  return 'inProgress';
+}
+
+function resolveShipmentCodCollected(shipment, order) {
+  if (shipment?.collectedAmount !== null && shipment?.collectedAmount !== undefined) {
+    const val = Number(shipment.collectedAmount);
+    if (Number.isFinite(val) && val >= 0) return val;
+  }
+  if (shipment?.codAmount !== null && shipment?.codAmount !== undefined) {
+    const val = Number(shipment.codAmount);
+    if (Number.isFinite(val) && val >= 0) return val;
+  }
+  if (order) {
+    return calculateDeliveredOrderCodAmount(order);
+  }
+  return 0;
+}
+
+function deduplicateReportCarriers(list) {
+  if (!Array.isArray(list) || list.length === 0) {
+    return {
+      canonicalCarriers: [],
+      carrierIdAlias: new Map(),
+      providerKeyToCarrierId: new Map(),
+    };
+  }
+
+  const sorted = [...list].sort((a, b) => {
+    const activeA = a.isActive !== false;
+    const activeB = b.isActive !== false;
+    if (activeA !== activeB) return activeA ? -1 : 1;
+    const byCreated = new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+    if (byCreated !== 0) return byCreated;
+    return String(a.id || '').localeCompare(String(b.id || ''));
+  });
+
+  const canonicalCarriers = [];
+  const carrierIdAlias = new Map();
+  const providerKeyToCarrierId = new Map();
+
+  for (const item of sorted) {
+    const normalizedKey = String(item.providerKey || 'MANUAL').trim().toUpperCase();
+    const isItemActive = item.isActive !== false;
+    if (STANDARD_PROVIDER_KEYS.has(normalizedKey)) {
+      if (providerKeyToCarrierId.has(normalizedKey)) {
+        // Preserve distinct active accounts for multi-account carriers; collapse inactive duplicates into the primary account.
+        if (!isItemActive) {
+          carrierIdAlias.set(item.id, providerKeyToCarrierId.get(normalizedKey));
+          continue;
+        }
+      } else {
+        providerKeyToCarrierId.set(normalizedKey, item.id);
+      }
+    }
+    carrierIdAlias.set(item.id, item.id);
+    canonicalCarriers.push(item);
+  }
+
+  return { canonicalCarriers, carrierIdAlias, providerKeyToCarrierId };
+}
+
+function extractTurboActualCost(rawMetadata) {
+  if (!rawMetadata) return null;
+  let metadata = rawMetadata;
+  if (typeof rawMetadata === 'string') {
+    try {
+      metadata = JSON.parse(rawMetadata);
+    } catch {
+      return null;
+    }
+  }
+  if (!metadata || typeof metadata !== 'object') return null;
+  const actualCost = Number(metadata.actualShippingCost ?? metadata.shipping_cost);
+  return Number.isFinite(actualCost) && actualCost > 0 ? actualCost : null;
+}
 
 async function getByShippingCompanyReport(companyId, { from, to } = {}) {
   const prisma = getSharedPrismaClient();
-  const dateFilter = buildDateFilter(from, to);
+  const companyMeta = typeof prisma.company?.findUnique === 'function'
+    ? await prisma.company.findUnique({
+        where: { id: companyId },
+        select: { timezone: true, currency: true },
+      }).catch(() => null)
+    : null;
+  const companyTimezone = isValidTimeZone(companyMeta?.timezone) ? companyMeta.timezone : EGYPT_TIMEZONE;
+  const companyCurrency = companyMeta?.currency || 'EGP';
+  const dateFilter = buildDateFilter(from, to, companyTimezone);
 
-  const [carriers, shipmentGroups, deliveryEvents, deliveredShipments] = await Promise.all([
+  const carrierShipmentScope = {
+    companyId,
+    ...dateFilter,
+    OR: [
+      { shippingCompanyId: { not: null } },
+      { carrierType: { notIn: ['MANUAL', 'INTERNAL_COURIER', ''] } },
+    ],
+  };
+
+  const [carriers, shipments, unsyncedOrders, deliveryEvents] = await Promise.all([
     prisma.shippingCompany.findMany({
       where: { companyId },
-      select: { id: true, name: true, providerKey: true, isActive: true },
+      select: { id: true, name: true, providerKey: true, isActive: true, createdAt: true, updatedAt: true },
     }),
-    prisma.shipment.groupBy({
-      by: ['shippingCompanyId', 'status'],
-      where: { companyId, shippingCompanyId: { not: null }, ...dateFilter },
-      _count: { _all: true },
-      _sum: { collectedAmount: true, codAmount: true },
-    }),
+    typeof prisma.shipment?.findMany === 'function'
+      ? prisma.shipment.findMany({
+          where: carrierShipmentScope,
+          select: {
+            id: true,
+            orderId: true,
+            shippingCompanyId: true,
+            carrierType: true,
+            status: true,
+            codAmount: true,
+            collectedAmount: true,
+            collectedAt: true,
+            createdAt: true,
+            order: {
+              select: {
+                id: true,
+                status: true,
+                total: true,
+                shipping: true,
+                paymentMethod: true,
+                paymentStatus: true,
+                codDepositPaid: true,
+                codDepositAmount: true,
+                deliveredAt: true,
+                createdAt: true,
+                turboShipmentStatus: true,
+                turboMetadata: true,
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    typeof prisma.order?.findMany === 'function'
+      ? prisma.order.findMany({
+          where: {
+            companyId,
+            ...dateFilter,
+            shipments: { none: {} },
+            OR: [
+              { turboShipmentId: { not: null } },
+              { turboTrackingNumber: { not: null } },
+              { shippingCompanyId: { not: null } },
+            ],
+          },
+          select: {
+            id: true,
+            shippingCompanyId: true,
+            providerKey: true,
+            status: true,
+            turboShipmentId: true,
+            turboTrackingNumber: true,
+            turboShipmentStatus: true,
+            turboMetadata: true,
+            total: true,
+            shipping: true,
+            paymentMethod: true,
+            paymentStatus: true,
+            codDepositPaid: true,
+            codDepositAmount: true,
+            createdAt: true,
+            deliveredAt: true,
+          },
+        })
+      : Promise.resolve([]),
     prisma.shipmentEvent.findMany({
       where: {
         companyId,
-        toStatus: { in: ['DELIVERED', 'PARTIALLY_DELIVERED'] },
-        shipment: { companyId, shippingCompanyId: { not: null }, ...dateFilter },
+        toStatus: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED', 'delivered', 'partially_delivered', 'remitted'] },
+        shipment: carrierShipmentScope,
       },
       select: {
         shipmentId: true,
         createdAt: true,
-        shipment: { select: { shippingCompanyId: true, createdAt: true } },
       },
       orderBy: { createdAt: 'asc' },
     }),
-    prisma.shipment.findMany({
-      where: {
-        companyId,
-        shippingCompanyId: { not: null },
-        status: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED'], mode: 'insensitive' },
-        ...dateFilter,
-      },
-      select: {
-        id: true,
-        shippingCompanyId: true,
-        orderId: true,
-        createdAt: true,
-        order: { select: { deliveredAt: true, shipping: true } },
-      },
-    }),
   ]);
 
-  const turboCarrierIds = new Set(
-    carriers
-      .filter((carrier) => String(carrier.providerKey || '').toUpperCase() === 'TURBO')
-      .map((carrier) => carrier.id),
-  );
-  const turboOrders = turboCarrierIds.size > 0
-    ? await prisma.order.findMany({
-      where: {
-        companyId,
-        id: {
-          in: [...new Set(
-            deliveredShipments
-              .filter((shipment) => turboCarrierIds.has(shipment.shippingCompanyId) && shipment.orderId)
-              .map((shipment) => shipment.orderId),
-          )],
-        },
-      },
-      select: { id: true, turboMetadata: true },
-    })
-    : [];
-  const turboMetadataByOrderId = new Map(turboOrders.map((order) => [order.id, order.turboMetadata]));
+  const { canonicalCarriers, carrierIdAlias, providerKeyToCarrierId } = deduplicateReportCarriers(carriers);
+  const carrierById = new Map(canonicalCarriers.map((c) => [c.id, c]));
+
+  const ensureVirtualTurboCarrier = () => {
+    if (!providerKeyToCarrierId.has('TURBO')) {
+      const virtualTurbo = {
+        id: 'TURBO',
+        name: 'Turbo',
+        providerKey: 'TURBO',
+        isActive: true,
+      };
+      canonicalCarriers.push(virtualTurbo);
+      carrierById.set(virtualTurbo.id, virtualTurbo);
+      carrierIdAlias.set(virtualTurbo.id, virtualTurbo.id);
+      providerKeyToCarrierId.set('TURBO', virtualTurbo.id);
+    }
+    return providerKeyToCarrierId.get('TURBO');
+  };
+
+  const resolveCarrierId = (shippingCompanyId, providerKeyOrType, allowVirtualTurbo = false) => {
+    if (shippingCompanyId && carrierIdAlias.has(shippingCompanyId)) {
+      return carrierIdAlias.get(shippingCompanyId);
+    }
+    const normKey = String(providerKeyOrType || '').trim().toUpperCase();
+    if (normKey && providerKeyToCarrierId.has(normKey)) {
+      return providerKeyToCarrierId.get(normKey);
+    }
+    if (allowVirtualTurbo && normKey === 'TURBO') {
+      return ensureVirtualTurboCarrier();
+    }
+    return null;
+  };
+
+  const deliveryEventTimeByShipmentId = new Map();
+  for (const event of deliveryEvents || []) {
+    if (!event?.shipmentId || deliveryEventTimeByShipmentId.has(event.shipmentId)) continue;
+    const ts = new Date(event.createdAt).getTime();
+    if (Number.isFinite(ts)) {
+      deliveryEventTimeByShipmentId.set(event.shipmentId, ts);
+    }
+  }
 
   const statsByCarrier = new Map();
+  const durationByCarrier = new Map();
+  const costByCarrier = new Map();
+
   const getStats = (carrierId) => {
     if (!statsByCarrier.has(carrierId)) {
       statsByCarrier.set(carrierId, {
@@ -732,82 +920,115 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
     return statsByCarrier.get(carrierId);
   };
 
-  for (const group of shipmentGroups) {
-    const stat = getStats(group.shippingCompanyId);
-    const count = group._count._all;
-    const st = String(group.status || '').toUpperCase();
-    stat.shipments += count;
-    if (CARRIER_DELIVERED_STATUSES.has(st)) {
-      stat.delivered += count;
-      const collected = group._sum.collectedAmount !== null && group._sum.collectedAmount !== undefined
-        ? Number(group._sum.collectedAmount)
-        : Number(group._sum.codAmount || 0);
-      stat.codCollected += collected;
-    } else if (CARRIER_RETURNED_STATUSES.has(st)) {
-      stat.returned += count;
-    } else if (CARRIER_FAILED_STATUSES.has(st)) {
-      stat.failed += count;
-    } else if (st === 'CANCELLED') {
-      stat.cancelled += count;
-    } else {
-      stat.inProgress += count;
+  const recordDuration = (carrierId, startedAt, deliveredAt, fallbackStartedAt = null) => {
+    const delMs = deliveredAt instanceof Date ? deliveredAt.getTime() : (typeof deliveredAt === 'number' ? deliveredAt : new Date(deliveredAt).getTime());
+    if (!Number.isFinite(delMs)) return;
+    let startMs = startedAt ? new Date(startedAt).getTime() : NaN;
+    if ((!Number.isFinite(startMs) || delMs < startMs) && fallbackStartedAt) {
+      const fbMs = new Date(fallbackStartedAt).getTime();
+      if (Number.isFinite(fbMs) && delMs >= fbMs) {
+        startMs = fbMs;
+      }
     }
-  }
-
-  const durationByCarrier = new Map();
-  const seenDeliveredShipments = new Set();
-  const addDeliveryDuration = (shipmentId, carrierId, deliveredAtValue, startedAtValue) => {
-    if (!carrierId || seenDeliveredShipments.has(shipmentId)) return;
-    const deliveredAt = new Date(deliveredAtValue).getTime();
-    const startedAt = new Date(startedAtValue).getTime();
-    if (!Number.isFinite(deliveredAt) || !Number.isFinite(startedAt) || deliveredAt < startedAt) return;
-    seenDeliveredShipments.add(shipmentId);
+    if (!Number.isFinite(startMs) || delMs < startMs) return;
     const cur = durationByCarrier.get(carrierId) || { totalMs: 0, count: 0 };
-    cur.totalMs += deliveredAt - startedAt;
+    cur.totalMs += delMs - startMs;
     cur.count += 1;
     durationByCarrier.set(carrierId, cur);
   };
-  for (const event of deliveryEvents) {
-    addDeliveryDuration(
-      event.shipmentId,
-      event.shipment?.shippingCompanyId,
-      event.createdAt,
-      event.shipment?.createdAt,
-    );
-  }
-  for (const shipment of deliveredShipments) {
-    if (!shipment.order?.deliveredAt) continue;
-    addDeliveryDuration(
-      shipment.id,
-      shipment.shippingCompanyId,
-      shipment.order.deliveredAt,
-      shipment.createdAt,
-    );
-  }
 
-  const costByCarrier = new Map();
-  for (const shipment of deliveredShipments) {
-    if (!turboCarrierIds.has(shipment.shippingCompanyId)) continue;
-    const rawMetadata = turboMetadataByOrderId.get(shipment.orderId);
-    if (!rawMetadata) continue;
-    let metadata;
-    try { metadata = JSON.parse(rawMetadata); } catch { continue; }
-    const actualCost = Number(metadata?.actualShippingCost ?? metadata?.shipping_cost);
-    const shippingCharge = Number(shipment.order?.shipping);
-    if (!Number.isFinite(actualCost) || actualCost <= 0 || !Number.isFinite(shippingCharge) || shippingCharge < 0) continue;
-    const cur = costByCarrier.get(shipment.shippingCompanyId) || { samples: 0, totalCost: 0, totalShipping: 0 };
+  const recordTurboCost = (carrierId, rawMetadata, rawShippingCharge) => {
+    const actualCost = extractTurboActualCost(rawMetadata);
+    if (actualCost === null) return;
+    const shippingCharge = Number(rawShippingCharge);
+    if (!Number.isFinite(shippingCharge) || shippingCharge < 0) return;
+    const cur = costByCarrier.get(carrierId) || { samples: 0, totalCost: 0, totalShipping: 0 };
     cur.samples += 1;
     cur.totalCost += actualCost;
     cur.totalShipping += shippingCharge;
-    costByCarrier.set(shipment.shippingCompanyId, cur);
+    costByCarrier.set(carrierId, cur);
+  };
+
+  const seenOrderIds = new Set();
+
+  for (const shipment of shipments || []) {
+    const carrierId = resolveCarrierId(
+      shipment.shippingCompanyId,
+      shipment.carrierType,
+      String(shipment.carrierType || '').toUpperCase() === 'TURBO',
+    );
+    if (!carrierId) continue;
+
+    if (shipment.orderId) seenOrderIds.add(shipment.orderId);
+
+    const carrier = carrierById.get(carrierId);
+    const isTurbo =
+      String(carrier?.providerKey || '').toUpperCase() === 'TURBO' ||
+      String(shipment.carrierType || '').toUpperCase() === 'TURBO';
+
+    const bucket = classifyCarrierShipmentBucket({
+      status: shipment.status,
+      orderStatus: shipment.order?.status,
+      turboShipmentStatus: shipment.order?.turboShipmentStatus,
+      isTurbo,
+    });
+
+    const stat = getStats(carrierId);
+    stat.shipments += 1;
+    stat[bucket] += 1;
+
+    if (bucket === 'delivered') {
+      stat.codCollected += resolveShipmentCodCollected(shipment, shipment.order);
+      const deliveredAt =
+        deliveryEventTimeByShipmentId.get(shipment.id) ??
+        shipment.collectedAt ??
+        shipment.order?.deliveredAt ??
+        null;
+      if (deliveredAt !== null) {
+        recordDuration(carrierId, shipment.createdAt, deliveredAt, shipment.order?.createdAt);
+      }
+      if (isTurbo && shipment.order) {
+        recordTurboCost(carrierId, shipment.order.turboMetadata, shipment.order.shipping);
+      }
+    }
   }
 
-  const rows = carriers.map((carrier) => {
+  for (const order of unsyncedOrders || []) {
+    if (!order?.id || seenOrderIds.has(order.id)) continue;
+    const isTurboOrder = Boolean(order.turboShipmentId || order.turboTrackingNumber);
+    const effectiveProviderKey = order.providerKey || (isTurboOrder ? 'TURBO' : null);
+    const carrierId = resolveCarrierId(order.shippingCompanyId, effectiveProviderKey, isTurboOrder);
+    if (!carrierId) continue;
+
+    const bucket = classifyCarrierShipmentBucket({
+      status: isTurboOrder ? (order.turboShipmentStatus || order.status) : order.status,
+      orderStatus: order.status,
+      turboShipmentStatus: order.turboShipmentStatus,
+      isTurbo: isTurboOrder,
+    });
+
+    const stat = getStats(carrierId);
+    stat.shipments += 1;
+    stat[bucket] += 1;
+
+    if (bucket === 'delivered') {
+      stat.codCollected += calculateDeliveredOrderCodAmount(order);
+      if (order.deliveredAt) {
+        recordDuration(carrierId, order.createdAt, order.deliveredAt);
+      }
+      if (isTurboOrder) {
+        recordTurboCost(carrierId, order.turboMetadata, order.shipping);
+      }
+    }
+  }
+
+  const rows = canonicalCarriers.map((carrier) => {
     const stat = statsByCarrier.get(carrier.id) || {
       shipments: 0, delivered: 0, returned: 0, failed: 0, cancelled: 0, inProgress: 0, codCollected: 0,
     };
     const duration = durationByCarrier.get(carrier.id) || { totalMs: 0, count: 0 };
     const cost = costByCarrier.get(carrier.id) || { samples: 0, totalCost: 0, totalShipping: 0 };
+    const resolvedCount = stat.delivered + stat.returned + stat.failed;
     return {
       shippingCompanyId: carrier.id,
       name: carrier.name,
@@ -819,8 +1040,9 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
       failed: stat.failed,
       cancelled: stat.cancelled,
       inProgress: stat.inProgress,
-      deliveryRate: stat.shipments > 0 ? round1((stat.delivered / stat.shipments) * 100) : 0,
-      returnRate: stat.shipments > 0 ? round1((stat.returned / stat.shipments) * 100) : 0,
+      resolvedCount,
+      deliveryRate: resolvedCount > 0 ? round1((stat.delivered / resolvedCount) * 100) : 0,
+      returnRate: resolvedCount > 0 ? round1((stat.returned / resolvedCount) * 100) : 0,
       avgDeliveryHours: duration.count > 0 ? round1(duration.totalMs / (duration.count * 3600 * 1000)) : 0,
       avgDeliverySamples: duration.count,
       avgDeliveryCoveragePct: stat.delivered > 0 ? round1((Math.min(duration.count, stat.delivered) / stat.delivered) * 100) : 0,
@@ -842,16 +1064,31 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
     inProgress: rows.reduce((s, r) => s + r.inProgress, 0),
     codCollected: round2(rows.reduce((s, r) => s + r.codCollected, 0)),
   };
-  totals.deliveryRate = totals.totalShipments > 0 ? round1((totals.delivered / totals.totalShipments) * 100) : 0;
-  totals.returnRate = totals.totalShipments > 0 ? round1((totals.returned / totals.totalShipments) * 100) : 0;
-  const totalDurationMs = Array.from(durationByCarrier.values()).reduce((s, d) => s + d.totalMs, 0);
-  const totalDurationCount = Array.from(durationByCarrier.values()).reduce((s, d) => s + d.count, 0);
+  totals.resolvedCount = totals.delivered + totals.returned + totals.failed;
+  totals.deliveryRate = totals.resolvedCount > 0 ? round1((totals.delivered / totals.resolvedCount) * 100) : 0;
+  totals.returnRate = totals.resolvedCount > 0 ? round1((totals.returned / totals.resolvedCount) * 100) : 0;
+
+  let totalDurationMs = 0;
+  let totalDurationCount = 0;
+  let totalCostSamples = 0;
+  let totalActualCost = 0;
+  let totalShippingCharge = 0;
+  for (const carrier of canonicalCarriers) {
+    const d = durationByCarrier.get(carrier.id);
+    if (d) {
+      totalDurationMs += d.totalMs;
+      totalDurationCount += d.count;
+    }
+    const c = costByCarrier.get(carrier.id);
+    if (c) {
+      totalCostSamples += c.samples;
+      totalActualCost += c.totalCost;
+      totalShippingCharge += c.totalShipping;
+    }
+  }
   totals.avgDeliveryHours = totalDurationCount > 0 ? round1(totalDurationMs / (totalDurationCount * 3600 * 1000)) : 0;
   totals.avgDeliverySamples = totalDurationCount;
   totals.avgDeliveryCoveragePct = totals.delivered > 0 ? round1((Math.min(totalDurationCount, totals.delivered) / totals.delivered) * 100) : 0;
-  const totalCostSamples = Array.from(costByCarrier.values()).reduce((s, c) => s + c.samples, 0);
-  const totalActualCost = Array.from(costByCarrier.values()).reduce((s, c) => s + c.totalCost, 0);
-  const totalShippingCharge = Array.from(costByCarrier.values()).reduce((s, c) => s + c.totalShipping, 0);
   totals.avgActualCost = totalCostSamples > 0 ? round2(totalActualCost / totalCostSamples) : null;
   totals.avgShippingCharge = totalCostSamples > 0 ? round2(totalShippingCharge / totalCostSamples) : null;
   totals.shippingMarginPerShipment = totalCostSamples > 0 ? round2((totalShippingCharge - totalActualCost) / totalCostSamples) : null;
@@ -860,6 +1097,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
 
   return {
     range: { from: from || null, to: to || null },
+    currency: companyCurrency,
     rows,
     totals,
     generatedAt: new Date().toISOString(),

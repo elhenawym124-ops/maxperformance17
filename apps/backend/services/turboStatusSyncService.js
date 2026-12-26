@@ -13,6 +13,8 @@ const {
   canApplyMappedPaymentStatus,
 } = require('./shipping/carrierStatusMappingService');
 const orderService = require('./orderService');
+const { calculateCollectableCodAmount, calculateDeliveredOrderCodAmount } = require('../utils/shippingFinancialUtils');
+const { recordShipmentEvent } = require('./shipping/shipmentEventService');
 
 function getTurboCodes(payload = {}) {
   return [
@@ -853,11 +855,40 @@ async function syncTurboStatusToOrder({
           orderId: existingOrder.id,
         },
         orderBy: { createdAt: 'asc' },
-        select: { id: true, metadata: true, carrierType: true }
+        select: {
+          id: true,
+          status: true,
+          shippingCompanyId: true,
+          codAmount: true,
+          collectedAmount: true,
+          collectedAt: true,
+          metadata: true,
+          carrierType: true,
+        }
       });
 
       const existingShipmentCarrier = String(existingShipment?.carrierType || '').toUpperCase();
       const canUpdateExistingShipment = !existingShipmentCarrier || existingShipmentCarrier === 'TURBO';
+
+      const needsTurboCarrier =
+        (!existingShipment && Boolean(trackingToSet || shipmentIdToSet)) ||
+        (Boolean(existingShipment) && canUpdateExistingShipment && !existingShipment.shippingCompanyId);
+      const turboCarrier = (needsTurboCarrier && typeof tx.shippingCompany?.findFirst === 'function')
+        ? await tx.shippingCompany.findFirst({
+            where: { companyId: existingOrder.companyId, providerKey: 'TURBO' },
+            select: { id: true }
+          })
+        : null;
+
+      const deliveredCodAmount = isDeliveredFromTurbo
+        ? calculateDeliveredOrderCodAmount(existingOrder)
+        : null;
+      const expectedCodAmount = isDeliveredFromTurbo
+        ? deliveredCodAmount
+        : calculateCollectableCodAmount(existingOrder);
+
+      let syncedShipmentId = existingShipment?.id || null;
+      const previousShipmentStatus = existingShipment?.status || null;
 
       if (existingShipment && canUpdateExistingShipment) {
         let mergedShipmentMeta = {};
@@ -870,9 +901,25 @@ async function syncTurboStatusToOrder({
         } catch (_) {}
         mergedShipmentMeta = { ...mergedShipmentMeta, ...turboMetaObj };
 
+        const deliveryFill = isDeliveredFromTurbo
+          ? {
+              ...(!existingShipment.collectedAt && resolvedDeliveryDate ? { collectedAt: resolvedDeliveryDate } : {}),
+              ...(existingShipment.collectedAmount === null
+                ? {
+                    collectedAmount: existingShipment.codAmount !== null && existingShipment.codAmount !== undefined
+                      ? existingShipment.codAmount
+                      : deliveredCodAmount,
+                  }
+                : {}),
+            }
+          : {};
+
         await tx.shipment.update({
           where: { id: existingShipment.id },
           data: {
+            ...(!existingShipment.shippingCompanyId && turboCarrier?.id ? { shippingCompanyId: turboCarrier.id } : {}),
+            ...(existingShipment.codAmount === null ? { codAmount: expectedCodAmount } : {}),
+            ...deliveryFill,
             status: canonicalTurboStatus,
             ...(trackingToSet ? { trackingNumber: String(trackingToSet) } : {}),
             ...(shipmentIdToSet ? { externalShipmentId: String(shipmentIdToSet) } : {}),
@@ -881,12 +928,7 @@ async function syncTurboStatusToOrder({
           }
         });
       } else if (!existingShipment && (trackingToSet || shipmentIdToSet)) {
-        const turboCarrier = await tx.shippingCompany.findFirst({
-          where: { companyId: existingOrder.companyId, providerKey: 'TURBO' },
-          select: { id: true }
-        });
-
-        await tx.shipment.create({
+        const createdShipment = await tx.shipment.create({
           data: {
             companyId: existingOrder.companyId,
             orderId: existingOrder.id,
@@ -895,6 +937,13 @@ async function syncTurboStatusToOrder({
             status: canonicalTurboStatus,
             trackingNumber: trackingToSet ? String(trackingToSet) : null,
             externalShipmentId: shipmentIdToSet ? String(shipmentIdToSet) : null,
+            codAmount: expectedCodAmount,
+            ...(isDeliveredFromTurbo
+              ? {
+                  collectedAmount: deliveredCodAmount,
+                  collectedAt: resolvedDeliveryDate || new Date(),
+                }
+              : {}),
             destinationGovernorate: existingOrder.governorate || null,
             destinationCity: existingOrder.city || null,
             destinationAddress: existingOrder.customerAddress || existingOrder.shippingAddress || null,
@@ -902,6 +951,27 @@ async function syncTurboStatusToOrder({
             currency: existingOrder.currency || 'EGP',
             metadata: JSON.stringify(turboMetaObj)
           }
+        });
+        syncedShipmentId = createdShipment?.id || null;
+      }
+
+      if (
+        syncedShipmentId &&
+        (!existingShipment || canUpdateExistingShipment) &&
+        typeof tx.shipmentEvent?.create === 'function' &&
+        String(previousShipmentStatus || '').toUpperCase() !== String(canonicalTurboStatus || '').toUpperCase()
+      ) {
+        await recordShipmentEvent(tx, {
+          companyId: existingOrder.companyId,
+          shipmentId: syncedShipmentId,
+          fromStatus: previousShipmentStatus,
+          toStatus: String(canonicalTurboStatus || '').toUpperCase(),
+          notes: noteText,
+          actorType: 'SYSTEM',
+          actorName: 'Turbo Sync',
+          metadata: { providerKey: 'TURBO', rawStatus },
+        }).catch((evErr) => {
+          console.warn('⚠️ [TURBO-SYNC] ShipmentEvent write warning:', evErr.message);
         });
       }
 

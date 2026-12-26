@@ -13,6 +13,7 @@ const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { mapHashtagStatus, FINAL_SYSTEM_STATUSES } = require('../services/hashtag/hashtagStatusMap');
 const { parseSettings } = require('../services/hashtag/hashtagCredentials');
+const { calculateCollectableCodAmount, calculateDeliveredOrderCodAmount } = require('../utils/shippingFinancialUtils');
 const {
   PAYMENT_STATUSES,
   loadCarrierStatusMappingState,
@@ -274,6 +275,9 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
     hashtagCourierName: parsed.courierName || null,
     hashtagCourierPhone: parsed.courierPhone || null,
   };
+  const deliveredCodAmount = isCarrierDelivery ? calculateDeliveredOrderCodAmount(order) : null;
+  const expectedCodAmount = isCarrierDelivery ? deliveredCodAmount : calculateCollectableCodAmount(order);
+
   if (shipment) {
     await safeQuery(() =>
       prisma.shipment.update({
@@ -285,8 +289,16 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
           status: carrierStatus,
           trackingNumber: trackingNumber || shipment.trackingNumber,
           externalShipmentId: parsed.trackingNumber || shipment.externalShipmentId,
+          ...(shipment.codAmount === null ? { codAmount: expectedCodAmount } : {}),
           metadata: JSON.stringify(shipmentMeta),
-          ...(isCarrierDelivery ? { collectedAt: deliveredAt } : {}),
+          ...(isCarrierDelivery
+            ? {
+                collectedAt: deliveredAt,
+                ...(shipment.collectedAmount === null
+                  ? { collectedAmount: shipment.codAmount ?? deliveredCodAmount }
+                  : {}),
+              }
+            : {}),
         },
       })
     , 2);
@@ -302,12 +314,13 @@ const processHashtagWebhook = async (payload = {}, options = {}) => {
           status: carrierStatus,
           trackingNumber: trackingNumber || null,
           externalShipmentId: parsed.trackingNumber || null,
+          codAmount: expectedCodAmount,
           destinationGovernorate: order.governorate || null,
           destinationCity: order.city || null,
           destinationAddress: order.customerAddress || order.shippingAddress || null,
           currency: order.currency || 'EGP',
           metadata: JSON.stringify(shipmentMeta),
-          ...(isCarrierDelivery ? { collectedAt: deliveredAt } : {}),
+          ...(isCarrierDelivery ? { collectedAt: deliveredAt, collectedAmount: deliveredCodAmount } : {}),
         },
       })
     , 2);

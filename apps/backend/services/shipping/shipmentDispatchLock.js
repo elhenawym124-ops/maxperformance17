@@ -108,6 +108,7 @@ async function releaseDispatchLock(lockHandle) {
 }
 
 const { RETURN_STATUSES } = require('./parcelStatuses');
+const { calculateCollectableCodAmount } = require('../../utils/shippingFinancialUtils');
 const INACTIVE_SHIPMENT_STATUSES = new Set(['CANCELLED', 'FAILED', ...RETURN_STATUSES]);
 
 const POST_SHIPMENT_ORDER_STATUSES = new Set([
@@ -231,6 +232,7 @@ async function syncTurboShipmentRecord(prisma, {
     const resolvedTracking = String(trackingNumber || shipmentId || '');
     const resolvedExternalId = String(shipmentId || trackingNumber || '');
     const resolvedStatus = status || 'turbo_sent';
+    const computedCodAmount = calculateCollectableCodAmount(order);
 
     if (existingShipment) {
       const existingCarrier = String(existingShipment.carrierType || '').toUpperCase();
@@ -266,6 +268,7 @@ async function syncTurboShipmentRecord(prisma, {
             externalShipmentId: resolvedExternalId || existingShipment.externalShipmentId,
             status: resolvedStatus,
             labelUrl: labelUrl || existingShipment.labelUrl || null,
+            ...(existingShipment.codAmount === null ? { codAmount: computedCodAmount } : {}),
           },
         });
       }
@@ -284,6 +287,7 @@ async function syncTurboShipmentRecord(prisma, {
         externalShipmentId: resolvedExternalId,
         status: resolvedStatus,
         labelUrl: labelUrl || null,
+        codAmount: computedCodAmount,
         destinationGovernorate: order.governorate || null,
         destinationCity: order.city || null,
         destinationAddress: order.customerAddress || order.shippingAddress || null,

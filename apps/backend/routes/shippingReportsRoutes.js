@@ -13,7 +13,7 @@ const REPORT_ROLES = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'OPERATIONS', 'MA
 
 const roleGuard = (req, res, next) => {
   if (typeof verifyToken.requireRole === 'function') {
-    return verifyToken.requireRole(REPORT_ROLES)(req, res, next);
+    return verifyToken.requireRole(REPORT_ROLES, 'orders.shipping.view')(req, res, next);
   }
   if (!req.user || !REPORT_ROLES.includes(req.user.role)) {
     return res.status(403).json({ success: false, message: 'غير مصرح' });

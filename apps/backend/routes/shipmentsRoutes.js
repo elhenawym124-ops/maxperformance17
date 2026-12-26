@@ -13,6 +13,7 @@ const {
   CARRIER_STAGE_KEYS,
   normalizeTurboStatus,
 } = require('../utils/statusNormalizer');
+const { calculateCollectableCodAmount, calculateDeliveredOrderCodAmount } = require('../utils/shippingFinancialUtils');
 const { recordShipmentEvent } = require('../services/shipping/shipmentEventService');
 const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
 const policyService = require('../services/shipping/policyService');
@@ -48,6 +49,13 @@ async function syncTurboOrdersToShipments(prisma, companyId) {
       select: {
         id: true,
         orderNumber: true,
+        status: true,
+        total: true,
+        paymentMethod: true,
+        paymentStatus: true,
+        codDepositPaid: true,
+        codDepositAmount: true,
+        deliveredAt: true,
         turboTrackingNumber: true,
         turboShipmentId: true,
         turboShipmentStatus: true,
@@ -73,6 +81,11 @@ async function syncTurboOrdersToShipments(prisma, companyId) {
       const dataToInsert = unsyncedOrders.map(ord => {
         const tracking = ord.turboTrackingNumber || ord.turboShipmentId;
         if (!tracking) return null;
+        const stage = classifyCarrierShipmentStage(ord.turboShipmentStatus || ord.status, ord.turboShipmentStatus);
+        const isDelivered = stage === 'delivered' || stage === 'remitted';
+        const codAmount = isDelivered
+          ? calculateDeliveredOrderCodAmount(ord)
+          : calculateCollectableCodAmount(ord);
         return {
           companyId,
           orderId: ord.id,
@@ -82,6 +95,13 @@ async function syncTurboOrdersToShipments(prisma, companyId) {
           trackingNumber: ord.turboTrackingNumber || null,
           externalShipmentId: ord.turboShipmentId || null,
           labelUrl: ord.turboLabelUrl || null,
+          codAmount,
+          ...(isDelivered
+            ? {
+                collectedAmount: codAmount,
+                collectedAt: ord.deliveredAt || null,
+              }
+            : {}),
           destinationGovernorate: ord.governorate || null,
           destinationCity: ord.city || null,
           destinationAddress: ord.customerAddress || ord.shippingAddress || null,

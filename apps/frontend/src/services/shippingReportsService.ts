@@ -155,6 +155,7 @@ export interface ShippingCompanyRow {
   failed: number;
   cancelled: number;
   inProgress: number;
+  resolvedCount?: number;
   deliveryRate: number;
   returnRate: number;
   avgDeliveryHours: number;
@@ -175,6 +176,7 @@ export interface ShippingCompanyTotals {
   failed: number;
   cancelled: number;
   inProgress: number;
+  resolvedCount?: number;
   deliveryRate: number;
   returnRate: number;
   avgDeliveryHours: number;
@@ -191,6 +193,7 @@ export interface ShippingCompanyTotals {
 export interface ShippingCompanyReportResponse {
   success: boolean;
   range: DateRange;
+  currency?: string;
   rows: ShippingCompanyRow[];
   totals: ShippingCompanyTotals;
   generatedAt: string;

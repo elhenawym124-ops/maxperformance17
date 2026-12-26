@@ -1,6 +1,7 @@
 const HashtagService = require('../services/hashtagService');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { HASHTAG_STATUS_MAP } = require('../services/hashtag/hashtagStatusMap');
+const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
 const {
   buildOrderDispatchLockKeys,
   acquireDispatchLock,
@@ -145,6 +146,8 @@ const createShipmentForOrder = async ({ prisma, companyId, userId, orderId }) =>
         !s.externalShipmentId,
     ) || null;
 
+    const computedCodAmount = calculateCollectableCodAmount(order);
+
     const shipment = existingShipment
       ? await safeQuery(() =>
           prisma.shipment.update({
@@ -157,6 +160,7 @@ const createShipmentForOrder = async ({ prisma, companyId, userId, orderId }) =>
               externalShipmentId: result.externalShipmentId,
               labelUrl: result.labelUrl || existingShipment.labelUrl,
               cost: result.cost ?? existingShipment.cost,
+              ...(existingShipment.codAmount === null ? { codAmount: computedCodAmount } : {}),
               metadata: JSON.stringify({ ...parseMetadata(existingShipment.metadata), ...hashtagMeta }),
             },
           })
@@ -173,6 +177,7 @@ const createShipmentForOrder = async ({ prisma, companyId, userId, orderId }) =>
               externalShipmentId: result.externalShipmentId,
               labelUrl: result.labelUrl || null,
               cost: result.cost ?? null,
+              codAmount: computedCodAmount,
               destinationGovernorate: order.governorate || null,
               destinationCity: order.city || null,
               destinationAddress: order.customerAddress || order.shippingAddress || null,

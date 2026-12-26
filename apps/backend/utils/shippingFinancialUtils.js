@@ -3,6 +3,49 @@
  * معالجة المبالغ والتحصيلات للشحن الموحد لجميع الشركات
  */
 
+const ONLINE_PREPAID_PAYMENT_METHODS = new Set([
+  'CREDIT_CARD',
+  'CARD',
+  'ONLINE',
+  'FAWRY',
+  'PAYMOB',
+  'PREPAID',
+  'KASHIER',
+  'WALLET',
+  'BANK_TRANSFER',
+  'INSTAPAY',
+  'VISA',
+  'MASTERCARD',
+  'VODAFONE_CASH',
+  'PAYPAL',
+  'STRIPE',
+  'PAID',
+]);
+
+function extractOrderNetAfterDeposit(order) {
+  let total = 0;
+  if (order.total !== undefined && order.total !== null) {
+    total = Number(order.total);
+  } else if (order.totalAmount !== undefined && order.totalAmount !== null) {
+    total = Number(order.totalAmount);
+  } else if (order.grandTotal !== undefined && order.grandTotal !== null) {
+    total = Number(order.grandTotal);
+  }
+
+  if (isNaN(total) || total <= 0) {
+    return 0;
+  }
+
+  const depositPaid = Boolean(order.codDepositPaid);
+  const depositAmount = Number(order.codDepositAmount || 0);
+
+  if (depositPaid && !isNaN(depositAmount) && depositAmount > 0) {
+    total = Math.max(0, total - depositAmount);
+  }
+
+  return Number(total.toFixed(2));
+}
+
 /**
  * حساب المبلغ الصافي الواجب تحصيله عند الاستلام (COD)
  * يراعي:
@@ -41,31 +84,31 @@ function calculateCollectableCodAmount(order) {
     return 0;
   }
 
-  // 2. استخراج إجمالي الطلب بأمان
-  let total = 0;
-  if (order.total !== undefined && order.total !== null) {
-    total = Number(order.total);
-  } else if (order.totalAmount !== undefined && order.totalAmount !== null) {
-    total = Number(order.totalAmount);
-  } else if (order.grandTotal !== undefined && order.grandTotal !== null) {
-    total = Number(order.grandTotal);
-  }
+  return extractOrderNetAfterDeposit(order);
+}
 
-  if (isNaN(total) || total <= 0) {
+/**
+ * حساب قيمة التحصيل النقدي (COD) لطلب تم تسليمه بالفعل.
+ * لا نُرجع 0 لمجرد أن paymentStatus أصبحت COMPLETED لأن شركات الشحن
+ * تحوّل paymentStatus إلى COMPLETED عند إتمام التحصيل النقدي؛ نُرجع 0 فقط
+ * لوسائل الدفع الإلكترونية/المدفوعة مسبقاً.
+ *
+ * @param {Object} order
+ * @returns {number}
+ */
+function calculateDeliveredOrderCodAmount(order) {
+  if (!order || typeof order !== 'object') {
     return 0;
   }
-
-  // 3. خصم العربون إن وجد وكان مسدداً
-  const depositPaid = Boolean(order.codDepositPaid);
-  const depositAmount = Number(order.codDepositAmount || 0);
-
-  if (depositPaid && !isNaN(depositAmount) && depositAmount > 0) {
-    total = Math.max(0, total - depositAmount);
+  const method = String(order.paymentMethod || '').trim().toUpperCase();
+  if (ONLINE_PREPAID_PAYMENT_METHODS.has(method)) {
+    return 0;
   }
-
-  return Number(total.toFixed(2));
+  return extractOrderNetAfterDeposit(order);
 }
 
 module.exports = {
   calculateCollectableCodAmount,
+  calculateDeliveredOrderCodAmount,
+  ONLINE_PREPAID_PAYMENT_METHODS,
 };
