@@ -32,6 +32,8 @@
     "inventory_check",
     "customer_info",
     "order_lookup",
+    "order_lookup_by_phone",
+    "shipment_track",
     "order_create_draft",
     "order_create_confirmed",
     "shipping_rates",
@@ -39,6 +41,7 @@
     "knowledge_search",
     "offers_list_active",
     "coupon_validate",
+    "escalate_to_human",
     "handoff_to_agent"
   ],
   "allowedSkills": [

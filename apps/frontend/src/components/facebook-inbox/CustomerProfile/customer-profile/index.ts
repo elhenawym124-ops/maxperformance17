@@ -7,3 +7,4 @@ export * from "./CustomerTimelineTab";
 export * from "./CustomerVerticalRecordsTab";
 export * from "./CustomerVerticalActionsTab";
 export * from "./BlockCustomerModal";
+export * from "./LegacyOrderSuggestionCard";

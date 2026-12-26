@@ -98,6 +98,11 @@ router.post('/:id/instagram-typing', verifyToken.authenticateToken, verifyToken.
 // 🆕 Sync Facebook Messages Route
 router.post('/:id/sync-messages', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, conversationController.syncFacebookMessages);
 
+// 🆕 Legacy Pre-Connection Chat Order Suggestion (1-click approve / dismiss)
+router.get('/:id/legacy-order-suggestion', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, conversationController.getFacebookLegacyOrderSuggestion);
+router.post('/:id/legacy-order-suggestion/approve', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, conversationController.approveFacebookLegacyOrderSuggestion);
+router.post('/:id/legacy-order-suggestion/dismiss', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, conversationController.dismissFacebookLegacyOrderSuggestion);
+
 console.log('✅ [DEBUG-ROUTE] All routes defined in conversationRoutes');
 const exportedRouter = router;
 console.log('✅ [DEBUG-ROUTE] Exporting router...');

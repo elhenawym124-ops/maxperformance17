@@ -246,6 +246,54 @@ export function useFacebookInboxSocket({
 
     socket.on('message_updated', handleMessageUpdated);
 
+    const handleConversationHistorySynced = (data: {
+      conversationId: string;
+      saved?: number;
+      historyComplete?: boolean;
+      hasPreConnectionHistory?: boolean;
+      extractedPhone?: string | null;
+    }) => {
+      if (!data?.conversationId) return;
+      if (selectedConversation?.id === data.conversationId && (data.saved || 0) > 0) {
+        loadMessages(data.conversationId);
+      }
+      window.dispatchEvent(
+        new CustomEvent('inbox:history-synced', { detail: data }),
+      );
+    };
+
+    socket.on('conversation_history_synced', handleConversationHistorySynced);
+
+    const handlePageRecentSynced = (data: {
+      pageId?: string;
+      pageName?: string | null;
+      syncedConversations?: number;
+    }) => {
+      debouncedLoadConversations(activeTabRef.current);
+      if ((data?.syncedConversations || 0) > 0) {
+        toast.success(
+          `تم جلب أحدث ${data.syncedConversations} محادثة من ${data.pageName || 'صفحة فيسبوك'} تلقائياً`,
+        );
+      }
+    };
+
+    socket.on('facebook_page_recent_synced', handlePageRecentSynced);
+
+    const handleAiEscalation = (data: {
+      conversationId?: string | null;
+      channel?: string;
+      message?: string;
+      reason?: string;
+    }) => {
+      if (data?.channel && data.channel !== channel) return;
+      toast.warning(
+        data?.message || 'محادثة تحتاج متابعة بشرية فورية',
+      );
+      debouncedLoadConversations(activeTabRef.current);
+    };
+
+    socket.on('ai:escalation', handleAiEscalation);
+
     return () => {
       socket.off('new_message', handleNewMessage);
       socket.off('messages_read', handleMessagesRead);
@@ -253,6 +301,9 @@ export function useFacebookInboxSocket({
       socket.off('conversation:ai_status_changed', handleAiStatusChanged);
       socket.off('agent:global_ai_status_changed', handleGlobalAiStatusChanged);
       socket.off('message_updated', handleMessageUpdated);
+      socket.off('conversation_history_synced', handleConversationHistorySynced);
+      socket.off('facebook_page_recent_synced', handlePageRecentSynced);
+      socket.off('ai:escalation', handleAiEscalation);
     };
   }, [
     socket,
@@ -264,6 +315,7 @@ export function useFacebookInboxSocket({
     updateConversationInList,
     userId,
     debouncedLoadConversations,
+    loadMessages,
     playNotificationSound,
     showBrowserNotification,
     markMessagesAsRead,

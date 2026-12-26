@@ -1,0 +1,210 @@
+jest.mock('../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: jest.fn(),
+}));
+
+jest.mock('../../services/orderService', () => ({
+  createOrderFromConversation: jest.fn(),
+}));
+
+jest.mock('../../services/facebookHistorySyncService', () => {
+  const actual = jest.requireActual('../../services/facebookHistorySyncService');
+  return {
+    ...actual,
+    attachExtractedPhoneToCustomer: jest.fn().mockResolvedValue('01012345678'),
+  };
+});
+
+const { getSharedPrismaClient } = require('../../services/sharedDatabase');
+const orderService = require('../../services/orderService');
+const {
+  extractLegacyOrderCandidate,
+  getLegacyOrderSuggestion,
+  approveLegacyOrderSuggestion,
+  dismissLegacyOrderSuggestion,
+} = require('../../services/legacyChatOrderService');
+
+describe('legacyChatOrderService', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('extracts structured order fields from realistic Egyptian Facebook chat', () => {
+    const candidate = extractLegacyOrderCandidate(
+      [
+        {
+          isFromCustomer: true,
+          content: 'السلام عليكم عايزة احجز كوتشي سوان أبيض مقاس 39',
+          createdAt: '2026-10-01T10:00:00Z',
+        },
+        {
+          isFromCustomer: false,
+          content: 'متاح يا فندم السعر 480 جنيه والشحن للقاهرة 50ج',
+          createdAt: '2026-10-01T10:01:00Z',
+        },
+        {
+          isFromCustomer: true,
+          content: 'تمام سجلي الاوردر رقمي ٠١٠١٢٣٤٥٦٧٨ العنوان المعادي شارع النصر عمارة 14 الدور الثالث',
+          createdAt: '2026-10-01T10:02:00Z',
+        },
+      ],
+      {
+        customer: { firstName: 'سلمى', lastName: 'طارق', phone: '' },
+        products: [
+          { id: 'prod_1', name: 'كوتشي سوان', price: 480 },
+          { id: 'prod_2', name: 'شنطة كلاسيك', price: 350 },
+        ],
+        conversationMeta: { hasPreConnectionHistory: true },
+      },
+    );
+
+    expect(candidate).not.toBeNull();
+    expect(candidate.customerName).toBe('سلمى طارق');
+    expect(candidate.customerPhone).toBe('01012345678');
+    expect(candidate.productName).toBe('كوتشي سوان');
+    expect(candidate.productId).toBe('prod_1');
+    expect(candidate.productColor).toBe('أبيض');
+    expect(candidate.productSize).toBe('39');
+    expect(candidate.productPrice).toBe(480);
+    expect(candidate.city).toBe('القاهرة');
+    expect(candidate.customerAddress).toContain('شارع النصر');
+    expect(candidate.confidence).toBeGreaterThanOrEqual(0.8);
+    expect(candidate.hasPreConnectionHistory).toBe(true);
+    expect(candidate.evidenceSnippets.length).toBeGreaterThan(0);
+  });
+
+  test('returns null for casual price inquiry without order signals', () => {
+    const candidate = extractLegacyOrderCandidate([
+      { isFromCustomer: true, content: 'بكام ده لو سمحت؟', createdAt: '2026-10-01T10:00:00Z' },
+      { isFromCustomer: false, content: 'بـ 450 جنيه يا فندم', createdAt: '2026-10-01T10:01:00Z' },
+    ]);
+    expect(candidate).toBeNull();
+  });
+
+  test('does not false-positive on size/color questions + page order form template without phone', () => {
+    const candidate = extractLegacyOrderCandidate([
+      { isFromCustomer: true, content: 'عاوزة اللون البني مقاس 3xl', createdAt: '2026-12-26T00:28:05Z' },
+      { isFromCustomer: false, content: 'لتاكيد الاوردر ممكن الإسم والعنوان ورقمين للتواصل في رساله واحده', createdAt: '2026-12-26T00:29:15Z' },
+    ]);
+    expect(candidate).toBeNull();
+  });
+
+  test('does not misclassify Arabic negation words ending in ش (مش / مفيش / مجاش) as street addresses', () => {
+    const candidate = extractLegacyOrderCandidate([
+      { isFromCustomer: true, content: 'المندوب مجاش ولا اتصل ومفيش حاجة جتلي', createdAt: '2026-12-25T10:43:22Z' },
+      { isFromCustomer: true, content: 'رقمي 01001987509', createdAt: '2026-12-25T10:44:00Z' },
+      { isFromCustomer: false, content: 'تم حجز الاوردر لحضرتك', createdAt: '2026-12-25T10:45:00Z' },
+    ]);
+    expect(candidate).not.toBeNull();
+    expect(candidate.customerAddress).toBe('');
+  });
+
+  test('skips suggesting an order that the customer explicitly cancelled at the end of the chat', () => {
+    const candidate = extractLegacyOrderCandidate([
+      { isFromCustomer: true, content: 'رقمي 01068870624 بعتلكم قبل كده', createdAt: '2026-12-21T17:00:00Z' },
+      { isFromCustomer: true, content: 'الغى الاوردر وشكرا بجد', createdAt: '2026-12-21T18:19:30Z' },
+      { isFromCustomer: false, content: 'تمام', createdAt: '2026-12-21T18:24:00Z' },
+    ]);
+    expect(candidate).toBeNull();
+  });
+
+  test('getLegacyOrderSuggestion skips when an order already exists for this conversation', async () => {
+    getSharedPrismaClient.mockReturnValue({
+      conversation: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'conv_1',
+          metadata: JSON.stringify({ hasPreConnectionHistory: true }),
+          customer: { id: 'cust_1', firstName: 'أحمد', lastName: 'حسن', phone: '01012345678' },
+        }),
+      },
+      order: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ord_existing', orderNumber: 'ORD-100' }),
+      },
+    });
+
+    const result = await getLegacyOrderSuggestion('comp_1', 'conv_1');
+    expect(result.hasSuggestion).toBe(false);
+    expect(result.reason).toBe('already_has_order');
+  });
+
+  test('approveLegacyOrderSuggestion creates order via orderService and marks conversation metadata', async () => {
+    const convUpdate = jest.fn().mockResolvedValue({});
+    getSharedPrismaClient.mockReturnValue({
+      conversation: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'conv_1',
+          metadata: JSON.stringify({ hasPreConnectionHistory: true }),
+          customer: { id: 'cust_1', firstName: 'سلمى', lastName: 'طارق', phone: '' },
+        }),
+        update: convUpdate,
+      },
+      order: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      message: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'm1',
+            isFromCustomer: true,
+            content: 'عايزة اوردر كوتشي أبيض مقاس 39 رقمي 01012345678 القاهرة شارع النصر',
+            createdAt: new Date('2026-10-01T10:00:00Z'),
+          },
+        ]),
+      },
+      product: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'كوتشي أبيض', price: 500 }]),
+      },
+    });
+
+    orderService.createOrderFromConversation.mockResolvedValue({
+      id: 'ord_new_1',
+      orderNumber: 'ORD-9001',
+      status: 'PENDING',
+      total: 550,
+    });
+
+    const result = await approveLegacyOrderSuggestion({
+      companyId: 'comp_1',
+      conversationId: 'conv_1',
+      userId: 'user_1',
+      userName: 'أدمن المتجر',
+      overrides: { productPrice: 490 },
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.order.orderNumber).toBe('ORD-9001');
+    expect(orderService.createOrderFromConversation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationId: 'conv_1',
+        customerId: 'cust_1',
+        companyId: 'comp_1',
+        productPrice: 490,
+        customerPhone: '01012345678',
+      }),
+    );
+    expect(convUpdate).toHaveBeenCalled();
+    const updatedMeta = JSON.parse(convUpdate.mock.calls[0][0].data.metadata);
+    expect(updatedMeta.legacyOrderConvertedOrderId).toBe('ord_new_1');
+    expect(updatedMeta.legacyOrderConvertedOrderNumber).toBe('ORD-9001');
+  });
+
+  test('dismissLegacyOrderSuggestion persists dismissed timestamp', async () => {
+    const convUpdate = jest.fn().mockResolvedValue({});
+    getSharedPrismaClient.mockReturnValue({
+      conversation: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'conv_1', metadata: '{}' }),
+        update: convUpdate,
+      },
+    });
+
+    const res = await dismissLegacyOrderSuggestion({
+      companyId: 'comp_1',
+      conversationId: 'conv_1',
+      userId: 'user_1',
+    });
+
+    expect(res.success).toBe(true);
+    const updatedMeta = JSON.parse(convUpdate.mock.calls[0][0].data.metadata);
+    expect(updatedMeta.legacyOrderDismissedAt).toBeTruthy();
+    expect(updatedMeta.legacyOrderDismissedBy).toBe('user_1');
+  });
+});

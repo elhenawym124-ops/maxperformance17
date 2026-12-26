@@ -25,7 +25,19 @@ CUSTOMER_CHANNELS = {
 }
 
 _CUID_RE = re.compile(r"^c[a-z0-9]{20,}$")
-_EG_PHONE_RE = re.compile(r"(?<!\d)(?:\+?20)?01[0125]\d{8}(?!\d)")
+_EG_PHONE_RE = re.compile(r"(?<!\d)(?:\+?20|0020)?0?1[0125]\d{8}(?!\d)")
+_ARABIC_DIGITS_MAP = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def _normalize_eg_phone_match(raw: str) -> str:
+    digits = re.sub(r"\D", "", raw.translate(_ARABIC_DIGITS_MAP))
+    if digits.startswith("0020"):
+        digits = "0" + digits[4:]
+    elif digits.startswith("20") and len(digits) == 12:
+        digits = "0" + digits[2:]
+    elif len(digits) == 10 and digits.startswith("1"):
+        digits = "0" + digits
+    return digits
 
 
 def looks_like_cuid(value: str | None) -> bool:
@@ -41,6 +53,12 @@ async def resolve_order_identifiers(ctx: Any) -> dict[str, str | None]:
             out["conv"] = str(ctx.conversation_id)
         if looks_like_cuid(getattr(ctx, "customer_id", None)):
             out["cust"] = str(ctx.customer_id)
+
+        external_mem = getattr(ctx, "external_memory_context", None) or {}
+        if isinstance(external_mem, dict) and external_mem.get("extractedPhone"):
+            candidate = _normalize_eg_phone_match(str(external_mem["extractedPhone"]))
+            if candidate:
+                out["phone"] = candidate
 
         import src.db.session as _db_mod
         from sqlalchemy import text as _text
@@ -61,7 +79,7 @@ async def resolve_order_identifiers(ctx: Any) -> dict[str, str | None]:
                 if row:
                     if row["cust"]:
                         out["cust"] = str(row["cust"])
-                    if row["phone"]:
+                    if row["phone"] and str(row["phone"]).strip():
                         out["phone"] = str(row["phone"]).strip()
 
                 if not out["phone"]:
@@ -76,9 +94,10 @@ async def resolve_order_identifiers(ctx: Any) -> dict[str, str | None]:
                         )
                     ).scalars().all()
                     for content in msgs:
-                        match = _EG_PHONE_RE.search(str(content or ""))
+                        normalized_text = str(content or "").translate(_ARABIC_DIGITS_MAP)
+                        match = _EG_PHONE_RE.search(normalized_text)
                         if match:
-                            out["phone"] = match.group(0)
+                            out["phone"] = _normalize_eg_phone_match(match.group(0))
                             break
     except Exception as exc:
         logger.debug("order_identifier_resolve_failed", error=str(exc))
@@ -145,10 +164,14 @@ async def build_active_order_block(
                         '(CAST(:cust AS text) IS NOT NULL AND o."customerId" = CAST(:cust AS text)) OR '
                         '(CAST(:phone AS text) IS NOT NULL AND o."customerPhone" = CAST(:phone AS text))'
                         ") "
-                        'AND o."createdAt" > now() - interval \'30 days\' '
-                        "AND o.status NOT IN ('DELIVERED','CANCELLED','DUPLICATE_ORDER','REFUNDED',"
-                        "'RETURNED','PARTIALLY_RETURNED','EXCHANGED','PARTIALLY_REFUNDED') "
-                        'ORDER BY CASE WHEN :conv IS NOT NULL AND o."conversationId" = :conv THEN 0 ELSE 1 END, '
+                        'AND ('
+                        '  (o."createdAt" > now() - interval \'30 days\' '
+                        "   AND o.status NOT IN ('DELIVERED','CANCELLED','DUPLICATE_ORDER','REFUNDED',"
+                        "   'RETURNED','PARTIALLY_RETURNED','EXCHANGED','PARTIALLY_REFUNDED')) "
+                        "  OR (o.status = 'DELIVERED' AND o.\"createdAt\" > now() - interval '14 days')"
+                        ') '
+                        "ORDER BY CASE WHEN o.status = 'DELIVERED' THEN 1 ELSE 0 END, "
+                        'CASE WHEN :conv IS NOT NULL AND o."conversationId" = :conv THEN 0 ELSE 1 END, '
                         'o."createdAt" DESC LIMIT 1'
                     ),
                     {"cid": ctx.company_id, "conv": ids["conv"], "cust": ids["cust"], "phone": ids["phone"]},

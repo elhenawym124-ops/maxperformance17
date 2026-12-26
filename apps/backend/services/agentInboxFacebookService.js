@@ -504,8 +504,10 @@ const mapFacebookMessage = (fbMessage, { psid, pageId, accessToken, conversation
     content,
     type: messageType,
     conversationId,
+    channel: 'FACEBOOK',
+    externalMessageId: fbMessage.id || null,
     isFromCustomer,
-    isRead: false,
+    isRead: true,
     attachments: attachmentsData.length > 0 ? JSON.stringify(attachmentsData) : null,
     metadata: JSON.stringify({
       platform: 'facebook',

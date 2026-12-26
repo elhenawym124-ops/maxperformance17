@@ -17,6 +17,8 @@ import {
   CustomerVerticalActionsTab,
   extractVerticalRecords,
   BlockCustomerModal,
+  LegacyOrderSuggestionCard,
+  LegacyOrderSuggestion,
 } from "./customer-profile";
 
 const mapOrderItems = (rawItems: unknown) =>
@@ -75,6 +77,11 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
   const [phoneUpdateMessage, setPhoneUpdateMessage] = useState<string | null>(null);
   const [previewOrder, setPreviewOrder] = useState<any | null>(null);
   const [searchOrderPhone, setSearchOrderPhone] = useState("");
+  const [legacySuggestion, setLegacySuggestion] = useState<LegacyOrderSuggestion | null>(null);
+  const [approvingLegacy, setApprovingLegacy] = useState(false);
+  const [dismissingLegacy, setDismissingLegacy] = useState(false);
+  const [legacyError, setLegacyError] = useState<string | null>(null);
+  const [legacySuccessMsg, setLegacySuccessMsg] = useState<string | null>(null);
 
   const {
     orders,
@@ -124,6 +131,114 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
     });
   }, [conversation?.customerId, conversation?.id, conversation?.customerPhone, loadCustomerData]);
 
+  const fetchLegacySuggestion = async (convId?: string) => {
+    if (!convId || (conversation?.platform && conversation.platform.toLowerCase() !== "facebook")) {
+      setLegacySuggestion(null);
+      return;
+    }
+    try {
+      const response = await apiClient.get<{
+        success?: boolean;
+        data?: { hasSuggestion?: boolean; suggestion?: LegacyOrderSuggestion | null };
+      }>(`/conversations/${convId}/legacy-order-suggestion`);
+      const payload = response.data?.data;
+      if (payload?.hasSuggestion && payload.suggestion) {
+        setLegacySuggestion(payload.suggestion);
+      } else {
+        setLegacySuggestion(null);
+      }
+    } catch {
+      setLegacySuggestion(null);
+    }
+  };
+
+  useEffect(() => {
+    setLegacyError(null);
+    setLegacySuccessMsg(null);
+    fetchLegacySuggestion(conversation?.id);
+  }, [conversation?.id, conversation?.platform]);
+
+  useEffect(() => {
+    const onHistorySynced = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        conversationId?: string;
+        extractedPhone?: string | null;
+      }>).detail;
+      if (!detail?.conversationId || detail.conversationId !== conversation?.id) return;
+      fetchLegacySuggestion(conversation.id);
+      if (detail.extractedPhone || conversation.customerId) {
+        loadCustomerData(conversation.customerId || "", {
+          conversationId: conversation.id,
+          phone: detail.extractedPhone || conversation.customerPhone || customer?.phone || undefined,
+        });
+      }
+    };
+
+    window.addEventListener("inbox:history-synced", onHistorySynced);
+    return () => window.removeEventListener("inbox:history-synced", onHistorySynced);
+  }, [conversation?.id, conversation?.customerId, conversation?.customerPhone, customer?.phone, loadCustomerData]);
+
+  const handleApproveLegacyOrder = async (overrides: Partial<LegacyOrderSuggestion>) => {
+    if (!conversation?.id) return;
+    setApprovingLegacy(true);
+    setLegacyError(null);
+    try {
+      const response = await apiClient.post<{
+        success?: boolean;
+        message?: string;
+        order?: any;
+      }>(`/conversations/${conversation.id}/legacy-order-suggestion/approve`, overrides);
+
+      if (response.data?.success) {
+        setLegacySuggestion(null);
+        setLegacySuccessMsg(response.data.message || "تم تسجيل الطلب القديم بنجاح");
+        setTimeout(() => setLegacySuccessMsg(null), 5000);
+        if (response.data.order) {
+          window.dispatchEvent(
+            new CustomEvent("inbox:order-created", {
+              detail: {
+                conversationId: conversation.id,
+                orderId: response.data.order.id,
+                orderNumber: response.data.order.orderNumber,
+                order: response.data.order,
+              },
+            }),
+          );
+        }
+        setActiveTab("orders");
+      } else {
+        setLegacyError(response.data?.message || "تعذر تسجيل الطلب القديم");
+      }
+    } catch (error: unknown) {
+      const apiError = error as ApiErrorLike;
+      setLegacyError(
+        apiError.response?.data?.message ||
+          apiError.response?.data?.error ||
+          apiError.message ||
+          "حدث خطأ أثناء تسجيل الطلب",
+      );
+    } finally {
+      setApprovingLegacy(false);
+    }
+  };
+
+  const handleDismissLegacyOrder = async () => {
+    if (!conversation?.id) return;
+    setDismissingLegacy(true);
+    setLegacyError(null);
+    try {
+      await apiClient.post(`/conversations/${conversation.id}/legacy-order-suggestion/dismiss`, {});
+      setLegacySuggestion(null);
+    } catch (error: unknown) {
+      const apiError = error as ApiErrorLike;
+      setLegacyError(
+        apiError.response?.data?.message || apiError.message || "تعذر تجاهل المقترح",
+      );
+    } finally {
+      setDismissingLegacy(false);
+    }
+  };
+
   useEffect(() => {
     const onOrderEvt = (event: Event) => {
       const detail = (event as CustomEvent<any>).detail;
@@ -171,6 +286,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
       if (response.data?.success) {
         setSyncMessage(`تم: ${response.data.message || "تم جلب الرسائل بنجاح"}`);
         if (conversation.customerId) loadCustomerData(conversation.customerId);
+        fetchLegacySuggestion(conversation.id);
       } else {
         setSyncMessage(`خطأ: ${response.data?.message || "فشل في جلب الرسائل"}`);
       }
@@ -259,6 +375,23 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
             <Sparkles size={13} className="text-primary-foreground shrink-0" />
             <span className="truncate">{verticalCapabilities.primaryAction.label}</span>
           </button>
+        </div>
+      )}
+
+      {/* 1-Click Legacy Chat Order Approval Card (for unregistered orders found in synced Facebook history) */}
+      {!isNonCommerceVertical && legacySuggestion && (
+        <LegacyOrderSuggestionCard
+          suggestion={legacySuggestion}
+          approving={approvingLegacy}
+          dismissing={dismissingLegacy}
+          errorMessage={legacyError}
+          onApprove={handleApproveLegacyOrder}
+          onDismiss={handleDismissLegacyOrder}
+        />
+      )}
+      {legacySuccessMsg && (
+        <div className="mx-2 mt-2 mb-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          {legacySuccessMsg}
         </div>
       )}
 

@@ -496,11 +496,16 @@ const processSinglePage = async ({ page, existingPageInDB, companyId, appKey, ac
 
   return {
     outcome: "saved",
-    saved: { pageId: page.id, pageAccessToken: page.access_token },
+    saved: {
+      pageId: page.id,
+      pageName: page.name,
+      pageAccessToken: page.access_token,
+      connectedAt: new Date().toISOString(),
+    },
   };
 };
 
-const runPostImportTasks = async (savedPages) => {
+const runPostImportTasks = async (savedPages, companyId = null) => {
   if (savedPages.length === 0) return;
   const prisma = getSharedPrismaClient();
 
@@ -583,6 +588,33 @@ const runPostImportTasks = async (savedPages) => {
   });
 
   console.log(`✅ [BG-OAuth] Finished background processing for ${savedPages.length} pages.`);
+
+  // Silent Recent-Window Backfill for newly connected pages (zero-config UX for beginner merchants).
+  // Bounded for multi-page agency accounts so huge imports never blast Meta APIs.
+  if (companyId && savedPages.length > 0) {
+    try {
+      const { scheduleRecentPageConversationsSync } = require("./facebookHistorySyncService");
+      const pagesToWarm = savedPages.slice(0, 5);
+      const maxConversationsPerPage = savedPages.length <= 3 ? 40 : 15;
+      for (const page of pagesToWarm) {
+        await scheduleRecentPageConversationsSync({
+          companyId,
+          pageId: page.pageId,
+          pageName: page.pageName || null,
+          pageAccessToken: page.pageAccessToken,
+          pageConnectedAt: page.connectedAt || new Date().toISOString(),
+          maxConversations: maxConversationsPerPage,
+          lookbackDays: 14,
+          messagesPerConversation: 30,
+        });
+      }
+      console.log(
+        `📥 [BG-OAuth] Scheduled silent recent-conversation warm sync for ${pagesToWarm.length} page(s) (limit=${maxConversationsPerPage}/page)`,
+      );
+    } catch (syncScheduleErr) {
+      console.warn(`⚠️ [BG-OAuth] Failed scheduling silent recent sync:`, syncScheduleErr.message);
+    }
+  }
 };
 
 const executePageImportJob = async (job) => {
@@ -726,10 +758,10 @@ const executePageImportJob = async (job) => {
       lastError: String(detail),
     });
   } finally {
-    // Post-import tasks (webhook subscriptions + Instagram linking) run after
-    // the progress is finalised so the UI can move on immediately.
+    // Post-import tasks (webhook subscriptions + Instagram linking + silent recent sync)
+    // run after the progress is finalised so the UI can move on immediately.
     try {
-      await runPostImportTasks(savedPages);
+      await runPostImportTasks(savedPages, companyId);
     } catch (fatalBgError) {
       console.error("❌ [BG-OAuth] Fatal error in background processing:", fatalBgError.message);
     }

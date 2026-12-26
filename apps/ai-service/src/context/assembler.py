@@ -890,6 +890,40 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                 scratchpad_xml += "\n<session_state>\n" + "\n".join(state_lines) + "\n</session_state>"
             dynamic_sections.append(("session_state", scratchpad_xml))
 
+            # Pre-connection Facebook history guard (Legacy Chat Orders Protection)
+            if session_state.get("hasPreConnectionHistory") or session_state.get("historySyncInProgress"):
+                connected_at_str = str(session_state.get("pageConnectedAt") or "").strip()
+                extracted_phone_str = str(session_state.get("extractedPhone") or "").strip()
+                sync_in_progress = bool(session_state.get("historySyncInProgress"))
+                legacy_lines = [
+                    "\n<legacy_history_guard>",
+                    "  هذا العميل قديم وله محادثات سابقة على صفحة فيسبوك قبل ربط الصفحة بالنظام"
+                    + (f" (تاريخ ربط الصفحة: {connected_at_str})" if connected_at_str else "")
+                    + ".",
+                ]
+                if extracted_phone_str:
+                    legacy_lines.append(
+                        f"  رقم الموبايل المستخرج من محادثته القديمة: {extracted_phone_str} "
+                        "(استخدميه مع أداة order_lookup_by_phone للبحث عن طلباته قبل أن تسأليه عن رقمه)."
+                    )
+                if sync_in_progress:
+                    legacy_lines.append(
+                        "  ملاحظة: جاري استكمال تحميل باقي الرسائل الأقدم في الخلفية؛ قد توجد تفاصيل إضافية أقدم من آخر 50 رسالة."
+                    )
+                legacy_lines.extend([
+                    "  قواعد إلزامية لحماية تجربة العميل:",
+                    "  1. لا ترحّبي به كأنه عميل يتواصل لأول مرة؛ استكملي الحديث بسلاسة بناءً على تاريخ المحادثة.",
+                    "  2. إذا سأل عن طلب أو شحنة أو تبديل أو استرجاع ولم يظهر له طلب في <active_order>:",
+                    "     - ابحثي أولاً بأداة order_lookup_by_phone برقم موبايله (المستخرج أو اسأليه عن رقم موبايله بلطف — لا تطلبي رقم الأوردر).",
+                    "     - إذا ظهر كود شحن/تتبع في المحادثة القديمة، جربي shipment_track.",
+                    "  3. إذا لم تجدي الطلب في النظام بعد البحث، لكن يوجد ذكر لطلب في الرسائل القديمة أو يؤكد العميل أنه طلب سابقاً:",
+                    "     - يُمنع منعاً باتاً إنكار وجود الطلب أو قول 'لا يوجد لك طلب مسجل'.",
+                    "     - يُمنع منعاً باتاً افتراض أو تأليف حالة الشحن من كلام الشات القديم فقط (فربما تم تعديله أو إلغاؤه هاتفياً).",
+                    "     - طمئني العميل بلطف بأنك ستراجعين تفاصيل طلبه من السجل مع فريق المتابعة حالاً، واستدعي escalate_to_human أو handoff_to_agent مع ملخص واضح لكل تفاصيل الطلب الظاهرة في الشات القديم (المنتج، المقاس/اللون، الموبايل، العنوان، السعر).",
+                    "</legacy_history_guard>",
+                ])
+                dynamic_sections.append(("legacy_history_guard", "\n".join(legacy_lines)))
+
         # 5. Merchant Guardrails (Dynamic rules matching current user query)
         _agent = ctx.agent
         if _agent and ctx.session:

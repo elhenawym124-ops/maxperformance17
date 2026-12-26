@@ -24,6 +24,10 @@ const { Worker } = require('bullmq');
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const redisConfig = require('../config/redis');
 const { processFacebookMessage, processFacebookComment, processReadReceipt } = require('../services/webhookService');
+const {
+    syncFullFacebookConversationHistory,
+    syncRecentPageConversations,
+} = require('../services/facebookHistorySyncService');
 const { syncTurboStatusToOrder } = require('../services/turboStatusSyncService');
 const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
 
@@ -60,6 +64,16 @@ function startWebhookWorker() {
                 case 'facebook-read-receipt':
                     // console.log(`👷 [WORKER] Processing Facebook read receipt`);
                     await processReadReceipt(data);
+                    break;
+
+                case 'facebook-history-sync':
+                    console.log(`👷 [WORKER] Continuing full Facebook history sync for conversation ${data.conversationId}...`);
+                    await syncFullFacebookConversationHistory(data);
+                    break;
+
+                case 'facebook-page-recent-sync':
+                    console.log(`👷 [WORKER] Running silent recent conversations sync for page ${data.pageId}...`);
+                    await syncRecentPageConversations(data);
                     break;
 
                 case 'turbo-status-update':

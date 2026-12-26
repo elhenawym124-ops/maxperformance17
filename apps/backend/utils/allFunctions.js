@@ -1498,7 +1498,7 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
         }
         return await prisma.facebookPage.findUnique({
           where: { pageId: messagePageId },
-          select: { id: true }
+          select: { id: true, connectedAt: true }
         });
       }, 'findFacebookPage');
 
@@ -2168,11 +2168,12 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
         }
       }
 
+      let previewMetadataUpdatePromise = null;
       if (lastMessagePreview) {
         const updateConvStartTime = Date.now();
-        // ⚡ OPTIMIZATION: Don't await - update in background
+        // ⚡ OPTIMIZATION: Don't await before socket emit, but await before history sync metadata write to prevent clobbering
         // 🔧 FIX: Clear lastSenderName from metadata when customer sends a message
-        safeQuery(async () => {
+        previewMetadataUpdatePromise = safeQuery(async () => {
           const { getSharedPrismaClientAsync } = require('../services/sharedDatabase');
           const prisma = await getSharedPrismaClientAsync();
           return await prisma.conversation.findUnique({
@@ -2258,6 +2259,56 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
       }
 
       console.log(`⏱️ [TIMING-${messageId.slice(-8)}] [${Date.now() - handleStartTime}ms] ✅ [HANDLE] Total handleFacebookMessage time - Message should be visible now!`);
+
+      // ── 📜 Auto-sync historical Facebook messages on first contact (before welcome bot & AI) ──
+      let fbHistorySyncInfo = null;
+      if (customer.companyId && pageData?.pageAccessToken) {
+        let needsHistorySync = Boolean(isNewConversation);
+        if (!needsHistorySync && conversation?.metadata) {
+          try {
+            const existingMeta = typeof conversation.metadata === 'string'
+              ? JSON.parse(conversation.metadata)
+              : conversation.metadata;
+            if (!existingMeta?.historySyncedAt) {
+              needsHistorySync = true;
+            } else {
+              fbHistorySyncInfo = {
+                synced: true,
+                alreadySynced: true,
+                hasPreConnectionHistory: Boolean(existingMeta.hasPreConnectionHistory),
+                historyComplete: Boolean(existingMeta.historyComplete),
+                historySyncInProgress: Boolean(existingMeta.historySyncInProgress),
+                extractedPhone: existingMeta.extractedPhone || null,
+                pageConnectedAt: existingMeta.pageConnectedAt || (facebookPage?.connectedAt ? new Date(facebookPage.connectedAt).toISOString() : null),
+              };
+            }
+          } catch (_) {
+            needsHistorySync = true;
+          }
+        } else if (!conversation?.metadata) {
+          needsHistorySync = true;
+        }
+
+        if (needsHistorySync) {
+          try {
+            if (previewMetadataUpdatePromise) {
+              await previewMetadataUpdatePromise.catch(() => {});
+            }
+            const { ensureInitialFacebookHistorySynced } = require('../services/facebookHistorySyncService');
+            fbHistorySyncInfo = await ensureInitialFacebookHistorySynced({
+              conversationId: conversation.id,
+              companyId: customer.companyId,
+              customerId: customer.id,
+              psid: senderId,
+              pageId: messagePageId,
+              pageAccessToken: pageData.pageAccessToken,
+              pageConnectedAt: facebookPage?.connectedAt || null,
+            });
+          } catch (historySyncErr) {
+            console.warn(`⚠️ [FB-HISTORY-SYNC] Auto-sync hook failed for conv ${conversation.id}:`, historySyncErr.message);
+          }
+        }
+      }
 
       // ── 🤖 Bot automation for Facebook Messenger (no-AI rules: welcome / keyword / default) ──
       let botHandledFb = false;
@@ -2780,6 +2831,35 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
                 }
               } catch (branchErr) {}
 
+              let historyMemoryFields = {};
+              try {
+                const latestConvForHistory = await prisma.conversation.findUnique({
+                  where: { id: first.conversationId },
+                  select: { metadata: true }
+                });
+                const latestConvMeta = latestConvForHistory?.metadata
+                  ? (typeof latestConvForHistory.metadata === 'string'
+                    ? JSON.parse(latestConvForHistory.metadata)
+                    : latestConvForHistory.metadata)
+                  : {};
+                const hasPreConnectionHistory = Boolean(
+                  latestConvMeta.hasPreConnectionHistory ?? fbHistorySyncInfo?.hasPreConnectionHistory
+                );
+                const pageConnectedAtIso =
+                  latestConvMeta.pageConnectedAt ||
+                  fbHistorySyncInfo?.pageConnectedAt ||
+                  (facebookPage?.connectedAt ? new Date(facebookPage.connectedAt).toISOString() : undefined);
+                const historySyncInProgress = Boolean(
+                  latestConvMeta.historySyncInProgress ?? fbHistorySyncInfo?.historySyncInProgress
+                );
+                const extractedPhone = latestConvMeta.extractedPhone || fbHistorySyncInfo?.extractedPhone || undefined;
+
+                if (hasPreConnectionHistory) historyMemoryFields.hasPreConnectionHistory = true;
+                if (pageConnectedAtIso) historyMemoryFields.pageConnectedAt = pageConnectedAtIso;
+                if (historySyncInProgress) historyMemoryFields.historySyncInProgress = true;
+                if (extractedPhone) historyMemoryFields.extractedPhone = extractedPhone;
+              } catch (_) {}
+
               const aiSdkClient = require('../services/aiSdkClient');
               const result = await aiSdkClient.sendChatMessage({
                 companyId: first.companyId,
@@ -2794,6 +2874,7 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
                   genderInstruction: genderInfo.instruction,
                   customerName: customerFullName || undefined,
                   companyBranchInfo,
+                  ...historyMemoryFields,
                 },
               });
 

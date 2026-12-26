@@ -36,6 +36,9 @@ module.exports = {
 
   // From facebookSyncController
   syncFacebookMessages: facebookSyncController.syncFacebookMessages,
+  getFacebookLegacyOrderSuggestion: facebookSyncController.getFacebookLegacyOrderSuggestion,
+  approveFacebookLegacyOrderSuggestion: facebookSyncController.approveFacebookLegacyOrderSuggestion,
+  dismissFacebookLegacyOrderSuggestion: facebookSyncController.dismissFacebookLegacyOrderSuggestion,
 
   // From messageActionsController
   getMessages: messageActionsController.getMessages,
