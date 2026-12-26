@@ -626,10 +626,17 @@ export interface FacebookAdAccountBillingHealth {
   fundingSourceDisplay?: string | null;
   amountSpent?: number | null;
   amountSpentRaw?: number | null;
+  /** The bill due to Meta, not money left. */
   balance?: number | null;
   balanceRaw?: number | null;
   spendCap?: number | null;
   spendCapRaw?: number | null;
+  /** null when Meta does not say how the account pays. */
+  isPrepaid?: boolean | null;
+  /** null on a prepaid account means the amount could not be read. */
+  prepaidLeft?: number | null;
+  /** null when the account has no spending limit. */
+  capLeft?: number | null;
   adTrustDsl?: number | null;
   adTrustDslRaw?: number | null;
   warnings?: Array<{

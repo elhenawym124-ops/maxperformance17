@@ -115,6 +115,7 @@ describe("facebookAdsController Ad Account context", () => {
           hasFundingSource: true,
           amountSpent: 276404.66,
           spendCap: 500000,
+          capLeft: 223595.34,
         }),
       }),
     );

@@ -82,10 +82,6 @@ const FacebookAdsDashboard: React.FC = () => {
     selectedAdAccount?.billingHealth?.currency ||
     "EGP";
   const selectedReportingTimezone = selectedAdAccount?.timezone_name;
-  const selectedAccountBalance =
-    (selectedAdAccount?.billingHealth?.balance as number | undefined) ?? null;
-  const selectedFundingDisplay =
-    (selectedAdAccount?.billingHealth?.fundingSourceDisplay as string | undefined) || null;
 
   const queryAdAccountId = searchParams.get("adAccountId");
   const activeAdAccountId = selectedAdAccountId || queryAdAccountId || "";
@@ -276,10 +272,9 @@ const FacebookAdsDashboard: React.FC = () => {
           isEn={isEn}
           performanceSummary={performanceSummary}
           refreshing={refreshing}
-          selectedAccountBalance={selectedAccountBalance}
+          selectedBilling={selectedAdAccount?.billingHealth ?? null}
           selectedAdAccountId={selectedAdAccountId}
           selectedCurrency={selectedCurrency}
-          selectedFundingDisplay={selectedFundingDisplay}
           setCopilotOpen={setCopilotOpen}
           setShowHealthTips={setShowHealthTips}
           showHealthTips={showHealthTips}

@@ -7,6 +7,7 @@
  */
 
 import type {
+  FacebookAdAccountBillingHealth,
   FacebookCampaign,
   FacebookAdsPerformanceSummary,
   FacebookAdsBudgetAlertRule,
@@ -192,54 +193,26 @@ export const formatNumber = (value?: number, maximumFractionDigits = 0) => {
 export const formatPercentage = (value?: number) =>
   `${formatNumber(value || 0, 2)}%`;
 
-const ARABIC_INDIC_MAP: Record<string, string> = {
-  "٠": "0",
-  "١": "1",
-  "٢": "2",
-  "٣": "3",
-  "٤": "4",
-  "٥": "5",
-  "٦": "6",
-  "٧": "7",
-  "٨": "8",
-  "٩": "9",
-  "٬": ",",
-  "٫": ".",
-};
-
-export const normalizeDigits = (input: string) =>
-  input.replace(/[٠-٩٬٫]/g, (ch) => ARABIC_INDIC_MAP[ch] ?? ch);
-
-export const normalizeFundingDisplay = (
-  raw?: string | null,
-  balance?: number | null,
+/** The account's money line: what a prepaid account has left, otherwise the bill due to Meta. */
+export const getAccountMoneyLine = (
+  billing?: FacebookAdAccountBillingHealth | null,
   currency = "EGP",
   isEn = false,
-): string | null => {
-  if (!raw && (balance === undefined || balance === null)) return null;
-
-  if (raw) {
-    const normalized = normalizeDigits(String(raw)).trim();
-    const balanceMatch = normalized.match(/([\d,]+\.?\d*)/);
-    const isPrepaidBalance = /الرصيد|balance|available/i.test(normalized);
-    if (isPrepaidBalance && balanceMatch) {
-      const numeric = Number(balanceMatch[1].replace(/,/g, ""));
-      if (Number.isFinite(numeric)) {
-        return isEn
-          ? `Available Balance: ${formatCurrency(numeric, currency)}`
-          : `الرصيد المتوفر: ${formatCurrency(numeric, currency)}`;
-      }
-    }
-    // Strip duplicate currency suffixes like "(ج.م. 2,266.75 EGP)"
-    return normalized
-      .replace(/ج\.م\.?\s*([\d,]+\.?\d*)\s*EGP/gi, "$1 ج.م")
-      .replace(/\s+/g, " ")
-      .trim();
+): { label: string; value: string } | null => {
+  if (billing?.isPrepaid) {
+    return {
+      label: isEn ? "Balance left" : "الرصيد المتبقي",
+      value:
+        billing.prepaidLeft == null
+          ? isEn ? "Unreadable" : "غير مقروء"
+          : formatCurrency(billing.prepaidLeft, currency),
+    };
   }
-
-  return isEn
-    ? `Available Balance: ${formatCurrency(balance || 0, currency)}`
-    : `الرصيد المتوفر: ${formatCurrency(balance || 0, currency)}`;
+  if (billing?.balance == null) return null;
+  return {
+    label: isEn ? "Owed to Meta" : "المستحق لـ Meta",
+    value: formatCurrency(billing.balance, currency),
+  };
 };
 
 export interface PrimaryResultMeta {

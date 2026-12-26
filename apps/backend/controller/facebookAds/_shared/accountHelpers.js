@@ -4,6 +4,7 @@
 const { getSharedPrismaClient, FacebookAdsService } = require("./dependencies");
 const { toNullableNumber, toMajorCurrencyUnit } = require("./utils");
 const { isHiddenAdAccount } = require("../../../utils/facebookAdAccountVisibility");
+const { readMoneyLeft } = require("../../../utils/facebookAdMoneyLeft");
 
 function sanitizeFacebookAdAccountForClient(adAccount) {
   if (!adAccount || typeof adAccount !== "object") {
@@ -116,6 +117,7 @@ function buildAdAccountBillingHealth(accountData) {
     balanceRaw,
     spendCap: toMajorCurrencyUnit(spendCapRaw),
     spendCapRaw,
+    ...readMoneyLeft(accountData),
     adTrustDsl: toMajorCurrencyUnit(adTrustDslRaw),
     adTrustDslRaw,
     warnings,

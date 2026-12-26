@@ -25,6 +25,7 @@ import {
 import {
   formatCurrency,
   formatDate,
+  getAccountMoneyLine,
   getApiErrorMessage,
 } from "../../utils/facebookAdsHelpers";
 
@@ -122,12 +123,8 @@ export const BudgetAlertsPage: React.FC = () => {
     selectedAdAccount?.billingHealth?.currency ||
     "EGP";
 
-  const selectedAccountBalance = selectedAdAccount?.billingHealth?.balance ?? null;
-  const selectedSpendCapRemaining =
-    selectedAdAccount?.billingHealth?.spendCap != null
-      ? selectedAdAccount.billingHealth.spendCap -
-        (selectedAdAccount.billingHealth.amountSpent || 0)
-      : null;
+  const moneyLine = getAccountMoneyLine(selectedAdAccount?.billingHealth, selectedCurrency, isEn);
+  const selectedSpendCapRemaining = selectedAdAccount?.billingHealth?.capLeft ?? null;
 
   const selectedAccountAlertRules = useMemo(
     () =>
@@ -391,19 +388,14 @@ export const BudgetAlertsPage: React.FC = () => {
         <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm dark:border-border dark:bg-muted sm:p-4">
             <div className="flex items-center justify-between text-xs font-bold text-muted-foreground dark:text-muted-foreground">
-              <span>{isEn ? "Available Account Balance" : "رصيد الحساب المتاح"}</span>
+              <span>{moneyLine?.label ?? (isEn ? "Owed to Meta" : "المستحق لـ Meta")}</span>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success dark:bg-success/15 dark:text-success">
                 <Zap className="h-4 w-4" />
               </div>
             </div>
-            <div className="mt-2 text-base font-black text-success dark:text-success sm:text-xl">
-              {selectedAccountBalance === null
-                ? (isEn ? "Unspecified" : "غير محدد")
-                : formatCurrency(selectedAccountBalance, selectedCurrency)}
+            <div className="mt-2 text-base font-black text-foreground dark:text-muted-foreground sm:text-xl">
+              {moneyLine?.value ?? (isEn ? "Unspecified" : "غير محدد")}
             </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {isEn ? "Real active balance on Meta" : "الرصيد الفعلي الجاري لدى Meta"}
-            </p>
           </div>
 
           <div className="rounded-xl border border-border bg-white p-3.5 shadow-sm dark:border-border dark:bg-muted sm:p-4">

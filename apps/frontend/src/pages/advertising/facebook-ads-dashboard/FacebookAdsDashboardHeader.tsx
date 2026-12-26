@@ -28,9 +28,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../../components/ui/dropdown-menu";
-import { normalizeFundingDisplay } from "../../../utils/facebookAdsHelpers";
+import { getAccountMoneyLine } from "../../../utils/facebookAdsHelpers";
 import type {
   FacebookAdAccount,
+  FacebookAdAccountBillingHealth,
   FacebookAdsPerformanceSummary,
 } from "../../../services/facebookAdsService";
 import type { DashboardFilters } from "../../../utils/facebookAdsDashboardTypes";
@@ -47,10 +48,9 @@ interface FacebookAdsDashboardHeaderProps {
   isEn: boolean;
   performanceSummary: FacebookAdsPerformanceSummary | null;
   refreshing: boolean;
-  selectedAccountBalance: number | null;
   selectedAdAccountId: string;
+  selectedBilling: FacebookAdAccountBillingHealth | null;
   selectedCurrency: string;
-  selectedFundingDisplay: string | null;
   setCopilotOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setShowHealthTips: React.Dispatch<React.SetStateAction<boolean>>;
   showHealthTips: boolean;
@@ -69,10 +69,9 @@ const FacebookAdsDashboardHeader: React.FC<FacebookAdsDashboardHeaderProps> = ({
   isEn,
   performanceSummary,
   refreshing,
-  selectedAccountBalance,
   selectedAdAccountId,
+  selectedBilling,
   selectedCurrency,
-  selectedFundingDisplay,
   setCopilotOpen,
   setShowHealthTips,
   showHealthTips,
@@ -92,16 +91,7 @@ const FacebookAdsDashboardHeader: React.FC<FacebookAdsDashboardHeaderProps> = ({
     return Array.from(groups.entries());
   }, [adAccounts, isEn]);
   const accountHealth = performanceSummary?.accountHealth;
-  const normalizedBalanceText = normalizeFundingDisplay(
-    selectedFundingDisplay,
-    selectedAccountBalance,
-    selectedCurrency,
-    isEn,
-  );
-  const compactBalanceText =
-    normalizedBalanceText
-      ?.replace(/^(?:الرصيد المتوفر|Available Balance)\s*:\s*/i, "")
-      .trim() || normalizedBalanceText;
+  const moneyLine = getAccountMoneyLine(selectedBilling, selectedCurrency, isEn);
 
   return (
     <section className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3.5 xl:flex xl:flex-wrap xl:items-center xl:justify-between xl:gap-2">
@@ -156,7 +146,7 @@ const FacebookAdsDashboardHeader: React.FC<FacebookAdsDashboardHeaderProps> = ({
                   </span>
                 </DropdownMenuItem>
               )}
-              {normalizedBalanceText && (
+              {moneyLine && (
                 <DropdownMenuItem
                   onClick={() =>
                     navigate(
@@ -168,13 +158,13 @@ const FacebookAdsDashboardHeader: React.FC<FacebookAdsDashboardHeaderProps> = ({
                   className="min-h-11 cursor-pointer"
                 >
                   <CreditCard className="h-4 w-4 text-muted-foreground" />
-                  <span>{isEn ? "Available balance" : "الرصيد المتوفر"}</span>
-                  <span className="ms-auto font-mono tabular-nums text-xs text-muted-foreground">
-                    {compactBalanceText}
+                  <span>{moneyLine.label}</span>
+                  <span className="ms-auto tabular-nums text-xs text-muted-foreground">
+                    {moneyLine.value}
                   </span>
                 </DropdownMenuItem>
               )}
-              {(accountHealth || normalizedBalanceText) && <DropdownMenuSeparator />}
+              {(accountHealth || moneyLine) && <DropdownMenuSeparator />}
               <DropdownMenuItem
                 onClick={() => setCopilotOpen(true)}
                 className="min-h-11 cursor-pointer"
