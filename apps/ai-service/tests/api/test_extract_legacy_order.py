@@ -522,3 +522,45 @@ async def test_ai_extract_transcribes_voice_notes_and_injects_into_transcript(mo
     assert res["data"]["suggestion"]["customerPhone"] == "01099887766"
     assert "[رسالة صوتية #1 مفرّغة]:" in captured_prompt[0]
     assert "01099887766" in captured_prompt[0]
+
+
+@pytest.mark.asyncio
+async def test_ai_extract_retries_next_provider_when_first_returns_truncated_json(monkeypatch):
+    """If provider #1 returns truncated/invalid JSON, retries provider #2 instead of failing with 502."""
+    called: list[tuple[str, str]] = []
+    valid_json = {
+        "has_order": True,
+        "order_status": "confirmed_or_active",
+        "status_note": "طلب مؤكد",
+        "customer_name": "منى",
+        "customer_phone": "01001987509",
+        "product_name": "سوت",
+        "product_price": 550,
+        "shipping_cost": 70,
+        "quantity": 1,
+        "confidence": 0.95,
+    }
+
+    class FakeClient:
+        def __init__(self, prov, mdl):
+            self.prov = prov
+            self.mdl = mdl
+
+        async def get_response(self, messages, options):
+            assert options.get("max_tokens", 0) >= 2000
+            if len(called) == 1:
+                return SimpleNamespace(text='{"has_order": true, "status_note": "مقطوع')
+            return SimpleNamespace(text=json.dumps(valid_json, ensure_ascii=False))
+
+    async def fake_build_provider(provider_type, model, company_id):
+        called.append((provider_type, model))
+        return FakeClient(provider_type, model)
+
+    monkeypatch.setattr("src.api.admin.orders.build_provider_client_async", fake_build_provider)
+
+    res = await extract_legacy_order_from_chat(_sample_request())
+    assert res["success"] is True
+    assert len(called) == 2
+    assert called[0] == ("GOOGLE", "gemini-2.5-flash")
+    assert called[1] == ("DEEPSEEK", "deepseek-flash")
+    assert res["data"]["suggestion"]["productPrice"] == 550.0

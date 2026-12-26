@@ -627,26 +627,26 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
                 attempts.append((prov, mdl, user_content, attached_images_count))
         # Graceful text-only fallback if multimodal providers fail
         for prov, mdl in [
-            ("DEEPSEEK", "deepseek-flash"),
             ("GOOGLE", "gemini-2.5-flash"),
+            ("DEEPSEEK", "deepseek-flash"),
             ("GROQ", "openai/gpt-oss-120b"),
             ("OLLAMA", "gemma4:31b-cloud"),
         ]:
             attempts.append((prov, mdl, text_prompt, 0))
     else:
         for prov, mdl in [
-            ("DEEPSEEK", "deepseek-flash"),
             ("GOOGLE", "gemini-2.5-flash"),
+            ("DEEPSEEK", "deepseek-flash"),
             ("GROQ", "openai/gpt-oss-120b"),
             ("OLLAMA", "gemma4:31b-cloud"),
         ]:
             if not any(a[0] == prov and a[1] == mdl for a in attempts):
                 attempts.append((prov, mdl, text_prompt, 0))
 
-    response = None
+    parsed: dict[str, Any] | None = None
     used_model = ""
     used_images_count = 0
-    last_error: Exception | None = None
+    last_error: Exception | str | None = None
 
     for prov, mdl, content_payload, img_cnt in attempts:
         try:
@@ -660,12 +660,29 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
                     {"role": "system", "content": _LEGACY_ORDER_SYSTEM_PROMPT},
                     {"role": "user", "content": content_payload},
                 ],
-                {"temperature": 0.1, "max_tokens": 1100, "tools_enabled": False},
+                {"temperature": 0.1, "max_tokens": 2400, "tools_enabled": False},
             )
-            if response and getattr(response, "text", None):
-                used_model = f"{prov}:{mdl}"
-                used_images_count = img_cnt
-                break
+            raw_text = str(getattr(response, "text", "") or "").strip()
+            if not raw_text:
+                last_error = f"{prov}:{mdl} returned empty text"
+                continue
+            candidate = _extract_json_object(raw_text)
+            if not candidate:
+                last_error = f"{prov}:{mdl} returned unparseable/truncated JSON"
+                logger.warning(
+                    "legacy_order_extract_parse_retry",
+                    provider=prov,
+                    model=mdl,
+                    has_vision=img_cnt > 0,
+                    company_id=body.company_id,
+                    conversation_id=body.conversation_id,
+                    preview=raw_text[:200],
+                )
+                continue
+            parsed = candidate
+            used_model = f"{prov}:{mdl}"
+            used_images_count = img_cnt
+            break
         except Exception as exc:
             last_error = exc
             logger.warning(
@@ -678,21 +695,11 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
             )
             continue
 
-    if not response or not getattr(response, "text", None):
+    if not parsed:
         raise HTTPException(
             status_code=502,
             detail=f"AI legacy order extraction failed across all providers: {last_error}",
         )
-
-    parsed = _extract_json_object(str(response.text))
-    if not parsed:
-        logger.warning(
-            "legacy_order_extract_parse_failed",
-            company_id=body.company_id,
-            conversation_id=body.conversation_id,
-            preview=str(response.text)[:200],
-        )
-        raise HTTPException(status_code=502, detail="Failed to parse AI extraction JSON response")
 
     normalized = _normalize_legacy_extraction_result(
         parsed,

@@ -80,7 +80,11 @@ const isStickerUrl = (url) => {
 const extractImageUrlsFromMessage = (msg) => {
   if (!msg) return [];
   const rawAttachments = parseJsonSafely(msg.attachments, null);
-  const attList = Array.isArray(rawAttachments) ? rawAttachments : [];
+  const attList = Array.isArray(rawAttachments)
+    ? rawAttachments
+    : rawAttachments && typeof rawAttachments === 'object'
+      ? [rawAttachments]
+      : [];
 
   // Facebook stickers arrive with type='IMAGE' + a companion { type: 'sticker' } attachment.
   // Skip them completely so we never waste Vision tokens on thumbs-up stickers.
@@ -102,7 +106,7 @@ const extractImageUrlsFromMessage = (msg) => {
     const kind = String(att.type || '').toLowerCase();
     const mime = String(att.mime_type || att.mimeType || '').toLowerCase();
     if (kind === 'image' || kind === 'photo' || kind === 'picture' || kind === 'animated_image' || mime.startsWith('image/')) {
-      pushClean(att.url || att.image_url || att.imageUrl || att.file_url || att.fileUrl);
+      pushClean(att.url || att.payload?.url || att.image_url || att.imageUrl || att.file_url || att.fileUrl);
     }
   }
 
