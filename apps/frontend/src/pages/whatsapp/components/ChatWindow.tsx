@@ -42,6 +42,7 @@ import {
 import { getInboxExternalImageUrl } from "@/utils/imageUrl";
 import MessageBubble from "./MessageBubble";
 import PinnedMessageBanner from "./PinnedMessageBanner";
+import { AiDecisionTraceBanner } from "./AiDecisionTraceBanner";
 import MessageInput from "../../../components/facebook-inbox/MessageInput/MessageInput";
 import { CatchUpLauncher } from "@/components/ai-reply/CatchUpLauncher";
 import { useAiReplyAssist } from "@/components/ai-reply/useAiReplyAssist";
@@ -434,6 +435,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         pinnedMessage={pinnedMessage || null}
         onScrollToMessage={onScrollToPinnedMessage || (() => {})}
         onUnpin={onUnpinMessage || (() => {})}
+      />
+
+      <AiDecisionTraceBanner
+        conversationId={selectedContact.customer?.conversations?.[0]?.id}
+        metadata={(selectedContact.customer?.conversations?.[0] as any)?.metadata}
       />
 
       <div

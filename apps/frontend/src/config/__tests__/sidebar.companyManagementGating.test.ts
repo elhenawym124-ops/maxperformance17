@@ -86,4 +86,14 @@ describe('Company Management Sidebar Gating (إدارة شركاتي)', () => {
         expect(unifiedReports?.hidden).toBe(false);
         expect(attendanceReport?.hidden).toBe(false);
     });
+
+    it('lists the ads of all companies only for someone who has several', () => {
+        const store = { isCurrent: true, name: 'A', activeApps: ['facebook-ads-pro'] };
+        const link = (companies: Array<typeof store>) =>
+            createSidebarForUser({ companies })
+                .find((s) => s.id === 'marketing')
+                ?.items.find((i) => i.to === '/advertising/all-companies');
+        expect(link([store])?.hidden).toBe(true);
+        expect(link([store, { ...store, isCurrent: false, name: 'B' }])?.hidden).toBe(false);
+    });
 });

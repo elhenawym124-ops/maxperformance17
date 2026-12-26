@@ -552,9 +552,7 @@ __all_tools__ = [
     agency_invoice_share_link_tool,
     agency_client_ad_profile_get_tool,
     agency_client_ad_profile_update_tool,
-    agency_portfolio_ads_digest_tool,
     agency_client_ad_drafts_list_tool,
     agency_create_client_ad_draft_tool,
     agency_publish_client_ad_tool,
-    agency_execute_client_ad_action_tool,
 ]

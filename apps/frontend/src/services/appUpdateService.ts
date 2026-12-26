@@ -130,6 +130,10 @@ export async function getCurrentAppVersion(): Promise<CurrentAppInfo> {
   if (typeof win !== 'undefined' && win.Capacitor?.Plugins?.App?.getInfo) {
     try {
       const info = await win.Capacitor.Plugins.App.getInfo();
+      // The courier, customer and portal apps open this site too, and have their own update check.
+      if (info.id && info.id !== 'online.maxp.app') {
+        return { version: info.version, build: parseInt(info.build, 10) || 0, known: false };
+      }
       const version = (info.version || DEFAULT_CURRENT_VERSION).trim();
       const build = parseInt(info.build, 10) || DEFAULT_CURRENT_BUILD;
       return { version, build, known: true };

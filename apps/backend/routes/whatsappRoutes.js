@@ -674,6 +674,12 @@ router.get('/settings/window-policy', verifyToken.authenticateToken, checkAppAcc
 // تحديث إعدادات سياسة نافذة 24 ساعة والـ SMS
 router.put('/settings/window-policy', verifyToken.authenticateToken, checkAppAccess('whatsapp-business'), requireDbPermission('whatsapp.settings'), whatsappController.updateWindowPolicy);
 
+// جلب وتحديث ومحاكاة سياسة قواعد رد الـ AI على الواتساب (LIVE / SHADOW / Stop Keywords / Categories / Group Policy)
+router.get('/settings/ai-reply-policy', verifyToken.authenticateToken, checkAppAccess('whatsapp-business'), requireDbPermission('inbox.view'), whatsappController.getAiReplyPolicy);
+router.put('/settings/ai-reply-policy', verifyToken.authenticateToken, checkAppAccess('whatsapp-business'), requireDbPermission('whatsapp.settings'), whatsappController.updateAiReplyPolicy);
+router.post('/settings/ai-reply-policy/simulate', verifyToken.authenticateToken, checkAppAccess('whatsapp-business'), requireDbPermission('inbox.view'), whatsappController.simulateAiReplyPolicy);
+router.post('/conversations/:conversationId/send-shadow-reply', verifyToken.authenticateToken, checkAppAccess('whatsapp-business'), requireDbPermission('inbox.reply'), whatsappController.sendShadowSuggestedReply);
+
 // اختبار إرسال رسالة SMS تجريبية
 router.post('/settings/test-sms', verifyToken.authenticateToken, checkAppAccess('whatsapp-business'), requireDbPermission('whatsapp.settings'), whatsappController.testSendSMS);
 

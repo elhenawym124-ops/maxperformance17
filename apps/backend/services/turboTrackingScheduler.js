@@ -101,14 +101,41 @@ class TurboTrackingScheduler {
           }
           const codes = Object.keys(statusByCode);
 
-          // Find Orders
+          // Find Orders (include orders whose Shipment row is stuck in a stale non-terminal status)
           const orders = await safeQuery(() => prisma.order.findMany({
             where: {
               companyId: company.id,
-              turboShipmentStatus: { notIn: TERMINAL_TURBO_STATUSES },
-              OR: [{ turboShipmentId: { in: codes } }, { turboTrackingNumber: { in: codes } }]
+              status: { notIn: ['CANCELLED', 'TRASH', 'DUPLICATE_ORDER', 'SHORTAGE_FAILED', 'NOT_SHIPPED'] },
+              OR: [{ turboShipmentId: { in: codes } }, { turboTrackingNumber: { in: codes } }],
+              AND: [
+                {
+                  OR: [
+                    { turboShipmentStatus: { notIn: TERMINAL_TURBO_STATUSES } },
+                    {
+                      shipments: {
+                        some: {
+                          carrierType: 'TURBO',
+                          status: { notIn: TERMINAL_TURBO_STATUSES },
+                        },
+                      },
+                    },
+                  ],
+                },
+              ],
             },
-            select: { id: true, orderNumber: true, turboShipmentId: true, turboTrackingNumber: true, turboShipmentStatus: true }
+            select: {
+              id: true,
+              orderNumber: true,
+              turboShipmentId: true,
+              turboTrackingNumber: true,
+              turboShipmentStatus: true,
+              shipments: {
+                where: { carrierType: 'TURBO' },
+                select: { id: true, status: true },
+                orderBy: { createdAt: 'asc' },
+                take: 1,
+              },
+            }
           }), 3);
 
           for (const order of orders) {
@@ -118,7 +145,14 @@ class TurboTrackingScheduler {
             if (!matched) continue;
 
             const newTurboStatus = matched.internalStatus;
-            if (newTurboStatus && newTurboStatus !== order.turboShipmentStatus) {
+            const currentShipmentStatus = order.shipments?.[0]?.status || null;
+            const orderStatusDiffers = newTurboStatus && newTurboStatus !== order.turboShipmentStatus;
+            const shipmentStatusDiffers =
+              newTurboStatus &&
+              currentShipmentStatus &&
+              String(currentShipmentStatus).toLowerCase() !== String(newTurboStatus).toLowerCase();
+
+            if (orderStatusDiffers || shipmentStatusDiffers) {
               await syncTurboStatusToOrder({
                 orderId: order.id,
                 orderNumber: order.orderNumber,
@@ -128,7 +162,7 @@ class TurboTrackingScheduler {
                 isGuestOrder: false
               });
               totalUpdated++;
-              console.log(`✅ [TURBO-TRACKING] Order ${order.orderNumber}: ${order.turboShipmentStatus} → ${newTurboStatus}`);
+              console.log(`✅ [TURBO-TRACKING] Order ${order.orderNumber}: order=${order.turboShipmentStatus} shipment=${currentShipmentStatus || '-'} → ${newTurboStatus}`);
             }
           }
 

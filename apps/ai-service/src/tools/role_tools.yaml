@@ -78,6 +78,7 @@ roles:
     - bot_automation_manage
     - returns_settings_manage
     - unified_inbox_manage
+    - unanswered_conversations_check
     - facebook_pages_connected_list
     - content_analytics_overview
     - content_top_posts
@@ -91,15 +92,17 @@ roles:
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
     - facebook_ad_get_decision
-    # Multi-Client Agency Ad Hub, Multi-Platform Ads, Remote MCP & Desktop Bridge
+    # Multi-Client Agency Ad Hub, Copilot, Multi-Platform Ads, Remote MCP & Desktop Bridge
     - agency_clients_list
     - agency_client_ad_profile_get
     - agency_client_ad_profile_update
     - agency_portfolio_ads_digest
+    - agency_get_pending_actions
     - agency_client_ad_drafts_list
     - agency_create_client_ad_draft
     - agency_publish_client_ad
     - agency_execute_client_ad_action
+    - agency_execute_pending_actions
     - tiktok_ads_status
     - tiktok_ads_campaigns_list
     - tiktok_ads_report
@@ -310,11 +313,15 @@ roles:
     - product_performance
     - customer_info
     - inventory_check
+    - order_lookup
+    - order_lookup_by_phone
+    - shipment_track
     - order_create_draft
     - order_create_confirmed
     - whatsapp_send
     - schedule_followup
     - shipping_rates
+    - escalate_to_human
     - session_search
 
   INVENTORY:
@@ -438,6 +445,9 @@ roles:
     - facebook_ad_search_targeting
     - facebook_ad_inspect_targeting
     - facebook_ad_schedule_review
+    - agency_get_pending_actions
+    - agency_execute_pending_actions
+    - unanswered_conversations_check
     - content_analytics_overview
     - content_top_posts
     - content_post_detail
@@ -506,6 +516,8 @@ roles:
     - customer_info
     - customer_top_buyers
     - order_lookup
+    - order_lookup_by_phone
+    - shipment_track
     - order_create_draft
     - order_create_confirmed
     - order_cancel
@@ -518,6 +530,7 @@ roles:
     - whatsapp_send
     - schedule_followup
     - knowledge_search
+    - escalate_to_human
     - handoff_to_agent
     - lead_score
     - abandoned_carts
@@ -534,12 +547,15 @@ roles:
     - customer_info
     - customer_top_buyers
     - order_lookup
+    - order_lookup_by_phone
+    - shipment_track
     - order_create_confirmed
     - inventory_check
     - shipping_rates
     - whatsapp_send
     - schedule_followup
     - facebook_reply
+    - escalate_to_human
     - knowledge_search
     - knowledge_ask_merchant
     - abandoned_carts
@@ -564,6 +580,10 @@ roles:
 
   EDUCATION_CENTER:
     - education_info
+    - education_subject_create
+    - education_package_create
+    - education_package_update
+    - education_package_update_price
     - education_branches_list
     - education_branch_location
     - customer_upsert_by_phone

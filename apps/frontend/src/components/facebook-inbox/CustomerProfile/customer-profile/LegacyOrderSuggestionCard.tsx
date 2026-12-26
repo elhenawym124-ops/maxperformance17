@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   Edit3,
   History,
   MapPin,
   Phone,
   ShoppingBag,
+  Sparkles,
   X,
 } from "lucide-react";
 
@@ -23,10 +25,14 @@ export interface LegacyOrderSuggestion {
   productColor?: string;
   productSize?: string;
   productPrice: number;
+  shippingCost?: number | null;
   quantity: number;
   city?: string;
   customerAddress?: string;
   confidence: number;
+  orderStatus?: "confirmed_or_active" | "conditional_cancel" | string;
+  statusNote?: string;
+  extractionSource?: "ai" | "fallback" | string;
   hasPreConnectionHistory?: boolean;
   evidenceSnippets?: LegacyOrderEvidenceSnippet[];
 }
@@ -108,6 +114,12 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
               <span className="inline-flex items-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                 {suggestion.hasPreConnectionHistory ? "قبل ربط الصفحة" : "غير مسجل"}
               </span>
+              {suggestion.extractionSource === "ai" && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                  <Sparkles size={9} />
+                  <span>AI</span>
+                </span>
+              )}
             </div>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               مستخرج تلقائياً من الشات — راجعه واضغط لاعتماده كأوردر
@@ -125,6 +137,21 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
           <span>{isEditing ? "إخفاء" : "تعديل"}</span>
         </button>
       </div>
+
+      {suggestion.statusNote && (
+        <div
+          className={
+            suggestion.orderStatus === "conditional_cancel"
+              ? "flex items-start gap-1.5 rounded-lg border border-orange-500/35 bg-orange-500/10 px-2.5 py-1.5 text-[11px] font-medium text-orange-700 dark:text-orange-300"
+              : "rounded-lg border border-border/50 bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground"
+          }
+        >
+          {suggestion.orderStatus === "conditional_cancel" && (
+            <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+          )}
+          <span>{suggestion.statusNote}</span>
+        </div>
+      )}
 
       {!isEditing ? (
         <div className="space-y-1.5 rounded-lg border border-border/50 bg-background/70 p-2.5">
@@ -144,6 +171,11 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
             {Number(productPrice) > 0 && (
               <span className="font-bold text-primary tabular-nums shrink-0">
                 <span className="font-mono">{Number(productPrice).toLocaleString()}</span> ج.م
+                {suggestion.shippingCost != null && suggestion.shippingCost > 0 && (
+                  <span className="text-[10px] font-normal text-muted-foreground ms-1">
+                    (+{suggestion.shippingCost} شحن)
+                  </span>
+                )}
               </span>
             )}
           </div>

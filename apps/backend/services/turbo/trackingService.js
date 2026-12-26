@@ -3,6 +3,30 @@ const { handleError, getTurboErrorMessage } = require('../../utils/turbo/errorHa
 const { TURBO_STATUS_CODE_MAP } = require('../../utils/turbo/constants');
 const { getSharedPrismaClient, safeQuery } = require('../sharedDatabase');
 
+// Round-robin memory cursor per company so unchanged orders (e.g. awaiting pickup)
+// never starve active in-transit orders on the 60-order Cloudflare-throttled quota.
+const _lastPolledByCompany = new Map();
+const TERMINAL_ORDER_STATUSES_FOR_POLL = [
+  'CANCELLED', 'TRASH', 'DUPLICATE_ORDER', 'SHORTAGE_FAILED', 'NOT_SHIPPED',
+  'DELIVERED', 'RETURNED', 'REFUNDED',
+];
+const STALE_SHIPMENT_STATUSES_FOR_POLL = [
+  'turbo_saved', 'turbo_sent', 'processing', 'out_for_delivery', 'delayed',
+  'PENDING', 'CREATED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY',
+];
+
+function getCompanyPollMap(companyId) {
+  if (!_lastPolledByCompany.has(companyId)) {
+    _lastPolledByCompany.set(companyId, new Map());
+  }
+  const map = _lastPolledByCompany.get(companyId);
+  if (map.size > 5000) {
+    const entries = Array.from(map.entries()).sort((a, b) => a[1] - b[1]);
+    for (let i = 0; i < 1000; i++) map.delete(entries[i][0]);
+  }
+  return map;
+}
+
 class TrackingService {
   constructor(apiClient, companyId = null) {
     this._client = apiClient;
@@ -210,22 +234,22 @@ class TrackingService {
             'returned_destroyed', 'returned_missing', 'remitted', 'archived'
           ];
           const activeNotIn = [...terminalTurboStatuses, 'returned_to_company'];
-          // Fetch active shipments FIRST so thousands of returned_to_company rows
-          // can never starve the Cloudflare-throttled /search-order quota.
-          const [activeOrders, activeGuestOrders] = await Promise.all([
+          const pollWindowStart = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+          // Fetch active non-cancelled shipments FIRST so cancelled ON_CONFIRM waybills
+          // and thousands of returned_to_company rows never starve the /search-order quota.
+          const [activeOrders, activeGuestOrders, staleShipments] = await Promise.all([
             safeQuery(() =>
               prisma.order.findMany({
                 where: {
                   companyId: this.companyId,
                   turboShipmentId: { not: null },
-                  turboShipmentStatus: { notIn: activeNotIn }
+                  turboShipmentStatus: { notIn: activeNotIn },
+                  status: { notIn: TERMINAL_ORDER_STATUSES_FOR_POLL },
+                  createdAt: { gte: pollWindowStart },
                 },
-                select: { turboShipmentId: true, turboTrackingNumber: true },
-                // 🚨 PRODUCTION-FIX (turbo-sync-rotation): الأقدم تحديثًا أولى — كده
-                // كل جولة (كل 30 دقيقة) بتغطي دفعة مختلفة من العالق بدل ما نفس
-                // الأحدث بيتفحص كل مرة والقديم يفضل محبوس (172 أوردر created).
+                select: { turboShipmentId: true, turboTrackingNumber: true, updatedAt: true },
                 orderBy: { updatedAt: 'asc' },
-                take: 150
+                take: 400
               }), 3
             ).catch(() => []),
             safeQuery(() =>
@@ -233,38 +257,80 @@ class TrackingService {
                 where: {
                   companyId: this.companyId,
                   turboShipmentId: { not: null },
-                  turboShipmentStatus: { notIn: activeNotIn }
+                  turboShipmentStatus: { notIn: activeNotIn },
+                  status: { notIn: ['cancelled', 'CANCELLED', 'delivered', 'DELIVERED', 'returned', 'RETURNED'] },
+                  createdAt: { gte: pollWindowStart },
                 },
-                select: { turboShipmentId: true, turboTrackingNumber: true },
+                select: { turboShipmentId: true, turboTrackingNumber: true, updatedAt: true },
                 orderBy: { updatedAt: 'asc' },
                 take: 150
               }), 3
-            ).catch(() => [])
+            ).catch(() => []),
+            typeof prisma.shipment?.findMany === 'function'
+              ? safeQuery(() =>
+                  prisma.shipment.findMany({
+                    where: {
+                      companyId: this.companyId,
+                      carrierType: 'TURBO',
+                      status: { in: STALE_SHIPMENT_STATUSES_FOR_POLL },
+                      createdAt: { gte: pollWindowStart },
+                      order: {
+                        status: { notIn: ['CANCELLED', 'TRASH', 'DUPLICATE_ORDER', 'SHORTAGE_FAILED', 'NOT_SHIPPED'] },
+                      },
+                    },
+                    select: {
+                      trackingNumber: true,
+                      externalShipmentId: true,
+                      updatedAt: true,
+                    },
+                    orderBy: { updatedAt: 'asc' },
+                    take: 300,
+                  }), 3
+                ).catch(() => [])
+              : Promise.resolve([]),
           ]);
 
-          let allDbCandidates = [...(activeOrders || []), ...(activeGuestOrders || [])];
-          if (allDbCandidates.length < 60) {
+          const pollMap = getCompanyPollMap(this.companyId);
+          const candidateByCode = new Map();
+          const registerCandidate = (code, updatedAt) => {
+            const c = String(code || '').trim();
+            if (!c || batchCodes.has(c) || candidateByCode.has(c)) return;
+            candidateByCode.set(c, {
+              code: c,
+              lastPolled: pollMap.get(c) || 0,
+              updatedMs: updatedAt ? new Date(updatedAt).getTime() : 0,
+            });
+          };
+
+          for (const o of activeOrders || []) registerCandidate(o.turboShipmentId || o.turboTrackingNumber, o.updatedAt);
+          for (const g of activeGuestOrders || []) registerCandidate(g.turboShipmentId || g.turboTrackingNumber, g.updatedAt);
+          for (const s of staleShipments || []) registerCandidate(s.externalShipmentId || s.trackingNumber, s.updatedAt);
+
+          if (candidateByCode.size < 60) {
             const fallbackOrders = await safeQuery(() =>
               prisma.order.findMany({
                 where: {
                   companyId: this.companyId,
                   turboShipmentId: { not: null },
-                  turboShipmentStatus: 'returned_to_company'
+                  turboShipmentStatus: 'returned_to_company',
+                  createdAt: { gte: pollWindowStart },
                 },
-                select: { turboShipmentId: true, turboTrackingNumber: true },
+                select: { turboShipmentId: true, turboTrackingNumber: true, updatedAt: true },
                 orderBy: { updatedAt: 'asc' },
                 take: 60
               }), 3
             ).catch(() => []);
-            allDbCandidates = allDbCandidates.concat(fallbackOrders || []);
+            for (const o of fallbackOrders || []) registerCandidate(o.turboShipmentId || o.turboTrackingNumber, o.updatedAt);
           }
+
           // ☁️ Cloudflare WAF على backoffice.turbo-eg.com بيحظر بـ 429 عند الطلبات
           // المتلاحقة — قللنا حجم الجولة (60 بدل 100) والتزامن (2 بدل 5) مع
-          // pacing بين الدفعات وbackoff عند 429. 60/30 دقيقة = ~2,880 كود/يوم.
-          const codesToFetch = allDbCandidates
-            .map(o => o.turboShipmentId || o.turboTrackingNumber)
-            .filter(c => c && !batchCodes.has(c))
-            .slice(0, 60);
+          // pacing بين الدفعات وbackoff عند 429 + تدوير round-robin حقيقي حتى لا تحجز
+          // الطلبات الثابتة كل الجولات.
+          const codesToFetch = Array.from(candidateByCode.values())
+            .sort((a, b) => a.lastPolled - b.lastPolled || a.updatedMs - b.updatedMs)
+            .slice(0, 60)
+            .map((entry) => entry.code);
 
           if (codesToFetch.length > 0) {
             const CONCURRENCY = 2;
@@ -276,6 +342,7 @@ class TrackingService {
             }, { headers, timeout: this._client.timeout });
             const results = [];
             let aborted429 = false;
+            const pollNow = Date.now();
             for (let i = 0; i < codesToFetch.length; i += CONCURRENCY) {
               const batch = codesToFetch.slice(i, i + CONCURRENCY);
               if (i > 0) await new Promise(r => setTimeout(r, 300)); // pacing بين الدفعات
@@ -291,6 +358,7 @@ class TrackingService {
               }
               if (aborted429) break;
               for (let j = 0; j < settled.length; j++) {
+                pollMap.set(batch[j], pollNow);
                 const s = settled[j];
                 if (s.status === 'fulfilled') {
                   const item = s.value.data?.result?.[0];

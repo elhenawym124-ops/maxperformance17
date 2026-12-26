@@ -201,12 +201,16 @@ async function syncTurboStatusToOrder({
     !hasReturnCode &&                      // no explicit return status_code
     !hasArabicReturnPhrase                 // no Arabic confirmation
   ) {
-    // Cannot confirm this is a genuine return — keep it as a non-final status
-    // so it can be corrected later when more info arrives (webhook/manual)
-    console.warn(`⚠️ [TURBO-SYNC] Ambiguous "returned" status for order (no status_code 5/14/20 and no Arabic phrase). Skipping RETURNED update to avoid is_order=1 misclassification.`);
-    canonicalTurboStatus = 'processing'; // treat as still in progress
-    orderStatus = null;
-    paymentStatus = null;
+    // Cannot confirm this is a genuine return — skip mutating DB completely so we NEVER
+    // downgrade an already returned_to_company / out_for_delivery / delivered shipment back to 'processing'.
+    console.warn(`⚠️ [TURBO-SYNC] Ambiguous "returned" status for order ${orderNumber || orderId} (no status_code 5/14/20 and no Arabic phrase). Skipping sync without overwriting existing status.`);
+    return {
+      success: true,
+      skipped: true,
+      reason: 'AMBIGUOUS_RETURNED_STATUS',
+      turboStatus: null,
+      orderStatus: null,
+    };
   }
 
   // 🎯 التمييز الجوهري بين (قيد الانتظار) و (قيد التنفيذ بالفرع):
@@ -617,13 +621,33 @@ async function syncTurboStatusToOrder({
     };
   }
 
-  // 🔒 FINAL STATUS PROTECTION: Never downgrade an already-DELIVERED order
+  // 🔒 FINAL STATUS PROTECTION: Never downgrade an already-DELIVERED or already-RETURNED order
   const DOWNGRADE_STATUSES = new Set(['returned', 'returned_to_company', 'turbo_sent', 'turbo_saved', 'created', 'delayed']);
   if (existingOrder.status === 'DELIVERED' && DOWNGRADE_STATUSES.has(canonicalTurboStatus)) {
     console.warn(`🔒 [TURBO-SYNC] PROTECTED: Order ${existingOrder.orderNumber} is DELIVERED — refusing to set turboShipmentStatus to "${canonicalTurboStatus}". Keeping as "delivered".`);
     canonicalTurboStatus = 'delivered';
     orderStatus = 'DELIVERED';
     paymentStatus = 'COMPLETED';
+  }
+
+  const EXISTING_RETURN_TURBO_STATUSES = new Set([
+    'returned_to_company', 'returned_received', 'returned_missing', 'returned_destroyed', 'returned_to_customer',
+  ]);
+  const RETURN_DOWNGRADE_STATUSES = new Set(['processing', 'turbo_sent', 'turbo_saved', 'created', 'incomplete']);
+  const existingTurboLower = String(existingOrder.turboShipmentStatus || '').toLowerCase();
+  if (
+    (existingOrder.status === 'RETURNED' || EXISTING_RETURN_TURBO_STATUSES.has(existingTurboLower)) &&
+    RETURN_DOWNGRADE_STATUSES.has(canonicalTurboStatus)
+  ) {
+    console.warn(`🔒 [TURBO-SYNC] PROTECTED: Order ${existingOrder.orderNumber} is already returned ("${existingTurboLower || existingOrder.status}") — refusing downgrade to "${canonicalTurboStatus}".`);
+    return {
+      success: true,
+      skipped: true,
+      reason: 'RETURN_DOWNGRADE_PROTECTED',
+      turboStatus: existingOrder.turboShipmentStatus,
+      orderStatus: existingOrder.status,
+      paymentStatus: existingOrder.paymentStatus,
+    };
   }
 
   // 🚚 DELIVERED WEBHOOK RESOLUTION: إذا وصلت حالة تسليم مؤكدة من شركة الشحن

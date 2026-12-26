@@ -16,6 +16,8 @@ const {
   attachExtractedPhoneToCustomer,
 } = require('./facebookHistorySyncService');
 
+const AI_CACHE_VERSION = 2;
+
 const parseJsonSafely = (value, fallback = {}) => {
   if (!value) return fallback;
   if (typeof value === 'object') return value;
@@ -385,10 +387,12 @@ const extractLegacyOrderCandidate = (
 
 /**
  * Inspect a Facebook conversation and return an unverified legacy order suggestion
- * if no order is linked yet and it hasn't been dismissed/converted.
+ * using AI-first extraction (cached in conversation.metadata per latestMessageId + messageCount)
+ * with graceful fallback if AI service is unavailable.
  */
-const getLegacyOrderSuggestion = async (companyId, conversationId) => {
+const getLegacyOrderSuggestion = async (companyId, conversationId, options = {}) => {
   const prisma = getSharedPrismaClient();
+  const forceRefresh = Boolean(options?.forceRefresh);
 
   const conversation = await prisma.conversation.findFirst({
     where: { id: conversationId, companyId, channel: 'FACEBOOK' },
@@ -466,16 +470,156 @@ const getLegacyOrderSuggestion = async (companyId, conversationId) => {
     }),
   ]);
 
-  const suggestion = extractLegacyOrderCandidate(messages, {
+  if (!messages || messages.length === 0) {
+    return { hasSuggestion: false, reason: 'no_messages', suggestion: null, syncState };
+  }
+
+  // Messages were fetched DESC; reverse to chronological ASC for LLM reasoning
+  const sortedAsc = [...messages].reverse();
+  const latestMessageId = sortedAsc[sortedAsc.length - 1]?.id || null;
+  const messageCount = sortedAsc.length;
+
+  // Serve cached AI verdict when the conversation hasn't changed (0ms, 0 token cost)
+  const cachedAi = convMeta.legacyOrderAiCache;
+  if (
+    !forceRefresh &&
+    cachedAi &&
+    cachedAi.cacheVersion === AI_CACHE_VERSION &&
+    cachedAi.latestMessageId === latestMessageId &&
+    cachedAi.messageCount === messageCount
+  ) {
+    return {
+      hasSuggestion: Boolean(cachedAi.hasSuggestion && cachedAi.suggestion),
+      reason: cachedAi.reason || (cachedAi.hasSuggestion ? 'detected_ai_cached' : 'no_order_signals'),
+      extractionSource: 'ai',
+      cached: true,
+      model: cachedAi.model || null,
+      orderStatus: cachedAi.orderStatus || null,
+      statusNote: cachedAi.statusNote || '',
+      suggestion: cachedAi.suggestion || null,
+      syncState,
+    };
+  }
+
+  // Skip calling LLM for trivial 1-message greetings without phone numbers
+  const hasQuickPhone = Boolean(extractEgyptianPhoneFromMessages(sortedAsc));
+  const combinedLen = sortedAsc.reduce((sum, m) => sum + String(m.content || '').trim().length, 0);
+  if (messageCount < 2 && !hasQuickPhone && combinedLen < 25) {
+    return {
+      hasSuggestion: false,
+      reason: 'too_short',
+      extractionSource: 'skipped',
+      suggestion: null,
+      syncState,
+    };
+  }
+
+  // Primary path: AI-powered structured extraction via ai-service
+  const rawCustomerName = [conversation.customer?.firstName, conversation.customer?.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const resolvedCustomerPhone =
+    convMeta.extractedPhone ||
+    (conversation.customer?.phone && String(conversation.customer.phone).trim()) ||
+    null;
+
+  try {
+    const aiSdkClient = require('./aiSdkClient');
+    if (typeof aiSdkClient.extractLegacyChatOrder === 'function') {
+      const aiPayload = await aiSdkClient.extractLegacyChatOrder({
+        companyId,
+        conversationId,
+        customerName: isGenericCustomerName(rawCustomerName) ? null : rawCustomerName,
+        customerPhone: resolvedCustomerPhone,
+        hasPreConnectionHistory: Boolean(convMeta.hasPreConnectionHistory),
+        pageConnectedAt: convMeta.pageConnectedAt || null,
+        messages: sortedAsc.map((m) => ({
+          sender: m.isFromCustomer ? 'customer' : 'page',
+          content: String(m.content || ''),
+          type: String(m.type || 'TEXT'),
+          created_at: m.createdAt ? new Date(m.createdAt).toISOString() : null,
+        })),
+        products: (products || []).map((p) => ({
+          id: String(p.id || ''),
+          name: String(p.name || ''),
+          price: p.price != null ? Number(p.price) : null,
+        })),
+      });
+
+      const aiData = aiPayload?.data;
+      if (aiPayload?.success && aiData && typeof aiData === 'object') {
+        const hasSuggestion = Boolean(aiData.has_order && aiData.suggestion);
+        const orderStatus = aiData.order_status || (hasSuggestion ? 'confirmed_or_active' : 'inquiry_only');
+        const statusNote = aiData.status_note || '';
+        const reason = hasSuggestion
+          ? 'detected_ai'
+          : orderStatus === 'cancelled'
+            ? 'cancelled'
+            : 'no_order_signals';
+
+        const cacheEntry = {
+          cacheVersion: AI_CACHE_VERSION,
+          latestMessageId,
+          messageCount,
+          computedAt: new Date().toISOString(),
+          model: aiPayload.model || null,
+          hasSuggestion,
+          reason,
+          orderStatus,
+          statusNote,
+          suggestion: hasSuggestion ? aiData.suggestion : null,
+        };
+
+        // Persist AI verdict in conversation.metadata so subsequent views cost 0 tokens
+        await prisma.conversation.update({
+          where: { id: conversationId },
+          data: {
+            metadata: JSON.stringify({
+              ...convMeta,
+              legacyOrderAiCache: cacheEntry,
+            }),
+            updatedAt: new Date(),
+          },
+        }).catch(() => {});
+
+        return {
+          hasSuggestion,
+          reason,
+          extractionSource: 'ai',
+          cached: false,
+          model: aiPayload.model || null,
+          orderStatus,
+          statusNote,
+          suggestion: hasSuggestion ? aiData.suggestion : null,
+          syncState,
+        };
+      }
+    }
+  } catch (aiErr) {
+    console.warn(
+      `⚠️ [LEGACY-ORDER-AI] AI extraction unavailable for conv=${conversationId}, falling back to deterministic extractor:`,
+      aiErr.message,
+    );
+  }
+
+  // Fallback ONLY when AI service is unreachable or unconfigured
+  const fallbackSuggestion = extractLegacyOrderCandidate(messages, {
     customer: conversation.customer,
     products,
     conversationMeta: convMeta,
   });
 
+  if (fallbackSuggestion) {
+    fallbackSuggestion.extractionSource = 'fallback';
+  }
+
   return {
-    hasSuggestion: Boolean(suggestion),
-    reason: suggestion ? 'detected' : 'no_order_signals',
-    suggestion,
+    hasSuggestion: Boolean(fallbackSuggestion),
+    reason: fallbackSuggestion ? 'detected_fallback' : 'no_order_signals',
+    extractionSource: 'fallback',
+    cached: false,
+    suggestion: fallbackSuggestion,
     syncState,
   };
 };
@@ -524,6 +668,11 @@ const approveLegacyOrderSuggestion = async ({
   const quantity = Math.max(1, Number.parseInt(overrides.quantity ?? base.quantity ?? 1, 10) || 1);
   const rawPrice = Number(overrides.productPrice ?? base.productPrice ?? 0);
   const productPrice = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : 0;
+  const rawShipping = overrides.shippingCost ?? base.shippingCost;
+  const shippingCost =
+    rawShipping !== undefined && rawShipping !== null && rawShipping !== '' && Number.isFinite(Number(rawShipping))
+      ? Number(rawShipping)
+      : undefined;
   const city = String(overrides.city ?? base.city ?? '').trim() || undefined;
   const customerAddress = String(overrides.customerAddress ?? base.customerAddress ?? '').trim() || undefined;
   const extraNotes = String(overrides.notes || '').trim();
@@ -544,6 +693,7 @@ const approveLegacyOrderSuggestion = async ({
     productColor,
     productSize,
     productPrice,
+    ...(shippingCost !== undefined ? { shipping: shippingCost } : {}),
     quantity,
     customerName,
     customerPhone,

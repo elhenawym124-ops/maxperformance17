@@ -1,17 +1,19 @@
 /**
  * Persistent Local MCP (stdio) server pool for MaxP Agent Studio (v3.5.0).
  *
- * Upgrades v3.4.0 kill-per-call execution into a warm persistent stdio session pool:
+ * Maintains a bounded warm persistent stdio session pool so stateful servers
+ * (Playwright MCP, database/ERP servers, filesystem servers) preserve state
+ * across calls and avoid cold-start latency:
  * - Only allowlisted executables (`node`, `npx`, `python`, `python3`, `uvx`, `uv`) with `shell: false`.
- * - Performs full MCP handshake (`initialize` -> `notifications/initialized`) once per server.
- * - Multiplexes JSON-RPC requests by `id` over the live child process so stateful servers
- *   (Playwright MCP, database/ERP servers, filesystem servers) preserve session state across calls.
- * - Reaps idle processes after 10 minutes and cleans up on app quit.
+ * - Full MCP handshake (`initialize` -> `notifications/initialized`) once per server.
+ * - JSON-RPC request multiplexing by `id` over the live child process.
+ * - Safe environment variable passthrough, idle reaping, and clean shutdown on app quit.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import type { LocalMcpServerConfig, LocalMcpToolInfo } from '../shared/contract';
 
 const ALLOWED_COMMANDS = new Set(['node', 'npx', 'python', 'python3', 'uvx', 'uv']);
+const MAX_POOL_SIZE = 8;
 const DEFAULT_IDLE_TTL_MS = 10 * 60 * 1000;
 const REAP_INTERVAL_MS = 60 * 1000;
 const MAX_OUTPUT_CHARS = 12_000;
@@ -237,6 +239,20 @@ function getOrCreateSession(server: LocalMcpServerConfig): PersistentStdioSessio
     existing.close();
     sessionPool.delete(key);
   }
+  if (sessionPool.size >= MAX_POOL_SIZE) {
+    let oldestKey: string | null = null;
+    let oldestAt = Infinity;
+    for (const [k, s] of sessionPool.entries()) {
+      if (s.lastUsedAt < oldestAt) {
+        oldestAt = s.lastUsedAt;
+        oldestKey = k;
+      }
+    }
+    if (oldestKey) {
+      sessionPool.get(oldestKey)?.close();
+      sessionPool.delete(oldestKey);
+    }
+  }
   const created = new PersistentStdioSession(key, server);
   sessionPool.set(key, created);
   ensureReaper();
@@ -255,6 +271,7 @@ export function validateLocalMcpConfig(server: LocalMcpServerConfig): void {
 
 /** Verifies the server initializes cleanly and keeps it warm in the persistent pool. */
 export async function pingLocalMcpServer(server: LocalMcpServerConfig): Promise<{ ok: boolean; detail: string }> {
+  validateLocalMcpConfig(server);
   try {
     const sess = getOrCreateSession(server);
     await sess.ensureInitialized(8_000);
@@ -264,7 +281,7 @@ export async function pingLocalMcpServer(server: LocalMcpServerConfig): Promise<
   }
 }
 
-/** Discovers available tools on a local stdio MCP server (`tools/list`). */
+/** Discovers available tools on a local stdio MCP server (`tools/list`), reusing warm sessions. */
 export async function listLocalMcpTools(server: LocalMcpServerConfig): Promise<LocalMcpToolInfo[]> {
   const sess = getOrCreateSession(server);
   const result = await sess.request('tools/list', {}, 12_000);
@@ -273,11 +290,14 @@ export async function listLocalMcpTools(server: LocalMcpServerConfig): Promise<L
   return raw
     .filter((t) => t?.name)
     .slice(0, 80)
-    .map((t) => ({
-      name: String(t.name),
-      description: t.description ? String(t.description) : undefined,
-      inputSchema: t.inputSchema,
-    }));
+    .map((t) => {
+      const info: LocalMcpToolInfo = {
+        name: String(t.name),
+        ...(t.description ? { description: String(t.description) } : {}),
+        ...(t.inputSchema !== undefined ? { inputSchema: t.inputSchema } : {}),
+      };
+      return info;
+    });
 }
 
 /** Lists tools across all enabled configured local MCP servers. */
@@ -318,7 +338,7 @@ export async function callLocalMcpTool(
 }
 
 /** Cleanly terminates every warm local MCP server process (call on app quit or test teardown). */
-export function shutdownLocalMcpPool(): void {
+export function disposeLocalMcpPool(): void {
   if (reapTimer) {
     clearInterval(reapTimer);
     reapTimer = null;
@@ -328,6 +348,8 @@ export function shutdownLocalMcpPool(): void {
   }
   sessionPool.clear();
 }
+
+export const shutdownLocalMcpPool = disposeLocalMcpPool;
 
 export function getActiveLocalMcpSessionCount(): number {
   let count = 0;

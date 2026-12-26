@@ -22,7 +22,7 @@ function getFacebookAdAccountStatusLabel(statusCode) {
   const statusLabels = {
     "1": "نشط",
     "2": "معطل",
-    "3": "غير مستقر",
+    "3": "عليه مستحقات",
     "7": "في انتظار المراجعة",
     "8": "في انتظار التسوية",
     "9": "في فترة سماح",

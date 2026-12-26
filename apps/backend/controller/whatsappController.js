@@ -15,6 +15,7 @@ const {
 } = require('../services/whatsapp');
 const { computeWindowStatus } = require('../services/whatsapp/WhatsAppWindowService');
 const WhatsAppWindowPolicyService = require('../services/whatsapp/WhatsAppWindowPolicyService');
+const WhatsAppAiReplyPolicyService = require('../services/whatsapp/WhatsAppAiReplyPolicyService');
 const {
     getSessionChannelPolicy,
     applyChannelPolicyToMetadata,
@@ -3016,6 +3017,145 @@ async function updateWindowPolicy(req, res) {
 }
 
 /**
+ * جلب سياسة قواعد رد الـ AI على الواتساب
+ * GET /api/whatsapp/settings/ai-reply-policy
+ */
+async function getAiReplyPolicy(req, res) {
+    try {
+        const { companyId } = req.user;
+        const policy = await WhatsAppAiReplyPolicyService.getAiReplyPolicySettings(companyId);
+        res.json({ success: true, policy });
+    } catch (error) {
+        console.error('❌ Error getting AI reply policy:', error);
+        res.status(500).json({ success: false, error: 'حدث خطأ أثناء جلب قواعد رد الأيجنت' });
+    }
+}
+
+/**
+ * تحديث سياسة قواعد رد الـ AI على الواتساب
+ * PUT /api/whatsapp/settings/ai-reply-policy
+ */
+async function updateAiReplyPolicy(req, res) {
+    try {
+        const { companyId } = req.user;
+        const policy = await WhatsAppAiReplyPolicyService.updateAiReplyPolicySettings(companyId, req.body);
+        res.json({ success: true, policy });
+    } catch (error) {
+        console.error('❌ Error updating AI reply policy:', error);
+        res.status(500).json({ success: false, error: 'حدث خطأ أثناء تحديث قواعد رد الأيجنت' });
+    }
+}
+
+/**
+ * محاكاة قواعد الرد لرسالة تجريبية (لا يرسل أي رسالة فعلية)
+ * POST /api/whatsapp/settings/ai-reply-policy/simulate
+ */
+async function simulateAiReplyPolicy(req, res) {
+    try {
+        const { companyId } = req.user;
+        const {
+            messageText = '',
+            phone = '',
+            isGroup = false,
+            isMentioned = false,
+            leadCategoryId = null,
+            policyOverride = null,
+        } = req.body || {};
+
+        const prisma = getSharedPrismaClient();
+        const { getEffectiveAiAutoReplySetting } = require('../services/aiSettingsResolver');
+        const [aiSetting, savedPolicy] = await Promise.all([
+            getEffectiveAiAutoReplySetting(companyId, prisma),
+            WhatsAppAiReplyPolicyService.getAiReplyPolicySettings(companyId, prisma),
+        ]);
+
+        let isIgnoredNumber = false;
+        const cleanPhone = WhatsAppAiReplyPolicyService.normalizePhoneDigits(phone);
+        if (cleanPhone) {
+            try {
+                const rows = await prisma.$queryRaw`
+                    SELECT 1 FROM ai.whatsapp_ai_ignore_list
+                    WHERE company_id = ${companyId} AND phone_number = ${cleanPhone}
+                    LIMIT 1
+                `;
+                isIgnoredNumber = Array.isArray(rows) && rows.length > 0;
+            } catch {
+                isIgnoredNumber = false;
+            }
+        }
+
+        const effectivePolicy = policyOverride
+            ? WhatsAppAiReplyPolicyService.sanitizePolicyPatch(policyOverride, savedPolicy)
+            : savedPolicy;
+
+        const decision = WhatsAppAiReplyPolicyService.evaluatePolicyRules({
+            policy: effectivePolicy,
+            aiSetting,
+            isGroup: Boolean(isGroup),
+            isMentioned: Boolean(isMentioned),
+            isIgnoredNumber,
+            messageText: String(messageText || ''),
+            leadCategoryId: leadCategoryId || null,
+        });
+
+        res.json({ success: true, decision, policy: effectivePolicy });
+    } catch (error) {
+        console.error('❌ Error simulating AI reply policy:', error);
+        res.status(500).json({ success: false, error: 'حدث خطأ أثناء اختبار قواعد الرد' });
+    }
+}
+
+/**
+ * إرسال الرد المقترح من Shadow Mode بضغطة زر من الـ Inbox
+ * POST /api/whatsapp/conversations/:conversationId/send-shadow-reply
+ */
+async function sendShadowSuggestedReply(req, res) {
+    try {
+        const { companyId } = req.user;
+        const { conversationId } = req.params;
+        const { editedText } = req.body || {};
+
+        const prisma = getSharedPrismaClient();
+        const conv = await prisma.conversation.findFirst({
+            where: { id: conversationId, companyId },
+            select: { id: true, metadata: true },
+        });
+        if (!conv) {
+            return res.status(404).json({ success: false, error: 'المحادثة غير موجودة' });
+        }
+
+        let meta = {};
+        try {
+            meta = typeof conv.metadata === 'string' ? JSON.parse(conv.metadata) : (conv.metadata || {});
+        } catch {
+            meta = {};
+        }
+
+        const suggestion = meta.shadowSuggestion;
+        const textToSend = String(editedText || suggestion?.replyText || '').trim();
+        if (!textToSend || !suggestion?.sessionId || !suggestion?.remoteJid) {
+            return res.status(400).json({ success: false, error: 'لا يوجد رد مقترح جاهز للإرسال في هذه المحادثة' });
+        }
+
+        await WhatsAppMessageHandler.sendText(suggestion.sessionId, suggestion.remoteJid, textToSend, {
+            isAIResponse: true,
+        });
+
+        delete meta.shadowSuggestion;
+        meta.lastShadowApprovedAt = new Date().toISOString();
+        await prisma.conversation.update({
+            where: { id: conv.id },
+            data: { metadata: JSON.stringify(meta) },
+        });
+
+        res.json({ success: true, sentText: textToSend });
+    } catch (error) {
+        console.error('❌ Error sending shadow reply:', error);
+        res.status(500).json({ success: false, error: 'فشل إرسال الرد المقترح' });
+    }
+}
+
+/**
  * إرسال رسالة SMS تجريبية للتحقق من بيانات الربط
  * POST /api/whatsapp/settings/test-sms
  */
@@ -5797,6 +5937,10 @@ module.exports = {
     updateSettings,
     getWindowPolicy,
     updateWindowPolicy,
+    getAiReplyPolicy,
+    updateAiReplyPolicy,
+    simulateAiReplyPolicy,
+    sendShadowSuggestedReply,
     testSendSMS,
 
     // Stats

@@ -25,6 +25,9 @@
   },
   "allowedTools": [
     "education_info",
+    "education_subject_create",
+    "education_package_create",
+    "education_package_update",
     "education_package_update_price",
     "education_branches_list",
     "education_branch_location",
@@ -51,6 +54,9 @@
     "mode": "ON_WRITE",
     "requiredTools": [
       "education_enroll",
+      "education_subject_create",
+      "education_package_create",
+      "education_package_update",
       "education_package_update_price",
       "education_schedule_session",
       "education_cancel_session",

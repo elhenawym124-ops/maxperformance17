@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models.platform_escalation import PlatformEscalation
@@ -512,26 +512,89 @@ async def fetch_pending_merchant_updates(
     session: AsyncSession | None,
     company_id: str | None,
     *,
+    thread_id: str | None = None,
+    agent_id: str | None = None,
+    channel: str | None = None,
     limit: int = 5,
 ) -> list[dict[str, Any]]:
-    """Return un-notified platform escalation decisions for a merchant's agent to relay."""
+    """Return un-notified platform escalation decisions for a merchant's agent to relay.
+
+    When ``thread_id`` is provided, only rows originating in this thread (or
+    legacy rows with ``thread_id IS NULL``) are eligible for one-shot
+    consumption. This prevents an unrelated channel/thread (such as an owner
+    ping on ``whatsapp_admin``) from stealing ``notified_merchant_at`` before
+    the merchant returns to the dashboard thread where they opened the ticket.
+    """
     if not session or not company_id:
         return []
     try:
-        stmt = (
-            select(PlatformEscalation)
-            .where(
-                PlatformEscalation.company_id == company_id,
-                PlatformEscalation.status.in_(UPDATE_NOTIFY_STATUSES),
-                PlatformEscalation.notified_merchant_at.is_(None),
-            )
-            .order_by(PlatformEscalation.updated_at.desc())
-            .limit(limit)
+        stmt = select(PlatformEscalation).where(
+            PlatformEscalation.company_id == company_id,
+            PlatformEscalation.status.in_(UPDATE_NOTIFY_STATUSES),
+            PlatformEscalation.notified_merchant_at.is_(None),
         )
+        clean_thread = str(thread_id or "").strip()
+        if clean_thread:
+            stmt = stmt.where(
+                or_(
+                    PlatformEscalation.thread_id == clean_thread,
+                    PlatformEscalation.thread_id.is_(None),
+                )
+            )
+        stmt = stmt.order_by(PlatformEscalation.updated_at.desc()).limit(limit)
         rows = (await session.execute(stmt)).scalars().all()
         return [serialize_escalation(r) for r in rows]
     except Exception as exc:
         logger.debug("fetch_pending_merchant_updates_skipped", error=str(exc))
+        return []
+
+
+async def fetch_recent_escalations_for_context(
+    session: AsyncSession | None,
+    company_id: str | None,
+    *,
+    thread_id: str | None = None,
+    agent_id: str | None = None,
+    exclude_ids: list[str] | None = None,
+    days: int = 14,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Read-only status snapshot of recent escalations for this thread or agent.
+
+    Injected into owner/training prompts regardless of ``notified_merchant_at``
+    so follow-up questions like «إيه الأخبار؟ / ردّوا ولا لسه؟» always read the
+    authoritative DB status and ``platform_reply`` rather than stale chat history.
+    """
+    if not session or not company_id:
+        return []
+    clean_thread = str(thread_id or "").strip()
+    clean_agent = str(agent_id or "").strip()
+    if not clean_thread and not clean_agent:
+        return []
+    try:
+        cutoff = datetime.now(UTC) - timedelta(days=max(1, int(days or 14)))
+        scope_filters = []
+        if clean_thread:
+            scope_filters.append(PlatformEscalation.thread_id == clean_thread)
+        if clean_agent:
+            scope_filters.append(PlatformEscalation.agent_id == clean_agent)
+
+        stmt = select(PlatformEscalation).where(
+            PlatformEscalation.company_id == company_id,
+            PlatformEscalation.updated_at >= cutoff,
+            or_(*scope_filters),
+        )
+        excluded = [str(eid).strip() for eid in (exclude_ids or []) if str(eid).strip()]
+        if excluded:
+            stmt = stmt.where(~PlatformEscalation.id.in_(excluded))
+        stmt = stmt.order_by(PlatformEscalation.updated_at.desc()).limit(limit)
+        rows = (await session.execute(stmt)).scalars().all()
+        items = [serialize_escalation(r) for r in rows]
+        if clean_thread:
+            items.sort(key=lambda item: (0 if item.get("thread_id") == clean_thread else 1))
+        return items
+    except Exception as exc:
+        logger.debug("fetch_recent_escalations_for_context_skipped", error=str(exc))
         return []
 
 
@@ -616,6 +679,35 @@ def ensure_updates_mentioned_in_reply(reply_text: str, updates: list[dict[str, A
     return f"{reply}\n" + "\n".join(footer_lines)
 
 
+def build_merchant_escalation_status_block(escalations: list[dict[str, Any]]) -> str:
+    """Format live DB status of recent escalations linked to this thread/agent."""
+    if not escalations:
+        return ""
+    status_labels = {
+        "submitted": "تم الاستلام وبانتظار المراجعة",
+        "triaging": "قيد التقييم لدى فريق المنصة",
+        "answered": "تم الرد بحل مباشر من فريق المنصة",
+        "confirmed_for_devs": "تم تأكيد الطلب وتحويله لفريق المطورين",
+        "shipped": "تم التطوير والإطلاق فعلياً على المنصة",
+        "rejected": "تم إغلاق الطلب",
+    }
+    lines = [
+        "<platform_support_status>",
+        "الحالة الحية الرسمية من قاعدة البيانات لطلبات/تصعيدات منصة MaxP المرتبطة بهذه المحادثة أو الوكيل "
+        "(اعتمد عليها عند أي سؤال مثل «إيه الأخبار؟» أو «ردّوا ولا لسه؟» ولا تعتمد على رسائل قديمة في سجل المحادثة):",
+    ]
+    for item in escalations:
+        raw_status = str(item.get("status") or "").strip()
+        st = status_labels.get(raw_status, raw_status)
+        reply = str(item.get("platform_reply") or "").strip()
+        lines.append(
+            f"- طلب [{item.get('id')}] «{item.get('title')}» — الحالة الحالية: {st} ({raw_status})"
+            + (f" | رد فريق المنصة: {reply}" if reply else "")
+        )
+    lines.append("</platform_support_status>")
+    return "\n".join(lines)
+
+
 PLATFORM_SUPPORT_POLICY_BLOCK = """<platform_support_policy>
 بروتوكول الدعم والتصعيد الموحد لفريق منصة MaxP (في وضع تدريب وإدارة المالك فقط):
 1. إذا طلب منك صاحب المتجر ميزة أو ربطاً غير موجود حالياً في المنصة، أو واجهتك/واجهته مشكلة تقنية أو فشل متكرر في أداة:
@@ -623,4 +715,5 @@ PLATFORM_SUPPORT_POLICY_BLOCK = """<platform_support_policy>
    - أخبره بوضوح ولباقة: «أقدر أرفع الطلب أو المشكلة دي لفريق منصة MaxP دلوقتي — لو ليها حل متاح حالياً هيردوا علينا فوراً، ولو محتاجة تطوير هيأكدوها ويحولوها لفريق المطورين، وأول ما يردوا هبلّغك هنا».
    - استدعِ أداة `report_platform_request` بتفاصيل واضحة (بدون أي أرقام هواتف أو بيانات عملاء) ليظهر له زر الموافقة على الإرسال.
 2. لا تستدعِ `report_platform_request` إلا عندما تكون المشكلة أو الميزة المطلوبة خاصة بحدود/أعطال منصة MaxP نفسها، وليس لنقص بيانات المتجر (مثل الأسعار أو سياسة الشحن — فتلك تُحل بتدريب الوكيل أو سؤال التاجر).
+3. عند سؤال صاحب المتجر عن حالة طلب مرفوع لفريق المنصة (مثل «إيه الأخبار؟» أو «ردّوا ولا لسه؟»): اعتمد حصراً على `<platform_support_updates>` و `<platform_support_status>` كمصدر الحقيقة المحدّث من النظام، ولا تفترض من رسائل قديمة في المحادثة أن الطلب ما زال مفتوحاً أو بدون رد إذا كانت حالته الحالية `shipped` أو `answered`.
 </platform_support_policy>"""

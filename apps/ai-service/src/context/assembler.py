@@ -660,12 +660,21 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             if is_training_turn:
                 from src.services.platform_escalation_service import (
                     PLATFORM_SUPPORT_POLICY_BLOCK,
+                    build_merchant_escalation_status_block,
                     build_merchant_updates_prompt_block,
                     fetch_pending_merchant_updates,
+                    fetch_recent_escalations_for_context,
                 )
 
                 static_sections.append(("platform_support_policy", f"\n{PLATFORM_SUPPORT_POLICY_BLOCK}"))
-                pending_updates = await fetch_pending_merchant_updates(ctx.session, ctx.company_id)
+                _agent_id = getattr(getattr(ctx, "agent", None), "id", None)
+                pending_updates = await fetch_pending_merchant_updates(
+                    ctx.session,
+                    ctx.company_id,
+                    thread_id=ctx.thread_id,
+                    agent_id=_agent_id,
+                    channel=ctx.channel,
+                )
                 if pending_updates:
                     updates_block = build_merchant_updates_prompt_block(pending_updates)
                     if updates_block:
@@ -673,6 +682,18 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                         update_rows = [u for u in pending_updates if u.get("id")]
                         ctx.pending_platform_update_ids = [str(u["id"]) for u in update_rows]
                         ctx.pending_platform_updates = update_rows
+
+                recent_escalations = await fetch_recent_escalations_for_context(
+                    ctx.session,
+                    ctx.company_id,
+                    thread_id=ctx.thread_id,
+                    agent_id=_agent_id,
+                    exclude_ids=ctx.pending_platform_update_ids,
+                )
+                if recent_escalations:
+                    status_block = build_merchant_escalation_status_block(recent_escalations)
+                    if status_block:
+                        dynamic_sections.append(("platform_support_status", f"\n{status_block}"))
         except Exception as exc:
             logger.debug("platform_support_context_skipped", error=str(exc))
 

@@ -406,7 +406,7 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                             )}
                           </td>
                           <td className="py-2.5 px-4 text-end tabular-nums text-foreground">
-                            {formatCurrency(row.codCollected, currency)}
+                            <bdi dir="ltr">{formatCurrency(row.codCollected, currency)}</bdi>
                           </td>
                         </tr>
                       );
@@ -436,7 +436,9 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-end tabular-nums">{formatCurrency(displayTotals.codCollected, currency)}</td>
+                      <td className="py-3 px-4 text-end tabular-nums">
+                        <bdi dir="ltr">{formatCurrency(displayTotals.codCollected, currency)}</bdi>
+                      </td>
                     </tr>
                   </tfoot>
                 )}
@@ -471,10 +473,10 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                             </td>
                             <td className="py-2.5 px-4 text-center tabular-nums">{row.costCoveragePct}%</td>
                             <td className="py-2.5 px-4 text-center tabular-nums">
-                              {row.avgActualCost !== null ? formatCurrency(row.avgActualCost, currency) : '—'}
+                              {row.avgActualCost !== null ? <bdi dir="ltr">{formatCurrency(row.avgActualCost, currency)}</bdi> : '—'}
                             </td>
                             <td className="py-2.5 px-4 text-center tabular-nums">
-                              {row.avgShippingCharge !== null ? formatCurrency(row.avgShippingCharge, currency) : '—'}
+                              {row.avgShippingCharge !== null ? <bdi dir="ltr">{formatCurrency(row.avgShippingCharge, currency)}</bdi> : '—'}
                             </td>
                             <td className={`py-2.5 px-4 text-center tabular-nums font-semibold ${
                               row.shippingMarginPerShipment === null
@@ -485,9 +487,11 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                                 ? 'text-destructive'
                                 : 'text-foreground'
                             }`}>
-                              {row.shippingMarginPerShipment !== null
-                                ? `${row.shippingMarginPerShipment > 0 ? '+' : ''}${formatCurrency(row.shippingMarginPerShipment, currency)}`
-                                : '—'}
+                              {row.shippingMarginPerShipment !== null ? (
+                                <bdi dir="ltr">
+                                  {`${row.shippingMarginPerShipment > 0 ? '+' : ''}${formatCurrency(row.shippingMarginPerShipment, currency)}`}
+                                </bdi>
+                              ) : '—'}
                             </td>
                           </tr>
                         ))}
@@ -499,10 +503,10 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                           <td className="py-2.5 px-4 text-center tabular-nums">{formatNumber(displayTotals.costSamples)}</td>
                           <td className="py-2.5 px-4 text-center tabular-nums">{displayTotals.costCoveragePct}%</td>
                           <td className="py-2.5 px-4 text-center tabular-nums">
-                            {displayTotals.avgActualCost !== null ? formatCurrency(displayTotals.avgActualCost, currency) : '—'}
+                            {displayTotals.avgActualCost !== null ? <bdi dir="ltr">{formatCurrency(displayTotals.avgActualCost, currency)}</bdi> : '—'}
                           </td>
                           <td className="py-2.5 px-4 text-center tabular-nums">
-                            {displayTotals.avgShippingCharge !== null ? formatCurrency(displayTotals.avgShippingCharge, currency) : '—'}
+                            {displayTotals.avgShippingCharge !== null ? <bdi dir="ltr">{formatCurrency(displayTotals.avgShippingCharge, currency)}</bdi> : '—'}
                           </td>
                           <td className={`py-2.5 px-4 text-center tabular-nums ${
                             displayTotals.shippingMarginPerShipment !== null && displayTotals.shippingMarginPerShipment < 0
@@ -511,9 +515,11 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                               ? 'text-success'
                               : 'text-foreground'
                           }`}>
-                            {displayTotals.shippingMarginPerShipment !== null
-                              ? `${displayTotals.shippingMarginPerShipment > 0 ? '+' : ''}${formatCurrency(displayTotals.shippingMarginPerShipment, currency)}`
-                              : '—'}
+                            {displayTotals.shippingMarginPerShipment !== null ? (
+                              <bdi dir="ltr">
+                                {`${displayTotals.shippingMarginPerShipment > 0 ? '+' : ''}${formatCurrency(displayTotals.shippingMarginPerShipment, currency)}`}
+                              </bdi>
+                            ) : '—'}
                           </td>
                         </tr>
                       </tfoot>
@@ -521,7 +527,7 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                   </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  فرق الشحن = المحصّل من العميل − تكلفة شركة الشحن، للشحنات المسلّمة اللي لها تكلفة مسجلة.
+                  فرق الشحن = المحصّل من العميل − تكلفة شركة الشحن، للشحنات المسلّمة التي لها تكلفة مسجلة.
                 </p>
               </div>
             )}

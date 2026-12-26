@@ -123,6 +123,8 @@ async def test_get_decision_exposes_freshness_and_real_roas(monkeypatch):
     ]
 
     def handler(sql: str, params: dict[str, Any]):
+        if "SELECT settings FROM public.facebook_ad_accounts" in sql:
+            return _Result([])
         if "MAX(i.date)" in sql:
             return _Result([_Row({"latest_date": stale_sync, "latest_synced": stale_sync})])
         if "FROM public.companies" in sql:
@@ -193,6 +195,8 @@ async def test_get_decision_fresh_data_not_stale(monkeypatch):
     now = datetime.now(timezone.utc)
 
     def handler(sql: str, params: dict[str, Any]):
+        if "SELECT settings FROM public.facebook_ad_accounts" in sql:
+            return _Result([])
         if "MAX(i.date)" in sql:
             return _Result([_Row({"latest_date": now, "latest_synced": now})])
         if "FROM public.companies" in sql:
@@ -421,3 +425,24 @@ def test_store_orders_match_by_id_or_whole_name():
     assert fb._match_store_campaign(named, "حملة كوتشي 2") is None
     assert fb._match_store_campaign(named, "حملة كوتشي", {"orders_count": 9})["orders_count"] == 9
     assert fb._match_store_campaign({}, "أي حملة", {"orders_count": 1})["orders_count"] == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("settings", "reason"),
+    [('{"syncProblem": {"reason": "LOGIN_EXPIRED"}}', "LOGIN_EXPIRED"), ('{"insightsSyncedAt": "x"}', None), (None, None)],
+)
+async def test_an_account_that_cannot_be_read_is_said_before_suggesting_ads(monkeypatch, settings, reason):
+    def handler(sql: str, params: dict[str, Any]):
+        if "SELECT settings FROM public.facebook_ad_accounts" in sql:
+            return _Result([_Row({"settings": settings})])
+        if "FROM public.companies" in sql:
+            return _Result([_Row({"currency": "EGP", "name": "كوتشي", "price": 500.0})])
+        return _Result([])
+
+    _wire_session(monkeypatch, handler)
+    res = await fb.facebook_ad_get_decision(fb.FacebookAdGetDecisionInput(company_id="c1"))
+    problem = res["data_freshness"]["sync_problem"]
+    assert (problem or {}).get("reason") == reason
+    assert ("إعادة الربط" in res["message"]) is (reason is not None)
+    assert ("كوتشي" in res["message"]) is (reason is None)

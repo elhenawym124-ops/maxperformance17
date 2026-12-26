@@ -462,6 +462,48 @@ async function trainKnowledge({ companyId, text, topic }) {
   return await response.json();
 }
 
+/**
+ * Extract structured legacy/unregistered order details from a Facebook Messenger
+ * conversation using the Python AI service (LLM JSON extraction).
+ */
+async function extractLegacyChatOrder({
+  companyId,
+  conversationId,
+  customerName = null,
+  customerPhone = null,
+  hasPreConnectionHistory = false,
+  pageConnectedAt = null,
+  messages = [],
+  products = [],
+}) {
+  const url = new URL('/admin/orders/extract-legacy', getAiServiceUrl());
+  const token = getAiServiceToken();
+  const response = await fetch(url.toString(), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Company-Id': companyId,
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      company_id: companyId,
+      conversation_id: conversationId,
+      customer_name: customerName,
+      customer_phone: customerPhone,
+      has_pre_connection_history: Boolean(hasPreConnectionHistory),
+      page_connected_at: pageConnectedAt || null,
+      messages,
+      products,
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`AI legacy order extract error ${response.status}: ${body}`);
+  }
+  return await response.json();
+}
+
 module.exports = {
   sendChatMessage,
   streamChatMessage,
@@ -473,6 +515,7 @@ module.exports = {
   answerKnowledgeQuestion,
   rejectKnowledgeQuestion,
   trainKnowledge,
+  extractLegacyChatOrder,
   consolidateDreamer,
   normalizeAiServiceResponse,
 };

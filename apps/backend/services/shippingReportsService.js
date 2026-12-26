@@ -645,7 +645,13 @@ const CARRIER_RETURNED_STATUSES = new Set([
 ]);
 const CARRIER_FAILED_STATUSES = new Set(['FAILED', 'FAILED_ATTEMPT', 'LOST']);
 const CARRIER_CANCELLED_STATUSES = new Set(['CANCELLED', 'CANCELED', 'ARCHIVED']);
+const CARRIER_CANCELLED_ORDER_STATUSES = new Set([
+  'CANCELLED', 'CANCELED', 'DUPLICATE_ORDER', 'TRASH', 'SHORTAGE_FAILED', 'NOT_SHIPPED',
+]);
 const STANDARD_PROVIDER_KEYS = new Set(['TURBO', 'BOSTA', 'QP_EXPRESS', 'HASHTAG', 'LG_EXPRESS', 'MEGA']);
+const TURBO_META_RETURN_CODES = new Set(['5', '11', '12', '14', '16', '17', '20']);
+const TURBO_META_DELIVERED_CODES = new Set(['7', '8', '19']);
+const TURBO_META_CANCELLED_CODES = new Set(['6', '9']);
 const STAGE_TO_BUCKET = {
   delivered: 'delivered',
   remitted: 'delivered',
@@ -670,11 +676,77 @@ function classifySingleStatusBucket(rawStatus) {
   return 'inProgress';
 }
 
-function classifyCarrierShipmentBucket({ status, orderStatus, turboShipmentStatus, isTurbo = false }) {
+function classifyOrderStatusBucket(orderStatus) {
+  const upper = String(orderStatus || '').trim().toUpperCase();
+  if (!upper) return null;
+  if (CARRIER_CANCELLED_ORDER_STATUSES.has(upper)) return 'cancelled';
+  if (CARRIER_DELIVERED_STATUSES.has(upper)) return 'delivered';
+  if (CARRIER_RETURNED_STATUSES.has(upper)) return 'returned';
+  if (CARRIER_FAILED_STATUSES.has(upper)) return 'failed';
+  return null;
+}
+
+function parseSafeMetaObject(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function classifyTerminalBucketFromMetadata(rawMeta) {
+  const meta = parseSafeMetaObject(rawMeta);
+  if (!meta) return null;
+
+  const codeStr = String(meta.statusCode ?? meta.status_code ?? meta.turboStatusCode ?? '').trim();
+  if (TURBO_META_DELIVERED_CODES.has(codeStr)) return 'delivered';
+  if (TURBO_META_RETURN_CODES.has(codeStr)) return 'returned';
+  if (TURBO_META_CANCELLED_CODES.has(codeStr)) return 'cancelled';
+
+  const candidates = [meta.statusText, meta.turboStatus, meta.providerStatus];
+  for (const cand of candidates) {
+    const text = String(cand || '').trim();
+    if (!text) continue;
+    // Skip ambiguous bare English "returned" when no explicit return code is present
+    if (text.toLowerCase() === 'returned' && !TURBO_META_RETURN_CODES.has(codeStr)) continue;
+    const bucket = classifySingleStatusBucket(text);
+    if (bucket && bucket !== 'inProgress') return bucket;
+  }
+  return null;
+}
+
+function hasCarrierReturnRequestRecord(returnRequests) {
+  if (!Array.isArray(returnRequests) || returnRequests.length === 0) return false;
+  return returnRequests.some((req) => {
+    const st = String(req?.status || '').toUpperCase();
+    if (st === 'REJECTED' || st === 'CANCELLED') return false;
+    const notes = String(req?.adminNotes || '').toLowerCase();
+    return (
+      notes.includes('returned_to_company') ||
+      notes.includes('returned_received') ||
+      notes.includes('returned_missing') ||
+      notes.includes('returned_destroyed') ||
+      notes.includes('مرتجع تلقائي من شركة الشحن')
+    );
+  });
+}
+
+function classifyCarrierShipmentBucket({
+  status,
+  orderStatus,
+  turboShipmentStatus,
+  shipmentMetadata,
+  orderTurboMetadata,
+  returnRequests,
+  isTurbo = false,
+}) {
   const upper = String(status || '').trim().toUpperCase();
   if (upper === 'CLOSED') {
-    const ordBucket = classifySingleStatusBucket(orderStatus);
-    if (ordBucket && ordBucket !== 'inProgress') return ordBucket;
+    const ordBucket = classifyOrderStatusBucket(orderStatus);
+    if (ordBucket) return ordBucket;
   }
 
   const primary = classifySingleStatusBucket(status);
@@ -683,6 +755,21 @@ function classifyCarrierShipmentBucket({ status, orderStatus, turboShipmentStatu
   if (isTurbo && turboShipmentStatus) {
     const turboBucket = classifySingleStatusBucket(turboShipmentStatus);
     if (turboBucket && turboBucket !== 'inProgress') return turboBucket;
+  }
+
+  const metaBucket =
+    classifyTerminalBucketFromMetadata(shipmentMetadata) ||
+    (isTurbo ? classifyTerminalBucketFromMetadata(orderTurboMetadata) : null);
+  if (metaBucket) return metaBucket;
+
+  // Fallback to parent order terminal state when shipment row is stuck in a pre-pickup
+  // or stale non-terminal status (e.g. ON_CONFIRM turbo_sent waybills for CANCELLED /
+  // SHORTAGE_FAILED orders, or stale turbo_saved rows whose order is already RETURNED/DELIVERED).
+  const orderBucket = classifyOrderStatusBucket(orderStatus);
+  if (orderBucket) return orderBucket;
+
+  if (hasCarrierReturnRequestRecord(returnRequests)) {
+    return 'returned';
   }
 
   return 'inProgress';
@@ -800,6 +887,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
             collectedAmount: true,
             collectedAt: true,
             createdAt: true,
+            metadata: true,
             order: {
               select: {
                 id: true,
@@ -814,6 +902,9 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
                 createdAt: true,
                 turboShipmentStatus: true,
                 turboMetadata: true,
+                returnRequests: {
+                  select: { id: true, status: true, adminNotes: true },
+                },
               },
             },
           },
@@ -848,6 +939,9 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
             codDepositAmount: true,
             createdAt: true,
             deliveredAt: true,
+            returnRequests: {
+              select: { id: true, status: true, adminNotes: true },
+            },
           },
         })
       : Promise.resolve([]),
@@ -970,6 +1064,9 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
       status: shipment.status,
       orderStatus: shipment.order?.status,
       turboShipmentStatus: shipment.order?.turboShipmentStatus,
+      shipmentMetadata: shipment.metadata,
+      orderTurboMetadata: shipment.order?.turboMetadata,
+      returnRequests: shipment.order?.returnRequests,
       isTurbo,
     });
 
@@ -1004,6 +1101,8 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
       status: isTurboOrder ? (order.turboShipmentStatus || order.status) : order.status,
       orderStatus: order.status,
       turboShipmentStatus: order.turboShipmentStatus,
+      orderTurboMetadata: order.turboMetadata,
+      returnRequests: order.returnRequests,
       isTurbo: isTurboOrder,
     });
 

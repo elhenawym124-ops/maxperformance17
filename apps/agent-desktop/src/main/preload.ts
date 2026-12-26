@@ -122,7 +122,8 @@ const electronAPI: ElectronAPI = {
     onDismiss: (callback) => subscribe(IPC_EVENTS.QUICK_DISMISS, callback),
   },
   os: {
-    captureScreen: () => invoke(IPC.OS_CAPTURE_SCREEN),
+    listScreens: () => invoke(IPC.OS_LIST_SCREENS),
+    captureScreen: (displayId) => invoke(IPC.OS_CAPTURE_SCREEN, displayId),
     captureRegion: (region) => invoke(IPC.OS_CAPTURE_REGION, region),
     peekClipboard: () => invoke(IPC.OS_CLIPBOARD_PEEK),
     openExternal: (url) => invoke(IPC.OS_OPEN_EXTERNAL, url),

@@ -75,6 +75,10 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "returns_requests_list",
         "returns_request_get",
         "returns_request_review",
+        "education_subject_create",
+        "education_package_create",
+        "education_package_update",
+        "education_package_update_price",
     }
 )
 
@@ -221,6 +225,18 @@ def merge_role_shipping_tools(
         if returns_or_chat_tool in role_granted and returns_or_chat_tool not in canonical_set:
             _add(tools, returns_or_chat_tool)
             canonical_set.add(returns_or_chat_tool)
+
+    # Persisted EDUCATION_CENTER agents keep their spawn-time allowed_tools snapshot;
+    # ensure newly shipped catalog management tools reach their manager-chat sessions.
+    for edu_catalog_tool in (
+        "education_subject_create",
+        "education_package_create",
+        "education_package_update",
+        "education_package_update_price",
+    ):
+        if edu_catalog_tool in role_granted and edu_catalog_tool not in canonical_set:
+            _add(tools, edu_catalog_tool)
+            canonical_set.add(edu_catalog_tool)
 
     return tools
 

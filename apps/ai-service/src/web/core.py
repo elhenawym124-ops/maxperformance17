@@ -205,6 +205,34 @@ def _blocked(code: str, message: str, status: int | None = None, latency_ms: int
     return payload
 
 
+def _unwrap_obscura_raw_body(raw_html: str) -> str:
+    """When Obscura renders a JSON endpoint, Chromium/V8 wraps it in <html><body><pre>...</pre></body></html>."""
+    import html as html_lib
+    import json
+    import re
+
+    stripped = (raw_html or "").strip()
+    if not stripped:
+        return ""
+    if stripped[0] in "{[":
+        return stripped
+    pre_match = re.search(r"<pre[^>]*>(.*?)</pre>", stripped, re.IGNORECASE | re.DOTALL)
+    candidate = html_lib.unescape(pre_match.group(1)).strip() if pre_match else ""
+    if not candidate:
+        body_match = re.search(r"<body[^>]*>(.*?)</body>", stripped, re.IGNORECASE | re.DOTALL)
+        if body_match:
+            plain = html_lib.unescape(re.sub(r"<[^>]+>", "", body_match.group(1))).strip()
+            if plain and plain[0] in "{[":
+                candidate = plain
+    if candidate and candidate[0] in "{[":
+        try:
+            json.loads(candidate)
+            return candidate
+        except ValueError:
+            pass
+    return stripped
+
+
 async def _try_obscura(
     url: str,
     policy: WebPolicy,
@@ -342,7 +370,7 @@ async def fetch_page(
                 None, _fetch_static, current_url, timeout
             )
         except urllib.error.HTTPError as exc:
-            if exc.code == 403 and not raw and render_mode != "never" and is_obscura_enabled():
+            if exc.code == 403 and render_mode != "never" and is_obscura_enabled():
                 obscura_attempted = True
                 ob, blocked_err = await _try_obscura(current_url, policy)
                 if blocked_err:
@@ -350,18 +378,27 @@ async def fetch_page(
                     return _blocked(blocked_err[0], blocked_err[1])
                 if ob and ob.get("html"):
                     ob_url = ob.get("final_url") or current_url
-                    ob_meta = extract_meta(ob["html"])
-                    ob_content, ob_extractor = extract_readable(ob["html"], ob_url)
-                    if ob_content.strip():
-                        current_url = ob_url
-                        body = ob["html"]
-                        meta = ob_meta
-                        content = ob_content
-                        extractor = ob_extractor
-                        rendered_via = "obscura"
-                        ob_title = ob.get("title") or ""
-                        recovered_from_403 = True
-                        break
+                    if raw:
+                        unwrapped = _unwrap_obscura_raw_body(ob["html"])
+                        if unwrapped:
+                            current_url = ob_url
+                            body = unwrapped
+                            rendered_via = "obscura"
+                            recovered_from_403 = True
+                            break
+                    else:
+                        ob_meta = extract_meta(ob["html"])
+                        ob_content, ob_extractor = extract_readable(ob["html"], ob_url)
+                        if ob_content.strip():
+                            current_url = ob_url
+                            body = ob["html"]
+                            meta = ob_meta
+                            content = ob_content
+                            extractor = ob_extractor
+                            rendered_via = "obscura"
+                            ob_title = ob.get("title") or ""
+                            recovered_from_403 = True
+                            break
             code = "ACCESS_DENIED" if exc.code in {401, 402, 403} else "HTTP_ERROR"
             await _audit(code, error=str(exc.code))
             return _blocked(code, f"HTTP {exc.code}", status=exc.code)

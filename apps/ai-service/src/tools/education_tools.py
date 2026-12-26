@@ -568,6 +568,7 @@ CONCISE_MAX_LEVELS = 60
 # A package price outside this band is a typo or an attack, not a decision.
 MIN_PACKAGE_PRICE = 50
 MAX_PACKAGE_PRICE = 100_000
+PACKAGE_TYPES = ("GROUP", "PRIVATE")
 
 
 def _subject_age_range(description: str) -> str:
@@ -576,23 +577,72 @@ def _subject_age_range(description: str) -> str:
     return f"{match.group(1)}-{match.group(2)}" if match else ""
 
 
+def _package_age_range(pkg: dict[str, Any]) -> str:
+    """Resolve an age range from explicit ageFrom/ageTo fields or package text."""
+    age_from = pkg.get("ageFrom") if pkg.get("ageFrom") is not None else pkg.get("age_from")
+    age_to = pkg.get("ageTo") if pkg.get("ageTo") is not None else pkg.get("age_to")
+    try:
+        start = int(age_from) if age_from is not None and str(age_from).strip() != "" else None
+    except (TypeError, ValueError):
+        start = None
+    try:
+        end = int(age_to) if age_to is not None and str(age_to).strip() != "" else None
+    except (TypeError, ValueError):
+        end = None
+    if start is not None and end is not None and start > 0 and end >= start:
+        return f"{start}-{end}"
+    if start is not None and start > 0:
+        return f"{start}+"
+    return _subject_age_range(pkg.get("description", "")) or _subject_age_range(pkg.get("name", ""))
+
+
 def _concise_levels(subject_list: list[dict[str, Any]], limit: int | None) -> list[dict[str, Any]]:
-    """Collapse subjects+packages into one compact row per level (cheapest price)."""
+    """Collapse subjects+packages into compact rows (one per level, or per age/price tier).
+
+    Single-package levels stay one compact row (keeping existing catalogs lean).
+    Multi-package programs (e.g. a seasonal camp with multiple age/price brackets
+    under one subject) emit one row per package so no age bracket or price is hidden.
+    """
     rows: list[dict[str, Any]] = []
     for subject in subject_list:
-        priced = [
-            (int(package["price"]), package.get("hours"))
-            for package in (subject.get("packages") or [])
-            if isinstance(package.get("price"), (int, float)) and package["price"] > 0
-        ]
-        price, hours = min(priced, key=lambda item: item[0]) if priced else (None, None)
         name = str(subject.get("name") or "").strip()
         if not name:
             continue
+        pkgs = list(subject.get("packages") or [])
+        subject_ages = _subject_age_range(subject.get("description", ""))
+
+        if len(pkgs) > 1:
+            for pkg in pkgs:
+                raw_price = pkg.get("price")
+                price = int(raw_price) if isinstance(raw_price, (int, float)) and raw_price > 0 else None
+                pkg_name = str(pkg.get("name") or "").strip()
+                if pkg_name and name.lower() in pkg_name.lower():
+                    label = pkg_name
+                elif pkg_name:
+                    label = f"{name} — {pkg_name}"
+                else:
+                    label = name
+                rows.append(
+                    {
+                        "level": label,
+                        "ages": _package_age_range(pkg) or subject_ages,
+                        "price": price,
+                        "hours": pkg.get("hours"),
+                    }
+                )
+            continue
+
+        priced = [
+            (int(package["price"]), package.get("hours"))
+            for package in pkgs
+            if isinstance(package.get("price"), (int, float)) and package["price"] > 0
+        ]
+        price, hours = min(priced, key=lambda item: item[0]) if priced else (None, None)
+        pkg_ages = _package_age_range(pkgs[0]) if pkgs else ""
         rows.append(
             {
                 "level": name,
-                "ages": _subject_age_range(subject.get("description", "")),
+                "ages": subject_ages or pkg_ages,
                 "price": price,
                 "hours": hours,
             }
@@ -602,6 +652,582 @@ def _concise_levels(subject_list: list[dict[str, Any]], limit: int | None) -> li
     except (TypeError, ValueError):
         requested = CONCISE_MAX_LEVELS
     return rows[: max(1, min(requested, CONCISE_MAX_LEVELS))]
+
+
+def _validate_age_bounds(age_from: int | None, age_to: int | None) -> tuple[int | None, int | None, str | None]:
+    """Validate optional age bounds (any custom range in 3..99 with age_from <= age_to)."""
+    parsed_from: int | None = None
+    parsed_to: int | None = None
+    if age_from is not None and str(age_from).strip() != "":
+        try:
+            parsed_from = int(age_from)
+        except (TypeError, ValueError):
+            return None, None, "الحد الأدنى للسن (age_from) لازم يكون رقم صحيح"
+        if not 3 <= parsed_from <= 99:
+            return None, None, "الحد الأدنى للسن لازم يكون بين 3 و99 سنة"
+    if age_to is not None and str(age_to).strip() != "":
+        try:
+            parsed_to = int(age_to)
+        except (TypeError, ValueError):
+            return None, None, "الحد الأقصى للسن (age_to) لازم يكون رقم صحيح"
+        if not 3 <= parsed_to <= 99:
+            return None, None, "الحد الأقصى للسن لازم يكون بين 3 و99 سنة"
+    if parsed_from is not None and parsed_to is not None and parsed_from > parsed_to:
+        return None, None, f"الفئة العمرية غير صالحة: السن من ({parsed_from}) أكبر من السن إلى ({parsed_to})"
+    return parsed_from, parsed_to, None
+
+
+async def create_subject(
+    company_id: str,
+    name: str,
+    description: str = "",
+    price: int = 0,
+    approved: bool = False,
+) -> dict[str, Any]:
+    """Create a new education subject / program track (e.g. a seasonal camp).
+
+    Owner-approved write tool: unapproved calls return an awaiting_approval
+    draft without writing. Idempotent on active subject name (case-insensitive).
+    """
+    if not company_id:
+        return {"success": False, "error": "no company_id"}
+    clean_name = str(name or "").strip()
+    if not clean_name:
+        return {"success": False, "error": "اسم المادة أو المسار مطلوب"}
+    try:
+        parsed_price = int(price) if price is not None and str(price).strip() != "" else 0
+    except (TypeError, ValueError):
+        return {"success": False, "error": "السعر لازم يكون رقم صحيح"}
+    if parsed_price < 0 or parsed_price > MAX_PACKAGE_PRICE:
+        return {
+            "success": False,
+            "error": f"السعر خارج النطاق المسموح (0–{MAX_PACKAGE_PRICE} جنيه)",
+        }
+    clean_desc = str(description or "").strip()
+
+    client = get_backend_client()
+    try:
+        subjects = await client.get_education_subjects(company_id)
+    except Exception as exc:
+        logger.debug("education_subjects_duplicate_check_failed", company_id=company_id, error=str(exc))
+        subjects = []
+
+    existing = next(
+        (s for s in (subjects or []) if str(s.get("name") or "").strip().lower() == clean_name.lower()),
+        None,
+    )
+    if existing:
+        return {
+            "success": True,
+            "already_exists": True,
+            "subject_id": existing.get("id"),
+            "name": existing.get("name") or clean_name,
+            "message": f"المسار/المادة «{existing.get('name') or clean_name}» موجودة بالفعل — يمكنك إضافة الباقات عليها مباشرة.",
+        }
+
+    payload: dict[str, Any] = {
+        "company_id": company_id,
+        "name": clean_name,
+        "description": clean_desc,
+        "price": parsed_price,
+    }
+    if not approved:
+        return {
+            "status": "awaiting_approval",
+            "action_type": "education_subject_create",
+            "action_args": payload,
+            "company_id": company_id,
+            "message": f"إنشاء المسار/المادة «{clean_name}» مستني اعتمادك.",
+        }
+
+    api_body: dict[str, Any] = {"name": clean_name, "price": parsed_price}
+    if clean_desc:
+        api_body["description"] = clean_desc
+
+    try:
+        result = await client.create_education_subject(company_id, api_body)
+    except BackendAPIError as exc:
+        return {"success": False, "error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("education_subject_create_failed", company_id=company_id, error=str(exc))
+        return {"success": False, "error": "تعذر إنشاء المسار/المادة، حاول تاني"}
+
+    data = result.get("data") or {}
+    try:
+        from src.tools.repositories.audit_repository import log_agent_audit_event
+
+        await log_agent_audit_event(
+            company_id=company_id,
+            action="EDUCATION_SUBJECT_CREATED",
+            description=f"إنشاء مسار/مادة تعليمية جديدة: '{data.get('name') or clean_name}'",
+            category="AI_AGENT",
+            severity="LOW",
+            metadata={"subject_id": data.get("id"), "name": clean_name, "price": parsed_price},
+        )
+    except Exception as exc:
+        logger.warning("subject_create_audit_failed", error=str(exc))
+
+    return {
+        "success": True,
+        "subject_id": data.get("id"),
+        "name": data.get("name") or clean_name,
+        "description": data.get("description") or clean_desc,
+        "price": data.get("price", parsed_price),
+    }
+
+
+async def create_package(
+    company_id: str,
+    name: str,
+    hours_count: float,
+    price: int,
+    session_duration: int = 60,
+    subject_id: str = "",
+    subject_name: str = "",
+    description: str = "",
+    age_from: int | None = None,
+    age_to: int | None = None,
+    package_type: str = "GROUP",
+    duration_months: int | None = None,
+    level_number: int | None = None,
+    approved: bool = False,
+) -> dict[str, Any]:
+    """Create a new education package (monthly level, seasonal camp, or custom age tier).
+
+    Supports any custom age range (age_from..age_to), independent seasonal programs
+    (level_number=None, duration_months=None), and auto-resolving or creating a
+    named subject/program track via ``subject_name`` when ``subject_id`` is omitted.
+    Owner-approved write tool; idempotent on active package name.
+    """
+    if not company_id:
+        return {"success": False, "error": "no company_id"}
+    clean_name = str(name or "").strip()
+    if not clean_name:
+        return {"success": False, "error": "اسم الباقة مطلوب"}
+
+    try:
+        hours = float(hours_count)
+    except (TypeError, ValueError):
+        return {"success": False, "error": "عدد الساعات لازم يكون رقم"}
+    if hours <= 0 or hours > 1000:
+        return {"success": False, "error": "عدد الساعات لازم يكون أكبر من 0 وحتى 1000 ساعة"}
+    if hours.is_integer():
+        hours = int(hours)
+
+    try:
+        sess_dur = 60 if session_duration is None or str(session_duration).strip() == "" else int(session_duration)
+    except (TypeError, ValueError):
+        return {"success": False, "error": "مدة الحصة بالدقائق لازم تكون رقم صحيح"}
+    if not 15 <= sess_dur <= 600:
+        return {"success": False, "error": "مدة الحصة لازم تكون بين 15 و600 دقيقة"}
+
+    try:
+        parsed_price = int(price)
+    except (TypeError, ValueError):
+        return {"success": False, "error": "السعر لازم يكون رقم صحيح"}
+    if parsed_price < 0 or parsed_price > MAX_PACKAGE_PRICE:
+        return {
+            "success": False,
+            "error": f"السعر خارج النطاق المسموح (0–{MAX_PACKAGE_PRICE} جنيه)",
+        }
+
+    parsed_age_from, parsed_age_to, age_err = _validate_age_bounds(age_from, age_to)
+    if age_err:
+        return {"success": False, "error": age_err}
+
+    pkg_type = str(package_type or "GROUP").strip().upper()
+    if pkg_type not in PACKAGE_TYPES:
+        return {"success": False, "error": f"نوع الباقة لازم يكون GROUP أو PRIVATE (القيمة المرسلة: {package_type})"}
+
+    parsed_duration_months: int | None = None
+    if duration_months is not None and str(duration_months).strip() != "":
+        try:
+            parsed_duration_months = int(duration_months)
+        except (TypeError, ValueError):
+            return {"success": False, "error": "المدة بالشهور لازم تكون رقم صحيح"}
+        if not 1 <= parsed_duration_months <= 24:
+            return {"success": False, "error": "المدة بالشهور لازم تكون بين 1 و24 شهر"}
+
+    parsed_level_number: int | None = None
+    if level_number is not None and str(level_number).strip() != "":
+        try:
+            parsed_level_number = int(level_number)
+        except (TypeError, ValueError):
+            return {"success": False, "error": "رقم المستوى لازم يكون رقم صحيح"}
+        if not 1 <= parsed_level_number <= 30:
+            return {"success": False, "error": "رقم المستوى لازم يكون بين 1 و30"}
+
+    clean_subject_id = str(subject_id or "").strip()
+    clean_subject_name = str(subject_name or "").strip()
+    clean_desc = str(description or "").strip()
+
+    client = get_backend_client()
+    subjects: list[dict[str, Any]] = []
+    try:
+        subjects = await client.get_education_subjects(company_id) or []
+    except Exception as exc:
+        logger.debug("education_subjects_fetch_failed", company_id=company_id, error=str(exc))
+
+    resolved_subject_id = clean_subject_id
+    resolved_subject_name = clean_subject_name
+    if resolved_subject_id:
+        matched = next((s for s in subjects if str(s.get("id")) == resolved_subject_id), None)
+        if subjects and matched is None:
+            return {
+                "success": False,
+                "error": "المسار/المادة غير موجودة — راجع subject_id من education_info (detailed) أو مرّر subject_name لإنشائها تلقائياً",
+            }
+        if matched:
+            resolved_subject_name = str(matched.get("name") or resolved_subject_name)
+    elif clean_subject_name:
+        matched = next(
+            (s for s in subjects if str(s.get("name") or "").strip().lower() == clean_subject_name.lower()),
+            None,
+        )
+        if matched:
+            resolved_subject_id = str(matched.get("id") or "")
+            resolved_subject_name = str(matched.get("name") or clean_subject_name)
+
+    # Idempotency guard: re-approving a draft or retrying must not duplicate an identical package.
+    try:
+        existing_packages = await client.get_education_packages(company_id) or []
+    except Exception as exc:
+        logger.debug("education_packages_duplicate_check_failed", company_id=company_id, error=str(exc))
+        existing_packages = []
+
+    for row in existing_packages:
+        if row.get("isActive") is False:
+            continue
+        if str(row.get("name") or "").strip().lower() != clean_name.lower():
+            continue
+        if resolved_subject_id and str(row.get("subjectId") or "") != resolved_subject_id:
+            continue
+        return {
+            "success": True,
+            "already_exists": True,
+            "package_id": row.get("id"),
+            "subject_id": row.get("subjectId"),
+            "name": row.get("name") or clean_name,
+            "price": row.get("price"),
+            "ages": _package_age_range(row),
+            "message": f"الباقة «{row.get('name') or clean_name}» موجودة بالفعل — مفيش إنشاء جديد.",
+        }
+
+    action_args: dict[str, Any] = {
+        "company_id": company_id,
+        "name": clean_name,
+        "hours_count": hours,
+        "session_duration": sess_dur,
+        "price": parsed_price,
+        "package_type": pkg_type,
+    }
+    if resolved_subject_id:
+        action_args["subject_id"] = resolved_subject_id
+    if resolved_subject_name:
+        action_args["subject_name"] = resolved_subject_name
+    if clean_desc:
+        action_args["description"] = clean_desc
+    if parsed_age_from is not None:
+        action_args["age_from"] = parsed_age_from
+    if parsed_age_to is not None:
+        action_args["age_to"] = parsed_age_to
+    if parsed_duration_months is not None:
+        action_args["duration_months"] = parsed_duration_months
+    if parsed_level_number is not None:
+        action_args["level_number"] = parsed_level_number
+
+    if not approved:
+        age_txt = f" (أعمار {parsed_age_from}-{parsed_age_to})" if parsed_age_from and parsed_age_to else ""
+        return {
+            "status": "awaiting_approval",
+            "action_type": "education_package_create",
+            "action_args": action_args,
+            "company_id": company_id,
+            "message": (
+                f"إنشاء باقة «{clean_name}»{age_txt} — {hours} ساعة بسعر {parsed_price} جنيه مستني اعتمادك."
+            ),
+        }
+
+    created_new_subject = False
+    if not resolved_subject_id and clean_subject_name:
+        try:
+            subj_res = await client.create_education_subject(
+                company_id,
+                {"name": clean_subject_name, "description": clean_desc, "price": 0},
+            )
+            subj_data = subj_res.get("data") or {}
+            resolved_subject_id = str(subj_data.get("id") or "")
+            resolved_subject_name = str(subj_data.get("name") or clean_subject_name)
+            created_new_subject = bool(resolved_subject_id)
+        except BackendAPIError as exc:
+            # Handle race when merchant approves multiple age-tier drafts under the same new camp name.
+            if exc.status_code == 409:
+                refreshed = await client.get_education_subjects(company_id) or []
+                matched = next(
+                    (s for s in refreshed if str(s.get("name") or "").strip().lower() == clean_subject_name.lower()),
+                    None,
+                )
+                if matched:
+                    resolved_subject_id = str(matched.get("id") or "")
+                    resolved_subject_name = str(matched.get("name") or clean_subject_name)
+                else:
+                    return {"success": False, "error": exc.message, "error_code": exc.error_code}
+            else:
+                return {"success": False, "error": exc.message, "error_code": exc.error_code}
+        except Exception as exc:
+            logger.warning("education_package_subject_create_failed", company_id=company_id, error=str(exc))
+            return {"success": False, "error": "تعذر إنشاء المسار/المادة للباقة الجديدة، حاول تاني"}
+
+    api_payload: dict[str, Any] = {
+        "name": clean_name,
+        "hoursCount": hours,
+        "sessionDuration": sess_dur,
+        "price": parsed_price,
+        "packageType": pkg_type,
+    }
+    if resolved_subject_id:
+        api_payload["subjectId"] = resolved_subject_id
+    if clean_desc:
+        api_payload["description"] = clean_desc
+    if parsed_age_from is not None:
+        api_payload["ageFrom"] = parsed_age_from
+    if parsed_age_to is not None:
+        api_payload["ageTo"] = parsed_age_to
+    if parsed_duration_months is not None:
+        api_payload["durationMonths"] = parsed_duration_months
+    if parsed_level_number is not None:
+        api_payload["levelNumber"] = parsed_level_number
+
+    try:
+        result = await client.create_education_package(company_id, api_payload)
+    except BackendAPIError as exc:
+        return {"success": False, "error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("education_package_create_failed", company_id=company_id, error=str(exc))
+        return {"success": False, "error": "تعذر إنشاء الباقة، حاول تاني"}
+
+    data = result.get("data") or {}
+    try:
+        from src.tools.repositories.audit_repository import log_agent_audit_event
+
+        await log_agent_audit_event(
+            company_id=company_id,
+            action="EDUCATION_PACKAGE_CREATED",
+            description=f"إنشاء باقة تعليمية جديدة: '{data.get('name') or clean_name}' ({hours} ساعة — {parsed_price} جنيه)",
+            category="AI_AGENT",
+            severity="MEDIUM",
+            metadata={
+                "package_id": data.get("id"),
+                "subject_id": data.get("subjectId") or resolved_subject_id,
+                "hours_count": hours,
+                "session_duration": sess_dur,
+                "price": parsed_price,
+                "age_from": parsed_age_from,
+                "age_to": parsed_age_to,
+                "package_type": pkg_type,
+            },
+        )
+    except Exception as exc:
+        logger.warning("package_create_audit_failed", error=str(exc))
+
+    return {
+        "success": True,
+        "package_id": data.get("id"),
+        "subject_id": data.get("subjectId") or resolved_subject_id,
+        "subject_name": (data.get("subject") or {}).get("name") or resolved_subject_name,
+        "created_subject": created_new_subject,
+        "name": data.get("name") or clean_name,
+        "hours_count": data.get("hoursCount", hours),
+        "session_duration": data.get("sessionDuration", sess_dur),
+        "price": data.get("price", parsed_price),
+        "age_from": data.get("ageFrom", parsed_age_from),
+        "age_to": data.get("ageTo", parsed_age_to),
+        "ages": _package_age_range(data) or (f"{parsed_age_from}-{parsed_age_to}" if parsed_age_from and parsed_age_to else ""),
+        "package_type": data.get("packageType", pkg_type),
+    }
+
+
+async def update_package(
+    company_id: str,
+    package_id: str,
+    name: str | None = None,
+    description: str | None = None,
+    hours_count: float | None = None,
+    session_duration: int | None = None,
+    price: int | None = None,
+    age_from: int | None = None,
+    age_to: int | None = None,
+    package_type: str | None = None,
+    duration_months: int | None = None,
+    level_number: int | None = None,
+    is_active: bool | None = None,
+    reason: str = "",
+    approved: bool = False,
+) -> dict[str, Any]:
+    """Patch one education package's fields (name, description, hours, ages, price, status).
+
+    Only explicitly supplied fields are sent so an LLM echoing empty strings
+    cannot wipe existing data. Owner-approved write tool.
+    """
+    if not company_id:
+        return {"success": False, "error": "no company_id"}
+    clean_id = str(package_id or "").strip()
+    if not clean_id:
+        return {"success": False, "error": "package_id مطلوب"}
+
+    client = get_backend_client()
+    existing = await client.get_education_package(company_id, clean_id)
+    if not existing:
+        return {"success": False, "error": "الباقة غير موجودة — راجع package_id من education_info (detailed)"}
+
+    patch: dict[str, Any] = {}
+    if name is not None and str(name).strip():
+        patch["name"] = str(name).strip()
+    if description is not None and str(description).strip():
+        patch["description"] = str(description).strip()
+    if hours_count is not None and str(hours_count).strip() != "":
+        try:
+            hours = float(hours_count)
+        except (TypeError, ValueError):
+            return {"success": False, "error": "عدد الساعات لازم يكون رقم"}
+        if hours <= 0 or hours > 1000:
+            return {"success": False, "error": "عدد الساعات لازم يكون أكبر من 0 وحتى 1000 ساعة"}
+        patch["hoursCount"] = int(hours) if hours.is_integer() else hours
+    if session_duration is not None and str(session_duration).strip() != "":
+        try:
+            sess_dur = int(session_duration)
+        except (TypeError, ValueError):
+            return {"success": False, "error": "مدة الحصة بالدقائق لازم تكون رقم صحيح"}
+        if not 15 <= sess_dur <= 600:
+            return {"success": False, "error": "مدة الحصة لازم تكون بين 15 و600 دقيقة"}
+        patch["sessionDuration"] = sess_dur
+    if price is not None and str(price).strip() != "":
+        try:
+            parsed_price = int(price)
+        except (TypeError, ValueError):
+            return {"success": False, "error": "السعر لازم يكون رقم صحيح"}
+        if parsed_price < 0 or parsed_price > MAX_PACKAGE_PRICE:
+            return {
+                "success": False,
+                "error": f"السعر خارج النطاق المسموح (0–{MAX_PACKAGE_PRICE} جنيه)",
+            }
+        patch["price"] = parsed_price
+
+    parsed_age_from, parsed_age_to, age_err = _validate_age_bounds(age_from, age_to)
+    if age_err:
+        return {"success": False, "error": age_err}
+    effective_from = parsed_age_from if parsed_age_from is not None else existing.get("ageFrom")
+    effective_to = parsed_age_to if parsed_age_to is not None else existing.get("ageTo")
+    if effective_from is not None and effective_to is not None and int(effective_from) > int(effective_to):
+        return {
+            "success": False,
+            "error": f"الفئة العمرية غير صالحة: السن من ({effective_from}) أكبر من السن إلى ({effective_to})",
+        }
+    if parsed_age_from is not None:
+        patch["ageFrom"] = parsed_age_from
+    if parsed_age_to is not None:
+        patch["ageTo"] = parsed_age_to
+
+    if package_type is not None and str(package_type).strip():
+        pkg_type = str(package_type).strip().upper()
+        if pkg_type not in PACKAGE_TYPES:
+            return {"success": False, "error": f"نوع الباقة لازم يكون GROUP أو PRIVATE (القيمة المرسلة: {package_type})"}
+        patch["packageType"] = pkg_type
+
+    if duration_months is not None and str(duration_months).strip() != "":
+        try:
+            dm = int(duration_months)
+        except (TypeError, ValueError):
+            return {"success": False, "error": "المدة بالشهور لازم تكون رقم صحيح"}
+        if not 1 <= dm <= 24:
+            return {"success": False, "error": "المدة بالشهور لازم تكون بين 1 و24 شهر"}
+        patch["durationMonths"] = dm
+
+    if level_number is not None and str(level_number).strip() != "":
+        try:
+            lvl = int(level_number)
+        except (TypeError, ValueError):
+            return {"success": False, "error": "رقم المستوى لازم يكون رقم صحيح"}
+        if not 1 <= lvl <= 30:
+            return {"success": False, "error": "رقم المستوى لازم يكون بين 1 و30"}
+        patch["levelNumber"] = lvl
+
+    if is_active is not None:
+        patch["isActive"] = bool(is_active)
+
+    if not patch:
+        return {
+            "success": False,
+            "error": "مفيش أي تعديل محدد — حدّد الحقل الجديد (الاسم/السعر/الساعات/السن/الوصف/الحالة)",
+        }
+
+    action_args: dict[str, Any] = {
+        "company_id": company_id,
+        "package_id": clean_id,
+    }
+    if "name" in patch:
+        action_args["name"] = patch["name"]
+    if "description" in patch:
+        action_args["description"] = patch["description"]
+    if "hoursCount" in patch:
+        action_args["hours_count"] = patch["hoursCount"]
+    if "sessionDuration" in patch:
+        action_args["session_duration"] = patch["sessionDuration"]
+    if "price" in patch:
+        action_args["price"] = patch["price"]
+    if "ageFrom" in patch:
+        action_args["age_from"] = patch["ageFrom"]
+    if "ageTo" in patch:
+        action_args["age_to"] = patch["ageTo"]
+    if "packageType" in patch:
+        action_args["package_type"] = patch["packageType"]
+    if "durationMonths" in patch:
+        action_args["duration_months"] = patch["durationMonths"]
+    if "levelNumber" in patch:
+        action_args["level_number"] = patch["levelNumber"]
+    if "isActive" in patch:
+        action_args["is_active"] = patch["isActive"]
+    if reason:
+        action_args["reason"] = reason
+
+    if not approved:
+        return {
+            "status": "awaiting_approval",
+            "action_type": "education_package_update",
+            "action_args": action_args,
+            "company_id": company_id,
+            "message": f"تعديل باقة «{existing.get('name', '')}» مستني اعتمادك.",
+        }
+
+    try:
+        result = await client.update_education_package(company_id, clean_id, patch)
+    except BackendAPIError as exc:
+        return {"success": False, "error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("education_package_update_failed", company_id=company_id, error=str(exc))
+        return {"success": False, "error": "تعذر تعديل الباقة، حاول تاني"}
+
+    data = result.get("data") or {}
+    try:
+        from src.tools.repositories.audit_repository import log_agent_audit_event
+
+        await log_agent_audit_event(
+            company_id=company_id,
+            action="EDUCATION_PACKAGE_UPDATED",
+            description=f"تعديل باقة تعليمية: '{data.get('name') or existing.get('name', '')}' ({', '.join(sorted(patch))})",
+            category="AI_AGENT",
+            severity="MEDIUM",
+            metadata={"package_id": clean_id, "updated_fields": sorted(patch), "reason": reason},
+        )
+    except Exception as exc:
+        logger.warning("package_update_audit_failed", error=str(exc))
+
+    return {
+        "success": True,
+        "package_id": clean_id,
+        "name": data.get("name") or existing.get("name", ""),
+        "updated_fields": sorted(patch),
+    }
 
 
 async def update_package_price(
@@ -773,18 +1399,40 @@ async def get_center_info(
     except Exception as exc:
         logger.warning("education_demo_days_fetch_failed", company_id=company_id, error=str(exc))
 
-    # Group packages by subject
+    # Group active packages by active subject
     subject_list = []
-    for s in subjects:
-        subject_pkgs = [p for p in packages if p.get("subjectId") == s["id"]]
-        pkg_list = [{
-            "id": p["id"], "name": p.get("name", ""),
-            "hours": p.get("hoursCount", 0),
-            "session_duration_minutes": p.get("sessionDuration"),
-            "price": p.get("price", 0),
-        } for p in subject_pkgs]
+    active_subjects = [s for s in (subjects or []) if s.get("isActive") is not False]
+    active_packages = [p for p in (packages or []) if p.get("isActive") is not False]
+    for s in active_subjects:
+        subject_pkgs = [p for p in active_packages if p.get("subjectId") == s["id"]]
+        pkg_list = []
+        for p in subject_pkgs:
+            item: dict[str, Any] = {
+                "id": p["id"],
+                "name": p.get("name", ""),
+                "hours": p.get("hoursCount", 0),
+                "session_duration_minutes": p.get("sessionDuration"),
+                "price": p.get("price", 0),
+            }
+            ages = _package_age_range(p)
+            if ages:
+                item["ages"] = ages
+            if p.get("ageFrom") is not None:
+                item["age_from"] = int(p["ageFrom"])
+            if p.get("ageTo") is not None:
+                item["age_to"] = int(p["ageTo"])
+            if p.get("description"):
+                item["description"] = p["description"]
+            if p.get("packageType"):
+                item["package_type"] = p["packageType"]
+            if p.get("durationMonths") is not None:
+                item["duration_months"] = int(p["durationMonths"])
+            if p.get("levelNumber") is not None:
+                item["level_number"] = int(p["levelNumber"])
+            pkg_list.append(item)
         subject_list.append({
-            "id": s["id"], "name": s.get("name", ""),
+            "id": s["id"],
+            "name": s.get("name", ""),
             "description": s.get("description", ""),
             "packages": pkg_list,
         })
@@ -794,7 +1442,7 @@ async def get_center_info(
         return {
             "response_format": "detailed",
             "subjects": subject_list,
-            "total_subjects": len(subjects),
+            "total_subjects": len(active_subjects),
             "upcoming_demo_days": upcoming_demo_days,
             # Authoritative "today" in Egypt — the platform prompt clock is UTC.
             "now_cairo": now_cairo_label,
@@ -813,7 +1461,7 @@ async def get_center_info(
         "levels": levels,
         "upcoming_demo_days": upcoming_demo_days,
         "note": (
-            "كل سعر هنا = أرخص باقة في المستوى. لتفاصيل الباقات "
+            "كل صف هنا = مستوى أو فئة عمرية بسعرها. لتفاصيل الباقات "
             "(package_id وعدد الحصص ومدة الحصة) نادي نفس الأداة بـ response_format='detailed'."
         ),
     }

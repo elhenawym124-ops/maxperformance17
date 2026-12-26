@@ -11,6 +11,7 @@ const mockPrisma = {
     findFirst: jest.fn().mockResolvedValue({ id: 'acc', accountId: '9', isActive: true, timezone: 'Africa/Cairo' }),
     findUnique: jest.fn().mockResolvedValue({ settings: null }),
     updateMany: jest.fn(),
+    findMany: jest.fn(),
   },
   facebookAd: { findFirst: jest.fn(), findMany: jest.fn(), update: jest.fn() },
   facebookAdInsight: { deleteMany: jest.fn(), createMany: jest.fn(), findMany: jest.fn().mockResolvedValue([{ id: 'saved' }]) },
@@ -66,16 +67,55 @@ it('saves one row per day from the ad page', async () => {
 });
 
 describe('the sync button', () => {
-  const sync = async (insights) => {
+  const sync = async (insights, campaigns = async () => ({ data: { data: [] } })) => {
     mockPrisma.facebookAd.findMany.mockResolvedValue([{ id: 'ad1', facebookAdId: '1' }]);
     axios.get.mockImplementation(async (url) => {
       if (url.includes('/insights')) return insights();
-      return { data: { data: [] } };
+      return url.includes('/campaigns') ? campaigns() : { data: { data: [] } };
     });
     const res = response();
     await controller.syncFromFacebook({ user: { companyId: 'c1' }, body: { adAccountId: '9' } }, res);
     return res.body;
   };
+  const kept = () => JSON.parse(mockPrisma.facebookAdAccount.updateMany.mock.calls.at(-1)[0].data.settings);
+  beforeEach(() => {
+    mockPrisma.facebookAdAccount.updateMany.mockClear();
+    mockPrisma.facebookAdAccount.findUnique.mockResolvedValue({ settings: '{"hidden":false,"syncProblem":{"reason":"BUSY"}}' });
+  });
+
+  it('keeps why Facebook refused the account', async () => {
+    const refused = Object.assign(new Error('400'), { response: { data: { error: { code: 200, message: 'Ad account owner has NOT grant ads_read' } } } });
+    const body = await sync(async () => ({ data: { data: [] } }), async () => { throw refused; });
+    expect(body.success).toBe(false);
+    expect(kept()).toMatchObject({ hidden: false, syncProblem: { reason: 'NO_PERMISSION', message: 'Ad account owner has NOT grant ads_read' } });
+  });
+
+  it('clears it once a sync works', async () => {
+    await sync(async () => ({ data: { data: [] } }));
+    expect(kept()).toEqual({ hidden: false, insightsSyncedAt: expect.any(String) });
+  });
+
+  it('still answers when the reason cannot be kept', async () => {
+    mockPrisma.facebookAdAccount.updateMany.mockRejectedValueOnce(new Error('database'));
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const body = await sync(async () => ({ data: { data: [] } }), async () => { throw new Error('timeout'); });
+    expect(body).toMatchObject({ success: false, error: 'timeout' });
+  });
+
+  it('the account list tells the page', async () => {
+    mockPrisma.facebookAdAccount.findMany.mockResolvedValue([
+      { id: 'acc', accountId: '9', name: 'x', currency: 'EGP', isActive: true, settings: '{"syncProblem":{"reason":"LOGIN_EXPIRED"}}' },
+    ]);
+    const list = async () => {
+      const res = response();
+      await controller.getAdAccounts({ user: { companyId: 'c1' }, query: {} }, res);
+      return res.body.data.map((account) => [account.account_id, account.syncProblem?.reason]);
+    };
+    axios.get.mockResolvedValue({ data: { data: [{ id: 'act_9', account_id: '9', name: 'x' }, { id: 'act_8', account_id: '8', name: 'y' }] } });
+    expect(await list()).toEqual([['9', 'LOGIN_EXPIRED'], ['8', undefined]]);
+    axios.get.mockRejectedValue(new Error('refused'));
+    expect(await list()).toEqual([['9', 'LOGIN_EXPIRED']]);
+  });
 
   it('saves the numbers of the account with its campaigns', async () => {
     const body = await sync(async () => ({ data: { data: [day('1', '2026-12-24')] } }));

@@ -17,4 +17,5 @@ module.exports = {
   ...require("./leads"),
   ...require("./conversions"),
   ...require("./advanced"),
+  ...require("./overview"),
 };

@@ -7,6 +7,7 @@ import {
   Briefcase,
   CheckCircle2,
   FileText,
+  Layers,
   Palette,
   Plus,
   Receipt,
@@ -35,6 +36,7 @@ type TabKey =
   | "overview"
   | "proposals"
   | "clients"
+  | "playbooks"
   | "invoices"
   | "approvals"
   | "activity"
@@ -54,6 +56,7 @@ const TABS: Array<{
   { key: "overview", label: "نظرة عامة", icon: BarChart3 },
   { key: "proposals", label: "عروض وخطط النمو", icon: FileText },
   { key: "clients", label: "العملاء والأسعار", icon: Users, count: "clients" },
+  { key: "playbooks", label: "القوالب", icon: Layers },
   { key: "invoices", label: "الفواتير والأرباح", icon: Receipt, dot: true },
   { key: "approvals", label: "الموافقات", icon: CheckCircle2, count: "approvals" },
   { key: "activity", label: "سجل النشاط", icon: Activity },

@@ -1,3 +1,4 @@
+import { existsSync } from 'fs';
 import type { CapacitorConfig } from '@capacitor/cli';
 
 interface FlavorMeta {
@@ -37,6 +38,10 @@ const config: CapacitorConfig = {
   appId: flavor.appId,
   appName: flavor.appName,
   webDir: 'www',
+  // Asking for a push token without Firebase settings crashes the app, so such builds go out without the plugin.
+  ...(existsSync('android/app/google-services.json')
+    ? {}
+    : { includePlugins: ['@capacitor/app', '@capacitor/preferences'] }),
   server: {
     ...(remoteServerUrl ? { url: remoteServerUrl } : {}),
     androidScheme: 'https',

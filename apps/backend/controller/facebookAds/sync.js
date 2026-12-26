@@ -139,7 +139,7 @@ const {
   validateFullAdCreativePayload,
   getPersistedCreativePayload,
 } = require("./_shared");
-const { syncAccountInsights } = require("../../services/facebookAdInsightsSyncService");
+const { noteSyncProblem, syncAccountInsights } = require("../../services/facebookAdInsightsSyncService");
 
 
 async function syncCampaignStructureFromMeta({
@@ -267,6 +267,11 @@ async function syncCampaignStructureFromMeta({
 }
 
 const syncFromFacebook = async (req, res) => {
+  // Kept with the account, so the ads page can say why its numbers stopped. Never the reason a sync fails.
+  const noteProblem = (error) =>
+    noteSyncProblem(req.user?.companyId, req.body?.adAccountId, error).catch((noteError) =>
+      console.warn("⚠️ Could not keep the ad account sync problem:", noteError.message),
+    );
   try {
     const companyId = req.user?.companyId;
     const { adAccountId, includeStructure = true, syncScope } = req.body;
@@ -285,6 +290,7 @@ const syncFromFacebook = async (req, res) => {
 
     const accessToken = await getCompanyAdsAccessToken(companyId);
     if (!accessToken) {
+      await noteProblem("Facebook Access Token not found");
       return res.status(400).json({
         success: false,
         error: "Facebook Access Token not found",
@@ -298,6 +304,7 @@ const syncFromFacebook = async (req, res) => {
       adAccountId,
     );
     if (!adAccount) {
+      await noteProblem("Ad Account not found");
       return res.status(400).json({
         success: false,
         error: "Ad Account not found",
@@ -325,6 +332,7 @@ const syncFromFacebook = async (req, res) => {
     ]);
 
     if (!campaignsResult.success) {
+      await noteProblem(campaignsResult.error);
       return res.status(400).json(campaignsResult);
     }
 
@@ -465,6 +473,7 @@ const syncFromFacebook = async (req, res) => {
         success: false,
         error: error.message,
       }));
+      if (!insights.success) await noteProblem(insights.error);
     }
 
     res.json({

@@ -983,6 +983,93 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
         logger.info("daily_briefing_completed", company_id=company_id, status=res.get("status"))
         return
 
+    # 2. Dedicated Handler for Proactive Overdue Sweeper & Agency Portfolio Ads Digest
+    if task_type in (
+        "OVERDUE_UNANSWERED_CHATS",
+        "OVERDUE_SILENT_LEADS",
+        "OVERDUE_DELAYED_ORDERS",
+        "AGENCY_PORTFOLIO_ADS_DIGEST",
+    ):
+        from sqlalchemy import text as _sa_text
+        from src.tools.backend_client import get_backend_client
+
+        client = get_backend_client()
+        routine_status = "SUCCESS"
+        routine_error: str | None = None
+        routine_result: dict[str, Any] = {}
+
+        try:
+            if task_type == "AGENCY_PORTFOLIO_ADS_DIGEST":
+                routine_result = await client._request(
+                    "POST",
+                    "/api/v1/agency/copilot/digest-deliver",
+                    json_body={
+                        "companyId": company_id,
+                        "days": int(task_context.get("days") or 7),
+                    },
+                )
+            else:
+                routine_result = await client._request(
+                    "POST",
+                    "/api/v1/whatsapp/automation/overdue/sweep-run",
+                    json_body={
+                        "companyId": company_id,
+                        "recipeKey": task_type,
+                        "executionMode": task_context.get("executionMode", "APPROVAL"),
+                        "minutesThreshold": task_context.get("minutesThreshold"),
+                    },
+                )
+        except Exception as exc:
+            routine_status = "FAILED"
+            routine_error = str(exc)[:500]
+            logger.error("proactive_scheduled_routine_failed", company_id=company_id, task_type=task_type, error=routine_error)
+
+        if schedule_id:
+            try:
+                async with async_session() as sched_session:
+                    if routine_status == "SUCCESS":
+                        await sched_session.execute(
+                            _sa_text("""
+                                UPDATE ai_agent_schedules
+                                SET "lastStatus" = 'SUCCESS',
+                                    "lastTaskId" = :task_id,
+                                    "lastError" = NULL,
+                                    "lockToken" = NULL,
+                                    "lockExpiresAt" = NULL,
+                                    "successCount" = COALESCE("successCount", 0) + 1,
+                                    "updatedAt" = NOW()
+                                WHERE id = :sid
+                            """),
+                            {"task_id": task_id, "sid": schedule_id},
+                        )
+                    else:
+                        await sched_session.execute(
+                            _sa_text("""
+                                UPDATE ai_agent_schedules
+                                SET "lastStatus" = 'FAILED',
+                                    "lastTaskId" = :task_id,
+                                    "lastError" = :err,
+                                    "lockToken" = NULL,
+                                    "lockExpiresAt" = NULL,
+                                    "failureCount" = COALESCE("failureCount", 0) + 1,
+                                    "updatedAt" = NOW()
+                                WHERE id = :sid
+                            """),
+                            {"task_id": task_id, "err": routine_error, "sid": schedule_id},
+                        )
+                    await sched_session.commit()
+            except Exception as lock_err:
+                logger.warning("proactive_schedule_lock_release_failed", schedule_id=schedule_id, error=str(lock_err))
+
+        logger.info(
+            "proactive_scheduled_routine_completed",
+            company_id=company_id,
+            task_type=task_type,
+            status=routine_status,
+            summary=str(routine_result)[:200],
+        )
+        return
+
     try:
         from sqlalchemy import select, text
     except ImportError:

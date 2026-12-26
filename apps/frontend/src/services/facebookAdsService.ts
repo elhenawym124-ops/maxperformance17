@@ -595,6 +595,14 @@ export interface FacebookAdAccount {
   billingHealth?: FacebookAdAccountBillingHealth;
   isSaved?: boolean;
   isActive?: boolean;
+  syncProblem?: FacebookAdSyncProblem | null;
+}
+
+/** Why the last sync of an ad account did not work (apps/backend/utils/facebookAdSyncProblem.js). */
+export interface FacebookAdSyncProblem {
+  reason: "LOGIN_EXPIRED" | "NO_PERMISSION" | "NOT_CONNECTED" | "ACCOUNT_NOT_REACHED" | "BUSY" | "OTHER";
+  message?: string;
+  at: string;
 }
 
 export interface FacebookAdAccountBillingHealth {

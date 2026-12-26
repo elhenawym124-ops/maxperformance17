@@ -3,6 +3,8 @@ const router = express.Router();
 const multer = require('multer');
 const agencyController = require('../controller/agencyController');
 const agencyProposalController = require('../controller/agencyProposalController');
+const agencyBlueprintController = require('../controller/agencyBlueprintController');
+const agencyAdsCopilotService = require('../services/agencyAdsCopilotService');
 const agencyActivityController = require('../controller/agencyActivityController');
 const agencyClientExpensesController = require('../controller/agencyClientExpensesController');
 const agencyActivityRecorder = require('../middleware/agencyActivityRecorder');
@@ -266,6 +268,95 @@ router.post('/clients/:clientId/ads/action', agencyAuth, async (req, res) => {
         return res.json(result);
     } catch (error) {
         return res.status(error.statusCode || 400).json({ success: false, code: error.code, error: error.message });
+    }
+});
+
+// Agency Layered Blueprints (Playbooks), Live Sync, Workspace Provisioning & Day-1 Onboarding Audit
+router.get('/blueprints', agencyAuth, agencyBlueprintController.listBlueprints);
+router.post('/blueprints', agencyAuth, agencyBlueprintController.createBlueprint);
+router.put('/blueprints/:blueprintId', agencyAuth, agencyBlueprintController.updateBlueprint);
+router.delete('/blueprints/:blueprintId', agencyAuth, agencyBlueprintController.deleteBlueprint);
+router.post('/blueprints/:blueprintId/push-update', agencyAuth, agencyBlueprintController.pushBlueprintUpdate);
+router.post('/clients/:clientId/provision-workspace', agencyAuth, agencyBlueprintController.provisionClientWorkspace);
+router.post('/clients/:clientId/apply-blueprint', agencyAuth, agencyBlueprintController.applyBlueprintToClient);
+router.post('/clients/:clientId/onboarding-audit', agencyAuth, agencyBlueprintController.runDay1OnboardingAudit);
+
+// Cross-Client Agency Ads Copilot (Portfolio Digest + Quick-Reply Pending Actions + Spend-Guarded Execution)
+router.get('/copilot/digest', agencyAuth, async (req, res) => {
+    try {
+        const digest = await agencyAdsCopilotService.buildPortfolioAdsDigest({
+            agencyCompanyId: req.user.companyId,
+            days: Number(req.query.days) || 7,
+        });
+        res.json({ success: true, data: digest });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+});
+
+router.post('/copilot/digest-deliver', agencyAuth, async (req, res) => {
+    try {
+        const result = await agencyAdsCopilotService.deliverPortfolioDigestToAdmins({
+            agencyCompanyId: req.user.companyId,
+            days: Number(req.body?.days) || 7,
+        });
+        res.json({ success: true, data: result });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+});
+
+router.get('/copilot/pending', agencyAuth, async (req, res) => {
+    try {
+        const pending = await agencyAdsCopilotService.getPendingCopilotActions({
+            agencyCompanyId: req.user.companyId,
+        });
+        res.json({ success: true, data: pending });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+});
+
+router.post('/copilot/execute-pending', agencyAuth, async (req, res) => {
+    try {
+        const result = await agencyAdsCopilotService.executePendingActions({
+            agencyCompanyId: req.user.companyId,
+            userId: req.user.id,
+            userRole: req.user.role,
+            indices: req.body?.indices,
+            runAll: Boolean(req.body?.runAll),
+            campaignOverrides: req.body?.campaignOverrides || {},
+            confirmedByAdmin: Boolean(req.body?.confirmedByAdmin),
+        });
+        res.json({ success: result.success !== false, data: result });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+});
+
+router.post('/copilot/execute', agencyAuth, async (req, res) => {
+    try {
+        const result = await agencyAdsCopilotService.executeClientAdAction({
+            agencyCompanyId: req.user.companyId,
+            userId: req.user.id,
+            userRole: req.user.role,
+            ...req.body,
+        });
+        res.json({ success: result.success !== false, data: result });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+});
+
+router.post('/copilot/digest-schedule', agencyAuth, async (req, res) => {
+    try {
+        const result = await agencyAdsCopilotService.toggleAgencyDigestSchedule({
+            agencyCompanyId: req.user.companyId,
+            ...req.body,
+        });
+        res.json({ success: true, data: result });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, message: error.message });
     }
 });
 
