@@ -462,7 +462,6 @@ async function provisionClientWorkspace({
         phone: client.phone || null,
         currency: currency || company?.currency || 'EGP',
         isActive: true,
-        plan: 'BASIC',
       },
     });
 
@@ -612,6 +611,8 @@ async function applyBlueprintPayloadToCompany({
   if (Array.isArray(blueprint.schedulesSnapshot) && blueprint.schedulesSnapshot.length > 0) {
     const existingSchedules = await readCompanySchedulesFromDb(targetCompanyId, prisma);
     const existingTypes = new Set(existingSchedules.map((s) => String(s.taskType || '').toUpperCase()));
+    const targetAgents = dryRun ? existingAgents : await readCompanyAgentsFromDb(targetCompanyId, prisma);
+    const defaultAgentId = targetAgents[0]?.id || 'system_blueprint';
 
     for (const sched of blueprint.schedulesSnapshot) {
       const tType = String(sched.taskType || 'GENERAL').toUpperCase();
@@ -619,16 +620,17 @@ async function applyBlueprintPayloadToCompany({
       if (!dryRun) {
         const schedId = `sched_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
         const intervalMin = Math.max(Number(sched.intervalMinutes) || 60, 5);
+        const nextRunAt = new Date(Date.now() + intervalMin * 60 * 1000);
         try {
           await prisma.$executeRaw`
             INSERT INTO ai_agent_schedules (
-              id, "companyId", "taskType", "scheduleType", "intervalMinutes",
+              id, "companyId", "agentId", "taskType", "scheduleType", "intervalMinutes",
               "targetTime", timezone, context, enabled, "nextRunAt", "createdAt", "updatedAt"
             ) VALUES (
-              ${schedId}, ${targetCompanyId}, ${tType}, ${sched.scheduleType || 'INTERVAL'},
+              ${schedId}, ${targetCompanyId}, ${defaultAgentId}, ${tType}, ${sched.scheduleType || 'INTERVAL'},
               ${intervalMin}, ${sched.targetTime || null}, ${sched.timezone || 'Africa/Cairo'},
               ${JSON.stringify({ ...(sched.context || {}), sourceBlueprintId: blueprint.id })}::jsonb,
-              ${sched.enabled !== false}, NOW() + (${intervalMin} || ' minutes')::interval, NOW(), NOW()
+              ${sched.enabled !== false}, ${nextRunAt}, NOW(), NOW()
             )
           `;
         } catch (schedErr) {

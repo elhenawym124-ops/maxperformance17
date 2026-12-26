@@ -392,6 +392,7 @@ async function toggleSweeperRecipe({
   `;
 
   let scheduleId = Array.isArray(existing) && existing[0]?.id ? existing[0].id : null;
+  const nextRunAt = new Date(Date.now() + effInterval * 60 * 1000);
   if (scheduleId) {
     await prisma.$executeRaw`
       UPDATE ai_agent_schedules
@@ -400,21 +401,35 @@ async function toggleSweeperRecipe({
           "intervalMinutes" = ${effInterval},
           "targetTime" = ${effTargetTime},
           context = ${JSON.stringify(contextPayload)}::jsonb,
-          "nextRunAt" = CASE WHEN ${Boolean(enabled)} THEN NOW() + (${effInterval} || ' minutes')::interval ELSE "nextRunAt" END,
+          "nextRunAt" = CASE WHEN ${Boolean(enabled)} THEN ${nextRunAt} ELSE "nextRunAt" END,
           "updatedAt" = NOW()
       WHERE id = ${scheduleId}
     `;
   } else {
+    let resolvedAgentId = 'system_overdue_sweeper';
+    try {
+      const agentRows = await prisma.$queryRaw`
+        SELECT id FROM ai.agents
+        WHERE company_id = ${companyId} AND status != 'ARCHIVED'
+        ORDER BY created_at ASC
+        LIMIT 1
+      `;
+      if (Array.isArray(agentRows) && agentRows[0]?.id) {
+        resolvedAgentId = agentRows[0].id;
+      }
+    } catch {
+      // fallback to system_overdue_sweeper
+    }
     scheduleId = `sweep_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     await prisma.$executeRaw`
       INSERT INTO ai_agent_schedules (
-        id, "companyId", "taskType", "scheduleType", "intervalMinutes",
+        id, "companyId", "agentId", "taskType", "scheduleType", "intervalMinutes",
         "targetTime", timezone, context, enabled, "nextRunAt", "createdAt", "updatedAt"
       ) VALUES (
-        ${scheduleId}, ${companyId}, ${recipe.taskType}, ${recipe.scheduleType},
+        ${scheduleId}, ${companyId}, ${resolvedAgentId}, ${recipe.taskType}, ${recipe.scheduleType},
         ${effInterval}, ${effTargetTime}, 'Africa/Cairo',
         ${JSON.stringify(contextPayload)}::jsonb,
-        ${Boolean(enabled)}, NOW() + (${effInterval} || ' minutes')::interval, NOW(), NOW()
+        ${Boolean(enabled)}, ${nextRunAt}, NOW(), NOW()
       )
     `;
   }
@@ -457,7 +472,7 @@ async function executeOverdueSweep({
     const delayedOrders = await prisma.order.findMany({
       where: {
         companyId,
-        status: { in: ['PENDING', 'CONFIRMED', 'PROCESSING', 'PREPARATION', 'SHIPPED'] },
+        status: { in: ['PENDING', 'CONFIRMED', 'READY_FOR_PROCESSING', 'PROCESSING', 'SHIPPED'] },
         updatedAt: { lte: cutoff },
       },
       orderBy: { updatedAt: 'asc' },

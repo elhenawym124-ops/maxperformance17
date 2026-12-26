@@ -468,7 +468,7 @@ async function sendMessageToCompanyAdmins({ companyId, text, prisma = getSharedP
   }
 
   const session = await prisma.whatsAppSession.findFirst({
-    where: { companyId, status: { in: ['CONNECTED', 'OPEN', 'ACTIVE'] } },
+    where: { companyId, status: 'CONNECTED' },
     orderBy: [{ isDefault: 'desc' }, { updatedAt: 'desc' }],
     select: { id: true },
   });
@@ -676,15 +676,30 @@ async function toggleAgencyDigestSchedule({
       WHERE id = ${scheduleId}
     `;
   } else {
+    let resolvedAgentId = 'system_agency_copilot';
+    try {
+      const agentRows = await prisma.$queryRaw`
+        SELECT id FROM ai.agents
+        WHERE company_id = ${agencyCompanyId} AND status != 'ARCHIVED'
+        ORDER BY CASE WHEN UPPER(role) IN ('MEDIA_BUYER', 'EXECUTIVE_ASSISTANT') THEN 0 ELSE 1 END, created_at ASC
+        LIMIT 1
+      `;
+      if (Array.isArray(agentRows) && agentRows[0]?.id) {
+        resolvedAgentId = agentRows[0].id;
+      }
+    } catch {
+      // fallback to system_agency_copilot
+    }
     scheduleId = `agdig_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const nextRunAt = new Date(Date.now() + 60 * 60 * 1000);
     await prisma.$executeRaw`
       INSERT INTO ai_agent_schedules (
-        id, "companyId", "taskType", "scheduleType", "intervalMinutes",
+        id, "companyId", "agentId", "taskType", "scheduleType", "intervalMinutes",
         "targetTime", timezone, context, enabled, "nextRunAt", "createdAt", "updatedAt"
       ) VALUES (
-        ${scheduleId}, ${agencyCompanyId}, ${taskType}, 'DAILY', 1440,
+        ${scheduleId}, ${agencyCompanyId}, ${resolvedAgentId}, ${taskType}, 'DAILY', 1440,
         ${targetTime}, 'Africa/Cairo', ${JSON.stringify(contextPayload)}::jsonb,
-        ${Boolean(enabled)}, NOW() + interval '1 hour', NOW(), NOW()
+        ${Boolean(enabled)}, ${nextRunAt}, NOW(), NOW()
       )
     `;
   }
