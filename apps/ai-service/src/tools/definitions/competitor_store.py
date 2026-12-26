@@ -24,6 +24,7 @@ from src.tools.definitions.competitor import WebUrl, _same_product, _shared_urls
 from src.tools.definitions.web import _log_audit_call
 from src.tools.repositories.competitor_repository import CompetitorRepository
 from src.web.core import fetch_page
+from src.web.obscura import is_obscura_enabled
 
 MAX_PAGES = 4
 _SHOPIFY_PAGE = 50  # product pages carry full descriptions: larger pages exceed the 2 MB response cap
@@ -79,7 +80,8 @@ _PRICE_BEFORE_RE = re.compile(
     re.IGNORECASE,
 )
 _COMPARE_OR_SAVING_PREFIX = re.compile(
-    r"(?:بدل(?:اً|ا)?|مشطوب|قبل\s+الخصم|توفير|وفّر|وفر|خصم|تقريباً|تقريبا|حوالي|was|instead\s+of|save|off|discount|approx\.?|≈|~)\s*[:\-–—]?\s*$",
+    r"(?:بدل(?:اً|ا)?|مشطوب|قبل\s+الخصم|السعر\s+الأصلي(?:\s+(?:هو|كان))?|توفير|وفّر|وفر|خصم|تقريباً|تقريبا|حوالي|"
+    r"was|instead\s+of|original\s+price(?:\s+(?:was|is))?|save|off|discount|approx\.?|≈|~)\s*[:\-–—]?\s*$",
     re.IGNORECASE,
 )
 _STRIKETHROUGH_TAG_RE = re.compile(r"\[(?:مشطوب|strikethrough)\s*:[^\]]*\]", re.IGNORECASE)
@@ -162,6 +164,12 @@ def _iter_line_prices(line: str) -> Iterator[tuple[float, str | None, int, int]]
 
 def _clean_label(raw: str) -> str:
     txt = _STRIKETHROUGH_TAG_RE.sub(" ", raw or "")
+    txt = re.sub(
+        r"(?:السعر\s+الأصلي(?:\s+(?:هو|كان))?|original\s+price(?:\s+(?:was|is))?)\s*[:\-–—]?\s*[\d,\.]+\s*(?:ج\.م\.?|جنيهات|جنيه|EGP|SAR|AED|USD|EUR|\$|€)?\.?",
+        " ",
+        txt,
+        flags=re.IGNORECASE,
+    )
     txt = re.sub(r"\(\s*(?:بدل(?:اً|ا)?|قبل\s+الخصم|was)\s+[^)]*\)", " ", txt, flags=re.IGNORECASE)
     txt = re.sub(r"[#*_`~|→←]+|->|<-", " ", txt)
     txt = re.sub(r"\s+", " ", txt).strip(" -–—:،.,/()≈")
@@ -271,7 +279,7 @@ def _extract_text_packages(content: str, page_url: str, limit: int = 30) -> list
             seg_start = line_prices[idx - 1][3] if idx > 0 else 0
             before_seg = _clean_label(line[seg_start:start])
             before_seg = re.sub(
-                r"(?:^|\s)(?:بسعر|السعر|سعرها|سعر|فقط|تبدأ\s+من|يبدأ\s+من|بـ|price|only|from|starting\s+at|costs?)$",
+                r"(?:^|\s)(?:السعر\s+الحالي(?:\s+هو)?|current\s+price(?:\s+is)?|بسعر|السعر|سعرها|سعر|فقط|تبدأ\s+من|يبدأ\s+من|بـ|price|only|from|starting\s+at|costs?)$",
                 "",
                 before_seg,
                 flags=re.IGNORECASE,
@@ -776,9 +784,10 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
         # Service/academy or JS/SPA sites rarely publish Shopify/Woo/Product JSON-LD.
         # When the page itself loaded (NO_PRODUCT_DATA) with real HTML/script content,
         # fetch clean readable text and extract structured packages/prices from it.
-        if err_code == "NO_PRODUCT_DATA" and (
-            len(store.last_body) >= 300 or "<script" in store.last_body.lower()
-        ):
+        if (
+            err_code == "NO_PRODUCT_DATA"
+            and (len(store.last_body) >= 300 or "<script" in store.last_body.lower())
+        ) or (err_code == "ACCESS_DENIED" and is_obscura_enabled()):
             fetched = await fetch_page(
                 url,
                 company_id=company_id,

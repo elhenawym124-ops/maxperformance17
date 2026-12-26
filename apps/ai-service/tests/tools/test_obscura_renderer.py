@@ -340,3 +340,47 @@ async def test_cdp_always_disposes_context_and_closes_target(monkeypatch):
 
     assert "Target.closeTarget" in failing_ws.methods
     assert "Target.disposeBrowserContext" in failing_ws.methods
+
+
+@pytest.mark.asyncio
+async def test_raw_403_unwraps_woocommerce_json_via_obscura(monkeypatch):
+    monkeypatch.setenv("OBSCURA_CDP_URL", "http://127.0.0.1:9222")
+
+    def raise_403(url: str, timeout: float = 8.0):
+        raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+    woo_json = json.dumps([{"id": 1, "name": "كوتشي كاجوال", "prices": {"price": "119900", "currency_code": "EGP", "currency_minor_unit": 2}}])
+
+    async def fake_obscura(url: str, **kwargs):
+        return {
+            "html": f"<html><head></head><body><pre>{woo_json}</pre></body></html>",
+            "title": "",
+            "final_url": url,
+        }
+
+    monkeypatch.setattr(core, "_fetch_static", raise_403)
+    monkeypatch.setattr(core, "fetch_via_obscura", fake_obscura)
+
+    res = await core.fetch_page("https://ellenstores.com/wp-json/wc/store/v1/products", raw=True)
+
+    assert res["success"] is True
+    parsed = json.loads(res["body"])
+    assert len(parsed) == 1
+    assert parsed[0]["name"] == "كوتشي كاجوال"
+
+
+def test_woocommerce_arabic_screen_reader_prices_skip_original_and_keep_title():
+    from src.tools.definitions.competitor_store import _extract_text_packages
+
+    content = (
+        "## حذاء جلد طبيعي كعب 5 سم Code 418\n"
+        "[مشطوب: 1,399 جنيه ] السعر الأصلي هو: 1,399 جنيه. 1,199 جنيه السعر الحالي هو: 1,199 جنيه.\n"
+    )
+    items = _extract_text_packages(content, "https://ellenstores.com/shop/")
+    assert len(items) == 1
+    assert items[0]["price"] == 1199.0
+    assert items[0]["currency"] == "EGP"
+    assert "Code 418" in items[0]["name"]
+    assert "السعر الأصلي" not in items[0]["name"]
+    assert "السعر الحالي" not in items[0]["name"]
+
