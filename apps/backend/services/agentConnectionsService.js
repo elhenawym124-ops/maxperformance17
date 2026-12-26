@@ -10,6 +10,7 @@ const SUPPORTED_PROVIDERS = new Set([
   'google_sheets',
   'google_drive',
   'google_calendar',
+  'google_ads',
   'email_inbound',
   'email_smtp',
   'remote_mcp',

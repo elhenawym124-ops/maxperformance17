@@ -196,21 +196,56 @@ def _dialable_phone(value: Any) -> str | None:
     return digits if 8 <= len(digits) <= 15 else None
 
 
+def _normalize_tool_args_sig(raw_args: Any) -> str:
+    """Canonical signature for tool arguments so retry guard distinguishes fixed retries from loops."""
+    try:
+        if isinstance(raw_args, str):
+            return json.dumps(json.loads(raw_args), sort_keys=True, ensure_ascii=False)
+        return json.dumps(raw_args or {}, sort_keys=True, ensure_ascii=False, default=str)
+    except Exception:
+        return str(raw_args)
+
+
+def _should_skip_failed_tool_call(
+    executed: list[dict[str, Any]],
+    func_name: str,
+    raw_args: Any,
+    *,
+    max_failures_per_tool: int = 2,
+) -> tuple[bool, str]:
+    """Allow self-correcting retries with changed args up to `max_failures_per_tool`."""
+    norm_args = _normalize_tool_args_sig(raw_args)
+    prior_failures = [
+        ex
+        for ex in executed
+        if ex.get("tool") == func_name
+        and ex.get("status") not in ("success", "awaiting_approval")
+    ]
+    if not prior_failures:
+        return False, norm_args
+    if any(ex.get("_args_sig") == norm_args for ex in prior_failures):
+        return True, norm_args
+    if len(prior_failures) >= max_failures_per_tool:
+        return True, norm_args
+    return False, norm_args
+
+
 async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> dict:
     """Execute a single tool call from an LLM response."""
     func_name = tc.get("function", {}).get("name", "")
     arguments_str = tc.get("function", {}).get("arguments", "{}")
+    args_sig = _normalize_tool_args_sig(arguments_str)
 
     if isinstance(arguments_str, str):
         try:
             arguments = json.loads(arguments_str)
         except json.JSONDecodeError:
-            return {"tool": func_name, "status": "parse_error", "error": f"Invalid JSON: {arguments_str[:200]}"}
+            return {"tool": func_name, "status": "parse_error", "_args_sig": args_sig, "error": f"Invalid JSON: {arguments_str[:200]}"}
     else:
         arguments = arguments_str
 
     if not isinstance(arguments, dict):
-        return {"tool": func_name, "status": "parse_error", "error": "Tool arguments must be a JSON object"}
+        return {"tool": func_name, "status": "parse_error", "_args_sig": args_sig, "error": "Tool arguments must be a JSON object"}
 
     tool = registry.resolve(func_name)
     if not tool:
@@ -670,7 +705,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             _recorded_error = str(result.get("error") or result.get("message") or "")[:500] or None
         _recorded_status = tool_status
         _recorded_output = result
-        return {"tool": func_name, "status": tool_status, "result": result}
+        return {"tool": func_name, "status": tool_status, "_args_sig": args_sig, "result": result}
     except ValidationError as e:
         error_details = []
         for err in e.errors():
@@ -681,12 +716,12 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         logger.warning("tool_validation_failed", name=func_name, error=error_msg)
         _recorded_status = "validation_error"
         _recorded_error = error_msg[:500]
-        return {"tool": func_name, "status": "error", "error": error_msg}
+        return {"tool": func_name, "status": "error", "_args_sig": args_sig, "error": error_msg}
     except Exception as e:
         logger.error("tool_execution_failed", name=func_name, error=str(e))
         _recorded_status = "error"
         _recorded_error = str(e)[:500]
-        return {"tool": func_name, "status": "error", "error": str(e)}
+        return {"tool": func_name, "status": "error", "_args_sig": args_sig, "error": str(e)}
     finally:
         _elapsed_s = max(0.0, time.monotonic() - _tool_t0)
         try:
@@ -1524,11 +1559,8 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                             halt_reason = reason
                             break
 
-                        already_failed = any(
-                            ex.get("tool") == f_name and ex.get("status") not in ("success", "awaiting_approval")
-                            for ex in executed
-                        )
-                        if already_failed:
+                        skip_failed, _ = _should_skip_failed_tool_call(executed, f_name, f_args)
+                        if skip_failed:
                             logger.warning("skipping_repeated_failed_tool_call", name=f_name)
                             continue
                         valid_tool_calls.append(tc)

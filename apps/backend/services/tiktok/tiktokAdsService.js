@@ -251,9 +251,91 @@ const fetchLeads = async (client, opts = {}) => {
   return dedupe ? dedupeByPhone(leads) : leads;
 };
 
+/** List campaigns for an advertiser via TikTok official MCP (`campaign_get`). */
+const listCampaigns = async (client, opts = {}) => {
+  const { advertiserId, status = null, pageSize = 50 } = opts;
+  if (!advertiserId) throw new Error('advertiserId is required');
+  const params = { advertiser_id: String(advertiserId), page_size: Math.min(Number(pageSize) || 50, 100) };
+  if (status && ['ENABLE', 'DISABLE'].includes(String(status).toUpperCase())) {
+    params.filtering = { primary_status: String(status).toUpperCase() === 'ENABLE' ? 'STATUS_DELIVERY_OK' : 'STATUS_DISABLE' };
+  }
+  const payload = await client.executeStrict('campaign_get', params);
+  return (payload?.data?.list || []).map((c) => ({
+    campaignId: String(c.campaign_id || ''),
+    name: String(c.campaign_name || ''),
+    objective: String(c.objective_type || ''),
+    status: String(c.operation_status || c.secondary_status || ''),
+    budget: toNumber(c.budget),
+    budgetMode: String(c.budget_mode || ''),
+  }));
+};
+
+/** Toggle TikTok campaign status (`ENABLE` or `DISABLE` only — DELETE is intentionally blocked). */
+const updateCampaignStatus = async (client, opts = {}) => {
+  const { advertiserId, campaignIds, operationStatus } = opts;
+  if (!advertiserId) throw new Error('advertiserId is required');
+  const ids = (Array.isArray(campaignIds) ? campaignIds : [campaignIds]).map((x) => String(x || '').trim()).filter(Boolean);
+  if (ids.length === 0) throw new Error('campaignIds is required');
+  const status = String(operationStatus || '').toUpperCase();
+  if (!['ENABLE', 'DISABLE'].includes(status)) {
+    throw Object.assign(new Error('الحالة المسموحة لتيك توك هي ENABLE أو DISABLE فقط'), { statusCode: 400 });
+  }
+  const payload = await client.executeStrict('campaign_status_update', {
+    advertiser_id: String(advertiserId),
+    campaign_ids: ids,
+    operation_status: status,
+  });
+  return { updated: true, campaignIds: ids, status, data: payload?.data || null };
+};
+
+/** Update TikTok campaign daily budget with ±25% Spend Safety Guardrail. */
+const updateCampaignBudget = async (client, opts = {}) => {
+  const {
+    advertiserId,
+    campaignId,
+    budget,
+    currentBudget = 0,
+    maxBudgetChangePct = 25,
+    confirmedByAdmin = false,
+  } = opts;
+  if (!advertiserId) throw new Error('advertiserId is required');
+  if (!campaignId) throw new Error('campaignId is required');
+  const next = Number(budget);
+  const cur = Number(currentBudget);
+  if (!Number.isFinite(next) || next <= 0) {
+    throw Object.assign(new Error('الميزانية الجديدة يجب أن تكون رقماً موجباً'), { statusCode: 400 });
+  }
+  if (cur > 0) {
+    const pct = Math.round((Math.abs(next - cur) / cur) * 1000) / 10;
+    if (pct > maxBudgetChangePct && !confirmedByAdmin) {
+      throw Object.assign(
+        new Error(`تعديل ميزانية TikTok بنسبة ${pct}% يتجاوز حد الأمان (${maxBudgetChangePct}%) — يلزم تأكيد الأدمن.`),
+        { statusCode: 400, code: 'SPEND_GUARDRAIL_EXCEEDED' },
+      );
+    }
+  }
+  const payload = await client.executeStrict('campaign_update', {
+    advertiser_id: String(advertiserId),
+    campaign_id: String(campaignId),
+    budget: next,
+  });
+  return { updated: true, campaignId: String(campaignId), budget: next, data: payload?.data || null };
+};
+
+const isReadOnlyTikTokTool = (toolName) => {
+  const name = String(toolName || '').trim().toLowerCase();
+  if (!name) return false;
+  if (/(create|update|delete|remove|upload|modify|publish|status_update|budget)/.test(name)) return false;
+  return /(_get|_list|_info|_search|^report_|^tool_list$|^tool_get$|^auth_)/.test(name);
+};
+
 module.exports = {
   DEFAULT_METRICS,
   getPerformance,
+  listCampaigns,
+  updateCampaignStatus,
+  updateCampaignBudget,
+  isReadOnlyTikTokTool,
   listInstantForms,
   createLeadExportTask,
   waitForLeadExport,

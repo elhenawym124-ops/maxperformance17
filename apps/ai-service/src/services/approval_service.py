@@ -167,6 +167,7 @@ class ApprovalService:
         reason: str | None = None,
         input_snapshot: dict[str, Any] | None = None,
         preview_snapshot: dict[str, Any] | None = None,
+        continuation: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Create an approval request and persist it.
 
@@ -184,6 +185,16 @@ class ApprovalService:
         ).hexdigest()[:8]
         unique_draft_id = f"{company_id}:{thread_id}:{canonical_tool_name(action_type)}:{args_digest}:{_uuid.uuid4().hex[:6]}"
 
+        meta: dict[str, Any] = {}
+        if sdk_approval_id:
+            meta["sdk_approval_id"] = sdk_approval_id
+        if customer_id:
+            meta["customer_id"] = customer_id
+        if reason:
+            meta["reason"] = reason
+        if continuation and isinstance(continuation, dict):
+            meta["continuation"] = continuation
+
         approval = await self._repo.create(
             company_id=company_id,
             thread_id=thread_id,
@@ -197,11 +208,7 @@ class ApprovalService:
             expires_at=expires_at,
             input_snapshot=input_snapshot,
             preview_snapshot=preview_snapshot,
-            metadata={
-                "sdk_approval_id": sdk_approval_id,
-                "customer_id": customer_id,
-                "reason": reason,
-            } if reason or sdk_approval_id or customer_id else None,
+            metadata=meta or None,
         )
 
         draft_id = str(approval.draft_id or approval.id or "")

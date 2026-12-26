@@ -53,4 +53,5 @@ module.exports = {
   emitScheduleRunFinished: (companyId, data) => publish(companyId, 'agent:schedule_run_finished', data),
   emitCompetitorDiffDetected: (companyId, data) => publish(companyId, 'agent:competitor_diff_detected', data),
   emitReportCreated: (companyId, data) => publish(companyId, 'agent:report_created', data),
+  emitDesktopCommand: (companyId, data) => publish(companyId, 'agent:desktop_command', data),
 };

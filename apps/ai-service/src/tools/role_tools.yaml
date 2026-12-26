@@ -91,6 +91,38 @@ roles:
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
     - facebook_ad_get_decision
+    # Multi-Client Agency Ad Hub, Multi-Platform Ads, Remote MCP & Desktop Bridge
+    - agency_clients_list
+    - agency_client_ad_profile_get
+    - agency_client_ad_profile_update
+    - agency_portfolio_ads_digest
+    - agency_client_ad_drafts_list
+    - agency_create_client_ad_draft
+    - agency_publish_client_ad
+    - agency_execute_client_ad_action
+    - tiktok_ads_status
+    - tiktok_ads_campaigns_list
+    - tiktok_ads_report
+    - tiktok_ads_forms_list
+    - tiktok_ads_update_status
+    - tiktok_ads_update_budget
+    - tiktok_ads_mcp_execute
+    - google_ads_status
+    - google_ads_campaigns_list
+    - google_ads_report
+    - google_ads_update_status
+    - google_ads_update_budget
+    - meta_ads_mcp_call
+    - ads_cross_platform_summary
+    - remote_mcp_tools_list
+    - remote_mcp_call_tool
+    - desktop_bridge_status
+    - desktop_browser_open
+    - desktop_browser_snapshot
+    - desktop_browser_screenshot
+    - desktop_browser_act
+    - desktop_local_mcp_list
+    - desktop_local_mcp_call
     - order_confirm
     - order_cancel
     - order_update_details
@@ -356,6 +388,37 @@ roles:
     - facebook_ad_publish_draft
     - facebook_ad_get_decision
     - facebook_ad_record_learned_rule
+    - agency_clients_list
+    - agency_client_ad_profile_get
+    - agency_client_ad_profile_update
+    - agency_portfolio_ads_digest
+    - agency_client_ad_drafts_list
+    - agency_create_client_ad_draft
+    - agency_publish_client_ad
+    - agency_execute_client_ad_action
+    - tiktok_ads_status
+    - tiktok_ads_campaigns_list
+    - tiktok_ads_report
+    - tiktok_ads_forms_list
+    - tiktok_ads_update_status
+    - tiktok_ads_update_budget
+    - tiktok_ads_mcp_execute
+    - google_ads_status
+    - google_ads_campaigns_list
+    - google_ads_report
+    - google_ads_update_status
+    - google_ads_update_budget
+    - meta_ads_mcp_call
+    - ads_cross_platform_summary
+    - remote_mcp_tools_list
+    - remote_mcp_call_tool
+    - desktop_bridge_status
+    - desktop_browser_open
+    - desktop_browser_snapshot
+    - desktop_browser_screenshot
+    - desktop_browser_act
+    - desktop_local_mcp_list
+    - desktop_local_mcp_call
     - record_learned_rule
     - manage_agent_skill
     - update_agent_identity

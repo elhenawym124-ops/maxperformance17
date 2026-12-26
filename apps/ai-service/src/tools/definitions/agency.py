@@ -297,6 +297,249 @@ agency_invoice_share_link_tool = FunctionTool(
     format_result=_panel_formatter("رابط فاتورة العميل"),
 )
 
+class AgencyClientAdProfileGetInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyClientAdProfileUpdateInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    brand: dict[str, Any] | None = Field(
+        default=None,
+        description="Brand DNA: brandName, websiteUrl, language, dialect, tone, defaultCta, restrictedWords",
+    )
+    platforms: dict[str, Any] | None = Field(
+        default=None,
+        description="Platform IDs per network: {meta: {adAccountId, pageId, instagramAccountId, pixelId}, tiktok: {advertiserId}, google: {customerId}, snapchat: {adAccountId}}",
+    )
+    guardrails: dict[str, Any] | None = Field(
+        default=None,
+        description="Spend guardrails: targetCpa, targetRoas, maxDailyBudget, maxBudgetChangePct",
+    )
+    browser_profile_id: str | None = Field(
+        default=None,
+        description="Isolated desktop browser profile ID for this client (defaults to client-<client_id>)",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyPortfolioAdsDigestInput(BaseModel):
+    days: int = Field(default=7, ge=1, le=90, description="Lookback window in days (1-90)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyClientAdDraftsListInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyCreateClientAdDraftInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    platform: str = Field(default="meta", description="Ad platform: meta | tiktok | google | snapchat")
+    campaign_name: str = Field(description="Campaign name")
+    adset_name: str | None = Field(default=None, description="AdSet / AdGroup name")
+    ad_name: str | None = Field(default=None, description="Ad name")
+    objective: str = Field(default="OUTCOME_SALES", description="Campaign objective")
+    daily_budget: float = Field(gt=0, description="Daily budget in client currency")
+    target_country: str = Field(default="EG", description="2-letter target country code (EG, SA, AE...)")
+    target_genders: str = Field(default="ALL", description="ALL | WOMEN | MEN")
+    age_min: int = Field(default=18, ge=13, le=65)
+    age_max: int = Field(default=45, ge=18, le=65)
+    primary_text: str = Field(description="Ad primary copy")
+    headline: str = Field(description="Ad headline")
+    description: str | None = Field(default=None, description="Optional ad description")
+    call_to_action: str | None = Field(default=None, description="CTA button (SHOP_NOW, LEARN_MORE, ORDER_NOW)")
+    destination_url: str | None = Field(
+        default=None,
+        description="Landing/product URL (works for both On-Platform and Off-Platform stores; defaults to client adProfile websiteUrl)",
+    )
+    image_url: str | None = Field(default=None, description="Creative image URL")
+    video_url: str | None = Field(default=None, description="Creative video URL")
+    notes: str | None = Field(default=None, description="Strategy rationale")
+    confirmed_by_admin: bool = Field(default=False, description="True only when merchant explicitly approved exceeding maxDailyBudget")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyPublishClientAdInput(BaseModel):
+    client_id: str = Field(description="Agency client ID")
+    draft_id: str = Field(description="Client ad draft ID returned by agency_create_client_ad_draft")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyExecuteClientAdActionInput(BaseModel):
+    client_id: str = Field(description="Agency client ID")
+    platform: str = Field(default="meta", description="Ad platform (meta)")
+    action_type: str = Field(description="Action: PAUSE | ACTIVATE | UPDATE_BUDGET")
+    campaign_id: str = Field(description="External platform campaign ID")
+    current_daily_budget: float = Field(default=0, ge=0, description="Current daily budget for ±25% guardrail check")
+    new_daily_budget: float = Field(default=0, ge=0, description="New daily budget (required for UPDATE_BUDGET)")
+    confirmed_by_admin: bool = Field(default=False, description="True only when admin explicitly confirmed >25% budget jump")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def _agency_put(company_id: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
+    if not company_id:
+        return {"success": False, "error": "MISSING_COMPANY_ID", "endpoint": path}
+    client = get_backend_client()
+    try:
+        return await client._request(
+            "PUT",
+            f"{_AGENCY_BASE}{path}",
+            json_body=body,
+            headers={"x-company-id": company_id},
+        )
+    except Exception as exc:
+        return {"success": False, "error": str(exc), "endpoint": path}
+
+
+async def agency_client_ad_profile_get(input_data: AgencyClientAdProfileGetInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    return await _agency_get(input_data.company_id or "", f"/clients/{cid}/ad-profile")
+
+
+async def agency_client_ad_profile_update(input_data: AgencyClientAdProfileUpdateInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    body: dict[str, Any] = {}
+    if input_data.brand is not None:
+        body["brand"] = input_data.brand
+    if input_data.platforms is not None:
+        body["platforms"] = input_data.platforms
+    if input_data.guardrails is not None:
+        body["guardrails"] = input_data.guardrails
+    if input_data.browser_profile_id is not None:
+        body["browserProfileId"] = input_data.browser_profile_id
+    return await _agency_put(input_data.company_id or "", f"/clients/{cid}/ad-profile", body)
+
+
+async def agency_portfolio_ads_digest(input_data: AgencyPortfolioAdsDigestInput) -> dict[str, Any]:
+    return await _agency_get(input_data.company_id or "", "/ads/portfolio-digest", {"days": input_data.days})
+
+
+async def agency_client_ad_drafts_list(input_data: AgencyClientAdDraftsListInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    return await _agency_get(input_data.company_id or "", f"/clients/{cid}/ads/drafts")
+
+
+async def agency_create_client_ad_draft(input_data: AgencyCreateClientAdDraftInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    body: dict[str, Any] = {
+        "platform": input_data.platform,
+        "campaignName": input_data.campaign_name,
+        "adSetName": input_data.adset_name,
+        "adName": input_data.ad_name,
+        "objective": input_data.objective,
+        "dailyBudget": input_data.daily_budget,
+        "targetCountry": input_data.target_country,
+        "targetGenders": input_data.target_genders,
+        "ageMin": input_data.age_min,
+        "ageMax": input_data.age_max,
+        "primaryText": input_data.primary_text,
+        "headline": input_data.headline,
+        "description": input_data.description,
+        "callToAction": input_data.call_to_action,
+        "destinationUrl": input_data.destination_url,
+        "imageUrl": input_data.image_url,
+        "videoUrl": input_data.video_url,
+        "notes": input_data.notes,
+        "confirmedByAdmin": input_data.confirmed_by_admin,
+    }
+    return await _agency_post(input_data.company_id or "", f"/clients/{cid}/ads/draft", body)
+
+
+async def agency_publish_client_ad(input_data: AgencyPublishClientAdInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    did = (input_data.draft_id or "").strip()
+    if not cid or not did:
+        return {"success": False, "error": "CLIENT_ID_AND_DRAFT_ID_REQUIRED"}
+    return await _agency_post(input_data.company_id or "", f"/clients/{cid}/ads/publish", {"draftId": did})
+
+
+async def agency_execute_client_ad_action(input_data: AgencyExecuteClientAdActionInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    return await _agency_post(
+        input_data.company_id or "",
+        f"/clients/{cid}/ads/action",
+        {
+            "platform": input_data.platform,
+            "actionType": input_data.action_type,
+            "campaignId": input_data.campaign_id,
+            "currentDailyBudget": input_data.current_daily_budget,
+            "newDailyBudget": input_data.new_daily_budget,
+            "confirmedByAdmin": input_data.confirmed_by_admin,
+        },
+    )
+
+
+agency_client_ad_profile_get_tool = FunctionTool(
+    name="agency_client_ad_profile_get",
+    description="Get a client's unified Ad Profile: Brand DNA, Meta/TikTok/Google/Snapchat account IDs, isolated desktop browserProfileId, and spend guardrails.",
+    func=agency_client_ad_profile_get,
+    input_model=AgencyClientAdProfileGetInput,
+    format_result=_panel_formatter("ملف إعلانات العميل"),
+)
+
+agency_client_ad_profile_update_tool = FunctionTool(
+    name="agency_client_ad_profile_update",
+    description="Update a client's Ad Profile (Brand DNA, platform IDs, browserProfileId, or spend guardrails). REQUIRES MERCHANT APPROVAL.",
+    func=agency_client_ad_profile_update,
+    input_model=AgencyClientAdProfileUpdateInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("تحديث ملف إعلانات العميل"),
+)
+
+agency_portfolio_ads_digest_tool = FunctionTool(
+    name="agency_portfolio_ads_digest",
+    description="Get a prioritized KILL / SCALE / BUDGET Ads Digest across ALL agency clients (On-Platform and Off-Platform).",
+    func=agency_portfolio_ads_digest,
+    input_model=AgencyPortfolioAdsDigestInput,
+    format_result=_panel_formatter("ملخص حملات عملاء الوكالة"),
+)
+
+agency_client_ad_drafts_list_tool = FunctionTool(
+    name="agency_client_ad_drafts_list",
+    description="List saved multi-platform ad drafts for a specific agency client.",
+    func=agency_client_ad_drafts_list,
+    input_model=AgencyClientAdDraftsListInput,
+    format_result=_panel_formatter("مسودات إعلانات العميل"),
+)
+
+agency_create_client_ad_draft_tool = FunctionTool(
+    name="agency_create_client_ad_draft",
+    description="Create a multi-platform ad draft (Meta/TikTok/Google/Snapchat) scoped to a specific agency client (On-Platform or Off-Platform) with UTM injection & budget guardrails. REQUIRES MERCHANT APPROVAL.",
+    func=agency_create_client_ad_draft,
+    input_model=AgencyCreateClientAdDraftInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("إنشاء مسودة إعلان للعميل"),
+)
+
+agency_publish_client_ad_tool = FunctionTool(
+    name="agency_publish_client_ad",
+    description="Publish a saved client ad draft to Meta Ads (PAUSED) or mark ready for TikTok/Google/Snapchat execution. REQUIRES MERCHANT APPROVAL.",
+    func=agency_publish_client_ad,
+    input_model=AgencyPublishClientAdInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("نشر إعلان العميل"),
+)
+
+agency_execute_client_ad_action_tool = FunctionTool(
+    name="agency_execute_client_ad_action",
+    description="Execute PAUSE, ACTIVATE, or UPDATE_BUDGET on a specific agency client's ad campaign with strict ±25% spend safety guardrail. REQUIRES MERCHANT APPROVAL.",
+    func=agency_execute_client_ad_action,
+    input_model=AgencyExecuteClientAdActionInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("تعديل حملة العميل"),
+)
+
 __all_tools__ = [
     agency_overview_tool,
     agency_clients_list_tool,
@@ -307,4 +550,11 @@ __all_tools__ = [
     agency_performance_record_tool,
     agency_payment_record_tool,
     agency_invoice_share_link_tool,
+    agency_client_ad_profile_get_tool,
+    agency_client_ad_profile_update_tool,
+    agency_portfolio_ads_digest_tool,
+    agency_client_ad_drafts_list_tool,
+    agency_create_client_ad_draft_tool,
+    agency_publish_client_ad_tool,
+    agency_execute_client_ad_action_tool,
 ]

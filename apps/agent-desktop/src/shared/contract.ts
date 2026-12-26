@@ -390,6 +390,7 @@ export type ConnectionProvider =
   | 'google_sheets'
   | 'google_drive'
   | 'google_calendar'
+  | 'google_ads'
   | 'email_inbound'
   | 'email_smtp'
   | 'remote_mcp';
@@ -424,6 +425,14 @@ export interface LocalWorkspaceFile {
 export interface LocalMcpToolInfo {
   name: string;
   description?: string;
+  inputSchema?: Record<string, unknown>;
+}
+
+export interface DesktopBrowserProfileInfo {
+  profileId: string;
+  partition: string;
+  url: string;
+  title: string;
 }
 
 export interface AuditFindingItem {
@@ -443,6 +452,7 @@ export interface LocalMcpServerConfig {
   command: string;
   args: string[];
   enabled: boolean;
+  env?: Record<string, string>;
 }
 
 export interface ClipboardPeekResult {
@@ -652,6 +662,9 @@ export const IPC = {
   LOCAL_MCP_PING: 'local-mcp:ping',
   LOCAL_MCP_LIST_TOOLS: 'local-mcp:list-tools',
   LOCAL_MCP_CALL_TOOL: 'local-mcp:call-tool',
+  BROWSER_OPEN_PROFILE: 'browser:open-profile',
+  BROWSER_LIST_PROFILES: 'browser:list-profiles',
+  BROWSER_CLOSE_PROFILE: 'browser:close-profile',
 
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',

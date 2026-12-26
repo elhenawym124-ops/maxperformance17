@@ -28,6 +28,7 @@ import type {
   ConnectionProvider,
   CopyAgentPreview,
   CreateScheduleInput,
+  DesktopBrowserProfileInfo,
   InboundEmailRecord,
   KnowledgeOverview,
   LearnedRuleItem,
@@ -214,6 +215,11 @@ export interface ElectronAPI {
     ping(server: LocalMcpServerConfig): Promise<Result<{ ok: boolean; detail: string }>>;
     listTools(server: LocalMcpServerConfig): Promise<Result<{ tools: LocalMcpToolInfo[] }>>;
     callTool(server: LocalMcpServerConfig, toolName: string, args?: Record<string, unknown>): Promise<Result<{ output: string }>>;
+  };
+  browser?: {
+    openProfile(profileId: string, url: string): Promise<Result<{ profileId: string; url: string; title: string }>>;
+    listProfiles(): Promise<Result<{ profiles: DesktopBrowserProfileInfo[] }>>;
+    closeProfile(profileId: string): Promise<Result<{ closed: boolean }>>;
   };
   window: {
     minimize(): Promise<boolean>;

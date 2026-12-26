@@ -10,10 +10,11 @@ Pure algorithmic code - no AI runtime dependency.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any
 
@@ -379,7 +380,7 @@ class DAGPlannerExecutor:
                     WHERE id = :task_id AND company_id = :company_id
                 """),
                 {
-                    "checkpoint": checkpoint_data.model_dump_json(),
+                    "checkpoint": json.dumps(asdict(checkpoint_data), ensure_ascii=False, default=str),
                     "task_statuses": [t["status"] for t in checkpoint_data.tasks],
                     "task_id": task_id,
                     "company_id": company_id,

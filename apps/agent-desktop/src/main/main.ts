@@ -14,6 +14,8 @@ import { bus } from './bus';
 import { dismissQuickWindow, toggleQuickWindow } from './quickWindow';
 import { startApprovalWatcher } from './watcher';
 import { startRealtimeClient, stopRealtimeClient } from './realtime';
+import { shutdownLocalMcpPool } from './localMcp';
+import { closeAllBrowserProfiles } from './browserEngine';
 
 app.setName('MaxP Agent Studio');
 app.setAppUserModelId('online.maxp.agent');
@@ -59,4 +61,6 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   stopRealtimeClient();
   abortAllStreams();
+  shutdownLocalMcpPool();
+  closeAllBrowserProfiles();
 });

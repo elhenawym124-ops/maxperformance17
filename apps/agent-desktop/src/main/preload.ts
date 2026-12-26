@@ -142,6 +142,11 @@ const electronAPI: ElectronAPI = {
     listTools: (server) => invoke(IPC.LOCAL_MCP_LIST_TOOLS, server),
     callTool: (server, toolName, args) => invoke(IPC.LOCAL_MCP_CALL_TOOL, server, toolName, args),
   },
+  browser: {
+    openProfile: (profileId, url) => invoke(IPC.BROWSER_OPEN_PROFILE, profileId, url),
+    listProfiles: () => invoke(IPC.BROWSER_LIST_PROFILES),
+    closeProfile: (profileId) => invoke(IPC.BROWSER_CLOSE_PROFILE, profileId),
+  },
   window: {
     minimize: () => invoke(IPC.WINDOW_MINIMIZE),
     toggleMaximize: () => invoke(IPC.WINDOW_TOGGLE_MAXIMIZE),

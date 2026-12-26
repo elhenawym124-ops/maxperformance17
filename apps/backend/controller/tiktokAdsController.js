@@ -11,6 +11,10 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { TikTokMcpClient } = require('../services/tiktok/tiktokMcpClient');
 const {
   getPerformance,
+  listCampaigns,
+  updateCampaignStatus,
+  updateCampaignBudget,
+  isReadOnlyTikTokTool,
   listInstantForms,
   fetchLeads
 } = require('../services/tiktok/tiktokAdsService');
@@ -622,11 +626,120 @@ const oauthCallback = async (req, res) => {
   }
 };
 
+/** GET /campaigns */
+const campaigns = async (req, res) => {
+  try {
+    const companyId = scopedCompanyId(req);
+    if (!companyId) return fail(res, 400, 'companyId is required');
+    const prisma = getSharedPrismaClient();
+    const connection = await latestConnection(prisma, companyId);
+    if (!connection) return fail(res, 404, 'No active TikTok Ads connection');
+    const advertiserId = String(req.query.advertiserId || connection.advertiserId);
+    const list = await listCampaigns(buildClient(connection), {
+      advertiserId,
+      status: req.query.status || null,
+      pageSize: Number(req.query.pageSize) || 50,
+    });
+    return ok(res, list, { advertiserId });
+  } catch (error) {
+    console.error('❌ [TIKTOK-ADS] campaigns:', error);
+    return fail(res, error.statusCode || 502, error.message || 'Failed to load TikTok campaigns');
+  }
+};
+
+const ADMIN_WRITE_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN', 'MANAGER']);
+const canMutateTikTokAds = (req) => Boolean(req.user?.service) || ADMIN_WRITE_ROLES.has(String(req.user?.role || '').toUpperCase());
+
+/** POST /campaigns/status */
+const setCampaignStatus = async (req, res) => {
+  try {
+    if (!canMutateTikTokAds(req)) return fail(res, 403, 'تعديل حالة حملات TikTok متاح للمالك أو المدير العام أو خدمة الوكلاء فقط');
+    const companyId = scopedCompanyId(req);
+    if (!companyId) return fail(res, 400, 'companyId is required');
+    const prisma = getSharedPrismaClient();
+    const connection = await latestConnection(prisma, companyId);
+    if (!connection) return fail(res, 404, 'No active TikTok Ads connection');
+    const advertiserId = String(req.body?.advertiserId || connection.advertiserId);
+    const data = await updateCampaignStatus(buildClient(connection), {
+      advertiserId,
+      campaignIds: req.body?.campaignIds || req.body?.campaignId,
+      operationStatus: req.body?.status || req.body?.operationStatus,
+    });
+    return ok(res, data, { advertiserId });
+  } catch (error) {
+    console.error('❌ [TIKTOK-ADS] setCampaignStatus:', error);
+    return fail(res, error.statusCode || 400, error.message || 'Failed to update TikTok campaign status');
+  }
+};
+
+/** POST /campaigns/budget */
+const setCampaignBudget = async (req, res) => {
+  try {
+    if (!canMutateTikTokAds(req)) return fail(res, 403, 'تعديل ميزانية حملات TikTok متاح للمالك أو المدير العام أو خدمة الوكلاء فقط');
+    const companyId = scopedCompanyId(req);
+    if (!companyId) return fail(res, 400, 'companyId is required');
+    const prisma = getSharedPrismaClient();
+    const connection = await latestConnection(prisma, companyId);
+    if (!connection) return fail(res, 404, 'No active TikTok Ads connection');
+    const advertiserId = String(req.body?.advertiserId || connection.advertiserId);
+    const data = await updateCampaignBudget(buildClient(connection), {
+      advertiserId,
+      campaignId: req.body?.campaignId,
+      budget: req.body?.budget ?? req.body?.dailyBudget,
+      currentBudget: req.body?.currentBudget ?? req.body?.currentDailyBudget ?? 0,
+      confirmedByAdmin: Boolean(req.body?.confirmedByAdmin),
+    });
+    return ok(res, data, { advertiserId });
+  } catch (error) {
+    console.error('❌ [TIKTOK-ADS] setCampaignBudget:', error);
+    return fail(res, error.statusCode || 400, error.message || 'Failed to update TikTok campaign budget');
+  }
+};
+
+/** POST /mcp/execute — direct official TikTok Business MCP dispatcher (~372 tools) */
+const executeMcp = async (req, res) => {
+  try {
+    const companyId = scopedCompanyId(req);
+    if (!companyId) return fail(res, 400, 'companyId is required');
+    const toolName = String(req.body?.toolName || '').trim();
+    if (!toolName) return fail(res, 400, 'toolName is required');
+
+    const role = String(req.user?.role || '').toUpperCase();
+    const isAdminOrService = Boolean(req.user?.service) || ['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN', 'MANAGER'].includes(role);
+    if (!isReadOnlyTikTokTool(toolName) && !isAdminOrService) {
+      return fail(res, 403, 'تعديل حملات TikTok عبر MCP يتطلب صلاحية المالك أو خدمة الوكلاء');
+    }
+
+    const prisma = getSharedPrismaClient();
+    const connection = await latestConnection(prisma, companyId);
+    if (!connection) return fail(res, 404, 'No active TikTok Ads connection');
+
+    const client = buildClient(connection);
+    const params = req.body?.params && typeof req.body.params === 'object' ? { ...req.body.params } : {};
+    if (!params.advertiser_id && connection.advertiserId && !['tool_list', 'tool_get', 'auth_advertiser_get'].includes(toolName)) {
+      params.advertiser_id = connection.advertiserId;
+    }
+
+    const result = ['tool_list', 'tool_get'].includes(toolName)
+      ? await client.callTool(toolName, params)
+      : await client.executeStrict(toolName, params);
+
+    return ok(res, result, { toolName, advertiserId: connection.advertiserId });
+  } catch (error) {
+    console.error('❌ [TIKTOK-ADS] executeMcp:', error);
+    return fail(res, error.statusCode || 502, error.message || 'TikTok MCP execution failed');
+  }
+};
+
 module.exports = {
   connect,
   status,
   disconnect,
   report,
+  campaigns,
+  setCampaignStatus,
+  setCampaignBudget,
+  executeMcp,
   forms,
   leads,
   syncLeads,

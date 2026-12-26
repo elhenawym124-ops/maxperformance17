@@ -7,6 +7,12 @@ import { companiesCache, session } from './store';
 import { notify } from './notifier';
 import { sendToRenderer } from './window';
 import { kickApprovalWatcher, setRealtimeHealthy } from './watcher';
+import {
+  handleDesktopCommand,
+  startDesktopBridgeHeartbeat,
+  stopDesktopBridgeHeartbeat,
+  type DesktopCommandFrame,
+} from './desktopBridge';
 import { IPC_EVENTS, type RealtimeEventPayload } from '../shared/contract';
 import { SseParser } from '../shared/sse';
 
@@ -24,6 +30,7 @@ function handleFrame(eventName: string, data: Record<string, unknown>) {
   if (eventName === 'connected') {
     backoffMs = 2_000;
     setRealtimeHealthy(true);
+    startDesktopBridgeHeartbeat();
     return;
   }
   const payload: RealtimeEventPayload = {
@@ -31,6 +38,11 @@ function handleFrame(eventName: string, data: Record<string, unknown>) {
     ...data,
   };
   sendToRenderer(IPC_EVENTS.REALTIME_EVENT, payload);
+
+  if (payload.type === 'agent:desktop_command') {
+    void handleDesktopCommand(payload as unknown as DesktopCommandFrame);
+    return;
+  }
 
   if (payload.type === 'agent:approval_created' || payload.type === 'agent:approval_decided') {
     kickApprovalWatcher();
@@ -117,6 +129,7 @@ export function startRealtimeClient(): void {
 export function stopRealtimeClient(): void {
   running = false;
   clearReconnect();
+  stopDesktopBridgeHeartbeat();
   setRealtimeHealthy(false);
   controller?.abort();
   controller = null;

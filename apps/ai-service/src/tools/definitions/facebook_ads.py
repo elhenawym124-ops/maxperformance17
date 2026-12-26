@@ -70,6 +70,13 @@ class FacebookAdAnalyzeProductInput(BaseModel):
     product_id: str | None = Field(default=None, description="The ID of the product to analyze")
     product_slug: str | None = Field(default=None, description="The slug of the product to analyze")
     product_name: str | None = Field(default=None, description="Name search term if ID/slug unknown")
+    external_product_url: str | None = Field(
+        default=None,
+        description="External product or landing page URL for Off-Platform agency clients not hosted on MaxP",
+    )
+    unit_price: float | None = Field(default=None, gt=0, description="Selling price for an Off-Platform product")
+    unit_cost: float | None = Field(default=None, ge=0, description="Optional COGS for an Off-Platform product")
+    currency: str | None = Field(default="EGP", description="Currency code for Off-Platform product (default EGP)")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -140,10 +147,50 @@ class FacebookAdUpdateBudgetInput(BaseModel):
 
 
 async def facebook_ad_analyze_product(input_data: FacebookAdAnalyzeProductInput) -> dict[str, Any]:
-    """Analyze a product for Meta ad campaign readiness, calculate target CPA, break-even ROAS, and margins."""
+    """Analyze a product for Meta ad campaign readiness, calculate target CPA, break-even ROAS, and margins.
+    Supports both On-Platform catalog products AND Off-Platform external URLs with unit_price/unit_cost.
+    """
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
+
+    # Off-Platform client path: analyze unit economics directly without requiring a MaxP DB product row
+    if input_data.external_product_url and input_data.unit_price:
+        price = float(input_data.unit_price)
+        cost = float(input_data.unit_cost) if input_data.unit_cost is not None else None
+        currency = str(input_data.currency or "EGP").upper()
+        has_exact_cost = cost is not None and cost > 0
+        gross_margin = (price - cost) if has_exact_cost else (price * 0.45)
+        margin_percent = round((gross_margin / price * 100), 1) if price > 0 else 0
+        target_cpa = round(gross_margin * 0.45, 2)
+        breakeven_roas = round(price / gross_margin, 2) if gross_margin > 0 else 2.0
+        recommended_daily_budget = max(200.0, round(target_cpa * 3, 0))
+        return {
+            "success": True,
+            "mode": "OFF_PLATFORM",
+            "product": {
+                "id": None,
+                "name": input_data.product_name or "منتج خارجي",
+                "product_url": input_data.external_product_url.strip(),
+                "price": price,
+                "cost": cost,
+                "has_exact_cost": has_exact_cost,
+                "in_stock": True,
+            },
+            "economics": {
+                "gross_margin": round(gross_margin, 2),
+                "margin_percent": f"{margin_percent}%",
+                "target_cpa": target_cpa,
+                "breakeven_roas": breakeven_roas,
+                "recommended_daily_budget": recommended_daily_budget,
+                "currency": currency,
+            },
+            "recommendations": [
+                f"ميزانية الاختبار اليومية المقترحة: {recommended_daily_budget} {currency}",
+                f"أقصى CPA مستهدف للربحية: {target_cpa} {currency}",
+                f"نقطة التعادل (Break-even ROAS): {breakeven_roas}x",
+            ],
+        }
 
     sf = _db_mod.async_session
     if not sf:

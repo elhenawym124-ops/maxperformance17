@@ -26,6 +26,7 @@ class ResumeRequest(BaseModel):
     approved: bool
     reason: str | None = None
     decided_by: str | None = None
+    auto_continue: bool = True
 
 
 class ResumeResponse(BaseModel):
@@ -36,6 +37,109 @@ class ResumeResponse(BaseModel):
     result_summary: str | None = None
     # Ad drafts an approval created, so the chat can offer to publish them.
     drafts: list[dict[str, Any]] | None = None
+    # Post-approval continuation fields when multi-step tasks auto-resume.
+    continuation_reply: str | None = None
+    continuation_tool_calls: list[dict[str, Any]] | None = None
+    next_draft_id: str | None = None
+
+
+async def _run_post_approval_continuation(
+    *,
+    approval: Any,
+    action_type: str | None,
+    result_summary: str | None,
+    thread_id: str,
+    session: AsyncSession,
+) -> dict[str, Any] | None:
+    """Automatically resume remaining steps of a multi-step merchant task after approval.
+
+    Bounded by `max_depth` (default 3) and marked `dispatched=True` in approval metadata
+    so an approval can never trigger infinite continuation loops. Failures are non-fatal
+    so the executed approval itself is always reported cleanly.
+    """
+    meta = getattr(approval, "approval_metadata", None) or {}
+    cont = meta.get("continuation") if isinstance(meta, dict) else None
+    if not isinstance(cont, dict):
+        return None
+    if cont.get("dispatched"):
+        return None
+    original_message = str(cont.get("original_message") or "").strip()
+    if not original_message:
+        return None
+    depth = int(cont.get("depth") or 0)
+    max_depth = min(int(cont.get("max_depth") or 3), 5)
+    if depth >= max_depth:
+        logger.info("post_approval_continuation_max_depth", draft_id=approval.draft_id, depth=depth)
+        return None
+
+    # Mark dispatched before invoking orchestration to guarantee at-most-once execution.
+    try:
+        updated_meta = dict(meta)
+        updated_meta["continuation"] = {**cont, "dispatched": True}
+        approval.approval_metadata = updated_meta
+        await session.commit()
+    except Exception:
+        pass
+
+    channel = str(cont.get("channel") or "merchant")
+    customer_id = str(cont.get("customer_id") or meta.get("customer_id") or "merchant")
+    agent_id = cont.get("agent_id")
+    company_id = str(approval.company_id)
+
+    followup_prompt = (
+        f"[استئناف تلقائي بعد موافقة المالك — خطوة {depth + 1}/{max_depth}]\n"
+        f"الطلب الأصلي: {original_message}\n"
+        f"الخطوة التي تم اعتمادها وتنفيذها للتو: {action_type or 'action'}\n"
+        f"نتيجة التنفيذ المؤكدة: {result_summary or 'تم التنفيذ بنجاح'}\n\n"
+        "التعليمات: لا تكرر الخطوة المنفذة أعلاه. إذا كانت هناك خطوات متبقية في الطلب الأصلي، نفّذها الآن حتى الاكتمال. "
+        "وإذا اكتملت كل الخطوات، قدّم ملخصاً واضحاً ومختصراً لما تم تنفيذه."
+    )
+
+    try:
+        from src.api.chat import _handle_approval, sanitize_model_reply
+        from src.workflows.orchestration_flow import run_orchestration
+
+        outcome = await run_orchestration(
+            message=followup_prompt,
+            thread_id=thread_id,
+            company_id=company_id,
+            customer_id=customer_id,
+            session=session,
+            is_merchant=channel.lower() in ("merchant", "dashboard", "admin", "studio", "copilot"),
+            channel=channel,
+            agent_id=agent_id,
+        )
+        tool_results = outcome.get("tool_results") or []
+        next_draft_id: str | None = None
+        for tr in tool_results:
+            if isinstance(tr, dict) and tr.get("status") == "awaiting_approval":
+                next_resp = await _handle_approval(
+                    tr,
+                    company_id,
+                    customer_id,
+                    thread_id,
+                    session,
+                    channel,
+                    original_message=original_message,
+                    agent_id=agent_id,
+                    continuation_depth=depth + 1,
+                )
+                if next_resp and next_resp.draft_id:
+                    next_draft_id = next_resp.draft_id
+                    break
+        reply_text = sanitize_model_reply(str(outcome.get("reply") or ""))
+        return {
+            "reply": reply_text or None,
+            "tool_calls": tool_results or None,
+            "next_draft_id": next_draft_id,
+        }
+    except Exception as exc:
+        logger.warning(
+            "post_approval_continuation_failed",
+            draft_id=getattr(approval, "draft_id", None),
+            error=str(exc)[:200],
+        )
+        return None
 
 
 def _created_drafts(approve_result: dict[str, Any]) -> list[dict[str, Any]] | None:
@@ -158,13 +262,27 @@ async def resume(
                 )
 
         if result.get("status") == "completed":
+            summary = _execution_result_summary(action_type, result)
+            cont_result = None
+            if body.auto_continue:
+                cont_result = await _run_post_approval_continuation(
+                    approval=approval,
+                    action_type=action_type,
+                    result_summary=summary,
+                    thread_id=resolved_thread_id,
+                    session=session,
+                )
+            final_reply = (cont_result or {}).get("reply") or t("approval.executed", locale="ar")
             return ResumeResponse(
                 status="ok",
-                reply=t("approval.executed", locale="ar"),
+                reply=final_reply,
                 thread_id=resolved_thread_id,
                 action_type=action_type,
-                result_summary=_execution_result_summary(action_type, result),
+                result_summary=summary,
                 drafts=_created_drafts(result),
+                continuation_reply=(cont_result or {}).get("reply"),
+                continuation_tool_calls=(cont_result or {}).get("tool_calls"),
+                next_draft_id=(cont_result or {}).get("next_draft_id"),
             )
         elif result.get("status") == "already_approved":
             return ResumeResponse(

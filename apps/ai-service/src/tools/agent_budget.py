@@ -1,77 +1,113 @@
 """Agent budget resolution utilities (pure stdlib).
 
 Handles extraction and safe bounds for per-run tool budgets and rounds limits:
-- maxRounds: default 4, min floor 1, safe cap 8.
-- maxToolCallsPerRun: default 10, min floor 1.
+- Customer/default agents: maxRounds default 4, maxToolCallsPerRun default 10.
+- Internal operator/agency agents (MEDIA_BUYER, MARKETING, EXECUTIVE_ASSISTANT, ...):
+  default 10 rounds / 20 tool calls so multi-step end-to-end tasks finish in one run.
+- Hard safety caps: maxRounds <= 16, maxToolCallsPerRun <= 32.
 """
 from __future__ import annotations
 
 from typing import Any
 
 DEFAULT_MAX_ROUNDS = 4
-SAFE_CAP_MAX_ROUNDS = 8
+OPERATOR_DEFAULT_MAX_ROUNDS = 10
+SAFE_CAP_MAX_ROUNDS = 16
 MIN_SAFE_ROUNDS = 1
 
 DEFAULT_MAX_TOOL_CALLS = 10
+OPERATOR_DEFAULT_MAX_TOOL_CALLS = 20
+SAFE_CAP_MAX_TOOL_CALLS = 32
 MIN_SAFE_TOOL_CALLS = 1
+
+OPERATOR_ROLES: frozenset[str] = frozenset({
+    "MEDIA_BUYER",
+    "MARKETING",
+    "EXECUTIVE_ASSISTANT",
+    "CEO",
+    "STORE_MANAGER",
+    "GROWTH_DIRECTOR",
+    "COMPETITOR",
+    "AOV_SPECIALIST",
+})
+
+
+def _extract_role(source: Any) -> str:
+    if source is None:
+        return ""
+    if isinstance(source, dict):
+        return str(source.get("role") or "").strip().upper()
+    agent = getattr(source, "agent", source)
+    role = getattr(agent, "role", None)
+    if not role:
+        cfg = getattr(agent, "config", None)
+        role = getattr(cfg, "role", None) if cfg is not None else None
+        if not role and isinstance(cfg, dict):
+            role = cfg.get("role")
+    return str(role or "").strip().upper()
+
+
+def _extract_budget(source: Any) -> Any:
+    if isinstance(source, dict):
+        if "maxRounds" not in source and "maxToolCallsPerRun" not in source and isinstance(source.get("budget"), dict):
+            return source["budget"]
+        return source
+    agent = getattr(source, "agent", source)
+    cfg = getattr(agent, "config", agent)
+    b = getattr(cfg, "budget", None)
+    if b is None and isinstance(cfg, dict):
+        b = cfg.get("budget")
+    if b is None:
+        policies = getattr(agent, "policies", None)
+        if isinstance(policies, dict) and (
+            "max_tool_calls_per_run" in policies or "max_rounds" in policies
+        ):
+            b = {
+                "maxToolCallsPerRun": policies.get("max_tool_calls_per_run"),
+                "maxRounds": policies.get("max_rounds"),
+            }
+    return b
 
 
 def resolve_max_rounds(source: Any) -> int:
     """Extract max tool rounds from an agent manifest budget, dict, or object.
 
-    Safe bounds: default 4, min floor 1, safe cap 8.
+    Safe bounds: default 4 (10 for operator roles), min floor 1, safe cap 16.
     """
     if source is None:
         return DEFAULT_MAX_ROUNDS
 
-    budget = source
-    if isinstance(source, dict):
-        if "maxRounds" not in source and "budget" in source and isinstance(source["budget"], dict):
-            budget = source["budget"]
-    else:
-        agent = getattr(source, "agent", source)
-        cfg = getattr(agent, "config", agent)
-        b = getattr(cfg, "budget", None)
-        if b is None and isinstance(cfg, dict):
-            b = cfg.get("budget")
-        if b is not None:
-            budget = b
+    role = _extract_role(source)
+    default_rounds = OPERATOR_DEFAULT_MAX_ROUNDS if role in OPERATOR_ROLES else DEFAULT_MAX_ROUNDS
+    budget = _extract_budget(source)
 
-    if isinstance(budget, dict):
+    if isinstance(budget, dict) and budget.get("maxRounds") is not None:
         try:
-            val = int(budget.get("maxRounds", DEFAULT_MAX_ROUNDS))
+            val = int(budget["maxRounds"])
             return max(MIN_SAFE_ROUNDS, min(val, SAFE_CAP_MAX_ROUNDS))
         except (TypeError, ValueError):
             pass
 
-    return DEFAULT_MAX_ROUNDS
+    return default_rounds
 
 
 def resolve_max_tool_calls(source: Any) -> int:
     """Extract max tool calls per run from an agent manifest budget, dict, or object.
 
-    Safe bounds: default 10, min floor 1.
+    Safe bounds: default 10 (20 for operator roles), min floor 1, safe cap 32.
     """
     if source is None:
         return DEFAULT_MAX_TOOL_CALLS
 
-    budget = source
-    if isinstance(source, dict):
-        if "maxToolCallsPerRun" not in source and "budget" in source and isinstance(source["budget"], dict):
-            budget = source["budget"]
-    else:
-        agent = getattr(source, "agent", source)
-        cfg = getattr(agent, "config", agent)
-        b = getattr(cfg, "budget", None)
-        if b is None and isinstance(cfg, dict):
-            b = cfg.get("budget")
-        if b is not None:
-            budget = b
+    role = _extract_role(source)
+    default_calls = OPERATOR_DEFAULT_MAX_TOOL_CALLS if role in OPERATOR_ROLES else DEFAULT_MAX_TOOL_CALLS
+    budget = _extract_budget(source)
 
-    if isinstance(budget, dict):
+    if isinstance(budget, dict) and budget.get("maxToolCallsPerRun") is not None:
         try:
-            return max(MIN_SAFE_TOOL_CALLS, int(budget.get("maxToolCallsPerRun", DEFAULT_MAX_TOOL_CALLS)))
+            val = int(budget["maxToolCallsPerRun"])
+            return max(MIN_SAFE_TOOL_CALLS, min(val, SAFE_CAP_MAX_TOOL_CALLS))
         except (TypeError, ValueError):
             pass
 
-    return DEFAULT_MAX_TOOL_CALLS
+    return default_calls

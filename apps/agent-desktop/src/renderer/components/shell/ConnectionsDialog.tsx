@@ -43,6 +43,15 @@ const PROVIDERS: Array<{
     icon: Calendar,
   },
   {
+    id: 'google_ads',
+    label: 'Google Ads',
+    hint: 'معرف العميل + توكن Google Ads لتقارير وإدارة الحملات',
+    fieldKey: 'customerId',
+    fieldLabel: 'معرف حساب Google Ads (Customer ID)',
+    placeholder: '123-456-7890',
+    icon: Globe,
+  },
+  {
     id: 'email_inbound',
     label: 'البريد الوارد (Inbound / فواتير)',
     hint: 'استقبال الفواتير والتنبيهات مع عزل كامل ضد Prompt Injection',
@@ -79,6 +88,7 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
   const [provider, setProvider] = useState<ConnectionProvider>('google_sheets');
   const [label, setLabel] = useState('');
   const [fieldValue, setFieldValue] = useState('');
+  const [secretToken, setSecretToken] = useState('');
   const [saving, setSaving] = useState(false);
   const [pingingId, setPingingId] = useState<string | null>(null);
 
@@ -126,10 +136,15 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
     }
     setSaving(true);
     try {
+      const config: Record<string, unknown> = { [currentSpec.fieldKey]: fieldValue.trim() };
+      if (secretToken.trim()) {
+        if (provider === 'remote_mcp') config.apiKey = secretToken.trim();
+        else if (provider === 'google_ads') config.accessToken = secretToken.trim();
+      }
       const res = await bridge().control.saveConnection({
         provider,
         label: label.trim() || currentSpec.label,
-        config: { [currentSpec.fieldKey]: fieldValue.trim() },
+        config,
       });
       if (!res.success) {
         toast.error(res.error || 'تعذر حفظ الاتصال');
@@ -138,6 +153,7 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
       setItems((prev) => [res.connection, ...prev]);
       setLabel('');
       setFieldValue('');
+      setSecretToken('');
       toast.success(`تم ربط «${res.connection.label}» على مستوى الشركة`);
     } finally {
       setSaving(false);
@@ -207,6 +223,45 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
               ربط
             </Button>
           </div>
+          {(provider === 'remote_mcp' || provider === 'google_ads') && (
+            <div className="space-y-2">
+              <input
+                type="password"
+                dir="ltr"
+                value={secretToken}
+                onChange={(e) => setSecretToken(e.target.value)}
+                placeholder={provider === 'remote_mcp' ? 'Bearer Token / API Key (اختياري)' : 'Google Ads OAuth Access Token'}
+                aria-label="توكن الاتصال"
+                className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+              />
+              {provider === 'remote_mcp' && (
+                <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[11px]"
+                    onClick={() => {
+                      setLabel('Meta Official Ads MCP');
+                      setFieldValue('https://mcp.facebook.com/ads');
+                    }}
+                  >
+                    Meta Ads MCP
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[11px]"
+                    onClick={() => {
+                      setLabel('TikTok Business MCP');
+                      setFieldValue('https://business-api.tiktok.com/open_mcp/tt-ads-mcp-layer');
+                    }}
+                  >
+                    TikTok Business MCP
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="max-h-64 overflow-y-auto divide-y divide-border/60 rounded-xl border border-border/70 bg-card">

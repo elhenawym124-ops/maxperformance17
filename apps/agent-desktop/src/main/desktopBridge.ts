@@ -1,0 +1,159 @@
+/**
+ * Desktop Execution Bridge Runner (Electron main process).
+ *
+ * 1. Registers this desktop device as an active bridge for every company the user belongs to
+ *    (and maintains a 45s heartbeat while SSE is connected).
+ * 2. Executes incoming `agent:desktop_command` frames (`browser` or `local_mcp`) locally
+ *    and posts the result back to `/api/v1/agent/desktop/commands/:commandId/result`.
+ */
+import { client } from './api';
+import { getDeviceFingerprint, getPlatform } from './device';
+import { getAppVersion } from './version';
+import { companiesCache, session, settings } from './store';
+import { executeBrowserCommand, listBrowserProfiles } from './browserEngine';
+import { callLocalMcpTool, listAllLocalMcpTools, listLocalMcpTools } from './localMcp';
+import type { LocalMcpServerConfig } from '../shared/contract';
+
+const HEARTBEAT_MS = 45_000;
+let heartbeatTimer: NodeJS.Timeout | null = null;
+
+export interface DesktopCommandFrame {
+  commandId?: string;
+  companyId?: string;
+  targetDeviceId?: string;
+  kind?: string;
+  action?: string;
+  payload?: Record<string, unknown>;
+}
+
+function getManagedCompanyIds(): string[] {
+  return [...new Set([session.user?.companyId, ...companiesCache.get().map((c) => c.id)].filter(Boolean) as string[])];
+}
+
+export async function registerDesktopBridge(): Promise<void> {
+  if (!session.isAuthenticated) return;
+  const companyIds = getManagedCompanyIds();
+  if (!companyIds.length) return;
+
+  const deviceId = getDeviceFingerprint();
+  const cfg = settings.get();
+  const localMcpServers = (cfg.localMcpServers ?? []).map((s) => ({
+    id: s.id,
+    name: s.name,
+    enabled: s.enabled !== false,
+  }));
+  const browserProfiles = listBrowserProfiles();
+
+  await Promise.allSettled(
+    companyIds.map((companyId) =>
+      client.request('POST', '/api/v1/agent/desktop/register', {
+        companyId,
+        timeout: 10_000,
+        body: {
+          deviceId,
+          appVersion: getAppVersion(),
+          platform: getPlatform(),
+          capabilities: ['browser', 'local_mcp'],
+          localMcpServers,
+          browserProfiles,
+        },
+      }),
+    ),
+  );
+}
+
+export function startDesktopBridgeHeartbeat(): void {
+  stopDesktopBridgeHeartbeat();
+  void registerDesktopBridge();
+  heartbeatTimer = setInterval(() => {
+    void registerDesktopBridge();
+  }, HEARTBEAT_MS);
+  if (typeof heartbeatTimer.unref === 'function') heartbeatTimer.unref();
+}
+
+export function stopDesktopBridgeHeartbeat(): void {
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+}
+
+async function runLocalMcpCommand(action: string, payload: Record<string, unknown>): Promise<unknown> {
+  const servers: LocalMcpServerConfig[] = (settings.get().localMcpServers ?? []).filter((s) => s.enabled !== false);
+  const normalized = String(action || '').trim().toLowerCase();
+
+  if (normalized === 'list_servers') {
+    return {
+      servers: servers.map((s) => ({ id: s.id, name: s.name, command: s.command, enabled: s.enabled })),
+    };
+  }
+  if (normalized === 'list_all_tools') {
+    return { servers: await listAllLocalMcpTools(servers) };
+  }
+
+  const targetRef = String(payload.serverId || payload.serverName || '').trim().toLowerCase();
+  const server = targetRef
+    ? servers.find((s) => s.id.toLowerCase() === targetRef || s.name.toLowerCase() === targetRef)
+    : servers[0];
+  if (!server) {
+    throw new Error('لم يتم العثور على خادم MCP محلي مفعّل بهذا الاسم في إعدادات MaxP Agent Studio');
+  }
+
+  if (normalized === 'list_tools') {
+    return { serverId: server.id, serverName: server.name, tools: await listLocalMcpTools(server) };
+  }
+  if (normalized === 'call_tool') {
+    const toolName = String(payload.toolName || payload.tool || '').trim();
+    const args = payload.arguments && typeof payload.arguments === 'object' ? (payload.arguments as Record<string, unknown>) : {};
+    const output = await callLocalMcpTool(server, toolName, args);
+    return { serverId: server.id, serverName: server.name, toolName, output };
+  }
+  throw new Error(`إجراء Local MCP غير مدعوم: ${action}`);
+}
+
+export async function handleDesktopCommand(
+  frame: DesktopCommandFrame,
+  deps: {
+    execBrowser?: typeof executeBrowserCommand;
+    execLocalMcp?: typeof runLocalMcpCommand;
+    postResult?: (companyId: string, commandId: string, body: Record<string, unknown>) => Promise<unknown>;
+    deviceId?: string;
+  } = {},
+): Promise<void> {
+  const commandId = String(frame.commandId || '').trim();
+  const companyId = String(frame.companyId || session.user?.companyId || '').trim();
+  if (!commandId || !companyId) return;
+
+  const myDeviceId = deps.deviceId || getDeviceFingerprint();
+  if (frame.targetDeviceId && String(frame.targetDeviceId) !== myDeviceId) return;
+
+  const execBrowser = deps.execBrowser ?? executeBrowserCommand;
+  const execLocalMcp = deps.execLocalMcp ?? runLocalMcpCommand;
+  const postResult =
+    deps.postResult ??
+    ((cid: string, cidCmd: string, body: Record<string, unknown>) =>
+      client.request('POST', `/api/v1/agent/desktop/commands/${encodeURIComponent(cidCmd)}/result`, {
+        companyId: cid,
+        body,
+        timeout: 15_000,
+      }));
+
+  const kind = String(frame.kind || '').trim().toLowerCase();
+  const action = String(frame.action || '').trim();
+  const payload = frame.payload && typeof frame.payload === 'object' ? frame.payload : {};
+
+  try {
+    let data: unknown;
+    if (kind === 'browser') {
+      data = await execBrowser(action, payload);
+    } else if (kind === 'local_mcp') {
+      data = await execLocalMcp(action, payload);
+    } else {
+      throw new Error(`نوع أمر الديسكتوب غير مدعوم: ${kind}`);
+    }
+    await postResult(companyId, commandId, { deviceId: myDeviceId, ok: true, data });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    await postResult(companyId, commandId, { deviceId: myDeviceId, ok: false, error: message }).catch(() => {});
+  }
+}

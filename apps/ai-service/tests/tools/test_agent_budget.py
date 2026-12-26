@@ -32,14 +32,14 @@ def test_resolve_max_rounds_defaults_and_limits():
     assert resolve_max_rounds({}) == DEFAULT_MAX_ROUNDS
     assert resolve_max_rounds({"other": 123}) == DEFAULT_MAX_ROUNDS
 
-    # Valid values within range (1 to 8)
+    # Valid values within range (1 to 16)
     assert resolve_max_rounds({"maxRounds": 6}) == 6
     assert resolve_max_rounds({"maxRounds": 4}) == 4
     assert resolve_max_rounds({"maxRounds": 1}) == 1
-    assert resolve_max_rounds({"maxRounds": 8}) == 8
+    assert resolve_max_rounds({"maxRounds": 16}) == 16
 
-    # Safe cap at 8
-    assert resolve_max_rounds({"maxRounds": 9}) == SAFE_CAP_MAX_ROUNDS
+    # Safe cap at 16
+    assert resolve_max_rounds({"maxRounds": 17}) == SAFE_CAP_MAX_ROUNDS
     assert resolve_max_rounds({"maxRounds": 20}) == SAFE_CAP_MAX_ROUNDS
     assert resolve_max_rounds({"maxRounds": 100}) == SAFE_CAP_MAX_ROUNDS
 
@@ -54,7 +54,7 @@ def test_resolve_max_rounds_defaults_and_limits():
 
     # Nested under 'budget' key
     assert resolve_max_rounds({"budget": {"maxRounds": 6}}) == 6
-    assert resolve_max_rounds({"budget": {"maxRounds": 12}}) == 8
+    assert resolve_max_rounds({"budget": {"maxRounds": 25}}) == SAFE_CAP_MAX_ROUNDS
 
 
 def test_resolve_max_tool_calls_defaults_and_limits():

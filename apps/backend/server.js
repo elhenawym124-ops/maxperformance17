@@ -1204,6 +1204,7 @@ app.use("/api/v1/payments", paymentRoutes);
 app.use("/api/v1/facebook/ads", facebookAdsRoutes);
 app.use("/api/v1/facebook-ads", facebookAdsRoutes);
 app.use("/api/v1/tiktok-ads", require("./routes/tiktokAdsRoutes"));
+app.use("/api/v1/google-ads", require("./routes/googleAdsRoutes"));
 app.use("/api/v1/facebook/integration", facebookIntegrationRoutes);
 app.use("/api/v1/integrations", facebookIntegrationRoutes);
 app.use("/api/v1/facebook/connected", (req, res, next) => {

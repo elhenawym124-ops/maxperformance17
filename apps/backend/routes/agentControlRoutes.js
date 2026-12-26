@@ -1327,6 +1327,8 @@ router.post('/connections/execute/sheets-read', async (req, res) => {
   }
 });
 
+const remoteMcpClientService = require('../services/remoteMcpClientService');
+
 router.post('/connections/execute/mcp-call', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
@@ -1340,19 +1342,48 @@ router.post('/connections/execute/mcp-call', async (req, res) => {
     const conn = req.body?.connectionId ? rows.find((r) => r.id === req.body.connectionId) : rows[0];
     if (!conn) return res.status(404).json({ success: false, error: 'لا يوجد خادم MCP سحابي مفعّل لهذه الشركة' });
     const url = String(conn.config?.url || '').trim();
-    await assertSafeOutboundUrl(url);
     const params = req.body?.params && typeof req.body.params === 'object' ? req.body.params : {};
-    const axios = require('axios');
-    const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
-    if (conn.config?.apiKey) headers.Authorization = `Bearer ${conn.config.apiKey}`;
-    const response = await axios.post(
+    const rpc = await remoteMcpClientService.callRemoteMcp({
       url,
-      { jsonrpc: '2.0', id: Date.now(), method, params },
-      { timeout: 12_000, headers, maxContentLength: 512 * 1024 },
-    );
-    return res.json({ success: true, connectionId: conn.id, label: conn.label, result: response.data?.result ?? response.data });
+      method,
+      params,
+      apiKey: conn.config?.apiKey || conn.config?.accessToken || conn.config?.token || null,
+      customHeaders: conn.config?.headers || null,
+      sessionKey: `${companyId}:${conn.id}`,
+      timeoutMs: 18_000,
+    });
+    return res.json({ success: true, connectionId: conn.id, label: conn.label, sessionId: rpc.sessionId, result: rpc.result });
   } catch (error) {
     return res.status(error.statusCode || 502).json({ success: false, error: error.message || 'تعذر استدعاء خادم MCP السحابي' });
+  }
+});
+
+router.post('/ads/meta-mcp', requireServiceOrOwnerAdmin, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const method = String(req.body?.method || 'tools/list').trim();
+    const params = req.body?.params && typeof req.body.params === 'object' ? req.body.params : {};
+    const prisma = getSharedPrismaClient();
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { facebookAdsAccessToken: true, facebookUserAccessToken: true },
+    });
+    const token = company?.facebookAdsAccessToken || company?.facebookUserAccessToken || null;
+    if (!token) {
+      return res.status(400).json({ success: false, error: 'لا يوجد توكن Meta Ads نشط لهذه الشركة — جدّد ربط فيسبوك أولاً' });
+    }
+    const rpc = await remoteMcpClientService.callRemoteMcp({
+      url: remoteMcpClientService.META_OFFICIAL_MCP_URL,
+      method,
+      params,
+      apiKey: token,
+      sessionKey: `meta:${companyId}`,
+      timeoutMs: 20_000,
+    });
+    return res.json({ success: true, server: 'meta-ads', sessionId: rpc.sessionId, result: rpc.result });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message || 'تعذر استدعاء Meta Official Ads MCP' });
   }
 });
 
@@ -1457,17 +1488,109 @@ router.post('/connections/execute/calendar-list', async (req, res) => {
 router.post('/mcp/ping', requireOwnerOrAdmin, async (req, res) => {
   try {
     const url = String(req.body?.url || '').trim();
-    await assertSafeOutboundUrl(url);
-    const axios = require('axios');
-    const started = Date.now();
-    const response = await axios.post(
+    const ping = await remoteMcpClientService.pingRemoteMcp({
       url,
-      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'maxp-platform', version: '3.2.0' } } },
-      { timeout: 8_000, headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' } },
-    );
-    return res.json({ success: true, status: response.status, latencyMs: Date.now() - started });
+      apiKey: req.body?.apiKey || null,
+    });
+    return res.json({ success: true, status: 200, latencyMs: ping.latencyMs, serverInfo: ping.serverInfo });
   } catch (error) {
     return res.status(error.statusCode || 502).json({ success: false, error: error.message || 'تعذر الوصول إلى خادم MCP' });
+  }
+});
+
+// ── v3.5.0: Desktop Execution Bridge (Per-Client Browser + Persistent Local MCP) ──
+const agentDesktopBridgeService = require('../services/agentDesktopBridgeService');
+
+async function resolveVerifiedDesktopCompanyId(req) {
+  const primaryCompanyId = getCompanyId(req);
+  const requested = String(req.headers?.['x-company-id'] || req.headers?.['X-Company-Id'] || '').trim();
+  if (!requested || requested === String(primaryCompanyId || '')) {
+    return primaryCompanyId ? String(primaryCompanyId) : null;
+  }
+  const role = String(req.user?.role || '').toUpperCase();
+  if (req.user?.service || role === 'SUPER_ADMIN') {
+    return requested;
+  }
+  if (!req.user?.id) return null;
+  const prisma = getSharedPrismaClient();
+  const membership = await prisma.userCompany.findFirst({
+    where: { userId: req.user.id, companyId: requested, isActive: true },
+    select: { companyId: true },
+  });
+  return membership ? String(membership.companyId) : null;
+}
+
+router.post('/desktop/register', async (req, res) => {
+  try {
+    const companyId = await resolveVerifiedDesktopCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح بتسجيل جهاز لهذه الشركة' });
+    const record = agentDesktopBridgeService.registerBridge({
+      companyId,
+      deviceId: req.body?.deviceId,
+      userId: req.user?.id || null,
+      appVersion: req.body?.appVersion,
+      platform: req.body?.platform,
+      capabilities: req.body?.capabilities,
+      localMcpServers: req.body?.localMcpServers,
+      browserProfiles: req.body?.browserProfiles,
+    });
+    return res.json({ success: true, bridge: record });
+  } catch (error) {
+    return res.status(error.statusCode || 400).json({ success: false, error: error.message });
+  }
+});
+
+router.get('/desktop/status', async (req, res) => {
+  try {
+    const companyId = await resolveVerifiedDesktopCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'companyId is required' });
+    return res.json({ success: true, ...agentDesktopBridgeService.getBridgeStatus(companyId) });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/desktop/commands', requireServiceOrOwnerAdmin, async (req, res) => {
+  try {
+    const companyId = await resolveVerifiedDesktopCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'companyId is required' });
+    const result = await agentDesktopBridgeService.dispatchCommand({
+      companyId,
+      kind: req.body?.kind,
+      action: req.body?.action,
+      payload: req.body?.payload || {},
+      targetDeviceId: req.body?.deviceId || null,
+      timeoutMs: req.body?.timeoutMs,
+    });
+    return res.json({ success: Boolean(result.ok), ...result });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({
+      success: false,
+      code: error.code || 'DESKTOP_COMMAND_FAILED',
+      error: error.message || 'تعذر تنفيذ الأمر على تطبيق الديسكتوب',
+    });
+  }
+});
+
+router.post('/desktop/commands/:commandId/result', async (req, res) => {
+  try {
+    const companyId = await resolveVerifiedDesktopCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح بالرد على أمر هذه الشركة' });
+    const outcome = agentDesktopBridgeService.resolveCommand({
+      companyId,
+      commandId: req.params.commandId,
+      deviceId: req.body?.deviceId || null,
+      ok: Boolean(req.body?.ok),
+      data: req.body?.data ?? null,
+      error: req.body?.error ?? null,
+    });
+    if (!outcome.accepted) {
+      const codeStatus = outcome.code === 'CROSS_TENANT_FORBIDDEN' ? 403 : outcome.code === 'PAYLOAD_TOO_LARGE' ? 413 : 404;
+      return res.status(codeStatus).json({ success: false, code: outcome.code, error: outcome.error });
+    }
+    return res.json({ success: true, commandId: outcome.commandId });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
   }
 });
 

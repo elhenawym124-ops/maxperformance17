@@ -20,6 +20,8 @@ import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from '
 import { restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
 import { callLocalMcpTool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
+import { closeBrowserProfile, listBrowserProfiles, openBrowserUrl } from './browserEngine';
+import { registerDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
 import type { NotifyPayload } from '../shared/bridge';
@@ -188,6 +190,9 @@ export function registerIpcHandlers(): void {
     const next = settings.set(patch ?? {});
     if (patch && 'launchAtLogin' in patch) {
       app.setLoginItemSettings({ openAtLogin: Boolean(patch.launchAtLogin) });
+    }
+    if (patch && 'localMcpServers' in patch) {
+      void registerDesktopBridge();
     }
     return next;
   });
@@ -482,6 +487,18 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.LOCAL_MCP_CALL_TOOL, async (server: LocalMcpServerConfig, toolName: string, args?: Record<string, unknown>) => ({
     success: true,
     output: await callLocalMcpTool(server, String(toolName), args ?? {}),
+  }));
+  handle(IPC.BROWSER_OPEN_PROFILE, async (profileId: string, url: string) => ({
+    success: true,
+    ...(await openBrowserUrl({ profileId, url, show: true })),
+  }));
+  handle(IPC.BROWSER_LIST_PROFILES, () => ({
+    success: true,
+    profiles: listBrowserProfiles(),
+  }));
+  handle(IPC.BROWSER_CLOSE_PROFILE, (profileId: string) => ({
+    success: true,
+    closed: closeBrowserProfile(String(profileId)),
   }));
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };

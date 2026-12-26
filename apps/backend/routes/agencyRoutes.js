@@ -169,4 +169,104 @@ router.post(
     agencyController.retryCollection
 );
 
+// ── Multi-Client Agency Ad Hub (Per-Client Ad Profile, Drafts, Publish, Actions & Portfolio Digest) ──
+const agencyAdsHubService = require('../services/agencyAdsHubService');
+
+router.get('/ads/portfolio-digest', agencyAuth, async (req, res) => {
+    try {
+        const days = Math.max(1, Math.min(90, Number(req.query?.days) || 7));
+        const digest = await agencyAdsHubService.buildPortfolioAdsDigest({
+            agencyCompanyId: req.user.companyId,
+            days,
+        });
+        return res.json({ success: true, data: digest });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    }
+});
+
+router.get('/clients/:clientId/ad-profile', agencyAuth, async (req, res) => {
+    try {
+        const profile = await agencyAdsHubService.getClientAdProfile({
+            agencyCompanyId: req.user.companyId,
+            clientId: req.params.clientId,
+        });
+        return res.json({ success: true, data: profile });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    }
+});
+
+router.put('/clients/:clientId/ad-profile', agencyAuth, async (req, res) => {
+    try {
+        const profile = await agencyAdsHubService.updateClientAdProfile({
+            agencyCompanyId: req.user.companyId,
+            clientId: req.params.clientId,
+            patch: req.body || {},
+        });
+        return res.json({ success: true, data: profile });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, error: error.message });
+    }
+});
+
+router.get('/clients/:clientId/ads/drafts', agencyAuth, async (req, res) => {
+    try {
+        const drafts = await agencyAdsHubService.listClientAdDrafts({
+            agencyCompanyId: req.user.companyId,
+            clientId: req.params.clientId,
+        });
+        return res.json({ success: true, data: drafts });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({ success: false, error: error.message });
+    }
+});
+
+router.post('/clients/:clientId/ads/draft', agencyAuth, async (req, res) => {
+    try {
+        const draft = await agencyAdsHubService.createClientAdDraft({
+            ...(req.body || {}),
+            agencyCompanyId: req.user.companyId,
+            clientId: req.params.clientId,
+            createdByUserId: req.user?.id || null,
+        });
+        return res.status(201).json({ success: true, data: draft });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, code: error.code, error: error.message });
+    }
+});
+
+router.post('/clients/:clientId/ads/publish', agencyAuth, async (req, res) => {
+    try {
+        const result = await agencyAdsHubService.publishClientAdDraft({
+            agencyCompanyId: req.user.companyId,
+            clientId: req.params.clientId,
+            draftId: String(req.body?.draftId || '').trim(),
+            userId: req.user?.id || null,
+        });
+        return res.json(result);
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, code: error.code, error: error.message });
+    }
+});
+
+router.post('/clients/:clientId/ads/action', agencyAuth, async (req, res) => {
+    try {
+        const result = await agencyAdsHubService.executeClientAdAction({
+            agencyCompanyId: req.user.companyId,
+            clientId: req.params.clientId,
+            platform: req.body?.platform || 'meta',
+            actionType: req.body?.actionType,
+            campaignId: req.body?.campaignId,
+            currentDailyBudget: req.body?.currentDailyBudget,
+            newDailyBudget: req.body?.newDailyBudget,
+            confirmedByAdmin: Boolean(req.body?.confirmedByAdmin),
+            userId: req.user?.id || null,
+        });
+        return res.json(result);
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, code: error.code, error: error.message });
+    }
+});
+
 module.exports = router;

@@ -61,7 +61,38 @@
     "content_top_posts",
     "content_post_detail",
     "content_automation_performance",
-    "content_publishing_readiness"
+    "content_publishing_readiness",
+    "agency_clients_list",
+    "agency_client_ad_profile_get",
+    "agency_client_ad_profile_update",
+    "agency_portfolio_ads_digest",
+    "agency_client_ad_drafts_list",
+    "agency_create_client_ad_draft",
+    "agency_publish_client_ad",
+    "agency_execute_client_ad_action",
+    "tiktok_ads_status",
+    "tiktok_ads_campaigns_list",
+    "tiktok_ads_report",
+    "tiktok_ads_forms_list",
+    "tiktok_ads_update_status",
+    "tiktok_ads_update_budget",
+    "tiktok_ads_mcp_execute",
+    "google_ads_status",
+    "google_ads_campaigns_list",
+    "google_ads_report",
+    "google_ads_update_status",
+    "google_ads_update_budget",
+    "meta_ads_mcp_call",
+    "ads_cross_platform_summary",
+    "remote_mcp_tools_list",
+    "remote_mcp_call_tool",
+    "desktop_bridge_status",
+    "desktop_browser_open",
+    "desktop_browser_snapshot",
+    "desktop_browser_screenshot",
+    "desktop_browser_act",
+    "desktop_local_mcp_list",
+    "desktop_local_mcp_call"
   ],
   "allowedSkills": [
     "catalog-search",
@@ -131,6 +162,6 @@
   },
   "budget": {
     "dailyUsd": 5,
-    "maxToolCallsPerRun": 8
+    "maxToolCallsPerRun": 20
   }
 }

@@ -734,6 +734,26 @@ class BaseAgent:
             allowed.add("orders_campaign_attribution_report")
             allowed.add("orders.campaign_attribution_report")
 
+        # Auto-expose discovered MCP tools belonging to servers explicitly declared
+        # in this agent's config (`mcpServers` / `mcp_servers`) so they aren't dropped.
+        declared_mcp = (
+            (self.config.config or {}).get("mcp_servers")
+            or (self.config.config or {}).get("mcpServers")
+            or (self.policies or {}).get("mcp_servers")
+            or []
+        )
+        if declared_mcp:
+            declared_names = {
+                str(s.get("name") if isinstance(s, dict) else s).strip().lower()
+                for s in declared_mcp
+                if s
+            }
+            for mcp_tool in get_mcp_registry().get_all_tools():
+                srv = str(mcp_tool.get("server_name") or "").strip().lower()
+                tname = str(mcp_tool.get("name") or "").strip().lower()
+                if tname and (not declared_names or srv in declared_names):
+                    allowed.add(tname)
+
         scoped = [
             t for t in get_all_tools()
             if _tool_name(t).lower() in allowed or _tool_name(t).replace("_", ".").lower() in allowed

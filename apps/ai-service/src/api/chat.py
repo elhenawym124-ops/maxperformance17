@@ -159,6 +159,10 @@ async def _handle_approval(
     thread_id: str,
     session: AsyncSession,
     channel: str = "chat",
+    *,
+    original_message: str | None = None,
+    agent_id: str | None = None,
+    continuation_depth: int = 0,
 ) -> ChatResponse | None:
     """Process an awaiting_approval tool result through the ApprovalService.
 
@@ -166,6 +170,18 @@ async def _handle_approval(
     """
     if not isinstance(tool_result, dict) or tool_result.get("status") != "awaiting_approval":
         return None
+
+    continuation: dict[str, Any] | None = None
+    if original_message and channel.lower() in ("merchant", "dashboard", "admin", "studio", "copilot"):
+        continuation = {
+            "original_message": original_message[:2000],
+            "agent_id": agent_id,
+            "channel": channel,
+            "customer_id": customer_id,
+            "depth": int(continuation_depth),
+            "max_depth": 3,
+            "dispatched": False,
+        }
 
     svc = ApprovalService(session)
     approval_info = await svc.request_approval(
@@ -176,6 +192,7 @@ async def _handle_approval(
         thread_id=thread_id,
         channel=channel,
         sdk_approval_id=tool_result.get("sdk_approval_id"),
+        continuation=continuation,
     )
     return ChatResponse(
         status="awaiting_approval",
@@ -400,7 +417,14 @@ async def chat(
                 continue
             async with fresh_session(fallback=session) as approval_session:
                 approval_response = await _handle_approval(
-                    tr, company_id, customer_id, thread_id, approval_session, channel
+                    tr,
+                    company_id,
+                    customer_id,
+                    thread_id,
+                    approval_session,
+                    channel,
+                    original_message=body.message,
+                    agent_id=body.agent_id,
                 )
             if approval_response:
                 approval_response.reply = reply
@@ -529,7 +553,14 @@ async def chat_merchant(
                 continue
             async with fresh_session(fallback=session) as approval_session:
                 approval_response = await _handle_approval(
-                    tr, company_id, customer_id, thread_id, approval_session, "merchant"
+                    tr,
+                    company_id,
+                    customer_id,
+                    thread_id,
+                    approval_session,
+                    "merchant",
+                    original_message=body.message,
+                    agent_id=body.agent_id,
                 )
             if approval_response:
                 approval_response.reply = reply
@@ -636,7 +667,14 @@ async def chat_stream(
                 if tr.get("status") == "awaiting_approval":
                     async with fresh_session() as approval_session:
                         approval_resp = await _handle_approval(
-                            tr, company_id, customer_id, thread_id, approval_session, channel
+                            tr,
+                            company_id,
+                            customer_id,
+                            thread_id,
+                            approval_session,
+                            channel,
+                            original_message=body.message,
+                            agent_id=body.agent_id,
                         )
                     if approval_resp:
                         yield _sse("approval_required", {
