@@ -1198,6 +1198,34 @@ class BackendClient:
             json_body={**data, "companyId": company_id},
         )
 
+    async def create_education_demo_day_request(
+        self,
+        company_id: str,
+        data: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Record a Demo Day waitlist request when no upcoming Demo Day event exists."""
+        return await self._request(
+            "POST",
+            "/api/v1/internal/education/demo-day/request",
+            json_body={**data, "companyId": company_id},
+        )
+
+    async def get_education_demo_day_requests(
+        self,
+        company_id: str,
+        include_assigned: bool = False,
+    ) -> list[dict[str, Any]]:
+        """List open Demo Day waitlist requests for the education center."""
+        params: dict[str, Any] = {"companyId": company_id}
+        if include_assigned:
+            params["includeAssigned"] = "true"
+        result = await self._request(
+            "GET",
+            "/api/v1/internal/education/demo-day/requests",
+            params=params,
+        )
+        return result.get("data", [])
+
     async def get_education_students(self, company_id: str, customer_id: str | None = None) -> list[dict[str, Any]]:
         params: dict[str, Any] = {"companyId": company_id}
         if customer_id:

@@ -34,6 +34,15 @@ import {
 } from "@/components/ui/table";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 
+function formatSafeDate(value?: string | null, fallback = "…"): string {
+  if (!value) return fallback;
+  const trimmed = String(value).trim();
+  if (!trimmed || trimmed === "…" || trimmed === "قريباً") return trimmed || fallback;
+  const d = new Date(trimmed);
+  if (Number.isNaN(d.getTime())) return trimmed;
+  return d.toLocaleString("ar-EG");
+}
+
 interface ScheduledJob {
   id: string;
   naturalInput: string;
@@ -411,7 +420,7 @@ export default function CompanyAIScheduler() {
                     <Badge variant="outline" className="font-mono text-xs">{job.cronExpression}</Badge>
                   </TableCell>
                   <TableCell className="text-sm" style={{ fontFamily: "Cairo, sans-serif" }}>
-                    {job.lastRun ? new Date(job.lastRun).toLocaleString("ar-EG") : "…"}
+                    {formatSafeDate(job.lastRun, "…")}
                   </TableCell>
                   <TableCell>
                     {job.lastStatus === "SUCCESS" && (
@@ -431,9 +440,7 @@ export default function CompanyAIScheduler() {
                     )}
                   </TableCell>
                   <TableCell className="text-sm" style={{ fontFamily: "Cairo, sans-serif" }}>
-                    {job.nextRun !== "…" && job.nextRun !== "قريباً"
-                      ? new Date(job.nextRun).toLocaleString("ar-EG")
-                      : job.nextRun}
+                    {formatSafeDate(job.nextRun, "…")}
                   </TableCell>
                   <TableCell className="text-center font-bold">{job.runCount}</TableCell>
                   <TableCell>

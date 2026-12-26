@@ -1368,6 +1368,10 @@ async function getAgentProfile(req, res) {
         'AGENTS.md': resolveFile('AGENTS.md'),
         'TOOLS.md': resolveFile('TOOLS.md'),
         'PERSONA.md': resolveFile('PERSONA.md'),
+        'MERCHANT_RULES.md':
+          typeof pyLiveFiles['MERCHANT_RULES.md'] === 'string'
+            ? pyLiveFiles['MERCHANT_RULES.md']
+            : (typeof agentData.persona?.merchantRules === 'string' ? agentData.persona.merchantRules : ''),
       },
       allowedTools,
       skills: skillDetails,
@@ -2143,7 +2147,14 @@ async function saveAgentFiles(req, res) {
   try {
     const companyId = req.user?.companyId || req.companyId;
     const { agentId } = req.params;
-    const data = req.body;
+    const rawData = req.body || {};
+    const files = rawData.files && typeof rawData.files === 'object' ? rawData.files : {};
+    const data = {
+      ...rawData,
+      ...(rawData.merchantRules === undefined && files['MERCHANT_RULES.md'] !== undefined
+        ? { merchantRules: files['MERCHANT_RULES.md'] }
+        : {}),
+    };
     // Snapshot before the write so the change log carries a real before→after
     // diff; a failed snapshot must never block the save itself.
     const before = await aiServiceAdminClient.getAgentFiles(agentId, companyId).catch(() => null);

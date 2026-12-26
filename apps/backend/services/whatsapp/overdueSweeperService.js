@@ -505,7 +505,12 @@ async function executeOverdueSweep({
       lines.push(`• #${ord.orderNumber || ord.id.slice(-6)} (${ord.status}) — ${ord.customerName || ord.customerPhone || 'عميل'} — متأخر ${hrs} ساعة`);
     }
     const summaryAr = lines.join('\n');
-    const delivery = await sendMessageToCompanyAdmins({ companyId, text: summaryAr, prisma });
+    const delivery = await sendMessageToCompanyAdmins({
+      companyId,
+      title: `رادار الطلبات المتأخرة (${delayedOrders.length} طلب)`,
+      text: summaryAr,
+      prisma,
+    });
 
     return {
       recipeKey: key,
@@ -542,6 +547,9 @@ async function executeOverdueSweep({
   const WhatsAppMessageHandler = require('./WhatsAppMessageHandler');
 
   if (mode === 'AUTO') {
+    const aiSdkClient = require('../aiSdkClient');
+    const { sanitizeAiReply } = require('../../utils/aiReplySanitizer');
+
     for (const item of items) {
       // Never auto-reply to human-handover threads; alert admin instead
       if (item.overdueType === 'HUMAN_OVERDUE') continue;
@@ -554,18 +562,88 @@ async function executeOverdueSweep({
         hasApprovedTemplate: false,
       });
 
-      if (!guard.allowed || guard.deliveryMode !== 'FREE_TEXT') {
+      if (!guard.allowed || (guard.deliveryMode !== 'FREE_TEXT' && guard.deliveryMode !== 'SHADOW_ONLY')) {
         skippedByGuard += 1;
         continue;
       }
 
-      const nudgeText =
-        key === 'OVERDUE_SILENT_LEADS'
-          ? `أهلاً بك يا ${item.customerName || 'فندم'} 🌷 حبّينا نطمن لو محتاج أي مساعدة إضافية أو تفاصيل بخصوص استفسارك السابق، إحنا موجودين في خدمتك!`
-          : `أهلاً بك يا ${item.customerName || 'فندم'} 🌷 نعتذر عن التأخير في الرد — تم استلام رسالتك وجاري المتابعة معك فوراً!`;
+      // Context-aware AI reply using the customer's actual last unanswered message
+      let replyText = '';
+      let replySource = 'ai_contextual_sweep';
+      try {
+        let lastCustomerMsg = '';
+        if (item.conversationId && prisma.message?.findFirst) {
+          const lastMsgRow = await prisma.message.findFirst({
+            where: { conversationId: item.conversationId, isFromCustomer: true },
+            orderBy: { createdAt: 'desc' },
+            select: { content: true },
+          });
+          lastCustomerMsg = String(lastMsgRow?.content || '').trim();
+        }
+        const promptMsg = lastCustomerMsg
+          ? key === 'OVERDUE_SILENT_LEADS'
+            ? `[متابعة تلقائية ذكية لعميل لم يكمل طلبه — آخر رسالة له كانت: "${lastCustomerMsg}"] قدّم متابعة قصيرة ودودة مرتبطة مباشرة بسؤاله دون إلحاح.`
+            : lastCustomerMsg
+          : null;
+
+        if (promptMsg && typeof aiSdkClient?.sendChatMessage === 'function') {
+          const aiRes = await aiSdkClient.sendChatMessage({
+            companyId,
+            customerId: item.customerId,
+            message: promptMsg,
+            threadId: item.conversationId,
+            channel: 'WHATSAPP',
+            channelAccountId: item.sessionId || null,
+          });
+          const sanitized = sanitizeAiReply(
+            aiRes?.reply,
+            aiRes?.response_attachments || aiRes?.responseAttachments
+          );
+          replyText = String(sanitized?.cleanedText || '').trim();
+        }
+      } catch (aiErr) {
+        console.warn('[OVERDUE-SWEEPER] Contextual AI reply failed, falling back to polite nudge:', aiErr.message);
+      }
+
+      if (!replyText) {
+        replySource = 'static_fallback';
+        replyText =
+          key === 'OVERDUE_SILENT_LEADS'
+            ? `أهلاً بك يا ${item.customerName || 'فندم'} 🌷 حبّينا نطمن لو محتاج أي مساعدة إضافية أو تفاصيل بخصوص استفسارك السابق، إحنا موجودين في خدمتك!`
+            : `أهلاً بك يا ${item.customerName || 'فندم'} 🌷 نعتذر عن التأخير في الرد — تم استلام رسالتك وجاري المتابعة معك فوراً!`;
+      }
+
+      // Respect SHADOW mode: store suggestion in Inbox without sending to customer
+      if (guard.deliveryMode === 'SHADOW_ONLY') {
+        if (item.conversationId) {
+          await WhatsAppAiReplyPolicyService.recordConversationAiDecision(
+            prisma,
+            item.conversationId,
+            {
+              allow: true,
+              shouldSend: false,
+              mode: 'SHADOW',
+              action: 'SHADOW_SUGGEST',
+              reasonCode: key,
+              reasonLabelAr: `وضع المراقبة: تم تجهيز رد متابعة متأخرة (${recipe.titleAr}) بدون إرسال`,
+            },
+            {
+              shadowSuggestion: {
+                replyText,
+                attachments: [],
+                customerMessage: `[Overdue Sweeper: ${key}]`,
+                sessionId: item.sessionId,
+                remoteJid: item.jid,
+                createdAt: new Date().toISOString(),
+              },
+            }
+          );
+        }
+        continue;
+      }
 
       try {
-        await WhatsAppMessageHandler.sendText(item.sessionId, item.jid, nudgeText, {
+        await WhatsAppMessageHandler.sendText(item.sessionId, item.jid, replyText, {
           isAIResponse: true,
         });
         autoSentCount += 1;
@@ -580,7 +658,7 @@ async function executeOverdueSweep({
               mode: 'LIVE',
               action: 'PROACTIVE_SWEEP',
               reasonCode: key,
-              reasonLabelAr: `تم إرسال متابعة تلقائية (${recipe.titleAr})`,
+              reasonLabelAr: `تم إرسال رد متابعة تلقائي (${replySource === 'ai_contextual_sweep' ? 'رد AI ذكي' : 'تذكير'})`,
             },
             { lastProactiveSweepAt: new Date().toISOString() }
           );
@@ -604,7 +682,12 @@ async function executeOverdueSweep({
   }
 
   const summaryAr = lines.join('\n');
-  const delivery = await sendMessageToCompanyAdmins({ companyId, text: summaryAr, prisma });
+  const delivery = await sendMessageToCompanyAdmins({
+    companyId,
+    title: `${recipe.titleAr} (${items.length})`,
+    text: summaryAr,
+    prisma,
+  });
 
   return {
     recipeKey: key,

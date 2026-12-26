@@ -1206,6 +1206,8 @@ export const getSidebarConfig = (
             items: [
                 { to: '/admin/ai-credits', icon: Coins, label: isEn ? 'AI Credits & Top-Up' : 'رصيد وكريدت الذكاء الاصطناعي' },
                 { to: '/admin/agent-profiles', icon: Users, label: t('sidebar.agentProfiles') },
+                { to: '/admin/agent-approvals', icon: ShieldCheck, label: isEn ? 'Agent Approvals & Trust' : 'موافقات الوكلاء وسياسات الثقة' },
+                { to: '/admin/ai-scheduler', icon: Clock, label: isEn ? 'AI Scheduler & Triggers' : 'الجدولة ومحفزات الأحداث' },
                 { to: '/admin/ai-catalog', icon: ShoppingBag, label: t('sidebar.aiCatalog') },
                 { to: '/admin/ai-knowledge-questions', icon: Lightbulb, label: t('sidebar.aiKnowledgeQuestions') },
                 { to: '/admin/ai-hub?tab=coverage', icon: Grid3x3, label: t('aiHub.tabs.coverage') },

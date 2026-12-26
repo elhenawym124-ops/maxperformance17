@@ -541,6 +541,7 @@ router.put('/agents/:id/files', async (req, res) => {
       agentInstructions: files['AGENTS.md'] ?? req.body?.agentInstructions,
       toolsInstructions: files['TOOLS.md'] ?? req.body?.toolsInstructions,
       personaInstructions: files['PERSONA.md'] ?? req.body?.personaInstructions,
+      merchantRules: files['MERCHANT_RULES.md'] ?? req.body?.merchantRules,
       persona: req.body?.persona,
       style: req.body?.style, policies: req.body?.policies,
       guardrails: req.body?.guardrails, budget: req.body?.budget,

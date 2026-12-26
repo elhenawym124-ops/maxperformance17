@@ -742,6 +742,8 @@ export interface AppSettings {
   localWorkspacePath?: string | null;
   /** Owner/admin configured local stdio MCP servers. */
   localMcpServers?: LocalMcpServerConfig[];
+  /** Last app version whose "What's New" dialog the user acknowledged. */
+  lastSeenVersion?: string | null;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -752,4 +754,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   globalShortcut: 'Alt+Space',
   localWorkspacePath: null,
   localMcpServers: [],
+  lastSeenVersion: null,
 };

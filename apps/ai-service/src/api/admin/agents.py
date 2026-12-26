@@ -1783,6 +1783,7 @@ async def update_agent(
         ("agentInstructions", "agentInstructions"),
         ("toolsInstructions", "toolsInstructions"),
         ("personaInstructions", "personaInstructions"),
+        ("merchantRules", "merchantRules"),
     ):
         value = getattr(body, request_key)
         if value is not None:
@@ -2102,6 +2103,7 @@ async def _build_agent_files_response(
     agents_i = persona.get("agentInstructions") or (template.instructions_agents if template else "")
     tools_i = persona.get("toolsInstructions") or (template.instructions_tools if template else "")
     persona_i = persona.get("personaInstructions") or (template.instructions_persona if template else "")
+    merchant_rules_i = str(persona.get("merchantRules") or "")
 
     allowed_skill_ids = agent_raw.get("allowed_skills") or agent_raw.get("skills") or []
     skill_details: list[dict[str, Any]] = []
@@ -2161,6 +2163,7 @@ async def _build_agent_files_response(
         "TOOLS.md": tools_i or "",
         "SKILLS.json": skills_json,
         "PERSONA.md": persona_i or "",
+        "MERCHANT_RULES.md": merchant_rules_i,
     }
 
     return AgentFilesResponse(
@@ -2198,7 +2201,7 @@ async def save_agent_files(
     if effective_cid:
         from src.services.save_conflict_guard import check_save_conflicts
         from src.services.conflict_detector import detect_and_record_conflicts
-        written_bundle = f"{body.soulInstructions or ''}\n{body.agentInstructions or ''}"
+        written_bundle = f"{body.soulInstructions or ''}\n{body.agentInstructions or ''}\n{body.merchantRules or ''}"
         save_warnings = await check_save_conflicts(effective_cid, written_bundle, session)
         if save_warnings:
             # Also record conflict rows into agent_data_conflicts
@@ -2253,6 +2256,8 @@ async def save_agent_files(
             persona["toolsInstructions"] = body.toolsInstructions
         if body.personaInstructions is not None:
             persona["personaInstructions"] = body.personaInstructions
+        if body.merchantRules is not None:
+            persona["merchantRules"] = body.merchantRules
         if persona:
             agent_model.persona = persona
 

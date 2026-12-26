@@ -309,6 +309,53 @@ router.post('/education/demo-day/:id/attendee', requireServiceToken, async (req,
 });
 
 /**
+ * Record a Demo Day waitlist request when no upcoming Demo Day event exists.
+ * Delegates to the canonical `educationRegistrationsController.createDemoDayRequest`
+ * with a tenant-scoped synthetic AI identity so the team is alerted automatically.
+ */
+router.post('/education/demo-day/request', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.body?.companyId || req.get('x-company-id') || '').trim();
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId مطلوب' });
+
+    const registrationsController = require('../controller/educationRegistrationsController');
+    req.user = {
+      id: 'ai-agent',
+      companyId,
+      role: 'AI_SERVICE',
+      service: true,
+      firstName: 'نور',
+      lastName: 'وكيل التسجيل',
+      name: 'نور (وكيل AI)',
+    };
+    req.body = { ...req.body, companyId, registeredByType: 'API' };
+    return registrationsController.createDemoDayRequest(req, res);
+  } catch (error) {
+    console.error('[internal][demo-day-request] failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر تسجيل طلب الديمو داي' });
+  }
+});
+
+router.get('/education/demo-day/requests', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.query?.companyId || req.get('x-company-id') || '').trim();
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId مطلوب' });
+
+    const registrationsController = require('../controller/educationRegistrationsController');
+    req.user = {
+      id: 'ai-service',
+      companyId,
+      role: 'AI_SERVICE',
+      service: true,
+    };
+    return registrationsController.listDemoDayRequests(req, res);
+  } catch (error) {
+    console.error('[internal][demo-day-requests-list] failed:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر جلب طلبات الديمو داي' });
+  }
+});
+
+/**
  * Customer omnichannel chat history for internal/dashboard AI agents (service token only).
  * Aggregates WhatsApp Baileys messages (whatsapp_messages), omnichannel conversations
  * (Messenger / Facebook / Cloud WhatsApp), and automated WhatsApp notification logs.

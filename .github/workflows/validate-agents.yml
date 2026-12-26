@@ -37,3 +37,6 @@ jobs:
 
       - name: Validate Agent Skills
         run: node scripts/validate-agent-skills.js
+
+      - name: Verify WhatsApp Support Agent Contract
+        run: node apps/backend/tests/agents/verify_whatsapp_support_contract.js

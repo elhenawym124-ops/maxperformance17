@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const controller = require('../controller/educationDemoDayController');
+const registrationsController = require('../controller/educationRegistrationsController');
 const moveController = require('../controller/educationDemoDayMoveController');
 const locationController = require('../controller/educationDemoDayLocationController');
 const verifyToken = require('../utils/verifyToken');
@@ -24,6 +25,15 @@ router.get('/analytics/attribution', requireDbPermission(['education.view', 'edu
 router.get('/export/attendees', requireDbPermission(['education.view', 'education.demoday.manage']), controller.exportDemoDayAttendees);
 router.get('/config/age-levels', requireDbPermission(['education.view', 'education.demoday.manage']), controller.getAgeLevels);
 router.post('/credentials/generate', requireDbPermission('education.demoday.manage'), controller.generateCredentialsEndpoint);
+
+// Unified Registrations Board & Demo Day Waitlist Requests (MUST be before /:id)
+router.get('/registrations', requireDbPermission(['education.view', 'education.demoday.manage']), registrationsController.getUnifiedRegistrations);
+router.put('/registrations/:kind/:id/status', requireDbPermission('education.demoday.manage'), registrationsController.updateRegistrationFollowUpStatus);
+router.get('/requests', requireDbPermission(['education.view', 'education.demoday.manage']), registrationsController.listDemoDayRequests);
+router.post('/requests', requireDbPermission('education.demoday.manage'), registrationsController.createDemoDayRequest);
+router.post('/requests/assign', requireDbPermission('education.demoday.manage'), registrationsController.assignDemoDayRequests);
+router.post('/requests/:requestId/assign', requireDbPermission('education.demoday.manage'), registrationsController.assignDemoDayRequests);
+router.delete('/requests/:requestId', requireDbPermission('education.demoday.manage'), registrationsController.deleteDemoDayRequest);
 
 // Events CRUD
 router.get('/', requireDbPermission(['education.view', 'education.demoday.manage']), controller.getAllDemoDays);

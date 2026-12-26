@@ -337,7 +337,7 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
                       type="button"
                       onClick={() => setArtifactsOpen((v) => !v)}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors cursor-pointer",
+                        "inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors cursor-pointer",
                         showArtifacts
                           ? "border-primary bg-primary/10 text-primary font-medium"
                           : "border-border/70 bg-card text-muted-foreground hover:text-foreground",

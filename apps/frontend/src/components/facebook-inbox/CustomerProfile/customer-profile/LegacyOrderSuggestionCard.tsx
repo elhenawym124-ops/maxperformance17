@@ -17,6 +17,15 @@ export interface LegacyOrderEvidenceSnippet {
   createdAt?: string | null;
 }
 
+export interface LegacyOrderItem {
+  productId?: string | null;
+  productName: string;
+  productColor?: string;
+  productSize?: string;
+  productPrice: number;
+  quantity: number;
+}
+
 export interface LegacyOrderSuggestion {
   customerName: string;
   customerPhone: string;
@@ -27,13 +36,15 @@ export interface LegacyOrderSuggestion {
   productPrice: number;
   shippingCost?: number | null;
   quantity: number;
+  items?: LegacyOrderItem[];
   city?: string;
   customerAddress?: string;
   confidence: number;
-  orderStatus?: "confirmed_or_active" | "conditional_cancel" | string;
+  orderStatus?: "confirmed_or_active" | "conditional_cancel" | "waitlist_or_preorder" | string;
   statusNote?: string;
   extractionSource?: "ai" | "fallback" | string;
   imagesAnalyzed?: number;
+  audiosAnalyzed?: number;
   hasPreConnectionHistory?: boolean;
   evidenceSnippets?: LegacyOrderEvidenceSnippet[];
 }
@@ -96,6 +107,19 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
 
   const variantLabel = [productColor, productSize].filter(Boolean).join(" · ");
   const locationLabel = [city, customerAddress].filter(Boolean).join(" — ");
+  const isWaitlist = suggestion.orderStatus === "waitlist_or_preorder";
+  const multiItems = Array.isArray(suggestion.items) && suggestion.items.length > 1 ? suggestion.items : null;
+  const multiItemsSubtotal = multiItems
+    ? multiItems.reduce((sum, it) => sum + (Number(it.productPrice) || 0) * Math.max(1, Number(it.quantity) || 1), 0)
+    : 0;
+  const aiMediaParts: string[] = [];
+  if (suggestion.imagesAnalyzed && suggestion.imagesAnalyzed > 0) {
+    aiMediaParts.push(`${suggestion.imagesAnalyzed} صور`);
+  }
+  if (suggestion.audiosAnalyzed && suggestion.audiosAnalyzed > 0) {
+    aiMediaParts.push(`${suggestion.audiosAnalyzed} صوت`);
+  }
+  const aiBadgeText = aiMediaParts.length > 0 ? `AI + ${aiMediaParts.join(" + ")}` : "AI";
 
   return (
     <div
@@ -115,14 +139,15 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
               <span className="inline-flex items-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                 {suggestion.hasPreConnectionHistory ? "قبل ربط الصفحة" : "غير مسجل"}
               </span>
+              {isWaitlist && (
+                <span className="inline-flex items-center rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-300">
+                  انتظار توفر المخزون
+                </span>
+              )}
               {suggestion.extractionSource === "ai" && (
                 <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                   <Sparkles size={9} />
-                  <span>
-                    {suggestion.imagesAnalyzed && suggestion.imagesAnalyzed > 0
-                      ? `AI + ${suggestion.imagesAnalyzed} صور`
-                      : "AI"}
-                  </span>
+                  <span>{aiBadgeText}</span>
                 </span>
               )}
             </div>
@@ -148,10 +173,12 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
           className={
             suggestion.orderStatus === "conditional_cancel"
               ? "flex items-start gap-1.5 rounded-lg border border-orange-500/35 bg-orange-500/10 px-2.5 py-1.5 text-[11px] font-medium text-orange-700 dark:text-orange-300"
-              : "rounded-lg border border-border/50 bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground"
+              : isWaitlist
+                ? "flex items-start gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/10 px-2.5 py-1.5 text-[11px] font-medium text-violet-700 dark:text-violet-300"
+                : "rounded-lg border border-border/50 bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground"
           }
         >
-          {suggestion.orderStatus === "conditional_cancel" && (
+          {(suggestion.orderStatus === "conditional_cancel" || isWaitlist) && (
             <AlertTriangle size={12} className="shrink-0 mt-0.5" />
           )}
           <span>{suggestion.statusNote}</span>
@@ -160,40 +187,83 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
 
       {!isEditing ? (
         <div className="space-y-1.5 rounded-lg border border-border/50 bg-background/70 p-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-semibold text-foreground min-w-0">
-              <ShoppingBag size={13} className="text-primary shrink-0" />
-              <span className="truncate">
-                {Number(quantity) > 1 ? `${quantity}× ` : ""}
-                {productName || "طلب من المحادثة"}
-              </span>
-              {variantLabel && (
-                <span className="text-[11px] font-normal text-muted-foreground shrink-0">
-                  ({variantLabel})
+          {multiItems ? (
+            <div className="space-y-1">
+              {multiItems.map((it, idx) => {
+                const itVariant = [it.productColor, it.productSize].filter(Boolean).join(" · ");
+                return (
+                  <div key={`${it.productName}-${idx}`} className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 font-semibold text-foreground min-w-0">
+                      <ShoppingBag size={12} className="text-primary shrink-0" />
+                      <span className="truncate">
+                        {it.quantity > 1 ? `${it.quantity}× ` : ""}
+                        {it.productName}
+                      </span>
+                      {itVariant && (
+                        <span className="text-[11px] font-normal text-muted-foreground shrink-0">
+                          ({itVariant})
+                        </span>
+                      )}
+                    </div>
+                    {it.productPrice > 0 && (
+                      <span className="font-mono font-semibold text-primary tabular-nums shrink-0">
+                        {(it.productPrice * Math.max(1, it.quantity)).toLocaleString()} ج.م
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+              {multiItemsSubtotal > 0 && (
+                <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px] font-bold text-foreground">
+                  <span>
+                    الإجمالي ({multiItems.length} منتجات
+                    {suggestion.shippingCost != null && suggestion.shippingCost > 0
+                      ? ` + ${suggestion.shippingCost} شحن`
+                      : ""}
+                    )
+                  </span>
+                  <span className="font-mono text-primary tabular-nums">
+                    {(multiItemsSubtotal + (suggestion.shippingCost || 0)).toLocaleString()} ج.م
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-semibold text-foreground min-w-0">
+                <ShoppingBag size={13} className="text-primary shrink-0" />
+                <span className="truncate">
+                  {Number(quantity) > 1 ? `${quantity}× ` : ""}
+                  {productName || "طلب من المحادثة"}
+                </span>
+                {variantLabel && (
+                  <span className="text-[11px] font-normal text-muted-foreground shrink-0">
+                    ({variantLabel})
+                  </span>
+                )}
+              </div>
+              {Number(productPrice) > 0 && (
+                <span className="font-bold text-primary tabular-nums shrink-0">
+                  <span className="font-mono">{Number(productPrice).toLocaleString()}</span> ج.م
+                  {suggestion.shippingCost != null && suggestion.shippingCost > 0 && (
+                    <span className="text-[10px] font-normal text-muted-foreground ms-1">
+                      (+{suggestion.shippingCost} شحن)
+                    </span>
+                  )}
+                  {Number(quantity) > 1 && (
+                    <span className="text-[10px] font-semibold text-foreground/80 ms-1">
+                      · الإجمالي{" "}
+                      {(
+                        Number(productPrice) * Number(quantity) +
+                        (suggestion.shippingCost || 0)
+                      ).toLocaleString()}{" "}
+                      ج.م
+                    </span>
+                  )}
                 </span>
               )}
             </div>
-            {Number(productPrice) > 0 && (
-              <span className="font-bold text-primary tabular-nums shrink-0">
-                <span className="font-mono">{Number(productPrice).toLocaleString()}</span> ج.م
-                {suggestion.shippingCost != null && suggestion.shippingCost > 0 && (
-                  <span className="text-[10px] font-normal text-muted-foreground ms-1">
-                    (+{suggestion.shippingCost} شحن)
-                  </span>
-                )}
-                {Number(quantity) > 1 && (
-                  <span className="text-[10px] font-semibold text-foreground/80 ms-1">
-                    · الإجمالي{" "}
-                    {(
-                      Number(productPrice) * Number(quantity) +
-                      (suggestion.shippingCost || 0)
-                    ).toLocaleString()}{" "}
-                    ج.م
-                  </span>
-                )}
-              </span>
-            )}
-          </div>
+          )}
 
           {customerPhone && (
             <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -307,7 +377,13 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
           className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors cursor-pointer"
         >
           <CheckCircle2 size={13} />
-          <span>{approving ? "جاري التسجيل..." : "اعتماد وتسجيل الأوردر"}</span>
+          <span>
+            {approving
+              ? "جاري التسجيل..."
+              : isWaitlist
+                ? "تسجيل كطلب انتظار"
+                : "اعتماد وتسجيل الأوردر"}
+          </span>
         </button>
         <button
           type="button"

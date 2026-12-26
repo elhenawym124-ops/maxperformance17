@@ -224,7 +224,7 @@ const AgentApprovalsInboxPage: React.FC = () => {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-card text-foreground">
+    <div dir="rtl" className="min-h-screen bg-card text-foreground pb-20">
       {/* Header Bar */}
       <header className="border-b border-border/70 px-3 sm:px-6 py-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">

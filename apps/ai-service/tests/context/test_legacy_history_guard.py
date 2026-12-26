@@ -68,6 +68,35 @@ async def test_assembler_omits_legacy_history_guard_for_fresh_customer():
     assert "<legacy_history_guard>" not in dynamic_tail
 
 
+@pytest.mark.asyncio
+async def test_assembler_injects_cached_legacy_order_summary_and_waitlist_warning():
+    assembler = ContextAssembler()
+    ctx = _make_ctx(
+        external_memory_context={
+            "hasPreConnectionHistory": True,
+            "extractedPhone": "01023307996",
+            "legacyChatOrderSummary": {
+                "productName": "بنطلون وايد ليج جوخ شتوي",
+                "productColor": "أسود",
+                "productSize": "XL",
+                "productPrice": 385,
+                "shippingCost": 75,
+                "quantity": 1,
+                "customerAddress": "حي الاوركيد الشروق عمارة 54",
+                "orderStatus": "waitlist_or_preorder",
+                "statusNote": "اللون الأسود غير متوفر حالياً (حجز انتظار)",
+            },
+        }
+    )
+
+    static_prefix, dynamic_tail = await assembler.build_system_prompt_parts(ctx)
+    assert "<legacy_history_guard>" not in static_prefix
+    assert "بنطلون وايد ليج جوخ شتوي" in dynamic_tail
+    assert "waitlist_or_preorder" in dynamic_tail
+    assert "تنبيه حجز انتظار" in dynamic_tail
+    assert "حي الاوركيد الشروق عمارة 54" in dynamic_tail
+
+
 def test_normalize_eg_phone_match_handles_arabic_and_country_code():
     assert _normalize_eg_phone_match("٠١٠٠١٢٣٤٥٦٧") == "01001234567"
     assert _normalize_eg_phone_match("+201112345678") == "01112345678"

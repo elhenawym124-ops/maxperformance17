@@ -1,13 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { toast, Toaster } from 'sonner';
 import { useAppState } from '@/hooks/useAppState';
 import { useUpdater } from '@/hooks/useUpdater';
+import { shouldShowWhatsNew } from '@/lib/releaseNotes';
 import { applyTheme, resolveTheme, watchSystemTheme } from '@/lib/theme';
 import type { ThemeMode } from '@/lib/theme';
 import { LoginPage } from '@/pages/LoginPage';
 import { WorkspacePage } from '@/pages/WorkspacePage';
 import { SettingsDialog } from '@/components/shell/SettingsDialog';
 import { ShellHeader } from '@/components/shell/ShellHeader';
+import { WhatsNewDialog } from '@/components/shell/WhatsNewDialog';
 
 /** Boot → login → workspace. Owns theme, global shortcuts and the settings dialog. */
 export default function App() {
@@ -18,6 +20,24 @@ export default function App() {
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const autoShownVersionRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (app.status !== 'loggedIn' || !app.version) return;
+    if (autoShownVersionRef.current === app.version) return;
+    if (shouldShowWhatsNew(app.version, app.settings.lastSeenVersion)) {
+      autoShownVersionRef.current = app.version;
+      setWhatsNewOpen(true);
+    }
+  }, [app.status, app.version, app.settings.lastSeenVersion]);
+
+  const handleCloseWhatsNew = () => {
+    setWhatsNewOpen(false);
+    if (app.version && app.settings.lastSeenVersion !== app.version) {
+      void app.updateSettings({ lastSeenVersion: app.version });
+    }
+  };
 
   useEffect(() => {
     // Until the settings arrive, the page keeps the theme the window was opened with.
@@ -78,7 +98,14 @@ export default function App() {
         </div>
       )}
 
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} app={app} updater={updater} />
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        app={app}
+        updater={updater}
+        onOpenWhatsNew={() => setWhatsNewOpen(true)}
+      />
+      <WhatsNewDialog open={whatsNewOpen} version={app.version} onClose={handleCloseWhatsNew} />
     </>
   );
 }

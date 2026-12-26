@@ -299,6 +299,25 @@ async function readCompanySchedulesFromDb(companyId, prisma = getSharedPrismaCli
 }
 
 /**
+ * Read active semantic guardrail rules (`ai.agent_guardrail_rules`) for a company
+ */
+async function readCompanyGuardrailRulesFromDb(companyId, prisma = getSharedPrismaClient()) {
+  try {
+    const rows = await prisma.$queryRaw`
+      SELECT r.agent_id, a.role as agent_role, r.excuse, r.rebuttal, r.action, r.source
+      FROM ai.agent_guardrail_rules r
+      JOIN ai.agents a ON a.id = r.agent_id
+      WHERE r.company_id = ${companyId} AND r.is_active = true
+      ORDER BY r.created_at ASC
+    `;
+    return Array.isArray(rows) ? rows : [];
+  } catch (err) {
+    console.warn('[AGENCY-BLUEPRINT] Failed reading ai.agent_guardrail_rules:', err.message);
+    return [];
+  }
+}
+
+/**
  * 1. List Agency Blueprints
  */
 async function listBlueprints(agencyCompanyId, prisma = getSharedPrismaClient()) {
@@ -340,11 +359,23 @@ async function createBlueprint({
     prisma,
   });
 
-  const [rawAgents, schedules, whatsappReplyPolicy] = await Promise.all([
+  const [rawAgents, schedules, whatsappReplyPolicy, rawGuardrailRules] = await Promise.all([
     readCompanyAgentsFromDb(targetSource, prisma),
     readCompanySchedulesFromDb(targetSource, prisma),
     WhatsAppAiReplyPolicyService.getAiReplyPolicySettings(targetSource, prisma),
+    readCompanyGuardrailRulesFromDb(targetSource, prisma),
   ]);
+
+  const rulesByRole = new Map();
+  for (const r of rawGuardrailRules) {
+    const rk = String(r.agent_role || '').toUpperCase();
+    if (!rulesByRole.has(rk)) rulesByRole.set(rk, []);
+    rulesByRole.get(rk).push({
+      excuse: r.excuse,
+      rebuttal: r.rebuttal,
+      action: r.action,
+    });
+  }
 
   const roleSet = Array.isArray(includeRoles) && includeRoles.length > 0
     ? new Set(includeRoles.map((r) => String(r).toUpperCase()))
@@ -367,6 +398,7 @@ async function createBlueprint({
       allowed_skills: Array.isArray(a.allowed_skills) ? a.allowed_skills : [],
       channels: Array.isArray(a.channels) ? a.channels : [],
       guardrails: parseJsonSafe(a.guardrails, {}),
+      guardrail_rules: rulesByRole.get(String(a.role || '').toUpperCase()) || [],
     }));
 
   const now = new Date().toISOString();
@@ -523,6 +555,7 @@ async function applyBlueprintPayloadToCompany({
     updatedAgents: 0,
     skippedDetached: 0,
     preservedOverridesCount: 0,
+    guardrailRulesSynced: 0,
     whatsappPolicyApplied: false,
     schedulesApplied: 0,
   };
@@ -554,6 +587,7 @@ async function applyBlueprintPayloadToCompany({
     }
 
     const p = merged.payload;
+    let resolvedAgentId = existing ? existing.id : `agent_${crypto.randomBytes(12).toString('base64url')}`;
     if (existing) {
       await prisma.$executeRaw`
         UPDATE ai.agents
@@ -575,7 +609,6 @@ async function applyBlueprintPayloadToCompany({
       `;
       report.updatedAgents += 1;
     } else {
-      const newAgentId = `agent_${crypto.randomBytes(12).toString('base64url')}`;
       await prisma.$executeRaw`
         INSERT INTO ai.agents (
           id, company_id, name, role, description, icon, soul, rules, skills,
@@ -583,7 +616,7 @@ async function applyBlueprintPayloadToCompany({
           allowed_tools, allowed_skills, channels, guardrails, budget,
           version, config, metadata_, created_at, updated_at
         ) VALUES (
-          ${newAgentId}, ${targetCompanyId}, ${p.name}, ${p.role}, ${p.description}, ${p.icon},
+          ${resolvedAgentId}, ${targetCompanyId}, ${p.name}, ${p.role}, ${p.description}, ${p.icon},
           ${p.soul}, ${p.rules}, ${p.skills}, ${p.template_slug}, 'ACTIVE', ${p.model},
           ${JSON.stringify(p.model_policy)}::jsonb, '{}'::jsonb, '{}'::jsonb,
           ${JSON.stringify(p.allowed_tools)}::jsonb, ${JSON.stringify(p.allowed_skills)}::jsonb,
@@ -592,6 +625,36 @@ async function applyBlueprintPayloadToCompany({
         )
       `;
       report.createdAgents += 1;
+    }
+
+    // Sync semantic guardrail rules (`ai.agent_guardrail_rules`) from blueprint without touching client's own manual rules
+    const bpRules = Array.isArray(baseAgent.guardrail_rules) ? baseAgent.guardrail_rules : [];
+    if (bpRules.length > 0) {
+      try {
+        await prisma.$executeRaw`
+          DELETE FROM ai.agent_guardrail_rules
+          WHERE agent_id = ${resolvedAgentId}
+            AND company_id = ${targetCompanyId}
+            AND source = 'agency_blueprint'
+        `;
+        for (const gr of bpRules) {
+          const grId = `gr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+          await prisma.$executeRaw`
+            INSERT INTO ai.agent_guardrail_rules (
+              id, agent_id, company_id, excuse, rebuttal, action, source, is_active, embedding_provider, created_at, updated_at
+            ) VALUES (
+              ${grId}, ${resolvedAgentId}, ${targetCompanyId},
+              ${renderTemplateVariables(gr.excuse || '', brandVars)},
+              ${renderTemplateVariables(gr.rebuttal || '', brandVars)},
+              ${renderTemplateVariables(gr.action || '', brandVars)},
+              'agency_blueprint', true, 'gemini', NOW(), NOW()
+            )
+          `;
+          report.guardrailRulesSynced += 1;
+        }
+      } catch (grErr) {
+        console.warn('[AGENCY-BLUEPRINT] Guardrail rules sync skipped:', grErr.message);
+      }
     }
   }
 

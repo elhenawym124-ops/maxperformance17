@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from typing import Any
@@ -8,7 +9,11 @@ import structlog
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from src.context.multimodal import image_attachment_to_openai_part
+from src.context.multimodal import (
+    _extract_raw_media,
+    _transcribe_or_parse_via_gemini,
+    image_attachment_to_openai_part,
+)
 from src.llm.agent_client_factory import build_provider_client_async
 from src.workers.agent_worker import enqueue_agent_task
 
@@ -24,18 +29,28 @@ _LEGACY_ORDER_SYSTEM_PROMPT = """أنت محلل طلبات خبير لمتاج�
 أرجع JSON فقط (بدون أي نص خارج الـ JSON وبدون Markdown fences) بهذا الهيكل بالضبط:
 {
   "has_order": true | false,
-  "order_status": "confirmed_or_active" | "conditional_cancel" | "cancelled" | "inquiry_only",
+  "order_status": "confirmed_or_active" | "conditional_cancel" | "waitlist_or_preorder" | "cancelled" | "inquiry_only",
   "status_note": "ملخص قصير جداً بالعربية للتاجر يوضح حالة الطلب في الشات",
   "customer_name": "الاسم الحقيقي للعميل أو فارغ",
   "customer_phone": "رقم الموبايل المصري 11 رقم يبدأ بـ 01 أو فارغ",
-  "product_id": "معرّف المنتج المطابق من الكتالوج أو null",
-  "product_name": "اسم المنتج المطابق من الكتالوج أو وصفه المختصر من الشات",
+  "product_id": "معرّف المنتج الأول المطابق من الكتالوج أو null",
+  "product_name": "اسم المنتج الأول المطابق من الكتالوج أو وصفه المختصر من الشات",
   "product_color": "اللون فقط أو فارغ",
   "product_size": "المقاس فقط (مثل 3XL أو 39) أو فارغ",
   "product_price": 0,
   "shipping_cost": null,
   "stated_total": null,
   "quantity": 1,
+  "items": [
+    {
+      "product_id": "معرّف المنتج من الكتالوج أو null",
+      "product_name": "اسم المنتج",
+      "product_color": "اللون أو فارغ",
+      "product_size": "المقاس أو فارغ",
+      "product_price": 0,
+      "quantity": 1
+    }
+  ],
   "city": "المحافظة المصرية (مثل القاهرة، الجيزة، الإسكندرية، الشرقية) أو فارغ",
   "customer_address": "العنوان التفصيلي النظيف فقط (بدون اسم العميل وبدون رقم الهاتف وبدون اسم المنتج أو المقاس أو السعر)",
   "confidence": 0.0,
@@ -48,23 +63,26 @@ _LEGACY_ORDER_SYSTEM_PROMPT = """أنت محلل طلبات خبير لمتاج�
 1. "inquiry_only" (has_order = false): إذا سأل العميل عن السعر أو المقاس أو اللون فقط، أو أرسلت الصفحة نموذج «لتأكيد الأوردر ابعت الاسم والعنوان» ولم يرد العميل ببيانات الحجز.
 2. "cancelled" (has_order = false): إذا طلب العميل إلغاء الطلب صراحةً ونهائياً (مثل «الغي الاوردر وشكرا» وردت الصفحة «تمام»).
 3. "conditional_cancel" (has_order = true): إذا كان هناك طلب مؤكد أو مشحون بالفعل، ثم حذّر العميل بشكل مشروط فقط (مثل «لو مجاش السبت الغيه» أو «لو مفيش منتج نلغي») ولم تؤكد الصفحة الإلغاء النهائي. هنا has_order = true مع توضيح التحذير في status_note حتى يراجعه التاجر.
-4. "confirmed_or_active" (has_order = true): إذا أرسل العميل بيانات حجز (موبايل/عنوان) أو أكدت الصفحة حجز/شحن الطلب أو كان العميل يتابع أوردر مؤكد تفاصيله موجودة في الشات.
-5. مطابقة المنتج من الكتالوج: طابق بين اسم/نوع المنتج في الشات (أو الصور المرفقة) وبين **السعر** في قائمة المنتجات المرفقة! مثال: إذا قال الشات «سوت بـ 550» وكان في الكتالوج «سوت ريب شتوي قطعتين (550 ج.م)» و«طقم بالتة + سوت 3 قطع (850 ج.م)»، اختر المنتج الذي يتطابق سعره ونوعه مع الشات. إذا لم يطابق أي منتج بوضوح، اجعل product_id = null واكتب وصفاً مختصراً من الشات/الصورة في product_name.
-6. product_price و shipping_cost و stated_total:
+4. "waitlist_or_preorder" (has_order = true): مهم جداً! إذا أخبرت الصفحة العميل أن المنتج أو اللون/المقاس المطلوب **خلص أو غير متوفر حالياً**، وطلبت منه إرسال بياناته لحجزه عند التوفر أو إبلاغه قبل الشحن (مثل «خلص حالياً ابعتي بياناتك نبعته أول ما يتوفر» أو «بلغني قبلها»)، فصنّفه "waitlist_or_preorder" (وليس confirmed_or_active!) حتى لو ردت الصفحة برسالة تلقائية «تم حجز الأوردر»، ووضّح بوضوح في status_note أن المنتج/اللون غير متوفر حالياً وأنه حجز انتظار!
+5. "confirmed_or_active" (has_order = true): إذا أرسل العميل بيانات حجز (موبايل/عنوان) لمنتج متاح أو أكدت الصفحة شحن/تجهيز الطلب أو كان العميل يتابع أوردر مؤكد تفاصيله موجودة في الشات.
+6. مطابقة المنتج من الكتالوج: طابق بين اسم/نوع المنتج في الشات (أو الصور/الفويسات المرفقة) وبين **السعر** في قائمة المنتجات المرفقة! مثال: إذا قال الشات «سوت بـ 550» وكان في الكتالوج «سوت ريب شتوي قطعتين (550 ج.م)» و«طقم بالتة + سوت 3 قطع (850 ج.م)»، اختر المنتج الذي يتطابق سعره ونوعه مع الشات. إذا لم يطابق أي منتج بوضوح، اجعل product_id = null واكتب وصفاً مختصراً من الشات/الصورة في product_name.
+7. product_price و shipping_cost و stated_total وتعدد المنتجات (items):
+   - إذا طلب العميل منتجاً واحداً (قطعة أو عدة قطع من نفس المنتج)، ضعه في الحقول الرئيسية وكذلك كعنصر واحد في items.
+   - إذا طلب العميل منتجين مختلفين أو أكثر في نفس الأوردر (مثلاً سوت بـ 550 + بنطلون بـ 385)، أدرج كل منتج كعنصر مستقل داخل items[] مع سعر القطعة الواحدة والكمية الخاصة به، وضع المنتج الأول في الحقول الرئيسية.
    - product_price: سعر القطعة الواحدة فقط (وليس الإجمالي لعدة قطع، وبدون مصاريف الشحن إن ذُكر الشحن منفصلاً).
    - shipping_cost: مصاريف الشحن إن ذُكرت (وإلا null).
    - stated_total: الإجمالي النهائي المذكور في الشات أو في صورة الفاتورة/الملخص (إن وُجد، وإلا null).
-7. quantity وحساب الإجمالي و«مقاسين للاختيار»:
-   - احسب quantity بدقة من عدد القطع المدفوعة فعلياً (مثل «قطعتين»، «عرض 2 قطعة»، «2 بني و2 اسود») وتحقّق دائماً من المعادلة: (product_price × quantity) + shipping_cost ≈ stated_total!
+8. quantity وحساب الإجمالي و«مقاسين للاختيار»:
+   - احسب quantity بدقة من عدد القطع المدفوعة فعلياً (مثل «قطعتين»، «عرض 2 قطعة»، «2 بني و2 اسود») وتحقّق دائماً من المعادلة: مجموع (product_price × quantity) + shipping_cost ≈ stated_total!
    - مثال مهم جداً: إذا كان سعر القطعة 745 والشحن 70 والإجمالي المكتوب 1560 وكتب «2 بني و2 اسود وطلب مقاسين للاختيار»، فالحساب (1560 - 70) ÷ 745 = 2 إذاً quantity = 2 وproduct_price = 745 وshipping_cost = 70 وstated_total = 1560، واذكر في status_note تفاصيل المقاسات الإضافية للاختيار.
    - في العروض المجمّعة (مثلاً قطعتين بـ 1000 بدلاً من 550 للقطعة): اجعل quantity = 2 وproduct_price = 500 (سعر القطعة بعد العرض).
-8. customer_address: نظّفه تماماً! استخرج العنوان الجغرافي فقط (الشارع/العمارة/الكمبوند/المنطقة) واحذف منه الاسم والموبايل واللون والمقاس.
-9. booking_evidence: اختر الرسالة أو الرسالتين اللتين فيهما تفاصيل الحجز الفعلية (الاسم/العنوان/المنتج/السعر/تأكيد الصفحة)، وليس رسائل الشكوى اللاحقة.
-10. الصور المرفقة (Vision): إذا وُجدت صور مرفقة مرقّمة (صورة #1، صورة #2...) فافحصها بدقة لاستخراج:
-   - نوع المنتج واللون والموديل الظاهر في الصورة (وطابقه مع الكتالوج إن أمكن).
-   - أي نصوص أو أرقام داخل سكرين شوت (فاتورة، ملخص أوردر، بوليصة شحن، إيصال تحويل فودافون كاش / إنستاباي، أو صورة مكتوب فيها الاسم/العنوان/الموبايل).
+9. customer_address: نظّفه تماماً! استخرج العنوان الجغرافي فقط (الشارع/العمارة/الكمبوند/المنطقة) واحذف منه الاسم والموبايل واللون والمقاس.
+10. booking_evidence: اختر الرسالة أو الرسالتين اللتين فيهما تفاصيل الحجز الفعلية (الاسم/العنوان/المنتج/السعر/تأكيد الصفحة)، وليس رسائل الشكوى اللاحقة.
+11. الصور المرفقة (Vision) والرسائل الصوتية المفرّغة:
+   - إذا وُجدت صور مرفقة مرقّمة (صورة #1، صورة #2...) فافحصها بدقة لاستخراج نوع المنتج/اللون/الموديل أو أي نصوص/أرقام داخل سكرين شوت (فاتورة، ملخص أوردر، بوليصة شحن، إيصال تحويل، أو بيانات حجز مكتوبة).
+   - إذا وُجدت رسائل صوتية مفرّغة `[رسالة صوتية مفرّغة]` فاعتمد ما فيها من عنوان أو موبايل أو تأكيد/إلغاء كجزء أصيل من المحادثة.
    - مجرد إرسال العميل لصورة منتج للاستفسار بدون بيانات حجز لا يُعد طلباً (يبقى inquiry_only).
-11. إذا ذُكر أكثر من طلب في المحادثة، استخرج أحدث طلب فعّال فقط.
+12. إذا ذُكر أكثر من طلب منفصل في أوقات مختلفة في المحادثة، استخرج أحدث طلب فعّال فقط.
 """
 
 
@@ -85,6 +103,7 @@ class LegacyChatMessageInput(BaseModel):
     type: str = Field(default="TEXT")
     created_at: str | None = Field(default=None)
     image_indices: list[int] = Field(default_factory=list)
+    audio_indices: list[int] = Field(default_factory=list)
 
 
 class LegacyChatImageInput(BaseModel):
@@ -94,6 +113,16 @@ class LegacyChatImageInput(BaseModel):
     data_url: str | None = Field(default=None)
     url: str | None = Field(default=None)
     mime_type: str | None = Field(default=None)
+
+
+class LegacyChatAudioInput(BaseModel):
+    index: int = Field(..., ge=1)
+    sender: str = Field(default="customer")
+    created_at: str | None = Field(default=None)
+    data_url: str | None = Field(default=None)
+    url: str | None = Field(default=None)
+    mime_type: str | None = Field(default=None)
+    transcript: str | None = Field(default=None)
 
 
 class LegacyCatalogProductInput(BaseModel):
@@ -111,6 +140,7 @@ class LegacyOrderExtractRequest(BaseModel):
     page_connected_at: str | None = Field(default=None)
     messages: list[LegacyChatMessageInput] = Field(default_factory=list)
     images: list[LegacyChatImageInput] = Field(default_factory=list)
+    audios: list[LegacyChatAudioInput] = Field(default_factory=list)
     products: list[LegacyCatalogProductInput] = Field(default_factory=list)
     provider: str | None = Field(default=None)
     model: str | None = Field(default=None)
@@ -154,7 +184,53 @@ def _extract_json_object(text: str) -> dict[str, Any] | None:
     return None
 
 
-def _build_legacy_extraction_user_prompt(body: LegacyOrderExtractRequest) -> str:
+async def _transcribe_legacy_audios(
+    audios: list[LegacyChatAudioInput],
+) -> dict[int, str]:
+    """Transcribe up to 2 voice notes via Gemini so addresses/phones spoken in audio are captured."""
+    if not audios:
+        return {}
+
+    async def _one(audio: LegacyChatAudioInput) -> tuple[int, str | None]:
+        if audio.transcript and audio.transcript.strip():
+            return audio.index, audio.transcript.strip()[:500]
+        att: dict[str, Any] = {"type": "audio"}
+        if audio.data_url:
+            att["data_url"] = audio.data_url
+        elif audio.url:
+            att["url"] = audio.url
+        else:
+            return audio.index, None
+        if audio.mime_type:
+            att["mime_type"] = audio.mime_type
+        media = _extract_raw_media(att, audio.mime_type or "audio/ogg")
+        if not media:
+            return audio.index, None
+        mime, b64 = media
+        try:
+            text = await _transcribe_or_parse_via_gemini(
+                mime,
+                b64,
+                "فرّغ هذه الرسالة الصوتية حرفياً بنفس اللهجة (عربي مصري/عربي/إنجليزي) بدقة، مع كتابة أي أرقام موبايل أو أسعار أو عناوين بوضوح وبدون أي مقدمات.",
+            )
+            return audio.index, (text.strip()[:500] if text else None)
+        except Exception as exc:
+            logger.warning("legacy_order_audio_transcribe_failed", index=audio.index, error=str(exc)[:120])
+            return audio.index, None
+
+    results = await asyncio.gather(*(_one(a) for a in audios[:2]), return_exceptions=True)
+    transcripts: dict[int, str] = {}
+    for res in results:
+        if isinstance(res, tuple) and len(res) == 2 and res[1]:
+            transcripts[int(res[0])] = str(res[1])
+    return transcripts
+
+
+def _build_legacy_extraction_user_prompt(
+    body: LegacyOrderExtractRequest,
+    audio_transcripts: dict[int, str] | None = None,
+) -> str:
+    audio_map = audio_transcripts or {}
     product_lines: list[str] = []
     for p in body.products[:80]:
         if not p.name:
@@ -165,38 +241,48 @@ def _build_legacy_extraction_user_prompt(body: LegacyOrderExtractRequest) -> str
     catalog_block = "\n".join(product_lines) if product_lines else "لا توجد منتجات مسجلة في الكتالوج."
 
     msg_lines: list[str] = []
-    for m in body.messages[-50:]:
+    for m in body.messages[-60:]:
         role_label = "العميل" if str(m.sender).lower() == "customer" else "الصفحة"
         ts = (m.created_at or "")[:19]
         raw_content = (m.content or "").strip()
-        # Strip inline |IMAGE_URL|... suffix if present while keeping human text
-        caption = re.sub(r"\s*\|IMAGE_URL\|\S+", "", raw_content, flags=re.IGNORECASE).strip()
-        is_raw_image_url = (
+        # Strip inline |IMAGE_URL|... or |AUDIO_URL|... suffix if present while keeping human text
+        caption = re.sub(r"\s*\|(?:IMAGE|AUDIO|VIDEO|FILE)_URL\|\S+", "", raw_content, flags=re.IGNORECASE).strip()
+        is_raw_media_url = (
             caption.startswith("/api/v1/proxy-image")
             or caption.startswith("/uploads/chat-media/")
-            or (caption.startswith("http") and m.type.upper() == "IMAGE")
-            or caption in {"📷 صورة", "صورة"}
+            or (caption.startswith("http") and m.type.upper() in {"IMAGE", "AUDIO", "FILE"})
+            or caption in {"📷 صورة", "صورة", "📎 ملف"}
         )
 
-        img_tag = ""
+        tags: list[str] = []
         if m.image_indices:
             if len(m.image_indices) == 1:
-                img_tag = f"[صورة #{m.image_indices[0]} مرفقة — افحص الصورة المرفقة]"
+                tags.append(f"[صورة #{m.image_indices[0]} مرفقة — افحص الصورة المرفقة]")
             else:
                 nums = "، ".join(f"#{i}" for i in m.image_indices)
-                img_tag = f"[صور مرفقة: {nums} — افحص الصور المرفقة]"
+                tags.append(f"[صور مرفقة: {nums} — افحص الصور المرفقة]")
 
-        if is_raw_image_url or not caption:
-            if img_tag:
-                display = img_tag
+        if m.audio_indices:
+            for a_idx in m.audio_indices:
+                tr = audio_map.get(a_idx)
+                if tr:
+                    tags.append(f"[رسالة صوتية #{a_idx} مفرّغة]: {tr}")
+                else:
+                    tags.append(f"[رسالة صوتية #{a_idx}]")
+
+        tag_str = " ".join(tags)
+
+        if is_raw_media_url or not caption:
+            if tag_str:
+                display = tag_str
             elif raw_content:
-                display = "[صورة/ملصق]"
+                display = "[مرفق/ملصق]"
             else:
                 continue
         else:
             display = caption[:400]
-            if img_tag:
-                display = f"{display} {img_tag}"
+            if tag_str:
+                display = f"{display} {tag_str}"
         msg_lines.append(f"[{role_label} | {ts}]: {display}")
 
     transcript = "\n".join(msg_lines)
@@ -220,9 +306,10 @@ def _build_legacy_extraction_user_prompt(body: LegacyOrderExtractRequest) -> str
 
 def _build_legacy_extraction_user_content(
     body: LegacyOrderExtractRequest,
+    audio_transcripts: dict[int, str] | None = None,
 ) -> tuple[str, str | list[dict[str, Any]], int]:
     """Build both plain text prompt and multimodal user content when images are present."""
-    text_prompt = _build_legacy_extraction_user_prompt(body)
+    text_prompt = _build_legacy_extraction_user_prompt(body, audio_transcripts=audio_transcripts)
     if not body.images:
         return text_prompt, text_prompt, 0
 
@@ -304,13 +391,22 @@ def _normalize_legacy_extraction_result(
     body: LegacyOrderExtractRequest,
     *,
     images_analyzed: int = 0,
+    audios_analyzed: int = 0,
 ) -> dict[str, Any]:
     raw_status = str(parsed.get("order_status") or "inquiry_only").strip().lower()
-    if raw_status not in {"confirmed_or_active", "conditional_cancel", "cancelled", "inquiry_only"}:
+    valid_statuses = {
+        "confirmed_or_active",
+        "conditional_cancel",
+        "waitlist_or_preorder",
+        "cancelled",
+        "inquiry_only",
+    }
+    if raw_status not in valid_statuses:
         raw_status = "confirmed_or_active" if parsed.get("has_order") else "inquiry_only"
 
-    has_order = bool(parsed.get("has_order")) and raw_status in {"confirmed_or_active", "conditional_cancel"}
-    status_note = str(parsed.get("status_note") or "").strip()[:240]
+    actionable_statuses = {"confirmed_or_active", "conditional_cancel", "waitlist_or_preorder"}
+    has_order = bool(parsed.get("has_order")) and raw_status in actionable_statuses
+    status_note = str(parsed.get("status_note") or "").strip()[:260]
 
     if not has_order:
         return {
@@ -318,6 +414,7 @@ def _normalize_legacy_extraction_result(
             "order_status": raw_status,
             "status_note": status_note,
             "images_analyzed": images_analyzed,
+            "audios_analyzed": audios_analyzed,
             "suggestion": None,
         }
 
@@ -368,13 +465,73 @@ def _normalize_legacy_extraction_result(
     except (TypeError, ValueError):
         quantity = 1
 
-    quantity, product_price = _reconcile_quantity_and_pricing(
-        quantity=quantity,
-        product_price=product_price,
-        shipping_cost=shipping_cost,
-        stated_total=stated_total,
-        matched_product_price=float(matched_product.price) if matched_product and matched_product.price else None,
-    )
+    # Normalize optional multi-item array (e.g. customer ordered 2 distinct products in one chat)
+    raw_items = parsed.get("items")
+    normalized_items: list[dict[str, Any]] = []
+    if isinstance(raw_items, list):
+        for entry in raw_items[:10]:
+            if not isinstance(entry, dict):
+                continue
+            item_pid = entry.get("product_id")
+            item_matched = catalog_by_id.get(str(item_pid)) if item_pid else None
+            item_name = str(entry.get("product_name") or "").strip()
+            if item_matched and not item_name:
+                item_name = item_matched.name
+            if not item_name:
+                continue
+            try:
+                raw_ip = entry.get("product_price")
+                item_price = float(raw_ip) if raw_ip is not None and str(raw_ip).strip() != "" else 0.0
+                if item_price < 0:
+                    item_price = 0.0
+            except (TypeError, ValueError):
+                item_price = 0.0
+            if item_price == 0.0 and item_matched and item_matched.price:
+                item_price = float(item_matched.price)
+            try:
+                item_qty = max(1, min(int(entry.get("quantity") or 1), 50))
+            except (TypeError, ValueError):
+                item_qty = 1
+            normalized_items.append({
+                "productId": item_matched.id if item_matched else None,
+                "productName": item_name,
+                "productColor": str(entry.get("product_color") or "").strip(),
+                "productSize": str(entry.get("product_size") or "").strip(),
+                "productPrice": item_price,
+                "quantity": item_qty,
+            })
+
+    # Reconcile single-item quantity vs stated_total (only when not a multi-product order)
+    if len(normalized_items) <= 1:
+        quantity, product_price = _reconcile_quantity_and_pricing(
+            quantity=quantity,
+            product_price=product_price,
+            shipping_cost=shipping_cost,
+            stated_total=stated_total,
+            matched_product_price=float(matched_product.price) if matched_product and matched_product.price else None,
+        )
+        if len(normalized_items) == 1:
+            normalized_items[0]["quantity"] = quantity
+            normalized_items[0]["productPrice"] = product_price
+        else:
+            normalized_items = [{
+                "productId": matched_product.id if matched_product else None,
+                "productName": product_name,
+                "productColor": str(parsed.get("product_color") or "").strip(),
+                "productSize": str(parsed.get("product_size") or "").strip(),
+                "productPrice": product_price,
+                "quantity": quantity,
+            }]
+    else:
+        # Multi-product order: align top-level summary fields with primary item for backward compatibility
+        first_item = normalized_items[0]
+        if not parsed.get("product_name"):
+            product_name = first_item["productName"]
+        if product_price == 0.0:
+            product_price = first_item["productPrice"]
+        quantity = first_item["quantity"]
+        if not matched_product and first_item["productId"]:
+            matched_product = catalog_by_id.get(first_item["productId"])
 
     try:
         confidence = max(0.0, min(float(parsed.get("confidence") or 0.8), 1.0))
@@ -406,6 +563,7 @@ def _normalize_legacy_extraction_result(
         "productPrice": product_price,
         "shippingCost": shipping_cost,
         "quantity": quantity,
+        "items": normalized_items,
         "city": str(parsed.get("city") or "").strip(),
         "customerAddress": str(parsed.get("customer_address") or "").strip()[:240],
         "confidence": round(confidence, 2),
@@ -413,6 +571,7 @@ def _normalize_legacy_extraction_result(
         "statusNote": status_note,
         "extractionSource": "ai",
         "imagesAnalyzed": images_analyzed,
+        "audiosAnalyzed": audios_analyzed,
         "hasPreConnectionHistory": bool(body.has_pre_connection_history),
         "evidenceSnippets": evidence_snippets,
     }
@@ -422,6 +581,7 @@ def _normalize_legacy_extraction_result(
         "order_status": raw_status,
         "status_note": status_note,
         "images_analyzed": images_analyzed,
+        "audios_analyzed": audios_analyzed,
         "suggestion": suggestion,
     }
 
@@ -438,11 +598,18 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
                 "order_status": "inquiry_only",
                 "status_note": "",
                 "images_analyzed": 0,
+                "audios_analyzed": 0,
                 "suggestion": None,
             },
         }
 
-    text_prompt, user_content, attached_images_count = _build_legacy_extraction_user_content(body)
+    audio_transcripts = await _transcribe_legacy_audios(body.audios)
+    audios_analyzed = len(audio_transcripts)
+
+    text_prompt, user_content, attached_images_count = _build_legacy_extraction_user_content(
+        body,
+        audio_transcripts=audio_transcripts,
+    )
     has_vision = attached_images_count > 0
 
     # Build ordered attempt plan: (provider, model, content, images_count_for_attempt)
@@ -493,7 +660,7 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
                     {"role": "system", "content": _LEGACY_ORDER_SYSTEM_PROMPT},
                     {"role": "user", "content": content_payload},
                 ],
-                {"temperature": 0.1, "max_tokens": 900, "tools_enabled": False},
+                {"temperature": 0.1, "max_tokens": 1100, "tools_enabled": False},
             )
             if response and getattr(response, "text", None):
                 used_model = f"{prov}:{mdl}"
@@ -531,6 +698,7 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
         parsed,
         body,
         images_analyzed=used_images_count,
+        audios_analyzed=audios_analyzed,
     )
     logger.info(
         "legacy_order_extract_ok",
@@ -538,6 +706,7 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
         conversation_id=body.conversation_id,
         model=used_model,
         images_analyzed=used_images_count,
+        audios_analyzed=audios_analyzed,
         has_order=normalized["has_order"],
         order_status=normalized["order_status"],
     )
@@ -546,6 +715,7 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
         "extraction_source": "ai",
         "model": used_model,
         "images_analyzed": used_images_count,
+        "audios_analyzed": audios_analyzed,
         "data": normalized,
     }
 

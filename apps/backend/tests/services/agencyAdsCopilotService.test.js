@@ -73,6 +73,44 @@ describe('agencyAdsCopilotService', () => {
     expect(digest.whatsappDigestText).toContain('[2] 🟢');
   });
 
+  test('attaches live Meta campaignId and currentDailyBudget onto numbered actions for 1-reply execution', () => {
+    const digest = buildDigestFromClients([
+      {
+        id: 'c1',
+        name: 'سوان',
+        status: 'active',
+        adAccountId: 'act_111',
+        currentSpend: 1200,
+        monthlyOrders: 0,
+        monthlySales: 0,
+        liveCampaigns: [
+          { id: 'camp_bleed_99', name: 'كوتشي أبيض', dailyBudget: 400, spend: 1200, purchases: 0 },
+        ],
+      },
+      {
+        id: 'c2',
+        name: 'فلورا',
+        status: 'active',
+        adAccountId: 'act_222',
+        currentSpend: 1000,
+        monthlyOrders: 10,
+        monthlySales: 5000,
+        targetRoas: 3.0,
+        liveCampaigns: [
+          { id: 'camp_win_77', name: 'بلاك فرايداي', dailyBudget: 500, spend: 1000, purchases: 10 },
+        ],
+      },
+    ]);
+
+    expect(digest.actions[0].campaignId).toBe('camp_bleed_99');
+    expect(digest.actions[0].campaignName).toBe('كوتشي أبيض');
+    expect(digest.actions[0].currentDailyBudget).toBe(400);
+    expect(digest.actions[1].campaignId).toBe('camp_win_77');
+    expect(digest.actions[1].currentDailyBudget).toBe(500);
+    expect(digest.whatsappDigestText).toContain('كوتشي أبيض');
+    expect(digest.whatsappDigestText).toContain('من 500 إلى 600');
+  });
+
   test('rejects executing ad action on a client not belonging to the agency (cross-tenant isolation)', async () => {
     const fakePrisma = {
       company: {

@@ -56,6 +56,9 @@ const STATEMENTS = [
   `ALTER TABLE "education_demo_days" ADD COLUMN IF NOT EXISTS "googleMapsUrl" TEXT;`,
   `ALTER TABLE "education_demo_attendees" ADD COLUMN IF NOT EXISTS "branchId" TEXT;`,
   `ALTER TABLE "education_demo_attendees" ADD COLUMN IF NOT EXISTS "conversationId" TEXT;`,
+  `ALTER TABLE "education_demo_attendees" ADD COLUMN IF NOT EXISTS "registeredByType" TEXT;`,
+  `ALTER TABLE "education_demo_attendees" ADD COLUMN IF NOT EXISTS "registeredByName" TEXT;`,
+  `ALTER TABLE "education_demo_attendees" ADD COLUMN IF NOT EXISTS "sourceChannel" TEXT;`,
   `ALTER TABLE "education_students" ADD COLUMN IF NOT EXISTS "age" INTEGER;`,
   `ALTER TABLE "education_students" ADD COLUMN IF NOT EXISTS "branchId" TEXT;`,
   `ALTER TABLE "education_students" ADD COLUMN IF NOT EXISTS "username" TEXT;`,
@@ -67,6 +70,35 @@ const STATEMENTS = [
   `ALTER TABLE "education_enrollments" ADD COLUMN IF NOT EXISTS "discountAmount" DOUBLE PRECISION DEFAULT 0;`,
   `ALTER TABLE "education_enrollments" ADD COLUMN IF NOT EXISTS "finalAmount" DOUBLE PRECISION;`,
   `ALTER TABLE "education_enrollments" ADD COLUMN IF NOT EXISTS "branchId" TEXT;`,
+  `ALTER TABLE "education_enrollments" ADD COLUMN IF NOT EXISTS "followUpStatus" TEXT DEFAULT 'NEW';`,
+  `CREATE TABLE IF NOT EXISTS "education_demo_requests" (
+    "id" TEXT PRIMARY KEY,
+    "companyId" TEXT NOT NULL,
+    "customerId" TEXT,
+    "studentName" TEXT NOT NULL,
+    "guardianName" TEXT,
+    "phone" TEXT NOT NULL,
+    "age" INTEGER,
+    "grade" TEXT,
+    "locationPreference" TEXT NOT NULL DEFAULT 'ANY',
+    "branchId" TEXT,
+    "preferredBranch" TEXT,
+    "followUpStatus" TEXT NOT NULL DEFAULT 'NEW',
+    "assignedDemoDayId" TEXT,
+    "assignedAttendeeId" TEXT,
+    "assignedAt" TIMESTAMP WITH TIME ZONE,
+    "notes" TEXT,
+    "sourceChannel" TEXT,
+    "registeredByType" TEXT,
+    "registeredByName" TEXT,
+    "conversationId" TEXT,
+    "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE INDEX IF NOT EXISTS "idx_edu_demo_req_company" ON "education_demo_requests"("companyId")`,
+  `CREATE INDEX IF NOT EXISTS "idx_edu_demo_req_phone" ON "education_demo_requests"("phone")`,
+  `CREATE INDEX IF NOT EXISTS "idx_edu_demo_req_status" ON "education_demo_requests"("followUpStatus")`,
+  `CREATE INDEX IF NOT EXISTS "idx_edu_demo_req_created" ON "education_demo_requests"("createdAt")`,
   `ALTER TABLE "education_packages" ADD COLUMN IF NOT EXISTS "packageType" TEXT DEFAULT 'GROUP';`,
   `ALTER TABLE "education_packages" ADD COLUMN IF NOT EXISTS "scheduleSlots" JSONB DEFAULT '[]'::jsonb;`,
   `ALTER TABLE "education_packages" ADD COLUMN IF NOT EXISTS "timetable" JSONB DEFAULT '[]'::jsonb;`,
@@ -94,6 +126,10 @@ function generateAttendeeId() {
   return `att_${crypto.randomBytes(8).toString('hex')}`;
 }
 
+function generateDemoRequestId() {
+  return `dreq_${crypto.randomBytes(8).toString('hex')}`;
+}
+
 // اسم القاعة من classrooms (JSON) مع fallback للنص الحر
 function resolveClassroomName(classroomId, branchClassrooms, fallbackRoom = null) {
   if (!classroomId) return fallbackRoom || null;
@@ -113,5 +149,6 @@ module.exports = {
   ensureTablesExist,
   generateDemoDayId,
   generateAttendeeId,
+  generateDemoRequestId,
   resolveClassroomName,
 };

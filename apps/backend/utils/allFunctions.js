@@ -2858,6 +2858,31 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
                 if (pageConnectedAtIso) historyMemoryFields.pageConnectedAt = pageConnectedAtIso;
                 if (historySyncInProgress) historyMemoryFields.historySyncInProgress = true;
                 if (extractedPhone) historyMemoryFields.extractedPhone = extractedPhone;
+
+                // Surface cached unapproved legacy chat order to the AI agent so it has
+                // accurate context even when the booking happened 40+ messages ago.
+                const cachedLegacy = latestConvMeta.legacyOrderAiCache;
+                if (
+                  cachedLegacy &&
+                  cachedLegacy.hasSuggestion &&
+                  cachedLegacy.suggestion &&
+                  !latestConvMeta.legacyOrderConvertedOrderId &&
+                  !latestConvMeta.legacyOrderDismissedAt
+                ) {
+                  const s = cachedLegacy.suggestion;
+                  historyMemoryFields.legacyChatOrderSummary = {
+                    productName: s.productName || '',
+                    productColor: s.productColor || '',
+                    productSize: s.productSize || '',
+                    productPrice: s.productPrice ?? null,
+                    shippingCost: s.shippingCost ?? null,
+                    quantity: s.quantity || 1,
+                    items: Array.isArray(s.items) ? s.items.slice(0, 5) : undefined,
+                    customerAddress: s.customerAddress || '',
+                    orderStatus: s.orderStatus || cachedLegacy.orderStatus || 'confirmed_or_active',
+                    statusNote: s.statusNote || cachedLegacy.statusNote || '',
+                  };
+                }
               } catch (_) {}
 
               const aiSdkClient = require('../services/aiSdkClient');

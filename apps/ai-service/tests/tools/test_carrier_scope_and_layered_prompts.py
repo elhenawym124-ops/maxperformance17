@@ -335,3 +335,14 @@ async def test_channel_profile_preserves_load_skill_when_agent_has_skills():
     )
     assert res["status"] == "success"
     fake_load.assert_awaited_once()
+
+
+def test_admin_agent_schemas_accept_merchant_rules():
+    from src.api.admin.agents_schemas import AgentFilesSaveRequest, AgentUpdate
+
+    u = AgentUpdate(merchantRules="لا توجد خصومات إضافية")
+    assert u.merchantRules == "لا توجد خصومات إضافية"
+
+    f = AgentFilesSaveRequest(merchantRules="استبدال خلال 14 يوم")
+    assert f.merchantRules == "استبدال خلال 14 يوم"
+

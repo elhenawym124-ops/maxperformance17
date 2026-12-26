@@ -190,6 +190,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   education_demo_day_book: "حجز ديمو داي",
   education_demo_day_create: "إنشاء ديمو داي",
   education_demo_day_list: "فعاليات الديمو داي",
+  education_demo_day_request: "تسجيل طلب ديمو داي (قائمة انتظار)",
   education_demo_day_update: "تعديل ديمو داي",
   education_enroll: "تسجيل طالب",
   education_funnel_stats: "إحصائيات التسجيل",

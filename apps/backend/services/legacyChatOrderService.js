@@ -19,9 +19,11 @@ const {
   attachExtractedPhoneToCustomer,
 } = require('./facebookHistorySyncService');
 
-const AI_CACHE_VERSION = 3;
+const AI_CACHE_VERSION = 4;
 const MAX_LEGACY_VISION_IMAGES = 4;
 const MAX_LEGACY_VISION_IMAGE_BYTES = 3 * 1024 * 1024; // 3 MB per image cap
+const MAX_LEGACY_VOICE_NOTES = 2;
+const MAX_LEGACY_VOICE_BYTES = 5 * 1024 * 1024; // 5 MB per voice note cap
 const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads');
 
 const MIME_BY_EXT = {
@@ -30,7 +32,16 @@ const MIME_BY_EXT = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.gif': 'image/gif',
+  '.ogg': 'audio/ogg',
+  '.opus': 'audio/opus',
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.wav': 'audio/wav',
+  '.mp4': 'audio/mp4',
 };
+
+const AUDIO_EXT_REGEX = /\.(?:ogg|opus|mp3|m4a|aac|wav|webm)(?:\?|$)/i;
 
 const parseJsonSafely = (value, fallback = {}) => {
   if (!value) return fallback;
@@ -196,15 +207,12 @@ const resolveChatImageToDataUrl = async (rawUrl) => {
  * then page images, and pre-encoding them as Base64 data URLs.
  */
 const collectVisionImagesForMessages = async (sortedAsc) => {
-  const windowOffset = Math.max(0, sortedAsc.length - 50);
-  const windowMessages = sortedAsc.slice(windowOffset);
-
   const seenUrls = new Set();
   const candidates = [];
 
-  for (let i = 0; i < windowMessages.length; i += 1) {
-    const m = windowMessages[i];
-    const msgIdx = windowOffset + i;
+  for (let i = 0; i < sortedAsc.length; i += 1) {
+    const m = sortedAsc[i];
+    const msgIdx = i;
     const urls = extractImageUrlsFromMessage(m);
     for (const url of urls) {
       if (seenUrls.has(url)) continue;
@@ -262,6 +270,300 @@ const collectVisionImagesForMessages = async (sortedAsc) => {
   }
 
   return { images, imageIndicesByMsgIdx };
+};
+
+const extractAudioUrlsFromMessage = (msg) => {
+  if (!msg) return [];
+  const rawAttachments = parseJsonSafely(msg.attachments, null);
+  const attList = Array.isArray(rawAttachments) ? rawAttachments : [];
+  const urls = [];
+  const pushClean = (candidate) => {
+    const trimmed = String(candidate || '').trim();
+    if (!trimmed) return;
+    if (!/^(?:https?:\/\/|\/uploads\/)/i.test(trimmed)) return;
+    if (!urls.includes(trimmed)) urls.push(trimmed);
+  };
+
+  for (const att of attList) {
+    if (!att || typeof att !== 'object') continue;
+    const kind = String(att.type || '').toLowerCase();
+    const mime = String(att.mime_type || att.mimeType || '').toLowerCase();
+    const attUrl = String(att.url || att.file_url || att.fileUrl || '').trim();
+    if (
+      kind === 'audio' ||
+      kind === 'voice' ||
+      kind === 'voice_note' ||
+      mime.startsWith('audio/') ||
+      (attUrl && (AUDIO_EXT_REGEX.test(attUrl) || /audioclip/i.test(attUrl)))
+    ) {
+      pushClean(attUrl);
+    }
+  }
+
+  const rawContent = String(msg.content || '').trim();
+  const inlineAudioMatch = rawContent.match(/\|AUDIO_URL\|(\S+)/i);
+  if (inlineAudioMatch?.[1]) {
+    pushClean(inlineAudioMatch[1]);
+  }
+
+  const msgType = String(msg.type || '').toUpperCase();
+  if (msgType === 'AUDIO' || (msgType === 'FILE' && (AUDIO_EXT_REGEX.test(rawContent) || /audioclip/i.test(rawContent)))) {
+    const firstToken = rawContent.split(/\s+/)[0];
+    pushClean(firstToken);
+  }
+
+  return urls;
+};
+
+const resolveChatAudioToDataUrl = async (rawUrl) => {
+  // Check local /uploads/ first
+  let pathname = '';
+  if (rawUrl.startsWith('/uploads/')) {
+    pathname = rawUrl;
+  } else if (/^https?:\/\//i.test(rawUrl)) {
+    try {
+      const parsed = new URL(rawUrl);
+      const publicOrigin = (process.env.PUBLIC_BASE_URL || 'https://maxp.online').replace(/\/+$/, '');
+      let allowedHost = 'maxp.online';
+      try {
+        allowedHost = new URL(publicOrigin).hostname.toLowerCase();
+      } catch {
+        // default
+      }
+      if (parsed.hostname.toLowerCase() === allowedHost && parsed.pathname.startsWith('/uploads/')) {
+        pathname = parsed.pathname;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (pathname.startsWith('/uploads/')) {
+    const relPath = decodeURIComponent(pathname.replace(/^\/uploads\//, ''));
+    const resolvedPath = path.resolve(UPLOADS_ROOT, relPath);
+    if (resolvedPath.startsWith(UPLOADS_ROOT + path.sep)) {
+      try {
+        const stat = await fs.promises.stat(resolvedPath);
+        if (stat.isFile() && stat.size > 0 && stat.size <= MAX_LEGACY_VOICE_BYTES) {
+          const buf = await fs.promises.readFile(resolvedPath);
+          const ext = path.extname(resolvedPath).toLowerCase();
+          const mimeType = MIME_BY_EXT[ext] || 'audio/ogg';
+          return { data_url: `data:${mimeType};base64,${buf.toString('base64')}`, mime_type: mimeType };
+        }
+      } catch {
+        // fall through to HTTP fetch
+      }
+    }
+  }
+
+  if (!/^https?:\/\//i.test(rawUrl)) return null;
+
+  try {
+    const resp = await axios.get(rawUrl, {
+      responseType: 'arraybuffer',
+      timeout: 5000,
+      maxContentLength: MAX_LEGACY_VOICE_BYTES,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      },
+    });
+    if (resp.status !== 200 || !resp.data) return null;
+    const rawCt = String(resp.headers?.['content-type'] || 'audio/ogg').split(';')[0].trim().toLowerCase();
+    if (!rawCt.startsWith('audio/') && rawCt !== 'video/mp4' && rawCt !== 'application/octet-stream') return null;
+    const normalizedMime = rawCt === 'video/mp4' || rawCt === 'application/octet-stream' ? 'audio/mp4' : rawCt;
+    const buf = Buffer.from(resp.data);
+    if (buf.length === 0 || buf.length > MAX_LEGACY_VOICE_BYTES) return null;
+    return {
+      data_url: `data:${normalizedMime};base64,${buf.toString('base64')}`,
+      mime_type: normalizedMime,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const collectVoiceNotesForMessages = async (messagesAsc) => {
+  const seenUrls = new Set();
+  const candidates = [];
+
+  for (let i = 0; i < messagesAsc.length; i += 1) {
+    const m = messagesAsc[i];
+    const urls = extractAudioUrlsFromMessage(m);
+    for (const url of urls) {
+      if (seenUrls.has(url)) continue;
+      seenUrls.add(url);
+      candidates.push({
+        msgIdx: i,
+        sender: m.isFromCustomer ? 'customer' : 'page',
+        createdAt: m.createdAt ? new Date(m.createdAt).toISOString() : null,
+        url,
+      });
+    }
+  }
+
+  if (candidates.length === 0) {
+    return { audios: [], audioIndicesByMsgIdx: new Map() };
+  }
+
+  // Prioritize customer voice notes (newest first), then page voice notes, up to cap
+  const customerCandidates = candidates.filter((c) => c.sender === 'customer').reverse();
+  const pageCandidates = candidates.filter((c) => c.sender !== 'customer').reverse();
+  const selected = [...customerCandidates, ...pageCandidates]
+    .slice(0, MAX_LEGACY_VOICE_NOTES)
+    .sort((a, b) => a.msgIdx - b.msgIdx);
+
+  const resolved = await Promise.all(
+    selected.map(async (item) => {
+      const encoded = await resolveChatAudioToDataUrl(item.url);
+      if (!encoded) return null;
+      return { ...item, data_url: encoded.data_url, mime_type: encoded.mime_type };
+    }),
+  );
+
+  const audios = [];
+  const audioIndicesByMsgIdx = new Map();
+  let nextIdx = 1;
+
+  for (const item of resolved) {
+    if (!item) continue;
+    const audioIndex = nextIdx;
+    nextIdx += 1;
+    audios.push({
+      index: audioIndex,
+      sender: item.sender,
+      created_at: item.createdAt,
+      data_url: item.data_url,
+      mime_type: item.mime_type,
+    });
+    const list = audioIndicesByMsgIdx.get(item.msgIdx) || [];
+    list.push(audioIndex);
+    audioIndicesByMsgIdx.set(item.msgIdx, list);
+  }
+
+  return { audios, audioIndicesByMsgIdx };
+};
+
+const buildEgyptianPhoneVariants = (rawPhones) => {
+  const variants = new Set();
+  for (const raw of rawPhones || []) {
+    if (!raw) continue;
+    const ascii = toAsciiDigits(String(raw)).replace(/\D/g, '');
+    let local11 = '';
+    if (ascii.startsWith('0020') && ascii.length === 14) local11 = '0' + ascii.slice(4);
+    else if (ascii.startsWith('20') && ascii.length === 12) local11 = '0' + ascii.slice(2);
+    else if (ascii.length === 10 && ascii.startsWith('1')) local11 = '0' + ascii;
+    else if (ascii.length === 11 && ascii.startsWith('01')) local11 = ascii;
+
+    if (local11 && /^01[0125]\d{8}$/.test(local11)) {
+      variants.add(local11);
+      variants.add(`2${local11}`);
+      variants.add(`+2${local11}`);
+      variants.add(`002${local11}`);
+    } else if (String(raw).trim().length >= 8) {
+      variants.add(String(raw).trim());
+    }
+  }
+  return Array.from(variants);
+};
+
+/**
+ * Re-read fresh conversation.metadata right before writing to prevent clobbering
+ * concurrent webhook or background history-sync metadata updates during AI calls.
+ */
+const mergeConversationMetadata = async (prisma, conversationId, patch, fallbackMeta = {}) => {
+  let latestMeta = fallbackMeta;
+  if (typeof prisma.conversation?.findUnique === 'function') {
+    try {
+      const fresh = await prisma.conversation.findUnique({
+        where: { id: conversationId },
+        select: { metadata: true },
+      });
+      if (fresh) {
+        latestMeta = parseJsonSafely(fresh.metadata, fallbackMeta);
+      }
+    } catch {
+      // keep fallbackMeta
+    }
+  }
+  const merged = { ...latestMeta, ...patch };
+  await prisma.conversation.update({
+    where: { id: conversationId },
+    data: {
+      metadata: JSON.stringify(merged),
+      updatedAt: new Date(),
+    },
+  });
+  return merged;
+};
+
+/**
+ * Smart message windowing for very long VIP threads (> 50 messages):
+ * Keeps the latest 35 messages verbatim AND pulls up to 15 highest-signal earlier
+ * booking messages (phone, address, confirmation, price/product, photo/audio) so
+ * original booking details never drop out of the AI context window.
+ */
+const selectSmartMessageWindow = (sortedAsc, { maxTotal = 50, keepRecent = 35 } = {}) => {
+  if (!Array.isArray(sortedAsc) || sortedAsc.length <= maxTotal) {
+    return sortedAsc || [];
+  }
+
+  const recentStart = Math.max(0, sortedAsc.length - keepRecent);
+  // Reserve 1 slot for the synthetic gap marker so total returned stays <= maxTotal
+  const olderBudget = Math.max(1, maxTotal - keepRecent - 1);
+
+  const scoredOlder = [];
+  for (let i = 0; i < recentStart; i += 1) {
+    const m = sortedAsc[i];
+    const txt = toAsciiDigits(String(m?.content || ''));
+    let score = 0;
+    if (/(?:01[0125]\d{8})/.test(txt)) score += 5;
+    if (ORDER_CONFIRMED_REGEX.test(txt)) score += 4;
+    if (ADDRESS_HINT_REGEX.test(txt)) score += 3;
+    if (ORDER_INTENT_REGEX.test(txt)) score += 2;
+    if (/\b[1-9]\d{2,4}\b/.test(txt)) score += 1;
+    if (extractImageUrlsFromMessage(m).length > 0) score += 2;
+    if (extractAudioUrlsFromMessage(m).length > 0) score += 3;
+    if (score > 0) {
+      scoredOlder.push({ idx: i, score });
+    }
+  }
+
+  if (scoredOlder.length === 0) {
+    return sortedAsc.slice(-maxTotal);
+  }
+
+  // Pick top-scored older messages (breaking ties in favor of more recent ones)
+  scoredOlder.sort((a, b) => b.score - a.score || b.idx - a.idx);
+  const selectedIndices = new Set();
+  for (const item of scoredOlder) {
+    if (selectedIndices.size >= olderBudget) break;
+    selectedIndices.add(item.idx);
+    if (selectedIndices.size < olderBudget && item.idx + 1 < recentStart) {
+      selectedIndices.add(item.idx + 1);
+    }
+  }
+
+  const orderedOlderIdx = Array.from(selectedIndices).sort((a, b) => a - b).slice(0, olderBudget);
+  const olderSlice = orderedOlderIdx.map((idx) => sortedAsc[idx]);
+  const omittedCount = recentStart - olderSlice.length;
+
+  const recentSlice = sortedAsc.slice(recentStart);
+  if (omittedCount > 0 && olderSlice.length > 0) {
+    return [
+      ...olderSlice,
+      {
+        id: '__window_gap__',
+        isFromCustomer: false,
+        type: 'TEXT',
+        content: `[... تم اختصار ${omittedCount} رسالة سابقة غير مرتبطة بالحجز بين التفاصيل القديمة والمتابعة الأخيرة ...]`,
+        createdAt: null,
+        __synthetic: true,
+      },
+      ...recentSlice,
+    ];
+  }
+
+  return [...olderSlice, ...recentSlice];
 };
 
 const ORDER_INTENT_REGEX =
@@ -675,15 +977,21 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
     };
   }
 
-  // Skip if an order is already linked directly to this conversation
+  // Skip if a non-cancelled order is already linked directly to this conversation
   const existingOrder = await prisma.order.findFirst({
-    where: { companyId, conversationId },
-    select: { id: true, orderNumber: true },
+    where: {
+      companyId,
+      conversationId,
+      status: { notIn: ['CANCELLED', 'REFUNDED'] },
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, orderNumber: true, status: true },
   });
   if (existingOrder) {
     return {
       hasSuggestion: false,
       reason: 'already_has_order',
+      matchedBy: 'conversation',
       existingOrderId: existingOrder.id,
       existingOrderNumber: existingOrder.orderNumber,
       suggestion: null,
@@ -695,7 +1003,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
     prisma.message.findMany({
       where: { conversationId },
       orderBy: { createdAt: 'desc' },
-      take: 60,
+      take: 120,
       select: {
         id: true,
         content: true,
@@ -721,6 +1029,61 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
   const latestMessageId = sortedAsc[sortedAsc.length - 1]?.id || null;
   const messageCount = sortedAsc.length;
 
+  // Also check if the merchant already created a recent/active order for this customer or phone
+  // (e.g. manually in Dashboard, POS, Storefront, or WhatsApp where conversationId is null).
+  const quickExtractedPhone = extractEgyptianPhoneFromMessages(sortedAsc);
+  const phoneVariants = buildEgyptianPhoneVariants([
+    conversation.customer?.phone,
+    convMeta.extractedPhone,
+    quickExtractedPhone,
+  ]);
+  const customerOrClauses = [];
+  if (conversation.customer?.id) {
+    customerOrClauses.push({ customerId: conversation.customer.id });
+  }
+  if (phoneVariants.length > 0) {
+    customerOrClauses.push({ customerPhone: { in: phoneVariants } });
+  }
+  if (customerOrClauses.length > 0) {
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const existingByCustomerOrPhone = await prisma.order.findFirst({
+      where: {
+        companyId,
+        OR: customerOrClauses,
+        AND: [
+          {
+            OR: [
+              {
+                status: {
+                  in: ['PENDING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_PROCESSING', 'PROCESSING', 'SHIPPED'],
+                },
+                createdAt: { gte: thirtyDaysAgo },
+              },
+              {
+                status: { notIn: ['CANCELLED', 'REFUNDED', 'RETURNED', 'DUPLICATE_ORDER'] },
+                createdAt: { gte: sevenDaysAgo },
+              },
+            ],
+          },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, orderNumber: true, status: true },
+    });
+    if (existingByCustomerOrPhone) {
+      return {
+        hasSuggestion: false,
+        reason: 'already_has_order',
+        matchedBy: 'customer_or_phone',
+        existingOrderId: existingByCustomerOrPhone.id,
+        existingOrderNumber: existingByCustomerOrPhone.orderNumber,
+        suggestion: null,
+        syncState,
+      };
+    }
+  }
+
   // Serve cached AI verdict when the conversation hasn't changed (0ms, 0 token cost)
   const cachedAi = convMeta.legacyOrderAiCache;
   if (
@@ -737,6 +1100,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
       cached: true,
       model: cachedAi.model || null,
       imagesAnalyzed: Number(cachedAi.imagesAnalyzed || cachedAi.suggestion?.imagesAnalyzed || 0),
+      audiosAnalyzed: Number(cachedAi.audiosAnalyzed || cachedAi.suggestion?.audiosAnalyzed || 0),
       orderStatus: cachedAi.orderStatus || null,
       statusNote: cachedAi.statusNote || '',
       suggestion: cachedAi.suggestion || null,
@@ -744,11 +1108,12 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
     };
   }
 
-  // Skip calling LLM for trivial 1-message greetings without phone numbers or real images
-  const hasQuickPhone = Boolean(extractEgyptianPhoneFromMessages(sortedAsc));
+  // Skip calling LLM for trivial 1-message greetings without phone numbers, real images, or voice notes
+  const hasQuickPhone = Boolean(quickExtractedPhone);
   const hasAnyRealImage = sortedAsc.some((m) => extractImageUrlsFromMessage(m).length > 0);
+  const hasAnyAudio = sortedAsc.some((m) => extractAudioUrlsFromMessage(m).length > 0);
   const combinedLen = sortedAsc.reduce((sum, m) => sum + String(m.content || '').trim().length, 0);
-  if (messageCount < 2 && !hasQuickPhone && !hasAnyRealImage && combinedLen < 25) {
+  if (messageCount < 2 && !hasQuickPhone && !hasAnyRealImage && !hasAnyAudio && combinedLen < 25) {
     return {
       hasSuggestion: false,
       reason: 'too_short',
@@ -758,7 +1123,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
     };
   }
 
-  // Primary path: AI-powered structured extraction (text + Vision images) via ai-service
+  // Primary path: AI-powered structured extraction (text + Vision images + voice notes) via ai-service
   const rawCustomerName = [conversation.customer?.firstName, conversation.customer?.lastName]
     .filter(Boolean)
     .join(' ')
@@ -766,12 +1131,20 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
   const resolvedCustomerPhone =
     convMeta.extractedPhone ||
     (conversation.customer?.phone && String(conversation.customer.phone).trim()) ||
+    quickExtractedPhone ||
     null;
 
   try {
     const aiSdkClient = require('./aiSdkClient');
     if (typeof aiSdkClient.extractLegacyChatOrder === 'function') {
-      const { images: visionImages, imageIndicesByMsgIdx } = await collectVisionImagesForMessages(sortedAsc);
+      const windowedAsc = selectSmartMessageWindow(sortedAsc, { maxTotal: 50, keepRecent: 35 });
+      const [
+        { images: visionImages, imageIndicesByMsgIdx },
+        { audios: voiceAudios, audioIndicesByMsgIdx },
+      ] = await Promise.all([
+        collectVisionImagesForMessages(windowedAsc),
+        collectVoiceNotesForMessages(windowedAsc),
+      ]);
 
       const aiPayload = await aiSdkClient.extractLegacyChatOrder({
         companyId,
@@ -780,14 +1153,16 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
         customerPhone: resolvedCustomerPhone,
         hasPreConnectionHistory: Boolean(convMeta.hasPreConnectionHistory),
         pageConnectedAt: convMeta.pageConnectedAt || null,
-        messages: sortedAsc.map((m, idx) => ({
+        messages: windowedAsc.map((m, idx) => ({
           sender: m.isFromCustomer ? 'customer' : 'page',
           content: String(m.content || ''),
           type: String(m.type || 'TEXT'),
           created_at: m.createdAt ? new Date(m.createdAt).toISOString() : null,
           image_indices: imageIndicesByMsgIdx.get(idx) || [],
+          audio_indices: audioIndicesByMsgIdx.get(idx) || [],
         })),
         images: visionImages,
+        audios: voiceAudios,
         products: (products || []).map((p) => ({
           id: String(p.id || ''),
           name: String(p.name || ''),
@@ -803,6 +1178,9 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
         const imagesAnalyzed = Number(
           aiData.images_analyzed ?? aiPayload.images_analyzed ?? aiData.suggestion?.imagesAnalyzed ?? 0,
         );
+        const audiosAnalyzed = Number(
+          aiData.audios_analyzed ?? aiPayload.audios_analyzed ?? aiData.suggestion?.audiosAnalyzed ?? 0,
+        );
         const reason = hasSuggestion
           ? 'detected_ai'
           : orderStatus === 'cancelled'
@@ -816,6 +1194,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
           computedAt: new Date().toISOString(),
           model: aiPayload.model || null,
           imagesAnalyzed,
+          audiosAnalyzed,
           hasSuggestion,
           reason,
           orderStatus,
@@ -823,17 +1202,13 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
           suggestion: hasSuggestion ? aiData.suggestion : null,
         };
 
-        // Persist AI verdict in conversation.metadata so subsequent views cost 0 tokens
-        await prisma.conversation.update({
-          where: { id: conversationId },
-          data: {
-            metadata: JSON.stringify({
-              ...convMeta,
-              legacyOrderAiCache: cacheEntry,
-            }),
-            updatedAt: new Date(),
-          },
-        }).catch(() => {});
+        // Atomically merge into fresh conversation.metadata so concurrent webhook/sync fields are never clobbered
+        await mergeConversationMetadata(
+          prisma,
+          conversationId,
+          { legacyOrderAiCache: cacheEntry },
+          convMeta,
+        ).catch(() => {});
 
         return {
           hasSuggestion,
@@ -842,6 +1217,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
           cached: false,
           model: aiPayload.model || null,
           imagesAnalyzed,
+          audiosAnalyzed,
           orderStatus,
           statusNote,
           suggestion: hasSuggestion ? aiData.suggestion : null,
@@ -928,9 +1304,17 @@ const approveLegacyOrderSuggestion = async ({
       : undefined;
   const city = String(overrides.city ?? base.city ?? '').trim() || undefined;
   const customerAddress = String(overrides.customerAddress ?? base.customerAddress ?? '').trim() || undefined;
+  const orderStatus = base.orderStatus || current.orderStatus || 'confirmed_or_active';
+  const multiItems = Array.isArray(overrides.items) && overrides.items.length > 0
+    ? overrides.items
+    : Array.isArray(base.items) && base.items.length > 1
+      ? base.items
+      : undefined;
   const extraNotes = String(overrides.notes || '').trim();
   const notes = [
-    '[طلب قديم معتمد من محادثة فيسبوك قبل ربط النظام]',
+    orderStatus === 'waitlist_or_preorder'
+      ? '[⚠️ حجز انتظار (Waitlist) — المنتج/اللون غير متوفر حالياً بالمخزن، يُرجى التأكيد مع العميل قبل الشحن]'
+      : '[طلب قديم معتمد من محادثة فيسبوك قبل ربط النظام]',
     customerAddress ? `العنوان: ${customerAddress}` : null,
     extraNotes || null,
   ]
@@ -942,10 +1326,12 @@ const approveLegacyOrderSuggestion = async ({
     conversationId,
     customerId: conversation.customer?.id,
     companyId,
+    productId: base.productId || undefined,
     productName,
     productColor,
     productSize,
     productPrice,
+    ...(multiItems ? { items: multiItems } : {}),
     ...(shippingCost !== undefined ? { shipping: shippingCost } : {}),
     quantity,
     customerName,
@@ -976,19 +1362,17 @@ const approveLegacyOrderSuggestion = async ({
     });
   }
 
-  await prisma.conversation.update({
-    where: { id: conversationId },
-    data: {
-      metadata: JSON.stringify({
-        ...convMeta,
-        legacyOrderConvertedOrderId: orderRecord?.id || null,
-        legacyOrderConvertedOrderNumber: orderRecord?.orderNumber || null,
-        legacyOrderConvertedAt: new Date().toISOString(),
-        legacyOrderConvertedBy: userId || null,
-      }),
-      updatedAt: new Date(),
+  await mergeConversationMetadata(
+    prisma,
+    conversationId,
+    {
+      legacyOrderConvertedOrderId: orderRecord?.id || null,
+      legacyOrderConvertedOrderNumber: orderRecord?.orderNumber || null,
+      legacyOrderConvertedAt: new Date().toISOString(),
+      legacyOrderConvertedBy: userId || null,
     },
-  });
+    convMeta,
+  );
 
   return {
     success: true,
@@ -1014,17 +1398,15 @@ const dismissLegacyOrderSuggestion = async ({ companyId, conversationId, userId 
   }
 
   const convMeta = parseJsonSafely(conversation.metadata, {});
-  await prisma.conversation.update({
-    where: { id: conversationId },
-    data: {
-      metadata: JSON.stringify({
-        ...convMeta,
-        legacyOrderDismissedAt: new Date().toISOString(),
-        legacyOrderDismissedBy: userId || null,
-      }),
-      updatedAt: new Date(),
+  await mergeConversationMetadata(
+    prisma,
+    conversationId,
+    {
+      legacyOrderDismissedAt: new Date().toISOString(),
+      legacyOrderDismissedBy: userId || null,
     },
-  });
+    convMeta,
+  );
 
   return { success: true, message: 'تم تجاهل مقترح الطلب القديم' };
 };
@@ -1044,6 +1426,11 @@ module.exports = {
     isStickerUrl,
     extractImageUrlsFromMessage,
     collectVisionImagesForMessages,
+    extractAudioUrlsFromMessage,
+    collectVoiceNotesForMessages,
+    buildEgyptianPhoneVariants,
+    selectSmartMessageWindow,
+    mergeConversationMetadata,
     AI_CACHE_VERSION,
   },
 };

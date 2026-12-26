@@ -214,6 +214,7 @@ export function useAgentProfileLoaders({
                 "AGENTS.md": fallback.files?.["AGENTS.md"] || "",
                 "TOOLS.md": fallback.files?.["TOOLS.md"] || "",
                 "PERSONA.md": fallback.files?.["PERSONA.md"] || "",
+                "MERCHANT_RULES.md": fallback.files?.["MERCHANT_RULES.md"] || "",
               },
               allowedTools: fallback.allowedTools || [],
               skills: fallback.skills || [],

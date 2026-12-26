@@ -62,6 +62,21 @@ jobs:
           uv run pytest tests/mcp -q
           uv run pytest "tests/agents/test_base.py::TestBuild::test_build_attaches_sdk_mcp_skills_provider" -q
 
+      - name: Multi-tenant Support Agent, Carrier Capabilities & Evals (blocking)
+        working-directory: apps/ai-service
+        env:
+          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test
+          MAXP_API_URL: http://localhost:3007
+          MAXP_SERVICE_TOKEN: ci-test-token
+        run: |
+          uv run pytest -q \
+            tests/tools/test_carrier_scope_and_layered_prompts.py \
+            tests/tools/test_multi_carrier_tracking.py \
+            tests/evals/test_whatsapp_support_eval_suite.py \
+            tests/evals/test_template_evals_contract.py \
+            tests/agents/test_whatsapp_support_agent_contract.py
+          uv run python -m src.evals.whatsapp_support_eval --offline
+
       - name: Full suite (non-db, timed) — advisory until deterministic debt lands
         working-directory: apps/ai-service
         continue-on-error: true
@@ -107,3 +122,6 @@ jobs:
 
       - name: Validate Agent Skills & Tools
         run: node scripts/validate-agent-skills.js
+
+      - name: Verify WhatsApp Support Agent Contract (blocking)
+        run: node apps/backend/tests/agents/verify_whatsapp_support_contract.js

@@ -93,6 +93,81 @@ async def book_demo_day(
     }
 
 
+async def request_demo_day(
+    company_id: str,
+    student_name: str,
+    phone: str,
+    guardian_name: str = "",
+    age: int | None = None,
+    grade: str = "",
+    location_preference: str = "ANY",
+    branch_id: str = "",
+    preferred_branch: str = "",
+    notes: str = "",
+    conversation_id: str | None = None,
+) -> dict[str, Any]:
+    """Record a Demo Day waitlist request when no upcoming Demo Day event exists.
+
+    Creates/links the parent CRM lead, saves the request in the unified
+    registrations tracking board, and alerts the center team automatically so
+    they can confirm with the parent and schedule a session.
+    """
+    if not company_id:
+        return {"error": "no company_id"}
+    if not str(student_name or "").strip() or not str(phone or "").strip():
+        return {"error": "بيانات غير مكتملة. مطلوب: اسم الطفل ورقم ولي الأمر."}
+
+    payload: dict[str, Any] = {
+        "studentName": str(student_name).strip(),
+        "phone": str(phone).strip(),
+    }
+    if str(guardian_name or "").strip():
+        payload["guardianName"] = str(guardian_name).strip()
+    if age is not None and str(age).strip() != "":
+        try:
+            parsed_age = int(age)
+            if 1 <= parsed_age <= 100:
+                payload["age"] = parsed_age
+        except (TypeError, ValueError):
+            pass
+    if str(grade or "").strip():
+        payload["grade"] = str(grade).strip()
+    if str(location_preference or "").strip():
+        payload["locationPreference"] = str(location_preference).strip()
+    if str(branch_id or "").strip():
+        payload["branchId"] = str(branch_id).strip()
+    if str(preferred_branch or "").strip():
+        payload["preferredBranch"] = str(preferred_branch).strip()
+    if str(notes or "").strip():
+        payload["notes"] = str(notes).strip()
+    if conversation_id:
+        payload["conversationId"] = str(conversation_id)
+
+    client = get_backend_client()
+    try:
+        result = await client.create_education_demo_day_request(company_id, payload)
+    except BackendAPIError as exc:
+        return {"error": exc.message, "error_code": exc.error_code}
+    except Exception as exc:
+        logger.warning("demo_day_request_failed", company_id=company_id, error=str(exc))
+        return {"error": "تعذر تسجيل طلب الديمو داي، حاول تاني"}
+
+    data = result.get("data") or {}
+    return {
+        "success": True,
+        "already_requested": bool(result.get("alreadyRequested")),
+        "request_id": data.get("id"),
+        "student_name": data.get("studentName") or str(student_name).strip(),
+        "phone": data.get("phone") or str(phone).strip(),
+        "age": data.get("age"),
+        "location_preference": data.get("locationPreference") or "ANY",
+        "branch_name": data.get("branchName") or str(preferred_branch or "").strip(),
+        "follow_up_status": data.get("followUpStatus") or "NEW",
+        "staff_notified": bool(data.get("staffNotified")),
+        "message": result.get("message") or "تم تسجيل طلب الديمو داي وإبلاغ الفريق للتواصل وتحديد الموعد.",
+    }
+
+
 async def list_demo_days(
     company_id: str,
     status: str = "",
@@ -165,9 +240,28 @@ async def list_demo_days(
     except Exception as exc:  # a branch-module outage must not hide the events
         logger.debug("education_branches_fetch_failed", company_id=company_id, error=str(exc))
 
+    pending_requests: list[dict[str, Any]] = []
+    try:
+        raw_reqs = await client.get_education_demo_day_requests(company_id)
+        for req_row in raw_reqs or []:
+            pending_requests.append({
+                "id": req_row.get("id"),
+                "studentName": req_row.get("studentName", ""),
+                "age": req_row.get("age"),
+                "phone": req_row.get("phone", ""),
+                "locationPreference": req_row.get("locationPreference") or "ANY",
+                "branchName": req_row.get("branchName") or req_row.get("preferredBranch") or "",
+                "followUpStatus": req_row.get("followUpStatus") or "NEW",
+                "createdAt": req_row.get("createdAt"),
+            })
+    except Exception as exc:  # waitlist lookup failure must never hide demo-day events
+        logger.debug("education_demo_requests_fetch_failed", company_id=company_id, error=str(exc))
+
     return {
         "events": events[: max(1, int(limit or 20))],
         "total": len(events),
+        "pending_requests_count": len(pending_requests),
+        "pending_requests": pending_requests[:15],
         "branches": branches,
         "nowCairo": local_labels(now_utc, tz_name, now_utc=now_utc).get("localLabel", ""),
     }
@@ -1438,19 +1532,30 @@ async def get_center_info(
         })
 
     normalized = str(response_format or "concise").strip().lower()
+    waitlist_hint = (
+        "لا توجد فعاليات ديمو داي قادمة مجدولة حالياً — يمكنك تسجيل طلب ديمو داي للعميل فوراً عبر أداة "
+        "education_demo_day_request (اسم الطفل + السن + رقم ولي الأمر + الفرع المفضل أو أونلاين) "
+        "وسيتواصل معه فريق المركز تلقائياً لتأكيد الموعد."
+        if not upcoming_demo_days
+        else ""
+    )
     if normalized == "detailed":
-        return {
+        result_detailed: dict[str, Any] = {
             "response_format": "detailed",
             "subjects": subject_list,
             "total_subjects": len(active_subjects),
             "upcoming_demo_days": upcoming_demo_days,
+            "demo_day_waitlist_available": True,
             # Authoritative "today" in Egypt — the platform prompt clock is UTC.
             "now_cairo": now_cairo_label,
         }
+        if waitlist_hint:
+            result_detailed["demo_day_waitlist_note"] = waitlist_hint
+        return result_detailed
 
     levels = _concise_levels(subject_list, limit)
     prices = [row["price"] for row in levels if row.get("price")]
-    return {
+    result_concise: dict[str, Any] = {
         "response_format": "concise",
         "now_cairo": now_cairo_label,
         "price_range": {
@@ -1460,11 +1565,15 @@ async def get_center_info(
         },
         "levels": levels,
         "upcoming_demo_days": upcoming_demo_days,
+        "demo_day_waitlist_available": True,
         "note": (
             "كل صف هنا = مستوى أو فئة عمرية بسعرها. لتفاصيل الباقات "
             "(package_id وعدد الحصص ومدة الحصة) نادي نفس الأداة بـ response_format='detailed'."
         ),
     }
+    if waitlist_hint:
+        result_concise["demo_day_waitlist_note"] = waitlist_hint
+    return result_concise
 
 
 async def enroll_student(

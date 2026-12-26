@@ -10,7 +10,7 @@
  * triggered it.
  */
 
-const TRACKED_FILES = ['SOUL.md', 'AGENTS.md', 'TOOLS.md', 'PERSONA.md'];
+const TRACKED_FILES = ['SOUL.md', 'AGENTS.md', 'TOOLS.md', 'PERSONA.md', 'MERCHANT_RULES.md'];
 const TRACKED_FIELDS = ['name', 'description', 'icon', 'model'];
 const TRACKED_LISTS = ['allowedSkills', 'allowedTools', 'allowedChannels'];
 const MAX_VALUE_CHARS = 4000;
@@ -84,6 +84,7 @@ const FIELD_LABELS = {
   'AGENTS.md': 'قواعد التنسيق',
   'TOOLS.md': 'تعليمات الأدوات',
   'PERSONA.md': 'تعليمات المتجر',
+  'MERCHANT_RULES.md': 'قواعد المتجر الخاصة',
   name: 'الاسم',
   description: 'الوصف',
   icon: 'الأيقونة',

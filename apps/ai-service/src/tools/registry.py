@@ -380,6 +380,9 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # direct-write only — presence in WRITE_TOOL_NAMES would route it through
     # merchant approval and the booking would never land.
     "education_demo_day_book",
+    # Demo Day waitlist request when no upcoming demo day exists: customer-initiated,
+    # non-financial, reversible lead/request capture that must execute immediately.
+    "education_demo_day_request",
     # Live-conversation replies (agents whose job is real-time customer
     # messaging) — immediate execution; bulk message_broadcast stays gated.
     "whatsapp_send",

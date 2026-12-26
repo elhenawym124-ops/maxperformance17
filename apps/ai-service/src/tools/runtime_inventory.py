@@ -227,16 +227,17 @@ def merge_role_shipping_tools(
             canonical_set.add(returns_or_chat_tool)
 
     # Persisted EDUCATION_CENTER agents keep their spawn-time allowed_tools snapshot;
-    # ensure newly shipped catalog management tools reach their manager-chat sessions.
-    for edu_catalog_tool in (
+    # ensure newly shipped catalog management & waitlist tools reach live sessions.
+    for edu_shipped_tool in (
         "education_subject_create",
         "education_package_create",
         "education_package_update",
         "education_package_update_price",
+        "education_demo_day_request",
     ):
-        if edu_catalog_tool in role_granted and edu_catalog_tool not in canonical_set:
-            _add(tools, edu_catalog_tool)
-            canonical_set.add(edu_catalog_tool)
+        if edu_shipped_tool in role_granted and edu_shipped_tool not in canonical_set:
+            _add(tools, edu_shipped_tool)
+            canonical_set.add(edu_shipped_tool)
 
     return tools
 

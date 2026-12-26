@@ -140,6 +140,8 @@ export const useAgencyDashboardController = () => {
     targetRoas: 0,
     targetCpa: 0,
     notes: "",
+    blueprintId: "",
+    autoRunAudit: false,
   });
 
   // Performance Log Modal State
@@ -394,6 +396,8 @@ export const useAgencyDashboardController = () => {
       targetRoas: 0,
       targetCpa: 0,
       notes: "",
+      blueprintId: "",
+      autoRunAudit: false,
     });
     setClientModalOpen(true);
   }, [authUser?.id, currentUserName]);
@@ -424,6 +428,8 @@ export const useAgencyDashboardController = () => {
       targetRoas: Number(c.targets?.roas) || 0,
       targetCpa: Number(c.targets?.cpa) || 0,
       notes: c.notes || "",
+      blueprintId: "",
+      autoRunAudit: false,
     });
     setClientModalOpen(true);
   }, []);
@@ -435,7 +441,7 @@ export const useAgencyDashboardController = () => {
     }
 
     try {
-      const { targetRoas, targetCpa, ...rest } = clientForm;
+      const { targetRoas, targetCpa, blueprintId, autoRunAudit, ...rest } = clientForm;
       const payload = { ...rest, targets: { roas: targetRoas, cpa: targetCpa } };
       if (editingClient) {
         const res = await apiClient.put(`/agency/clients/${editingClient.id}`, payload);
@@ -448,7 +454,33 @@ export const useAgencyDashboardController = () => {
       } else {
         const res = await apiClient.post("/agency/clients", payload);
         if (res.data?.success) {
-          toast.success("تم إضافة العميل بنجاح");
+          const createdId = res.data?.data?.id;
+          const extras: string[] = [];
+          if (createdId && blueprintId) {
+            try {
+              await apiClient.post(`/agency/clients/${createdId}/apply-blueprint`, {
+                blueprintId,
+                syncMode: "LINKED",
+                autoProvision: true,
+              });
+              extras.push("تم تطبيق قالب الوكالة وتجهيز المساحة");
+            } catch {
+              extras.push("تعذر تطبيق القالب تلقائياً (يمكنك تطبيقه من تبويب القوالب)");
+            }
+          }
+          if (createdId && autoRunAudit) {
+            try {
+              await apiClient.post(`/agency/clients/${createdId}/onboarding-audit`, { days: 30 });
+              extras.push("تم الفحص الأولي 30 يوم");
+            } catch {
+              // optional
+            }
+          }
+          toast.success(
+            extras.length > 0
+              ? `تم إضافة العميل بنجاح · ${extras.join(" · ")}`
+              : "تم إضافة العميل بنجاح",
+          );
           setClientModalOpen(false);
           fetchData();
           if (activeTab === "invoices") fetchInvoices(selectedMonth);
