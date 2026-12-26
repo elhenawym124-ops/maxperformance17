@@ -20,10 +20,12 @@ from src.pipeline.stages.skills_pipeline import (
 )
 from src.services.platform_escalation_service import (
     MAX_DAILY_ESCALATIONS_PER_COMPANY,
+    build_merchant_escalation_status_block,
     build_merchant_updates_prompt_block,
     compute_dedup_key,
     create_or_merge_escalation,
     ensure_updates_mentioned_in_reply,
+    fetch_pending_merchant_updates,
     get_escalation_by_id,
     scrub_pii,
     update_escalation_decision,
@@ -442,3 +444,92 @@ async def test_get_escalation_by_id_direct_lookup():
 
     found = await get_escalation_by_id(session, "esc_direct1")
     assert found is not None and found["id"] == "esc_direct1"
+
+
+@pytest.mark.asyncio
+async def test_fetch_pending_merchant_updates_scopes_to_originating_thread():
+    """An unrelated thread/channel (e.g. whatsapp_admin) must not steal a dashboard thread's update."""
+    session = AsyncMock()
+    scalars_mock = MagicMock()
+    scalars_mock.all.return_value = []
+    res_mock = MagicMock()
+    res_mock.scalars.return_value = scalars_mock
+    session.execute = AsyncMock(return_value=res_mock)
+
+    await fetch_pending_merchant_updates(
+        session,
+        "comp_1",
+        thread_id="agentchat_1798252735489_2wvqn",
+        agent_id="agent_cdtreps_nour_01",
+        channel="dashboard",
+    )
+
+    compiled = str(session.execute.await_args.args[0].compile(compile_kwargs={"literal_binds": True}))
+    assert "thread_id = 'agentchat_1798252735489_2wvqn'" in compiled
+    assert "thread_id IS NULL" in compiled
+
+
+@pytest.mark.asyncio
+async def test_context_assembler_injects_recent_escalation_status_even_when_already_notified():
+    """When a merchant asks 'إيه الأخبار / ردّوا ولا لسه؟' after notification was consumed,
+    the agent still sees the live DB status (shipped/answered) in <platform_support_status>."""
+    assembler = ContextAssembler()
+    already_notified_shipped = [
+        {
+            "id": "esc_769db2fee314",
+            "title": "إضافة باقة موسمية جديدة: Winter Camp",
+            "status": "shipped",
+            "thread_id": "agentchat_1798252735489_2wvqn",
+            "platform_reply": "تم إطلاق الميزة فعلياً ويمكن إنشاء الباقات الآن.",
+            "notified_merchant_at": "2026-12-26T03:52:23+00:00",
+        }
+    ]
+    agent = SimpleNamespace(id="agent_cdtreps_nour_01", name="نور", role="EDUCATION_CENTER", allowed_skills=set(), _db_rules="")
+
+    with (
+        patch.object(assembler, "fetch_customer_profile", new_callable=AsyncMock, return_value=None),
+        patch.object(assembler, "fetch_channel_account_label", new_callable=AsyncMock, return_value=None),
+        patch.object(assembler, "fetch_customer_channels", new_callable=AsyncMock, return_value=[]),
+        patch.object(assembler, "fetch_session_state", new_callable=AsyncMock, return_value=None),
+        patch(
+            "src.services.platform_escalation_service.fetch_pending_merchant_updates",
+            new_callable=AsyncMock,
+            return_value=[],
+        ),
+        patch(
+            "src.services.platform_escalation_service.fetch_recent_escalations_for_context",
+            new_callable=AsyncMock,
+            return_value=already_notified_shipped,
+        ),
+    ):
+        training_ctx = PipelineContext(
+            message="يعني هما مردوش ؟",
+            thread_id="agentchat_1798252735489_2wvqn",
+            company_id="cmw4rkr0o00eujuoh37tcjise",
+            customer_id="owner_1",
+            agent=agent,
+            channel="dashboard",
+            is_customer_channel=False,
+        )
+        _static_p, dynamic_t = await assembler.build_system_prompt_parts(training_ctx)
+        assert "<platform_support_status>" in dynamic_t
+        assert "esc_769db2fee314" in dynamic_t
+        assert "تم التطوير والإطلاق فعلياً على المنصة" in dynamic_t
+        assert "تم إطلاق الميزة فعلياً" in dynamic_t
+        assert training_ctx.pending_platform_update_ids == []
+
+        customer_ctx = PipelineContext(
+            message="إيه الأخبار",
+            thread_id="fb_cust_1",
+            company_id="cmw4rkr0o00eujuoh37tcjise",
+            customer_id="cust_1",
+            agent=agent,
+            channel="facebook",
+            is_customer_channel=True,
+        )
+        _cs, c_dynamic = await assembler.build_system_prompt_parts(customer_ctx)
+        assert "<platform_support_status>" not in c_dynamic
+
+    block = build_merchant_escalation_status_block(already_notified_shipped)
+    assert "(shipped)" in block
+    assert "esc_769db2fee314" in block
