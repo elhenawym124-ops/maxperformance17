@@ -85,6 +85,36 @@ describe('Education Audit Service Verification', () => {
     expect(mockActivityLogs).toHaveLength(1);
   });
 
+  it('records AI_SERVICE requests with null userId and AI_AGENT actor (FK-safe)', async () => {
+    const entry = await logEducationEvent({
+      companyId: 'comp-123',
+      action: 'CREATE_PACKAGE',
+      entityType: 'PACKAGE',
+      entityId: 'pkg-winter-1',
+      entityName: 'Winter Camp — فئة 9-11 سنة',
+      description: 'تم إنشاء باقة موسمية عبر الوكيل الذكي',
+      req: {
+        user: {
+          id: 'ai-service',
+          role: 'AI_SERVICE',
+          service: true,
+          firstName: 'AI',
+          lastName: 'Service',
+        },
+        headers: {},
+        method: 'POST',
+        originalUrl: '/api/v1/education/packages',
+      },
+    });
+
+    expect(entry).toBeDefined();
+    expect(entry.userId).toBeNull();
+    const meta = JSON.parse(entry.metadata);
+    expect(meta.actor.type).toBe('AI_AGENT');
+    expect(meta.actor.role).toBe('AI_AGENT');
+    expect(meta.actor.id).toBeNull();
+  });
+
   it('records CONFIRM_SESSION and updates stats', async () => {
     await logEducationEvent({
       companyId: 'comp-123',

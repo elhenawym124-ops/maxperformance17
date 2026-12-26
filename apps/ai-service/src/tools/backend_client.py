@@ -1043,6 +1043,19 @@ class BackendClient:
         result = await self._request("GET", "/api/v1/education/subjects", params={"companyId": company_id})
         return result.get("data", [])
 
+    async def create_education_subject(
+        self,
+        company_id: str,
+        data: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Create an education subject / program track. Owner-approved action only."""
+        return await self._request(
+            "POST",
+            "/api/v1/education/subjects",
+            params={"companyId": company_id},
+            json_body={**data, "companyId": company_id},
+        )
+
     async def get_education_packages(self, company_id: str, subject_id: str | None = None) -> list[dict[str, Any]]:
         params: dict[str, Any] = {"companyId": company_id}
         if subject_id:
@@ -1056,6 +1069,19 @@ class BackendClient:
             return result.get("data")
         except RuntimeError:
             return None
+
+    async def create_education_package(
+        self,
+        company_id: str,
+        data: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Create an education package (monthly level, seasonal camp, private/group). Owner-approved action only."""
+        return await self._request(
+            "POST",
+            "/api/v1/education/packages",
+            params={"companyId": company_id},
+            json_body={**data, "companyId": company_id},
+        )
 
     async def update_education_package(
         self,

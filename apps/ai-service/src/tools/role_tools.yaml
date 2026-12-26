@@ -521,6 +521,10 @@ roles:
 
   EDUCATION_CENTER:
     - education_info
+    - education_subject_create
+    - education_package_create
+    - education_package_update
+    - education_package_update_price
     - education_branches_list
     - education_branch_location
     - customer_upsert_by_phone

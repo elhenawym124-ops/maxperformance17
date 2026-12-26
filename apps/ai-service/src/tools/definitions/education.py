@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_framework import FunctionTool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from src.tools import education_tools
 
@@ -373,6 +373,162 @@ education_package_update_price_tool = FunctionTool(
 )
 
 
+class CreateSubjectInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    name: str = Field(..., min_length=1, description="اسم المادة أو المسار أو البرنامج الموسمي (مثال: Winter Camp — فترة إجازة نصف السنة)")
+    description: str = Field(default="", description="وصف البرنامج أو الفئات المستهدفة أو نوع الحضور (اختياري)")
+    price: int = Field(default=0, ge=0, le=100_000, description="السعر الافتراضي إن وجد (اختياري، الافتراضي 0)")
+    approved: bool = Field(default=False, description="موافقة المالك (platform-injected عند تنفيذ الاعتماد)")
+
+    @model_validator(mode="after")
+    def _validate_non_blank_name(self) -> CreateSubjectInput:
+        if not str(self.name or "").strip():
+            raise ValueError("اسم المادة أو المسار مطلوب")
+        return self
+
+
+class CreatePackageInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    name: str = Field(..., min_length=1, description="اسم الباقة (مثال: Winter Camp — فئة 6-8 سنوات)")
+    hours_count: float = Field(..., gt=0, le=1000, description="إجمالي عدد الساعات في الباقة (مثال: 18)")
+    price: int = Field(..., ge=0, le=100_000, description="سعر الباقة بالجنيه (مثال: 1500)")
+    session_duration: int = Field(default=60, ge=15, le=600, description="مدة الحصة الواحدة بالدقائق (مثال: 180 لـ 3 ساعات، الافتراضي 60)")
+    subject_id: str = Field(default="", description="معرف المسار/المادة من education_info (detailed) إن كانت موجودة (اختياري)")
+    subject_name: str = Field(default="", description="اسم المسار/البرنامج الموسمي (مثال: Winter Camp — إجازة نصف السنة)؛ لو غير موجود يُنشأ تلقائياً مع أول باقة (اختياري)")
+    description: str = Field(default="", description="وصف الباقة: نظام الأيام والأسبوعين، نوع الحضور حضوري/أونلاين/هجين، ملاحظات (اختياري)")
+    age_from: int | None = Field(default=None, ge=3, le=99, description="أقل سن للفئة العمرية بالأرقام (مثال: 6 أو 9 أو 12 أو 15 — أي مدى عمري مسموح)")
+    age_to: int | None = Field(default=None, ge=3, le=99, description="أكبر سن للفئة العمرية بالأرقام (مثال: 8 أو 11 أو 14 أو 17 — أي مدى عمري مسموح)")
+    package_type: str = Field(default="GROUP", description="نظام الباقة: GROUP (مجموعات) أو PRIVATE (حصص فردية)")
+    duration_months: int | None = Field(default=None, ge=1, le=24, description="المدة بالشهور للمسارات الشهرية فقط؛ اتركها فارغة للباقات الموسمية القصيرة (اختياري)")
+    level_number: int | None = Field(default=None, ge=1, le=30, description="رقم المستوى في المسار المتدرج فقط؛ اتركها فارغة للبرامج المستقلة مثل Winter Camp (اختياري)")
+    approved: bool = Field(default=False, description="موافقة المالك (platform-injected عند تنفيذ الاعتماد)")
+
+    @model_validator(mode="after")
+    def _validate_package(self) -> CreatePackageInput:
+        if not str(self.name or "").strip():
+            raise ValueError("اسم الباقة مطلوب")
+        if str(self.package_type or "GROUP").strip().upper() not in ("GROUP", "PRIVATE"):
+            raise ValueError("package_type يجب أن يكون GROUP أو PRIVATE")
+        if self.age_from is not None and self.age_to is not None and self.age_from > self.age_to:
+            raise ValueError(f"الفئة العمرية غير صالحة: age_from ({self.age_from}) أكبر من age_to ({self.age_to})")
+        return self
+
+
+class UpdatePackageInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    package_id: str = Field(..., min_length=1, description="معرف الباقة من education_info (detailed) → subjects[].packages[].id")
+    name: str | None = Field(default=None, description="اسم جديد للباقة (اختياري)")
+    description: str | None = Field(default=None, description="وصف جديد يشمل نوع الحضور أو الجدول (اختياري)")
+    hours_count: float | None = Field(default=None, gt=0, le=1000, description="عدد ساعات جديد (اختياري)")
+    session_duration: int | None = Field(default=None, ge=15, le=600, description="مدة الحصة بالدقائق (اختياري)")
+    price: int | None = Field(default=None, ge=0, le=100_000, description="السعر الجديد بالجنيه (اختياري)")
+    age_from: int | None = Field(default=None, ge=3, le=99, description="أقل سن جديد (اختياري)")
+    age_to: int | None = Field(default=None, ge=3, le=99, description="أكبر سن جديد (اختياري)")
+    package_type: str | None = Field(default=None, description="GROUP أو PRIVATE (اختياري)")
+    duration_months: int | None = Field(default=None, ge=1, le=24, description="المدة بالشهور (اختياري)")
+    level_number: int | None = Field(default=None, ge=1, le=30, description="رقم المستوى (اختياري)")
+    is_active: bool | None = Field(default=None, description="تفعيل (true) أو تعطيل (false) الباقة (اختياري)")
+    reason: str = Field(default="", description="سبب التعديل للتدقيق (اختياري)")
+    approved: bool = Field(default=False, description="موافقة المالك (platform-injected عند تنفيذ الاعتماد)")
+
+    @model_validator(mode="after")
+    def _validate_patch(self) -> UpdatePackageInput:
+        if self.package_type is not None and str(self.package_type).strip():
+            if str(self.package_type).strip().upper() not in ("GROUP", "PRIVATE"):
+                raise ValueError("package_type يجب أن يكون GROUP أو PRIVATE")
+        if self.age_from is not None and self.age_to is not None and self.age_from > self.age_to:
+            raise ValueError(f"الفئة العمرية غير صالحة: age_from ({self.age_from}) أكبر من age_to ({self.age_to})")
+        return self
+
+
+async def education_subject_create(input_data: CreateSubjectInput) -> dict[str, Any]:
+    """Create a new education subject/program track (e.g. seasonal camp). Owner-approved."""
+    return await education_tools.create_subject(
+        company_id=input_data.company_id,
+        name=input_data.name,
+        description=input_data.description,
+        price=input_data.price,
+        approved=input_data.approved,
+    )
+
+
+async def education_package_create(input_data: CreatePackageInput) -> dict[str, Any]:
+    """Create a new education package with any custom age range, hours, session duration, and price. Owner-approved."""
+    return await education_tools.create_package(
+        company_id=input_data.company_id,
+        name=input_data.name,
+        hours_count=input_data.hours_count,
+        price=input_data.price,
+        session_duration=input_data.session_duration,
+        subject_id=input_data.subject_id,
+        subject_name=input_data.subject_name,
+        description=input_data.description,
+        age_from=input_data.age_from,
+        age_to=input_data.age_to,
+        package_type=input_data.package_type,
+        duration_months=input_data.duration_months,
+        level_number=input_data.level_number,
+        approved=input_data.approved,
+    )
+
+
+async def education_package_update(input_data: UpdatePackageInput) -> dict[str, Any]:
+    """Update an existing education package's fields (name, description, hours, ages, price, status). Owner-approved."""
+    return await education_tools.update_package(
+        company_id=input_data.company_id,
+        package_id=input_data.package_id,
+        name=input_data.name,
+        description=input_data.description,
+        hours_count=input_data.hours_count,
+        session_duration=input_data.session_duration,
+        price=input_data.price,
+        age_from=input_data.age_from,
+        age_to=input_data.age_to,
+        package_type=input_data.package_type,
+        duration_months=input_data.duration_months,
+        level_number=input_data.level_number,
+        is_active=input_data.is_active,
+        reason=input_data.reason,
+        approved=input_data.approved,
+    )
+
+
+education_subject_create_tool = FunctionTool(
+    name="education_subject_create",
+    description=(
+        "(للفريق والإدارة فقط — اعتماد المالك إلزامي) إنشاء مادة أو برنامج/مسار تعليمي جديد "
+        "(مثل Winter Camp أو برنامج صيفي مستقل عن المستويات الشهرية). "
+        "لو المادة موجودة بنفس الاسم بترجع already_exists:true بدون تكرار."
+    ),
+    func=education_subject_create,
+    input_model=CreateSubjectInput,
+)
+
+education_package_create_tool = FunctionTool(
+    name="education_package_create",
+    description=(
+        "(للفريق والإدارة فقط — اعتماد المالك إلزامي) إنشاء باقة تعليمية جديدة لأي فئة عمرية مخصصة "
+        "(age_from و age_to حرّة بالكامل مثل 6-8، 9-11، 12-14، 15-17) وبأي عدد ساعات ومدة حصة وسعر "
+        "— مناسبة للباقات الموسمية (مثل Winter Camp) والمستويات الشهرية. "
+        "مرّر subject_id لمسار قائم أو subject_name لإنشاء المسار/المعسكر تلقائياً وربط الباقات تحته. "
+        "للبرامج ذات عدة فئات عمرية، استدعِ الأداة مرة لكل فئة عمرية بنفس subject_name."
+    ),
+    func=education_package_create,
+    input_model=CreatePackageInput,
+)
+
+education_package_update_tool = FunctionTool(
+    name="education_package_update",
+    description=(
+        "(للفريق والإدارة فقط — اعتماد المالك إلزامي) تعديل بيانات باقة تعليمية قائمة: "
+        "الاسم، الوصف (مثل نوع الحضور)، عدد الساعات، مدة الحصة، السعر، الفئة العمرية (age_from/age_to)، "
+        "نوع الباقة (GROUP/PRIVATE)، أو التفعيل/التعطيل (is_active). ابعت الحقول المتغيرة فقط."
+    ),
+    func=education_package_update,
+    input_model=UpdatePackageInput,
+)
+
+
 class FunnelStatsInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
     period: str = Field(default="all", description="الفترة الزمنية: all, 30d, 7d, today")
@@ -445,6 +601,9 @@ education_notification_logs_tool = FunctionTool(
 
 __all_tools__ = [
     education_info_tool,
+    education_subject_create_tool,
+    education_package_create_tool,
+    education_package_update_tool,
     education_package_update_price_tool,
     education_enroll_tool,
     education_schedule_session_tool,

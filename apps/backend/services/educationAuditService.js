@@ -131,20 +131,30 @@ async function logEducationEvent({
     const finalEntityType = entityType || def.entity || 'EDUCATION';
     const finalSeverity = severity || def.severity || 'LOW';
 
-    // Resolve user info from req if available
+    // Resolve user info from req if available.
+    // The AI_SERVICE service token has no row in users (req.user.id === 'ai-service'),
+    // so forwarding it to activity_logs.userId causes a FK violation and silently drops
+    // the audit entry — record it as an FK-safe AI_AGENT actor instead.
     let resolvedUserId = userId;
     let resolvedUserName = userName;
     let resolvedUserRole = userRole;
+    const isAiServiceReq =
+      String(req?.user?.role || '').toUpperCase() === 'AI_SERVICE' ||
+      req?.user?.service === true;
+    const finalActorType = isAiServiceReq && actorType === 'USER' ? 'AI_AGENT' : actorType;
 
     if (req?.user) {
-      resolvedUserId = resolvedUserId || req.user.id;
+      if (!isAiServiceReq) {
+        resolvedUserId = resolvedUserId || req.user.id;
+      }
       resolvedUserName =
         resolvedUserName ||
+        (isAiServiceReq ? (req.user.name || 'المساعد الذكي') : null) ||
         req.user.name ||
         [req.user.firstName, req.user.lastName].filter(Boolean).join(' ') ||
         req.user.email ||
         'مستخدم النظام';
-      resolvedUserRole = resolvedUserRole || req.user.role || 'USER';
+      resolvedUserRole = resolvedUserRole || (isAiServiceReq ? 'AI_AGENT' : (req.user.role || 'USER'));
     }
 
     // Default human-readable description if not provided
@@ -164,7 +174,7 @@ async function logEducationEvent({
         id: resolvedUserId,
         name: resolvedUserName || 'النظام',
         role: resolvedUserRole || 'SYSTEM',
-        type: actorType,
+        type: finalActorType,
       },
       entityType: finalEntityType,
       entityId: entityId ? String(entityId) : null,

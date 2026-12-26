@@ -612,8 +612,13 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             except Exception as pe_err:
                 logger.debug("policy_engine_check_skipped", error=str(pe_err))
 
-        # The card must show what will really be saved (a missing currency was shown and stored as EGP).
-        if func_name == "competitor_save":
+        # Validate schema before emitting an approval card so malformed arguments fail immediately.
+        if func_name in (
+            "competitor_save",
+            "education_subject_create",
+            "education_package_create",
+            "education_package_update",
+        ):
             try:
                 tool.input_model(**arguments)
             except ValueError as invalid:
