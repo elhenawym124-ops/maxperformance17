@@ -564,8 +564,29 @@ class OrderService {
       // إنشاء رقم طلب فريد
       const orderNumber = await this.generateOrderNumber(companyId);
 
+      const normalizedMultiItems = Array.isArray(data.items) && data.items.length > 0
+        ? data.items
+            .filter((it) => it && (it.productName || it.productId))
+            .map((it) => {
+              const itemQty = Math.max(1, Number.parseInt(it.quantity ?? 1, 10) || 1);
+              const rawItemPrice = Number(it.productPrice ?? it.price ?? 0);
+              const itemPrice = Number.isFinite(rawItemPrice) && rawItemPrice >= 0 ? rawItemPrice : 0;
+              return {
+                productId: it.productId || null,
+                productName: String(it.productName || productName || 'منتج').trim(),
+                productColor: it.productColor ? String(it.productColor) : null,
+                productSize: it.productSize != null && String(it.productSize).trim() !== '' ? String(it.productSize) : null,
+                price: parseFloat(itemPrice.toFixed(2)),
+                quantity: itemQty,
+                total: parseFloat((itemPrice * itemQty).toFixed(2)),
+              };
+            })
+        : [];
+
       // حساب المجموع
-      const subtotal = parseFloat(productPrice) * quantity;
+      const subtotal = normalizedMultiItems.length > 0
+        ? normalizedMultiItems.reduce((sum, it) => sum + it.total, 0)
+        : parseFloat(productPrice) * quantity;
 
       // 🎁 جلب مكافآت الولاء وتطبيقها
       let rewards = null;
@@ -632,12 +653,20 @@ class OrderService {
       const duplicateSettings = await this.getDuplicateSettings(companyId);
       let duplicateMatch = null;
       if (duplicateSettings?.enabled !== false && (customerPhone || data.customerEmail)) {
+        const dupItems = normalizedMultiItems.length > 0
+          ? normalizedMultiItems.map((it) => ({
+              productId: it.productId || it.productName,
+              productName: it.productName,
+              quantity: it.quantity,
+              price: it.price,
+            }))
+          : [{ productId: productName, productName, quantity: Number(quantity) || 1, price: productPrice }];
         duplicateMatch = await this.findDuplicateOrder({
           companyId,
           customerPhone,
           customerEmail: data.customerEmail,
           total,
-          items: [{ productId: productName, productName, quantity: Number(quantity) || 1, price: productPrice }],
+          items: dupItems,
           settings: duplicateSettings,
           includeGuest: duplicateSettings.compareStorefrontOrders ?? duplicateSettings.includeStoreOrders
         });
@@ -661,41 +690,64 @@ class OrderService {
         throw createLimitExceededError(orderLimitCheck.payload);
       }
 
-      const productId = productName
-        ? await this.findOrCreateProduct(productName, companyId)
-        : null;
-
-      let productSku = null;
-      let productImage = data.productImage || data.image || null;
-      if (productId) {
-        const product = await this.getPrisma().product.findUnique({
-          where: { id: productId },
-          select: { sku: true, mainImage: true, images: true }
-        });
-        productSku = product?.sku || null;
-        if (!productImage) {
-          productImage = product?.mainImage || (product?.images ? (typeof product.images === 'string' ? JSON.parse(product.images)[0] : product.images[0]) : null);
+      const buildOrderItemPayload = async (itemSpec, fallbackImg = null) => {
+        const resolvedProdId = itemSpec.productId
+          ? itemSpec.productId
+          : itemSpec.productName
+            ? await this.findOrCreateProduct(itemSpec.productName, companyId)
+            : null;
+        let itemSku = null;
+        let itemImage = fallbackImg || null;
+        if (resolvedProdId) {
+          const product = await this.getPrisma().product.findUnique({
+            where: { id: resolvedProdId },
+            select: { sku: true, mainImage: true, images: true }
+          });
+          itemSku = product?.sku || null;
+          if (!itemImage) {
+            itemImage = product?.mainImage || (product?.images ? (typeof product.images === 'string' ? JSON.parse(product.images)[0] : product.images[0]) : null);
+          }
         }
-      }
-
-      const orderItem = {
-        productId,
-        productSku,
-        productImage,
-        quantity,
-        price: parseFloat(Number(productPrice).toFixed(2)),
-        total: parseFloat(subtotal.toFixed(2)),
-        productName: productName || null,
-        productColor: productColor ? String(productColor) : null,
-        productSize: productSize != null ? String(productSize) : null,
-        extractionSource: 'ai',
-        confidence: 1,
-        metadata: JSON.stringify({
-          source: 'conversation_automation',
-          conversationId: conversationId || null,
-          image: productImage || null,
-        }),
+        return {
+          productId: resolvedProdId,
+          productSku: itemSku,
+          productImage: itemImage,
+          quantity: itemSpec.quantity,
+          price: parseFloat(Number(itemSpec.price).toFixed(2)),
+          total: parseFloat(Number(itemSpec.total).toFixed(2)),
+          productName: itemSpec.productName || null,
+          productColor: itemSpec.productColor ? String(itemSpec.productColor) : null,
+          productSize: itemSpec.productSize != null ? String(itemSpec.productSize) : null,
+          extractionSource: 'ai',
+          confidence: 1,
+          metadata: JSON.stringify({
+            source: 'conversation_automation',
+            conversationId: conversationId || null,
+            image: itemImage || null,
+          }),
+        };
       };
+
+      const orderItemsToCreate = normalizedMultiItems.length > 0
+        ? await Promise.all(
+            normalizedMultiItems.map((it, idx) =>
+              buildOrderItemPayload(it, idx === 0 ? (data.productImage || data.image || null) : null)
+            )
+          )
+        : [
+            await buildOrderItemPayload(
+              {
+                productId: data.productId || null,
+                productName,
+                productColor,
+                productSize,
+                price: productPrice,
+                quantity,
+                total: subtotal,
+              },
+              data.productImage || data.image || null
+            ),
+          ];
 
       // جلب بيانات المحادثة وتوريث attribution إذا كان الطلب من محادثة
       let conversationAttribution = null;
@@ -784,7 +836,7 @@ class OrderService {
               }),
             }),
             orderItems: {
-              create: [orderItem],
+              create: orderItemsToCreate,
             },
           }
         });

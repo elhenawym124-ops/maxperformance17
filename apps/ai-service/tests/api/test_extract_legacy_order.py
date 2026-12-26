@@ -10,6 +10,7 @@ import pytest
 from src.agents.base import BaseAgent, BaseAgentConfig
 from src.api.admin.orders import (
     LegacyCatalogProductInput,
+    LegacyChatAudioInput,
     LegacyChatImageInput,
     LegacyChatMessageInput,
     LegacyOrderExtractRequest,
@@ -368,3 +369,156 @@ async def test_ai_extract_falls_back_to_text_only_when_vision_providers_fail(mon
     assert attempts_seen[0] == ("GOOGLE", "gemini-2.5-flash", True)
     assert attempts_seen[1] == ("DEEPSEEK", "deepseek-flash", True)
     assert attempts_seen[2][2] is False
+
+
+@pytest.mark.asyncio
+async def test_ai_extract_classifies_waitlist_or_preorder_with_warning(monkeypatch):
+    """Out-of-stock pre-order / waitlist chats return order_status='waitlist_or_preorder'."""
+    ai_json = {
+        "has_order": True,
+        "order_status": "waitlist_or_preorder",
+        "status_note": "اللون الأسود غير متوفر حالياً (حجز انتظار لإبلاغ العميلة عند التوفر قبل الشحن)",
+        "customer_name": "هبه السيد",
+        "customer_phone": "01023307996",
+        "product_id": None,
+        "product_name": "بنطلون وايد ليج جوخ شتوي",
+        "product_color": "أسود",
+        "product_size": "XL",
+        "product_price": 385,
+        "shipping_cost": 75,
+        "quantity": 1,
+        "city": "القاهرة",
+        "customer_address": "حي الاوركيد الشروق عمارة 54",
+        "confidence": 0.95,
+        "booking_evidence": [{"sender": "page", "text": "خلص حالياً ابعتي بياناتك نبعته أول ما يتوفر"}],
+    }
+
+    class FakeClient:
+        async def get_response(self, messages, options):
+            return SimpleNamespace(text=json.dumps(ai_json, ensure_ascii=False))
+
+    async def fake_build_provider(**kwargs):
+        return FakeClient()
+
+    monkeypatch.setattr("src.api.admin.orders.build_provider_client_async", fake_build_provider)
+
+    res = await extract_legacy_order_from_chat(_sample_request())
+    assert res["data"]["has_order"] is True
+    assert res["data"]["order_status"] == "waitlist_or_preorder"
+    assert res["data"]["suggestion"]["orderStatus"] == "waitlist_or_preorder"
+
+
+@pytest.mark.asyncio
+async def test_ai_extract_supports_multi_item_mixed_product_orders(monkeypatch):
+    """Multi-product orders preserve all items in suggestion.items[] without breaking unit prices."""
+    ai_json = {
+        "has_order": True,
+        "order_status": "confirmed_or_active",
+        "status_note": "طلب مكون من منتجين: سوت وبنطلون",
+        "customer_name": "منى",
+        "customer_phone": "01001987509",
+        "product_id": "p_suit2",
+        "product_name": "سوت ريب شتوي قطعتين",
+        "product_price": 550,
+        "shipping_cost": 70,
+        "stated_total": 1005,
+        "quantity": 1,
+        "items": [
+            {
+                "product_id": "p_suit2",
+                "product_name": "سوت ريب شتوي قطعتين",
+                "product_color": "نبيتي",
+                "product_size": "3XL",
+                "product_price": 550,
+                "quantity": 1,
+            },
+            {
+                "product_id": None,
+                "product_name": "بنطلون جوخ",
+                "product_color": "أسود",
+                "product_size": "XL",
+                "product_price": 385,
+                "quantity": 1,
+            },
+        ],
+        "city": "الجيزة",
+        "customer_address": "حدائق أكتوبر",
+        "confidence": 0.96,
+    }
+
+    class FakeClient:
+        async def get_response(self, messages, options):
+            return SimpleNamespace(text=json.dumps(ai_json, ensure_ascii=False))
+
+    async def fake_build_provider(**kwargs):
+        return FakeClient()
+
+    monkeypatch.setattr("src.api.admin.orders.build_provider_client_async", fake_build_provider)
+
+    res = await extract_legacy_order_from_chat(_sample_request())
+    items = res["data"]["suggestion"]["items"]
+    assert len(items) == 2
+    assert items[0]["productId"] == "p_suit2"
+    assert items[0]["productPrice"] == 550.0
+    assert items[1]["productName"] == "بنطلون جوخ"
+    assert items[1]["productPrice"] == 385.0
+
+
+@pytest.mark.asyncio
+async def test_ai_extract_transcribes_voice_notes_and_injects_into_transcript(monkeypatch):
+    """Voice notes are transcribed via Gemini and injected inline before LLM extraction."""
+    captured_prompt: list[str] = []
+
+    async def fake_transcribe(mime, b64, instruction):
+        return "ايوه يا فندم رقمي 01099887766 والعنوان مدينة نصر شارع مكرم عبيد عمارة 12"
+
+    ai_json = {
+        "has_order": True,
+        "order_status": "confirmed_or_active",
+        "status_note": "تم استخراج العنوان والرقم من الرسالة الصوتية",
+        "customer_name": "سلمى",
+        "customer_phone": "01099887766",
+        "product_name": "سوت شتوي",
+        "product_price": 550,
+        "quantity": 1,
+        "city": "القاهرة",
+        "customer_address": "مدينة نصر شارع مكرم عبيد عمارة 12",
+        "confidence": 0.93,
+    }
+
+    class FakeClient:
+        async def get_response(self, messages, options):
+            captured_prompt.append(str(messages[1]["content"]))
+            return SimpleNamespace(text=json.dumps(ai_json, ensure_ascii=False))
+
+    async def fake_build_provider(**kwargs):
+        return FakeClient()
+
+    monkeypatch.setattr("src.api.admin.orders._transcribe_or_parse_via_gemini", fake_transcribe)
+    monkeypatch.setattr("src.api.admin.orders.build_provider_client_async", fake_build_provider)
+
+    req = _sample_request(
+        messages=[
+            LegacyChatMessageInput(
+                sender="customer",
+                content="https://maxp.online/uploads/chat-media/voice1.ogg",
+                type="AUDIO",
+                audio_indices=[1],
+            )
+        ],
+        audios=[
+            LegacyChatAudioInput(
+                index=1,
+                sender="customer",
+                data_url="data:audio/ogg;base64,T2dnUw==",
+                mime_type="audio/ogg",
+            )
+        ],
+    )
+
+    res = await extract_legacy_order_from_chat(req)
+    assert res["audios_analyzed"] == 1
+    assert res["data"]["suggestion"]["audiosAnalyzed"] == 1
+    assert res["data"]["suggestion"]["customerPhone"] == "01099887766"
+    assert "[رسالة صوتية #1 مفرّغة]:" in captured_prompt[0]
+    assert "01099887766" in captured_prompt[0]

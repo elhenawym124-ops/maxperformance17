@@ -912,7 +912,15 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             dynamic_sections.append(("session_state", scratchpad_xml))
 
             # Pre-connection Facebook history guard (Legacy Chat Orders Protection)
-            if session_state.get("hasPreConnectionHistory") or session_state.get("historySyncInProgress"):
+            cached_legacy_order = session_state.get("legacyChatOrderSummary")
+            has_cached_legacy_order = isinstance(cached_legacy_order, dict) and bool(
+                cached_legacy_order.get("productName") or cached_legacy_order.get("items")
+            )
+            if (
+                session_state.get("hasPreConnectionHistory")
+                or session_state.get("historySyncInProgress")
+                or has_cached_legacy_order
+            ):
                 connected_at_str = str(session_state.get("pageConnectedAt") or "").strip()
                 extracted_phone_str = str(session_state.get("extractedPhone") or "").strip()
                 sync_in_progress = bool(session_state.get("historySyncInProgress"))
@@ -931,6 +939,51 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                     legacy_lines.append(
                         "  ملاحظة: جاري استكمال تحميل باقي الرسائل الأقدم في الخلفية؛ قد توجد تفاصيل إضافية أقدم من آخر 50 رسالة."
                     )
+                if has_cached_legacy_order:
+                    lo_status = str(cached_legacy_order.get("orderStatus") or "confirmed_or_active").strip()
+                    lo_items = cached_legacy_order.get("items")
+                    if isinstance(lo_items, list) and len(lo_items) > 1:
+                        items_desc = " + ".join(
+                            f"{it.get('quantity', 1)}× {it.get('productName', '')}"
+                            + (
+                                f" ({' / '.join(p for p in [it.get('productColor'), it.get('productSize')] if p)})"
+                                if (it.get("productColor") or it.get("productSize"))
+                                else ""
+                            )
+                            + (f" [{it.get('productPrice')} ج.م]" if it.get("productPrice") else "")
+                            for it in lo_items[:5]
+                            if isinstance(it, dict)
+                        )
+                    else:
+                        qty_val = cached_legacy_order.get("quantity") or 1
+                        variant_parts = [
+                            str(cached_legacy_order.get("productColor") or "").strip(),
+                            str(cached_legacy_order.get("productSize") or "").strip(),
+                        ]
+                        variant_str = " / ".join(p for p in variant_parts if p)
+                        price_val = cached_legacy_order.get("productPrice")
+                        items_desc = (
+                            f"{qty_val}× {cached_legacy_order.get('productName', '')}"
+                            + (f" ({variant_str})" if variant_str else "")
+                            + (f" بسعر {price_val} ج.م للقطعة" if price_val else "")
+                        )
+                    ship_val = cached_legacy_order.get("shippingCost")
+                    addr_val = str(cached_legacy_order.get("customerAddress") or "").strip()
+                    note_val = str(cached_legacy_order.get("statusNote") or "").strip()
+                    legacy_lines.append(
+                        "  ملخص طلب سابق مستخرج من الشات (لم يُسجّل في قاعدة البيانات بعد — للاستدلال فقط):"
+                    )
+                    legacy_lines.append(
+                        f"    - التفاصيل: {self._sanitize_content(items_desc)}"
+                        + (f" + شحن {ship_val} ج.م" if ship_val is not None else "")
+                    )
+                    if addr_val:
+                        legacy_lines.append(f"    - العنوان: {self._sanitize_content(addr_val)}")
+                    legacy_lines.append(f"    - الحالة في الشات: {lo_status}" + (f" ({self._sanitize_content(note_val)})" if note_val else ""))
+                    if lo_status == "waitlist_or_preorder":
+                        legacy_lines.append(
+                            "    - تنبيه حجز انتظار (Waitlist): هذا المنتج/اللون لم يكن متوفراً وقت المحادثة وتم أخذ بيانات العميل لحجزه عند التوفر — لا تَعِدي بشحنه فوراً بل راجعي التوفر مع فريق المتابعة."
+                        )
                 legacy_lines.extend([
                     "  قواعد إلزامية لحماية تجربة العميل:",
                     "  1. لا ترحّبي به كأنه عميل يتواصل لأول مرة؛ استكملي الحديث بسلاسة بناءً على تاريخ المحادثة.",

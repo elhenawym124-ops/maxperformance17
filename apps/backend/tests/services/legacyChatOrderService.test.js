@@ -461,4 +461,102 @@ describe('legacyChatOrderService', () => {
     expect(callArg.messages[0].image_indices).toEqual([]);
     expect(callArg.messages[1].image_indices).toEqual([1]);
   });
+
+  test('getLegacyOrderSuggestion skips suggestion when a recent active order exists on customer phone (manual/POS order)', async () => {
+    const orderFindFirst = jest
+      .fn()
+      // 1st call: direct conversationId check -> null
+      .mockResolvedValueOnce(null)
+      // 2nd call: customerId / customerPhone check -> existing manual Dashboard order!
+      .mockResolvedValueOnce({ id: 'ord_manual_1', orderNumber: 'ORD-555', status: 'CONFIRMED' });
+
+    getSharedPrismaClient.mockReturnValue({
+      conversation: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'conv_manual_dup',
+          metadata: JSON.stringify({ hasPreConnectionHistory: true }),
+          customer: { id: 'cust_55', firstName: 'منى', lastName: 'أحمد', phone: '' },
+        }),
+      },
+      order: { findFirst: orderFindFirst },
+      message: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'm1', isFromCustomer: true, type: 'TEXT', content: 'رقمي 01001987509', createdAt: new Date() },
+        ]),
+      },
+      product: { findMany: jest.fn().mockResolvedValue([]) },
+    });
+
+    const res = await getLegacyOrderSuggestion('comp_1', 'conv_manual_dup');
+    expect(res.hasSuggestion).toBe(false);
+    expect(res.reason).toBe('already_has_order');
+    expect(res.matchedBy).toBe('customer_or_phone');
+    expect(res.existingOrderNumber).toBe('ORD-555');
+    expect(aiSdkClient.extractLegacyChatOrder).not.toHaveBeenCalled();
+  });
+
+  test('mergeConversationMetadata re-reads fresh metadata to avoid clobbering concurrent historyComplete updates', async () => {
+    const convUpdate = jest.fn().mockResolvedValue({});
+    const mockPrisma = {
+      conversation: {
+        findUnique: jest.fn().mockResolvedValue({
+          metadata: JSON.stringify({
+            hasPreConnectionHistory: true,
+            historyComplete: true,
+            extractedPhone: '01012345678',
+          }),
+        }),
+        update: convUpdate,
+      },
+    };
+
+    // Stale fallback snapshot did NOT yet have historyComplete or extractedPhone
+    const merged = await __testables.mergeConversationMetadata(
+      mockPrisma,
+      'conv_race_1',
+      { legacyOrderAiCache: { cacheVersion: 4, hasSuggestion: true } },
+      { hasPreConnectionHistory: true, historyComplete: false },
+    );
+
+    expect(merged.historyComplete).toBe(true);
+    expect(merged.extractedPhone).toBe('01012345678');
+    expect(merged.legacyOrderAiCache.cacheVersion).toBe(4);
+    expect(convUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  test('selectSmartMessageWindow retains old booking details in 90-message VIP threads while staying <= 50 messages', () => {
+    const longChat = [];
+    for (let i = 0; i < 90; i += 1) {
+      let content = `رسالة متابعة عادية رقم ${i}`;
+      if (i === 5) content = 'عايزة سوت نبيتي 3XL رقمي 01001987509 العنوان كمبوند المدينة المنورة عمارة 22';
+      if (i === 6) content = 'تم حجز الاوردر لحضرتك بسعر 550 والشحن 70';
+      longChat.push({
+        id: `m_${i}`,
+        isFromCustomer: i % 2 === 0,
+        type: 'TEXT',
+        content,
+        createdAt: new Date(Date.now() - (90 - i) * 60000),
+      });
+    }
+
+    const windowed = __testables.selectSmartMessageWindow(longChat, { maxTotal: 50, keepRecent: 35 });
+    expect(windowed.length).toBeLessThanOrEqual(50);
+    expect(windowed.some((m) => m.id === 'm_5')).toBe(true);
+    expect(windowed.some((m) => m.id === 'm_6')).toBe(true);
+    expect(windowed.some((m) => m.id === 'm_89')).toBe(true);
+    expect(windowed.some((m) => m.__synthetic)).toBe(true);
+  });
+
+  test('extractAudioUrlsFromMessage detects voice notes from attachments and inline |AUDIO_URL|', () => {
+    const voiceMsg = {
+      type: 'FILE',
+      content: 'https://cdn.fbsbx.com/v/t59.3654-21/audioclip-12345.mp4',
+      attachments: JSON.stringify([
+        { type: 'audio', url: 'https://cdn.fbsbx.com/v/t59.3654-21/audioclip-12345.mp4' },
+      ]),
+    };
+    expect(__testables.extractAudioUrlsFromMessage(voiceMsg)).toEqual([
+      'https://cdn.fbsbx.com/v/t59.3654-21/audioclip-12345.mp4',
+    ]);
+  });
 });
