@@ -92,6 +92,7 @@ class AgentUpdate(BaseModel):
     agentInstructions: str | None = None
     toolsInstructions: str | None = None
     personaInstructions: str | None = None
+    merchantRules: str | None = None
     allowed_tools: list[str] | None = None
     allowed_skills: list[str] | None = None
     allowed_channels: list[str] | None = None
@@ -394,6 +395,7 @@ class AgentFilesSaveRequest(BaseModel):
     agentInstructions: str | None = None
     toolsInstructions: str | None = None
     personaInstructions: str | None = None
+    merchantRules: str | None = None
     style: str | None = None
     policies: dict[str, Any] | None = None
     config: dict[str, Any] | None = None

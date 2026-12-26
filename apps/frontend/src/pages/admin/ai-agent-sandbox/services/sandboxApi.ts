@@ -154,6 +154,7 @@ export interface AgentProfileResponse {
     'AGENTS.md': string;
     'TOOLS.md': string;
     'PERSONA.md': string;
+    'MERCHANT_RULES.md'?: string;
   };
   allowedTools: string[];
   skills: AgentSkillDetail[];

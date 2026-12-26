@@ -121,6 +121,12 @@ export default function AgentSettingsTab({
     setDraftFiles((prev) => ({ ...prev, "PERSONA.md": val }));
   };
 
+  const handleMerchantRulesChange = (val: string) => {
+    setDraftFiles((prev) => ({ ...prev, "MERCHANT_RULES.md": val }));
+  };
+
+  const merchantRulesText = (draftFiles["MERCHANT_RULES.md"] || "").trim();
+
   return (
     <div className="max-w-3xl space-y-4 sm:space-y-6">
       {!editing && onEdit && (
@@ -222,6 +228,29 @@ export default function AgentSettingsTab({
                   </span>
                 </span>
               </div>
+            </div>
+
+            <hr className="border-t border-border/40" />
+
+            {/* قواعد المتجر الخاصة (طبقة منفصلة محفوظة عند تحديث القالب) */}
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  {t("agentProfiles.settings.merchantRulesLabel", "قواعد متجرك الخاصة")}
+                </label>
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary">
+                  {t("agentProfiles.settings.merchantRulesPreservedBadge", "محفوظة مع تحديثات القالب")}
+                </span>
+              </div>
+              {merchantRulesText ? (
+                <p className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
+                  {draftFiles["MERCHANT_RULES.md"]}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground/40 italic">
+                  {t("agentProfiles.settings.merchantRulesNone", "لا توجد قواعد مخصصة بعد — أضف سياسات متجرك الخاصة هنا دون المساس بتعليمات القالب")}
+                </p>
+              )}
             </div>
 
             <hr className="border-t border-border/40" />
@@ -339,6 +368,30 @@ export default function AgentSettingsTab({
                   );
                 })}
               </div>
+            </div>
+
+            <hr className="border-t border-border/40" />
+
+            {/* قواعد المتجر الخاصة (طبقة منفصلة محفوظة عند تحديث القالب) */}
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <label htmlFor="merchant-rules-input" className="block text-xs font-semibold text-foreground">
+                  {t("agentProfiles.settings.merchantRulesLabel", "قواعد متجرك الخاصة")}
+                </label>
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary">
+                  {t("agentProfiles.settings.merchantRulesPreservedBadge", "محفوظة مع تحديثات القالب")}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-1.5 leading-relaxed">
+                {t("agentProfiles.settings.merchantRulesHint", "تُضاف هذه القواعد فوق القالب الأساسي وتبقى محفوظة تلقائياً عند ترقية الوكيل لإصدارات أحدث.")}
+              </p>
+              <Textarea
+                id="merchant-rules-input"
+                value={draftFiles["MERCHANT_RULES.md"] || ""}
+                onChange={(e) => handleMerchantRulesChange(e.target.value)}
+                placeholder={t("agentProfiles.settings.merchantRulesPlaceholder", "مثال: الاستبدال متاح خلال 14 يوم بدون رسوم إضافية — يمنع تعديل الأسعار — عند السؤال عن الشحن استعلم من الأداة أولاً...")}
+                className="text-base sm:text-sm min-h-[120px] sm:min-h-[130px] resize-y leading-relaxed"
+              />
             </div>
 
             <hr className="border-t border-border/40" />
