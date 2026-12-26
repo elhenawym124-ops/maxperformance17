@@ -57,8 +57,20 @@ def _clean_state(monkeypatch):
     core.reset_fetch_cache()
 
 
-def test_disabled_by_default():
+def test_disabled_by_default(monkeypatch):
+    monkeypatch.setattr(obscura, "_get_setting", lambda attr, default: default)
     assert obscura.is_obscura_enabled() is False
+
+
+def test_reads_cdp_url_from_settings_when_env_unset(monkeypatch):
+    monkeypatch.delenv("OBSCURA_CDP_URL", raising=False)
+    monkeypatch.setattr(
+        obscura,
+        "_get_setting",
+        lambda attr, default: "http://127.0.0.1:9222" if attr == "obscura_cdp_url" else default,
+    )
+    assert obscura.is_obscura_enabled() is True
+    assert obscura._get_cdp_url() == "http://127.0.0.1:9222"
 
 
 def test_skip_render_domains():

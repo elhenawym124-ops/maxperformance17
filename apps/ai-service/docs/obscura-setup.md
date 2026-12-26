@@ -23,9 +23,33 @@ When `OBSCURA_CDP_URL` is unset (the default), Obscura is completely disabled wi
 
 ---
 
-## Activation on Hostinger VPS (2 Steps)
+## Activation on Hostinger VPS
 
-### Step 1 — Start the Isolated Obscura Container
+### Option A — Native Hardened `systemd` Service (Recommended when Docker is not installed)
+
+Obscura ships as a self-contained Rust binary (`obscura-x86_64-linux-no-render-stealth.tar.gz`, ~47 MB, ~13 MB idle RAM) with built-in SSRF blocking, `file://` blocking, and automatic worker RSS recycling (`--worker-max-rss 256`).
+
+```bash
+# Installed in /opt/obscura, running as unprivileged user `obscura` on 127.0.0.1:9222
+systemctl status obscura.service
+curl -s http://127.0.0.1:9222/json/version
+```
+
+Enable in `/var/www/ai-service/.env` (loaded via Pydantic `Settings` and preserved across deploys by `scripts/deploy-remote.sh`):
+
+```env
+OBSCURA_CDP_URL=http://127.0.0.1:9222
+```
+
+Then restart `maxp-ai-service` and `maxp-ai-worker`:
+
+```bash
+pm2 restart maxp-ai-service maxp-ai-worker --update-env
+```
+
+### Option B — Isolated Docker Container (2 Steps)
+
+#### Step 1 — Start the Isolated Obscura Container
 
 ```bash
 cd /path/to/maxp-platform

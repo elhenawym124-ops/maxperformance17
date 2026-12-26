@@ -148,6 +148,23 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     cors_origins: list[str] = Field(default_factory=list)
 
+    obscura_cdp_url: str | None = Field(
+        default=None,
+        description="Optional local Obscura CDP URL (e.g. http://127.0.0.1:9222) for Tier-2 JS rendering",
+    )
+    obscura_max_concurrency: int = Field(
+        default=3,
+        description="Max concurrent Obscura CDP render sessions",
+    )
+    obscura_timeout_seconds: float = Field(
+        default=12.0,
+        description="Hard timeout per page for Obscura CDP rendering",
+    )
+    obscura_settle_seconds: float = Field(
+        default=0.6,
+        description="Post-load settle delay for SPA hydration in Obscura",
+    )
+
     @model_validator(mode="after")
     def validate_required(self) -> Settings:
         if self.environment in ("staging", "production"):

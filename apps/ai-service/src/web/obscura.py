@@ -79,36 +79,59 @@ _EXTRACT_DOM_JS = """(() => {
 })()"""
 
 
+def _get_setting(attr: str, default: Any) -> Any:
+    """Read optional Obscura setting from Pydantic Settings (.env) without failing in unit tests."""
+    try:
+        from src.config import get_settings
+
+        val = getattr(get_settings(), attr, None)
+        return default if val is None else val
+    except Exception:
+        return default
+
+
 def _get_cdp_url() -> str:
-    return (os.environ.get("OBSCURA_CDP_URL") or "").strip().rstrip("/")
+    raw = os.environ.get("OBSCURA_CDP_URL")
+    if raw is None:
+        raw = _get_setting("obscura_cdp_url", "")
+    return str(raw or "").strip().rstrip("/")
 
 
 def is_obscura_enabled() -> bool:
-    """Return True when OBSCURA_CDP_URL is configured."""
+    """Return True when OBSCURA_CDP_URL is configured (process env or .env settings)."""
     return bool(_get_cdp_url())
 
 
 def _get_max_concurrency() -> int:
+    raw = os.environ.get("OBSCURA_MAX_CONCURRENCY")
+    if raw is None:
+        raw = _get_setting("obscura_max_concurrency", 3)
     try:
-        val = int(os.environ.get("OBSCURA_MAX_CONCURRENCY", "3"))
+        val = int(raw)
         return max(1, min(val, 16))
-    except ValueError:
+    except (TypeError, ValueError):
         return 3
 
 
 def _get_default_timeout() -> float:
+    raw = os.environ.get("OBSCURA_TIMEOUT_SECONDS")
+    if raw is None:
+        raw = _get_setting("obscura_timeout_seconds", 12.0)
     try:
-        val = float(os.environ.get("OBSCURA_TIMEOUT_SECONDS", "12"))
+        val = float(raw)
         return max(3.0, min(val, 45.0))
-    except ValueError:
+    except (TypeError, ValueError):
         return 12.0
 
 
 def _get_settle_seconds() -> float:
+    raw = os.environ.get("OBSCURA_SETTLE_SECONDS")
+    if raw is None:
+        raw = _get_setting("obscura_settle_seconds", 0.6)
     try:
-        val = float(os.environ.get("OBSCURA_SETTLE_SECONDS", "0.6"))
+        val = float(raw)
         return max(0.0, min(val, 5.0))
-    except ValueError:
+    except (TypeError, ValueError):
         return 0.6
 
 
