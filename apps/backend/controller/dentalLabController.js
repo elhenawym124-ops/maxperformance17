@@ -1570,6 +1570,7 @@ const listCases = async (req, res) => {
     }
 
     // فلتر الأجندة بتاريخ محدد (يوم معين بالكامل 00:00 إلى 23:59:59)
+    let overdueOr = null;
     const specificDate = req.query.date || (req.query.dueDate && !dueDateFrom && !dueDateTo ? req.query.dueDate : null);
     if (specificDate) {
       const d = parseDate(specificDate);
@@ -1579,7 +1580,15 @@ const listCases = async (req, res) => {
         const end = new Date(d);
         end.setHours(23, 59, 59, 999);
         const targetField = (req.query.dateFilterField === 'dueDate' || req.query.dueDate) ? 'dueDate' : 'receivedDate';
-        where[targetField] = { gte: start, lte: end };
+        // includeOverdue: يوم التسليم المختار + كل المتأخر قبله ولسه ماتسلمش
+        if (targetField === 'dueDate' && req.query.includeOverdue === 'true' && !isTrash) {
+          overdueOr = [
+            { dueDate: { gte: start, lte: end } },
+            { dueDate: { lt: start }, status: { notIn: ['DELIVERED', 'CLOSED'] } },
+          ];
+        } else {
+          where[targetField] = { gte: start, lte: end };
+        }
       }
     }
 
@@ -1639,6 +1648,7 @@ const listCases = async (req, res) => {
     } else if (techOr) {
       where.OR = techOr;
     }
+    if (overdueOr) where.AND = [...(where.AND || []), { OR: overdueOr }];
 
     const { pageNum, limitNum, skip } = parsePagination(req.query);
     const prisma = getSharedPrismaClient();
@@ -1646,7 +1656,9 @@ const listCases = async (req, res) => {
       prisma.dentalLabCase.findMany({
         where,
         include: CASE_LIST_INCLUDE,
-        orderBy: [{ receivedDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: overdueOr
+          ? [{ dueDate: 'desc' }, { createdAt: 'desc' }]
+          : [{ receivedDate: 'desc' }, { createdAt: 'desc' }],
         skip,
         take: limitNum,
       }),

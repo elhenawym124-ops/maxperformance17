@@ -26,6 +26,7 @@ export const DentalCasesTableHeader: React.FC<DentalCasesTableHeaderProps> = ({
         <th className="text-right py-2.5 px-3 whitespace-nowrap">المريض</th>
         <th className="text-right py-2.5 px-3 whitespace-nowrap">الطبيب / العيادة</th>
         <th className="text-right py-2.5 px-3 whitespace-nowrap">نوع الشغل</th>
+        <th className="text-right py-2.5 px-3 whitespace-nowrap">الوحدات</th>
         <th className="text-right py-2.5 px-3 whitespace-nowrap">الأولوية</th>
         <th className="text-right py-2.5 px-3 whitespace-nowrap">الفني</th>
         <th className="text-right py-2.5 px-3 whitespace-nowrap">الحالة</th>

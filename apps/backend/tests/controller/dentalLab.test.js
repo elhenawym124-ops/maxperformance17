@@ -500,6 +500,38 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
       expect(res.payload.data.total).toBe(1);
     });
 
+    const listWhere = async (query) => {
+      const prisma = createPrisma();
+      prisma.dentalLabCase.count.mockResolvedValue(0);
+      getSharedPrismaClient.mockReturnValue(prisma);
+      await controller.listCases(req({ query }), createResponse());
+      return prisma.dentalLabCase.findMany.mock.calls[0][0].where;
+    };
+    const dueQuery = { date: '2026-12-24', dueDate: '2026-12-24', dateFilterField: 'dueDate' };
+
+    test('includeOverdue adds earlier undelivered cases to the due-date filter', async () => {
+      const where = await listWhere({ ...dueQuery, includeOverdue: 'true' });
+      const [day, late] = where.AND[0].OR;
+      expect(where.dueDate).toBeUndefined();
+      expect(late.dueDate.lt).toEqual(day.dueDate.gte);
+      expect(late.status).toEqual({ notIn: ['DELIVERED', 'CLOSED'] });
+    });
+
+    test('includeOverdue keeps search, technician and overdue-tab conditions', async () => {
+      const where = await listWhere({
+        ...dueQuery, includeOverdue: 'true', search: 'محمد', technicianId: 'tech-1', overdueOnly: 'true',
+      });
+      expect(where.AND).toHaveLength(3);
+      expect(where.dueDate).toEqual({ lt: expect.any(Date) });
+      expect(where.status).toEqual({ notIn: ['DELIVERED', 'CLOSED'] });
+    });
+
+    test('due-date filter stays a single day without includeOverdue', async () => {
+      const where = await listWhere(dueQuery);
+      expect(where.AND).toBeUndefined();
+      expect(where.dueDate).toEqual({ gte: expect.any(Date), lte: expect.any(Date) });
+    });
+
     test('rejects an invalid status filter', async () => {
       const prisma = createPrisma();
       getSharedPrismaClient.mockReturnValue(prisma);

@@ -998,6 +998,7 @@ export const fetchCases = async (params?: {
   receivedDateTo?: string;
   date?: string;
   dateFilterField?: "receivedDate" | "dueDate";
+  includeOverdue?: boolean;
   page?: number;
   limit?: number;
 }): Promise<CasesListResult> => {

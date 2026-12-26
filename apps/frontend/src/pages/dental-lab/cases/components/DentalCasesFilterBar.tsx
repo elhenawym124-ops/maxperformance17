@@ -33,6 +33,8 @@ export interface DentalCasesFilterBarProps {
   clearAllFilters: () => void;
   onRefresh: () => void;
   onExportExcel: () => void;
+  onPrintList?: () => void;
+  printBusy?: boolean;
   onOpenKiosk: () => void;
   onOpenQuickOrder: () => void;
   setAgendaDate: (val: string) => void;
@@ -71,6 +73,8 @@ export const DentalCasesFilterBar: React.FC<DentalCasesFilterBarProps> = ({
   clearAllFilters,
   onRefresh,
   onExportExcel,
+  onPrintList,
+  printBusy,
   onOpenKiosk,
   onOpenQuickOrder,
   setAgendaDate,
@@ -106,6 +110,8 @@ export const DentalCasesFilterBar: React.FC<DentalCasesFilterBarProps> = ({
           onOpenKiosk={onOpenKiosk}
           onRefresh={onRefresh}
           onExportExcel={onExportExcel}
+          onPrintList={onPrintList}
+          printBusy={printBusy}
           onOpenQuickOrder={onOpenQuickOrder}
         />
       </div>

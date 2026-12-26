@@ -80,6 +80,8 @@ export function DentalCasesTab() {
     handleBulkRestore,
     handleBulkTransferDoctor,
     handleExportCasesExcel,
+    handlePrintCasesList,
+    printBusy,
     handleSaved,
     handleTrashCase,
     handleRestoreCase,
@@ -133,6 +135,8 @@ export function DentalCasesTab() {
         clearAllFilters={clearAllFilters}
         onRefresh={() => refresh()}
         onExportExcel={handleExportCasesExcel}
+        onPrintList={handlePrintCasesList}
+        printBusy={printBusy}
         onOpenKiosk={() => setKioskOpen(true)}
         onOpenQuickOrder={() => setQuickOrderOpen(true)}
         setAgendaDate={setAgendaDate}

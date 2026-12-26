@@ -5,6 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalCasesTab from "../../DentalCasesTab";
+import { fetchCases } from "../../shared";
 
 // Mock react-i18next
 const mockT = (key: string, options?: Record<string, unknown>) => {
@@ -199,6 +200,50 @@ describe("DentalCasesTab Modular Component", () => {
     // Patient names
     expect(screen.getByText("أحمد إبراهيم")).toBeInTheDocument();
     expect(screen.getByText("سارة مجدي")).toBeInTheDocument();
+  });
+
+  it("asks for overdue cases only when filtering by due date", async () => {
+    render(
+      <MemoryRouter initialEntries={["/?date=2026-12-24&dateField=dueDate"]}>
+        <DentalCasesTab />
+      </MemoryRouter>
+    );
+    await waitFor(() =>
+      expect(fetchCases).toHaveBeenCalledWith(
+        expect.objectContaining({ dueDate: "2026-12-24", includeOverdue: "true" })
+      )
+    );
+    cleanup();
+    vi.mocked(fetchCases).mockClear();
+    render(
+      <MemoryRouter initialEntries={["/?date=2026-12-24"]}>
+        <DentalCasesTab />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(fetchCases).toHaveBeenCalled());
+    expect(vi.mocked(fetchCases).mock.calls[0]?.[0]).not.toHaveProperty("includeOverdue");
+  });
+
+  it("prints every page of the filtered cases", async () => {
+    render(
+      <MemoryRouter initialEntries={["/?doctorId=doc-1&date=2026-12-24&dateField=dueDate"]}>
+        <DentalCasesTab />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByText("CS-101")).toBeInTheDocument());
+    vi.mocked(fetchCases)
+      .mockResolvedValueOnce({ data: [mockCases[0]], total: 201, trashCount: 0 } as never)
+      .mockResolvedValueOnce({ data: [mockCases[1]], total: 201, trashCount: 0 } as never);
+    fireEvent.click(screen.getByLabelText("طباعة قائمة الحالات"));
+    await waitFor(() => expect(document.querySelector("iframe")).not.toBeNull());
+    const html = document.querySelector("iframe")?.srcdoc ?? "";
+    expect(html).toContain("CS-101");
+    expect(html).toContain("CS-102");
+    expect(html).toContain(`تاريخ التسليم: ${new Date(2026, 11, 24).toLocaleDateString("ar-EG")}`);
+    expect(fetchCases).toHaveBeenLastCalledWith(
+      expect.objectContaining({ doctorId: "doc-1", page: 2, limit: 200 })
+    );
+    document.querySelector("iframe")?.remove();
   });
 
   it("allows switching layout mode between Table and Kanban", async () => {

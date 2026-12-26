@@ -6,6 +6,7 @@ import {
   ScanLine,
   RefreshCw,
   FileSpreadsheet,
+  Printer,
   Stethoscope,
 } from "lucide-react";
 
@@ -15,6 +16,8 @@ export interface DentalCasesFilterActionsProps {
   onOpenKiosk: () => void;
   onRefresh: () => void;
   onExportExcel: () => void;
+  onPrintList?: () => void;
+  printBusy?: boolean;
   onOpenQuickOrder: () => void;
 }
 
@@ -24,6 +27,8 @@ export const DentalCasesFilterActions: React.FC<DentalCasesFilterActionsProps> =
   onOpenKiosk,
   onRefresh,
   onExportExcel,
+  onPrintList,
+  printBusy,
   onOpenQuickOrder,
 }) => {
   const { t } = useTranslation();
@@ -92,6 +97,20 @@ export const DentalCasesFilterActions: React.FC<DentalCasesFilterActionsProps> =
       >
         <FileSpreadsheet className="w-3.5 h-3.5" />
       </button>
+
+      {/* Print list */}
+      {onPrintList && (
+        <button
+          type="button"
+          onClick={onPrintList}
+          disabled={printBusy}
+          className="p-1.5 border border-border dark:border-border bg-card hover:bg-muted dark:hover:bg-muted text-foreground dark:text-muted-foreground rounded-xl transition-colors disabled:opacity-50"
+          title="طباعة قائمة الحالات"
+          aria-label="طباعة قائمة الحالات"
+        >
+          <Printer className="w-3.5 h-3.5" />
+        </button>
+      )}
 
       {/* New Quick Order Primary CTA */}
       <button

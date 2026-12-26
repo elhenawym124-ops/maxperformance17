@@ -110,6 +110,9 @@ export const DentalCasesTableRow: React.FC<DentalCasesTableRowProps> = ({
           <span className="text-muted-foreground">-</span>
         )}
       </td>
+      <td className="py-2 px-3 whitespace-nowrap font-mono tabular-nums font-semibold text-foreground dark:text-muted-foreground">
+        {(dentalCase.unitsCount || 1).toLocaleString("ar-EG")}
+      </td>
       <td className="py-2 px-3 whitespace-nowrap">
         {dentalCase.priority !== "NORMAL" ? (
           statusBadge(PRIORITY_CONFIG, dentalCase.priority)

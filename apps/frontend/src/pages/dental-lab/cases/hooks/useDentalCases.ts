@@ -13,9 +13,11 @@ import {
   fetchDoctors,
   fetchTechnicians,
   fetchWorkTypes,
+  fmtDate,
 } from "../../shared";
 import { useDentalCasesBulk } from "./useDentalCasesBulk";
 import { useDentalCaseActions } from "./useDentalCaseActions";
+import { printCasesList } from "../utils/printCasesList";
 
 export function useDentalCases() {
   const { t } = useTranslation();
@@ -318,37 +320,54 @@ export function useDentalCases() {
     }
   }, []);
 
+  const buildFilterParams = useCallback(() => {
+    const params: Record<string, unknown> = {};
+    if (viewMode === "TRASH") {
+      params.trash = "true";
+    } else if (viewMode === "OVERDUE") {
+      params.overdue = "true";
+      params.overdueOnly = "true";
+    }
+    if (status) params.status = status;
+    if (doctorId) params.doctorId = doctorId;
+    if (workTypeId) params.workTypeId = workTypeId;
+    if (priority) params.priority = priority;
+    if (paymentStatus) params.paymentStatus = paymentStatus;
+    if (technicianId) params.technicianId = technicianId;
+    if (search) params.search = search;
+    if (agendaDate) {
+      params.date = agendaDate;
+      params.dateFilterField = agendaField;
+      params[agendaField === "dueDate" ? "dueDate" : "date"] = agendaDate;
+      if (agendaField === "dueDate") params.includeOverdue = "true";
+    } else if (dateRangePreset && dateRangePreset !== "ALL") {
+      params.dateRange = dateRangePreset;
+    }
+    return params;
+  }, [
+    agendaDate,
+    agendaField,
+    dateRangePreset,
+    doctorId,
+    paymentStatus,
+    priority,
+    search,
+    status,
+    technicianId,
+    viewMode,
+    workTypeId,
+  ]);
+
   const refresh = useCallback(
     async (opts?: { silent?: boolean }) => {
       if (!opts?.silent) setLoading(true);
       try {
-        const params: Record<string, unknown> = {
+        const res = await fetchCases({
+          ...buildFilterParams(),
           page,
           pageSize,
           limit: pageSize,
-        };
-        if (viewMode === "TRASH") {
-          params.trash = "true";
-        } else if (viewMode === "OVERDUE") {
-          params.overdue = "true";
-          params.overdueOnly = "true";
-        }
-        if (status) params.status = status;
-        if (doctorId) params.doctorId = doctorId;
-        if (workTypeId) params.workTypeId = workTypeId;
-        if (priority) params.priority = priority;
-        if (paymentStatus) params.paymentStatus = paymentStatus;
-        if (technicianId) params.technicianId = technicianId;
-        if (search) params.search = search;
-        if (agendaDate) {
-          params.date = agendaDate;
-          params.dateFilterField = agendaField;
-          params[agendaField === "dueDate" ? "dueDate" : "date"] = agendaDate;
-        } else if (dateRangePreset && dateRangePreset !== "ALL") {
-          params.dateRange = dateRangePreset;
-        }
-
-        const res = await fetchCases(params as never);
+        } as never);
         setCases(res.data);
         setTotal(res.total);
         if (typeof res.trashCount === "number") {
@@ -360,22 +379,7 @@ export function useDentalCases() {
         if (!opts?.silent) setLoading(false);
       }
     },
-    [
-      agendaDate,
-      agendaField,
-      dateRangePreset,
-      doctorId,
-      page,
-      paymentStatus,
-      priority,
-      search,
-      status,
-      technicianId,
-      viewMode,
-      workTypeId,
-      pageSize,
-      t,
-    ]
+    [buildFilterParams, page, pageSize, t]
   );
 
   useEffect(() => {
@@ -413,6 +417,36 @@ export function useDentalCases() {
     setCreateOpen,
     setEditingCase,
   });
+
+  // Prints every case matching the current filters, not just the visible page
+  const [printBusy, setPrintBusy] = useState(false);
+  const handlePrintCasesList = async () => {
+    if (printBusy) return;
+    setPrintBusy(true);
+    try {
+      const limit = 200;
+      const all = new Map<string, DentalLabCase>();
+      for (let p = 1, pages = 1; p <= pages; p++) {
+        const res = await fetchCases({ ...buildFilterParams(), page: p, limit } as never);
+        res.data.forEach((c) => all.set(c.id, c));
+        pages = Math.ceil(res.total / limit);
+      }
+      if (all.size === 0) {
+        toast.error("لا توجد حالات لطباعتها");
+        return;
+      }
+      printCasesList([...all.values()], {
+        filterLabel: agendaDate
+          ? `${agendaField === "dueDate" ? "تاريخ التسليم" : "تاريخ الدخول"}: ${fmtDate(`${agendaDate}T00:00`)}`
+          : undefined,
+        daysOverdue: (c) => (actions.isCaseOverdue(c) ? actions.getDaysOverdue(c) : 0),
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "فشلت طباعة قائمة الحالات");
+    } finally {
+      setPrintBusy(false);
+    }
+  };
 
   const activeFiltersCount = [
     Boolean(status),
@@ -513,6 +547,8 @@ export function useDentalCases() {
     actionBusyId: actions.actionBusyId,
     uploadingId: actions.uploadingId,
     handleExportCasesExcel: actions.handleExportCasesExcel,
+    handlePrintCasesList,
+    printBusy,
     handleSaved: actions.handleSaved,
     handleTrashCase: actions.handleTrashCase,
     handleRestoreCase: actions.handleRestoreCase,
