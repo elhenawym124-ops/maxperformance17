@@ -417,7 +417,7 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
             from src.llm.key_resolver import get_active_key
             google_key = await get_active_key("GOOGLE")
             if google_key:
-                for g_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"):
+                for g_model in ("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3-flash-preview"):
                     gen_cfg: dict[str, Any] = {"temperature": 0.0, "maxOutputTokens": 800}
                     if g_model.startswith("gemini-2.5"):
                         gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
@@ -444,20 +444,28 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                     def _run_gemini_search(req_obj=g_req):
                         with _safe_urlopen(req_obj, timeout=20.0) as r:
                             return json.loads(r.read().decode("utf-8", errors="ignore"))
-                    try:
-                        g_data = await loop.run_in_executor(None, _run_gemini_search)
-                    except urllib.error.HTTPError as he:
-                        body_err = ""
+                    g_data = None
+                    for attempt in range(2):
                         try:
-                            body_err = he.read().decode("utf-8", errors="ignore")[:180]
-                        except Exception:
-                            pass
-                        provider_errors.append(f"gemini({g_model}):HTTP{he.code}")
-                        logger.warning("web_search.gemini_http_error", model=g_model, status=he.code, detail=body_err)
-                        continue
-                    except Exception as exc:
-                        provider_errors.append(f"gemini({g_model}):{type(exc).__name__}")
-                        logger.warning("web_search.gemini_failed", model=g_model, error=str(exc)[:160])
+                            g_data = await loop.run_in_executor(None, _run_gemini_search)
+                            break
+                        except urllib.error.HTTPError as he:
+                            body_err = ""
+                            try:
+                                body_err = he.read().decode("utf-8", errors="ignore")[:180]
+                            except Exception:
+                                pass
+                            if he.code in (500, 503) and attempt == 0:
+                                await asyncio.sleep(0.8)
+                                continue
+                            provider_errors.append(f"gemini({g_model}):HTTP{he.code}")
+                            logger.warning("web_search.gemini_http_error", model=g_model, status=he.code, detail=body_err)
+                            break
+                        except Exception as exc:
+                            provider_errors.append(f"gemini({g_model}):{type(exc).__name__}")
+                            logger.warning("web_search.gemini_failed", model=g_model, error=str(exc)[:160])
+                            break
+                    if not isinstance(g_data, dict):
                         continue
 
                     candidates = g_data.get("candidates") or []
