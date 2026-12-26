@@ -1,0 +1,41 @@
+# Standalone isolated Obscura headless JS renderer for MaxP ai-service.
+#
+# Security guarantees:
+# - Bound strictly to 127.0.0.1:9222 (never exposed to the public internet)
+# - Runs on an isolated bridge network (no access to Postgres, Redis, or backend DBs)
+# - Read-only root filesystem, all Linux capabilities dropped, strict CPU/RAM/PID caps
+#
+# Usage on VPS:
+#   docker compose -f apps/ai-service/docker-compose.obscura.yml up -d
+#   curl -s http://127.0.0.1:9222/json/version
+#
+# Then enable in apps/ai-service/.env:
+#   OBSCURA_CDP_URL=http://127.0.0.1:9222        # when ai-service reaches host loopback
+#   # OR (when maxp-ai-service runs in Docker bridge mode and connects to obscura-isolated):
+#   # OBSCURA_CDP_URL=http://maxp-obscura:9222
+
+services:
+  obscura:
+    image: h4ckf0r0day/obscura:latest
+    container_name: maxp-obscura
+    command: ["serve", "--host", "0.0.0.0", "--port", "9222", "--stealth"]
+    ports:
+      - "127.0.0.1:9222:9222"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    networks:
+      - obscura-isolated
+    restart: unless-stopped
+
+networks:
+  obscura-isolated:
+    name: maxp-obscura-isolated
+    driver: bridge

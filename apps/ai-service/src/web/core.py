@@ -31,6 +31,12 @@ from src.web.extract import (
     extract_meta,
     extract_readable,
 )
+from src.web.obscura import (
+    fetch_via_obscura,
+    is_obscura_enabled,
+    reset_obscura_state,
+    should_skip_obscura,
+)
 from src.web.policy import WebPolicy, check_quota, load_web_policy, note_fetch
 from src.web.safety import (
     BOT_USER_AGENT,
@@ -199,6 +205,34 @@ def _blocked(code: str, message: str, status: int | None = None, latency_ms: int
     return payload
 
 
+async def _try_obscura(
+    url: str,
+    policy: WebPolicy,
+) -> tuple[dict[str, str] | None, tuple[str, str] | None]:
+    """Attempt local JS rendering via Obscura CDP with post-render policy checks.
+
+    Returns ``(rendered, blocked_error)`` where ``blocked_error`` is ``(code, message)``
+    only when a client-side redirect violates SSRF, domain policy, or paywall rules.
+    """
+    if not is_obscura_enabled() or should_skip_obscura(url):
+        return None, None
+    try:
+        rendered = await fetch_via_obscura(url)
+    except FetchBlockedError as exc:
+        return None, (exc.code, exc.message)
+    if not rendered:
+        return None, None
+
+    final_url = (rendered.get("final_url") or url).strip()
+    if final_url and final_url.startswith(("http://", "https://")) and final_url != url:
+        final_host = (urlparse(final_url).hostname or "").lower()
+        if not domain_allowed(final_host, policy.allow_domains, policy.deny_domains):
+            return None, ("DOMAIN_NOT_ALLOWED", f"Redirect target not allowed: {final_host}")
+        if is_paywalled(final_host):
+            return None, ("PAYWALLED_OR_RESTRICTED", f"Redirect target is paywalled: {final_host}")
+    return rendered, None
+
+
 async def fetch_page(
     url: str,
     *,
@@ -294,6 +328,13 @@ async def fetch_page(
     status_code = 0
     headers: Any = {}
     body = ""
+    content = ""
+    extractor = ""
+    meta: dict[str, Any] = {}
+    rendered_via: str | None = None
+    ob_title = ""
+    obscura_attempted = False
+    recovered_from_403 = False
 
     for _hop in range(max_redirects + 1):
         try:
@@ -301,6 +342,26 @@ async def fetch_page(
                 None, _fetch_static, current_url, timeout
             )
         except urllib.error.HTTPError as exc:
+            if exc.code == 403 and not raw and render_mode != "never" and is_obscura_enabled():
+                obscura_attempted = True
+                ob, blocked_err = await _try_obscura(current_url, policy)
+                if blocked_err:
+                    await _audit(blocked_err[0])
+                    return _blocked(blocked_err[0], blocked_err[1])
+                if ob and ob.get("html"):
+                    ob_url = ob.get("final_url") or current_url
+                    ob_meta = extract_meta(ob["html"])
+                    ob_content, ob_extractor = extract_readable(ob["html"], ob_url)
+                    if ob_content.strip():
+                        current_url = ob_url
+                        body = ob["html"]
+                        meta = ob_meta
+                        content = ob_content
+                        extractor = ob_extractor
+                        rendered_via = "obscura"
+                        ob_title = ob.get("title") or ""
+                        recovered_from_403 = True
+                        break
             code = "ACCESS_DENIED" if exc.code in {401, 402, 403} else "HTTP_ERROR"
             await _audit(code, error=str(exc.code))
             return _blocked(code, f"HTTP {exc.code}", status=exc.code)
@@ -341,35 +402,59 @@ async def fetch_page(
         await _audit("SUCCESS", results=1)
         return {"success": True, "url": current_url, "body": body}
 
-    content_type = ""
-    try:
-        content_type = str((headers or {}).get("Content-Type") or "").lower() if headers is not None else ""
-    except Exception:
+    if not recovered_from_403:
         content_type = ""
+        try:
+            content_type = str((headers or {}).get("Content-Type") or "").lower() if headers is not None else ""
+        except Exception:
+            content_type = ""
 
-    if "text/markdown" in content_type:
-        content, extractor, meta = body.strip(), "markdown", {}
-    else:
-        meta = extract_meta(body)
-        content, extractor = extract_readable(body, current_url)
+        if "text/markdown" in content_type:
+            content, extractor, meta = body.strip(), "markdown", {}
+        else:
+            meta = extract_meta(body)
+            content, extractor = extract_readable(body, current_url)
 
-    rendered_via: str | None = None
     if render_mode == "always" or (render_mode == "auto" and len(content) < MIN_READABLE_CHARS):
-        reader_text = await _fetch_via_reader(current_url)
-        if len(reader_text) > len(content):
-            content, extractor, rendered_via = reader_text, "reader", "jina"
+        # Tier 2: local Obscura JS renderer (opt-in via OBSCURA_CDP_URL)
+        if not obscura_attempted:
+            obscura_attempted = True
+            ob, blocked_err = await _try_obscura(current_url, policy)
+            if blocked_err:
+                await _audit(blocked_err[0])
+                return _blocked(blocked_err[0], blocked_err[1])
+            if ob and ob.get("html"):
+                ob_url = ob.get("final_url") or current_url
+                ob_meta = extract_meta(ob["html"])
+                ob_content, ob_extractor = extract_readable(ob["html"], ob_url)
+                if len(ob_content) > len(content):
+                    content, extractor, rendered_via = ob_content, ob_extractor, "obscura"
+                    body = ob["html"]
+                    current_url = ob_url
+                    ob_title = ob.get("title") or ob_title
+                    if isinstance(meta, dict):
+                        meta = {**meta, **{k: v for k, v in ob_meta.items() if v}}
+                    else:
+                        meta = ob_meta
 
-    title = ""
-    try:
-        import re
+        # Tier 3: Jina Reader fallback if Obscura was off/skipped/failed or still thin
+        if rendered_via is None or (render_mode == "auto" and len(content) < MIN_READABLE_CHARS):
+            reader_text = await _fetch_via_reader(current_url)
+            if len(reader_text) > len(content):
+                content, extractor, rendered_via = reader_text, "reader", "jina"
 
-        match = re.search(r"<title[^>]*>(.*?)</title>", body or "", re.IGNORECASE | re.DOTALL)
-        if match:
-            import html as html_lib
+    title = ob_title
+    if not title:
+        try:
+            import re
 
-            title = re.sub(r"\s+", " ", html_lib.unescape(match.group(1))).strip()
-    except Exception:
-        title = ""
+            match = re.search(r"<title[^>]*>(.*?)</title>", body or "", re.IGNORECASE | re.DOTALL)
+            if match:
+                import html as html_lib
+
+                title = re.sub(r"\s+", " ", html_lib.unescape(match.group(1))).strip()
+        except Exception:
+            title = ""
 
     doc: dict[str, Any] = {
         "url": current_url,
@@ -392,6 +477,7 @@ async def fetch_page(
 
 
 def reset_fetch_cache() -> None:
-    """Test hook: clear the URL cache and robots cache."""
+    """Test hook: clear the URL cache, robots cache, and Obscura breaker state."""
     _FETCH_CACHE.clear()
     _ROBOTS_CACHE.clear()
+    reset_obscura_state()
