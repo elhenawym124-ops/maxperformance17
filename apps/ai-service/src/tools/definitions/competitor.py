@@ -617,6 +617,12 @@ _DISCOVERY_BLOCKED_DOMAINS = {
     "yellowpages.com.eg",
     "alexschools.info",
     "elmenus.com",
+    "cities.google",
+    "support.google.com",
+    "play.google.com",
+    "about.google",
+    "business.google.com",
+    "apps.apple.com",
 }
 
 

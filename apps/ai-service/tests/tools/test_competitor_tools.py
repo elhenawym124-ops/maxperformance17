@@ -743,3 +743,11 @@ async def test_competitor_ad_library_search_supports_competitor_diff_and_sync(mo
     assert sync_res["success"] is True and sync_res["synced"] is True
     assert sync_res["newAdsCount"] == 1 and sync_res["stoppedAdsCount"] == 1
     assert calls[1][0] == "POST" and calls[1][1] == "/api/v1/competitors/ads/sync/c1"
+
+
+def test_discovery_blocked_domains_exclude_google_meta_and_appstore_pages():
+    from src.tools.definitions.competitor import _DISCOVERY_BLOCKED_DOMAINS
+
+    for noisy in ("cities.google", "support.google.com", "play.google.com", "apps.apple.com"):
+        assert noisy in _DISCOVERY_BLOCKED_DOMAINS
+
