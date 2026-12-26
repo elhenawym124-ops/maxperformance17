@@ -346,7 +346,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
       )}
 
       <div className="rounded-2xl border border-border/70 bg-muted/50 transition-colors focus-within:border-primary/50">
-        {contextBar && <div className="flex items-center gap-2 px-3 py-1.5">{contextBar}</div>}
+        {contextBar && <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-1.5">{contextBar}</div>}
         <div className={cn("space-y-1.5 rounded-2xl bg-card p-2", contextBar && "border-t border-border/70")}>
           {/* Attachments Strip */}
           {attachments.length > 0 && (

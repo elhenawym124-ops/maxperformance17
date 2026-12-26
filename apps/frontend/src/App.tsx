@@ -1364,6 +1364,9 @@ const AgentChatLegacyRedirect: React.FC = () => {
 const AgentApprovalsInboxPage = React.lazy(
   () => import("./pages/admin/agent-approvals/AgentApprovalsInboxPage"),
 );
+const CompanyAIScheduler = React.lazy(
+  () => import("./pages/admin/CompanyAIScheduler"),
+);
 const BookingManagementPage = React.lazy(
   () => import("./pages/admin/BookingManagementPage"),
 );
@@ -10057,6 +10060,20 @@ const AppContent = () => {
                   element={
                     <Layout fullWidth>
                       <AgentApprovalsInboxPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/admin/agent-skills"
+                  element={<Navigate to="/admin/ai-hub?tab=skills" replace />}
+                />
+                <Route
+                  path="/admin/ai-scheduler"
+                  element={
+                    <Layout fullWidth>
+                      <React.Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
+                        <CompanyAIScheduler />
+                      </React.Suspense>
                     </Layout>
                   }
                 />

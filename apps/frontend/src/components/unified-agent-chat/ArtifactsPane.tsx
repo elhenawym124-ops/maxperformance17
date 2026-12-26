@@ -105,7 +105,7 @@ export const ArtifactsPane: React.FC<{ artifacts: ExtractedArtifact[]; onClose: 
   return (
     <aside
       aria-label="المخرجات والملفات"
-      className="flex w-[300px] shrink-0 flex-col border-s border-border/70 bg-muted/20 max-md:w-full max-md:border-s-0 max-md:border-t"
+      className="flex w-[260px] xl:w-[300px] shrink-0 flex-col border-s border-border/70 bg-muted/20 max-md:w-full max-md:border-s-0 max-md:border-t"
     >
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
