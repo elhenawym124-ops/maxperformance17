@@ -1635,24 +1635,6 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
     if getattr(provider_response, "reasoning_content", None) and not getattr(ctx, "reasoning_content", None):
         ctx.reasoning_content = provider_response.reasoning_content
 
-    if (
-        getattr(ctx, "pending_platform_update_ids", None)
-        and (ctx.final_reply or "").strip()
-        and not getattr(ctx, "escalation_requested", False)
-    ):
-        try:
-            from src.services.platform_escalation_service import (
-                ensure_updates_mentioned_in_reply,
-                mark_updates_notified,
-            )
-
-            pending_updates = getattr(ctx, "pending_platform_updates", None) or []
-            if pending_updates:
-                ctx.final_reply = ensure_updates_mentioned_in_reply(ctx.final_reply or "", pending_updates)
-            await mark_updates_notified(ctx.session, list(ctx.pending_platform_update_ids))
-        except Exception as notify_err:
-            logger.warning("platform_updates_mark_notified_failed", error=str(notify_err))
-
     ctx.llm_result = provider_response
     return ctx
 
@@ -1906,6 +1888,16 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
     active_order_ctx = getattr(ctx, "active_order_block", "") or ""
     if active_order_ctx:
         time_ctx = f"{time_ctx}\n\n{active_order_ctx}"
+    pending_platform_updates = getattr(ctx, "pending_platform_updates", None) or []
+    if pending_platform_updates:
+        try:
+            from src.services.platform_escalation_service import build_merchant_updates_prompt_block
+
+            updates_turn_block = build_merchant_updates_prompt_block(pending_platform_updates)
+            if updates_turn_block:
+                time_ctx = f"{time_ctx}\n\n{updates_turn_block}"
+        except Exception:
+            pass
     # Pin exact turn time suffix so follow-up tool rounds stay byte-identical for DeepSeek KV Cache
     ctx._turn_time_ctx = time_ctx
     if isinstance(user_content, str):
