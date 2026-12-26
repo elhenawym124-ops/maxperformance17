@@ -1,8 +1,121 @@
+const axios = require('axios');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { FacebookAdLibraryService } = require('./facebookAdLibraryService');
 const { getCompanyAdsAccessToken } = require('../controller/facebookAds/_shared/tokens');
+const redisCacheService = require('./redisCacheService');
+const {
+  CACHE_TTL,
+  resolveCompanySecretKey,
+  consumePlatformQuota,
+} = require('./competitorIntelConnectors');
 
 const getPrisma = () => getSharedPrismaClient();
+
+const EU_UK_COUNTRIES = new Set([
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE',
+  'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'UK',
+]);
+
+function normalizeManagedAdItem(raw, provider) {
+  const id = String(raw.ad_archive_id || raw.adArchiveID || raw.id || raw.ad_id || '').trim();
+  if (!id) return null;
+  const snap = raw.snapshot || {};
+  const title = raw.title || snap.title || (Array.isArray(raw.ad_creative_link_titles) ? raw.ad_creative_link_titles[0] : null);
+  const body = raw.body?.text || snap.body?.text || raw.ad_creative_body
+    || (Array.isArray(raw.ad_creative_bodies) ? raw.ad_creative_bodies[0] : '') || '';
+  const startRaw = raw.start_date || raw.startDate || raw.ad_delivery_start_time || null;
+  const stopRaw = raw.end_date || raw.endDate || raw.ad_delivery_stop_time || (raw.is_active === false ? new Date().toISOString() : null);
+  const startIso = typeof startRaw === 'number' ? new Date(startRaw * 1000).toISOString() : startRaw;
+  const stopIso = typeof stopRaw === 'number' ? new Date(stopRaw * 1000).toISOString() : stopRaw;
+  return {
+    id,
+    ad_delivery_start_time: startIso || null,
+    ad_delivery_stop_time: stopIso || null,
+    ad_creative_link_titles: title ? [String(title)] : [],
+    ad_creative_bodies: body ? [String(body)] : [],
+    ad_snapshot_url: raw.ad_snapshot_url || raw.url || `https://www.facebook.com/ads/library/?id=${encodeURIComponent(id)}`,
+    page_id: raw.page_id || raw.pageID || snap.page_id || null,
+    page_name: raw.page_name || raw.pageName || snap.page_name || null,
+    publisher_platforms: Array.isArray(raw.publisher_platform || raw.publisher_platforms)
+      ? (raw.publisher_platform || raw.publisher_platforms)
+      : ['facebook'],
+    _provider: provider,
+  };
+}
+
+/**
+ * Fallback for non-EU commercial ads (e.g. Egypt) where Meta's official /ads_archive API returns [].
+ * Supports BYOK or Platform SearchApi / Apify with 24h Redis cache and per-company platform daily quota.
+ */
+async function fetchCommercialAdsViaManagedProvider(companyId, { searchTerms, pageIds, countries, limit = 25, adActiveStatus = 'ALL', adLibraryWebUrl }) {
+  const country = (Array.isArray(countries) && countries[0] ? countries[0] : 'EG').toUpperCase();
+  const targetKey = (Array.isArray(pageIds) && pageIds[0]) ? `page:${pageIds[0]}` : `q:${String(searchTerms || '').toLowerCase().trim()}`;
+  const cacheKey = `competitor:adlib:${country}:${targetKey}`;
+
+  const cached = await redisCacheService.get(cacheKey).catch(() => null);
+  if (cached && Array.isArray(cached.ads)) {
+    return { success: true, ads: cached.ads, source: cached.source, cached: true };
+  }
+
+  // 1. SearchApi (BYOK -> Platform)
+  const byokSearchApi = await resolveCompanySecretKey(companyId, 'searchApiKey');
+  const platformSearchApi = String(process.env.SEARCHAPI_API_KEY || '').trim() || null;
+  const searchApiKey = byokSearchApi || platformSearchApi;
+  if (searchApiKey) {
+    const usingPlatform = Boolean(!byokSearchApi && platformSearchApi);
+    if (usingPlatform) {
+      const qCheck = await consumePlatformQuota(companyId, 'searchapi_ad_library');
+      if (!qCheck.allowed) return { success: false, quotaExceeded: qCheck };
+    }
+    try {
+      const params = {
+        engine: 'meta_ad_library',
+        api_key: searchApiKey,
+        country,
+        active_status: String(adActiveStatus || 'all').toLowerCase(),
+      };
+      if (Array.isArray(pageIds) && pageIds[0]) params.page_id = pageIds[0];
+      else if (searchTerms) params.q = searchTerms;
+
+      const resp = await axios.get('https://www.searchapi.io/api/v1/search', { params, timeout: 20000 });
+      const rawAds = Array.isArray(resp.data?.ads) ? resp.data.ads : [];
+      const ads = rawAds.slice(0, limit).map((a) => normalizeManagedAdItem(a, 'searchapi_meta_ad_library')).filter(Boolean);
+      const source = `SearchApi Meta Ad Library (${usingPlatform ? 'platform_key' : 'company_byok'})`;
+      await redisCacheService.set(cacheKey, { ads, source }, CACHE_TTL.AD_LIBRARY).catch(() => {});
+      return { success: true, ads, source, cached: false };
+    } catch {
+      // fall through to Apify
+    }
+  }
+
+  // 2. Apify Facebook Ads Library Scraper (BYOK -> Platform)
+  const byokApify = await resolveCompanySecretKey(companyId, 'apifyToken');
+  const platformApify = String(process.env.APIFY_API_TOKEN || '').trim() || null;
+  const apifyToken = byokApify || platformApify;
+  if (apifyToken && adLibraryWebUrl) {
+    const usingPlatform = Boolean(!byokApify && platformApify);
+    if (usingPlatform) {
+      const qCheck = await consumePlatformQuota(companyId, 'apify_ad_library');
+      if (!qCheck.allowed) return { success: false, quotaExceeded: qCheck };
+    }
+    try {
+      const resp = await axios.post(
+        `https://api.apify.com/v2/acts/apify~facebook-ads-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(apifyToken)}&timeout=25`,
+        { startUrls: [{ url: adLibraryWebUrl }], resultsLimit: Math.min(limit, 30) },
+        { timeout: 28000 }
+      );
+      const rows = Array.isArray(resp.data) ? resp.data : [];
+      const ads = rows.slice(0, limit).map((a) => normalizeManagedAdItem(a, 'apify_meta_ad_library')).filter(Boolean);
+      const source = `Apify Meta Ad Library (${usingPlatform ? 'platform_key' : 'company_byok'})`;
+      await redisCacheService.set(cacheKey, { ads, source }, CACHE_TTL.AD_LIBRARY).catch(() => {});
+      return { success: true, ads, source, cached: false };
+    } catch {
+      // fall through
+    }
+  }
+
+  return { success: false };
+}
 
 function buildMetaAdLibraryWebUrl({ searchTerms, pageIds, countries, activeStatus = 'ALL' }) {
   const country = (Array.isArray(countries) && countries[0] ? String(countries[0]) : 'EG').toUpperCase();
@@ -300,45 +413,88 @@ class CompetitorAdService {
     const searchTerms = String(options.searchTerms || '').trim() || (pageIds.length === 0 ? competitor.name : '');
     const adLibraryWebUrl = buildMetaAdLibraryWebUrl({ searchTerms, pageIds, countries, activeStatus: 'ALL' });
 
+    const safeLimit = Math.min(Math.max(Number(options.limit) || 25, 1), 100);
+    const hasNonEuCountry = countries.some((c) => !EU_UK_COUNTRIES.has(c));
+    let liveAds = [];
+    let resolvedSource = 'Meta Ad Library API';
+    let usedManagedFallback = false;
+
     const accessToken = await getCompanyAdsAccessToken(companyId);
-    if (!accessToken) {
+    let metaFailure = null;
+
+    if (accessToken) {
+      const adLibraryService = new FacebookAdLibraryService(accessToken);
+      const searchResult = await adLibraryService.search({
+        searchTerms: searchTerms || undefined,
+        pageIds: pageIds.length > 0 ? pageIds : undefined,
+        countries,
+        adActiveStatus: options.adActiveStatus || 'ALL',
+        limit: safeLimit,
+      });
+
+      if (searchResult.success) {
+        liveAds = Array.isArray(searchResult.data) ? searchResult.data : [];
+      } else {
+        metaFailure = searchResult;
+      }
+    }
+
+    // Outside EU/UK (e.g. Egypt), Meta's official /ads_archive API filters out commercial product ads ([]).
+    // Automatically try SearchApi / Apify (BYOK or Platform with 24h Redis cache & daily quota) when needed.
+    if (liveAds.length === 0 && (!accessToken || metaFailure || hasNonEuCountry)) {
+      const managed = await fetchCommercialAdsViaManagedProvider(companyId, {
+        searchTerms,
+        pageIds,
+        countries,
+        limit: safeLimit,
+        adActiveStatus: options.adActiveStatus || 'ALL',
+        adLibraryWebUrl,
+      });
+      if (managed.success) {
+        liveAds = managed.ads;
+        resolvedSource = managed.source;
+        usedManagedFallback = true;
+      } else if (managed.quotaExceeded && !accessToken) {
+        return {
+          success: false,
+          statusCode: 429,
+          status: 'PLATFORM_QUOTA_EXCEEDED',
+          error: `تم استهلاك الحصة اليومية لمنصة MaxP (${managed.quotaExceeded.used}/${managed.quotaExceeded.limit}). أضف مفتاح SearchApi أو Apify الخاص بك (BYOK) أو استخدم إضافة كروم MaxP مجاناً.`,
+          adLibraryWebUrl,
+        };
+      }
+    }
+
+    if (!usedManagedFallback && !accessToken) {
       return {
         success: false,
         statusCode: 401,
         status: 'META_ADS_TOKEN_REQUIRED',
-        error: 'حساب إعلانات فيسبوك غير مربوط حالياً. اربط حساب إعلانات فيسبوك أولاً لتفعيل فحص مكتبة إعلانات Meta.',
+        error: hasNonEuCountry
+          ? 'ملاحظة: واجهة Meta الرسمية (/ads_archive) تحجب الإعلانات التجارية خارج أوروبا (بما فيها مصر). لالتقاط إعلانات مصر مجاناً استخدم إضافة كروم MaxP مع الرابط المباشر أدناه، أو فعّل SearchApi/Apify في إعدادات رادار المنافسين (منصة أو BYOK).'
+          : 'حساب إعلانات فيسبوك غير مربوط حالياً. اربط حساب إعلانات فيسبوك أولاً لتفعيل فحص مكتبة إعلانات Meta.',
         adLibraryWebUrl,
       };
     }
 
-    const adLibraryService = new FacebookAdLibraryService(accessToken);
-    const searchResult = await adLibraryService.search({
-      searchTerms: searchTerms || undefined,
-      pageIds: pageIds.length > 0 ? pageIds : undefined,
-      countries,
-      adActiveStatus: options.adActiveStatus || 'ALL',
-      limit: Math.min(Math.max(Number(options.limit) || 25, 1), 100),
-    });
-
-    if (!searchResult.success) {
-      const errMsg = String(searchResult.error || 'فشل الاستعلام من مكتبة إعلانات Meta');
+    if (!usedManagedFallback && metaFailure) {
+      const errMsg = String(metaFailure.error || 'فشل الاستعلام من مكتبة إعلانات Meta');
       const isPermErr = /permission for this action|ad library|not authorized|oauth|access denied/i.test(errMsg);
       return {
         success: false,
         statusCode: 400,
         status: isPermErr ? 'META_AD_LIBRARY_PERMISSION_REQUIRED' : 'META_AD_LIBRARY_ERROR',
         error: isPermErr
-          ? 'تطبيق فيسبوك المربوط لا يملك بعد صلاحية Meta Ad Library API (/ads_archive) — يرجى تفعيلها من facebook.com/ads/library/api.'
+          ? 'تطبيق فيسبوك المربوط لا يملك صلاحية Meta Ad Library API (كما أنها لا تُرجع الإعلانات التجارية في مصر). استخدم إضافة كروم MaxP مجاناً على الرابط المباشر أدناه أو فعّل SearchApi/Apify.'
           : errMsg,
         metaError: errMsg,
-        errorCode: searchResult.errorCode || null,
+        errorCode: metaFailure.errorCode || null,
         adLibraryWebUrl,
       };
     }
 
     const verifiedAt = new Date();
     const verifiedAtIso = verifiedAt.toISOString();
-    const liveAds = Array.isArray(searchResult.data) ? searchResult.data : [];
     const existingByAdId = new Map();
     for (const saved of competitor.ads || []) {
       if (saved.adId) existingByAdId.set(String(saved.adId), saved);
@@ -368,7 +524,7 @@ class CompetitorAdService {
         : '';
 
       const metaPayload = {
-        source: 'meta_ad_library_api',
+        source: live._provider || 'meta_ad_library_api',
         lastVerifiedAt: verifiedAtIso,
         isActive,
         startedAt: live.ad_delivery_start_time || null,
@@ -489,10 +645,13 @@ class CompetitorAdService {
     }
 
     const summary = await this.getAdSummary(companyId, competitorId, 'facebook');
+    const nonEuNote = !usedManagedFallback && hasNonEuCountry && liveAds.length === 0
+      ? ' (ملاحظة: واجهة Meta الرسمية تحجب الإعلانات التجارية خارج أوروبا — لالتقاط إعلانات مصر استخدم إضافة كروم MaxP على الرابط المباشر أو فعّل SearchApi/Apify).'
+      : '';
     return {
       success: true,
       statusCode: 200,
-      source: 'Meta Ad Library API',
+      source: resolvedSource,
       verifiedAt: verifiedAtIso,
       scannedAt: verifiedAtIso,
       platform: 'facebook',
@@ -504,7 +663,7 @@ class CompetitorAdService {
       newAds: newAds.slice(0, 15),
       stoppedAds: stoppedAds.slice(0, 15),
       adLibraryWebUrl,
-      message: `تم فحص مكتبة إعلانات Meta للمنافس ${competitor.name}: ${activeCount} إعلان نشط، ${inactiveCount} متوقف، ${newAds.length} جديد، ${stoppedAds.length} توقف.`,
+      message: `تم فحص مكتبة إعلانات Meta للمنافس ${competitor.name}: ${activeCount} إعلان نشط، ${inactiveCount} متوقف، ${newAds.length} جديد، ${stoppedAds.length} توقف.${nonEuNote}`,
       summary,
     };
   }

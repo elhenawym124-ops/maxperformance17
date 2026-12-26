@@ -384,3 +384,26 @@ def test_woocommerce_arabic_screen_reader_prices_skip_original_and_keep_title():
     assert "السعر الأصلي" not in items[0]["name"]
     assert "السعر الحالي" not in items[0]["name"]
 
+
+@pytest.mark.asyncio
+async def test_obscura_forwards_optional_platform_proxy_url(monkeypatch):
+    monkeypatch.setenv("OBSCURA_CDP_URL", "http://127.0.0.1:9222")
+    monkeypatch.setenv("OBSCURA_PROXY_URL", "http://eg-proxy.example:8080")
+
+    captured: dict[str, Any] = {}
+
+    async def fake_resolve(cdp_url, timeout=3.0):
+        return "ws://127.0.0.1:9222"
+
+    async def fake_render(url, ws_url, **kwargs):
+        captured.update(kwargs)
+        return {"html": RENDERED_STORE_HTML, "title": "Ellen", "final_url": url}
+
+    monkeypatch.setattr(obscura, "_resolve_ws_url", fake_resolve)
+    monkeypatch.setattr(obscura, "_render_once", fake_render)
+
+    res = await obscura.fetch_via_obscura("https://ellenstores.com/shop/")
+    assert res is not None
+    assert captured["proxy_url"] == "http://eg-proxy.example:8080"
+
+

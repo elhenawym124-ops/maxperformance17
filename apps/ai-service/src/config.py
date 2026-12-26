@@ -164,6 +164,11 @@ class Settings(BaseSettings):
         default=0.6,
         description="Post-load settle delay for SPA hydration in Obscura",
     )
+    obscura_proxy_url: str | None = Field(
+        default=None,
+        repr=False,
+        description="Optional platform proxy URL (e.g. Egyptian residential proxy) for Obscura browser contexts",
+    )
 
     @model_validator(mode="after")
     def validate_required(self) -> Settings:

@@ -5,8 +5,73 @@ const { encryptField, decryptField } = require('../utils/fieldEncryption');
 const instagramGraphService = require('./instagramGraphService');
 const competitorSocialService = require('./competitorSocialService');
 const youtubeOAuthService = require('./youtube/youtubeOAuthService');
+const redisCacheService = require('./redisCacheService');
 
 const getPrisma = () => getSharedPrismaClient();
+
+const CACHE_TTL = {
+  INSTAGRAM: 12 * 3600,       // 12 hours (strictly per-company key per Meta policy)
+  YOUTUBE: 12 * 3600,         // 12 hours (public channel & video data)
+  GOOGLE_MAPS: 7 * 86400,     // 7 days (ratings/addresses rarely shift hourly)
+  AD_LIBRARY: 24 * 3600,      // 24 hours (managed provider cost protection)
+};
+
+const DEFAULT_PLATFORM_DAILY_QUOTA = Math.max(
+  5,
+  Number(process.env.PLATFORM_INTEL_DAILY_QUOTA || 30)
+);
+
+function _todayUtcKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function _quotaCacheKey(companyId) {
+  return `competitor:platform_quota:${companyId}:${_todayUtcKey()}`;
+}
+
+async function getPlatformQuotaStatus(companyId) {
+  const limit = DEFAULT_PLATFORM_DAILY_QUOTA;
+  if (!companyId) return { used: 0, limit, remaining: limit, date: _todayUtcKey() };
+  try {
+    const current = Number((await redisCacheService.get(_quotaCacheKey(companyId))) || 0);
+    const used = Number.isFinite(current) && current > 0 ? current : 0;
+    return { used, limit, remaining: Math.max(0, limit - used), date: _todayUtcKey() };
+  } catch {
+    return { used: 0, limit, remaining: limit, date: _todayUtcKey() };
+  }
+}
+
+async function consumePlatformQuota(companyId, provider = 'platform') {
+  const status = await getPlatformQuotaStatus(companyId);
+  if (status.used >= status.limit) {
+    return { allowed: false, ...status, provider };
+  }
+  const nextUsed = status.used + 1;
+  try {
+    await redisCacheService.set(_quotaCacheKey(companyId), nextUsed, 26 * 3600);
+  } catch {
+    // non-blocking
+  }
+  return {
+    allowed: true,
+    used: nextUsed,
+    limit: status.limit,
+    remaining: Math.max(0, status.limit - nextUsed),
+    date: status.date,
+    provider,
+  };
+}
+
+function getPlatformCapabilities() {
+  return {
+    hasPlatformYoutubeKey: Boolean(String(process.env.YOUTUBE_API_KEY || process.env.GOOGLE_YOUTUBE_API_KEY || '').trim()),
+    hasPlatformYoutubeRss: true,
+    hasPlatformPlacesKey: Boolean(String(process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '').trim()),
+    hasPlatformSerperKey: Boolean(String(process.env.SERPER_API_KEY || '').trim()),
+    hasPlatformApifyToken: Boolean(String(process.env.APIFY_API_TOKEN || '').trim()),
+    hasPlatformSearchApiKey: Boolean(String(process.env.SEARCHAPI_API_KEY || '').trim()),
+  };
+}
 
 const DEFAULT_RADAR_SETTINGS = {
   emailAlerts: true,
@@ -32,6 +97,7 @@ const SECRET_KEY_FIELDS = [
   'googlePlacesApiKey',
   'serperApiKey',
   'apifyToken',
+  'searchApiKey',
   'egyptProxyUrl',
 ];
 
@@ -71,7 +137,13 @@ async function getRadarSettings(companyId) {
     select: { settings: true },
   });
   const parsed = parseCompanySettings(company?.settings);
-  return redactRadarSettings(parsed.competitorRadar);
+  const redacted = redactRadarSettings(parsed.competitorRadar);
+  const platformQuota = await getPlatformQuotaStatus(companyId);
+  return {
+    ...redacted,
+    platformQuota,
+    platformCapabilities: getPlatformCapabilities(),
+  };
 }
 
 async function saveRadarSettings(companyId, payload = {}) {
@@ -133,7 +205,9 @@ async function saveRadarSettings(companyId, payload = {}) {
 }
 
 async function resolveCompanySecretKey(companyId, fieldName) {
-  const company = await getPrisma().company.findUnique({
+  const companyModel = getPrisma()?.company;
+  if (!companyModel || typeof companyModel.findUnique !== 'function') return null;
+  const company = await companyModel.findUnique({
     where: { id: companyId },
     select: { settings: true },
   });
@@ -172,7 +246,7 @@ function extractYouTubeChannelRef(raw) {
 /**
  * Sync a competitor's public Instagram Business/Creator account using official Meta Business Discovery API.
  */
-async function syncInstagramCompetitor(companyId, { competitorId = null, username = null, limit = 12 } = {}) {
+async function syncInstagramCompetitor(companyId, { competitorId = null, username = null, limit = 12, forceRefresh = false } = {}) {
   let targetUsername = normalizeHandle(username);
   let competitor = null;
 
@@ -196,6 +270,15 @@ async function syncInstagramCompetitor(companyId, { competitorId = null, usernam
       status: 'USERNAME_REQUIRED',
       error: 'يرجى تحديد اسم مستخدم إنستجرام (username) للمنافس أو حفظ رابط حساب إنستجرام للمنافس أولاً.',
     };
+  }
+
+  // Per-company 12h Redis cache (strictly tenant-isolated per Meta policy)
+  const igCacheKey = `competitor:ig:${companyId}:${targetUsername.toLowerCase()}`;
+  if (!forceRefresh) {
+    const cachedIg = await redisCacheService.get(igCacheKey).catch(() => null);
+    if (cachedIg && cachedIg.status === 'SYNCED') {
+      return { ...cachedIg, cached: true };
+    }
   }
 
   let igTarget;
@@ -356,7 +439,7 @@ async function syncInstagramCompetitor(companyId, { competitorId = null, usernam
     }
   }
 
-  return {
+  const payload = {
     success: true,
     status: 'SYNCED',
     source: 'instagram_business_discovery',
@@ -377,6 +460,9 @@ async function syncInstagramCompetitor(companyId, { competitorId = null, usernam
     posts: formattedPosts,
     syncedAt: new Date().toISOString(),
   };
+
+  await redisCacheService.set(igCacheKey, payload, CACHE_TTL.INSTAGRAM).catch(() => {});
+  return payload;
 }
 
 const PAIN_POINT_KEYWORDS = [
@@ -455,11 +541,119 @@ async function resolveYouTubeAuth(companyId) {
   return null;
 }
 
+function _unescapeXml(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .trim();
+}
+
+async function resolveYouTubeChannelIdFromHandle(handle) {
+  const safeHandle = String(handle || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  if (!safeHandle) return null;
+  try {
+    const resp = await axios.get(`https://www.youtube.com/@${safeHandle}`, {
+      timeout: 10000,
+      maxContentLength: 2 * 1024 * 1024,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9,ar;q=0.8',
+      },
+    });
+    const html = String(resp.data || '');
+    const m = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{10,})["']/i)
+      || html.match(/"externalId"\s*:\s*"(UC[\w-]{10,})"/i)
+      || html.match(/"channelId"\s*:\s*"(UC[\w-]{10,})"/i);
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Sync & analyze a competitor's public YouTube channel, recent videos, and audience comments via official YouTube Data API v3.
- * Uses only ~4-6 quota units per run (10,000 free units/day).
+ * Zero-quota, zero-API-key official YouTube Atom RSS feed parser.
+ * Fetches the channel's latest 15 videos + views/likes directly from youtube.com/feeds/videos.xml.
  */
-async function syncYouTubeCompetitor(companyId, { competitorId = null, channel = null, maxVideos = 10, includeComments = true } = {}) {
+async function fetchYouTubePublicRss(ref, maxVideos = 10) {
+  const channelId = ref.channelId || (ref.handle ? await resolveYouTubeChannelIdFromHandle(ref.handle) : null);
+  if (!channelId) return null;
+
+  try {
+    const resp = await axios.get(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`, {
+      timeout: 10000,
+      headers: { 'User-Agent': 'MaxP-Bot/1.0 (+https://maxp.online)' },
+    });
+    const xml = String(resp.data || '');
+    if (!xml.includes('<feed')) return null;
+
+    const feedHeader = xml.split('<entry>')[0] || '';
+    const chTitleMatch = feedHeader.match(/<title>([\s\S]*?)<\/title>/i);
+    const channelTitle = _unescapeXml(chTitleMatch ? chTitleMatch[1] : (ref.handle || channelId));
+
+    const limit = Math.min(Math.max(Number(maxVideos) || 10, 1), 15);
+    const entries = xml.match(/<entry>[\s\S]*?<\/entry>/gi) || [];
+    const videos = [];
+
+    for (const entry of entries.slice(0, limit)) {
+      const idMatch = entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/i);
+      const titleMatch = entry.match(/<title>([\s\S]*?)<\/title>/i);
+      const pubMatch = entry.match(/<published>([^<]+)<\/published>/i);
+      const descMatch = entry.match(/<media:description>([\s\S]*?)<\/media:description>/i);
+      const thumbMatch = entry.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i);
+      const viewsMatch = entry.match(/<media:statistics[^>]+views=["'](\d+)["']/i);
+      const likesMatch = entry.match(/<media:starRating[^>]+count=["'](\d+)["']/i);
+
+      const videoId = idMatch ? idMatch[1].trim() : null;
+      if (!videoId) continue;
+      const views = viewsMatch ? Number(viewsMatch[1]) : 0;
+      const likes = likesMatch ? Number(likesMatch[1]) : 0;
+      videos.push({
+        videoId,
+        title: _unescapeXml(titleMatch ? titleMatch[1] : ''),
+        description: _unescapeXml(descMatch ? descMatch[1] : '').slice(0, 300),
+        publishedAt: pubMatch ? pubMatch[1].trim() : null,
+        thumbnailUrl: thumbMatch ? _unescapeXml(thumbMatch[1]) : `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+        permalink: `https://www.youtube.com/watch?v=${videoId}`,
+        viewsCount: views,
+        likesCount: likes,
+        commentsCount: 0,
+        engagementRate: views > 0 ? Number(((likes / views) * 100).toFixed(2)) : 0,
+      });
+    }
+
+    const avgViews = videos.length ? Math.round(videos.reduce((s, v) => s + v.viewsCount, 0) / videos.length) : 0;
+    const avgLikes = videos.length ? Math.round(videos.reduce((s, v) => s + v.likesCount, 0) / videos.length) : 0;
+
+    return {
+      channel: {
+        channelId,
+        title: channelTitle,
+        handle: ref.handle ? `@${ref.handle}` : channelId,
+        description: '',
+        subscribersCount: null,
+        totalViews: null,
+        videoCount: videos.length,
+        avgViewsPerRecentVideo: avgViews,
+        channelUrl: `https://www.youtube.com/channel/${channelId}`,
+      },
+      avgViews,
+      avgLikes,
+      videos,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sync & analyze a competitor's public YouTube channel, recent videos, and audience comments.
+ * Tier 1: Official YouTube Data API v3 (BYOK -> Platform YOUTUBE_API_KEY -> Company OAuth), cached 12h.
+ * Tier 2: Official YouTube Atom RSS Feed (0 quota, $0, works for every company with zero setup!).
+ */
+async function syncYouTubeCompetitor(companyId, { competitorId = null, channel = null, maxVideos = 10, includeComments = true, forceRefresh = false } = {}) {
   let competitor = null;
   let ref = extractYouTubeChannelRef(channel);
 
@@ -485,14 +679,83 @@ async function syncYouTubeCompetitor(companyId, { competitorId = null, channel =
     };
   }
 
+  const ytCacheKey = `competitor:yt:${(ref.channelId || ref.handle || '').toLowerCase()}:${includeComments ? 'full' : 'basic'}`;
+  if (!forceRefresh) {
+    const cachedYt = await redisCacheService.get(ytCacheKey).catch(() => null);
+    if (cachedYt && cachedYt.status === 'SYNCED') {
+      return { ...cachedYt, cached: true };
+    }
+  }
+
+  const persistRssFallback = async (rssData, reasonNote = '') => {
+    let persisted = false;
+    if (competitor && rssData) {
+      try {
+        const profile = await competitorSocialService.updateProfile(companyId, competitor.id, 'youtube', {
+          platformUserId: rssData.channel.channelId,
+          username: String(ref.handle || rssData.channel.channelId).replace(/^@/, ''),
+          displayName: rssData.channel.title,
+          profileUrl: rssData.channel.channelUrl,
+          postsCount: rssData.videos.length,
+          avgLikes: rssData.avgLikes,
+          metadata: { avgViews: rssData.avgViews, syncedVia: 'youtube_public_rss' },
+        });
+        const prisma = getPrisma();
+        for (const v of rssData.videos) {
+          const exists = await prisma.competitorSocialPost.findFirst({
+            where: { profileId: profile.id, postId: v.videoId },
+            select: { id: true },
+          });
+          if (!exists) {
+            await competitorSocialService.addPost(companyId, competitor.id, 'youtube', {
+              postId: v.videoId,
+              postType: 'video',
+              content: v.title,
+              caption: v.description,
+              thumbnailUrl: v.thumbnailUrl,
+              permalink: v.permalink,
+              viewsCount: v.viewsCount,
+              likesCount: v.likesCount,
+              commentsCount: 0,
+              engagementRate: v.engagementRate,
+              publishedAt: v.publishedAt ? new Date(v.publishedAt) : new Date(),
+            });
+          }
+        }
+        persisted = true;
+      } catch (persistErr) {
+        console.warn('[CompetitorIntel] YT RSS persist warning:', persistErr.message);
+      }
+    }
+    const rssPayload = {
+      success: true,
+      status: 'SYNCED',
+      source: 'youtube_public_rss',
+      quotaCost: 0,
+      persisted,
+      channel: rssData.channel,
+      videos: rssData.videos,
+      commentInsights: null,
+      sampleComments: [],
+      note: reasonNote || 'تم جلب أحدث فيديوهات القناة ومشاهداتها مجاناً عبر YouTube RSS الرسمي (صفر حصة). لتحليل التعليقات والمشتركين أضف YOUTUBE_API_KEY على مستوى المنصة أو BYOK.',
+      syncedAt: new Date().toISOString(),
+    };
+    await redisCacheService.set(ytCacheKey, rssPayload, CACHE_TTL.YOUTUBE).catch(() => {});
+    return rssPayload;
+  };
+
   const auth = await resolveYouTubeAuth(companyId);
   if (!auth) {
+    const rssData = await fetchYouTubePublicRss(ref, maxVideos);
+    if (rssData && rssData.videos.length > 0) {
+      return persistRssFallback(rssData);
+    }
     return {
       success: true,
       status: 'YOUTUBE_API_KEY_REQUIRED',
       source: 'youtube_data_api_v3',
       channelRef: ref.channelId || `@${ref.handle}`,
-      message: 'لتحليل قنوات وتعليقات يوتيوب المنافسين عبر YouTube Data API v3 الرسمي (10,000 وحدة مجانية يومياً)، اربط حساب يوتيوب أو أضف مفتاح YouTube API في إعدادات رادار المنافسين (وضع BYOK) أو إعدادات السيرفر.',
+      message: 'تعذر جلب قناة يوتيوب عبر RSS العام (تأكد من صحة @handle أو رابط القناة)، وللتحليل الكامل مع التعليقات أضف YOUTUBE_API_KEY على مستوى المنصة أو في إعدادات رادار المنافسين (BYOK).',
     };
   }
 
@@ -694,7 +957,7 @@ async function syncYouTubeCompetitor(companyId, { competitorId = null, channel =
       }
     }
 
-    return {
+    const ytPayload = {
       success: true,
       status: 'SYNCED',
       source: `youtube_data_api_v3 (${auth.source})`,
@@ -715,19 +978,31 @@ async function syncYouTubeCompetitor(companyId, { competitorId = null, channel =
       sampleComments: audienceComments.slice(0, 15),
       syncedAt: new Date().toISOString(),
     };
+    await redisCacheService.set(ytCacheKey, ytPayload, CACHE_TTL.YOUTUBE).catch(() => {});
+    return ytPayload;
   } catch (err) {
     const gErr = err.response?.data?.error;
     const statusCode = gErr?.code || err.response?.status || null;
     const errMsg = gErr?.message || err.message || 'فشل الاستعلام من YouTube Data API v3';
-    if (statusCode === 401 || /invalid authentication credentials|invalid_grant|unauthenticated/i.test(errMsg)) {
-      return {
-        success: true,
-        status: 'YOUTUBE_REAUTH_REQUIRED',
-        source: `youtube_data_api_v3 (${auth.source})`,
-        channelRef: ref.channelId || `@${ref.handle}`,
-        metaError: errMsg,
-        message: 'جلسة ربط يوتيوب منتهية الصلاحية وتحتاج إعادة ربط من صفحة يوتيوب، أو يمكنك إضافة مفتاح YouTube Data API v3 مجاني في صفحة إعدادات رادار المنافسين (BYOK).',
-      };
+    // Fallback to zero-quota official RSS when OAuth expired or API quota exceeded
+    if (statusCode === 401 || statusCode === 403 || /invalid authentication credentials|invalid_grant|unauthenticated|quotaExceeded/i.test(errMsg)) {
+      const rssData = await fetchYouTubePublicRss(ref, maxVideos);
+      if (rssData && rssData.videos.length > 0) {
+        return persistRssFallback(
+          rssData,
+          'جلسة يوتيوب تحتاج إعادة ربط (أو تم استهلاك حصة API)، وتم تلقائياً جلب أحدث فيديوهات القناة مجاناً عبر YouTube RSS الرسمي.'
+        );
+      }
+      if (statusCode === 401 || /invalid authentication credentials|invalid_grant|unauthenticated/i.test(errMsg)) {
+        return {
+          success: true,
+          status: 'YOUTUBE_REAUTH_REQUIRED',
+          source: `youtube_data_api_v3 (${auth.source})`,
+          channelRef: ref.channelId || `@${ref.handle}`,
+          metaError: errMsg,
+          message: 'جلسة ربط يوتيوب منتهية الصلاحية وتحتاج إعادة ربط من صفحة يوتيوب، أو يمكنك إضافة مفتاح YouTube Data API v3 مجاني في صفحة إعدادات رادار المنافسين (BYOK).',
+        };
+      }
     }
     return {
       success: false,
@@ -1256,7 +1531,7 @@ async function ingestCapturedPage(companyId, competitorId, { url = null, title =
  * Pluggable chain: Google Places API (New) [BYOK/Platform] -> Serper Maps [BYOK/Platform] -> direct Maps link.
  * Strictly complies with Google Maps ToS: raw review texts are analyzed on the fly and NEVER persisted in DB.
  */
-async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query = null, location = null } = {}) {
+async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query = null, location = null, forceRefresh = false } = {}) {
   const prisma = getPrisma();
   let competitor = null;
   if (competitorId) {
@@ -1279,12 +1554,36 @@ async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query
     : searchName;
   const googleMapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullQuery)}`;
 
-  // 1. Official Google Places API (New) — BYOK or Platform key
-  const placesKey = (await resolveCompanySecretKey(companyId, 'googlePlacesApiKey'))
-    || String(process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '').trim()
-    || null;
+  // 7-day Redis cache (addresses & ratings rarely change hourly — cuts Places/Serper spend ~95%)
+  const gmapsCacheKey = `competitor:gmaps:${fullQuery.toLowerCase().replace(/\s+/g, ' ').trim()}`;
+  if (!forceRefresh) {
+    const cachedMaps = await redisCacheService.get(gmapsCacheKey).catch(() => null);
+    if (cachedMaps && cachedMaps.status === 'SYNCED') {
+      return { ...cachedMaps, cached: true };
+    }
+  }
+
+  // 1. Official Google Places API (New) — BYOK (unlimited) or Platform key (metered per-company daily cap)
+  const byokPlacesKey = await resolveCompanySecretKey(companyId, 'googlePlacesApiKey');
+  const platformPlacesKey = String(process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '').trim() || null;
+  const placesKey = byokPlacesKey || platformPlacesKey;
+  const placesUsingPlatform = Boolean(!byokPlacesKey && platformPlacesKey);
 
   if (placesKey) {
+    if (placesUsingPlatform) {
+      const qCheck = await consumePlatformQuota(companyId, 'google_places');
+      if (!qCheck.allowed) {
+        return {
+          success: true,
+          status: 'PLATFORM_QUOTA_EXCEEDED',
+          source: 'google_maps_direct_link',
+          query: fullQuery,
+          googleMapsSearchUrl,
+          platformQuota: qCheck,
+          message: `تم استهلاك الحصة اليومية لمنصة MaxP (${qCheck.used}/${qCheck.limit}). يمكنك إضافة مفتاح Google Places أو Serper الخاص بك في وضع BYOK لرفع القيود فوراً، أو فتح الرابط المباشر.`,
+        };
+      }
+    }
     try {
       const resp = await axios.post(
         'https://places.googleapis.com/v1/places:searchText',
@@ -1353,10 +1652,11 @@ async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query
         }
       }
 
-      return {
+      const placesPayload = {
         success: true,
         status: 'SYNCED',
         source: 'google_places_api_new',
+        keySource: placesUsingPlatform ? 'platform_key' : 'company_byok',
         persisted,
         place: {
           placeId: place.id,
@@ -1371,6 +1671,8 @@ async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query
         reviewInsights,
         checkedAt: new Date().toISOString(),
       };
+      await redisCacheService.set(gmapsCacheKey, placesPayload, CACHE_TTL.GOOGLE_MAPS).catch(() => {});
+      return placesPayload;
     } catch (err) {
       const gMsg = err.response?.data?.error?.message || err.message;
       return {
@@ -1382,11 +1684,26 @@ async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query
     }
   }
 
-  // 2. Fallback: Serper Maps (BYOK or Platform env)
-  const serperKey = (await resolveCompanySecretKey(companyId, 'serperApiKey'))
-    || String(process.env.SERPER_API_KEY || '').trim()
-    || null;
+  // 2. Fallback: Serper Maps (BYOK or Platform env with daily quota guard)
+  const byokSerperKey = await resolveCompanySecretKey(companyId, 'serperApiKey');
+  const platformSerperKey = String(process.env.SERPER_API_KEY || '').trim() || null;
+  const serperKey = byokSerperKey || platformSerperKey;
+  const serperUsingPlatform = Boolean(!byokSerperKey && platformSerperKey);
   if (serperKey) {
+    if (serperUsingPlatform) {
+      const qCheck = await consumePlatformQuota(companyId, 'serper_maps');
+      if (!qCheck.allowed) {
+        return {
+          success: true,
+          status: 'PLATFORM_QUOTA_EXCEEDED',
+          source: 'google_maps_direct_link',
+          query: fullQuery,
+          googleMapsSearchUrl,
+          platformQuota: qCheck,
+          message: `تم استهلاك الحصة اليومية لمنصة MaxP (${qCheck.used}/${qCheck.limit}). يمكنك إضافة مفتاح Serper الخاص بك في وضع BYOK لرفع القيود فوراً.`,
+        };
+      }
+    }
     try {
       const resp = await axios.post(
         'https://google.serper.dev/maps',
@@ -1395,10 +1712,11 @@ async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query
       );
       const p = (resp.data?.places || [])[0];
       if (p) {
-        return {
+        const serperPayload = {
           success: true,
           status: 'SYNCED',
           source: 'serper_maps',
+          keySource: serperUsingPlatform ? 'platform_key' : 'company_byok',
           place: {
             placeId: p.cid || null,
             name: p.title || searchName,
@@ -1412,6 +1730,8 @@ async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query
           },
           checkedAt: new Date().toISOString(),
         };
+        await redisCacheService.set(gmapsCacheKey, serperPayload, CACHE_TTL.GOOGLE_MAPS).catch(() => {});
+        return serperPayload;
       }
     } catch {
       // fall through
@@ -1431,9 +1751,14 @@ async function checkGoogleMapsCompetitor(companyId, { competitorId = null, query
 
 module.exports = {
   DEFAULT_RADAR_SETTINGS,
+  CACHE_TTL,
   getRadarSettings,
   saveRadarSettings,
   resolveCompanySecretKey,
+  getPlatformQuotaStatus,
+  consumePlatformQuota,
+  getPlatformCapabilities,
+  fetchYouTubePublicRss,
   syncInstagramCompetitor,
   syncYouTubeCompetitor,
   getCompetitorTimeline,

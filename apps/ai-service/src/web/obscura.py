@@ -135,6 +135,14 @@ def _get_settle_seconds() -> float:
         return 0.6
 
 
+def _get_default_proxy_url() -> str | None:
+    raw = os.environ.get("OBSCURA_PROXY_URL")
+    if raw is None:
+        raw = _get_setting("obscura_proxy_url", None)
+    val = str(raw or "").strip()
+    return val or None
+
+
 def _get_semaphore() -> asyncio.Semaphore:
     global _semaphore, _semaphore_limit
     limit = _get_max_concurrency()
@@ -442,6 +450,7 @@ async def fetch_via_obscura(
     check_url(url)
 
     effective_timeout = timeout if timeout is not None else _get_default_timeout()
+    effective_proxy = proxy_url if proxy_url is not None else _get_default_proxy_url()
     settle_seconds = _get_settle_seconds()
     sem = _get_semaphore()
 
@@ -454,7 +463,7 @@ async def fetch_via_obscura(
                     ws_url,
                     timeout=effective_timeout,
                     settle_seconds=settle_seconds,
-                    proxy_url=proxy_url,
+                    proxy_url=effective_proxy,
                 ),
                 timeout=effective_timeout + 2.0,
             )
