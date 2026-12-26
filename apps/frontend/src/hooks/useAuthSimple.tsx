@@ -1,6 +1,7 @@
 import React, { useState, useEffect, createContext, useContext, ReactNode, useRef, useCallback } from 'react';
 import { getApiUrl } from '../config/environment';
 import { tokenManager } from '../utils/tokenManager';
+import { setMediaToken } from '../utils/mediaToken';
 import {
   refreshSessionTokens,
   shouldClearSessionOnRefreshFailure,
@@ -48,6 +49,7 @@ interface User {
   company: Company | null;
   companies?: Company[];         // قائمة الشركات التي ينتمي إليها المستخدم
   hasMultipleCompanies?: boolean; // هل لديه أكثر من شركة؟
+  mediaToken?: string;
   settings?: string | Record<string, unknown> | null; // JSON string or parsed object (e.g., { defaultPage, sidebarLayout })
   devStats?: {
     xp: number;
@@ -1049,6 +1051,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return null;
     }
   };
+
+  // During render, so the chat images below are built with it.
+  setMediaToken(user?.mediaToken);
 
   const value: AuthContextType = {
     user,

@@ -1,4 +1,5 @@
 import { envConfig } from "../config/environment";
+import { getMediaToken } from "./mediaToken";
 
 const IMAGE_OBJECT_KEYS = ["fullUrl", "url", "src", "image"] as const;
 const DEFAULT_UPLOAD_IMAGE_FORMAT = "webp";
@@ -273,6 +274,10 @@ export const buildProxyImageUrl = (
     params.set("type", options.media);
   }
 
+  if (getMediaToken() && (options?.messageId || options?.customerId)) {
+    params.set("mt", getMediaToken());
+  }
+
   if (options?.width) {
     params.set("w", String(sanitizePositiveInteger(options.width, options.width)));
   }
@@ -494,6 +499,9 @@ export const getInboxMessageMediaUrl = (
       }
       if (options?.media && !parsed.searchParams.has("media")) {
         parsed.searchParams.set("media", options.media);
+      }
+      if (getMediaToken()) {
+        parsed.searchParams.set("mt", getMediaToken());
       }
       return parsed.pathname + parsed.search;
     } catch {

@@ -1,4 +1,5 @@
 import { config } from "../../../config";
+import { getMediaToken } from "../../../utils/mediaToken";
 
 const META_MEDIA_REFERENCE_PREFIX = "meta-media:";
 
@@ -29,7 +30,8 @@ export function buildWhatsAppMediaUrl(
       return "";
     }
 
-    return `${baseUrl}/api/v1/proxy-image?whatsAppMessageId=${encodeURIComponent(messageId)}`;
+    const token = getMediaToken();
+    return `${baseUrl}/api/v1/proxy-image?whatsAppMessageId=${encodeURIComponent(messageId)}${token ? `&mt=${token}` : ""}`;
   }
 
   return `${baseUrl}${mediaUrl}`;

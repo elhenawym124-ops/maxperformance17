@@ -6,6 +6,7 @@ vi.mock("../../../../config", () => ({
   },
 }));
 
+import { setMediaToken } from "../../../../utils/mediaToken";
 import { buildWhatsAppMediaUrl } from "../mediaUrl";
 
 describe("buildWhatsAppMediaUrl", () => {
@@ -19,6 +20,15 @@ describe("buildWhatsAppMediaUrl", () => {
     expect(buildWhatsAppMediaUrl("meta-media:wamid.media-123", "msg-42")).toBe(
       "http://127.0.0.1:3007/api/v1/proxy-image?whatsAppMessageId=msg-42",
     );
+  });
+
+  it("signs the proxy link once the user is signed in, and nothing else", () => {
+    setMediaToken("tok.sig");
+    expect(buildWhatsAppMediaUrl("meta-media:wamid.media-123", "msg-42")).toBe(
+      "http://127.0.0.1:3007/api/v1/proxy-image?whatsAppMessageId=msg-42&mt=tok.sig",
+    );
+    expect(buildWhatsAppMediaUrl("https://cdn.example.com/image.jpg", "msg-1")).not.toContain("mt=");
+    setMediaToken(null);
   });
 
   it("resolves relative backend media paths against the API host", () => {

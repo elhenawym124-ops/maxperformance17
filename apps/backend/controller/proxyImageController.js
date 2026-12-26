@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
+const { noteMediaAccess } = require("../utils/mediaLinkToken");
 const sharp = require("sharp");
 // Cap libvips native cache/threads to prevent off-heap RSS ballooning (3GB-8GB OOM) in PM2 cluster workers
 if (typeof sharp.cache === "function") sharp.cache(false);
@@ -1360,6 +1361,7 @@ const resolveFreshMessageMediaUrl = async (
   messageId,
   targetIndex = null,
   targetAttachmentId = null,
+  noteAccess = () => {},
 ) => {
   if (!messageId) {
     return null;
@@ -1380,6 +1382,7 @@ const resolveFreshMessageMediaUrl = async (
   if (!message?.conversation) {
     return null;
   }
+  noteAccess(message.conversation.companyId);
 
   const storedMediaUrl = getStoredMessageMediaUrl(
     message,
@@ -1446,7 +1449,7 @@ const resolveFreshMessageMediaUrl = async (
   );
 };
 
-const resolveFreshCustomerAvatarUrl = async (prisma, customerId) => {
+const resolveFreshCustomerAvatarUrl = async (prisma, customerId, noteAccess = () => {}) => {
   if (!customerId) {
     return null;
   }
@@ -1465,6 +1468,7 @@ const resolveFreshCustomerAvatarUrl = async (prisma, customerId) => {
   if (!customer) {
     return null;
   }
+  noteAccess(customer.companyId);
 
   if (customer.avatar) {
     return customer.avatar;
@@ -1538,7 +1542,7 @@ const resolveFreshCustomerAvatarUrl = async (prisma, customerId) => {
   return graphPayload?.profile_pic || metadataAvatar;
 };
 
-const resolveWhatsAppMessageMedia = async (prisma, whatsAppMessageId) => {
+const resolveWhatsAppMessageMedia = async (prisma, whatsAppMessageId, noteAccess = () => {}) => {
   if (!whatsAppMessageId) {
     return null;
   }
@@ -1550,8 +1554,10 @@ const resolveWhatsAppMessageMedia = async (prisma, whatsAppMessageId) => {
       mediaUrl: true,
       sessionId: true,
       interactiveData: true,
+      whatsAppSession: { select: { companyId: true } },
     },
   });
+  if (message) noteAccess(message.whatsAppSession?.companyId);
 
   let storedMediaUrl =
     typeof message?.mediaUrl === "string" ? message.mediaUrl.trim() : "";
@@ -1742,6 +1748,8 @@ const proxyImage = async (req, res) => {
 
     addCandidateUrl(targetUrl);
 
+    const noteAccess = (companyId) => noteMediaAccess(req, companyId);
+
     if (messageId) {
       addCandidateUrl(
         await resolveFreshMessageMediaUrl(
@@ -1749,18 +1757,20 @@ const proxyImage = async (req, res) => {
           messageId,
           attachmentIndex,
           attachmentId,
+          noteAccess,
         ),
       );
     }
 
     if (customerId) {
-      addCandidateUrl(await resolveFreshCustomerAvatarUrl(prisma, customerId));
+      addCandidateUrl(await resolveFreshCustomerAvatarUrl(prisma, customerId, noteAccess));
     }
 
     if (whatsAppMessageId) {
       const whatsAppMediaResult = await resolveWhatsAppMessageMedia(
         prisma,
         whatsAppMessageId,
+        noteAccess,
       );
 
       if (whatsAppMediaResult?.response) {

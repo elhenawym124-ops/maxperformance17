@@ -13,6 +13,7 @@ const {
 } = require('../utils/companyOnboarding');
 const WhatsAppNotificationService = require('../services/whatsapp/WhatsAppNotificationService');
 const { getJwtSecret, getJwtRefreshSecret } = require('../utils/jwtSecret');
+const { createMediaToken } = require('../utils/mediaLinkToken');
 const { isSessionRevoked } = require('../utils/sessionRevocation');
 const businessSpecialtyService = require('../services/businessSpecialtyService');
 const { filterActiveCompanyAppSlugs, isCompanyAppInstallationValid } = require('../middleware/checkAppAccess');
@@ -1646,6 +1647,7 @@ const me = async (req, res) => {
         company: currentCompany, // âœ¦ Return the currently selected company
         companies: Array.from(companiesMap.values()),
         hasMultipleCompanies: companiesMap.size > 1,
+        mediaToken: createMediaToken([...companiesMap.keys(), req.user?.companyId]),
         isDentalTechnician,
         dentalRole,
         devStats: user.dev_team_members?.[0] ? {
