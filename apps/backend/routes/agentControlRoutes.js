@@ -1365,14 +1365,18 @@ router.post('/ads/meta-mcp', requireServiceOrOwnerAdmin, async (req, res) => {
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
     const method = String(req.body?.method || 'tools/list').trim();
     const params = req.body?.params && typeof req.body.params === 'object' ? req.body.params : {};
-    const prisma = getSharedPrismaClient();
-    const company = await prisma.company.findUnique({
-      where: { id: companyId },
-      select: { facebookAdsAccessToken: true, facebookUserAccessToken: true },
-    });
-    const token = company?.facebookAdsAccessToken || company?.facebookUserAccessToken || null;
+    const { getCompanyAdsAccessToken } = require('../controller/facebookAds/_shared/tokens');
+    let token = await getCompanyAdsAccessToken(companyId);
     if (!token) {
-      return res.status(400).json({ success: false, error: 'لا يوجد توكن Meta Ads نشط لهذه الشركة — جدّد ربط فيسبوك أولاً' });
+      const prisma = getSharedPrismaClient();
+      const company = await prisma.company.findUnique({
+        where: { id: companyId },
+        select: { facebookAdsAccessToken: true, facebookUserAccessToken: true },
+      });
+      token = company?.facebookAdsAccessToken || company?.facebookUserAccessToken || null;
+    }
+    if (!token) {
+      return res.status(400).json({ success: false, error: 'لا يوجد توكن Meta Ads نشط لهذه الشركة — جدّد ربط إعلانات فيسبوك أولاً' });
     }
     const rpc = await remoteMcpClientService.callRemoteMcp({
       url: remoteMcpClientService.META_OFFICIAL_MCP_URL,
@@ -1384,7 +1388,16 @@ router.post('/ads/meta-mcp', requireServiceOrOwnerAdmin, async (req, res) => {
     });
     return res.json({ success: true, server: 'meta-ads', sessionId: rpc.sessionId, result: rpc.result });
   } catch (error) {
-    return res.status(error.statusCode || 502).json({ success: false, error: error.message || 'تعذر استدعاء Meta Official Ads MCP' });
+    const msg = String(error.message || '');
+    if (error.statusCode === 401 && /restricted to certain users|Authorization Error/i.test(msg)) {
+      return res.status(401).json({
+        success: false,
+        code: 'META_MCP_RESTRICTED',
+        error:
+          'خادم Meta Official Ads MCP (mcp.facebook.com/ads) مقيّد حالياً من جهة Meta لقائمة محدودة (closed beta) — هذا لا يعني أن توكن إعلاناتك تالف. استخدم أدوات Meta Graph API المباشرة (facebook_ad_accounts_discover / facebook_ad_account_connect / facebook_ad_bulk_action / facebook_ad_get_decision) بدلاً منه.',
+      });
+    }
+    return res.status(error.statusCode || 502).json({ success: false, error: msg || 'تعذر استدعاء Meta Official Ads MCP' });
   }
 });
 

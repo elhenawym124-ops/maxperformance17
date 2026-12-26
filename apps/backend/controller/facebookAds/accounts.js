@@ -318,12 +318,12 @@ const getAdAccounts = async (req, res) => {
 const saveAdAccount = async (req, res) => {
   try {
     const companyId = req.user?.companyId;
-    const { accountId, name, currency, timezone } = req.body;
+    let { accountId, name, currency, timezone } = req.body || {};
 
-    if (!accountId || !name) {
+    if (!accountId) {
       return res.status(400).json({
         success: false,
-        error: "Missing required fields: accountId, name",
+        error: "Missing required field: accountId",
       });
     }
 
@@ -335,12 +335,31 @@ const saveAdAccount = async (req, res) => {
       });
     }
 
+    // Auto-hydrate name/currency/timezone directly from Meta when caller only passes accountId
+    if (!name || !currency || !timezone) {
+      const adsService = new FacebookAdsService(accessToken);
+      const metaAcc = await adsService.getAdAccount(accountId);
+      if (metaAcc?.success && metaAcc.data) {
+        name = name || metaAcc.data.name || `Facebook Ad Account ${normalizeAdAccountId(accountId)}`;
+        currency = currency || metaAcc.data.currency || "USD";
+        timezone = timezone || metaAcc.data.timezone_name || null;
+      }
+    }
+
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: accountId, name",
+      });
+    }
+
     const adAccount = await upsertAdAccount(companyId, accessToken, {
       accountId,
       name,
       currency,
       timezone,
     });
+    adAccountsMemoryCache.delete(companyId);
 
     await recordFacebookAuditEvent({
       companyId,
@@ -946,6 +965,51 @@ const getInstagramAccounts = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/v1/facebook-ads/business-managers
+ * جلب Business Managers المتاحة، مع فحص اختياري لمستخدمي وصلاحيات BM أو حساب إعلاني محدد
+ */
+const getBusinessManagers = async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    if (!companyId) {
+      return res.status(400).json({ success: false, error: "Company ID is required" });
+    }
+
+    const accessToken = await getCompanyAdsAccessToken(companyId);
+    if (!accessToken) {
+      return res.status(400).json({
+        success: false,
+        error: "لا يوجد توكن اتصال نشط بإعلانات فيسبوك لهذه الشركة",
+      });
+    }
+
+    const adsService = new FacebookAdsService(accessToken);
+    const businessId = req.query?.businessId ? String(req.query.businessId).trim() : null;
+    const adAccountId = req.query?.adAccountId ? String(req.query.adAccountId).trim() : null;
+
+    const [businessesRes, businessAccessRes, accountUsersRes] = await Promise.all([
+      adsService.getBusinesses(),
+      businessId ? adsService.getBusinessAccess(businessId) : Promise.resolve(null),
+      adAccountId ? adsService.getAdAccountUsers(adAccountId, businessId) : Promise.resolve(null),
+    ]);
+
+    return res.json({
+      success: true,
+      businesses: businessesRes?.success ? businessesRes.data || [] : [],
+      businessesError: businessesRes?.success ? null : businessesRes?.error || null,
+      businessAccess: businessAccessRes?.data || null,
+      adAccountUsers: accountUsersRes?.data || null,
+    });
+  } catch (error) {
+    console.error("❌ Error in getBusinessManagers controller:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message || "Failed to fetch Business Managers",
+    });
+  }
+};
+
 module.exports = {
   getAdAccounts,
   saveAdAccount,
@@ -956,4 +1020,5 @@ module.exports = {
   disconnectAdsConnectionSource,
   setPrimaryAdsConnectionSource,
   getInstagramAccounts,
+  getBusinessManagers,
 };

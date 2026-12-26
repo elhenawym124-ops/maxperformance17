@@ -315,6 +315,8 @@ WRITE_TOOL_NAMES: set[str] = {
     # Ad spend controls are financial mutations
     "facebook_ad_update_status",
     "facebook_ad_update_budget",
+    "facebook_ad_account_connect",
+    "facebook_ad_bulk_action",
     "facebook_ad_record_learned_rule",
     "facebook_ad_schedule_review",
     "agency_execute_client_ad_action",

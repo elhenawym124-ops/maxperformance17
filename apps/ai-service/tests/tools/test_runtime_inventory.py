@@ -27,6 +27,7 @@ def test_manager_binding_adds_the_tools_the_chat_actually_binds():
         "list_company_skills",
         "inspect_channel_conversations",
         "read_agent_quality_signals",
+        "report_platform_request",
     ]
 
 
@@ -41,6 +42,7 @@ def test_manager_binding_never_duplicates_an_existing_tool():
             "list_company_skills",
             "inspect_channel_conversations",
             "read_agent_quality_signals",
+            "report_platform_request",
         ]
     )
     assert tools == [
@@ -52,6 +54,7 @@ def test_manager_binding_never_duplicates_an_existing_tool():
         "list_company_skills",
         "inspect_channel_conversations",
         "read_agent_quality_signals",
+        "report_platform_request",
     ]
 
 
@@ -64,6 +67,7 @@ def test_manager_binding_tolerates_an_empty_row():
         "list_company_skills",
         "inspect_channel_conversations",
         "read_agent_quality_signals",
+        "report_platform_request",
     ]
 
 
@@ -111,6 +115,25 @@ def test_strip_self_edit_tools_removes_every_self_edit_surface():
 def test_merchant_ops_only_tools_covers_store_wide_shipping_pricing():
     assert "shipping_zone_set" in MERCHANT_OPS_ONLY_TOOLS
     assert "orders_bulk_status_update" in MERCHANT_OPS_ONLY_TOOLS
+    assert "facebook_ad_account_connect" in MERCHANT_OPS_ONLY_TOOLS
+    assert "facebook_ad_bulk_action" in MERCHANT_OPS_ONLY_TOOLS
+
+
+def test_persisted_media_buyer_receives_newly_shipped_tools():
+    from src.tools.runtime_inventory import merge_role_shipping_tools
+
+    old_snapshot = ["facebook_ad_account_info", "facebook_ad_get_decision"]
+    merged = merge_role_shipping_tools(old_snapshot, role="MEDIA_BUYER")
+    for expected in (
+        "facebook_ad_accounts_discover",
+        "facebook_ad_account_connect",
+        "facebook_ad_bulk_action",
+        "store_profit_analytics",
+        "tiktok_ads_report",
+        "google_ads_report",
+        "ads_cross_platform_summary",
+    ):
+        assert expected in merged, f"{expected} missing from persisted MEDIA_BUYER runtime tools"
 
 
 @pytest.mark.skipif(

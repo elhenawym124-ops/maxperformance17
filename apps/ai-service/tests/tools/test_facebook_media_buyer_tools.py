@@ -446,3 +446,132 @@ async def test_an_account_that_cannot_be_read_is_said_before_suggesting_ads(monk
     assert (problem or {}).get("reason") == reason
     assert ("إعادة الربط" in res["message"]) is (reason is not None)
     assert ("كوتشي" in res["message"]) is (reason is None)
+
+
+@pytest.mark.asyncio
+async def test_facebook_ad_accounts_discover_splits_saved_and_unsaved(monkeypatch):
+    class _FakeBackend:
+        async def get_facebook_remote_ad_accounts(self, company_id: str, refresh: bool = True):
+            assert company_id == "c_swan"
+            assert refresh is True
+            return {
+                "success": True,
+                "data": [
+                    {"id": "act_1655883795917522", "account_id": "1655883795917522", "name": "swan-2", "currency": "EGP", "isSaved": False, "isActive": False},
+                    {"id": "act_872582202020900", "account_id": "872582202020900", "name": "swan-4", "currency": "EGP", "isSaved": True, "isActive": True},
+                ],
+            }
+
+        async def get_facebook_business_managers(self, company_id: str, business_id=None, ad_account_id=None):
+            return {
+                "success": True,
+                "businesses": [{"id": "bm_1", "name": "Swan BM"}],
+                "adAccountUsers": {"adAccountId": ad_account_id, "users": []},
+            }
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeBackend())
+
+    res = await fb.facebook_ad_accounts_discover(
+        fb.FacebookAdAccountsDiscoverInput(
+            company_id="c_swan",
+            search="swan",
+            ad_account_id="act_1655883795917522",
+        )
+    )
+    assert res["success"] is True
+    assert res["total_remote_accounts"] == 2
+    assert res["saved_accounts_count"] == 1
+    assert res["unsaved_accounts_count"] == 1
+    assert res["unsaved_accounts"][0]["account_id"] == "act_1655883795917522"
+    assert res["business_managers_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_facebook_ad_account_connect_requires_approval_and_calls_backend(monkeypatch):
+    from src.tools.registry import WRITE_TOOL_NAMES
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS
+
+    assert "facebook_ad_account_connect" in WRITE_TOOL_NAMES
+    assert "facebook_ad_account_connect" in MERCHANT_OPS_ONLY_TOOLS
+    assert fb.facebook_ad_account_connect_tool.approval_mode == "always_require"
+
+    captured: dict[str, Any] = {}
+
+    class _FakeBackend:
+        async def save_facebook_ad_account(self, **kwargs):
+            captured.update(kwargs)
+            return {"success": True, "data": {"accountId": "1655883795917522", "name": "swan-2", "isActive": True}}
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeBackend())
+
+    res = await fb.facebook_ad_account_connect(
+        fb.FacebookAdAccountConnectInput(company_id="c_swan", account_id="act_1655883795917522")
+    )
+    assert res["success"] is True
+    assert captured["account_id"] == "act_1655883795917522"
+
+
+@pytest.mark.asyncio
+async def test_facebook_ad_bulk_action_guards_and_execution(monkeypatch):
+    from src.tools.registry import WRITE_TOOL_NAMES
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS
+
+    assert "facebook_ad_bulk_action" in WRITE_TOOL_NAMES
+    assert "facebook_ad_bulk_action" in MERCHANT_OPS_ONLY_TOOLS
+    assert fb.facebook_ad_bulk_action_tool.approval_mode == "always_require"
+
+    class _FakeBackend:
+        async def bulk_update_facebook_ads_status(self, company_id, entity_type, ids, status):
+            return {"success": True, "updatedCount": len(ids), "failedCount": 0, "results": [{"id": i, "success": True} for i in ids]}
+
+        async def bulk_update_facebook_ads_budget(self, company_id, entity_type, items, allow_high_jump=False):
+            return {"success": True, "updatedCount": len(items), "failedCount": 0, "results": [{"id": x["id"], "success": True} for x in items]}
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeBackend())
+
+    pause_res = await fb.facebook_ad_bulk_action(
+        fb.FacebookAdBulkActionInput(
+            company_id="c_swan",
+            action="pause",
+            entity_type="campaign",
+            ids=["120201", "120202"],
+        )
+    )
+    assert pause_res["success"] is True
+    assert pause_res["updated_count"] == 2
+    assert pause_res["audit_logged"] is True
+
+    # Safety ceiling (>10,000 EGP) rejected before hitting backend
+    over_cap = await fb.facebook_ad_bulk_action(
+        fb.FacebookAdBulkActionInput(
+            company_id="c_swan",
+            action="update_budget",
+            entity_type="campaign",
+            budget_updates=[fb.BulkBudgetItemInput(id="120201", daily_budget=15000)],
+        )
+    )
+    assert over_cap["success"] is False
+    assert "10,000" in over_cap["error"]
+
+    ok_budget = await fb.facebook_ad_bulk_action(
+        fb.FacebookAdBulkActionInput(
+            company_id="c_swan",
+            action="update_budget",
+            entity_type="adset",
+            budget_updates=[fb.BulkBudgetItemInput(id="adset_1", daily_budget=500)],
+        )
+    )
+    assert ok_budget["success"] is True
+    assert ok_budget["updated_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_store_profit_analytics_reads_backend(monkeypatch):
+    class _FakeBackend:
+        async def get_store_profit_analytics(self, company_id, start_date=None, end_date=None):
+            return {"success": True, "data": {"totalRevenue": 50000, "netProfit": 18000}}
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeBackend())
+    res = await fb.store_profit_analytics(fb.StoreProfitAnalyticsInput(company_id="c_swan", start_date="2026-12-01"))
+    assert res["success"] is True
+    assert res["data"]["netProfit"] == 18000

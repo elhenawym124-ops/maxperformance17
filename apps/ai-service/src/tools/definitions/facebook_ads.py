@@ -2554,6 +2554,343 @@ agency_execute_pending_actions_tool = FunctionTool(
 )
 
 
+# ── Live Meta Ad Accounts & Business Manager Discovery / Connect / Bulk Controls / Profit ──
+
+
+class FacebookAdAccountsDiscoverInput(BaseModel):
+    search: str | None = Field(
+        default=None,
+        description="Optional filter keyword by ad account name or ID (e.g. 'swan', '1655883795917522')",
+    )
+    include_businesses: bool = Field(
+        default=True,
+        description="Also list Business Managers visible under the company's Meta Ads token",
+    )
+    business_id: str | None = Field(
+        default=None,
+        description="Optional specific Business Manager ID to inspect owned/client ad accounts and business users",
+    )
+    ad_account_id: str | None = Field(
+        default=None,
+        description="Optional specific Meta Ad Account ID (e.g. 'act_1655883795917522') to inspect assigned users & roles",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class FacebookAdAccountConnectInput(BaseModel):
+    account_id: str = Field(
+        ...,
+        description="Meta Ad Account ID to save and activate on MaxP (e.g. 'act_1655883795917522' or '1655883795917522')",
+    )
+    name: str | None = Field(default=None, description="Optional account display name (auto-fetched from Meta if omitted)")
+    currency: str | None = Field(default=None, description="Optional currency code (auto-fetched from Meta if omitted)")
+    timezone: str | None = Field(default=None, description="Optional timezone name (auto-fetched from Meta if omitted)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class BulkBudgetItemInput(BaseModel):
+    id: str = Field(..., description="Meta Campaign/AdSet ID or local DB record ID")
+    daily_budget: float = Field(..., gt=0, description="New daily budget in account currency (max 10,000 EGP/day)")
+
+
+class FacebookAdBulkActionInput(BaseModel):
+    action: Literal["pause", "resume", "update_budget"] = Field(
+        ...,
+        description="Bulk action: 'pause' (PAUSED), 'resume' (ACTIVE), or 'update_budget'",
+    )
+    entity_type: Literal["campaign", "adset", "ad"] = Field(
+        default="campaign",
+        description="Target entity level: 'campaign', 'adset', or 'ad' ('update_budget' supports campaign/adset)",
+    )
+    ids: list[str] | None = Field(
+        default=None,
+        description="List of Meta or local IDs (1-50) for 'pause' or 'resume' actions",
+    )
+    budget_updates: list[BulkBudgetItemInput] | None = Field(
+        default=None,
+        description="List of {id, daily_budget} entries (1-25) for 'update_budget' action",
+    )
+    allow_high_jump: bool = Field(
+        default=False,
+        description="Set True only if the merchant explicitly approved budget jumps above ±25%",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class StoreProfitAnalyticsInput(BaseModel):
+    start_date: str | None = Field(default=None, description="Optional start date YYYY-MM-DD")
+    end_date: str | None = Field(default=None, description="Optional end date YYYY-MM-DD")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def facebook_ad_accounts_discover(input_data: FacebookAdAccountsDiscoverInput) -> dict[str, Any]:
+    """Pull live remote Meta Ad Accounts (/me/adaccounts), Business Managers (/me/businesses),
+    and optional user permissions directly from Meta using the company's connected Ads token.
+    """
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    from src.tools.backend_client import get_backend_client
+
+    backend = get_backend_client()
+    try:
+        accounts_res = await backend.get_facebook_remote_ad_accounts(company_id=company_id, refresh=True)
+    except Exception as exc:
+        logger.error("facebook_ad_accounts_discover_failed", error=str(exc))
+        return {"success": False, "error": f"تعذر جلب الحسابات الإعلانية من Meta: {exc}"}
+
+    raw_accounts = accounts_res.get("data", []) if isinstance(accounts_res, dict) else []
+    q = (input_data.search or "").strip().lower()
+    if q:
+        q_digits = q.replace("act_", "")
+        filtered = [
+            acc for acc in raw_accounts
+            if q in str(acc.get("name") or "").lower()
+            or q in str(acc.get("id") or "").lower()
+            or q_digits in str(acc.get("account_id") or "").lower()
+        ]
+    else:
+        filtered = raw_accounts
+
+    saved_accounts = []
+    unsaved_accounts = []
+    for acc in filtered:
+        raw_id = str(acc.get("account_id") or acc.get("id") or "").replace("act_", "")
+        item = {
+            "account_id": f"act_{raw_id}" if raw_id else str(acc.get("id") or ""),
+            "name": acc.get("name") or "Unnamed Account",
+            "status": acc.get("account_status_label") or acc.get("account_status"),
+            "currency": acc.get("currency"),
+            "timezone": acc.get("timezone_name") or acc.get("timezone"),
+            "business": acc.get("business"),
+            "is_saved": bool(acc.get("isSaved")),
+            "is_active": bool(acc.get("isActive")),
+        }
+        if item["is_saved"]:
+            saved_accounts.append(item)
+        else:
+            unsaved_accounts.append(item)
+
+    payload: dict[str, Any] = {
+        "success": True,
+        "total_remote_accounts": len(raw_accounts),
+        "matched_accounts": len(filtered),
+        "saved_accounts_count": len(saved_accounts),
+        "unsaved_accounts_count": len(unsaved_accounts),
+        "saved_accounts": saved_accounts[:40],
+        "unsaved_accounts": unsaved_accounts[:40],
+    }
+
+    if input_data.include_businesses or input_data.business_id or input_data.ad_account_id:
+        try:
+            bm_res = await backend.get_facebook_business_managers(
+                company_id=company_id,
+                business_id=input_data.business_id,
+                ad_account_id=input_data.ad_account_id,
+            )
+            if isinstance(bm_res, dict) and bm_res.get("success"):
+                businesses = bm_res.get("businesses") or []
+                payload["business_managers_count"] = len(businesses)
+                payload["business_managers"] = businesses[:40]
+                if bm_res.get("businessesError"):
+                    payload["business_managers_error"] = bm_res.get("businessesError")
+                if bm_res.get("businessAccess"):
+                    payload["business_access"] = bm_res.get("businessAccess")
+                if bm_res.get("adAccountUsers"):
+                    payload["ad_account_users"] = bm_res.get("adAccountUsers")
+        except Exception as bm_exc:
+            payload["business_managers_error"] = str(bm_exc)
+
+    return payload
+
+
+async def facebook_ad_account_connect(input_data: FacebookAdAccountConnectInput) -> dict[str, Any]:
+    """Link/save and activate a discovered Meta Ad Account into the company's MaxP workspace.
+    REQUIRES MERCHANT APPROVAL.
+    """
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    account_id = str(input_data.account_id or "").strip()
+    if not account_id:
+        return {"success": False, "error": "account_id is required"}
+
+    from src.tools.backend_client import get_backend_client
+
+    backend = get_backend_client()
+    try:
+        res = await backend.save_facebook_ad_account(
+            company_id=company_id,
+            account_id=account_id,
+            name=input_data.name,
+            currency=input_data.currency,
+            timezone=input_data.timezone,
+        )
+        if isinstance(res, dict) and res.get("success"):
+            acc = res.get("data") or {}
+            return {
+                "success": True,
+                "account": acc,
+                "message": f"تم ربط وتفعيل الحساب الإعلاني ({acc.get('name') or account_id}) بنجاح وتسجيل العملية في سجل التدقيق.",
+            }
+        return {
+            "success": False,
+            "error": (res or {}).get("error") or "تعذر ربط الحساب الإعلاني على المنصة",
+        }
+    except Exception as exc:
+        logger.error("facebook_ad_account_connect_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+async def facebook_ad_bulk_action(input_data: FacebookAdBulkActionInput) -> dict[str, Any]:
+    """Execute account-level bulk pause, resume, or daily budget updates across multiple
+    Meta campaigns/adsets/ads in one audited step. REQUIRES MERCHANT APPROVAL.
+    """
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    from src.tools.backend_client import get_backend_client
+
+    backend = get_backend_client()
+
+    if input_data.action in ("pause", "resume"):
+        clean_ids = [str(i).strip() for i in (input_data.ids or []) if str(i).strip()]
+        if not clean_ids:
+            return {"success": False, "error": "يرجى تمرير قائمة معرفات (ids) للحملات أو المجموعات أو الإعلانات المطلوبة."}
+        if len(clean_ids) > 50:
+            return {"success": False, "error": "الحد الأقصى للتنفيذ الجماعي في خطوة واحدة هو 50 عنصراً."}
+        status = "PAUSED" if input_data.action == "pause" else "ACTIVE"
+        try:
+            res = await backend.bulk_update_facebook_ads_status(
+                company_id=company_id,
+                entity_type=input_data.entity_type,
+                ids=clean_ids,
+                status=status,
+            )
+            return {
+                "success": bool(res.get("success")),
+                "action": input_data.action,
+                "entity_type": input_data.entity_type,
+                "status": status,
+                "updated_count": res.get("updatedCount", 0),
+                "failed_count": res.get("failedCount", 0),
+                "results": res.get("results", []),
+                "audit_logged": True,
+            }
+        except Exception as exc:
+            logger.error("facebook_ad_bulk_status_failed", error=str(exc))
+            return {"success": False, "error": str(exc)}
+
+    # action == "update_budget"
+    if input_data.entity_type == "ad":
+        return {"success": False, "error": "تعديل الميزانية الجماعي متاح على مستوى الحملات (campaign) أو المجموعات (adset) فقط."}
+
+    updates = input_data.budget_updates or []
+    if not updates:
+        return {"success": False, "error": "يرجى تمرير قائمة budget_updates تحتوي على id و daily_budget لكل عنصر."}
+    if len(updates) > 25:
+        return {"success": False, "error": "الحد الأقصى لتعديل الميزانيات في خطوة واحدة هو 25 عنصراً."}
+    for item in updates:
+        if item.daily_budget > 10000:
+            return {
+                "success": False,
+                "error": f"الميزانية اليومية المطلوبة للعنصر {item.id} ({item.daily_budget}) تتجاوز سقف الأمان الأقصى (10,000 ج.م/يوم).",
+            }
+
+    try:
+        res = await backend.bulk_update_facebook_ads_budget(
+            company_id=company_id,
+            entity_type=input_data.entity_type,
+            items=[{"id": u.id, "dailyBudget": u.daily_budget} for u in updates],
+            allow_high_jump=input_data.allow_high_jump,
+        )
+        return {
+            "success": bool(res.get("success")),
+            "action": "update_budget",
+            "entity_type": input_data.entity_type,
+            "updated_count": res.get("updatedCount", 0),
+            "failed_count": res.get("failedCount", 0),
+            "results": res.get("results", []),
+            "audit_logged": True,
+        }
+    except Exception as exc:
+        logger.error("facebook_ad_bulk_budget_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+async def store_profit_analytics(input_data: StoreProfitAnalyticsInput) -> dict[str, Any]:
+    """Read real store net profit analytics (revenue, product COGS, shipping cost, net profit & margin)
+    for delivered orders over an optional date range.
+    """
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    from src.tools.backend_client import get_backend_client
+
+    backend = get_backend_client()
+    try:
+        res = await backend.get_store_profit_analytics(
+            company_id=company_id,
+            start_date=input_data.start_date,
+            end_date=input_data.end_date,
+        )
+        if isinstance(res, dict):
+            return {"success": True, "data": res.get("data", res)}
+        return {"success": False, "error": "استجابة غير متوقعة من خدمة تحليلات الأرباح"}
+    except Exception as exc:
+        logger.error("store_profit_analytics_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+facebook_ad_accounts_discover_tool = FunctionTool(
+    name="facebook_ad_accounts_discover",
+    description=(
+        "Fetch ALL remote Meta Ad Accounts (/me/adaccounts) and Business Managers (/me/businesses) "
+        "accessible to the company's connected Meta Ads token, showing saved vs unsaved accounts "
+        "(e.g. swan-2 / act_...), and optionally inspecting BM or ad-account users and roles. READ-ONLY."
+    ),
+    func=facebook_ad_accounts_discover,
+    input_model=FacebookAdAccountsDiscoverInput,
+)
+
+facebook_ad_account_connect_tool = FunctionTool(
+    name="facebook_ad_account_connect",
+    description=(
+        "Save/link and activate a discovered Meta Ad Account (e.g. act_1655883795917522) into the "
+        "company's MaxP workspace with an audit trail. REQUIRES MERCHANT APPROVAL."
+    ),
+    func=facebook_ad_account_connect,
+    input_model=FacebookAdAccountConnectInput,
+    approval_mode="always_require",
+)
+
+facebook_ad_bulk_action_tool = FunctionTool(
+    name="facebook_ad_bulk_action",
+    description=(
+        "Execute audited bulk ad controls in one step across multiple Meta campaigns, ad sets, or ads: "
+        "pause/resume (up to 50) or update daily budgets (up to 25, with ±25% and 10,000 EGP safety guards). "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=facebook_ad_bulk_action,
+    input_model=FacebookAdBulkActionInput,
+    approval_mode="always_require",
+)
+
+store_profit_analytics_tool = FunctionTool(
+    name="store_profit_analytics",
+    description=(
+        "Read real store net profit analytics (delivered revenue, product COGS, shipping costs, net profit & margin) "
+        "over an optional date range. Pair with orders_campaign_attribution_report for true ROAS/profitability."
+    ),
+    func=store_profit_analytics,
+    input_model=StoreProfitAnalyticsInput,
+)
+
+
 __all_tools__ = [
     facebook_ad_analyze_product_tool,
     facebook_ad_create_full_draft_tool,
@@ -2561,6 +2898,10 @@ __all_tools__ = [
     facebook_ad_get_decision_tool,
     facebook_ad_record_learned_rule_tool,
     facebook_ad_account_info_tool,
+    facebook_ad_accounts_discover_tool,
+    facebook_ad_account_connect_tool,
+    facebook_ad_bulk_action_tool,
+    store_profit_analytics_tool,
     orders_campaign_attribution_report_tool,
     facebook_ad_update_status_tool,
     facebook_ad_update_budget_tool,

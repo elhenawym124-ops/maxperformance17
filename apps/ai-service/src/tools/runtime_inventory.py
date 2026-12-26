@@ -79,6 +79,8 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "education_package_create",
         "education_package_update",
         "education_package_update_price",
+        "facebook_ad_account_connect",
+        "facebook_ad_bulk_action",
     }
 )
 
@@ -238,6 +240,30 @@ def merge_role_shipping_tools(
         if edu_shipped_tool in role_granted and edu_shipped_tool not in canonical_set:
             _add(tools, edu_shipped_tool)
             canonical_set.add(edu_shipped_tool)
+
+    # Persisted MEDIA_BUYER agents keep their spawn-time allowed_tools snapshot;
+    # ensure newly shipped multi-platform, BM discovery, bulk control, and profit
+    # analytics tools reach live sessions automatically.
+    for media_buyer_shipped_tool in (
+        "facebook_ad_accounts_discover",
+        "facebook_ad_account_connect",
+        "facebook_ad_bulk_action",
+        "store_profit_analytics",
+        "tiktok_ads_status",
+        "tiktok_ads_campaigns_list",
+        "tiktok_ads_report",
+        "tiktok_ads_update_status",
+        "tiktok_ads_update_budget",
+        "google_ads_status",
+        "google_ads_campaigns_list",
+        "google_ads_report",
+        "google_ads_update_status",
+        "google_ads_update_budget",
+        "ads_cross_platform_summary",
+    ):
+        if media_buyer_shipped_tool in role_granted and media_buyer_shipped_tool not in canonical_set:
+            _add(tools, media_buyer_shipped_tool)
+            canonical_set.add(media_buyer_shipped_tool)
 
     return tools
 

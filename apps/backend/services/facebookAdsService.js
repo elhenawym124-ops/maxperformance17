@@ -3492,9 +3492,26 @@ class FacebookAdsService {
         }
       }
 
+      const collected = [...(response.data?.data || [])];
+      let nextUrl = response.data?.paging?.next || null;
+      let pages = 1;
+      while (nextUrl && collected.length < 500 && pages < 10) {
+        try {
+          const nextRes = await axios.get(nextUrl, { timeout: 15000 });
+          const batch = nextRes.data?.data || [];
+          if (!batch.length) break;
+          collected.push(...batch);
+          nextUrl = nextRes.data?.paging?.next || null;
+          pages += 1;
+        } catch (pageErr) {
+          console.warn('⚠️ Stopped paginating Facebook Ad Accounts:', pageErr.response?.data?.error?.message || pageErr.message);
+          break;
+        }
+      }
+
       return {
         success: true,
-        data: response.data.data || []
+        data: collected
       };
     } catch (error) {
       console.error('❌ Error getting Facebook Ad Accounts:', error.response?.data || error.message);
@@ -3503,6 +3520,132 @@ class FacebookAdsService {
         error: error.response?.data || error.message
       };
     }
+  }
+
+  /**
+   * جلب Business Managers المتاحة تحت توكن الإعلانات
+   */
+  async getBusinesses() {
+    try {
+      const collected = [];
+      let nextUrl = `${this.baseUrl}/me/businesses`;
+      let params = {
+        access_token: this.accessToken,
+        fields: 'id,name,verification_status,vertical',
+        limit: 100
+      };
+      let pages = 0;
+
+      while (nextUrl && collected.length < 200 && pages < 5) {
+        const res = await axios.get(nextUrl, { params, timeout: 15000 });
+        const batch = res.data?.data || [];
+        if (!batch.length) break;
+        collected.push(...batch);
+        nextUrl = res.data?.paging?.next || null;
+        params = undefined;
+        pages += 1;
+      }
+
+      return { success: true, data: collected };
+    } catch (error) {
+      console.error('❌ Error getting Facebook Businesses:', error.response?.data || error.message);
+      return {
+        success: false,
+        error: error.response?.data?.error?.message || error.message
+      };
+    }
+  }
+
+  /**
+   * جلب حسابات ومستخدمي Business Manager محدد (حسب صلاحيات التوكن داخل الـ BM)
+   */
+  async getBusinessAccess(businessId) {
+    const cleanId = String(businessId || '').trim();
+    if (!cleanId) {
+      return { success: false, error: 'Business ID is required' };
+    }
+
+    const fetchEdge = async (edge, fields) => {
+      try {
+        const res = await axios.get(`${this.baseUrl}/${cleanId}/${edge}`, {
+          params: { access_token: this.accessToken, fields, limit: 100 },
+          timeout: 15000
+        });
+        return { ok: true, data: res.data?.data || [], error: null };
+      } catch (err) {
+        return {
+          ok: false,
+          data: [],
+          error: err.response?.data?.error?.message || err.message
+        };
+      }
+    };
+
+    const [ownedAccounts, clientAccounts, users] = await Promise.all([
+      fetchEdge('owned_ad_accounts', 'id,name,account_id,account_status,currency'),
+      fetchEdge('client_ad_accounts', 'id,name,account_id,account_status,currency'),
+      fetchEdge('business_users', 'id,name,role,email')
+    ]);
+
+    return {
+      success: true,
+      data: {
+        businessId: cleanId,
+        ownedAdAccounts: ownedAccounts,
+        clientAdAccounts: clientAccounts,
+        businessUsers: users
+      }
+    };
+  }
+
+  /**
+   * جلب المستخدمين وصلاحياتهم على حساب إعلاني محدد
+   */
+  async getAdAccountUsers(adAccountId, businessId = null) {
+    const rawId = String(adAccountId || '').trim();
+    if (!rawId) {
+      return { success: false, error: 'Ad Account ID is required' };
+    }
+    const normalizedId = rawId.startsWith('act_') ? rawId : `act_${rawId}`;
+    const result = {
+      adAccountId: normalizedId,
+      users: [],
+      assignedUsers: [],
+      warnings: []
+    };
+
+    try {
+      const res = await axios.get(`${this.baseUrl}/${normalizedId}/users`, {
+        params: {
+          access_token: this.accessToken,
+          fields: 'id,name,role,permissions,tasks',
+          limit: 100
+        },
+        timeout: 15000
+      });
+      result.users = res.data?.data || [];
+    } catch (err) {
+      result.warnings.push(`users: ${err.response?.data?.error?.message || err.message}`);
+    }
+
+    if (businessId) {
+      try {
+        const res = await axios.get(`${this.baseUrl}/${normalizedId}/assigned_users`, {
+          params: {
+            access_token: this.accessToken,
+            business: String(businessId).trim(),
+            fields: 'id,name,tasks',
+            limit: 100
+          },
+          timeout: 15000
+        });
+        result.assignedUsers = res.data?.data || [];
+      } catch (err) {
+        result.warnings.push(`assigned_users: ${err.response?.data?.error?.message || err.message}`);
+      }
+    }
+
+    return { success: true, data: result };
   }
 
   /**

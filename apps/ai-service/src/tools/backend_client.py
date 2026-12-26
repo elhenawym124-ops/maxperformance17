@@ -1651,6 +1651,121 @@ class BackendClient:
             headers={"X-Company-Id": company_id},
         )
 
+    async def get_facebook_remote_ad_accounts(
+        self,
+        company_id: str,
+        refresh: bool = True,
+    ) -> dict[str, Any]:
+        """Fetch all remote Meta Ad Accounts visible to the company's Meta Ads token."""
+        params: dict[str, Any] = {}
+        if refresh:
+            params["refresh"] = "true"
+        return await self._request(
+            "GET",
+            "/api/v1/facebook-ads/ad-accounts",
+            params=params or None,
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def get_facebook_business_managers(
+        self,
+        company_id: str,
+        business_id: str | None = None,
+        ad_account_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Fetch Meta Business Managers and optional BM/account users & permissions."""
+        params: dict[str, Any] = {}
+        if business_id:
+            params["businessId"] = business_id
+        if ad_account_id:
+            params["adAccountId"] = ad_account_id
+        return await self._request(
+            "GET",
+            "/api/v1/facebook-ads/business-managers",
+            params=params or None,
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def save_facebook_ad_account(
+        self,
+        company_id: str,
+        account_id: str,
+        name: str | None = None,
+        currency: str | None = None,
+        timezone: str | None = None,
+    ) -> dict[str, Any]:
+        """Save and activate a Meta Ad Account for the company."""
+        body: dict[str, Any] = {"accountId": account_id}
+        if name:
+            body["name"] = name
+        if currency:
+            body["currency"] = currency
+        if timezone:
+            body["timezone"] = timezone
+        return await self._request(
+            "POST",
+            "/api/v1/facebook-ads/ad-accounts/save",
+            json_body=body,
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def bulk_update_facebook_ads_status(
+        self,
+        company_id: str,
+        entity_type: str,
+        ids: list[str],
+        status: str,
+    ) -> dict[str, Any]:
+        """Bulk pause or activate multiple Facebook campaigns, ad sets, or ads."""
+        return await self._request(
+            "POST",
+            "/api/v1/facebook-ads/bulk/status",
+            json_body={
+                "entityType": entity_type,
+                "ids": ids,
+                "status": status,
+            },
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def bulk_update_facebook_ads_budget(
+        self,
+        company_id: str,
+        entity_type: str,
+        items: list[dict[str, Any]],
+        allow_high_jump: bool = False,
+    ) -> dict[str, Any]:
+        """Bulk update daily budgets for multiple Facebook campaigns or ad sets."""
+        return await self._request(
+            "POST",
+            "/api/v1/facebook-ads/bulk/budget",
+            json_body={
+                "entityType": entity_type,
+                "items": items,
+                "allowHighJump": allow_high_jump,
+            },
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def get_store_profit_analytics(
+        self,
+        company_id: str,
+        start_date: str | None = None,
+        end_date: str | None = None,
+    ) -> dict[str, Any]:
+        """Fetch net profit analytics (revenue, COGS, shipping, net margin) for delivered orders."""
+        params: dict[str, Any] = {}
+        if start_date:
+            params["startDate"] = start_date
+        if end_date:
+            params["endDate"] = end_date
+        return await self._request(
+            "GET",
+            "/api/v1/analytics/profit",
+            params=params or None,
+            headers={"X-Company-Id": company_id},
+        )
+
     async def get_storefront_settings(self, company_id: str) -> dict[str, Any]:
         """Fetch tenant storefront settings (payment methods, gateway status masked server-side, COD deposit)."""
         return await self._request(

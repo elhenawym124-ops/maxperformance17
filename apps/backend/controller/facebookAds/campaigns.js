@@ -1,6 +1,8 @@
 /**
  * Shared context imports
  */
+const { recordFacebookAuditEvent } = require("../../utils/facebookAuditLog");
+const adVerificationService = require("../../services/adVerificationService");
 const {
   crypto,
   axios,
@@ -739,7 +741,10 @@ const getBulkStatusModel = (entityType) => {
         type: "campaign",
         prismaKey: "facebookCampaign",
         metaIdKey: "facebookCampaignId",
-        findWhere: (ids, companyId) => ({ id: { in: ids }, companyId }),
+        findWhere: (ids, companyId) => ({
+          companyId,
+          OR: [{ id: { in: ids } }, { facebookCampaignId: { in: ids } }],
+        }),
         serviceUpdate: (adsService, metaId, status) =>
           adsService.updateCampaign(metaId, { status }),
       };
@@ -752,8 +757,8 @@ const getBulkStatusModel = (entityType) => {
         prismaKey: "facebookAdset",
         metaIdKey: "facebookAdSetId",
         findWhere: (ids, companyId) => ({
-          id: { in: ids },
           facebookCampaign: { companyId },
+          OR: [{ id: { in: ids } }, { facebookAdSetId: { in: ids } }],
         }),
         serviceUpdate: (adsService, metaId, status) =>
           adsService.updateAdSet(metaId, { status }),
@@ -764,7 +769,10 @@ const getBulkStatusModel = (entityType) => {
         type: "ad",
         prismaKey: "facebookAd",
         metaIdKey: "facebookAdId",
-        findWhere: (ids, companyId) => ({ id: { in: ids }, companyId }),
+        findWhere: (ids, companyId) => ({
+          companyId,
+          OR: [{ id: { in: ids } }, { facebookAdId: { in: ids } }],
+        }),
         serviceUpdate: (adsService, metaId, status) =>
           adsService.updateAd(metaId, { status }),
       };
@@ -841,7 +849,13 @@ const bulkUpdateStatus = async (req, res) => {
     const records = await prisma[model.prismaKey].findMany({
       where: model.findWhere(uniqueIds, companyId),
     });
-    const recordsById = new Map(records.map((record) => [record.id, record]));
+    const recordsById = new Map();
+    for (const record of records) {
+      recordsById.set(record.id, record);
+      if (record[model.metaIdKey]) {
+        recordsById.set(String(record[model.metaIdKey]), record);
+      }
+    }
     const accessToken = await getCompanyAdsAccessToken(companyId);
     const adsService = accessToken ? new FacebookAdsService(accessToken) : null;
     const results = [];
@@ -887,7 +901,7 @@ const bulkUpdateStatus = async (req, res) => {
       }
 
       const updated = await prisma[model.prismaKey].update({
-        where: { id },
+        where: { id: record.id },
         data: {
           status: nextStatus,
           updatedAt: new Date(),
@@ -896,6 +910,8 @@ const bulkUpdateStatus = async (req, res) => {
 
       results.push({
         id,
+        localId: record.id,
+        name: record.name || null,
         success: true,
         status: nextStatus,
         metaId: metaId || null,
@@ -905,12 +921,31 @@ const bulkUpdateStatus = async (req, res) => {
     }
 
     const failed = results.filter((result) => !result.success);
+    const updatedCount = results.length - failed.length;
+
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: req.user?.id || null,
+      action: "FACEBOOK_ADS_BULK_STATUS_UPDATED",
+      description: `تحديث جماعي لحالة ${updatedCount} من ${results.length} (${model.type}) إلى ${nextStatus}`,
+      targetType: `FACEBOOK_${model.type.toUpperCase()}`,
+      targetId: uniqueIds.slice(0, 5).join(","),
+      severity: "HIGH",
+      metadata: {
+        scope: "ads",
+        entityType: model.type,
+        status: nextStatus,
+        updatedCount,
+        failedCount: failed.length,
+        ids: uniqueIds,
+      },
+    }).catch(() => {});
 
     return res.status(failed.length > 0 ? 207 : 200).json({
       success: failed.length === 0,
       entityType: model.type,
       status: nextStatus,
-      updatedCount: results.length - failed.length,
+      updatedCount,
       failedCount: failed.length,
       results,
     });
@@ -923,6 +958,269 @@ const bulkUpdateStatus = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/v1/facebook-ads/bulk/budget
+ * تحديث الميزانية اليومية لعدة حملات أو مجموعات إعلانية في خطوة واحدة مع سجل تدقيق
+ */
+const BULK_MAX_DAILY_BUDGET = 10000;
+
+const bulkUpdateBudget = async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    const rawType = String(req.body?.entityType || req.body?.targetType || "campaign").toLowerCase();
+    const isCampaign = rawType === "campaign" || rawType === "campaigns";
+    const isAdSet = ["adset", "adsets", "ad_set", "ad_sets"].includes(rawType);
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    const allowHighJump = Boolean(req.body?.allowHighJump);
+
+    if (!companyId) {
+      return res.status(401).json({ success: false, error: "Company context is required." });
+    }
+    if (!isCampaign && !isAdSet) {
+      return res.status(400).json({
+        success: false,
+        error: "entityType must be campaign or adset for bulk budget updates.",
+      });
+    }
+    if (items.length === 0 || items.length > 25) {
+      return res.status(400).json({
+        success: false,
+        error: "items must include between 1 and 25 entries.",
+      });
+    }
+
+    const normalizedItems = items
+      .map((item) => ({
+        id: String(item?.id || item?.campaignId || item?.adSetId || "").trim(),
+        dailyBudget: Number(item?.dailyBudget ?? item?.daily_budget),
+      }))
+      .filter((item) => item.id);
+
+    if (!normalizedItems.length) {
+      return res.status(400).json({ success: false, error: "Valid item IDs are required." });
+    }
+
+    const accessToken = await getCompanyAdsAccessToken(companyId);
+    if (!accessToken) {
+      return res.status(400).json({
+        success: false,
+        error: "Facebook Ads Access Token not found.",
+      });
+    }
+
+    const prisma = getSharedPrismaClient();
+    const adsService = new FacebookAdsService(accessToken);
+    const ids = Array.from(new Set(normalizedItems.map((item) => item.id)));
+
+    const records = isCampaign
+      ? await prisma.facebookCampaign.findMany({
+          where: { companyId, OR: [{ id: { in: ids } }, { facebookCampaignId: { in: ids } }] },
+        })
+      : await prisma.facebookAdset.findMany({
+          where: {
+            facebookCampaign: { companyId },
+            OR: [{ id: { in: ids } }, { facebookAdSetId: { in: ids } }],
+          },
+        });
+
+    const metaKey = isCampaign ? "facebookCampaignId" : "facebookAdSetId";
+    const recordsByLookup = new Map();
+    for (const record of records) {
+      recordsByLookup.set(record.id, record);
+      if (record[metaKey]) recordsByLookup.set(String(record[metaKey]), record);
+    }
+
+    const results = [];
+    for (const item of normalizedItems) {
+      if (!Number.isFinite(item.dailyBudget) || item.dailyBudget <= 0) {
+        results.push({ id: item.id, success: false, error: "مبلغ الميزانية اليومية غير صالح." });
+        continue;
+      }
+      if (item.dailyBudget > BULK_MAX_DAILY_BUDGET) {
+        results.push({
+          id: item.id,
+          success: false,
+          error: `الميزانية اليومية تتجاوز سقف الأمان الأقصى (${BULK_MAX_DAILY_BUDGET} ج.م/يوم).`,
+        });
+        continue;
+      }
+
+      const record = recordsByLookup.get(item.id);
+      if (!record) {
+        results.push({ id: item.id, success: false, error: "Record not found for this company." });
+        continue;
+      }
+
+      const metaId = record[metaKey];
+      if (!metaId) {
+        results.push({ id: item.id, success: false, error: "No Meta ID linked to this record." });
+        continue;
+      }
+
+      try {
+        let currentBudget = Number(record.budgetAmount || 0);
+        let updateTarget = isCampaign ? { level: "campaign", id: metaId } : { level: "adset", id: metaId };
+
+        if (isCampaign) {
+          const { data: live } = await axios.get(`${adsService.baseUrl}/${metaId}`, {
+            params: {
+              access_token: adsService.accessToken,
+              fields: "daily_budget,adsets.limit(100){id,name,status,daily_budget}",
+            },
+            timeout: 12000,
+          });
+          if (Number(live?.daily_budget) > 0) {
+            currentBudget = Number(live.daily_budget) / 100;
+          } else {
+            const adSets = live?.adsets?.data || [];
+            const active = adSets.filter((s) => s.status === "ACTIVE");
+            const spending = active.length ? active : adSets;
+            if (spending.length > 1) {
+              results.push({
+                id: item.id,
+                metaId,
+                success: false,
+                error: `ميزانية الحملة موزعة على ${spending.length} مجموعات إعلانية — استهدف الـ adsets مباشرة.`,
+              });
+              continue;
+            }
+            if (!(Number(spending[0]?.daily_budget) > 0)) {
+              results.push({
+                id: item.id,
+                metaId,
+                success: false,
+                error: "لا توجد ميزانية يومية على الحملة أو مجموعتها على فيسبوك.",
+              });
+              continue;
+            }
+            currentBudget = Number(spending[0].daily_budget) / 100;
+            updateTarget = { level: "adset", id: spending[0].id };
+          }
+        } else {
+          const { data: live } = await axios.get(`${adsService.baseUrl}/${metaId}`, {
+            params: { access_token: adsService.accessToken, fields: "daily_budget" },
+            timeout: 12000,
+          });
+          if (Number(live?.daily_budget) > 0) {
+            currentBudget = Number(live.daily_budget) / 100;
+          }
+        }
+
+        const verification = await adVerificationService.verifyBudgetUpdate(companyId, {
+          campaignId: metaId,
+          newDailyBudget: item.dailyBudget,
+          currentDailyBudget: currentBudget,
+          allowHighJump,
+        });
+        if (!verification.verified) {
+          results.push({
+            id: item.id,
+            metaId,
+            success: false,
+            error: verification.blockers.join(" "),
+            blockers: verification.blockers,
+          });
+          continue;
+        }
+
+        const metaResult =
+          updateTarget.level === "campaign"
+            ? await adsService.updateCampaign(updateTarget.id, {
+                daily_budget: Math.round(item.dailyBudget * 100),
+              })
+            : await adsService.updateAdSet(updateTarget.id, {
+                budgetType: "DAILY",
+                budgetAmount: item.dailyBudget,
+              });
+
+        if (!metaResult?.success) {
+          results.push({
+            id: item.id,
+            metaId,
+            success: false,
+            error: metaResult?.error?.error?.message || metaResult?.error || "Meta budget update failed.",
+          });
+          continue;
+        }
+
+        if (isCampaign) {
+          await prisma.facebookCampaign.update({
+            where: { id: record.id },
+            data: { budgetAmount: item.dailyBudget, updatedAt: new Date() },
+          });
+          if (updateTarget.level === "adset") {
+            await prisma.facebookAdset.updateMany({
+              where: { facebookAdSetId: updateTarget.id, facebookCampaign: { companyId } },
+              data: { budgetAmount: item.dailyBudget, updatedAt: new Date() },
+            });
+          }
+        } else {
+          await prisma.facebookAdset.update({
+            where: { id: record.id },
+            data: { budgetAmount: item.dailyBudget, updatedAt: new Date() },
+          });
+        }
+
+        results.push({
+          id: item.id,
+          localId: record.id,
+          name: record.name || null,
+          metaId,
+          success: true,
+          previousDailyBudget: currentBudget,
+          dailyBudget: item.dailyBudget,
+        });
+      } catch (itemErr) {
+        results.push({
+          id: item.id,
+          metaId,
+          success: false,
+          error: itemErr.response?.data?.error?.message || itemErr.message,
+        });
+      }
+    }
+
+    const failed = results.filter((r) => !r.success);
+    const updatedCount = results.length - failed.length;
+    const entityLabel = isCampaign ? "campaign" : "adset";
+
+    await recordFacebookAuditEvent({
+      companyId,
+      userId: req.user?.id || null,
+      action: "FACEBOOK_ADS_BULK_BUDGET_UPDATED",
+      description: `تعديل جماعي لميزانية ${updatedCount} من ${results.length} (${entityLabel})`,
+      targetType: `FACEBOOK_${entityLabel.toUpperCase()}`,
+      targetId: ids.slice(0, 5).join(","),
+      severity: "HIGH",
+      metadata: {
+        scope: "ads",
+        entityType: entityLabel,
+        updatedCount,
+        failedCount: failed.length,
+        items: results.map((r) => ({
+          id: r.id,
+          metaId: r.metaId || null,
+          success: r.success,
+          previousDailyBudget: r.previousDailyBudget ?? null,
+          dailyBudget: r.dailyBudget ?? null,
+          error: r.error || null,
+        })),
+      },
+    }).catch(() => {});
+
+    return res.status(failed.length > 0 ? 207 : 200).json({
+      success: failed.length === 0,
+      entityType: entityLabel,
+      updatedCount,
+      failedCount: failed.length,
+      results,
+    });
+  } catch (error) {
+    console.error("❌ Error bulk updating Facebook Ads budgets:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 module.exports = {
   getCampaigns,
   createCampaign,
@@ -932,4 +1230,5 @@ module.exports = {
   pauseCampaign,
   resumeCampaign,
   bulkUpdateStatus,
+  bulkUpdateBudget,
 };

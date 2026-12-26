@@ -87,7 +87,9 @@ roles:
     - content_publishing_readiness
     - whatsapp_send
     - orders_campaign_attribution_report
+    - store_profit_analytics
     - facebook_ad_account_info
+    - facebook_ad_accounts_discover
     - facebook_ad_analyze_product
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
@@ -390,6 +392,10 @@ roles:
     - product_search
     - inventory_check
     - facebook_ad_account_info
+    - facebook_ad_accounts_discover
+    - facebook_ad_account_connect
+    - facebook_ad_bulk_action
+    - store_profit_analytics
     - facebook_ad_analyze_product
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft

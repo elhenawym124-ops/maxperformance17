@@ -71,8 +71,11 @@ router.get('/product-launch/metadata', facebookAdsController.getProductLaunchMet
 // GET /api/v1/facebook-ads/ad-library/search - بحث في Meta Ad Library / Ads Archive
 router.get('/ad-library/search', facebookAdsController.searchAdLibrary);
 
-// POST /api/v1/facebook-ads/bulk/status - تحديث حالة عدة عناصر بأمان
-router.post('/bulk/status', facebookAdsController.bulkUpdateStatus);
+// POST /api/v1/facebook-ads/bulk/status - تحديث حالة عدة عناصر بأمان مع سجل تدقيق
+router.post('/bulk/status', canManageCampaigns, facebookAdsController.bulkUpdateStatus);
+
+// POST /api/v1/facebook-ads/bulk/budget - تعديل ميزانية عدة حملات أو مجموعات في خطوة واحدة مع سجل تدقيق
+router.post('/bulk/budget', canManageCampaigns, facebookAdsController.bulkUpdateBudget);
 
 /**
  * ============================================
@@ -252,6 +255,9 @@ router.post('/ads/:adId/sync-insights', facebookAdsController.syncAdInsights);
 // GET /api/v1/facebook-ads/ad-accounts - جلب Ad Accounts من Facebook
 router.get('/ad-accounts', facebookAdsController.getAdAccounts);
 router.get('/accounts', facebookAdsController.getAdAccounts); // Convenient alias
+
+// GET /api/v1/facebook-ads/business-managers - جلب Business Managers وصلاحيات الحسابات من Meta
+router.get('/business-managers', facebookAdsController.getBusinessManagers);
 
 // GET /api/v1/facebook-ads/instagram-accounts - جلب حسابات Instagram
 router.get('/instagram-accounts', facebookAdsController.getInstagramAccounts);
