@@ -734,6 +734,20 @@ class BaseAgent:
             allowed.add("orders_campaign_attribution_report")
             allowed.add("orders.campaign_attribution_report")
 
+        # Customer-facing commerce roles always inherit phone-based order lookup,
+        # live shipment tracking, and human escalation — even for legacy company
+        # agent rows created before these tools were added to templates.
+        if _role_upper in {
+            "FACEBOOK_SALES_SUPPORT",
+            "SUPPORT",
+            "SALES",
+            "SMART_SELLER",
+            "SALES_REP",
+        }:
+            allowed.add("order_lookup_by_phone")
+            allowed.add("shipment_track")
+            allowed.add("escalate_to_human")
+
         scoped = [
             t for t in get_all_tools()
             if _tool_name(t).lower() in allowed or _tool_name(t).replace("_", ".").lower() in allowed

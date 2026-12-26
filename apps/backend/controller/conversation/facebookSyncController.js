@@ -221,7 +221,8 @@ const getFacebookLegacyOrderSuggestion = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Company ID is required' });
         }
 
-        const data = await getLegacyOrderSuggestion(companyId, conversationId);
+        const forceRefresh = req.query?.refresh === 'true' || req.query?.refresh === '1';
+        const data = await getLegacyOrderSuggestion(companyId, conversationId, { forceRefresh });
         return res.json({ success: true, data });
     } catch (error) {
         const status = error.statusCode || 500;

@@ -6,6 +6,10 @@ jest.mock('../../services/orderService', () => ({
   createOrderFromConversation: jest.fn(),
 }));
 
+jest.mock('../../services/aiSdkClient', () => ({
+  extractLegacyChatOrder: jest.fn(),
+}));
+
 jest.mock('../../services/facebookHistorySyncService', () => {
   const actual = jest.requireActual('../../services/facebookHistorySyncService');
   return {
@@ -16,6 +20,7 @@ jest.mock('../../services/facebookHistorySyncService', () => {
 
 const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 const orderService = require('../../services/orderService');
+const aiSdkClient = require('../../services/aiSdkClient');
 const {
   extractLegacyOrderCandidate,
   getLegacyOrderSuggestion,
@@ -126,7 +131,113 @@ describe('legacyChatOrderService', () => {
     expect(result.reason).toBe('already_has_order');
   });
 
+  test('getLegacyOrderSuggestion uses AI-first extraction, caches verdict in metadata, and serves cache on repeat calls', async () => {
+    const convUpdate = jest.fn().mockResolvedValue({});
+    const aiSuggestion = {
+      customerName: 'منى أحمد',
+      customerPhone: '01001987509',
+      productName: 'سوت ريب شتوي قطعتين',
+      productId: 'p_suit2',
+      productColor: 'نبيتي',
+      productSize: '3XL',
+      productPrice: 550,
+      shippingCost: 70,
+      quantity: 1,
+      city: 'الجيزة',
+      customerAddress: 'كمبوند المدينة المنورة عمارة 22 حدائق أكتوبر',
+      confidence: 0.98,
+      orderStatus: 'confirmed_or_active',
+      statusNote: 'تم تأكيد الحجز في الشات',
+      extractionSource: 'ai',
+      hasPreConnectionHistory: true,
+      evidenceSnippets: [{ sender: 'page', text: 'تم حجز الاوردر' }],
+    };
+
+    aiSdkClient.extractLegacyChatOrder.mockResolvedValue({
+      success: true,
+      model: 'DEEPSEEK:deepseek-flash',
+      data: {
+        has_order: true,
+        order_status: 'confirmed_or_active',
+        status_note: 'تم تأكيد الحجز في الشات',
+        suggestion: aiSuggestion,
+      },
+    });
+
+    let storedMetadata = JSON.stringify({ hasPreConnectionHistory: true });
+    getSharedPrismaClient.mockReturnValue({
+      conversation: {
+        findFirst: jest.fn().mockImplementation(async () => ({
+          id: 'conv_ai_1',
+          metadata: storedMetadata,
+          customer: { id: 'cust_1', firstName: 'Mona', lastName: 'Eldin', phone: '' },
+        })),
+        update: jest.fn().mockImplementation(async ({ data }) => {
+          storedMetadata = data.metadata;
+          return convUpdate(data);
+        }),
+      },
+      order: { findFirst: jest.fn().mockResolvedValue(null) },
+      message: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'm2', isFromCustomer: false, content: 'تم حجز الاوردر', type: 'TEXT', createdAt: new Date('2026-12-25T17:59:00Z') },
+          { id: 'm1', isFromCustomer: true, content: 'عايزة سوت نبيتي 3XL رقمي 01001987509', type: 'TEXT', createdAt: new Date('2026-12-25T17:57:00Z') },
+        ]),
+      },
+      product: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'p_suit2', name: 'سوت ريب شتوي قطعتين', price: 550 }]),
+      },
+    });
+
+    // 1st call -> hits AI service and caches in metadata
+    const first = await getLegacyOrderSuggestion('comp_1', 'conv_ai_1');
+    expect(first.hasSuggestion).toBe(true);
+    expect(first.extractionSource).toBe('ai');
+    expect(first.cached).toBe(false);
+    expect(first.suggestion.productName).toBe('سوت ريب شتوي قطعتين');
+    expect(aiSdkClient.extractLegacyChatOrder).toHaveBeenCalledTimes(1);
+    expect(convUpdate).toHaveBeenCalledTimes(1);
+
+    // 2nd call -> served from cache with 0 additional AI calls
+    const second = await getLegacyOrderSuggestion('comp_1', 'conv_ai_1');
+    expect(second.hasSuggestion).toBe(true);
+    expect(second.cached).toBe(true);
+    expect(second.extractionSource).toBe('ai');
+    expect(aiSdkClient.extractLegacyChatOrder).toHaveBeenCalledTimes(1);
+  });
+
+  test('getLegacyOrderSuggestion falls back cleanly when AI service is unavailable', async () => {
+    aiSdkClient.extractLegacyChatOrder.mockRejectedValue(new Error('ECONNREFUSED'));
+    const convUpdate = jest.fn();
+    getSharedPrismaClient.mockReturnValue({
+      conversation: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'conv_fb_1',
+          metadata: JSON.stringify({ hasPreConnectionHistory: true }),
+          customer: { id: 'cust_1', firstName: 'سلمى', lastName: 'طارق', phone: '' },
+        }),
+        update: convUpdate,
+      },
+      order: { findFirst: jest.fn().mockResolvedValue(null) },
+      message: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'm2', isFromCustomer: false, content: 'تم حجز الاوردر', type: 'TEXT', createdAt: new Date('2026-10-01T10:02:00Z') },
+          { id: 'm1', isFromCustomer: true, content: 'عايزة اوردر كوتشي أبيض مقاس 39 رقمي 01012345678 القاهرة شارع النصر', type: 'TEXT', createdAt: new Date('2026-10-01T10:00:00Z') },
+        ]),
+      },
+      product: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'كوتشي أبيض', price: 500 }]),
+      },
+    });
+
+    const res = await getLegacyOrderSuggestion('comp_1', 'conv_fb_1');
+    expect(res.hasSuggestion).toBe(true);
+    expect(res.extractionSource).toBe('fallback');
+    expect(convUpdate).not.toHaveBeenCalled(); // fallback must not poison AI cache
+  });
+
   test('approveLegacyOrderSuggestion creates order via orderService and marks conversation metadata', async () => {
+    aiSdkClient.extractLegacyChatOrder.mockRejectedValue(new Error('offline in unit test'));
     const convUpdate = jest.fn().mockResolvedValue({});
     getSharedPrismaClient.mockReturnValue({
       conversation: {
