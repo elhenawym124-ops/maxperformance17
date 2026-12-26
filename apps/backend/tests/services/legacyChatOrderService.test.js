@@ -1,3 +1,7 @@
+jest.mock('axios', () => ({
+  get: jest.fn(),
+}));
+
 jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: jest.fn(),
 }));
@@ -18,6 +22,7 @@ jest.mock('../../services/facebookHistorySyncService', () => {
   };
 });
 
+const axios = require('axios');
 const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 const orderService = require('../../services/orderService');
 const aiSdkClient = require('../../services/aiSdkClient');
@@ -26,6 +31,7 @@ const {
   getLegacyOrderSuggestion,
   approveLegacyOrderSuggestion,
   dismissLegacyOrderSuggestion,
+  __testables,
 } = require('../../services/legacyChatOrderService');
 
 describe('legacyChatOrderService', () => {
@@ -317,5 +323,142 @@ describe('legacyChatOrderService', () => {
     const updatedMeta = JSON.parse(convUpdate.mock.calls[0][0].data.metadata);
     expect(updatedMeta.legacyOrderDismissedAt).toBeTruthy();
     expect(updatedMeta.legacyOrderDismissedBy).toBe('user_1');
+  });
+
+  test('extractImageUrlsFromMessage skips Facebook stickers and unwraps proxy-image URLs', () => {
+    // Companion sticker attachment (Messenger thumbs-up) -> MUST be skipped
+    const stickerMsg = {
+      type: 'IMAGE',
+      content: 'https://maxp.online/uploads/chat-media/2026-12-26/thumb.jpg',
+      attachments: JSON.stringify([
+        { type: 'image', url: 'https://maxp.online/uploads/chat-media/2026-12-26/thumb.jpg' },
+        { type: 'sticker', url: 'https://maxp.online/uploads/chat-media/2026-12-26/thumb2.jpg' },
+      ]),
+    };
+    expect(__testables.extractImageUrlsFromMessage(stickerMsg)).toEqual([]);
+
+    // Facebook sticker CDN URL /t39.1997-6/ -> MUST be skipped
+    const stickerCdnMsg = {
+      type: 'IMAGE',
+      content: '/api/v1/proxy-image?url=https%3A%2F%2Fscontent.xx.fbcdn.net%2Fv%2Ft39.1997-6%2F39178562_n.png',
+      attachments: null,
+    };
+    expect(__testables.extractImageUrlsFromMessage(stickerCdnMsg)).toEqual([]);
+
+    // Real product photo via proxy-image -> unwrapped cleanly
+    const realPhotoMsg = {
+      type: 'IMAGE',
+      content:
+        '/api/v1/proxy-image?url=https%3A%2F%2Fscontent.xx.fbcdn.net%2Fv%2Ft1.15752-9%2F957926095_n.jpg&messageId=abc',
+      attachments: null,
+    };
+    expect(__testables.extractImageUrlsFromMessage(realPhotoMsg)).toEqual([
+      'https://scontent.xx.fbcdn.net/v/t1.15752-9/957926095_n.jpg',
+    ]);
+
+    // Archived chat-media attachment -> extracted cleanly
+    const archivedMsg = {
+      type: 'IMAGE',
+      content: 'https://maxp.online/uploads/chat-media/2026-12-26/photo.jpg',
+      attachments: JSON.stringify([
+        { type: 'image', url: 'https://maxp.online/uploads/chat-media/2026-12-26/photo.jpg' },
+      ]),
+    };
+    expect(__testables.extractImageUrlsFromMessage(archivedMsg)).toEqual([
+      'https://maxp.online/uploads/chat-media/2026-12-26/photo.jpg',
+    ]);
+  });
+
+  test('getLegacyOrderSuggestion encodes non-sticker chat images and sends them with image_indices to AI service', async () => {
+    axios.get.mockResolvedValue({
+      status: 200,
+      headers: { 'content-type': 'image/jpeg' },
+      data: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+    });
+
+    const convUpdate = jest.fn().mockResolvedValue({});
+    aiSdkClient.extractLegacyChatOrder.mockResolvedValue({
+      success: true,
+      model: 'GOOGLE:gemini-2.5-flash',
+      images_analyzed: 1,
+      data: {
+        has_order: true,
+        order_status: 'confirmed_or_active',
+        status_note: 'تم تحليل الصورة وتأكيد الحجز',
+        images_analyzed: 1,
+        suggestion: {
+          customerName: 'هبه السيد',
+          customerPhone: '01023307996',
+          productName: 'بنطلون شتوي جوخ',
+          productPrice: 385,
+          shippingCost: 75,
+          quantity: 1,
+          city: 'القاهرة',
+          customerAddress: 'حي الاوركيد الشروق',
+          confidence: 0.94,
+          orderStatus: 'confirmed_or_active',
+          extractionSource: 'ai',
+          imagesAnalyzed: 1,
+        },
+      },
+    });
+
+    getSharedPrismaClient.mockReturnValue({
+      conversation: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'conv_img_1',
+          metadata: '{}',
+          customer: { id: 'cust_1', firstName: 'Heba', lastName: 'Fadel', phone: '' },
+        }),
+        update: convUpdate,
+      },
+      order: { findFirst: jest.fn().mockResolvedValue(null) },
+      message: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'm3',
+            isFromCustomer: true,
+            type: 'TEXT',
+            content: 'الاستاذه هبه السيد حي الاوركيد 01023307996',
+            attachments: null,
+            createdAt: new Date('2026-12-26T07:53:00Z'),
+          },
+          {
+            id: 'm2',
+            isFromCustomer: true,
+            type: 'IMAGE',
+            content: 'https://scontent.xx.fbcdn.net/v/t1.15752-9/real_product.jpg',
+            attachments: JSON.stringify([
+              { type: 'image', url: 'https://scontent.xx.fbcdn.net/v/t1.15752-9/real_product.jpg' },
+            ]),
+            createdAt: new Date('2026-12-26T07:47:00Z'),
+          },
+          {
+            id: 'm1',
+            isFromCustomer: true,
+            type: 'IMAGE',
+            content: 'https://maxp.online/uploads/chat-media/2026-12-26/thumb.jpg',
+            attachments: JSON.stringify([
+              { type: 'image', url: 'https://maxp.online/uploads/chat-media/2026-12-26/thumb.jpg' },
+              { type: 'sticker', url: 'https://maxp.online/uploads/chat-media/2026-12-26/sticker.jpg' },
+            ]),
+            createdAt: new Date('2026-12-26T07:46:00Z'),
+          },
+        ]),
+      },
+      product: { findMany: jest.fn().mockResolvedValue([]) },
+    });
+
+    const res = await getLegacyOrderSuggestion('comp_1', 'conv_img_1');
+    expect(res.hasSuggestion).toBe(true);
+    expect(res.imagesAnalyzed).toBe(1);
+    expect(aiSdkClient.extractLegacyChatOrder).toHaveBeenCalledTimes(1);
+    const callArg = aiSdkClient.extractLegacyChatOrder.mock.calls[0][0];
+    expect(callArg.images).toHaveLength(1);
+    expect(callArg.images[0].index).toBe(1);
+    expect(callArg.images[0].data_url).toMatch(/^data:image\/jpeg;base64,/);
+    // Sticker message (idx 0) has no image_indices, real photo (idx 1) has [1]
+    expect(callArg.messages[0].image_indices).toEqual([]);
+    expect(callArg.messages[1].image_indices).toEqual([1]);
   });
 });

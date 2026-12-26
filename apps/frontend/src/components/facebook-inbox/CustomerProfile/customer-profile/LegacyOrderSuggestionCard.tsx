@@ -33,6 +33,7 @@ export interface LegacyOrderSuggestion {
   orderStatus?: "confirmed_or_active" | "conditional_cancel" | string;
   statusNote?: string;
   extractionSource?: "ai" | "fallback" | string;
+  imagesAnalyzed?: number;
   hasPreConnectionHistory?: boolean;
   evidenceSnippets?: LegacyOrderEvidenceSnippet[];
 }
@@ -117,7 +118,11 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
               {suggestion.extractionSource === "ai" && (
                 <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                   <Sparkles size={9} />
-                  <span>AI</span>
+                  <span>
+                    {suggestion.imagesAnalyzed && suggestion.imagesAnalyzed > 0
+                      ? `AI + ${suggestion.imagesAnalyzed} صور`
+                      : "AI"}
+                  </span>
                 </span>
               )}
             </div>
@@ -174,6 +179,16 @@ export const LegacyOrderSuggestionCard: React.FC<LegacyOrderSuggestionCardProps>
                 {suggestion.shippingCost != null && suggestion.shippingCost > 0 && (
                   <span className="text-[10px] font-normal text-muted-foreground ms-1">
                     (+{suggestion.shippingCost} شحن)
+                  </span>
+                )}
+                {Number(quantity) > 1 && (
+                  <span className="text-[10px] font-semibold text-foreground/80 ms-1">
+                    · الإجمالي{" "}
+                    {(
+                      Number(productPrice) * Number(quantity) +
+                      (suggestion.shippingCost || 0)
+                    ).toLocaleString()}{" "}
+                    ج.م
                   </span>
                 )}
               </span>
