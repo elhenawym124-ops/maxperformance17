@@ -180,6 +180,15 @@ const WhatsAppInteractionService = {
 
         console.log(`⚡ [INTERACTION] Button response: ${id} (${text}) from ${remoteJid}`);
 
+        // زر قالب تنبيهات الإيجنت للإدارة — بيتحسم من الرسالة الأصلية قبل أي زر عميل.
+        try {
+            const { handleAlertsButton } = require('./agentAlertTemplate');
+            const alerts = await handleAlertsButton({ companyId, sessionId, remoteJid, payload: id, contextMessageId });
+            if (alerts.handled) return alerts;
+        } catch (alertsErr) {
+            console.warn('[INTERACTION] agent alerts button failed:', alertsErr.message);
+        }
+
         // 0-2. 🎓 أزرار قوالب الديمو داي (تعليم): الـ payload "confirm" مشترك مع أزرار
         // تأكيد الأوردرات، فبنحسمه من الرسالة الأصلية (contextMessageId = قالب ديمو داي)
         // قبل أي منطق أوردر. لو مش تعليمي الخدمة بترجع { handled:false } ومفيش أي أثر.

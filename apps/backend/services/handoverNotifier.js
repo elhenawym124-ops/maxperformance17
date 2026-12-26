@@ -12,11 +12,11 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const {
   resolveAlertTargets,
-  dispatchWhatsAppAlert,
   dispatchTelegramAlert,
   mapWhatsAppFailureReason,
 } = require('./orderStatusAlertService');
 const { getHandoverSettings, buildQuestionCode } = require('./handoverSettingsService');
+const { deliverAgentAlert, ALERT_SOURCE, HELD } = require('./whatsapp/agentAlertTemplate');
 
 const KINDS = new Set(['knowledge_question', 'escalation']);
 const ACTION_BY_KIND = {
@@ -24,8 +24,6 @@ const ACTION_BY_KIND = {
   escalation: 'AI_HANDOVER_ESCALATED',
 };
 const SOCKET_EVENT = 'ai:handover';
-// Stamped on every outgoing alert so the delivery webhook can recognise it.
-const ALERT_SOURCE = 'ai_handover_alert';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function buildLink(path) {
@@ -70,14 +68,20 @@ function emitInApp(userIds, payload) {
   return sent;
 }
 
-async function logEvent({ companyId, kind, targetUserIds, questionCode, conversationId, results, prisma }) {
+async function logEvent({ companyId, kind, title, targetUserIds, questionCode, conversationId, results, prisma }) {
   const action = ACTION_BY_KIND[kind] || 'AI_HANDOVER_NOTIFIED';
-  const description =
-    kind === 'knowledge_question'
-      ? `تم إرسال سؤال معرفة للمتابعة${questionCode ? ` (${questionCode})` : ''}`
+  const what = kind === 'knowledge_question'
+    ? `سؤال معرفة${questionCode ? ` (${questionCode})` : ''}`
+    : 'تصعيد بشري';
+  const held = !results?.whatsapp?.success && results?.whatsapp?.results?.some((r) => r.reason === HELD);
+  const description = held
+    ? `في انتظار فتح التنبيهات على واتساب — ${what}`
+    : kind === 'knowledge_question'
+      ? `تم إرسال ${what} للمتابعة`
       : 'تم إرسال تصعيد بشري لفريق الشركة';
   const metadata = {
     kind,
+    title: title || null,
     questionCode: questionCode || null,
     conversationId: conversationId || null,
     userIds: targetUserIds || [],
@@ -271,12 +275,11 @@ async function deliver(params = {}) {
     }
 
     if (settings.channels?.whatsapp && whatsAppRecipients.length > 0) {
-      results.whatsapp = await dispatchWhatsAppAlert({
+      results.whatsapp = await deliverAgentAlert({
         companyId,
         title: payload.title,
         content: outboundText,
         recipients: whatsAppRecipients,
-        messageMetadata: { source: ALERT_SOURCE },
         prisma,
       });
     }
@@ -299,6 +302,7 @@ async function deliver(params = {}) {
       await logEvent({
         companyId,
         kind,
+        title,
         targetUserIds: userIds,
         questionCode: questionCode || null,
         conversationId,

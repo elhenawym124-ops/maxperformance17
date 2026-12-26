@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { apiClient } from "../../services/apiClient";
+import AlertTemplateRow from "./AlertTemplateRow";
 
 type Recipients = {
   roles: string[];
@@ -284,6 +285,7 @@ export default function HandoverSettingsPage() {
     whatsapp: { connected: false },
     telegram: { connected: false },
   });
+  const [templateStatus, setTemplateStatus] = useState<string | null>(null);
   const [events, setEvents] = useState<HandoverEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -304,6 +306,7 @@ export default function HandoverSettingsPage() {
         whatsapp: payload?.meta?.channels?.whatsapp || { connected: false },
         telegram: payload?.meta?.channels?.telegram || { connected: false },
       });
+      setTemplateStatus(payload?.meta?.alertTemplate?.status || null);
       setEvents(Array.isArray((eventsRes as any)?.data?.data) ? (eventsRes as any).data.data : []);
     } catch (error: any) {
       setMessage({ kind: "error", text: error?.message || t("handover.loadError", "تعذر تحميل الإعدادات") });
@@ -483,6 +486,9 @@ export default function HandoverSettingsPage() {
                 </label>
               ))}
             </div>
+            {templateStatus && settings.channels.whatsapp && (
+              <AlertTemplateRow status={templateStatus} onChange={setTemplateStatus} />
+            )}
           </section>
         </div>
 

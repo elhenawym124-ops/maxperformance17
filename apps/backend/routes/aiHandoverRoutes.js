@@ -8,6 +8,7 @@ const {
   validateHandoverSettings,
 } = require('../services/handoverSettingsService');
 const handoverNotifier = require('../services/handoverNotifier');
+const { getAlertTemplateStatus, submitAlertTemplate } = require('../services/whatsapp/agentAlertTemplate');
 const { alertNewOrder } = require('../services/orderStatusAlertService');
 
 const SETTINGS_ROLES = new Set(['SUPER_ADMIN', 'AI_SERVICE', 'OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER']);
@@ -34,11 +35,14 @@ router.get('/settings', async (req, res) => {
     if (!hasSettingsAccess(req.user)) {
       return res.status(403).json({ success: false, message: 'غير مصرح لك بعرض إعدادات التصعيد' });
     }
-    const context = await getHandoverPageContext(companyId);
+    const [context, alertTemplate] = await Promise.all([
+      getHandoverPageContext(companyId),
+      getAlertTemplateStatus(companyId).catch(() => null),
+    ]);
     return res.json({
       success: true,
       data: context.settings,
-      meta: { teamUsers: context.teamUsers, channels: context.channels },
+      meta: { teamUsers: context.teamUsers, channels: context.channels, alertTemplate },
     });
   } catch (error) {
     console.error('❌ [AI-HANDOVER] GET settings failed:', error);
@@ -64,6 +68,23 @@ router.put('/settings', async (req, res) => {
   } catch (error) {
     console.error('❌ [AI-HANDOVER] PUT settings failed:', error);
     return res.status(500).json({ success: false, message: 'Failed to save handover settings' });
+  }
+});
+
+// POST /api/v1/ai-handover/alert-template — submit for Meta review, or refresh its status
+router.post('/alert-template', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, message: 'companyId is required' });
+    if (!hasSettingsAccess(req.user)) {
+      return res.status(403).json({ success: false, message: 'غير مصرح' });
+    }
+    const result = await submitAlertTemplate(companyId);
+    if (!result.ok) return res.status(400).json({ success: false, message: result.message });
+    return res.json({ success: true, data: { status: result.status } });
+  } catch (error) {
+    console.error('❌ [AI-HANDOVER] alert-template failed:', error.message);
+    return res.status(502).json({ success: false, message: 'ميتا ما قبلتش القالب، جرّب تاني' });
   }
 });
 
