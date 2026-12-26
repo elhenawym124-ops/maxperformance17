@@ -121,7 +121,7 @@ export const AgentSectionContent: React.FC<AgentSectionContentProps> = ({
     case "tools":
       return (
         <AgentToolsTab
-          allowedTools={profile.allowedTools || []}
+          allowedTools={profile.runtimeTools?.length ? profile.runtimeTools : (profile.allowedTools || [])}
           agentId={selectedAgent.id}
           agentName={selectedAgent.name}
           companyId={companyId}

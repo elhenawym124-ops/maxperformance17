@@ -22,11 +22,15 @@ jest.mock('../../services/sharedDatabase', () => ({
 
 jest.mock('../../services/aiServiceAdminClient', () => ({
   getAgent: jest.fn(),
+  getAgentFiles: jest.fn(),
   getAgentRuntimeTools: jest.fn(),
 }));
 
 const aiServiceAdminClient = require('../../services/aiServiceAdminClient');
-const { __agentCapabilityManifest: agentCapabilityManifest } = require('../../controller/aiSandboxController');
+const {
+  __agentCapabilityManifest: agentCapabilityManifest,
+  getAgentProfile,
+} = require('../../controller/aiSandboxController');
 
 describe('agent capability manifest', () => {
   beforeEach(() => {
@@ -109,5 +113,84 @@ describe('agent capability manifest', () => {
     expect(education).toContain('استخدم أدوات فحص محادثات القنوات وتقرير الجودة أولاً');
     expect(education).not.toContain('manage_agent_skill');
     expect(executive).toContain('manage_agent_skill');
+  });
+});
+
+describe('getAgentProfile runtimeTools', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    aiServiceAdminClient.getAgentFiles.mockResolvedValue({ files: {} });
+    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValue(null);
+  });
+
+  function makeRes() {
+    const res = {
+      statusCode: 200,
+      body: null,
+      status(code) { this.statusCode = code; return this; },
+      json(payload) { this.body = payload; return this; },
+    };
+    return res;
+  }
+
+  test('returns runtime-merged tools in runtimeTools while keeping snapshot allowedTools intact', async () => {
+    aiServiceAdminClient.getAgent.mockResolvedValue({
+      id: 'agent_cdtreps_nour_01',
+      company_id: 'comp_1',
+      name: 'نور',
+      role: 'EDUCATION_CENTER',
+      status: 'ACTIVE',
+      allowed_tools: ['education_info', 'education_branches_list'],
+      allowed_skills: [],
+    });
+    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValue({
+      role: 'EDUCATION_CENTER',
+      tools: ['education_info', 'education_branches_list', 'education_package_create', 'record_learned_rule'],
+      skills: [],
+    });
+
+    const req = {
+      params: { agentId: 'agent_cdtreps_nour_01' },
+      user: { companyId: 'comp_1', role: 'COMPANY_ADMIN' },
+      query: {},
+    };
+    const res = makeRes();
+
+    await getAgentProfile(req, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.allowedTools).toEqual(['education_info', 'education_branches_list']);
+    expect(res.body.runtimeTools).toEqual([
+      'education_info',
+      'education_branches_list',
+      'education_package_create',
+      'record_learned_rule',
+    ]);
+  });
+
+  test('falls back to allowedTools when runtime-tools endpoint is unavailable', async () => {
+    aiServiceAdminClient.getAgent.mockResolvedValue({
+      id: 'agent_cdtreps_nour_01',
+      company_id: 'comp_1',
+      name: 'نور',
+      role: 'EDUCATION_CENTER',
+      status: 'ACTIVE',
+      allowed_tools: ['education_info'],
+      allowed_skills: [],
+    });
+    aiServiceAdminClient.getAgentRuntimeTools.mockRejectedValue(new Error('timeout'));
+
+    const req = {
+      params: { agentId: 'agent_cdtreps_nour_01' },
+      user: { companyId: 'comp_1', role: 'COMPANY_ADMIN' },
+      query: {},
+    };
+    const res = makeRes();
+
+    await getAgentProfile(req, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.allowedTools).toEqual(['education_info']);
+    expect(res.body.runtimeTools).toEqual(['education_info']);
   });
 });

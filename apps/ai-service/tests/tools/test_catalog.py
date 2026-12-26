@@ -432,3 +432,73 @@ async def test_pipeline_filter_includes_catalog_grants(monkeypatch):
     registry._tools.pop("returns_requests_list", None)
     set_catalog_role_grants({})
 
+
+@pytest.mark.asyncio
+async def test_register_catalog_tools_refresh_is_idempotent_and_preserves_grants():
+    """Repeated calls to register_catalog_tools (hourly drift loop / on-demand
+    app-install refresh) must refresh existing bridge tools without self-colliding
+    or wiping out role grants and app bindings, and must still guard code tools.
+    """
+    from src.skills.registry import get_skill_registry
+    from src.tools.catalog import (
+        catalog_app_slug,
+        get_catalog_tools_for_role,
+        register_catalog_tools,
+        set_catalog_role_grants,
+        set_catalog_tool_apps,
+    )
+
+    set_catalog_role_grants({})
+    set_catalog_tool_apps({})
+    registry = get_skill_registry()
+    bridge_row = _catalog_row(
+        name="returns_request_update",
+        app_slug="order-core",
+        roles=["STORE_MANAGER"],
+    )
+    code_collision_row = _catalog_row(name="product_search")
+    session = _MockSession(rows=[bridge_row, code_collision_row])
+
+    try:
+        first = await register_catalog_tools(session)
+        assert first["registered"] == 1
+        assert first["skipped_collisions"] == 1
+        assert "returns_request_update" in get_catalog_tools_for_role("STORE_MANAGER")
+        assert catalog_app_slug("returns_request_update") == "order-core"
+
+        # Second pass simulates hourly drift_loop / catalog_refresh: bridge tool
+        # already lives in SkillRegistry and MUST NOT self-collide or clear grants.
+        second = await register_catalog_tools(session)
+        assert second["registered"] == 1
+        assert second["skipped_collisions"] == 1
+        assert "returns_request_update" in get_catalog_tools_for_role("STORE_MANAGER")
+        assert catalog_app_slug("returns_request_update") == "order-core"
+
+        # Deactivating the row in DB removes the stale bridge tool on next refresh.
+        deactivated = await register_catalog_tools(_MockSession(rows=[]))
+        assert deactivated["registered"] == 0
+        assert deactivated["skipped_collisions"] == 0
+        assert registry.resolve("returns_request_update") is None
+        assert get_catalog_tools_for_role("STORE_MANAGER") == []
+    finally:
+        registry._tools.pop("returns_request_update", None)
+        set_catalog_role_grants({})
+        set_catalog_tool_apps({})
+
+
+@pytest.mark.asyncio
+async def test_sync_tracked_tools_demotes_shadowed_active_rows():
+    """When a curated bridge tool is promoted to a hand-written code tool,
+    sync_tracked_tools must demote the stale active catalog row to tracked so
+    register_catalog_tools never logs collision errors on startup or refresh.
+    """
+    from src.tools.catalog import sync_tracked_tools
+
+    shadowed = _catalog_row(name="affiliates_list", exposure_state="active")
+    session = _MockSession(rows=[shadowed])
+
+    stats = await sync_tracked_tools(session)
+    assert shadowed.exposure_state == "tracked"
+    assert stats["updated"] >= 1
+    assert session.committed is True
+

@@ -20,7 +20,7 @@ export const AgentCapabilityStrip: React.FC<AgentCapabilityStripProps> = ({ prof
   const { t } = useTranslation();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
-  const tools = profile.allowedTools ?? [];
+  const tools = profile.runtimeTools?.length ? profile.runtimeTools : (profile.allowedTools ?? []);
   const skills = profile.skills ?? [];
 
   return (

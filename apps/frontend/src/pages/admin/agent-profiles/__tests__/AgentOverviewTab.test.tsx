@@ -105,6 +105,25 @@ describe("AgentOverviewTab — anatomy sheet", () => {
     // The pending template update is the banner's job — it must not repeat here
     expect(screen.queryByText("تحديث القالب متاح")).not.toBeInTheDocument();
   });
+
+  test("prefers runtimeTools count over stale allowedTools snapshot when provided", () => {
+    const runtimeProfile = {
+      ...(profile as unknown as Record<string, unknown>),
+      runtimeTools: ["t1", "t2", "t3", "t4", "t5", "t6"],
+    } as never;
+
+    render(
+      <MemoryRouter>
+        <AgentOverviewTab profile={runtimeProfile} onNavigate={() => {}} />
+      </MemoryRouter>,
+    );
+
+    const capabilities = screen.getAllByText(
+      (_, el) => el?.textContent === "6 أداة · 1 مهارة · موافقة قبل التنفيذ",
+    );
+    expect(capabilities.length).toBeGreaterThan(0);
+    expect(screen.getByText("6 أداة جاهزة")).toBeInTheDocument();
+  });
 });
 
 describe("AgentProfilesSidebar — conversations only", () => {

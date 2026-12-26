@@ -53,7 +53,7 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
 
   const config = (profile.agent.config || {}) as Record<string, string>;
   const channels = profile.agent.channels || [];
-  const toolCount = profile.allowedTools?.length ?? 0;
+  const toolCount = (profile.runtimeTools?.length ? profile.runtimeTools : profile.allowedTools)?.length ?? 0;
   const skillCount = profile.skills?.length ?? 0;
   const isOpenMode =
     String(config["approval_mode"] || "").toLowerCase() === "open";

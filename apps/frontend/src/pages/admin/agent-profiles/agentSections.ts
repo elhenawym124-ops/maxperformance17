@@ -40,7 +40,7 @@ export const AGENT_SECTIONS: AgentSection[] = [
     labelKey: "agentProfiles.tabs.tools",
     fallback: "الأدوات",
     icon: Wrench,
-    count: (profile) => profile.allowedTools?.length ?? 0,
+    count: (profile) => (profile.runtimeTools?.length ? profile.runtimeTools : profile.allowedTools)?.length ?? 0,
   },
   {
     key: "skills",

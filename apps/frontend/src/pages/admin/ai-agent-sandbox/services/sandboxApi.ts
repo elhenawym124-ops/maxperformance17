@@ -157,6 +157,8 @@ export interface AgentProfileResponse {
     'MERCHANT_RULES.md'?: string;
   };
   allowedTools: string[];
+  /** Runtime-merged tool inventory actually bound on this agent in ai-service. */
+  runtimeTools?: string[];
   skills: AgentSkillDetail[];
   skillIds: string[];
   template?: {

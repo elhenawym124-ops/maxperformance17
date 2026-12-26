@@ -233,13 +233,15 @@ def build_catalog_function_tool(row: AgentToolCatalog) -> FunctionTool:
         )
         return await execute_catalog_tool(row, args)
 
-    return FunctionTool(
+    tool = FunctionTool(
         name=name,
         description=row.description_en,
         func=_executor,
         input_model=_schema_to_pydantic(name, schema),
         approval_mode=approval_mode_for_risk(row.risk_level),
     )
+    setattr(tool, "_is_catalog_bridge_tool", True)
+    return tool
 
 
 # ── Startup registration ───────────────────────────────────────────────────
@@ -267,6 +269,7 @@ async def register_catalog_tools(session: Any) -> dict[str, int]:
 
     grants: dict[str, list[str]] = {}
     tool_apps: dict[str, str] = {}
+    active_bridge_names: set[str] = set()
     for row in rows:
         try:
             validate_states(exposure_state=row.exposure_state, risk_level=row.risk_level)
@@ -276,7 +279,8 @@ async def register_catalog_tools(session: Any) -> dict[str, int]:
             continue
 
         canonical = canonical_tool_name(row.name)
-        if registry.resolve(canonical) is not None:
+        existing = registry.resolve(canonical)
+        if existing is not None and not getattr(existing, "_is_catalog_bridge_tool", False):
             logger.error(
                 "catalog_tool_name_collision_skipped",
                 tool=canonical,
@@ -286,6 +290,7 @@ async def register_catalog_tools(session: Any) -> dict[str, int]:
             continue
 
         registry.register_tool(build_catalog_function_tool(row))
+        active_bridge_names.add(canonical)
         stats["registered"] += 1
         if row.app_slug:
             tool_apps[canonical] = str(row.app_slug).strip().lower()
@@ -294,6 +299,11 @@ async def register_catalog_tools(session: Any) -> dict[str, int]:
             names = grants.setdefault(role_key, [])
             if canonical not in names:
                 names.append(canonical)
+
+    # Remove previously registered bridge tools that are no longer active in DB.
+    for name, tool in list(registry._tools.items()):
+        if getattr(tool, "_is_catalog_bridge_tool", False) and name not in active_bridge_names:
+            registry._tools.pop(name, None)
 
     set_catalog_role_grants(grants)
     set_catalog_tool_apps(tool_apps)
@@ -349,11 +359,13 @@ async def sync_tracked_tools(session: Any) -> dict[str, int]:
     stats = {"created": 0, "updated": 0}
 
     existing = {
-        row.name: row
+        canonical_tool_name(row.name): row
         for row in (await session.execute(select(AgentToolCatalog))).scalars().all()
     }
 
     for tool in registry.get_all_tools():
+        if getattr(tool, "_is_catalog_bridge_tool", False):
+            continue
         name = canonical_tool_name(tool.name)
         if name.startswith("mcp_"):
             continue
@@ -378,6 +390,13 @@ async def sync_tracked_tools(session: Any) -> dict[str, int]:
                 row.risk_level = risk
                 row.description_en = description
                 stats["updated"] += 1
+        elif row.exposure_state == "active":
+            # A hand-written code tool now owns this name; demote the shadowed
+            # bridge row to tracked so startup/refresh never collide on it.
+            row.exposure_state = "tracked"
+            row.risk_level = risk
+            row.description_en = description
+            stats["updated"] += 1
 
     await session.commit()
     logger.info("catalog_tracked_tools_synced", **stats)

@@ -1315,14 +1315,27 @@ async function getAgentProfile(req, res) {
       });
     }
 
-    // Fetch all live files from Python service (source of truth after saves)
+    // Fetch live files and runtime-merged tool inventory from Python service in parallel
     let pyLiveFiles = {};
-    try {
-      const pyResult = await aiServiceAdminClient.getAgentFiles(agentId, companyId);
+    let runtimeTools = allowedTools;
+    const [filesSettled, runtimeToolsSettled] = await Promise.allSettled([
+      Promise.resolve().then(() => aiServiceAdminClient.getAgentFiles(agentId, companyId)),
+      typeof aiServiceAdminClient.getAgentRuntimeTools === 'function'
+        ? Promise.resolve().then(() => aiServiceAdminClient.getAgentRuntimeTools(companyId, agentId))
+        : Promise.resolve(null),
+    ]);
+    if (filesSettled.status === 'fulfilled') {
+      const pyResult = filesSettled.value;
       if (pyResult && pyResult.files && typeof pyResult.files === 'object') {
         pyLiveFiles = pyResult.files;
       }
-    } catch (_e) {}
+    }
+    if (runtimeToolsSettled.status === 'fulfilled') {
+      const resolvedRuntimeTools = [...new Set(normalizeStringList(runtimeToolsSettled.value?.tools))];
+      if (resolvedRuntimeTools.length) {
+        runtimeTools = resolvedRuntimeTools;
+      }
+    }
 
     const parseJsonish = (raw) => {
       if (!raw) return null;
@@ -1374,6 +1387,7 @@ async function getAgentProfile(req, res) {
             : (typeof agentData.persona?.merchantRules === 'string' ? agentData.persona.merchantRules : ''),
       },
       allowedTools,
+      runtimeTools,
       skills: skillDetails,
       skillIds,
       template: {

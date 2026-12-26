@@ -757,42 +757,7 @@ CURATED_CAPABILITIES: list[dict] = [
         "source": "curated",
     },
 
-    # ── Affiliates (read + settings) ───────────────────────────────────
-    {
-        "name": "affiliates_list",
-        "domain": "affiliates",
-        "description_en": (
-            "List affiliate partners with status and performance. Use when the merchant asks "
-            "about their affiliate program."
-        ),
-        "usage_hint_ar": "استخدمها لعرض شركاء الأفلييت وأدائهم",
-        "endpoint": "/api/v1/affiliates",
-        "http_method": "GET",
-        "input_schema": {"type": "object", "properties": {
-            "limit": {"type": "integer", "description": "Max results (default 20)"},
-        }},
-        "permission_key": "reports.view",
-        "app_slug": "order-core",
-        "risk_level": "read",
-        "exposure_state": "active",
-        "roles": ["STORE_MANAGER"],
-        "source": "curated",
-    },
-    {
-        "name": "affiliate_settings_read",
-        "domain": "affiliates",
-        "description_en": "Read affiliate program settings (commission percent, program status).",
-        "usage_hint_ar": "استخدمها لقراءة إعدادات برنامج الأفلييت ونسبة العمولة",
-        "endpoint": "/api/v1/affiliate-settings",
-        "http_method": "GET",
-        "input_schema": {"type": "object", "properties": {}},
-        "permission_key": "reports.view",
-        "app_slug": "order-core",
-        "risk_level": "read",
-        "exposure_state": "active",
-        "roles": ["STORE_MANAGER"],
-        "source": "curated",
-    },
+    # ── Affiliates (settings write; read tools live in src/tools/definitions/affiliate.py) ──
     {
         "name": "affiliate_settings_update",
         "domain": "affiliates",
