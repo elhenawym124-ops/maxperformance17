@@ -1,3 +1,14 @@
+const mockPrismaForTracking = {
+  order: { findMany: jest.fn().mockResolvedValue([]) },
+  guestOrder: { findMany: jest.fn().mockResolvedValue([]) },
+  shipment: { findMany: jest.fn().mockResolvedValue([]) },
+};
+
+jest.mock('../../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: () => mockPrismaForTracking,
+  safeQuery: (fn) => fn(),
+}));
+
 jest.mock('axios', () => ({
   post: jest.fn(),
   get: jest.fn(),
@@ -250,6 +261,58 @@ describe('TrackingService', () => {
       expect(s.captainNumber1).toBe('01111111111');
       expect(s.receivedAmount).toBe(250);
       expect(s.invoiceNumber).toBe('1001');
+    });
+
+    test('prioritizes last-30-day shipped statuses (turbo_saved/processing) ahead of 30d turbo_sent and 60d old rows', async () => {
+      const now = Date.now();
+      const daysAgo = (d) => new Date(now - d * 24 * 60 * 60 * 1000);
+      const companyService = new TrackingService(client, 'company-priority-test');
+
+      mockPrismaForTracking.order.findMany
+        // 1st call: recentActiveOrders (last 30d)
+        .mockResolvedValueOnce([
+          { turboShipmentId: 'RECENT-SENT', turboTrackingNumber: 'RECENT-SENT', turboShipmentStatus: 'turbo_sent', createdAt: daysAgo(15), updatedAt: daysAgo(15) },
+          { turboShipmentId: 'RECENT-SAVED', turboTrackingNumber: 'RECENT-SAVED', turboShipmentStatus: 'turbo_saved', createdAt: daysAgo(10), updatedAt: daysAgo(10) },
+          { turboShipmentId: 'RECENT-PROC', turboTrackingNumber: 'RECENT-PROC', turboShipmentStatus: 'processing', createdAt: daysAgo(12), updatedAt: daysAgo(12) },
+        ])
+        // 2nd call: olderActiveOrders (31-90d)
+        .mockResolvedValueOnce([
+          { turboShipmentId: 'OLD-SENT', turboTrackingNumber: 'OLD-SENT', turboShipmentStatus: 'turbo_sent', createdAt: daysAgo(60), updatedAt: daysAgo(60) },
+          { turboShipmentId: 'OLD-SAVED', turboTrackingNumber: 'OLD-SAVED', turboShipmentStatus: 'turbo_saved', createdAt: daysAgo(55), updatedAt: daysAgo(55) },
+        ])
+        // 3rd call: returned_to_company fallback (since < 60 candidates)
+        .mockResolvedValueOnce([]);
+      mockPrismaForTracking.guestOrder.findMany.mockResolvedValueOnce([]);
+      mockPrismaForTracking.shipment.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([]);
+
+      const searchOrderCalls = [];
+      axios.post.mockImplementation((url, body) => {
+        if (url.endsWith('/get-status')) {
+          return Promise.resolve({
+            data: { success: 1, data: [{ code: 'BATCH-1', bar_code: 'BATCH-1', status: 'processing', status_code: '3' }] },
+          });
+        }
+        if (url.endsWith('/search-order')) {
+          searchOrderCalls.push(body.search_key);
+          return Promise.resolve({
+            data: { success: 1, result: [{ code: body.search_key, bar_code: body.search_key, status: 'delivered', status_code: '7' }] },
+          });
+        }
+        return Promise.resolve({ data: { success: 1, data: [] } });
+      });
+
+      const res = await companyService.fetchAllStatuses('2026-10-01', '2026-12-26');
+      expect(res.success).toBe(true);
+      // Tier 0 (last-30d processing/turbo_saved) must run first, then Tier 1 (last-30d turbo_sent), then Tier 2 (older turbo_saved), then Tier 3 (older turbo_sent)
+      expect(searchOrderCalls).toEqual([
+        'RECENT-PROC',
+        'RECENT-SAVED',
+        'RECENT-SENT',
+        'OLD-SAVED',
+        'OLD-SENT',
+      ]);
     });
   });
 });

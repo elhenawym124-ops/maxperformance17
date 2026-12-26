@@ -392,4 +392,71 @@ describe('Shipping Companies Comparison Report', () => {
       avgDeliveryHours: 48,
     });
   });
+
+  it('excludes synthetic REMITTED backfill timestamps from avgDeliveryHours while honoring explicit carrier delivery dates', async () => {
+    mockPrisma.shippingCompany.findMany.mockResolvedValueOnce([
+      { id: 'carrier-turbo', name: 'Turbo', providerKey: 'TURBO', isActive: true, createdAt: '2026-10-01T00:00:00Z' },
+    ]);
+
+    mockPrisma.shipment.findMany.mockResolvedValueOnce([
+      // 1. Normal delivered shipment (48h)
+      {
+        id: 'r1', orderId: 'or1', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'delivered', collectedAmount: 500, codAmount: 500, collectedAt: '2026-12-03T00:00:00Z',
+        createdAt: '2026-12-01T00:00:00Z', metadata: null,
+        order: {
+          id: 'or1', status: 'DELIVERED', total: 500, shipping: 70, paymentMethod: 'CASH', paymentStatus: 'COMPLETED',
+          deliveredAt: '2026-12-03T00:00:00Z', createdAt: '2026-12-01T00:00:00Z', turboShipmentStatus: 'delivered', turboMetadata: null, returnRequests: [],
+        },
+      },
+      // 2. Backfilled REMITTED shipment stamped 20 days later at sync updatedAt -> excluded from avgDeliveryHours, still counted in delivered & COD
+      {
+        id: 'r2', orderId: 'or2', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'remitted', collectedAmount: 600, codAmount: 600, collectedAt: '2026-12-26T04:10:00Z',
+        createdAt: '2026-12-05T00:00:00Z',
+        metadata: JSON.stringify({ statusCode: '8', statusText: 'remitted', updatedAt: '2026-12-26T04:10:02Z' }),
+        order: {
+          id: 'or2', status: 'DELIVERED', total: 600, shipping: 70, paymentMethod: 'CASH', paymentStatus: 'COMPLETED',
+          deliveredAt: '2026-12-26T04:10:00Z', createdAt: '2026-12-05T00:00:00Z', turboShipmentStatus: 'remitted',
+          turboMetadata: JSON.stringify({ statusCode: '8', statusText: 'remitted', updatedAt: '2026-12-26T04:10:02Z' }),
+          returnRequests: [],
+        },
+      },
+      // 3. REMITTED shipment WITH explicit carrier delivery_date (72h) -> included accurately at 72h
+      {
+        id: 'r3', orderId: 'or3', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'remitted', collectedAmount: 400, codAmount: 400, collectedAt: '2026-12-26T04:10:00Z',
+        createdAt: '2026-12-10T00:00:00Z',
+        metadata: JSON.stringify({ statusCode: '8', statusText: 'remitted', delivery_date: '2026-12-13T00:00:00Z', updatedAt: '2026-12-26T04:10:02Z' }),
+        order: {
+          id: 'or3', status: 'DELIVERED', total: 400, shipping: 70, paymentMethod: 'CASH', paymentStatus: 'COMPLETED',
+          deliveredAt: '2026-12-26T04:10:00Z', createdAt: '2026-12-10T00:00:00Z', turboShipmentStatus: 'remitted',
+          turboMetadata: JSON.stringify({ statusCode: '8', statusText: 'remitted', delivery_date: '2026-12-13T00:00:00Z', updatedAt: '2026-12-26T04:10:02Z' }),
+          returnRequests: [],
+        },
+      },
+    ]);
+
+    // ShipmentEvent with deliveryDateEstimated=true must be ignored
+    mockPrisma.shipmentEvent.findMany.mockResolvedValueOnce([
+      { shipmentId: 'r2', createdAt: '2026-12-26T04:10:00Z', metadata: JSON.stringify({ deliveryDateEstimated: true }) },
+    ]);
+
+    const res = await request(app).get('/api/v1/shipping-reports/by-shipping-company?from=2026-11-27&to=2026-12-26');
+    expect(res.status).toBe(200);
+    expect(res.body.rows[0]).toMatchObject({
+      shipments: 3,
+      delivered: 3,
+      codCollected: 1500,
+      avgDeliveryHours: 60,        // average of 48h (r1) and 72h (r3); r2 (508h synthetic) excluded
+      avgDeliverySamples: 2,
+      avgDeliveryCoveragePct: 66.7,
+    });
+    // Ensure REMITTED is not queried as a delivery event status
+    expect(mockPrisma.shipmentEvent.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        toStatus: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'delivered', 'partially_delivered'] },
+      }),
+    }));
+  });
 });

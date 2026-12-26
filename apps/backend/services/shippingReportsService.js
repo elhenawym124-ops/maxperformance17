@@ -833,6 +833,82 @@ function deduplicateReportCarriers(list) {
   return { canonicalCarriers, carrierIdAlias, providerKeyToCarrierId };
 }
 
+const SYNTHETIC_REMITTED_MATCH_TOLERANCE_MS = 5 * 60 * 1000;
+const BACKFILL_DELIVERY_AGE_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000;
+
+function parseDateMs(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const ms = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function extractExplicitDeliveryMsFromMeta(rawMeta) {
+  const meta = parseSafeMetaObject(rawMeta);
+  if (!meta) return null;
+  const candidates = [
+    meta.delivered_at,
+    meta.deliveredAt,
+    meta.delivery_date,
+    meta.deliveryDate,
+    meta.delivered_date,
+    meta.raw?.delivered_at,
+    meta.raw?.deliveredAt,
+    meta.raw?.delivery_date,
+    meta.raw?.deliveryDate,
+  ];
+  for (const val of candidates) {
+    const ms = parseDateMs(val);
+    if (ms !== null) return ms;
+  }
+  return null;
+}
+
+function resolveDeliveredTimestamp({ shipment, order, eventTimeMs = null }) {
+  const explicitMetaMs =
+    extractExplicitDeliveryMsFromMeta(shipment?.metadata) ??
+    extractExplicitDeliveryMsFromMeta(order?.turboMetadata);
+  if (explicitMetaMs !== null) return explicitMetaMs;
+
+  if (Number.isFinite(eventTimeMs)) return eventTimeMs;
+
+  const shipmentMeta = parseSafeMetaObject(shipment?.metadata);
+  const orderTurboMeta = parseSafeMetaObject(order?.turboMetadata);
+  const statusUpper = String(shipment?.status || '').trim().toUpperCase();
+  const turboStatusLower = String(order?.turboShipmentStatus || '').trim().toLowerCase();
+  const metaStatusLower = String(
+    shipmentMeta?.statusText || orderTurboMeta?.statusText || ''
+  ).trim().toLowerCase();
+
+  const isRemittedState =
+    statusUpper === 'REMITTED' ||
+    turboStatusLower === 'remitted' ||
+    metaStatusLower === 'remitted';
+
+  const metaUpdatedMs =
+    parseDateMs(shipmentMeta?.updatedAt) ??
+    parseDateMs(orderTurboMeta?.updatedAt);
+  const startMs =
+    parseDateMs(shipment?.createdAt) ??
+    parseDateMs(order?.createdAt);
+
+  const isSyntheticRemittedStamp = (candidateMs) => {
+    if (!isRemittedState || !Number.isFinite(candidateMs)) return false;
+    if (metaUpdatedMs !== null) {
+      return Math.abs(candidateMs - metaUpdatedMs) <= SYNTHETIC_REMITTED_MATCH_TOLERANCE_MS;
+    }
+    return startMs !== null && (candidateMs - startMs) > BACKFILL_DELIVERY_AGE_THRESHOLD_MS;
+  };
+
+  const candidates = [
+    parseDateMs(shipment?.collectedAt),
+    parseDateMs(order?.deliveredAt),
+  ].filter((ms) => ms !== null && !isSyntheticRemittedStamp(ms));
+
+  if (candidates.length === 0) return null;
+  return Math.min(...candidates);
+}
+
 function extractTurboActualCost(rawMetadata) {
   if (!rawMetadata) return null;
   let metadata = rawMetadata;
@@ -948,12 +1024,13 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
     prisma.shipmentEvent.findMany({
       where: {
         companyId,
-        toStatus: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'REMITTED', 'delivered', 'partially_delivered', 'remitted'] },
+        toStatus: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'delivered', 'partially_delivered'] },
         shipment: carrierShipmentScope,
       },
       select: {
         shipmentId: true,
         createdAt: true,
+        metadata: true,
       },
       orderBy: { createdAt: 'asc' },
     }),
@@ -995,8 +1072,10 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
   const deliveryEventTimeByShipmentId = new Map();
   for (const event of deliveryEvents || []) {
     if (!event?.shipmentId || deliveryEventTimeByShipmentId.has(event.shipmentId)) continue;
-    const ts = new Date(event.createdAt).getTime();
-    if (Number.isFinite(ts)) {
+    const eventMeta = parseSafeMetaObject(event.metadata);
+    if (eventMeta?.deliveryDateEstimated === true) continue;
+    const ts = parseDateMs(eventMeta?.deliveryTimestamp) ?? parseDateMs(event.createdAt);
+    if (ts !== null) {
       deliveryEventTimeByShipmentId.set(event.shipmentId, ts);
     }
   }
@@ -1076,11 +1155,11 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
 
     if (bucket === 'delivered') {
       stat.codCollected += resolveShipmentCodCollected(shipment, shipment.order);
-      const deliveredAt =
-        deliveryEventTimeByShipmentId.get(shipment.id) ??
-        shipment.collectedAt ??
-        shipment.order?.deliveredAt ??
-        null;
+      const deliveredAt = resolveDeliveredTimestamp({
+        shipment,
+        order: shipment.order,
+        eventTimeMs: deliveryEventTimeByShipmentId.get(shipment.id) ?? null,
+      });
       if (deliveredAt !== null) {
         recordDuration(carrierId, shipment.createdAt, deliveredAt, shipment.order?.createdAt);
       }
@@ -1112,8 +1191,9 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
 
     if (bucket === 'delivered') {
       stat.codCollected += calculateDeliveredOrderCodAmount(order);
-      if (order.deliveredAt) {
-        recordDuration(carrierId, order.createdAt, order.deliveredAt);
+      const deliveredAt = resolveDeliveredTimestamp({ shipment: null, order });
+      if (deliveredAt !== null) {
+        recordDuration(carrierId, order.createdAt, deliveredAt);
       }
       if (isTurboOrder) {
         recordTurboCost(carrierId, order.turboMetadata, order.shipping);

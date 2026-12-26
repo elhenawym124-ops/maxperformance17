@@ -46,6 +46,27 @@ function stripReturnSuffix(code) {
   return String(code || '').trim().replace(/R$/i, '');
 }
 
+function extractCarrierDeliveryDate(payload) {
+  if (!payload || typeof payload !== 'object') return null;
+  const candidates = [
+    payload.delivered_at,
+    payload.deliveredAt,
+    payload.delivery_date,
+    payload.deliveryDate,
+    payload.delivered_date,
+    payload.raw?.delivered_at,
+    payload.raw?.deliveredAt,
+    payload.raw?.delivery_date,
+    payload.raw?.deliveryDate,
+  ];
+  for (const val of candidates) {
+    if (!val) continue;
+    const d = val instanceof Date ? val : new Date(val);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return null;
+}
+
 /**
  * The account that shipped the order. `orderRef` is an order id from the pollers, but the
  * webhook passes the order number, or Turbo's own code when it has no order number.
@@ -651,9 +672,18 @@ async function syncTurboStatusToOrder({
   }
 
   // 🚚 DELIVERED WEBHOOK RESOLUTION: إذا وصلت حالة تسليم مؤكدة من شركة الشحن
+  // ⚠️ حالة REMITTED هي تاريخ التسوية المالية وليس تاريخ التسليم للعميل؛ وكذلك أي backfill
+  // عبر الـ polling لطلب قديم (> 7 أيام) بدون delivered_at صريح من تيربو لا نصنع له new Date()
+  // حتى لا يتضخم متوسط زمن التسليم في التقرير.
   const isDeliveredFromTurbo = canonicalTurboStatus === 'delivered' || canonicalTurboStatus === 'remitted' || orderStatus === 'DELIVERED';
+  const explicitCarrierDeliveryDate = extractCarrierDeliveryDate(payload);
+  const isRemittedSync = canonicalTurboStatus === 'remitted';
+  const orderAgeMs = existingOrder.createdAt
+    ? (Date.now() - new Date(existingOrder.createdAt).getTime())
+    : 0;
+  const isLikelyBackfillDelivery = isRemittedSync || (!isWebhookPayload && orderAgeMs > 7 * 24 * 60 * 60 * 1000);
   const resolvedDeliveryDate = isDeliveredFromTurbo
-    ? (payload.delivered_at ? new Date(payload.delivered_at) : (existingOrder.deliveredAt || new Date()))
+    ? (explicitCarrierDeliveryDate || existingOrder.deliveredAt || (isLikelyBackfillDelivery ? null : new Date()))
     : null;
 
   // إذا كان الأوردر مسجلاً كـ EXCHANGED وتم تسليمه فعلياً، نعيد حالته لـ DELIVERED مع توثيق التسليم
@@ -775,7 +805,13 @@ async function syncTurboStatusToOrder({
         'Turbo Sync',
         null,
         true,
-        { skipCallAttemptGuard: true, skipTransitionValidation: true, source: 'turbo_webhook' }
+        {
+          skipCallAttemptGuard: true,
+          skipTransitionValidation: true,
+          source: isWebhookPayload ? 'turbo_webhook' : 'turbo_poll',
+          skipAutoDeliveredAt: Boolean(isDeliveredFromTurbo && !explicitCarrierDeliveryDate && isLikelyBackfillDelivery),
+          ...(explicitCarrierDeliveryDate ? { deliveredAt: explicitCarrierDeliveryDate } : {}),
+        }
       );
       // 🛡️ PRODUCTION-FIX (turbo-custom-wipe): المسار الموحد كتب status +
       // customStatusCode بالفعل — لو سيبنا updateData.status هنا، التحديث المباشر
@@ -965,7 +1001,7 @@ async function syncTurboStatusToOrder({
             ...(isDeliveredFromTurbo
               ? {
                   collectedAmount: deliveredCodAmount,
-                  collectedAt: resolvedDeliveryDate || new Date(),
+                  ...(resolvedDeliveryDate ? { collectedAt: resolvedDeliveryDate } : {}),
                 }
               : {}),
             destinationGovernorate: existingOrder.governorate || null,
@@ -993,7 +1029,14 @@ async function syncTurboStatusToOrder({
           notes: noteText,
           actorType: 'SYSTEM',
           actorName: 'Turbo Sync',
-          metadata: { providerKey: 'TURBO', rawStatus },
+          metadata: {
+            providerKey: 'TURBO',
+            rawStatus,
+            source: isWebhookPayload ? 'webhook' : 'poll',
+            hasCarrierDeliveryDate: Boolean(explicitCarrierDeliveryDate),
+            deliveryDateEstimated: Boolean(isDeliveredFromTurbo && !explicitCarrierDeliveryDate && isLikelyBackfillDelivery),
+            ...(explicitCarrierDeliveryDate ? { deliveryTimestamp: explicitCarrierDeliveryDate.toISOString() } : {}),
+          },
         }).catch((evErr) => {
           console.warn('⚠️ [TURBO-SYNC] ShipmentEvent write warning:', evErr.message);
         });

@@ -2257,7 +2257,13 @@ class OrderService {
   async updateOrderStatus(orderNumber, companyId, status, notes = null, userId = null, userName = null, existingOrderObject = null, isOverride = false, options = null) {
 
     try {
-      const { skipCallAttemptGuard = false, skipTransitionValidation = false, source = null } = options || {};
+      const {
+        skipCallAttemptGuard = false,
+        skipTransitionValidation = false,
+        source = null,
+        skipAutoDeliveredAt = false,
+        deliveredAt: explicitDeliveredAt = null,
+      } = options || {};
       status = normalizeOrderStatusCode(status);
 
       // ⚡ FIX: If status is an ID (CUIDs are typically >20 chars), resolve it to its Code
@@ -2548,7 +2554,9 @@ class OrderService {
             // وبيتمسح لما التاجر يرجّع لحالة نظامية مباشرة (مش مخصصة).
             customStatusCode: isRequestedCustom ? originalRequestedStatus : null,
             notes: finalOrderNotes,
-            ...((status === 'DELIVERED' && !order.deliveredAt) ? { deliveredAt: new Date() } : {}),
+            ...((status === 'DELIVERED' && !order.deliveredAt && !skipAutoDeliveredAt)
+              ? { deliveredAt: explicitDeliveredAt ? new Date(explicitDeliveredAt) : new Date() }
+              : {}),
             ...((status === 'RETURNED' || status === 'PARTIALLY_RETURNED' || String(originalRequestedStatus || '').toUpperCase().includes('RETURN')) && notes ? { turboReturnReason: notes } : {}),
             ...(nextMetadata ? { metadata: nextMetadata } : {}),
             ...confirmationData,

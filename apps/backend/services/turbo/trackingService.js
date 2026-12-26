@@ -14,6 +14,17 @@ const STALE_SHIPMENT_STATUSES_FOR_POLL = [
   'turbo_saved', 'turbo_sent', 'processing', 'out_for_delivery', 'delayed',
   'PENDING', 'CREATED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY',
 ];
+const PRIORITY_SHIPPED_STATUS_SET = new Set([
+  'turbo_saved', 'processing', 'out_for_delivery', 'delayed', 'in_transit',
+]);
+const RECENT_POLL_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const TIER_REPOLL_COOLDOWN_MS = {
+  0: 2 * 60 * 60 * 1000,   // Last 30d shipped/in-transit (turbo_saved, processing, out_for_delivery, delayed)
+  1: 4 * 60 * 60 * 1000,   // Last 30d pre-pickup (turbo_sent, PENDING, CREATED)
+  2: 6 * 60 * 60 * 1000,   // 31–90d shipped/in-transit
+  3: 12 * 60 * 60 * 1000,  // 31–90d pre-pickup
+  4: 12 * 60 * 60 * 1000,  // returned_to_company fallback
+};
 
 function getCompanyPollMap(companyId) {
   if (!_lastPolledByCompany.has(companyId)) {
@@ -234,10 +245,20 @@ class TrackingService {
             'returned_destroyed', 'returned_missing', 'remitted', 'archived'
           ];
           const activeNotIn = [...terminalTurboStatuses, 'returned_to_company'];
-          const pollWindowStart = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-          // Fetch active non-cancelled shipments FIRST so cancelled ON_CONFIRM waybills
-          // and thousands of returned_to_company rows never starve the /search-order quota.
-          const [activeOrders, activeGuestOrders, staleShipments] = await Promise.all([
+          const nowMs = Date.now();
+          const pollWindowStart = new Date(nowMs - 90 * 24 * 60 * 60 * 1000);
+          const recentWindowStart = new Date(nowMs - RECENT_POLL_WINDOW_MS);
+          const recentWindowMs = recentWindowStart.getTime();
+          const classifyPollPriority = (statusVal, createdAtVal) => {
+            const isRecent = createdAtVal ? new Date(createdAtVal).getTime() >= recentWindowMs : false;
+            const isShipped = PRIORITY_SHIPPED_STATUS_SET.has(String(statusVal || '').trim().toLowerCase());
+            if (isRecent) return isShipped ? 0 : 1;
+            return isShipped ? 2 : 3;
+          };
+
+          // Query last-30-day active shipments explicitly first so older 31–90d rows
+          // can never crowd recent stuck orders out of the `take` cap or the 60-order batch.
+          const [recentActiveOrders, recentGuestOrders, recentStaleShipments, olderActiveOrders, olderStaleShipments] = await Promise.all([
             safeQuery(() =>
               prisma.order.findMany({
                 where: {
@@ -245,9 +266,15 @@ class TrackingService {
                   turboShipmentId: { not: null },
                   turboShipmentStatus: { notIn: activeNotIn },
                   status: { notIn: TERMINAL_ORDER_STATUSES_FOR_POLL },
-                  createdAt: { gte: pollWindowStart },
+                  createdAt: { gte: recentWindowStart },
                 },
-                select: { turboShipmentId: true, turboTrackingNumber: true, updatedAt: true },
+                select: {
+                  turboShipmentId: true,
+                  turboTrackingNumber: true,
+                  turboShipmentStatus: true,
+                  createdAt: true,
+                  updatedAt: true,
+                },
                 orderBy: { updatedAt: 'asc' },
                 take: 400
               }), 3
@@ -259,9 +286,15 @@ class TrackingService {
                   turboShipmentId: { not: null },
                   turboShipmentStatus: { notIn: activeNotIn },
                   status: { notIn: ['cancelled', 'CANCELLED', 'delivered', 'DELIVERED', 'returned', 'RETURNED'] },
-                  createdAt: { gte: pollWindowStart },
+                  createdAt: { gte: recentWindowStart },
                 },
-                select: { turboShipmentId: true, turboTrackingNumber: true, updatedAt: true },
+                select: {
+                  turboShipmentId: true,
+                  turboTrackingNumber: true,
+                  turboShipmentStatus: true,
+                  createdAt: true,
+                  updatedAt: true,
+                },
                 orderBy: { updatedAt: 'asc' },
                 take: 150
               }), 3
@@ -273,7 +306,7 @@ class TrackingService {
                       companyId: this.companyId,
                       carrierType: 'TURBO',
                       status: { in: STALE_SHIPMENT_STATUSES_FOR_POLL },
-                      createdAt: { gte: pollWindowStart },
+                      createdAt: { gte: recentWindowStart },
                       order: {
                         status: { notIn: ['CANCELLED', 'TRASH', 'DUPLICATE_ORDER', 'SHORTAGE_FAILED', 'NOT_SHIPPED'] },
                       },
@@ -281,6 +314,8 @@ class TrackingService {
                     select: {
                       trackingNumber: true,
                       externalShipmentId: true,
+                      status: true,
+                      createdAt: true,
                       updatedAt: true,
                     },
                     orderBy: { updatedAt: 'asc' },
@@ -288,23 +323,87 @@ class TrackingService {
                   }), 3
                 ).catch(() => [])
               : Promise.resolve([]),
+            safeQuery(() =>
+              prisma.order.findMany({
+                where: {
+                  companyId: this.companyId,
+                  turboShipmentId: { not: null },
+                  turboShipmentStatus: { notIn: activeNotIn },
+                  status: { notIn: TERMINAL_ORDER_STATUSES_FOR_POLL },
+                  createdAt: { gte: pollWindowStart, lt: recentWindowStart },
+                },
+                select: {
+                  turboShipmentId: true,
+                  turboTrackingNumber: true,
+                  turboShipmentStatus: true,
+                  createdAt: true,
+                  updatedAt: true,
+                },
+                orderBy: { updatedAt: 'asc' },
+                take: 250
+              }), 3
+            ).catch(() => []),
+            typeof prisma.shipment?.findMany === 'function'
+              ? safeQuery(() =>
+                  prisma.shipment.findMany({
+                    where: {
+                      companyId: this.companyId,
+                      carrierType: 'TURBO',
+                      status: { in: STALE_SHIPMENT_STATUSES_FOR_POLL },
+                      createdAt: { gte: pollWindowStart, lt: recentWindowStart },
+                      order: {
+                        status: { notIn: ['CANCELLED', 'TRASH', 'DUPLICATE_ORDER', 'SHORTAGE_FAILED', 'NOT_SHIPPED'] },
+                      },
+                    },
+                    select: {
+                      trackingNumber: true,
+                      externalShipmentId: true,
+                      status: true,
+                      createdAt: true,
+                      updatedAt: true,
+                    },
+                    orderBy: { updatedAt: 'asc' },
+                    take: 200,
+                  }), 3
+                ).catch(() => [])
+              : Promise.resolve([]),
           ]);
 
           const pollMap = getCompanyPollMap(this.companyId);
           const candidateByCode = new Map();
-          const registerCandidate = (code, updatedAt) => {
+          const registerCandidate = (code, updatedAt, priority) => {
             const c = String(code || '').trim();
-            if (!c || batchCodes.has(c) || candidateByCode.has(c)) return;
+            if (!c || batchCodes.has(c)) return;
+            const updatedMs = updatedAt ? new Date(updatedAt).getTime() : 0;
+            const existing = candidateByCode.get(c);
+            if (existing) {
+              existing.priority = Math.min(existing.priority, priority);
+              existing.updatedMs = Math.min(existing.updatedMs, updatedMs);
+              return;
+            }
             candidateByCode.set(c, {
               code: c,
+              priority,
               lastPolled: pollMap.get(c) || 0,
-              updatedMs: updatedAt ? new Date(updatedAt).getTime() : 0,
+              updatedMs,
             });
           };
 
-          for (const o of activeOrders || []) registerCandidate(o.turboShipmentId || o.turboTrackingNumber, o.updatedAt);
-          for (const g of activeGuestOrders || []) registerCandidate(g.turboShipmentId || g.turboTrackingNumber, g.updatedAt);
-          for (const s of staleShipments || []) registerCandidate(s.externalShipmentId || s.trackingNumber, s.updatedAt);
+          for (const o of recentActiveOrders || []) {
+            registerCandidate(o.turboShipmentId || o.turboTrackingNumber, o.updatedAt, classifyPollPriority(o.turboShipmentStatus, o.createdAt));
+          }
+          for (const g of recentGuestOrders || []) {
+            registerCandidate(g.turboShipmentId || g.turboTrackingNumber, g.updatedAt, classifyPollPriority(g.turboShipmentStatus, g.createdAt));
+          }
+          for (const s of recentStaleShipments || []) {
+            registerCandidate(s.externalShipmentId || s.trackingNumber, s.updatedAt, classifyPollPriority(s.status, s.createdAt));
+          }
+          for (const o of olderActiveOrders || []) {
+            registerCandidate(o.turboShipmentId || o.turboTrackingNumber, o.updatedAt, classifyPollPriority(o.turboShipmentStatus, o.createdAt));
+          }
+          for (const s of olderStaleShipments || []) {
+            registerCandidate(s.externalShipmentId || s.trackingNumber, s.updatedAt, classifyPollPriority(s.status, s.createdAt));
+          }
 
           if (candidateByCode.size < 60) {
             const fallbackOrders = await safeQuery(() =>
@@ -320,15 +419,23 @@ class TrackingService {
                 take: 60
               }), 3
             ).catch(() => []);
-            for (const o of fallbackOrders || []) registerCandidate(o.turboShipmentId || o.turboTrackingNumber, o.updatedAt);
+            for (const o of fallbackOrders || []) registerCandidate(o.turboShipmentId || o.turboTrackingNumber, o.updatedAt, 4);
           }
 
           // ☁️ Cloudflare WAF على backoffice.turbo-eg.com بيحظر بـ 429 عند الطلبات
           // المتلاحقة — قللنا حجم الجولة (60 بدل 100) والتزامن (2 بدل 5) مع
-          // pacing بين الدفعات وbackoff عند 429 + تدوير round-robin حقيقي حتى لا تحجز
-          // الطلبات الثابتة كل الجولات.
+          // pacing بين الدفعات وbackoff عند 429 + تدوير round-robin بالأولوية:
+          // Tier 0: شحنات آخر 30 يوم النشطة (turbo_saved / processing / out_for_delivery / delayed)
+          // Tier 1: شحنات آخر 30 يوم قبل الاستلام (turbo_sent / PENDING)
+          // Tier 2–3: شحنات 31–90 يوم ثم returned_to_company
+          const sortBucket = (entry) => {
+            const cooldown = TIER_REPOLL_COOLDOWN_MS[entry.priority] ?? 6 * 60 * 60 * 1000;
+            const isDue = entry.lastPolled === 0 || (nowMs - entry.lastPolled) >= cooldown;
+            return isDue ? entry.priority : 10 + entry.priority;
+          };
+
           const codesToFetch = Array.from(candidateByCode.values())
-            .sort((a, b) => a.lastPolled - b.lastPolled || a.updatedMs - b.updatedMs)
+            .sort((a, b) => sortBucket(a) - sortBucket(b) || a.lastPolled - b.lastPolled || a.updatedMs - b.updatedMs)
             .slice(0, 60)
             .map((entry) => entry.code);
 
