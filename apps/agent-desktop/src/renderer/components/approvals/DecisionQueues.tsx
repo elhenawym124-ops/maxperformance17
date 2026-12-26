@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, HelpCircle, Loader2, Send, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Check, HelpCircle, Loader2, Send, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AgentConflictItem, KnowledgeQuestionItem, LearnedRuleItem } from '@shared/contract';
+import type { AgentConflictItem, AuditFindingItem, KnowledgeQuestionItem, LearnedRuleItem } from '@shared/contract';
 import { relativeAr } from '@/components/chat';
 import { Button } from '@/components/ui/button';
 import { getAgentChannelLabel } from '@/lib/agentLabels';
@@ -14,6 +14,7 @@ export function useDecisionExtras() {
   const [missingCompanies, setMissingCompanies] = useState<string[]>([]);
   const [learned, setLearned] = useState<LearnedRuleItem[]>([]);
   const [conflicts, setConflicts] = useState<AgentConflictItem[]>([]);
+  const [auditFindings, setAuditFindings] = useState<AuditFindingItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -22,10 +23,11 @@ export function useDecisionExtras() {
       setLoading(false);
       return;
     }
-    const [qRes, lRes, cRes] = await Promise.allSettled([
+    const [qRes, lRes, cRes, aRes] = await Promise.allSettled([
       api.knowledge.listAll('pending'),
       api.knowledge.listLearned(),
       api.knowledge.listConflicts(),
+      api.knowledge.listAuditFindings ? api.knowledge.listAuditFindings() : Promise.resolve({ success: false as const, error: '' }),
     ]);
     if (qRes.status === 'fulfilled' && qRes.value.success) {
       setQuestions(qRes.value.questions);
@@ -36,6 +38,9 @@ export function useDecisionExtras() {
     }
     if (cRes.status === 'fulfilled' && cRes.value.success) {
       setConflicts(cRes.value.conflicts.filter((c) => c.status !== 'resolved'));
+    }
+    if (aRes.status === 'fulfilled' && aRes.value.success) {
+      setAuditFindings(aRes.value.findings);
     }
     setLoading(false);
   }, []);
@@ -99,6 +104,7 @@ export function useDecisionExtras() {
     learned,
     pendingLearned,
     conflicts,
+    auditFindings,
     loading,
     refresh,
     answerQuestion,
@@ -209,17 +215,18 @@ export const KnowledgeQuestionsQueue: React.FC<{
 export const LearningAndConflictsQueue: React.FC<{
   pendingLearned: LearnedRuleItem[];
   conflicts: AgentConflictItem[];
+  auditFindings?: AuditFindingItem[];
   loading: boolean;
   onDecideLearned: (rule: LearnedRuleItem, approved: boolean) => Promise<void>;
   onResolveConflict: (conflict: AgentConflictItem) => Promise<void>;
-}> = ({ pendingLearned, conflicts, loading, onDecideLearned, onResolveConflict }) => {
+}> = ({ pendingLearned, conflicts, auditFindings = [], loading, onDecideLearned, onResolveConflict }) => {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   if (loading) {
     return <p role="status" className="px-5 pt-10 text-[15px] text-muted-foreground">جارٍ تحميل المراجعات ومقترحات التعلّم…</p>;
   }
 
-  if (pendingLearned.length === 0 && conflicts.length === 0) {
+  if (pendingLearned.length === 0 && conflicts.length === 0 && auditFindings.length === 0) {
     return (
       <p role="status" className="px-5 pt-10 text-[15px] text-muted-foreground">
         لا توجد تعارضات بيانات أو قواعد مقترحة بانتظار المراجعة حاليًا.
@@ -312,6 +319,26 @@ export const LearningAndConflictsQueue: React.FC<{
                   </li>
                 );
               })}
+            </ul>
+          </section>
+        )}
+
+        {auditFindings.length > 0 && (
+          <section aria-label="تدقيق جودة الوكلاء" className="space-y-2.5">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <ShieldAlert className="size-4 text-petrol" />
+              ملاحظات تدقيق الجودة ({auditFindings.length})
+            </h2>
+            <ul className="space-y-2.5">
+              {auditFindings.map((finding) => (
+                <li key={finding.id} className="rounded-xl border border-border/70 bg-card p-4 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-foreground">{finding.title}</p>
+                    {finding.agentName && <span className="shrink-0 text-[12px] text-petrol">{finding.agentName}</span>}
+                  </div>
+                  {finding.description && <p className="text-sm text-muted-foreground">{finding.description}</p>}
+                </li>
+              ))}
             </ul>
           </section>
         )}

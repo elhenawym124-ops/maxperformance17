@@ -421,6 +421,22 @@ export interface LocalWorkspaceFile {
   updatedAt: string;
 }
 
+export interface LocalMcpToolInfo {
+  name: string;
+  description?: string;
+}
+
+export interface AuditFindingItem {
+  id: string;
+  agentId: string;
+  agentName?: string;
+  title: string;
+  description?: string;
+  severity?: string;
+  status?: string;
+  createdAt?: string | null;
+}
+
 export interface LocalMcpServerConfig {
   id: string;
   name: string;
@@ -593,6 +609,7 @@ export const IPC = {
   LEARNING_TOGGLE: 'learning:toggle',
   CONFLICTS_LIST: 'conflicts:list',
   CONFLICTS_RESOLVE: 'conflicts:resolve',
+  AUDIT_FINDINGS_LIST: 'audit-findings:list',
 
   CHAT_STREAM_START: 'chat:stream:start',
   TEAM_STREAM_START: 'team:stream:start',
@@ -633,6 +650,8 @@ export const IPC = {
   LOCAL_WORKSPACE_LIST: 'local-workspace:list',
   LOCAL_WORKSPACE_READ: 'local-workspace:read',
   LOCAL_MCP_PING: 'local-mcp:ping',
+  LOCAL_MCP_LIST_TOOLS: 'local-mcp:list-tools',
+  LOCAL_MCP_CALL_TOOL: 'local-mcp:call-tool',
 
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',

@@ -477,6 +477,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 questionsMissing={extras.missingCompanies}
                 pendingLearned={extras.pendingLearned}
                 conflicts={extras.conflicts}
+                auditFindings={extras.auditFindings}
                 extrasLoading={extras.loading}
                 onAnswerQuestion={extras.answerQuestion}
                 onRejectQuestion={extras.rejectQuestion}

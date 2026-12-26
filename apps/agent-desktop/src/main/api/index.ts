@@ -15,6 +15,7 @@ import type {
   ApprovalDecisionRequest,
   ApprovalRecord,
   ApprovalsOverview,
+  AuditFindingItem,
   AuthState,
   ChannelReplyMap,
   ChatAttachment,
@@ -500,6 +501,37 @@ export const api = {
     return client.request('POST', `/api/v1/agent/conflicts/${encodeURIComponent(conflictId)}/resolve`, {
       body: { decision, notes: resolution || 'resolved_from_desktop' },
     });
+  },
+
+  /** Reads quality audit findings across the company's active agents (gracefully ignores agents without audits). */
+  async listAuditFindings(): Promise<AuditFindingItem[]> {
+    const listRes = await api.listAgents().catch(() => ({ success: false, agents: [] as AgentRecord[] }));
+    const targets = (listRes.agents || []).slice(0, 6);
+    if (!targets.length) return [];
+    const results = await Promise.all(
+      targets.map(async (agent) => {
+        try {
+          const data = await client.request<Json>('GET', `${agentPath(agent.id)}/audit/findings`, { timeout: 10_000 });
+          const rows = Array.isArray(data?.findings) ? data.findings : Array.isArray(data?.data) ? data.data : [];
+          return (rows as Json[])
+            .filter((r) => String(r.status || 'open').toLowerCase() !== 'resolved')
+            .slice(0, 5)
+            .map((r): AuditFindingItem => ({
+              id: String(r.id || `${agent.id}:${Math.random().toString(36).slice(2, 7)}`),
+              agentId: agent.id,
+              agentName: agent.name,
+              title: String(r.title || r.category || r.issue || 'ملاحظة تدقيق جودة'),
+              description: String(r.description || r.summary || r.recommendation || ''),
+              severity: r.severity ? String(r.severity) : undefined,
+              status: r.status ? String(r.status) : 'open',
+              createdAt: r.createdAt || r.created_at ? String(r.createdAt || r.created_at) : null,
+            }));
+        } catch {
+          return [] as AuditFindingItem[];
+        }
+      }),
+    );
+    return results.flat().slice(0, 25);
   },
 
   renameSession(agentId: string, sessionId: string, title: string): Promise<unknown> {

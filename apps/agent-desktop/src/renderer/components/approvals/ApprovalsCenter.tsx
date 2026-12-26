@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AgentConflictItem, AgentRecord, ApprovalsOverview, KnowledgeQuestionItem, LearnedRuleItem } from '@shared/contract';
+import type { AgentConflictItem, AgentRecord, ApprovalsOverview, AuditFindingItem, KnowledgeQuestionItem, LearnedRuleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import { relativeAr, UnifiedApprovalCard } from '@/components/chat';
 import { Dialog } from '@/components/shell/Dialog';
@@ -39,6 +39,7 @@ export interface ApprovalsCenterProps {
   questionsMissing?: string[];
   pendingLearned?: LearnedRuleItem[];
   conflicts?: AgentConflictItem[];
+  auditFindings?: AuditFindingItem[];
   extrasLoading?: boolean;
   onAnswerQuestion?: (item: KnowledgeQuestionItem, answer: string) => Promise<boolean>;
   onRejectQuestion?: (item: KnowledgeQuestionItem) => Promise<boolean>;
@@ -61,6 +62,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
   questionsMissing = [],
   pendingLearned = [],
   conflicts = [],
+  auditFindings = [],
   extrasLoading = false,
   onAnswerQuestion,
   onRejectQuestion,
@@ -139,7 +141,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
   const markedCases = tab === 'pending' ? cases.filter((item) => marked.includes(item.key)) : [];
   const isBusy = (item: ApprovalCase) => item.drafts.some((draft) => busyIds.includes(draft.id));
 
-  const reviewCount = pendingLearned.length + conflicts.length;
+  const reviewCount = pendingLearned.length + conflicts.length + auditFindings.length;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
@@ -206,6 +208,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
         <LearningAndConflictsQueue
           pendingLearned={pendingLearned}
           conflicts={conflicts}
+          auditFindings={auditFindings}
           loading={extrasLoading}
           onDecideLearned={onDecideLearned ?? (async () => {})}
           onResolveConflict={onResolveConflict ?? (async () => {})}

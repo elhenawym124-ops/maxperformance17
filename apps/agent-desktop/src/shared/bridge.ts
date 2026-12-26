@@ -12,6 +12,7 @@ import type {
   ApprovalRecord,
   ApprovalsChangedPayload,
   ApprovalsOverview,
+  AuditFindingItem,
   AuthState,
   AuthUser,
   ChannelReplyMap,
@@ -31,6 +32,7 @@ import type {
   KnowledgeOverview,
   LearnedRuleItem,
   LocalMcpServerConfig,
+  LocalMcpToolInfo,
   LocalWorkspaceFile,
   LoginPayload,
   LoginResult,
@@ -135,6 +137,7 @@ export interface ElectronAPI {
     toggleLearned(ruleId: string, enabled: boolean): Promise<Result<Record<string, never>>>;
     listConflicts(): Promise<Result<{ conflicts: AgentConflictItem[] }>>;
     resolveConflict(conflictId: string, resolution?: string): Promise<Result<Record<string, never>>>;
+    listAuditFindings(): Promise<Result<{ findings: AuditFindingItem[] }>>;
   };
   chat: {
     streamStart(request: ChatStreamRequest): Promise<Result<{ requestId: string }>>;
@@ -209,6 +212,8 @@ export interface ElectronAPI {
   };
   localMcp: {
     ping(server: LocalMcpServerConfig): Promise<Result<{ ok: boolean; detail: string }>>;
+    listTools(server: LocalMcpServerConfig): Promise<Result<{ tools: LocalMcpToolInfo[] }>>;
+    callTool(server: LocalMcpServerConfig, toolName: string, args?: Record<string, unknown>): Promise<Result<{ output: string }>>;
   };
   window: {
     minimize(): Promise<boolean>;

@@ -75,6 +75,7 @@ const electronAPI: ElectronAPI = {
     toggleLearned: (ruleId, enabled) => invoke(IPC.LEARNING_TOGGLE, ruleId, enabled),
     listConflicts: () => invoke(IPC.CONFLICTS_LIST),
     resolveConflict: (conflictId, resolution) => invoke(IPC.CONFLICTS_RESOLVE, conflictId, resolution),
+    listAuditFindings: () => invoke(IPC.AUDIT_FINDINGS_LIST),
   },
   chat: {
     streamStart: (request) => invoke(IPC.CHAT_STREAM_START, request),
@@ -138,6 +139,8 @@ const electronAPI: ElectronAPI = {
   },
   localMcp: {
     ping: (server) => invoke(IPC.LOCAL_MCP_PING, server),
+    listTools: (server) => invoke(IPC.LOCAL_MCP_LIST_TOOLS, server),
+    callTool: (server, toolName, args) => invoke(IPC.LOCAL_MCP_CALL_TOOL, server, toolName, args),
   },
   window: {
     minimize: () => invoke(IPC.WINDOW_MINIMIZE),

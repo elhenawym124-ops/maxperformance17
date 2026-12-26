@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, AtSign, Bot, Check, ChevronDown, Crop, FolderOpen, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, Truck, User, X } from "lucide-react";
+import { ArrowUp, AtSign, Bot, Check, ChevronDown, Crop, FolderOpen, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, Terminal, Truck, User, X } from "lucide-react";
 import { toast } from "sonner";
-import type { LocalWorkspaceFile } from "@shared/contract";
+import type { LocalMcpServerConfig, LocalMcpToolInfo, LocalWorkspaceFile } from "@shared/contract";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,7 @@ import { AttachmentIcon } from "./AttachmentIcon";
 import { ComposerMenu } from "./ComposerMenu";
 import { mentionAt, useLookup } from "./mentions";
 import type { Mention } from "./mentions";
+import { RegionSnipDialog } from "./RegionSnipDialog";
 import { SLASH_COMMANDS } from "./roleStarters";
 import { useAttachments } from "./useAttachments";
 import { useDictation } from "./useDictation";
@@ -73,6 +74,14 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const [localFiles, setLocalFiles] = useState<LocalWorkspaceFile[]>([]);
   const [loadingLocal, setLoadingLocal] = useState(false);
   const [snipping, setSnipping] = useState(false);
+  const [snipSource, setSnipSource] = useState<string | null>(null);
+  const [mcpPickerOpen, setMcpPickerOpen] = useState(false);
+  const [mcpServers, setMcpServers] = useState<LocalMcpServerConfig[]>([]);
+  const [selectedMcp, setSelectedMcp] = useState<LocalMcpServerConfig | null>(null);
+  const [mcpTools, setMcpTools] = useState<LocalMcpToolInfo[]>([]);
+  const [mcpLoading, setMcpLoading] = useState(false);
+  const [mcpRunningTool, setMcpRunningTool] = useState<string | null>(null);
+  const [mcpArgsText, setMcpArgsText] = useState("{}");
   /** The "@" the user closed the list on. */
   const closedAtRef = useRef<number | null>(null);
   const { addFiles, capture, capturing, full } = useAttachments(attachments, setAttachments);
@@ -106,34 +115,73 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
     toast.success(`تم إرفاق «${file.name}» من المجلد المحلي`);
   };
 
+  const openLocalMcpPicker = async () => {
+    setMcpPickerOpen(true);
+    setSelectedMcp(null);
+    setMcpTools([]);
+    try {
+      const cfg = await bridge().settings.get();
+      setMcpServers(cfg.localMcpServers ?? []);
+    } catch {
+      setMcpServers([]);
+    }
+  };
+
+  const inspectLocalMcpServer = async (srv: LocalMcpServerConfig) => {
+    const lm = bridge().localMcp;
+    if (!lm?.listTools) return;
+    setSelectedMcp(srv);
+    setMcpLoading(true);
+    setMcpTools([]);
+    try {
+      const res = await lm.listTools(srv);
+      if (res.success) setMcpTools(res.tools);
+      else toast.error(res.error || "تعذر قراءة أدوات خادم MCP المحلي");
+    } finally {
+      setMcpLoading(false);
+    }
+  };
+
+  const runLocalMcpTool = async (tool: LocalMcpToolInfo) => {
+    if (!selectedMcp || !bridge().localMcp?.callTool) return;
+    let parsedArgs: Record<string, unknown> = {};
+    try {
+      parsedArgs = mcpArgsText.trim() ? (JSON.parse(mcpArgsText) as Record<string, unknown>) : {};
+    } catch {
+      toast.error("صيغة JSON للمدخلات غير صالحة");
+      return;
+    }
+    setMcpRunningTool(tool.name);
+    try {
+      const res = await bridge().localMcp.callTool(selectedMcp, tool.name, parsedArgs);
+      if (!res.success) {
+        toast.error(res.error || "تعذر تنفيذ أداة MCP المحلية");
+        return;
+      }
+      const block = `\n[نتيجة أداة MCP محلية: ${selectedMcp.name} / ${tool.name}]\n\`\`\`json\n${res.output.slice(0, 4000)}\n\`\`\`\n`;
+      setInput((prev) => `${prev}${block}`);
+      setMcpPickerOpen(false);
+      toast.success(`تم إرفاق نتيجة «${tool.name}» في المحادثة`);
+    } finally {
+      setMcpRunningTool(null);
+    }
+  };
+
   const captureRegionSnip = async () => {
-    const cap = bridge().os?.captureRegion;
+    const cap = bridge().os?.captureScreen;
     if (!cap || full) return;
     setSnipping(true);
     try {
-      const w = Math.max(400, Math.round(window.screen.width * 0.65));
-      const h = Math.max(300, Math.round(window.screen.height * 0.65));
-      const x = Math.max(0, Math.round((window.screen.width - w) / 2));
-      const y = Math.max(0, Math.round((window.screen.height - h) / 2));
-      const res = await cap({ x, y, width: w, height: h });
+      const res = await cap();
       if (!res.success) {
-        toast.error(res.error || "تعذر قص منطقة الشاشة");
+        toast.error(res.error || "تعذر التقاط الشاشة للقص");
         return;
       }
       if (!res.dataUrl) {
-        toast.error("تعذر قص منطقة الشاشة");
+        toast.error("تعذر التقاط الشاشة للقص");
         return;
       }
-      setAttachments((prev) => [
-        ...prev,
-        {
-          id: `snip-${Date.now()}`,
-          type: "image",
-          mimeType: "image/jpeg",
-          name: `snip-${new Date().toLocaleTimeString("en-GB").replace(/:/g, "-")}.jpg`,
-          dataUrl: res.dataUrl,
-        },
-      ]);
+      setSnipSource(res.dataUrl);
     } finally {
       setSnipping(false);
     }
@@ -320,6 +368,92 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         </p>
       )}
 
+      {mcpPickerOpen && (
+        <div className="mx-3 mt-1 rounded-xl border border-border/70 bg-surface-subtle p-2.5 text-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-foreground">
+              {selectedMcp ? `أدوات خادم MCP المحلي: ${selectedMcp.name}` : "اختر خادم MCP محلي (stdio)"}
+            </span>
+            <button type="button" onClick={() => setMcpPickerOpen(false)} className="text-muted-foreground hover:text-foreground cursor-pointer">
+              <X className="size-3.5" />
+            </button>
+          </div>
+          {!selectedMcp ? (
+            mcpServers.length === 0 ? (
+              <p className="text-muted-foreground">لا توجد خوادم MCP محلية مضافة بعد (أضف خادمًا من الإعدادات ← خوادم MCP المحلية).</p>
+            ) : (
+              <ul className="space-y-1">
+                {mcpServers.map((srv) => (
+                  <li key={srv.id}>
+                    <button
+                      type="button"
+                      onClick={() => void inspectLocalMcpServer(srv)}
+                      className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-start hover:bg-surface-hover cursor-pointer"
+                    >
+                      <span className="font-medium text-foreground">{srv.name}</span>
+                      <span dir="ltr" className="font-mono text-[11px] text-muted-foreground">{srv.command}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : mcpLoading ? (
+            <p className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> جارٍ اكتشاف الأدوات…</p>
+          ) : mcpTools.length === 0 ? (
+            <p className="text-muted-foreground">لم يُرجع الخادم أي أدوات متاحة.</p>
+          ) : (
+            <div className="space-y-2">
+              <input
+                type="text"
+                dir="ltr"
+                value={mcpArgsText}
+                onChange={(e) => setMcpArgsText(e.target.value)}
+                placeholder='{"query":"..."}'
+                aria-label="مدخلات أداة MCP (JSON)"
+                className="h-8 w-full rounded-lg border border-border/70 bg-surface px-2.5 font-mono text-[11px] text-foreground"
+              />
+              <ul className="max-h-32 space-y-1 overflow-y-auto">
+                {mcpTools.map((t) => (
+                  <li key={t.name} className="flex items-center justify-between gap-2 rounded-lg border border-border/50 bg-surface px-2 py-1">
+                    <div className="min-w-0">
+                      <p dir="ltr" className="truncate font-mono text-[11px] font-medium text-foreground">{t.name}</p>
+                      {t.description && <p className="truncate text-[10.5px] text-muted-foreground">{t.description}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={mcpRunningTool === t.name}
+                      onClick={() => void runLocalMcpTool(t)}
+                      className="shrink-0 rounded-md bg-petrol px-2 py-1 text-[11px] font-medium text-white hover:bg-petrol-hover disabled:opacity-50 cursor-pointer"
+                    >
+                      {mcpRunningTool === t.name ? "ينفّذ…" : "تشغيل وإرفاق"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      <RegionSnipDialog
+        sourceDataUrl={snipSource}
+        onClose={() => setSnipSource(null)}
+        onConfirm={(croppedDataUrl) => {
+          setAttachments((prev) => [
+            ...prev,
+            {
+              id: `snip-${Date.now()}`,
+              type: "image",
+              mimeType: "image/jpeg",
+              name: `snip-${new Date().toLocaleTimeString("en-GB").replace(/:/g, "-")}.jpg`,
+              dataUrl: croppedDataUrl,
+            },
+          ]);
+          setSnipSource(null);
+          toast.success("تم إرفاق المنطقة المقصوصة بنجاح");
+        }}
+      />
+
       {localPickerOpen && (
         <div className="mx-3 mt-1 rounded-xl border border-border/70 bg-surface-subtle p-2.5 text-xs space-y-2">
           <div className="flex items-center justify-between">
@@ -375,11 +509,15 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             </DropdownMenuItem>
             <DropdownMenuItem disabled={full || snipping} onSelect={() => void captureRegionSnip()}>
               <Crop />
-              قص منطقة الشاشة
+              قص وطمس منطقة الشاشة
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void openLocalWorkspacePicker()}>
               <FolderOpen />
               ملف من المجلد المحلي
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void openLocalMcpPicker()}>
+              <Terminal />
+              أداة MCP محلية
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => insertText(/(^|\s)$/.test(input.slice(0, fieldRef.current?.selectionStart ?? input.length)) ? "@" : " @")}>
               <AtSign />

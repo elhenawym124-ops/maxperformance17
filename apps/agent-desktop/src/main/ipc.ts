@@ -19,7 +19,7 @@ import { continueInMainWindow, dismissQuickWindow } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
-import { pingLocalMcpServer } from './localMcp';
+import { callLocalMcpTool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
 import type { NotifyPayload } from '../shared/bridge';
@@ -336,6 +336,7 @@ export function registerIpcHandlers(): void {
     await api.resolveConflict(String(conflictId), resolution);
     return { success: true };
   });
+  handle(IPC.AUDIT_FINDINGS_LIST, async () => ({ success: true, findings: await api.listAuditFindings() }));
 
 function startTeamStream(request: TeamStreamRequest, sender: WebContents): { success: boolean; requestId: string } {
   const send = (channel: string, payload: unknown) => {
@@ -473,6 +474,14 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.LOCAL_MCP_PING, async (server: LocalMcpServerConfig) => ({
     success: true,
     ...(await pingLocalMcpServer(server)),
+  }));
+  handle(IPC.LOCAL_MCP_LIST_TOOLS, async (server: LocalMcpServerConfig) => ({
+    success: true,
+    tools: await listLocalMcpTools(server),
+  }));
+  handle(IPC.LOCAL_MCP_CALL_TOOL, async (server: LocalMcpServerConfig, toolName: string, args?: Record<string, unknown>) => ({
+    success: true,
+    output: await callLocalMcpTool(server, String(toolName), args ?? {}),
   }));
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };

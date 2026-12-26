@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { Bot, Loader2, MessageSquare, RotateCcw, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Bot, Layers, Loader2, MessageSquare, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getAgentToolLabel } from "@/lib/agentLabels";
+import { ArtifactsPane, extractArtifacts } from "./ArtifactsPane";
 import { getStartersForAgent } from "./roleStarters";
 import { useUnifiedAgentChat } from "./useUnifiedAgentChat";
 import { UnifiedApprovalCard } from "./UnifiedApprovalCard";
@@ -112,6 +113,9 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
   }, [messages, pending, sending, hidden, compact]);
 
   const starters = useMemo(() => getStartersForAgent(agentRole, mode), [agentRole, mode]);
+  const [artifactsOpen, setArtifactsOpen] = useState(false);
+  const artifacts = useMemo(() => extractArtifacts(messages), [messages]);
+  const showArtifacts = artifactsOpen && artifacts.length > 0;
 
   const lastAgentMsgId = useMemo(() => {
     const last = [...messages].reverse().find((m) => m.role === "agent");
@@ -132,8 +136,8 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
   );
 
   return (
-    <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-row max-md:flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {compact && (
           <>
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/70 px-2 py-1.5">
@@ -328,6 +332,22 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
                     </>
                   )}
                   <ChatModeSwitch mode={mode} onChange={setMode} />
+                  {artifacts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setArtifactsOpen((v) => !v)}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors cursor-pointer",
+                        showArtifacts
+                          ? "border-primary bg-primary/10 text-primary font-medium"
+                          : "border-border/70 bg-card text-muted-foreground hover:text-foreground",
+                      )}
+                      title="لوحة المخرجات (Artifacts)"
+                    >
+                      <Layers className="size-3" />
+                      <span>المخرجات ({artifacts.length})</span>
+                    </button>
+                  )}
                   {pendingBadge}
                 </>
               )
@@ -335,6 +355,7 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
           />
         </div>
       </div>
+      {showArtifacts && <ArtifactsPane artifacts={artifacts} onClose={() => setArtifactsOpen(false)} />}
     </div>
   );
 };

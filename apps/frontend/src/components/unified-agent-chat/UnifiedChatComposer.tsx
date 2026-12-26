@@ -1,22 +1,59 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  AtSign,
+  Bot,
   FileSpreadsheet,
   FileText,
+  Loader2,
+  Megaphone,
   Mic,
   MicOff,
+  Package,
   Paperclip,
+  ShoppingBag,
   Slash,
   Square,
+  Truck,
+  User,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import tokenManager from "../../utils/tokenManager";
+import { buildApiUrl } from "../../utils/urlHelper";
 import { classifyAttachmentFile, SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
 import { SLASH_COMMANDS } from "./roleStarters";
 import type { UnifiedAttachment } from "./types";
+
+interface WebMentionItem {
+  kind: "order" | "product" | "customer" | "agent" | "campaign" | "shipment";
+  id: string;
+  title: string;
+  detail: string;
+  text: string;
+}
+
+const MENTION_META: Record<WebMentionItem["kind"], { label: string; Icon: React.ElementType }> = {
+  order: { label: "أوردر", Icon: Package },
+  product: { label: "منتج", Icon: ShoppingBag },
+  customer: { label: "عميل", Icon: User },
+  agent: { label: "وكيل", Icon: Bot },
+  campaign: { label: "حملة", Icon: Megaphone },
+  shipment: { label: "شحنة", Icon: Truck },
+};
+
+function findMentionAt(value: string, caret: number): { start: number; query: string } | null {
+  const before = value.slice(0, caret);
+  const idx = before.lastIndexOf("@");
+  if (idx < 0) return null;
+  if (idx > 0 && !/\s/.test(before[idx - 1] ?? "")) return null;
+  const query = before.slice(idx + 1);
+  if (/[\n\r]/.test(query) || query.length > 40) return null;
+  return { start: idx, query };
+}
 
 interface UnifiedChatComposerProps {
   agentName: string;
@@ -64,6 +101,10 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const recognitionRef = useRef<any>(null);
   const [listening, setListening] = useState(false);
   const [showSlash, setShowSlash] = useState(false);
+  const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
+  const [mentionItems, setMentionItems] = useState<WebMentionItem[]>([]);
+  const [mentionBusy, setMentionBusy] = useState(false);
+  const [mentionCursor, setMentionCursor] = useState(0);
 
   const hasSpeechApi =
     typeof window !== "undefined" &&
@@ -72,6 +113,88 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   useEffect(() => {
     setShowSlash(input.startsWith("/") && !input.includes(" "));
   }, [input]);
+
+  // Expanded @Mentions lookup (agents, products, orders, customers, campaigns, shipments)
+  useEffect(() => {
+    if (!mention) {
+      setMentionItems([]);
+      return;
+    }
+    const q = mention.query.trim();
+    if (!q) {
+      setMentionItems([]);
+      return;
+    }
+    let alive = true;
+    const timer = window.setTimeout(async () => {
+      setMentionBusy(true);
+      try {
+        const headers = tokenManager.createAuthHeaders();
+        const safeJson = (url: string) =>
+          fetch(buildApiUrl(url), { headers })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null);
+        const [agentsRes, productsRes, ordersRes, customersRes, campaignsRes] = await Promise.all([
+          safeJson("ai-sandbox/agents"),
+          safeJson(`products?search=${encodeURIComponent(q)}&limit=3`),
+          safeJson(`orders-new/simple?search=${encodeURIComponent(q)}&page=1&limit=3`),
+          safeJson(`customers?search=${encodeURIComponent(q)}&limit=3`),
+          safeJson(`facebook-ads/campaigns?search=${encodeURIComponent(q)}&limit=3`),
+        ]);
+        if (!alive) return;
+        const found: WebMentionItem[] = [];
+        const ql = q.toLowerCase();
+        const agents = Array.isArray(agentsRes?.agents) ? agentsRes.agents : [];
+        for (const a of agents.filter((x: any) => `${x.name || ""} ${x.role || ""}`.toLowerCase().includes(ql)).slice(0, 3)) {
+          found.push({ kind: "agent", id: String(a.id), title: String(a.name || a.id), detail: String(a.role || ""), text: `الوكيل «${a.name}»` });
+        }
+        const prods = Array.isArray(productsRes?.data) ? productsRes.data : Array.isArray(productsRes?.products) ? productsRes.products : [];
+        for (const p of prods.slice(0, 3)) {
+          found.push({ kind: "product", id: String(p.id), title: String(p.name || p.title || ""), detail: p.price ? `${p.price} ج.م` : "", text: `المنتج «${p.name || p.title}»` });
+        }
+        const ords = Array.isArray(ordersRes?.data) ? ordersRes.data : [];
+        for (const o of ords.slice(0, 3)) {
+          const num = String(o.orderNumber || o.id || "");
+          found.push({ kind: "order", id: num, title: `أوردر ${num}`, detail: String(o.customerName || ""), text: `الأوردر ${num}` });
+          const trk = o.trackingNumber || o.shippingTrackingNumber || o.shipmentId;
+          if (trk) {
+            found.push({ kind: "shipment", id: String(trk), title: `شحنة ${trk}`, detail: `أوردر ${num}`, text: `الشحنة ${trk}` });
+          }
+        }
+        const custs = Array.isArray(customersRes?.data) ? customersRes.data : Array.isArray(customersRes?.customers) ? customersRes.customers : [];
+        for (const c of custs.slice(0, 3)) {
+          const name = `${c.firstName || ""} ${c.lastName || ""}`.trim() || c.name || c.phone || "";
+          found.push({ kind: "customer", id: String(c.id), title: name, detail: String(c.phone || ""), text: `العميل «${name}»` });
+        }
+        const camps = Array.isArray(campaignsRes?.campaigns)
+          ? campaignsRes.campaigns
+          : Array.isArray(campaignsRes?.data)
+            ? campaignsRes.data.filter((c: any) => c && (c.campaignId || c.objective || c.adAccountId || c.dailyBudget !== undefined))
+            : [];
+        for (const c of camps.slice(0, 3)) {
+          found.push({ kind: "campaign", id: String(c.id || c.campaignId || ""), title: String(c.name || c.campaignName || "حملة"), detail: String(c.status || ""), text: `الحملة «${c.name || c.campaignName}»` });
+        }
+        setMentionItems(found);
+        setMentionCursor(0);
+      } finally {
+        if (alive) setMentionBusy(false);
+      }
+    }, 220);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [mention]);
+
+  const pickMention = (item: WebMentionItem) => {
+    if (!mention) return;
+    const caret = inputRef?.current?.selectionStart ?? input.length;
+    const next = `${input.slice(0, mention.start)}${item.text} ${input.slice(caret)}`;
+    setInput(next);
+    setMention(null);
+    setMentionItems([]);
+    inputRef?.current?.focus();
+  };
 
   useEffect(() => {
     return () => {
@@ -169,6 +292,38 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
 
   return (
     <div className="relative space-y-2">
+      {/* Expanded @Mentions Picker */}
+      {mention && (mentionBusy || mentionItems.length > 0) && (
+        <div className="rounded-xl border border-border/70 bg-card p-1 shadow-sm space-y-0.5 max-h-52 overflow-y-auto">
+          {mentionBusy && mentionItems.length === 0 ? (
+            <p className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin" />
+              جارٍ البحث في الوكلاء والمنتجات والطلبات والحملات والشحنات…
+            </p>
+          ) : (
+            mentionItems.map((item, idx) => {
+              const { label, Icon } = MENTION_META[item.kind];
+              return (
+                <button
+                  key={`${item.kind}:${item.id}`}
+                  type="button"
+                  onClick={() => pickMention(item)}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-xs cursor-pointer",
+                    idx === mentionCursor ? "bg-muted text-foreground" : "hover:bg-muted/70 text-foreground/90",
+                  )}
+                >
+                  <Icon className="size-3.5 shrink-0 text-primary" />
+                  <span className="truncate font-medium">{item.title}</span>
+                  {item.detail && <span className="truncate text-[11px] text-muted-foreground">{item.detail}</span>}
+                  <span className="ms-auto shrink-0 rounded bg-muted/80 px-1.5 py-0.5 text-[10px] text-muted-foreground">{label}</span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+
       {/* Slash Command Picker */}
       {showSlash && filteredCommands.length > 0 && (
         <div className="rounded-xl border border-border/70 bg-card p-1 shadow-sm">
@@ -234,14 +389,40 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
           <Textarea
             ref={inputRef}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setMention(findMentionAt(e.target.value, e.target.selectionStart ?? e.target.value.length));
+            }}
             onKeyDown={(e) => {
+              if (mention && mentionItems.length > 0 && !e.nativeEvent.isComposing) {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setMentionCursor((c) => (c + 1) % mentionItems.length);
+                  return;
+                }
+                if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setMentionCursor((c) => (c - 1 + mentionItems.length) % mentionItems.length);
+                  return;
+                }
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  const picked = mentionItems[mentionCursor];
+                  if (picked) pickMention(picked);
+                  return;
+                }
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setMention(null);
+                  return;
+                }
+              }
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 if (canSend) onSend();
               }
             }}
-            placeholder={`اكتب رسالة أو وجّه ${agentName}… (اكتب / للأوامر السريعة)`}
+            placeholder={`اكتب رسالة لـ${agentName}… (/ للأوامر، @ لوكيل أو منتج أو أوردر أو حملة أو شحنة)`}
             aria-label={`اكتب رسالة إلى ${agentName}`}
             className="max-h-48 min-h-[56px] resize-none border-0 px-2 py-1.5 leading-relaxed focus-visible:ring-0 dark:bg-transparent"
           />
@@ -265,6 +446,22 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
               >
                 <Paperclip className="size-3.5" />
                 <span className="hidden sm:inline">إرفاق</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = `${input}${input && !/\s$/.test(input) ? " " : ""}@`;
+                  setInput(next);
+                  setMention({ start: next.length - 1, query: "" });
+                  inputRef?.current?.focus();
+                }}
+                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                title="إشارة إلى وكيل أو منتج أو أوردر أو حملة أو شحنة"
+                aria-label="إشارة سريعة"
+              >
+                <AtSign className="size-3.5" />
+                <span className="hidden sm:inline">إشارة</span>
               </button>
 
               <button
