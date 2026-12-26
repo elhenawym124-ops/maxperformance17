@@ -35,6 +35,7 @@ export const AGENCY_TAB_IDS = [
   "overview",
   "proposals",
   "clients",
+  "playbooks",
   "invoices",
   "approvals",
   "activity",

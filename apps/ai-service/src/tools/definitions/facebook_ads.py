@@ -2319,6 +2319,164 @@ facebook_ad_schedule_review_tool = FunctionTool(
 )
 
 
+class AgencyPortfolioAdsDigestInput(BaseModel):
+    days: int = Field(default=7, ge=1, le=90, description="Lookback window in days (default 7)")
+    company_id: str | None = Field(default=None, description="Agency tenant ID (auto-injected)")
+
+
+class AgencyExecuteClientAdActionInput(BaseModel):
+    client_id: str = Field(..., description="Agency client ID from agency_portfolio_ads_digest")
+    action_type: Literal["PAUSE", "ACTIVATE", "UPDATE_BUDGET"] = Field(..., description="Action to execute")
+    campaign_id: str = Field(..., description="Meta Campaign ID")
+    current_daily_budget: float = Field(default=0.0, description="Current daily budget for spend guardrail check")
+    new_daily_budget: float = Field(default=0.0, description="New daily budget when action_type is UPDATE_BUDGET")
+    confirmed_by_admin: bool = Field(default=False, description="True only when admin explicitly confirmed >25% budget jump")
+    company_id: str | None = Field(default=None, description="Agency tenant ID (auto-injected)")
+
+
+class AgencyGetPendingActionsInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Agency tenant ID (auto-injected)")
+
+
+class AgencyExecutePendingActionsInput(BaseModel):
+    indices: list[int] = Field(
+        default_factory=list,
+        description="1-based action numbers from the latest digest (e.g. [1, 2] for 'نفّذ 1 و 2')",
+    )
+    run_all: bool = Field(
+        default=False,
+        description="Set True when the media buyer says 'نفّذ الكل' to run all pending non-alert actions",
+    )
+    campaign_overrides: dict[str, dict[str, Any]] = Field(
+        default_factory=dict,
+        description="Optional map keyed by action index or clientId supplying campaignId / currentDailyBudget / newDailyBudget",
+    )
+    confirmed_by_admin: bool = Field(
+        default=False,
+        description="True only when the admin explicitly confirmed a >25% budget change",
+    )
+    company_id: str | None = Field(default=None, description="Agency tenant ID (auto-injected)")
+
+
+async def agency_portfolio_ads_digest(input_data: AgencyPortfolioAdsDigestInput) -> dict[str, Any]:
+    """Aggregate ads health, Kill/Scale recommendations, and WhatsApp digest across ALL agency clients (On-Platform & Off-Platform)."""
+    from src.tools.backend_client import get_backend_client
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    client = get_backend_client()
+    try:
+        res = await client._request(
+            "GET",
+            "/api/v1/agency/copilot/digest",
+            params={"days": input_data.days, "companyId": company_id},
+        )
+        return {"success": True, "data": res.get("data", res) if isinstance(res, dict) else res}
+    except Exception as exc:
+        logger.error("agency_portfolio_ads_digest_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+async def agency_execute_client_ad_action(input_data: AgencyExecuteClientAdActionInput) -> dict[str, Any]:
+    """Execute PAUSE, ACTIVATE, or UPDATE_BUDGET for a client in the agency portfolio with strict cross-tenant & ±25% spend guards."""
+    from src.tools.backend_client import get_backend_client
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    client = get_backend_client()
+    try:
+        res = await client._request(
+            "POST",
+            "/api/v1/agency/copilot/execute",
+            json_body={
+                "companyId": company_id,
+                "clientId": input_data.client_id,
+                "actionType": input_data.action_type,
+                "campaignId": input_data.campaign_id,
+                "currentDailyBudget": input_data.current_daily_budget,
+                "newDailyBudget": input_data.new_daily_budget,
+                "confirmedByAdmin": input_data.confirmed_by_admin,
+            },
+        )
+        return {"success": True, "data": res.get("data", res) if isinstance(res, dict) else res}
+    except Exception as exc:
+        logger.error("agency_execute_client_ad_action_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+async def agency_get_pending_actions(input_data: AgencyGetPendingActionsInput) -> dict[str, Any]:
+    """List the active numbered pending actions (2h TTL) from the latest Agency Ads Digest."""
+    from src.tools.backend_client import get_backend_client
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    client = get_backend_client()
+    try:
+        res = await client._request(
+            "GET",
+            "/api/v1/agency/copilot/pending",
+            params={"companyId": company_id},
+        )
+        return {"success": True, "data": res.get("data", res) if isinstance(res, dict) else res}
+    except Exception as exc:
+        logger.error("agency_get_pending_actions_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+async def agency_execute_pending_actions(input_data: AgencyExecutePendingActionsInput) -> dict[str, Any]:
+    """Execute numbered pending actions from the Agency Ads Digest (e.g. 'نفّذ 1 و 2' or 'نفّذ الكل')."""
+    from src.tools.backend_client import get_backend_client
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    client = get_backend_client()
+    try:
+        res = await client._request(
+            "POST",
+            "/api/v1/agency/copilot/execute-pending",
+            json_body={
+                "companyId": company_id,
+                "indices": input_data.indices,
+                "runAll": input_data.run_all,
+                "campaignOverrides": input_data.campaign_overrides,
+                "confirmedByAdmin": input_data.confirmed_by_admin,
+            },
+        )
+        return {"success": True, "data": res.get("data", res) if isinstance(res, dict) else res}
+    except Exception as exc:
+        logger.error("agency_execute_pending_actions_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+agency_portfolio_ads_digest_tool = FunctionTool(
+    name="agency_portfolio_ads_digest",
+    description="Get a prioritized cross-client Ads Digest (KILL / SCALE / BUDGET alerts) across ALL agency clients (On-Platform and Off-Platform), ready for WhatsApp Admin.",
+    func=agency_portfolio_ads_digest,
+    input_model=AgencyPortfolioAdsDigestInput,
+)
+
+agency_execute_client_ad_action_tool = FunctionTool(
+    name="agency_execute_client_ad_action",
+    description="Execute PAUSE, ACTIVATE, or UPDATE_BUDGET on a specific agency client's Meta campaign with strict tenant isolation and ±25% spend safety guardrail.",
+    func=agency_execute_client_ad_action,
+    input_model=AgencyExecuteClientAdActionInput,
+)
+
+agency_get_pending_actions_tool = FunctionTool(
+    name="agency_get_pending_actions",
+    description="Retrieve the active numbered pending actions (2h TTL) from the latest Agency Ads Digest before executing quick replies like 'نفّذ 1 و 2'.",
+    func=agency_get_pending_actions,
+    input_model=AgencyGetPendingActionsInput,
+)
+
+agency_execute_pending_actions_tool = FunctionTool(
+    name="agency_execute_pending_actions",
+    description="Execute numbered pending actions from the latest Agency Ads Digest when the admin replies e.g. 'نفّذ 1 و 2' or 'نفّذ الكل'.",
+    func=agency_execute_pending_actions,
+    input_model=AgencyExecutePendingActionsInput,
+)
+
+
 __all_tools__ = [
     facebook_ad_analyze_product_tool,
     facebook_ad_create_full_draft_tool,
@@ -2332,6 +2490,10 @@ __all_tools__ = [
     facebook_ad_search_targeting_tool,
     facebook_ad_inspect_targeting_tool,
     facebook_ad_schedule_review_tool,
+    agency_portfolio_ads_digest_tool,
+    agency_execute_client_ad_action_tool,
+    agency_get_pending_actions_tool,
+    agency_execute_pending_actions_tool,
 ]
 
 

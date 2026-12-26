@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Bell,
+  Bot,
   Calendar,
   Clock,
   Copy,
@@ -20,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { WhatsAppPageShell } from "./components/WhatsAppPageShell";
 import { WindowPolicySettingsTab } from "./components/WindowPolicySettingsTab";
+import { WhatsAppAiRulesTab } from "./components/WhatsAppAiRulesTab";
 import {
   TabDefinition,
   TabId,
@@ -74,6 +76,12 @@ const WhatsAppSettings: React.FC<WhatsAppSettingsProps> = ({
         label: t("whatsappSettings.generalSettings"),
         icon: Settings,
         description: t("whatsappSettings.generalSettings"),
+      },
+      {
+        id: "ai-rules",
+        label: "قواعد رد الأيجنت",
+        icon: Bot,
+        description: "إمتى يرد، Shadow Mode، كلمات الإيقاف، وقائمة الاستثناء",
       },
       {
         id: "window-policy",
@@ -308,6 +316,8 @@ const WhatsAppSettings: React.FC<WhatsAppSettingsProps> = ({
             }
           />
         );
+      case "ai-rules":
+        return <WhatsAppAiRulesTab companyId={companyId} />;
       case "notification-modules":
         return (
           <WhatsAppNotificationModulesTab

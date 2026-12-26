@@ -78,6 +78,7 @@ roles:
     - bot_automation_manage
     - returns_settings_manage
     - unified_inbox_manage
+    - unanswered_conversations_check
     - facebook_pages_connected_list
     - content_analytics_overview
     - content_top_posts
@@ -91,6 +92,10 @@ roles:
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
     - facebook_ad_get_decision
+    - agency_portfolio_ads_digest
+    - agency_get_pending_actions
+    - agency_execute_client_ad_action
+    - agency_execute_pending_actions
     - order_confirm
     - order_cancel
     - order_update_details
@@ -379,6 +384,11 @@ roles:
     - facebook_ad_search_targeting
     - facebook_ad_inspect_targeting
     - facebook_ad_schedule_review
+    - agency_portfolio_ads_digest
+    - agency_get_pending_actions
+    - agency_execute_client_ad_action
+    - agency_execute_pending_actions
+    - unanswered_conversations_check
     - content_analytics_overview
     - content_top_posts
     - content_post_detail

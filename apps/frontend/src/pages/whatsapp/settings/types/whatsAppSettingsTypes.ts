@@ -3,6 +3,7 @@ import React from "react";
 export type TabId =
   | "sessions"
   | "general"
+  | "ai-rules"
   | "notification-modules"
   | "scheduled-reports"
   | "window-policy"

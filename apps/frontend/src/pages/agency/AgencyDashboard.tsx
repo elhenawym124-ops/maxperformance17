@@ -37,6 +37,9 @@ const AgencyArchiveTab = React.lazy(() =>
 const AgencySettingsTab = React.lazy(() =>
   import("./dashboard/AgencySettingsTab").then((m) => ({ default: m.AgencySettingsTab })),
 );
+const AgencyPlaybooksTab = React.lazy(() =>
+  import("./dashboard/AgencyPlaybooksTab").then((m) => ({ default: m.AgencyPlaybooksTab })),
+);
 const AgencyExtraServiceDialog = React.lazy(() =>
   import("./dashboard/AgencyExtraServiceDialog").then((m) => ({ default: m.AgencyExtraServiceDialog })),
 );
@@ -123,6 +126,15 @@ export default function AgencyDashboard() {
             )
           }
         />
+      )}
+
+      {c.activeTab === "playbooks" && (
+        <React.Suspense fallback={<LazyFallback />}>
+          <AgencyPlaybooksTab
+            clients={c.clients}
+            onRefreshClients={c.fetchData}
+          />
+        </React.Suspense>
       )}
 
       {c.activeTab === "invoices" && (

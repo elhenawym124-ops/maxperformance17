@@ -621,23 +621,42 @@ async function saveIncomingMessage(payload) {
             }
           }
 
-          // AI ignore list (do-not-reply): skip auto-reply for listed numbers
-          try {
-            const _ignorePhone = String(first.customerPhone || (first.normalizedJid || '').split('@')[0] || '').replace(/\D/g, '');
-            if (_ignorePhone) {
-              const _ignoredRows = await prisma.$queryRaw`SELECT 1 FROM ai.whatsapp_ai_ignore_list WHERE company_id = ${first.companyId} AND phone_number = ${_ignorePhone} LIMIT 1`;
-              if (Array.isArray(_ignoredRows) && _ignoredRows.length > 0) {
-                console.log(`🚫 [WA-INBOUND] Sender ${_ignorePhone} is on AI ignore list → skipping auto-reply`);
-                try {
-                  await prisma.$executeRaw`INSERT INTO ai.whatsapp_ai_ignore_log (id, company_id, phone_number, thread_id, message_mid) VALUES (gen_random_uuid(), ${first.companyId}, ${_ignorePhone}, ${String(first.conversationId || '')}, null)`;
-                } catch (_logErr) {
-                  console.warn('[WA-INBOUND] ignore log insert failed:', _logErr.message);
-                }
-                return;
+          // 🛡️ Unified WhatsApp AI Reply Policy (Ignore list, working hours, stop keywords, categories, group policy, Shadow mode)
+          const {
+            evaluateInboundAiReply,
+            recordConversationAiDecision,
+          } = require('./WhatsAppAiReplyPolicyService');
+          const combinedMessagePreview = entries.map(e => e.message).join('\n---\n');
+          const policyResult = await evaluateInboundAiReply({
+            companyId: first.companyId,
+            sessionId: first.sessionId,
+            conversationId: first.conversationId,
+            senderPhone: first.customerPhone || first.normalizedJid,
+            remoteJid: first.normalizedJid,
+            messageText: combinedMessagePreview,
+            isGroup: String(first.normalizedJid || '').endsWith('@g.us'),
+            channel,
+            prisma,
+          });
+          if (!policyResult.allow) {
+            console.log(`🛡️ [WA-DEBOUNCE] Blocked by AI Reply Policy (${policyResult.reasonCode}): ${policyResult.reasonLabelAr}`);
+            if (policyResult.action === 'ESCALATE_HUMAN' && first.conversationId) {
+              try {
+                const { flagThreadForHumanTakeover } = require('../silentEscalationService');
+                await flagThreadForHumanTakeover({
+                  companyId: first.companyId,
+                  conversationId: first.conversationId,
+                  customerPhone: first.normalizedJid,
+                  customerId: first.customerId,
+                  reason: `stop_keyword:${policyResult.matchedKeyword || 'rule'}`,
+                  customerMessage: combinedMessagePreview,
+                  channel: 'WHATSAPP',
+                });
+              } catch (escErr) {
+                console.warn('[WA-DEBOUNCE] Stop-keyword escalation failed:', escErr.message);
               }
             }
-          } catch (_ignoreErr) {
-            console.warn('[WA-INBOUND] AI ignore list check failed (fail-open):', _ignoreErr.message);
+            return;
           }
 
           // Session-level routing: check if this WhatsApp session has a dedicated agent or disabled auto-reply
@@ -695,6 +714,32 @@ async function saveIncomingMessage(payload) {
             rawReplyText,
             result.response_attachments || result.responseAttachments
           );
+
+          // 👁️ Shadow Mode: record AI suggested reply without sending to customer
+          if (!policyResult.shouldSend && policyResult.mode === 'SHADOW') {
+            if (replyText && first.conversationId) {
+              await recordConversationAiDecision(prisma, first.conversationId, policyResult, {
+                shadowSuggestion: {
+                  replyText,
+                  attachments: (attachments || []).map(a => ({ type: a.type, url: a.url })),
+                  customerMessage: combinedMessage,
+                  sessionId: first.sessionId,
+                  remoteJid: first.normalizedJid,
+                  createdAt: new Date().toISOString(),
+                },
+              });
+              const io = getIO();
+              if (io) {
+                io.to(`company_${first.companyId}`).emit('conversation:ai_shadow_suggestion', {
+                  conversationId: first.conversationId,
+                  replyText,
+                  reasonLabelAr: policyResult.reasonLabelAr,
+                });
+              }
+              console.log(`👁️ [WA-SHADOW] Recorded suggested reply for conversation ${first.conversationId} (not sent)`);
+            }
+            return;
+          }
 
           const attributedAgentId = result?.agent_id || result?.agentId || sessionAgentId || null;
           if (replyText) {

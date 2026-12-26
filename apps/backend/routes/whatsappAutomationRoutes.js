@@ -30,4 +30,58 @@ router.get('/unified-overview', verifyToken.authenticateToken, (req, res) => wha
 router.post('/engines/:engineKey/toggle', verifyToken.authenticateToken, (req, res) => whatsappAutomationController.toggleEngine(req, res));
 router.post('/test-send', verifyToken.authenticateToken, (req, res) => whatsappAutomationController.sendTestStep(req, res));
 
+// Proactive Overdue Sweeper (Unanswered SLA + Human Handover Watchdog + Silent Leads + Delayed Orders)
+const overdueSweeperService = require('../services/whatsapp/overdueSweeperService');
+
+router.get('/overdue/unanswered', async (req, res) => {
+  try {
+    const companyId = req.user?.companyId || req.query.companyId;
+    const data = await overdueSweeperService.findUnansweredConversations({
+      companyId,
+      minutesThreshold: Number(req.query.minutesThreshold) || 30,
+      includeHumanOverdue: req.query.includeHumanOverdue !== 'false',
+      limit: Number(req.query.limit) || 25,
+    });
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+router.get('/overdue/recipes', async (req, res) => {
+  try {
+    const recipes = await overdueSweeperService.listSweeperRecipes(req.user.companyId);
+    res.json({ success: true, data: recipes });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+router.post('/overdue/recipes/toggle', async (req, res) => {
+  try {
+    const result = await overdueSweeperService.toggleSweeperRecipe({
+      companyId: req.user.companyId,
+      ...req.body,
+    });
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+  }
+});
+
+router.post('/overdue/sweep-run', async (req, res) => {
+  try {
+    const result = await overdueSweeperService.executeOverdueSweep({
+      companyId: req.user.companyId,
+      recipeKey: req.body?.recipeKey,
+      executionMode: req.body?.executionMode,
+      minutesThreshold: req.body?.minutesThreshold,
+      limit: Number(req.body?.limit) || 20,
+    });
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+  }
+});
+
 module.exports = router;

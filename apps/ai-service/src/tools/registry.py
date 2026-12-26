@@ -160,7 +160,11 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "inventory_burn_rate_forecast",
     # Store Suite (Complete Store Bundle)
     "unified_inbox_manage",
+    "unanswered_conversations_check",
     "facebook_pages_connected_list",
+    # Agency Cross-Client Ads Copilot (Read/Digest)
+    "agency_portfolio_ads_digest",
+    "agency_get_pending_actions",
     # Content & Publishing Analytics (/publishing)
     "content_analytics_overview",
     "content_top_posts",
@@ -282,6 +286,8 @@ WRITE_TOOL_NAMES: set[str] = {
     "facebook_ad_update_budget",
     "facebook_ad_record_learned_rule",
     "facebook_ad_schedule_review",
+    "agency_execute_client_ad_action",
+    "agency_execute_pending_actions",
     # Education vertical writes
     "education_enroll",
     "education_schedule_session",

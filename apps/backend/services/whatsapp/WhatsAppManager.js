@@ -3459,23 +3459,42 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                 }
                             }
 
-                            // AI ignore list (do-not-reply): skip auto-reply for listed numbers
-                            try {
-                                const _ignorePhone = String(first.customerPhone || (first.remoteJid || '').split('@')[0] || '').replace(/\D/g, '');
-                                if (_ignorePhone) {
-                                    const _ignoredRows = await prisma.$queryRaw`SELECT 1 FROM ai.whatsapp_ai_ignore_list WHERE company_id = ${first.companyId} AND phone_number = ${_ignorePhone} LIMIT 1`;
-                                    if (Array.isArray(_ignoredRows) && _ignoredRows.length > 0) {
-                                        console.log(`🚫 [BAILEYS-DEBOUNCE] Sender ${_ignorePhone} is on AI ignore list → skipping auto-reply`);
-                                        try {
-                                            await prisma.$executeRaw`INSERT INTO ai.whatsapp_ai_ignore_log (id, company_id, phone_number, thread_id, message_mid) VALUES (gen_random_uuid(), ${first.companyId}, ${_ignorePhone}, ${String(first.conversationId || '')}, null)`;
-                                        } catch (_logErr) {
-                                            console.warn('[BAILEYS-DEBOUNCE] ignore log insert failed:', _logErr.message);
-                                        }
-                                        return;
+                            // 🛡️ Unified WhatsApp AI Reply Policy (shared with Cloud API ingress)
+                            const {
+                                evaluateInboundAiReply,
+                                recordConversationAiDecision,
+                            } = require('./WhatsAppAiReplyPolicyService');
+                            const combinedPreview = entries.map(e => e.message).join('\n---\n');
+                            const policyResult = await evaluateInboundAiReply({
+                                companyId: first.companyId,
+                                sessionId: first.sessionId,
+                                conversationId: first.conversationId,
+                                senderPhone: first.customerPhone || first.remoteJid,
+                                remoteJid: first.remoteJid,
+                                messageText: combinedPreview,
+                                isGroup: String(first.remoteJid || '').endsWith('@g.us'),
+                                channel,
+                                prisma: getSharedPrismaClient(),
+                            });
+                            if (!policyResult.allow) {
+                                console.log(`🛡️ [BAILEYS-DEBOUNCE] Blocked by AI Reply Policy (${policyResult.reasonCode}): ${policyResult.reasonLabelAr}`);
+                                if (policyResult.action === 'ESCALATE_HUMAN' && first.conversationId) {
+                                    try {
+                                        const { flagThreadForHumanTakeover } = require('../silentEscalationService');
+                                        await flagThreadForHumanTakeover({
+                                            companyId: first.companyId,
+                                            conversationId: first.conversationId,
+                                            customerPhone: first.remoteJid,
+                                            customerId: first.customerId,
+                                            reason: `stop_keyword:${policyResult.matchedKeyword || 'rule'}`,
+                                            customerMessage: combinedPreview,
+                                            channel: 'WHATSAPP',
+                                        });
+                                    } catch (escErr) {
+                                        console.warn('[BAILEYS-DEBOUNCE] Stop-keyword escalation failed:', escErr.message);
                                     }
                                 }
-                            } catch (_ignoreErr) {
-                                console.warn('[BAILEYS-DEBOUNCE] AI ignore list check failed (fail-open):', _ignoreErr.message);
+                                return;
                             }
 
                             // Session-level routing: check if this WhatsApp session has a dedicated agent or disabled auto-reply
@@ -3547,6 +3566,31 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                 rawReplyText,
                                 result?.response_attachments || result?.responseAttachments
                             );
+
+                            // 👁️ Shadow Mode: record suggested reply without sending
+                            if (!policyResult.shouldSend && policyResult.mode === 'SHADOW') {
+                                if (replyText && first.conversationId) {
+                                    await recordConversationAiDecision(getSharedPrismaClient(), first.conversationId, policyResult, {
+                                        shadowSuggestion: {
+                                            replyText,
+                                            attachments: (attachments || []).map(a => ({ type: a.type, url: a.url })),
+                                            customerMessage: combinedMessage,
+                                            sessionId: first.sessionId,
+                                            remoteJid: first.remoteJid,
+                                            createdAt: new Date().toISOString(),
+                                        },
+                                    });
+                                    if (io && first.companyId) {
+                                        io.to(`company_${first.companyId}`).emit('conversation:ai_shadow_suggestion', {
+                                            conversationId: first.conversationId,
+                                            replyText,
+                                            reasonLabelAr: policyResult.reasonLabelAr,
+                                        });
+                                    }
+                                    console.log(`👁️ [BAILEYS-SHADOW] Recorded suggested reply for conversation ${first.conversationId} (not sent)`);
+                                }
+                                return;
+                            }
 
                             const attributedAgentId = result?.agent_id || result?.agentId || sessionAgentId || null;
                             if (replyText) {
