@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FolderOpen, Plug, RefreshCw, Trash2 } from 'lucide-react';
+import { FolderOpen, Plug, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { LocalMcpServerConfig } from '@shared/contract';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ export interface SettingsDialogProps {
   onClose: () => void;
   app: AppState;
   updater: UpdaterState;
+  onOpenWhatsNew?: () => void;
 }
 
 const THEMES: Array<{ value: 'light' | 'dark' | 'system'; label: string }> = [
@@ -38,7 +39,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 );
 
 /** Account, appearance, notifications, window, updates and about — one surface, hairline rows. */
-export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, app, updater }) => {
+export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, app, updater, onOpenWhatsNew }) => {
   const [platform, setPlatform] = useState('');
   const [shortcut, setShortcut] = useState(app.settings.globalShortcut);
   const [mcpName, setMcpName] = useState('');
@@ -285,10 +286,24 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
             </span>
           </span>
         </Row>
-        <div className="flex items-center gap-2 pt-3">
+        <div className="flex flex-wrap items-center gap-2 pt-3">
           <Button size="sm" variant="outline" className="h-8 text-[13px]" disabled={updater.checking} onClick={() => void updater.check()}>
             فحص الآن
           </Button>
+          {onOpenWhatsNew && app.version && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-[13px]"
+              onClick={() => {
+                onClose();
+                onOpenWhatsNew();
+              }}
+            >
+              <Sparkles className="size-3.5" />
+              ما الجديد في v{app.version}
+            </Button>
+          )}
           {updater.stage === 'downloaded' && (
             <Button size="sm" className="h-8 text-[13px]" onClick={updater.install}>
               إعادة التشغيل والتثبيت
