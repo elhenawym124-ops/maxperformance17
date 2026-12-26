@@ -2850,6 +2850,26 @@ class OrderService {
             });
           }
 
+          // 🚚 عند إلغاء/عجز نهائي/حذف طلب قبل استلام شركة الشحن للبوليصة (مثل ON_CONFIRM turbo_sent) —
+          // علّم صف الشحنة المحلي كـ CANCELLED حتى لا يظهر كـ "قيد التنفيذ" في تقارير أداء شركات الشحن.
+          if (['CANCELLED', 'TRASH', 'DUPLICATE_ORDER', 'SHORTAGE_FAILED', 'NOT_SHIPPED'].includes(status)) {
+            const prismaForCancel = this.getPrisma();
+            if (typeof prismaForCancel?.shipment?.updateMany === 'function') {
+              await prismaForCancel.shipment.updateMany({
+                where: {
+                  companyId: order.companyId,
+                  orderId: order.id,
+                  status: {
+                    in: ['PENDING', 'CREATED', 'INCOMPLETE', 'turbo_saved', 'turbo_sent', 'TURBO_SAVED', 'TURBO_SENT'],
+                  },
+                },
+                data: { status: 'CANCELLED' },
+              }).catch((shipCancelErr) => {
+                console.warn(`⚠️ [SHIPMENT-CANCEL-SYNC] Failed cancelling unpicked shipment for ${orderNumber}:`, shipCancelErr.message);
+              });
+            }
+          }
+
           // 💳 Wholesale Auto-Credit Note on Cancel / Return (Requirement 4)
           const isWholesaleReversalStatus = status === 'CANCELLED' || status === 'RETURNED' || status === 'REFUNDED' || shouldCreateReturn;
           if (isWholesaleReversalStatus) {

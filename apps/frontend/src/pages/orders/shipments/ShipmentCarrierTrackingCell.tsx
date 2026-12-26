@@ -19,7 +19,7 @@ const getCarrierTrackUrl = (
   if (c === "BOSTA")
     return `https://bosta.co/tracking-shipment/?shipmentNumber=${trackingNumber}`;
   if (c === "TURBO")
-    return `https://turbocouriers.com/ar/track/${trackingNumber}`;
+    return `https://turbo.info/ar/track/${encodeURIComponent(trackingNumber)}`;
   if (c === "ARAMEX")
     return `https://www.aramex.com/track/results?shipmentNumber=${trackingNumber}`;
   if (c === "Mylerz")

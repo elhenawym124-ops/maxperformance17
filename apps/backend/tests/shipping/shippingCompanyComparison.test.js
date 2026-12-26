@@ -317,4 +317,79 @@ describe('Shipping Companies Comparison Report', () => {
     const allowed = await request(app).get('/api/v1/shipping-reports/by-shipping-company');
     expect(allowed.status).toBe(200);
   });
+
+  it('reclassifies orphaned ON_CONFIRM cancelled/shortage waybills, stale metadata, and carrier-returned processing rows out of inProgress', async () => {
+    mockPrisma.shippingCompany.findMany.mockResolvedValueOnce([
+      { id: 'carrier-turbo', name: 'Turbo', providerKey: 'TURBO', isActive: true, createdAt: '2026-10-01T00:00:00Z' },
+    ]);
+
+    mockPrisma.shipment.findMany.mockResolvedValueOnce([
+      // 1. Orphaned turbo_sent waybill for CANCELLED order -> cancelled
+      {
+        id: 'x1', orderId: 'ox1', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'turbo_sent', collectedAmount: null, codAmount: 500, collectedAt: null,
+        createdAt: '2026-11-27T08:00:00Z', metadata: null,
+        order: { id: 'ox1', status: 'CANCELLED', total: 500, shipping: 70, paymentMethod: 'CASH', paymentStatus: 'PENDING', returnRequests: [] },
+      },
+      // 2. Orphaned turbo_sent waybill for SHORTAGE_FAILED (عجز نهائي) order -> cancelled
+      {
+        id: 'x2', orderId: 'ox2', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'turbo_sent', collectedAmount: null, codAmount: 450, collectedAt: null,
+        createdAt: '2026-12-03T08:00:00Z', metadata: null,
+        order: { id: 'ox2', status: 'SHORTAGE_FAILED', total: 450, shipping: 70, paymentMethod: 'CASH', paymentStatus: 'PENDING', returnRequests: [] },
+      },
+      // 3. Stale turbo_saved row whose metadata has statusCode="5", statusText="returned_to_company" -> returned
+      {
+        id: 'x3', orderId: 'ox3', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'turbo_saved', collectedAmount: null, codAmount: 400, collectedAt: null,
+        createdAt: '2026-11-28T08:00:00Z',
+        metadata: JSON.stringify({ statusCode: '5', statusText: 'returned_to_company' }),
+        order: { id: 'ox3', status: 'SHIPPED', total: 400, shipping: 70, paymentMethod: 'CASH', paymentStatus: 'PENDING', returnRequests: [] },
+      },
+      // 4. Stale processing row whose order has a Turbo carrier ReturnRequest -> returned
+      {
+        id: 'x4', orderId: 'ox4', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'processing', collectedAmount: null, codAmount: 600, collectedAt: null,
+        createdAt: '2026-11-27T08:00:00Z', metadata: null,
+        order: {
+          id: 'ox4', status: 'SHIPPED', total: 600, shipping: 70, paymentMethod: 'CASH', paymentStatus: 'PENDING',
+          returnRequests: [{ id: 'ret-1', status: 'PENDING', adminNotes: 'تم إنشاء هذا الطلب تلقائياً عند تغيير حالة الطلب الأصلي إلى: returned_to_company' }],
+        },
+      },
+      // 5. Stale turbo_saved row whose order is already DELIVERED -> delivered + COD counted
+      {
+        id: 'x5', orderId: 'ox5', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'turbo_saved', collectedAmount: null, codAmount: null, collectedAt: null,
+        createdAt: '2026-12-10T00:00:00Z', metadata: null,
+        order: {
+          id: 'ox5', status: 'DELIVERED', total: 750, shipping: 75, paymentMethod: 'CASH', paymentStatus: 'COMPLETED',
+          deliveredAt: '2026-12-12T00:00:00Z', createdAt: '2026-12-10T00:00:00Z', returnRequests: [],
+        },
+      },
+      // 6. Genuine active processing order (no return, order=SHIPPED) -> stays inProgress
+      {
+        id: 'x6', orderId: 'ox6', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        status: 'processing', collectedAmount: null, codAmount: 550, collectedAt: null,
+        createdAt: '2026-12-24T08:00:00Z', metadata: null,
+        order: { id: 'ox6', status: 'SHIPPED', total: 550, shipping: 70, paymentMethod: 'CASH', paymentStatus: 'PENDING', returnRequests: [] },
+      },
+    ]);
+
+    const res = await request(app).get('/api/v1/shipping-reports/by-shipping-company?from=2026-11-27&to=2026-12-26');
+    expect(res.status).toBe(200);
+    expect(res.body.rows).toHaveLength(1);
+    expect(res.body.rows[0]).toMatchObject({
+      shipments: 6,
+      delivered: 1,
+      returned: 2,
+      cancelled: 2,
+      inProgress: 1,
+      failed: 0,
+      resolvedCount: 3,
+      deliveryRate: 33.3,
+      returnRate: 66.7,
+      codCollected: 750,
+      avgDeliveryHours: 48,
+    });
+  });
 });
