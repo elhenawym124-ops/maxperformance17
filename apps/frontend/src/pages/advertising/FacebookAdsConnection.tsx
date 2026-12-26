@@ -306,7 +306,7 @@ const FacebookAdsConnection: React.FC = () => {
 
         {/* Main Grid: Accounts List + Aside */}
         <main className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="space-y-4">
+          <section className="min-w-0 space-y-4">
             {/* Primary Action Card */}
             <div className="rounded-xl border border-border bg-white p-5 shadow-xs dark:border-border dark:bg-muted">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
