@@ -28,7 +28,7 @@ export default function ClientPortalShell() {
       localStorage.removeItem('token');
       localStorage.removeItem('accessToken');
     } catch {}
-    navigate('/login');
+    navigate('/client-portal/login');
   };
 
   return (

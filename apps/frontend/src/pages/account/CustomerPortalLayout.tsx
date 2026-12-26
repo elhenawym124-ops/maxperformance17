@@ -102,11 +102,15 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
     }
   }, [isAuthenticated]);
 
+  const loginPath = location.pathname.startsWith("/wholesale-portal")
+    ? "/wholesale-portal/login"
+    : "/auth/customer-register";
+
   const handleLogout = async () => {
     try {
       await logout();
     } finally {
-      navigate("/auth/customer-register", { replace: true });
+      navigate(loginPath, { replace: true });
     }
   };
 
@@ -122,7 +126,7 @@ const CustomerPortalLayout: React.FC<CustomerPortalLayoutProps> = ({ children })
   }
 
   if (!isAuthenticated || role !== "CUSTOMER") {
-    return <Navigate to="/auth/customer-register" replace />;
+    return <Navigate to={loginPath} replace />;
   }
 
   return (

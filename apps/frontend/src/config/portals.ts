@@ -6,6 +6,7 @@ export const PORTAL_PREFIXES = [
   "/academy/course",
   "/academy/my-courses",
   "/academy/student",
+  "/academy/login",
   "/doctor",
   "/patient",
   "/dental-portal",
@@ -138,7 +139,8 @@ export const getPortalRoleFromPath = (pathname: string): PortalRole | null => {
     matchesPathPrefix(normalized, "/academy/portal") ||
     matchesPathPrefix(normalized, "/academy/course") ||
     matchesPathPrefix(normalized, "/academy/my-courses") ||
-    matchesPathPrefix(normalized, "/academy/student")
+    matchesPathPrefix(normalized, "/academy/student") ||
+    matchesPathPrefix(normalized, "/academy/login")
   ) {
     return "student";
   }
@@ -194,6 +196,7 @@ const PORTAL_SW_SCOPES: ReadonlyArray<readonly [string, string]> = [
   ["/academy/courses", "/academy/"],
   ["/academy/my-courses", "/academy/"],
   ["/academy/student", "/academy/"],
+  ["/academy/login", "/academy/"],
 ];
 
 export const getPortalSwScope = (pathname: string): string | null => {
@@ -253,12 +256,12 @@ export const getPortalEntryPath = (
     case "wholesale":
       return authenticated
         ? "/wholesale-portal/orders"
-        : "/auth/customer-register";
+        : "/wholesale-portal/login";
     case "customer":
     case "account":
       return authenticated ? "/account" : "/auth/customer-register";
     case "client":
-      return "/client-portal/shipping";
+      return authenticated ? "/client-portal/shipping" : "/client-portal/login";
     default:
       return authenticated ? "/parent/dashboard" : "/parent/login";
   }

@@ -10,7 +10,13 @@ const TikTokLoginButton = React.lazy(
   () => import("../../storefront/components/TikTokLoginButton"),
 );
 
-const CustomerRegister: React.FC = () => {
+interface CustomerRegisterProps {
+  /** Shows the same sign-in as a portal's own page. */
+  portal?: Omit<React.ComponentProps<typeof AuthSurface>, "children">;
+  redirectTo?: string;
+}
+
+const CustomerRegister: React.FC<CustomerRegisterProps> = ({ portal, redirectTo = "/account" }) => {
   const navigate = useNavigate();
   const params = useParams();
   const [phone, setPhone] = useState("");
@@ -62,13 +68,13 @@ const CustomerRegister: React.FC = () => {
       if (token) {
         const payload = JSON.parse(atob(token.split(".")[1]));
         if (payload?.role === "CUSTOMER") {
-          navigate("/account", { replace: true });
+          navigate(redirectTo, { replace: true });
         }
       }
     } catch {
       // ignore malformed token
     }
-  }, [navigate]);
+  }, [navigate, redirectTo]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -124,7 +130,7 @@ const CustomerRegister: React.FC = () => {
       if (response.data?.success && response.data?.data?.token) {
         tokenManager.setAccessToken(response.data.data.token);
         setSuccessMessage("تم تسجيل الدخول بنجاح");
-        navigate("/account");
+        navigate(redirectTo);
         return;
       }
 
@@ -150,7 +156,7 @@ const CustomerRegister: React.FC = () => {
       companyLogo={branding.logo}
       companyName={branding.name || null}
       companyAccent={branding.accent || undefined}
-      footer={
+      footer={portal ? undefined : (
         <div className="business-auth-footer-stack">
           <div className="business-auth-link-row">
             <span>لديك حساب شركة للوحة التحكم؟</span>
@@ -160,7 +166,8 @@ const CustomerRegister: React.FC = () => {
             تسجيل دخول العملاء يعتمد على أرقام الهواتف الموثقة داخل النظام.
           </p>
         </div>
-      }
+      )}
+      {...portal}
     >
       {error ? (
         <AuthNotice variant="error" title="تعذر إكمال العملية">
@@ -174,9 +181,9 @@ const CustomerRegister: React.FC = () => {
         </AuthNotice>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="business-auth-form">
-        <div className="business-auth-field">
-          <label htmlFor="phone" className="business-auth-label">
+      <form onSubmit={handleSubmit} className="elite-form-content">
+        <div className="elite-input-group">
+          <label htmlFor="phone" className="elite-label">
             رقم الهاتف
           </label>
           <input
@@ -189,15 +196,16 @@ const CustomerRegister: React.FC = () => {
               if (error) setError("");
             }}
             required
-            className="business-auth-input business-auth-input--ltr"
+            className="elite-input"
+            dir="ltr"
             placeholder="01xxxxxxxxx"
             disabled={isLoading}
           />
         </div>
 
         {hasPassword === true ? (
-          <div className="business-auth-field">
-            <label htmlFor="password" className="business-auth-label">
+          <div className="elite-input-group">
+            <label htmlFor="password" className="elite-label">
               كلمة المرور
             </label>
             <input
@@ -211,7 +219,7 @@ const CustomerRegister: React.FC = () => {
                 if (error) setError("");
               }}
               required
-              className="business-auth-input"
+              className="elite-input"
               placeholder="••••••"
               disabled={isLoading}
             />
@@ -221,7 +229,7 @@ const CustomerRegister: React.FC = () => {
         <button
           type="submit"
           disabled={isLoading}
-          className="business-primary-button"
+          className="elite-submit-button"
         >
           {isLoading ? (
             <span className="business-inline-loader">
@@ -243,7 +251,7 @@ const CustomerRegister: React.FC = () => {
       <React.Suspense fallback={null}>
         <TikTokLoginButton
           companyId={brandingCompanyId || undefined}
-          redirectPath="/account"
+          redirectPath={redirectTo}
           className="w-full"
         />
       </React.Suspense>

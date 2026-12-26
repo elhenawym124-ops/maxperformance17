@@ -29,7 +29,12 @@ const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
 const googleErrorMessage = (code: string) =>
   GOOGLE_ERROR_MESSAGES[code] || "تعذر إتمام الدخول بجوجل، جرّب تاني";
 
-const ModernLogin: React.FC = () => {
+interface ModernLoginProps {
+  /** Shows the same sign-in as a portal's own page, without the options meant for company staff. */
+  portal?: Omit<React.ComponentProps<typeof AuthSurface>, "children">;
+}
+
+const ModernLogin: React.FC<ModernLoginProps> = ({ portal }) => {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -146,13 +151,14 @@ const ModernLogin: React.FC = () => {
       description="أدخل بريدك وكلمة المرور للوصول إلى لوحة التشغيل الخاصة بك."
       eyebrow={t("auth.secureSignIn")}
       footer={
-        isCapacitorNative() ? undefined : (
+        portal || isCapacitorNative() ? undefined : (
           <div className="elite-form-link-row">
             <span>ليس لديك حساب؟</span>
             <Link to="/auth/register" className="elite-form-link">إنشاء حساب جديد</Link>
           </div>
         )
       }
+      {...portal}
     >
       {success ? (
         <AuthNotice variant="success" title="تم التحقق">
@@ -192,7 +198,11 @@ const ModernLogin: React.FC = () => {
         <div className="elite-input-group">
           <div className="flex items-center justify-between mb-2">
             <label htmlFor="password" className="elite-label !mb-0">كلمة المرور</label>
-            <Link to="/auth/forgot-password" className="text-sm font-semibold text-[color:var(--auth-accent-text)] hover:underline">
+            {/* A company's own link serves its store under /auth, so portals go to the platform for this. */}
+            <Link
+              to={portal ? "https://maxp.online/auth/forgot-password" : "/auth/forgot-password"}
+              className="text-sm font-semibold text-[color:var(--auth-accent-text)] hover:underline"
+            >
               نسيت كلمة المرور؟
             </Link>
           </div>
@@ -245,14 +255,17 @@ const ModernLogin: React.FC = () => {
               <span>جاري الدخول...</span>
             </>
           ) : (
-            "دخول إلى النظام"
+            portal ? "دخول" : "دخول إلى النظام"
           )}
         </button>
       </form>
 
-      <GoogleAuthButton nextPath={fromPath || undefined} />
-
-      <AppInstallActions />
+      {portal ? null : (
+        <>
+          <GoogleAuthButton nextPath={fromPath || undefined} />
+          <AppInstallActions />
+        </>
+      )}
     </AuthSurface>
   );
 };

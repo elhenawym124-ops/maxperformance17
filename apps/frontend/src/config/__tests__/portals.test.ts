@@ -46,6 +46,7 @@ describe("portals config & routing helpers", () => {
     expect(getPortalRoleFromPath("/academy/portal")).toBe("student");
     expect(getPortalRoleFromPath("/academy/course/c1")).toBe("student");
     expect(getPortalRoleFromPath("/academy/student/login")).toBe("student");
+    expect(getPortalRoleFromPath("/academy/login")).toBe("student");
     expect(getPortalRoleFromPath("/account/cashback")).toBe("customer");
     expect(getPortalRoleFromPath("/wholesale-portal/orders")).toBe("wholesale");
     expect(getPortalRoleFromPath("/agency/client-portal/tok")).toBe("client");
@@ -113,13 +114,13 @@ describe("portals config & routing helpers", () => {
     expect(getPortalEntryPath("dental", true)).toBe("/dental-portal/dashboard");
     expect(getPortalEntryPath("courier", false)).toBe("/courier-portal/login");
     expect(getPortalEntryPath("courier", true)).toBe("/courier-portal");
-    expect(getPortalEntryPath("wholesale", false)).toBe("/auth/customer-register");
+    expect(getPortalEntryPath("wholesale", false)).toBe("/wholesale-portal/login");
     expect(getPortalEntryPath("wholesale", true)).toBe("/wholesale-portal/orders");
     expect(getPortalEntryPath("customer", false)).toBe("/auth/customer-register");
     expect(getPortalEntryPath("customer", true)).toBe("/account");
     expect(getPortalEntryPath("account", false)).toBe("/auth/customer-register");
     expect(getPortalEntryPath("account", true)).toBe("/account");
-    expect(getPortalEntryPath("client", false)).toBe("/client-portal/shipping");
+    expect(getPortalEntryPath("client", false)).toBe("/client-portal/login");
     expect(getPortalEntryPath("client", true)).toBe("/client-portal/shipping");
     expect(getPortalEntryPath(null, false)).toBe("/parent/login");
     expect(getPortalEntryPath(undefined, true)).toBe("/parent/dashboard");

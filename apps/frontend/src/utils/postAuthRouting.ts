@@ -114,6 +114,7 @@ const NON_APP_PATH_PREFIXES = [
   "/company-links/",
   "/i/",
   "/portal-connect",
+  "/client-portal/login",
   "/test-public",
 ];
 

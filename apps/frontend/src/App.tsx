@@ -1514,6 +1514,8 @@ const DoctorPaymentsPage = React.lazy(
 const PatientLayout = React.lazy(
   () => import("./components/layout/PatientLayout"),
 );
+const ClientLoginPage = React.lazy(() => import("./pages/auth/ClientLoginPage"));
+const WholesaleLoginPage = React.lazy(() => import("./pages/auth/WholesaleLoginPage"));
 const PatientLoginPage = React.lazy(
   () => import("./pages/auth/PatientLoginPage"),
 );
@@ -2251,9 +2253,11 @@ const RedirectToLogin: React.FC = () => {
   if (location.pathname.startsWith("/auth/login")) {
     return null;
   }
+  // On a company's own link /auth/login belongs to its store, so portal users need the portal's page.
+  const loginPath = location.pathname.startsWith("/client-portal") ? "/client-portal/login" : "/auth/login";
   return (
     <Navigate
-      to={`/auth/login?next=${encodeURIComponent(location.pathname + location.search)}`}
+      to={`${loginPath}?next=${encodeURIComponent(location.pathname + location.search)}`}
       state={{ from: location }}
       replace
     />
@@ -2498,6 +2502,8 @@ const AppContent = () => {
     currentPath.startsWith("/academy/course") ||
     currentPath.startsWith("/academy/my-courses") ||
     currentPath.startsWith("/academy/student/") ||
+    currentPath === "/academy/login" ||
+    currentPath === "/client-portal/login" ||
     currentPath.startsWith("/test-public") ||
     currentPath.startsWith("/company-links/") ||
     currentPath === "/i" ||
@@ -2889,6 +2895,24 @@ const AppContent = () => {
                 </AuthLayout>
               }
             />
+            {/* Shipping client, distributor and academy sign-in */}
+            <Route
+              path="/client-portal/login"
+              element={
+                <AuthLayout>
+                  <ClientLoginPage />
+                </AuthLayout>
+              }
+            />
+            <Route
+              path="/wholesale-portal/login"
+              element={
+                <AuthLayout>
+                  <WholesaleLoginPage />
+                </AuthLayout>
+              }
+            />
+            <Route path="/academy/login" element={<StudentPortalLayout><StudentLoginPage /></StudentPortalLayout>} />
             {/* Patient Portal Login */}
             <Route
               path="/patient/login"
