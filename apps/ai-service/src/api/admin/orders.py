@@ -8,6 +8,7 @@ import structlog
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from src.context.multimodal import image_attachment_to_openai_part
 from src.llm.agent_client_factory import build_provider_client_async
 from src.workers.agent_worker import enqueue_agent_task
 
@@ -33,6 +34,7 @@ _LEGACY_ORDER_SYSTEM_PROMPT = """أنت محلل طلبات خبير لمتاج�
   "product_size": "المقاس فقط (مثل 3XL أو 39) أو فارغ",
   "product_price": 0,
   "shipping_cost": null,
+  "stated_total": null,
   "quantity": 1,
   "city": "المحافظة المصرية (مثل القاهرة، الجيزة، الإسكندرية، الشرقية) أو فارغ",
   "customer_address": "العنوان التفصيلي النظيف فقط (بدون اسم العميل وبدون رقم الهاتف وبدون اسم المنتج أو المقاس أو السعر)",
@@ -47,11 +49,22 @@ _LEGACY_ORDER_SYSTEM_PROMPT = """أنت محلل طلبات خبير لمتاج�
 2. "cancelled" (has_order = false): إذا طلب العميل إلغاء الطلب صراحةً ونهائياً (مثل «الغي الاوردر وشكرا» وردت الصفحة «تمام»).
 3. "conditional_cancel" (has_order = true): إذا كان هناك طلب مؤكد أو مشحون بالفعل، ثم حذّر العميل بشكل مشروط فقط (مثل «لو مجاش السبت الغيه» أو «لو مفيش منتج نلغي») ولم تؤكد الصفحة الإلغاء النهائي. هنا has_order = true مع توضيح التحذير في status_note حتى يراجعه التاجر.
 4. "confirmed_or_active" (has_order = true): إذا أرسل العميل بيانات حجز (موبايل/عنوان) أو أكدت الصفحة حجز/شحن الطلب أو كان العميل يتابع أوردر مؤكد تفاصيله موجودة في الشات.
-5. مطابقة المنتج من الكتالوج: طابق بين اسم/نوع المنتج في الشات وبين **السعر** في قائمة المنتجات المرفقة! مثال: إذا قال الشات «سوت بـ 550» وكان في الكتالوج «سوت ريب شتوي قطعتين (550 ج.م)» و«طقم بالتة + سوت 3 قطع (850 ج.م)»، اختر المنتج الذي يتطابق سعره ونوعه مع الشات. إذا لم يطابق أي منتج بوضوح، اجعل product_id = null واكتب وصفاً مختصراً من الشات في product_name.
-6. product_price: سعر القطعة/المنتج فقط (بدون مصاريف الشحن إن ذُكر الشحن منفصلاً)، وضع مصاريف الشحن في shipping_cost.
-7. customer_address: نظّفه تماماً! استخرج العنوان الجغرافي فقط (الشارع/العمارة/الكمبوند/المنطقة) واحذف منه الاسم والموبايل واللون والمقاس.
-8. booking_evidence: اختر الرسالة أو الرسالتين اللتين فيهما تفاصيل الحجز الفعلية (الاسم/العنوان/المنتج/السعر/تأكيد الصفحة)، وليس رسائل الشكوى اللاحقة.
-9. إذا ذُكر أكثر من طلب في المحادثة، استخرج أحدث طلب فعّال فقط.
+5. مطابقة المنتج من الكتالوج: طابق بين اسم/نوع المنتج في الشات (أو الصور المرفقة) وبين **السعر** في قائمة المنتجات المرفقة! مثال: إذا قال الشات «سوت بـ 550» وكان في الكتالوج «سوت ريب شتوي قطعتين (550 ج.م)» و«طقم بالتة + سوت 3 قطع (850 ج.م)»، اختر المنتج الذي يتطابق سعره ونوعه مع الشات. إذا لم يطابق أي منتج بوضوح، اجعل product_id = null واكتب وصفاً مختصراً من الشات/الصورة في product_name.
+6. product_price و shipping_cost و stated_total:
+   - product_price: سعر القطعة الواحدة فقط (وليس الإجمالي لعدة قطع، وبدون مصاريف الشحن إن ذُكر الشحن منفصلاً).
+   - shipping_cost: مصاريف الشحن إن ذُكرت (وإلا null).
+   - stated_total: الإجمالي النهائي المذكور في الشات أو في صورة الفاتورة/الملخص (إن وُجد، وإلا null).
+7. quantity وحساب الإجمالي و«مقاسين للاختيار»:
+   - احسب quantity بدقة من عدد القطع المدفوعة فعلياً (مثل «قطعتين»، «عرض 2 قطعة»، «2 بني و2 اسود») وتحقّق دائماً من المعادلة: (product_price × quantity) + shipping_cost ≈ stated_total!
+   - مثال مهم جداً: إذا كان سعر القطعة 745 والشحن 70 والإجمالي المكتوب 1560 وكتب «2 بني و2 اسود وطلب مقاسين للاختيار»، فالحساب (1560 - 70) ÷ 745 = 2 إذاً quantity = 2 وproduct_price = 745 وshipping_cost = 70 وstated_total = 1560، واذكر في status_note تفاصيل المقاسات الإضافية للاختيار.
+   - في العروض المجمّعة (مثلاً قطعتين بـ 1000 بدلاً من 550 للقطعة): اجعل quantity = 2 وproduct_price = 500 (سعر القطعة بعد العرض).
+8. customer_address: نظّفه تماماً! استخرج العنوان الجغرافي فقط (الشارع/العمارة/الكمبوند/المنطقة) واحذف منه الاسم والموبايل واللون والمقاس.
+9. booking_evidence: اختر الرسالة أو الرسالتين اللتين فيهما تفاصيل الحجز الفعلية (الاسم/العنوان/المنتج/السعر/تأكيد الصفحة)، وليس رسائل الشكوى اللاحقة.
+10. الصور المرفقة (Vision): إذا وُجدت صور مرفقة مرقّمة (صورة #1، صورة #2...) فافحصها بدقة لاستخراج:
+   - نوع المنتج واللون والموديل الظاهر في الصورة (وطابقه مع الكتالوج إن أمكن).
+   - أي نصوص أو أرقام داخل سكرين شوت (فاتورة، ملخص أوردر، بوليصة شحن، إيصال تحويل فودافون كاش / إنستاباي، أو صورة مكتوب فيها الاسم/العنوان/الموبايل).
+   - مجرد إرسال العميل لصورة منتج للاستفسار بدون بيانات حجز لا يُعد طلباً (يبقى inquiry_only).
+11. إذا ذُكر أكثر من طلب في المحادثة، استخرج أحدث طلب فعّال فقط.
 """
 
 
@@ -71,6 +84,16 @@ class LegacyChatMessageInput(BaseModel):
     content: str = Field(default="")
     type: str = Field(default="TEXT")
     created_at: str | None = Field(default=None)
+    image_indices: list[int] = Field(default_factory=list)
+
+
+class LegacyChatImageInput(BaseModel):
+    index: int = Field(..., ge=1)
+    sender: str = Field(default="customer")
+    created_at: str | None = Field(default=None)
+    data_url: str | None = Field(default=None)
+    url: str | None = Field(default=None)
+    mime_type: str | None = Field(default=None)
 
 
 class LegacyCatalogProductInput(BaseModel):
@@ -87,6 +110,7 @@ class LegacyOrderExtractRequest(BaseModel):
     has_pre_connection_history: bool = Field(default=False)
     page_connected_at: str | None = Field(default=None)
     messages: list[LegacyChatMessageInput] = Field(default_factory=list)
+    images: list[LegacyChatImageInput] = Field(default_factory=list)
     products: list[LegacyCatalogProductInput] = Field(default_factory=list)
     provider: str | None = Field(default=None)
     model: str | None = Field(default=None)
@@ -145,14 +169,34 @@ def _build_legacy_extraction_user_prompt(body: LegacyOrderExtractRequest) -> str
         role_label = "العميل" if str(m.sender).lower() == "customer" else "الصفحة"
         ts = (m.created_at or "")[:19]
         raw_content = (m.content or "").strip()
-        if not raw_content:
-            continue
-        if raw_content.startswith("/api/v1/proxy-image") or (
-            raw_content.startswith("http") and m.type.upper() == "IMAGE"
-        ):
-            display = "[صورة مرفقة]"
+        # Strip inline |IMAGE_URL|... suffix if present while keeping human text
+        caption = re.sub(r"\s*\|IMAGE_URL\|\S+", "", raw_content, flags=re.IGNORECASE).strip()
+        is_raw_image_url = (
+            caption.startswith("/api/v1/proxy-image")
+            or caption.startswith("/uploads/chat-media/")
+            or (caption.startswith("http") and m.type.upper() == "IMAGE")
+            or caption in {"📷 صورة", "صورة"}
+        )
+
+        img_tag = ""
+        if m.image_indices:
+            if len(m.image_indices) == 1:
+                img_tag = f"[صورة #{m.image_indices[0]} مرفقة — افحص الصورة المرفقة]"
+            else:
+                nums = "، ".join(f"#{i}" for i in m.image_indices)
+                img_tag = f"[صور مرفقة: {nums} — افحص الصور المرفقة]"
+
+        if is_raw_image_url or not caption:
+            if img_tag:
+                display = img_tag
+            elif raw_content:
+                display = "[صورة/ملصق]"
+            else:
+                continue
         else:
-            display = raw_content[:400]
+            display = caption[:400]
+            if img_tag:
+                display = f"{display} {img_tag}"
         msg_lines.append(f"[{role_label} | {ts}]: {display}")
 
     transcript = "\n".join(msg_lines)
@@ -174,9 +218,92 @@ def _build_legacy_extraction_user_prompt(body: LegacyOrderExtractRequest) -> str
     )
 
 
+def _build_legacy_extraction_user_content(
+    body: LegacyOrderExtractRequest,
+) -> tuple[str, str | list[dict[str, Any]], int]:
+    """Build both plain text prompt and multimodal user content when images are present."""
+    text_prompt = _build_legacy_extraction_user_prompt(body)
+    if not body.images:
+        return text_prompt, text_prompt, 0
+
+    image_parts: list[dict[str, Any]] = []
+    attached_count = 0
+    for img in body.images[:4]:
+        att: dict[str, Any] = {"type": "image"}
+        if img.data_url:
+            att["data_url"] = img.data_url
+        elif img.url:
+            att["url"] = img.url
+        else:
+            continue
+        if img.mime_type:
+            att["mime_type"] = img.mime_type
+
+        part = image_attachment_to_openai_part(att)
+        if not part:
+            continue
+
+        role_label = "العميل" if str(img.sender).lower() == "customer" else "الصفحة"
+        ts = (img.created_at or "")[:19]
+        header = f"صورة #{img.index} (من {role_label}" + (f" | {ts}" if ts else "") + "):"
+        image_parts.append({"type": "text", "text": header})
+        image_parts.append(part)
+        attached_count += 1
+
+    if attached_count == 0:
+        return text_prompt, text_prompt, 0
+
+    multimodal_content: list[dict[str, Any]] = [{"type": "text", "text": text_prompt}, *image_parts]
+    return text_prompt, multimodal_content, attached_count
+
+
+def _reconcile_quantity_and_pricing(
+    *,
+    quantity: int,
+    product_price: float,
+    shipping_cost: float | None,
+    stated_total: float | None,
+    matched_product_price: float | None,
+) -> tuple[int, float]:
+    """Reconcile unit price vs quantity against stated_total and catalog price."""
+    qty = max(1, min(int(quantity or 1), 50))
+    unit_price = max(0.0, float(product_price or 0.0))
+
+    # Case A: Under-counted quantity (e.g. "طلب مقاسين للاختيار" with total 1560 = 2 * 745 + 70)
+    if qty == 1 and unit_price > 0 and stated_total is not None and stated_total > unit_price:
+        candidate_subtotals: list[float] = []
+        if shipping_cost is not None and stated_total > shipping_cost:
+            candidate_subtotals.append(stated_total - shipping_cost)
+        candidate_subtotals.append(stated_total)
+        for subtotal in candidate_subtotals:
+            ratio = subtotal / unit_price
+            rounded_qty = round(ratio)
+            if 2 <= rounded_qty <= 20 and abs(ratio - rounded_qty) <= 0.03:
+                qty = int(rounded_qty)
+                break
+
+    # Case B: Guard against double-charging if unit_price accidentally holds subtotal or total
+    if qty >= 2 and unit_price > 0:
+        if matched_product_price and matched_product_price > 0:
+            expected_subtotal = float(matched_product_price) * qty
+            expected_with_ship = expected_subtotal + (shipping_cost or 0.0)
+            if abs(unit_price - expected_subtotal) <= 5.0 or (
+                shipping_cost and abs(unit_price - expected_with_ship) <= 5.0
+            ):
+                unit_price = float(matched_product_price)
+        elif stated_total is not None and abs(unit_price - stated_total) <= 2.0:
+            net = stated_total - (shipping_cost or 0.0)
+            if net > 0:
+                unit_price = round(net / qty, 2)
+
+    return qty, unit_price
+
+
 def _normalize_legacy_extraction_result(
     parsed: dict[str, Any],
     body: LegacyOrderExtractRequest,
+    *,
+    images_analyzed: int = 0,
 ) -> dict[str, Any]:
     raw_status = str(parsed.get("order_status") or "inquiry_only").strip().lower()
     if raw_status not in {"confirmed_or_active", "conditional_cancel", "cancelled", "inquiry_only"}:
@@ -190,6 +317,7 @@ def _normalize_legacy_extraction_result(
             "has_order": False,
             "order_status": raw_status,
             "status_note": status_note,
+            "images_analyzed": images_analyzed,
             "suggestion": None,
         }
 
@@ -225,10 +353,28 @@ def _normalize_legacy_extraction_result(
     except (TypeError, ValueError):
         shipping_cost = None
 
+    stated_total: float | None = None
+    try:
+        raw_total = parsed.get("stated_total")
+        if raw_total is not None and str(raw_total).strip() != "":
+            val = float(raw_total)
+            if 0 < val <= 1_000_000:
+                stated_total = val
+    except (TypeError, ValueError):
+        stated_total = None
+
     try:
         quantity = max(1, min(int(parsed.get("quantity") or 1), 50))
     except (TypeError, ValueError):
         quantity = 1
+
+    quantity, product_price = _reconcile_quantity_and_pricing(
+        quantity=quantity,
+        product_price=product_price,
+        shipping_cost=shipping_cost,
+        stated_total=stated_total,
+        matched_product_price=float(matched_product.price) if matched_product and matched_product.price else None,
+    )
 
     try:
         confidence = max(0.0, min(float(parsed.get("confidence") or 0.8), 1.0))
@@ -266,6 +412,7 @@ def _normalize_legacy_extraction_result(
         "orderStatus": raw_status,
         "statusNote": status_note,
         "extractionSource": "ai",
+        "imagesAnalyzed": images_analyzed,
         "hasPreConnectionHistory": bool(body.has_pre_connection_history),
         "evidenceSnippets": evidence_snippets,
     }
@@ -274,6 +421,7 @@ def _normalize_legacy_extraction_result(
         "has_order": True,
         "order_status": raw_status,
         "status_note": status_note,
+        "images_analyzed": images_analyzed,
         "suggestion": suggestion,
     }
 
@@ -289,31 +437,51 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
                 "has_order": False,
                 "order_status": "inquiry_only",
                 "status_note": "",
+                "images_analyzed": 0,
                 "suggestion": None,
             },
         }
 
-    user_prompt = _build_legacy_extraction_user_prompt(body)
+    text_prompt, user_content, attached_images_count = _build_legacy_extraction_user_content(body)
+    has_vision = attached_images_count > 0
 
-    providers_to_try: list[tuple[str, str]] = []
+    # Build ordered attempt plan: (provider, model, content, images_count_for_attempt)
+    attempts: list[tuple[str, str, str | list[dict[str, Any]], int]] = []
     if body.provider and body.model:
-        providers_to_try.append((body.provider, body.model))
+        attempts.append((body.provider, body.model, user_content, attached_images_count))
 
-    defaults = [
-        ("DEEPSEEK", "deepseek-flash"),
-        ("GOOGLE", "gemini-2.5-flash"),
-        ("GROQ", "openai/gpt-oss-120b"),
-        ("OLLAMA", "gemma4:31b-cloud"),
-    ]
-    for prov, mdl in defaults:
-        if (prov, mdl) not in providers_to_try:
-            providers_to_try.append((prov, mdl))
+    if has_vision:
+        # Vision-first: Gemini 2.5 Flash excels at Arabic OCR + product/receipt images
+        for prov, mdl in [
+            ("GOOGLE", "gemini-2.5-flash"),
+            ("DEEPSEEK", "deepseek-flash"),
+        ]:
+            if not any(a[0] == prov and a[1] == mdl and a[3] > 0 for a in attempts):
+                attempts.append((prov, mdl, user_content, attached_images_count))
+        # Graceful text-only fallback if multimodal providers fail
+        for prov, mdl in [
+            ("DEEPSEEK", "deepseek-flash"),
+            ("GOOGLE", "gemini-2.5-flash"),
+            ("GROQ", "openai/gpt-oss-120b"),
+            ("OLLAMA", "gemma4:31b-cloud"),
+        ]:
+            attempts.append((prov, mdl, text_prompt, 0))
+    else:
+        for prov, mdl in [
+            ("DEEPSEEK", "deepseek-flash"),
+            ("GOOGLE", "gemini-2.5-flash"),
+            ("GROQ", "openai/gpt-oss-120b"),
+            ("OLLAMA", "gemma4:31b-cloud"),
+        ]:
+            if not any(a[0] == prov and a[1] == mdl for a in attempts):
+                attempts.append((prov, mdl, text_prompt, 0))
 
     response = None
     used_model = ""
+    used_images_count = 0
     last_error: Exception | None = None
 
-    for prov, mdl in providers_to_try:
+    for prov, mdl, content_payload, img_cnt in attempts:
         try:
             client = await build_provider_client_async(
                 provider_type=prov,
@@ -323,12 +491,13 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
             response = await client.get_response(
                 [
                     {"role": "system", "content": _LEGACY_ORDER_SYSTEM_PROMPT},
-                    {"role": "user", "content": user_prompt},
+                    {"role": "user", "content": content_payload},
                 ],
                 {"temperature": 0.1, "max_tokens": 900, "tools_enabled": False},
             )
             if response and getattr(response, "text", None):
                 used_model = f"{prov}:{mdl}"
+                used_images_count = img_cnt
                 break
         except Exception as exc:
             last_error = exc
@@ -336,6 +505,7 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
                 "legacy_order_extract_provider_failed",
                 provider=prov,
                 model=mdl,
+                has_vision=img_cnt > 0,
                 company_id=body.company_id,
                 error=str(exc)[:160],
             )
@@ -357,12 +527,17 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
         )
         raise HTTPException(status_code=502, detail="Failed to parse AI extraction JSON response")
 
-    normalized = _normalize_legacy_extraction_result(parsed, body)
+    normalized = _normalize_legacy_extraction_result(
+        parsed,
+        body,
+        images_analyzed=used_images_count,
+    )
     logger.info(
         "legacy_order_extract_ok",
         company_id=body.company_id,
         conversation_id=body.conversation_id,
         model=used_model,
+        images_analyzed=used_images_count,
         has_order=normalized["has_order"],
         order_status=normalized["order_status"],
     )
@@ -370,6 +545,7 @@ async def extract_legacy_order_from_chat(body: LegacyOrderExtractRequest) -> dic
         "success": True,
         "extraction_source": "ai",
         "model": used_model,
+        "images_analyzed": used_images_count,
         "data": normalized,
     }
 

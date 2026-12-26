@@ -56,7 +56,7 @@ async def get_active_key(provider: str = "GOOGLE") -> str | None:
             row = await db.execute(
                 text(
                     'SELECT "apiKey" FROM public.ai_keys '
-                    'WHERE provider = :provider AND "isActive" = true '
+                    'WHERE provider::text = :provider AND "isActive" = true '
                     'ORDER BY priority ASC, "createdAt" ASC LIMIT 1'
                 ),
                 {"provider": prov},
@@ -101,7 +101,7 @@ def get_active_key_sync(provider: str = "GOOGLE") -> str | None:
             cur = conn.cursor()
             cur.execute(
                 'SELECT "apiKey" FROM public.ai_keys '
-                'WHERE provider = %s AND "isActive" = true '
+                'WHERE provider::text = %s AND "isActive" = true '
                 'ORDER BY priority ASC, "createdAt" ASC LIMIT 1',
                 (prov,),
             )

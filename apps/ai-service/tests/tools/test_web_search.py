@@ -172,3 +172,53 @@ async def test_web_search_resolves_grounding_redirects_and_deduplicates(monkeypa
         "https://metanoiaplanet.org/",
     ]
     assert all("vertexaisearch.cloud.google.com" not in r["link"] for r in res["results"])
+
+
+@pytest.mark.asyncio
+async def test_web_search_prefers_flash_lite_and_retries_transient_503(monkeypatch):
+    import urllib.error
+
+    async def _fake_key(provider: str = "GOOGLE") -> str | None:
+        return "test-google-key" if provider == "GOOGLE" else None
+
+    async def _no_sleep(_sec: float) -> None:
+        return None
+
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", _fake_key)
+    monkeypatch.setattr(web.asyncio, "sleep", _no_sleep)
+
+    calls: list[str] = []
+
+    def _fake_urlopen(req, timeout=8.0):
+        calls.append(req.full_url)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(req.full_url, 503, "Unavailable", {}, None)
+        return _FakeHttpResp({
+            "candidates": [{
+                "content": {"parts": [{"text": "Megaminds Academy"}]},
+                "groundingMetadata": {
+                    "groundingChunks": [
+                        {"web": {"uri": "https://megaminds-academy.com/", "title": "Megaminds Academy"}},
+                    ],
+                },
+            }],
+        })
+
+    monkeypatch.setattr(web, "_safe_urlopen", _fake_urlopen)
+
+    res = await web.web_search(web.WebSearchInput(query="أكاديمية برمجة الإسكندرية", limit=5))
+    assert res["success"] is True and res["count"] == 1
+    assert len(calls) == 2
+    assert all("gemini-2.5-flash-lite" in u for u in calls)
+    assert all("gemini-2.0-flash" not in u for u in calls)
+
+
+def test_key_resolver_casts_provider_enum_to_text():
+    import inspect
+    from src.llm import key_resolver
+
+    src_async = inspect.getsource(key_resolver.get_active_key)
+    src_sync = inspect.getsource(key_resolver.get_active_key_sync)
+    assert "provider::text = :provider" in src_async
+    assert "provider::text = %s" in src_sync
+

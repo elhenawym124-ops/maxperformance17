@@ -474,6 +474,7 @@ async function extractLegacyChatOrder({
   hasPreConnectionHistory = false,
   pageConnectedAt = null,
   messages = [],
+  images = [],
   products = [],
 }) {
   const url = new URL('/admin/orders/extract-legacy', getAiServiceUrl());
@@ -493,9 +494,10 @@ async function extractLegacyChatOrder({
       has_pre_connection_history: Boolean(hasPreConnectionHistory),
       page_connected_at: pageConnectedAt || null,
       messages,
+      images,
       products,
     }),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(35000),
   });
   if (!response.ok) {
     const body = await response.text();

@@ -91,4 +91,30 @@ describe("LegacyOrderSuggestionCard", () => {
     fireEvent.click(screen.getByText("تجاهل"));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
+
+  it("displays AI vision image badge and multi-piece total when quantity > 1", () => {
+    const onApprove = vi.fn();
+    const onDismiss = vi.fn();
+
+    render(
+      <LegacyOrderSuggestionCard
+        suggestion={{
+          ...sampleSuggestion,
+          productName: "سوت ريب شتوي قطعتين",
+          productPrice: 745,
+          shippingCost: 70,
+          quantity: 2,
+          extractionSource: "ai",
+          imagesAnalyzed: 2,
+        }}
+        approving={false}
+        dismissing={false}
+        onApprove={onApprove}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    expect(screen.getByText("AI + 2 صور")).toBeDefined();
+    expect(screen.getByText(/الإجمالي.*1,560/)).toBeDefined();
+  });
 });

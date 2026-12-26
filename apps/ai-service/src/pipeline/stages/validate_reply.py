@@ -400,6 +400,32 @@ def _sanitize_final_text(ctx: PipelineContext, raw_text: str, *, log: bool = Tru
     return txt.strip()
 
 
+async def _finalize_platform_updates(ctx: PipelineContext) -> None:
+    """Append guaranteed platform-support updates AFTER validation and only mark notified on delivery.
+
+    Running this inside ``skills_pipeline`` caused ``validate_reply`` to
+    overwrite ``ctx.final_reply`` from ``ctx.llm_response`` (silently erasing
+    the appended footer while ``notified_merchant_at`` was already stamped).
+    """
+    update_ids = list(getattr(ctx, "pending_platform_update_ids", None) or [])
+    if not update_ids or not (ctx.final_reply or "").strip() or getattr(ctx, "escalation_requested", False):
+        return
+    try:
+        from src.services.platform_escalation_service import (
+            ensure_updates_mentioned_in_reply,
+            mark_updates_notified,
+        )
+
+        pending_updates = list(getattr(ctx, "pending_platform_updates", None) or [])
+        if pending_updates:
+            ctx.final_reply = ensure_updates_mentioned_in_reply(ctx.final_reply or "", pending_updates)
+        await mark_updates_notified(ctx.session, update_ids)
+        ctx.pending_platform_update_ids = []
+        ctx.pending_platform_updates = []
+    except Exception as notify_err:
+        logger.warning("platform_updates_mark_notified_failed", error=str(notify_err))
+
+
 async def validate_reply(ctx: PipelineContext) -> PipelineContext:
     """Fast, deterministic output validation & security perimeter.
 
@@ -413,6 +439,8 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
         if ctx.escalation_requested:
             ctx.final_reply = None
             ctx.llm_response = ""
+        else:
+            await _finalize_platform_updates(ctx)
         return ctx
 
     for attempt in range(MAX_OUTPUT_RETRIES + 1):
@@ -544,5 +572,7 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
     if ctx.escalation_requested:
         ctx.final_reply = None
         ctx.llm_response = ""
+    else:
+        await _finalize_platform_updates(ctx)
 
     return ctx

@@ -533,3 +533,49 @@ async def test_context_assembler_injects_recent_escalation_status_even_when_alre
     block = build_merchant_escalation_status_block(already_notified_shipped)
     assert "(shipped)" in block
     assert "esc_769db2fee314" in block
+
+
+@pytest.mark.asyncio
+async def test_validate_reply_preserves_platform_update_footer_across_workflow_snapshot():
+    """Regression: skills_pipeline used to append the update footer to final_reply
+    and mark notified_merchant_at BEFORE validate_reply overwrote final_reply from
+    llm_response — silently erasing the platform reply on 2026-12-26 07:58 UTC."""
+    from src.pipeline.sdk_workflow import PipelineWorkflowSnapshot
+    from src.pipeline.stages.validate_reply import validate_reply
+
+    pending = [
+        {
+            "id": "esc_769db2fee314",
+            "title": "إضافة باقة موسمية جديدة: Winter Camp",
+            "status": "shipped",
+            "platform_reply": "تم إطلاق الميزة فعلياً على المنصة ويمكنك إنشاء الباقات الآن.",
+        }
+    ]
+    ctx = PipelineContext(
+        message="إيه الأخبار؟",
+        thread_id="agentchat_1798252735489_2wvqn",
+        company_id="cmw4rkr0o00eujuoh37tcjise",
+        customer_id="owner_1",
+        channel="dashboard",
+        is_customer_channel=False,
+    )
+    ctx.llm_response = "راجعت النظام تاني: لسه مفيش Winter Camp."
+    ctx.final_reply = ctx.llm_response
+    ctx.pending_platform_update_ids = ["esc_769db2fee314"]
+    ctx.pending_platform_updates = pending
+
+    # Round-trip through PipelineWorkflowSnapshot (exact skills_pipeline -> validate_reply hop)
+    snap = PipelineWorkflowSnapshot.from_context(ctx)
+    restored = snap.to_context(session=AsyncMock())
+
+    with patch(
+        "src.services.platform_escalation_service.mark_updates_notified",
+        new_callable=AsyncMock,
+    ) as mark_mock:
+        out = await validate_reply(restored)
+
+    assert out.final_reply is not None
+    assert "esc_769db2fee314" in out.final_reply
+    assert "تم إطلاق الميزة فعلياً" in out.final_reply
+    mark_mock.assert_awaited_once()
+    assert mark_mock.await_args.args[1] == ["esc_769db2fee314"]

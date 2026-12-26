@@ -70,6 +70,8 @@ class PipelineWorkflowSnapshot:
     reasoning_effort: str | None = None
     model_selection: Any = None
     active_skill_context: Any = None
+    pending_platform_update_ids: list[str] = field(default_factory=list)
+    pending_platform_updates: list[dict[str, Any]] = field(default_factory=list)
 
     @classmethod
     def from_context(cls, ctx: PipelineContext) -> PipelineWorkflowSnapshot:
@@ -118,6 +120,8 @@ class PipelineWorkflowSnapshot:
             reasoning_effort=getattr(ctx, "reasoning_effort", None),
             model_selection=getattr(ctx, "model_selection", None),
             active_skill_context=getattr(ctx, "active_skill_context", None),
+            pending_platform_update_ids=list(getattr(ctx, "pending_platform_update_ids", None) or []),
+            pending_platform_updates=list(getattr(ctx, "pending_platform_updates", None) or []),
         )
 
     def to_context(
@@ -173,6 +177,8 @@ class PipelineWorkflowSnapshot:
         ctx.request_id = self.request_id
         ctx.prompt_hash = self.prompt_hash
         ctx.reasoning_content = self.reasoning_content
+        ctx.pending_platform_update_ids = list(self.pending_platform_update_ids or [])
+        ctx.pending_platform_updates = list(self.pending_platform_updates or [])
         ctx.reasoning_effort = self.reasoning_effort
         ctx.model_selection = self.model_selection
         ctx.active_skill_context = self.active_skill_context

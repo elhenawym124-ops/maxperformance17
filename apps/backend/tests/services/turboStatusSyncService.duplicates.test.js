@@ -284,4 +284,55 @@ describe('Turbo partial-return duplicate protection', () => {
     expect(mockPrisma.shipment.update).not.toHaveBeenCalled();
     expect(mockPrisma.shipment.create).not.toHaveBeenCalled();
   });
+
+  test('does not fabricate deliveredAt or collectedAt on delayed REMITTED backfill without carrier delivery date', async () => {
+    mockPrisma.order.findFirst.mockResolvedValueOnce({
+      ...baseOriginalOrder,
+      status: 'SHIPPED',
+      paymentStatus: 'PENDING',
+      turboShipmentStatus: 'turbo_saved',
+      deliveredAt: null,
+      createdAt: new Date('2026-12-01T00:00:00.000Z'),
+    });
+    mockPrisma.shipment.findFirst.mockResolvedValueOnce({
+      id: 'orig-ship-remit',
+      status: 'turbo_saved',
+      shippingCompanyId: 'carrier-turbo',
+      codAmount: 500,
+      collectedAmount: null,
+      collectedAt: null,
+      metadata: null,
+      carrierType: 'TURBO',
+    });
+
+    await syncTurboStatusToOrder({
+      orderId: 'orig-1',
+      orderNumber: 'ORD-895446-341',
+      companyId: 'swan-id',
+      rawStatus: '8',
+      payload: {
+        code: 39302808,
+        status: 'remitted',
+        status_code: '8',
+      },
+    });
+
+    const orderService = require('../../services/orderService');
+    expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
+      'ORD-895446-341',
+      'swan-id',
+      'DELIVERED',
+      expect.any(String),
+      'SYSTEM',
+      'Turbo Sync',
+      null,
+      true,
+      expect.objectContaining({ skipAutoDeliveredAt: true })
+    );
+    const orderUpdateData = mockPrisma.order.update.mock.calls[0][0].data;
+    expect(orderUpdateData.deliveredAt).toBeUndefined();
+    const shipmentUpdateData = mockPrisma.shipment.update.mock.calls[0][0].data;
+    expect(shipmentUpdateData.collectedAt).toBeUndefined();
+    expect(shipmentUpdateData.status).toBe('remitted');
+  });
 });

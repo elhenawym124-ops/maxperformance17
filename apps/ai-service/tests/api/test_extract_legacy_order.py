@@ -10,6 +10,7 @@ import pytest
 from src.agents.base import BaseAgent, BaseAgentConfig
 from src.api.admin.orders import (
     LegacyCatalogProductInput,
+    LegacyChatImageInput,
     LegacyChatMessageInput,
     LegacyOrderExtractRequest,
     extract_legacy_order_from_chat,
@@ -170,3 +171,200 @@ def test_legacy_company_commerce_agents_inherit_order_and_escalation_tools():
         assert "order_lookup_by_phone" in names, f"{role} missing order_lookup_by_phone"
         assert "shipment_track" in names, f"{role} missing shipment_track"
         assert "escalate_to_human" in names, f"{role} missing escalate_to_human"
+
+
+@pytest.mark.asyncio
+async def test_ai_extract_reconciles_quantity_from_stated_total_for_two_sizes_tryon(monkeypatch):
+    """If LLM under-counts quantity=1 when stated_total=1560 = 2*745 + 70 shipping, reconcile to quantity=2."""
+    ai_json = {
+        "has_order": True,
+        "order_status": "conditional_cancel",
+        "status_note": "طلب قطعتين مع مقاسين للاختيار (بني وأسود) وإلغاء مشروط لو موصلش السبت",
+        "customer_name": "ساره عبدالعزيز",
+        "customer_phone": "01285620036",
+        "product_id": "p_suit2",
+        "product_name": "سوت ريب شتوي قطعتين",
+        "product_color": "بني وأسود",
+        "product_size": "لارج / اكس لارج",
+        "product_price": 745,
+        "shipping_cost": 70,
+        "stated_total": 1560,
+        "quantity": 1,
+        "city": "القاهرة الجديدة",
+        "customer_address": "مجموعه 127 عماره 19 الرحاب",
+        "confidence": 0.95,
+        "booking_evidence": [{"sender": "page", "text": "2بني و2اسود 1560 وطلب مقاسيين للاختيار"}],
+    }
+
+    class FakeClient:
+        async def get_response(self, messages, options):
+            return SimpleNamespace(text=json.dumps(ai_json, ensure_ascii=False))
+
+    async def fake_build_provider(**kwargs):
+        return FakeClient()
+
+    monkeypatch.setattr("src.api.admin.orders.build_provider_client_async", fake_build_provider)
+
+    req = _sample_request(
+        products=[LegacyCatalogProductInput(id="p_suit2", name="سوت ريب شتوي قطعتين", price=745)]
+    )
+    res = await extract_legacy_order_from_chat(req)
+    s = res["data"]["suggestion"]
+    assert s["quantity"] == 2
+    assert s["productPrice"] == 745.0
+    assert s["shippingCost"] == 70.0
+
+
+@pytest.mark.asyncio
+async def test_ai_extract_prevents_double_charge_when_llm_puts_subtotal_in_product_price(monkeypatch):
+    """If LLM sets product_price=1490 (2*745) AND quantity=2, normalize unit price back to 745."""
+    ai_json = {
+        "has_order": True,
+        "order_status": "confirmed_or_active",
+        "status_note": "طلب قطعتين",
+        "customer_name": "ساره",
+        "customer_phone": "01285620036",
+        "product_id": "p_suit2",
+        "product_name": "سوت ريب شتوي قطعتين",
+        "product_price": 1490,
+        "shipping_cost": 70,
+        "stated_total": 1560,
+        "quantity": 2,
+        "confidence": 0.95,
+        "booking_evidence": [],
+    }
+
+    class FakeClient:
+        async def get_response(self, messages, options):
+            return SimpleNamespace(text=json.dumps(ai_json, ensure_ascii=False))
+
+    async def fake_build_provider(**kwargs):
+        return FakeClient()
+
+    monkeypatch.setattr("src.api.admin.orders.build_provider_client_async", fake_build_provider)
+
+    req = _sample_request(
+        products=[LegacyCatalogProductInput(id="p_suit2", name="سوت ريب شتوي قطعتين", price=745)]
+    )
+    res = await extract_legacy_order_from_chat(req)
+    s = res["data"]["suggestion"]
+    assert s["quantity"] == 2
+    assert s["productPrice"] == 745.0
+
+
+@pytest.mark.asyncio
+async def test_ai_extract_uses_vision_first_with_multimodal_images(monkeypatch):
+    """When chat images are provided, routes to GOOGLE:gemini-2.5-flash first with multimodal image_url parts."""
+    called_providers: list[tuple[str, str]] = []
+    captured_user_content: list = []
+
+    ai_json = {
+        "has_order": True,
+        "order_status": "confirmed_or_active",
+        "status_note": "تم قراءة صورة إيصال الحجز والمنتج من الشات",
+        "customer_name": "هبه السيد",
+        "customer_phone": "01023307996",
+        "product_id": None,
+        "product_name": "بنطلون جوخ شتوي",
+        "product_color": "أسود",
+        "product_size": "XL",
+        "product_price": 385,
+        "shipping_cost": 75,
+        "quantity": 1,
+        "city": "القاهرة",
+        "customer_address": "حي الاوركيد الشروق عمارة 54",
+        "confidence": 0.92,
+        "booking_evidence": [{"sender": "customer", "text": "صورة المنتج + العنوان"}],
+    }
+
+    class FakeClient:
+        async def get_response(self, messages, options):
+            captured_user_content.append(messages[1]["content"])
+            return SimpleNamespace(text=json.dumps(ai_json, ensure_ascii=False))
+
+    async def fake_build_provider(provider_type, model, company_id):
+        called_providers.append((provider_type, model))
+        return FakeClient()
+
+    monkeypatch.setattr("src.api.admin.orders.build_provider_client_async", fake_build_provider)
+
+    req = _sample_request(
+        messages=[
+            LegacyChatMessageInput(
+                sender="customer",
+                content="https://maxp.online/uploads/chat-media/2026-12-26/sample.jpg",
+                type="IMAGE",
+                created_at="2026-12-26T07:47:44Z",
+                image_indices=[1],
+            ),
+            LegacyChatMessageInput(
+                sender="customer",
+                content="الاستاذه هبه السيد حي الاوركيد الشروق 01023307996",
+                type="TEXT",
+                created_at="2026-12-26T07:53:26Z",
+            ),
+        ],
+        images=[
+            LegacyChatImageInput(
+                index=1,
+                sender="customer",
+                created_at="2026-12-26T07:47:44Z",
+                data_url="data:image/jpeg;base64,/9j/4AAQSkZJRg==",
+                mime_type="image/jpeg",
+            )
+        ],
+    )
+
+    res = await extract_legacy_order_from_chat(req)
+    assert called_providers[0] == ("GOOGLE", "gemini-2.5-flash")
+    assert res["images_analyzed"] == 1
+    assert res["data"]["images_analyzed"] == 1
+    assert res["data"]["suggestion"]["imagesAnalyzed"] == 1
+    assert isinstance(captured_user_content[0], list)
+    assert any(p.get("type") == "image_url" for p in captured_user_content[0])
+    assert "[صورة #1 مرفقة" in captured_user_content[0][0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_ai_extract_falls_back_to_text_only_when_vision_providers_fail(monkeypatch):
+    """If multimodal vision calls fail, falls back gracefully to text-only extraction instead of 502."""
+    attempts_seen: list[tuple[str, str, bool]] = []
+
+    ai_json = {
+        "has_order": False,
+        "order_status": "inquiry_only",
+        "status_note": "استفسار فقط",
+    }
+
+    class FakeClient:
+        def __init__(self, prov, mdl):
+            self.prov = prov
+            self.mdl = mdl
+
+        async def get_response(self, messages, options):
+            is_multimodal = isinstance(messages[1]["content"], list)
+            attempts_seen.append((self.prov, self.mdl, is_multimodal))
+            if is_multimodal:
+                raise RuntimeError("vision temporarily unavailable")
+            return SimpleNamespace(text=json.dumps(ai_json, ensure_ascii=False))
+
+    async def fake_build_provider(provider_type, model, company_id):
+        return FakeClient(provider_type, model)
+
+    monkeypatch.setattr("src.api.admin.orders.build_provider_client_async", fake_build_provider)
+
+    req = _sample_request(
+        images=[
+            LegacyChatImageInput(
+                index=1,
+                sender="customer",
+                data_url="data:image/jpeg;base64,/9j/4AAQSkZJRg==",
+            )
+        ]
+    )
+    res = await extract_legacy_order_from_chat(req)
+    assert res["success"] is True
+    assert res["images_analyzed"] == 0
+    assert attempts_seen[0] == ("GOOGLE", "gemini-2.5-flash", True)
+    assert attempts_seen[1] == ("DEEPSEEK", "deepseek-flash", True)
+    assert attempts_seen[2][2] is False

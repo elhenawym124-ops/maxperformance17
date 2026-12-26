@@ -9,6 +9,9 @@
  * polluting revenue reports with unverified AI guesses.
  */
 
+const fs = require('fs');
+const path = require('path');
+const axios = require('axios');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { toAsciiDigits } = require('../utils/phoneNormalization');
 const {
@@ -16,7 +19,18 @@ const {
   attachExtractedPhoneToCustomer,
 } = require('./facebookHistorySyncService');
 
-const AI_CACHE_VERSION = 2;
+const AI_CACHE_VERSION = 3;
+const MAX_LEGACY_VISION_IMAGES = 4;
+const MAX_LEGACY_VISION_IMAGE_BYTES = 3 * 1024 * 1024; // 3 MB per image cap
+const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads');
+
+const MIME_BY_EXT = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+};
 
 const parseJsonSafely = (value, fallback = {}) => {
   if (!value) return fallback;
@@ -27,6 +41,227 @@ const parseJsonSafely = (value, fallback = {}) => {
   } catch {
     return fallback;
   }
+};
+
+const unwrapProxyImageUrl = (rawUrl) => {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/api/v1/proxy-image') || trimmed.startsWith('/api/proxy-image')) {
+    try {
+      const parsed = new URL(trimmed, 'https://maxp.online');
+      const inner = parsed.searchParams.get('url');
+      if (inner && /^https?:\/\//i.test(inner)) {
+        return inner.trim();
+      }
+    } catch {
+      // ignore malformed proxy URL
+    }
+  }
+  return trimmed;
+};
+
+const isStickerUrl = (url) => {
+  const lower = String(url || '').toLowerCase();
+  // Facebook thumbs-up / Messenger stickers CDN path
+  return lower.includes('/t39.1997-6/') || lower.includes('sticker');
+};
+
+const extractImageUrlsFromMessage = (msg) => {
+  if (!msg) return [];
+  const rawAttachments = parseJsonSafely(msg.attachments, null);
+  const attList = Array.isArray(rawAttachments) ? rawAttachments : [];
+
+  // Facebook stickers arrive with type='IMAGE' + a companion { type: 'sticker' } attachment.
+  // Skip them completely so we never waste Vision tokens on thumbs-up stickers.
+  if (attList.some((a) => String(a?.type || '').toLowerCase() === 'sticker')) {
+    return [];
+  }
+
+  const urls = [];
+  const pushClean = (candidate) => {
+    const unwrapped = unwrapProxyImageUrl(candidate);
+    if (!unwrapped) return;
+    if (!/^(?:https?:\/\/|\/uploads\/)/i.test(unwrapped)) return;
+    if (isStickerUrl(unwrapped)) return;
+    if (!urls.includes(unwrapped)) urls.push(unwrapped);
+  };
+
+  for (const att of attList) {
+    if (!att || typeof att !== 'object') continue;
+    const kind = String(att.type || '').toLowerCase();
+    const mime = String(att.mime_type || att.mimeType || '').toLowerCase();
+    if (kind === 'image' || kind === 'photo' || kind === 'picture' || kind === 'animated_image' || mime.startsWith('image/')) {
+      pushClean(att.url || att.image_url || att.imageUrl || att.file_url || att.fileUrl);
+    }
+  }
+
+  const rawContent = String(msg.content || '').trim();
+  const inlineImgMatch = rawContent.match(/\|IMAGE_URL\|(\S+)/i);
+  if (inlineImgMatch?.[1]) {
+    pushClean(inlineImgMatch[1]);
+  }
+
+  const msgType = String(msg.type || '').toUpperCase();
+  if (
+    msgType === 'IMAGE' ||
+    rawContent.startsWith('/api/v1/proxy-image') ||
+    rawContent.startsWith('/uploads/chat-media/')
+  ) {
+    const firstToken = rawContent.split(/\s+/)[0];
+    pushClean(firstToken);
+  }
+
+  return urls;
+};
+
+const resolveLocalUploadImage = async (rawUrl) => {
+  let pathname = '';
+  if (rawUrl.startsWith('/uploads/')) {
+    pathname = rawUrl;
+  } else if (/^https?:\/\//i.test(rawUrl)) {
+    try {
+      const parsed = new URL(rawUrl);
+      const publicOrigin = (process.env.PUBLIC_BASE_URL || 'https://maxp.online').replace(/\/+$/, '');
+      let allowedHost = 'maxp.online';
+      try {
+        allowedHost = new URL(publicOrigin).hostname.toLowerCase();
+      } catch {
+        // default maxp.online
+      }
+      if (parsed.hostname.toLowerCase() === allowedHost && parsed.pathname.startsWith('/uploads/')) {
+        pathname = parsed.pathname;
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  if (!pathname.startsWith('/uploads/')) return null;
+
+  const relPath = decodeURIComponent(pathname.replace(/^\/uploads\//, ''));
+  const resolvedPath = path.resolve(UPLOADS_ROOT, relPath);
+  if (!resolvedPath.startsWith(UPLOADS_ROOT + path.sep)) {
+    return null;
+  }
+
+  try {
+    const stat = await fs.promises.stat(resolvedPath);
+    if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_LEGACY_VISION_IMAGE_BYTES) {
+      return null;
+    }
+    const buf = await fs.promises.readFile(resolvedPath);
+    const ext = path.extname(resolvedPath).toLowerCase();
+    const mimeType = MIME_BY_EXT[ext] || 'image/jpeg';
+    return {
+      data_url: `data:${mimeType};base64,${buf.toString('base64')}`,
+      mime_type: mimeType,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const resolveChatImageToDataUrl = async (rawUrl) => {
+  const local = await resolveLocalUploadImage(rawUrl);
+  if (local) return local;
+
+  if (!/^https?:\/\//i.test(rawUrl)) return null;
+
+  try {
+    const resp = await axios.get(rawUrl, {
+      responseType: 'arraybuffer',
+      timeout: 5000,
+      maxContentLength: MAX_LEGACY_VISION_IMAGE_BYTES,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      },
+    });
+    if (resp.status !== 200 || !resp.data) return null;
+    const rawCt = String(resp.headers?.['content-type'] || 'image/jpeg').split(';')[0].trim().toLowerCase();
+    if (!rawCt.startsWith('image/')) return null;
+    const buf = Buffer.from(resp.data);
+    if (buf.length === 0 || buf.length > MAX_LEGACY_VISION_IMAGE_BYTES) return null;
+    return {
+      data_url: `data:${rawCt};base64,${buf.toString('base64')}`,
+      mime_type: rawCt,
+    };
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Select up to MAX_LEGACY_VISION_IMAGES non-sticker images from the latest 50 messages,
+ * prioritizing customer images (product photos, receipts, handwritten order info),
+ * then page images, and pre-encoding them as Base64 data URLs.
+ */
+const collectVisionImagesForMessages = async (sortedAsc) => {
+  const windowOffset = Math.max(0, sortedAsc.length - 50);
+  const windowMessages = sortedAsc.slice(windowOffset);
+
+  const seenUrls = new Set();
+  const candidates = [];
+
+  for (let i = 0; i < windowMessages.length; i += 1) {
+    const m = windowMessages[i];
+    const msgIdx = windowOffset + i;
+    const urls = extractImageUrlsFromMessage(m);
+    for (const url of urls) {
+      if (seenUrls.has(url)) continue;
+      seenUrls.add(url);
+      candidates.push({
+        msgIdx,
+        sender: m.isFromCustomer ? 'customer' : 'page',
+        createdAt: m.createdAt ? new Date(m.createdAt).toISOString() : null,
+        url,
+      });
+    }
+  }
+
+  if (candidates.length === 0) {
+    return { images: [], imageIndicesByMsgIdx: new Map() };
+  }
+
+  // Prioritize customer images (newest first), then page images (newest first), up to cap
+  const customerCandidates = candidates.filter((c) => c.sender === 'customer').reverse();
+  const pageCandidates = candidates.filter((c) => c.sender !== 'customer').reverse();
+  const selected = [...customerCandidates, ...pageCandidates]
+    .slice(0, MAX_LEGACY_VISION_IMAGES)
+    .sort((a, b) => a.msgIdx - b.msgIdx);
+
+  const resolved = await Promise.all(
+    selected.map(async (item) => {
+      const encoded = await resolveChatImageToDataUrl(item.url);
+      if (!encoded) return null;
+      return {
+        ...item,
+        data_url: encoded.data_url,
+        mime_type: encoded.mime_type,
+      };
+    }),
+  );
+
+  const images = [];
+  const imageIndicesByMsgIdx = new Map();
+  let nextIdx = 1;
+
+  for (const item of resolved) {
+    if (!item) continue;
+    const imageIndex = nextIdx;
+    nextIdx += 1;
+    images.push({
+      index: imageIndex,
+      sender: item.sender,
+      created_at: item.createdAt,
+      data_url: item.data_url,
+      mime_type: item.mime_type,
+    });
+    const list = imageIndicesByMsgIdx.get(item.msgIdx) || [];
+    list.push(imageIndex);
+    imageIndicesByMsgIdx.set(item.msgIdx, list);
+  }
+
+  return { images, imageIndicesByMsgIdx };
 };
 
 const ORDER_INTENT_REGEX =
@@ -461,7 +696,14 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
       where: { conversationId },
       orderBy: { createdAt: 'desc' },
       take: 60,
-      select: { id: true, content: true, isFromCustomer: true, type: true, createdAt: true },
+      select: {
+        id: true,
+        content: true,
+        attachments: true,
+        isFromCustomer: true,
+        type: true,
+        createdAt: true,
+      },
     }),
     prisma.product.findMany({
       where: { companyId, isActive: true },
@@ -494,6 +736,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
       extractionSource: 'ai',
       cached: true,
       model: cachedAi.model || null,
+      imagesAnalyzed: Number(cachedAi.imagesAnalyzed || cachedAi.suggestion?.imagesAnalyzed || 0),
       orderStatus: cachedAi.orderStatus || null,
       statusNote: cachedAi.statusNote || '',
       suggestion: cachedAi.suggestion || null,
@@ -501,10 +744,11 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
     };
   }
 
-  // Skip calling LLM for trivial 1-message greetings without phone numbers
+  // Skip calling LLM for trivial 1-message greetings without phone numbers or real images
   const hasQuickPhone = Boolean(extractEgyptianPhoneFromMessages(sortedAsc));
+  const hasAnyRealImage = sortedAsc.some((m) => extractImageUrlsFromMessage(m).length > 0);
   const combinedLen = sortedAsc.reduce((sum, m) => sum + String(m.content || '').trim().length, 0);
-  if (messageCount < 2 && !hasQuickPhone && combinedLen < 25) {
+  if (messageCount < 2 && !hasQuickPhone && !hasAnyRealImage && combinedLen < 25) {
     return {
       hasSuggestion: false,
       reason: 'too_short',
@@ -514,7 +758,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
     };
   }
 
-  // Primary path: AI-powered structured extraction via ai-service
+  // Primary path: AI-powered structured extraction (text + Vision images) via ai-service
   const rawCustomerName = [conversation.customer?.firstName, conversation.customer?.lastName]
     .filter(Boolean)
     .join(' ')
@@ -527,6 +771,8 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
   try {
     const aiSdkClient = require('./aiSdkClient');
     if (typeof aiSdkClient.extractLegacyChatOrder === 'function') {
+      const { images: visionImages, imageIndicesByMsgIdx } = await collectVisionImagesForMessages(sortedAsc);
+
       const aiPayload = await aiSdkClient.extractLegacyChatOrder({
         companyId,
         conversationId,
@@ -534,12 +780,14 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
         customerPhone: resolvedCustomerPhone,
         hasPreConnectionHistory: Boolean(convMeta.hasPreConnectionHistory),
         pageConnectedAt: convMeta.pageConnectedAt || null,
-        messages: sortedAsc.map((m) => ({
+        messages: sortedAsc.map((m, idx) => ({
           sender: m.isFromCustomer ? 'customer' : 'page',
           content: String(m.content || ''),
           type: String(m.type || 'TEXT'),
           created_at: m.createdAt ? new Date(m.createdAt).toISOString() : null,
+          image_indices: imageIndicesByMsgIdx.get(idx) || [],
         })),
+        images: visionImages,
         products: (products || []).map((p) => ({
           id: String(p.id || ''),
           name: String(p.name || ''),
@@ -552,6 +800,9 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
         const hasSuggestion = Boolean(aiData.has_order && aiData.suggestion);
         const orderStatus = aiData.order_status || (hasSuggestion ? 'confirmed_or_active' : 'inquiry_only');
         const statusNote = aiData.status_note || '';
+        const imagesAnalyzed = Number(
+          aiData.images_analyzed ?? aiPayload.images_analyzed ?? aiData.suggestion?.imagesAnalyzed ?? 0,
+        );
         const reason = hasSuggestion
           ? 'detected_ai'
           : orderStatus === 'cancelled'
@@ -564,6 +815,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
           messageCount,
           computedAt: new Date().toISOString(),
           model: aiPayload.model || null,
+          imagesAnalyzed,
           hasSuggestion,
           reason,
           orderStatus,
@@ -589,6 +841,7 @@ const getLegacyOrderSuggestion = async (companyId, conversationId, options = {})
           extractionSource: 'ai',
           cached: false,
           model: aiPayload.model || null,
+          imagesAnalyzed,
           orderStatus,
           statusNote,
           suggestion: hasSuggestion ? aiData.suggestion : null,
@@ -787,5 +1040,10 @@ module.exports = {
     extractColorFromText,
     extractQuantityFromText,
     extractGovernorateFromText,
+    unwrapProxyImageUrl,
+    isStickerUrl,
+    extractImageUrlsFromMessage,
+    collectVisionImagesForMessages,
+    AI_CACHE_VERSION,
   },
 };
