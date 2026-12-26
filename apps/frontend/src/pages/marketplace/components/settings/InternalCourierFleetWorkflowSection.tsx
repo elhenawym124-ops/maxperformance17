@@ -222,9 +222,9 @@ export const InternalCourierFleetWorkflowSection: React.FC<InternalCourierFleetW
                 min="0"
                 value={Number(courierCommission["defaultValue"] ?? 30)}
                 onChange={(e) => updateAtPath("commission.defaultValue", Number(e.target.value))}
-                className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none tabular-nums font-mono"
+                className="w-full rounded-xl border border-border/60 bg-background ps-3 pe-10 py-2 text-xs text-foreground focus:border-primary focus:outline-none tabular-nums font-mono"
               />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                 {courierCommission["defaultType"] === "PERCENTAGE" ? "%" : "ج.م"}
               </span>
             </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, Calendar, DollarSign, Tag } from 'lucide-react';
+import { X, Plus, DollarSign, Tag } from 'lucide-react';
 import {
   manufacturingApi,
   CustomerOrderPayment,
@@ -213,11 +213,10 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
               تاريخ الاستحقاق المتوقع
             </label>
             <div className="relative">
-              <Calendar className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <DateInput
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full ps-2.5 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>

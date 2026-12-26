@@ -87,7 +87,7 @@ function ReplyBox({ commentId, onReplySent }) {
 
   return (
     <div className="mt-3 flex gap-2 items-end">
-      <div className="flex-1 relative">
+      <div className="flex-1 relative" dir="rtl">
         <textarea
           ref={textareaRef}
           rows={2}
@@ -95,11 +95,10 @@ function ReplyBox({ commentId, onReplySent }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="اكتب ردك هنا... (Ctrl+Enter للإرسال)"
-          className="w-full px-4 py-2.5 pe-4 text-sm border border-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-petrol/30 focus:border-petrol transition-all bg-card shadow-sm placeholder:text-muted-foreground text-right"
-          dir="rtl"
+          className="w-full ps-4 pe-10 py-2.5 text-sm border border-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-petrol/30 focus:border-petrol transition-all bg-card shadow-sm placeholder:text-muted-foreground text-right"
           disabled={sending}
         />
-        <span className="absolute bottom-2 left-2 text-[10px] text-muted-foreground select-none">
+        <span className="absolute bottom-2 end-2 text-[10px] text-muted-foreground select-none">
           {text.length}
         </span>
       </div>

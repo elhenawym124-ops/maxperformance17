@@ -4,7 +4,6 @@ import {
   Plus,
   Trash2,
   Shirt,
-  Calendar,
   DollarSign,
   Tag,
   User,
@@ -731,9 +730,9 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       }}
                       onFocus={() => setIsProductDropdownOpen(true)}
                       placeholder="ابحث واختر منتج تام..."
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                      className="w-full ps-3 pe-9 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                     />
-                    <Shirt className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+                    <Shirt className="w-4 h-4 text-muted-foreground absolute end-3 top-2.5" />
                   </div>
 
                   {/* Sub-label */}
@@ -825,9 +824,9 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       value={brandName}
                       onChange={(e) => setBrandName(e.target.value)}
                       placeholder="مثال: Brand Z / Huinzo"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                      className="w-full ps-3 pe-9 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                     />
-                    <Tag className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+                    <Tag className="w-4 h-4 text-muted-foreground absolute end-3 top-2.5" />
                   </div>
                 </div>
               </div>
@@ -882,9 +881,9 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                                 onChange={(e) => handleItemSearchChange(idx, e.target.value)}
                                 onFocus={() => setActiveItemDropdownIdx(idx)}
                                 placeholder="ابحث واختر منتج تام..."
-                                className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                                className="w-full ps-3 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                               />
-                              <Shirt className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2" />
+                              <Shirt className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-2" />
                             </div>
 
                             {/* Dropdown */}
@@ -1012,9 +1011,9 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
                         placeholder="مثال: أحمد مختار / شركة Z للملابس"
-                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                        className="w-full ps-3 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                       />
-                      <User className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2" />
+                      <User className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-2" />
                     </div>
                   </div>
                 </div>
@@ -1313,9 +1312,9 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       if (!totalAmount) setTotalAmount(e.target.value);
                     }}
                     placeholder="2500"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none tabular-nums"
+                    className="w-full ps-3 pe-8 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none tabular-nums"
                   />
-                  <DollarSign className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2.5" />
+                  <DollarSign className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-2.5" />
                 </div>
               </div>
 
@@ -1454,9 +1453,9 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                         value={totalAmount}
                         onChange={(e) => setTotalAmount(e.target.value)}
                         placeholder="2500"
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none tabular-nums"
+                        className="w-full ps-3 pe-8 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none tabular-nums"
                       />
-                      <DollarSign className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2.5" />
+                      <DollarSign className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-2.5" />
                     </div>
                   </div>
 
@@ -1469,9 +1468,9 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                         value={depositAmount}
                         onChange={(e) => setDepositAmount(e.target.value)}
                         placeholder="500"
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none tabular-nums"
+                        className="w-full ps-3 pe-8 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none tabular-nums"
                       />
-                      <DollarSign className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2.5" />
+                      <DollarSign className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-2.5" />
                     </div>
                   </div>
                 </div>
@@ -1527,7 +1526,6 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       onChange={(e) => setExpectedDeliveryAt(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                     />
-                    <Calendar className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
                   </div>
                 </div>
               </div>
@@ -1563,7 +1561,6 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                         onChange={(e) => setReceivedAt(e.target.value)}
                         className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                       />
-                      <Calendar className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
                     </div>
                   </div>
                 )}
@@ -1608,7 +1605,6 @@ export const CreateSampleModal: React.FC<CreateSampleModalProps> = ({ isOpen, on
                       onChange={(e) => setDueDate(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                     />
-                    <Calendar className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
                   </div>
                 </div>
               </div>

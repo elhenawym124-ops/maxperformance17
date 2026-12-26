@@ -55,9 +55,9 @@ export function CompanyFilters({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
         <div className="group relative flex-1">
           {searchLoading ? (
-            <Loader2 className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-primary" />
+            <Loader2 className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-primary" />
           ) : (
-            <Search className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
+            <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
           )}
           <Input
             aria-label="بحث الشركات"
@@ -66,14 +66,14 @@ export function CompanyFilters({
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
             placeholder="ابحث باسم الشركة"
-            className="h-8 rounded-lg border-border/60 bg-white pr-9 text-xs shadow-sm transition-all focus:border-primary/50 focus:ring-2 focus:ring-primary/5 dark:bg-card"
+            className="h-8 rounded-lg border-border/60 bg-white ps-9 pe-10 text-xs shadow-sm transition-all focus:border-primary/50 focus:ring-2 focus:ring-primary/5 dark:bg-card"
           />
           {localSearch && (
             <button
               type="button"
               aria-label="مسح البحث"
               onClick={() => { setLocalSearch(""); onSearchChange(""); }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="absolute end-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="size-4" aria-hidden="true" />
             </button>

@@ -35,6 +35,9 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
   onKeyPress,
   onStartVoiceRecording,
 }) => {
+  const showQuickReplyHint =
+    message.startsWith("/") && !showQuickReplies && !disabled;
+
   return (
     <>
       {/* Text Input Container - Takes flex-1 to maximize typing area */}
@@ -54,7 +57,10 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
           disabled={isBusy || uploadingFile || disabled}
           autoFocus={!isCompactMobile && !disabled}
           rows={1}
-          className="business-chat-input w-full resize-none overflow-y-auto ps-3 pe-8 sm:pe-3 py-2 text-xs sm:text-sm md:text-base leading-relaxed disabled:opacity-50"
+          // `!`: the theme rule for .business-chat-input is unlayered and sets its own padding
+          className={`business-chat-input w-full resize-none overflow-y-auto px-3 py-2 text-xs sm:text-sm md:text-base leading-relaxed disabled:opacity-50 ${
+            showQuickReplyHint ? "pe-8! max-sm:pe-14!" : "max-sm:pe-9!"
+          }`}
           style={{
             minHeight: "38px",
             maxHeight: "120px",
@@ -81,7 +87,7 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
         </button>
 
         {/* Quick Reply Lightning Indicator */}
-        {message.startsWith("/") && !showQuickReplies && !disabled && (
+        {showQuickReplyHint && (
           <div
             className="absolute end-8 sm:end-2 top-1/2 -translate-y-1/2 text-xs"
             style={{ color: "var(--color-muted-foreground)" }}

@@ -165,14 +165,14 @@ export function DentalCaseKioskScannerModal({
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
               placeholder="امسح الباركود أو اكتب رقم الحالة ثم اضغط Enter..."
-              className="w-full text-lg font-mono px-4 py-3 border-2 border-primary rounded-xl focus:ring-4 focus:ring-primary dark:bg-muted dark:border-primary dark:text-muted-foreground placeholder:text-sm placeholder:font-sans"
+              className="w-full text-lg font-mono ps-4 pe-24 py-3 border-2 border-primary rounded-xl focus:ring-4 focus:ring-primary dark:bg-muted dark:border-primary dark:text-muted-foreground placeholder:text-sm placeholder:font-sans"
               autoFocus
               disabled={scanning}
             />
             <button
               type="submit"
               disabled={scanning || !barcode.trim()}
-              className="absolute left-2 top-2 bottom-2 px-4 bg-primary hover:bg-primary text-white rounded-lg text-sm font-semibold disabled:opacity-50 flex items-center gap-1.5"
+              className="absolute end-2 top-2 bottom-2 px-4 bg-primary hover:bg-primary text-white rounded-lg text-sm font-semibold disabled:opacity-50 flex items-center gap-1.5"
             >
               {scanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanLine className="w-4 h-4" />}{" "}
               مسح

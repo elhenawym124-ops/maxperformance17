@@ -181,7 +181,7 @@ export const QuickWalletRechargeModal: React.FC<QuickWalletRechargeModalProps> =
               placeholder={t("billing.payments.amountPlaceholder") || "أدخل المبلغ (جنيه)"}
               min="1"
               step="any"
-              className="h-11 w-full rounded-xl border border-border/70 bg-background px-3.5 font-mono text-sm text-foreground tabular-nums placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="h-11 w-full rounded-xl border border-border/70 bg-background ps-3.5 pe-12 font-mono text-sm text-foreground tabular-nums placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               disabled={submitting}
             />
             <span className="absolute end-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">

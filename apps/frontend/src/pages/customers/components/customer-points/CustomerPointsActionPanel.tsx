@@ -160,7 +160,7 @@ export const CustomerPointsActionPanel: React.FC<CustomerPointsActionPanelProps>
                   ? "سبب التعديل اليدوي (إلزامي)"
                   : "تفاصيل العملية (اختياري)"
               }
-              className={`min-h-[80px] w-full rounded-lg border bg-white px-3 py-2.5 text-right text-sm dark:bg-muted dark:text-white disabled:bg-muted dark:disabled:bg-muted ${
+              className={`min-h-[80px] w-full rounded-lg border bg-white ps-3 pe-9 py-2.5 text-right text-sm dark:bg-muted dark:text-white disabled:bg-muted dark:disabled:bg-muted ${
                 actionType === "ADJUST" && !reason.trim()
                   ? "border-warning focus:border-warning outline-none ring-1 ring-warning"
                   : "border-border"
@@ -169,7 +169,7 @@ export const CustomerPointsActionPanel: React.FC<CustomerPointsActionPanelProps>
             />
             {actionType === "ADJUST" && (
               <AlertTriangle
-                className={`absolute bottom-3 left-3 h-4 w-4 ${
+                className={`absolute bottom-3 end-3 h-4 w-4 ${
                   reason.trim() ? "text-success" : "text-warning"
                 }`}
               />

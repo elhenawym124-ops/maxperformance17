@@ -58,7 +58,7 @@ export const MyTrainingHeaderAndStats: React.FC<
               placeholder={String(t("employee.training.searchPlaceholder"))}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="ps-9 pe-9 border-primary focus:border-primary focus:ring-primary rounded-xl bg-white/50 backdrop-blur-sm shadow-sm"
+              className="ps-9 pe-9 border-primary focus:border-primary focus:ring-primary rounded-xl bg-white/50 shadow-sm"
             />
             {searchTerm && (
               <button

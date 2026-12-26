@@ -213,9 +213,9 @@ export const SettingsExpenseCatalogCard: React.FC = () => {
                 }
               }}
               placeholder="السعر الافتراضي"
-              className="w-full px-3 py-1.5 text-xs rounded-lg border border-border/70 bg-background text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full ps-3 pe-8 py-1.5 text-xs rounded-lg border border-border/70 bg-background text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
             />
-            <span className="absolute left-2.5 top-1.5 text-[10px] text-muted-foreground">ج.م</span>
+            <span className="absolute end-2.5 top-1.5 text-[10px] text-muted-foreground">ج.م</span>
           </div>
           <button
             type="button"
@@ -292,9 +292,9 @@ export const SettingsExpenseCatalogCard: React.FC = () => {
                       handleUpdate(it.id);
                     }
                   }}
-                  className="w-full px-2.5 py-1 text-xs rounded border border-border/60 bg-background text-foreground tabular-nums"
+                  className="w-full ps-2.5 pe-8 py-1 text-xs rounded border border-border/60 bg-background text-foreground tabular-nums"
                 />
-                <span className="absolute left-2.5 top-1 text-[10px] text-muted-foreground">ج.م</span>
+                <span className="absolute end-2.5 top-1 text-[10px] text-muted-foreground">ج.م</span>
               </div>
 
               {/* Status Badge */}

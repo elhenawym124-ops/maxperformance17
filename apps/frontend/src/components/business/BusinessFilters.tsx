@@ -68,7 +68,7 @@ export const BusinessMobileSearchPanel: React.FC<
             {searchLabel}
           </Label>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground/70" />
+            <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground/70" />
             <Input
               id={searchId}
               name={searchName}
@@ -80,7 +80,7 @@ export const BusinessMobileSearchPanel: React.FC<
                 }
               }}
               placeholder={searchPlaceholder}
-              className="h-10 rounded-lg border-border/70 bg-background/80 pr-9 text-right text-xs placeholder:text-muted-foreground/50 focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 rounded-lg border-border/70 bg-background/80 ps-9 pe-9 text-right text-xs placeholder:text-muted-foreground/50 focus-visible:ring-1 focus-visible:ring-primary"
               aria-label={searchAriaLabel}
             />
             {searchValue ? (
@@ -90,7 +90,7 @@ export const BusinessMobileSearchPanel: React.FC<
                   onSearchChange("");
                   onSearchSubmit();
                 }}
-                className="absolute top-1/2 left-2.5 -translate-y-1/2 rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground"
+                className="absolute top-1/2 end-2.5 -translate-y-1/2 rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground"
                 aria-label="مسح البحث"
               >
                 <X className="size-3.5" />

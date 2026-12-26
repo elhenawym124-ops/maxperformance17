@@ -5,7 +5,7 @@ import {
   FieldErrors,
   UseFormRegister,
 } from "react-hook-form";
-import { Calendar, CheckCircle2, Clock, Save } from "lucide-react";
+import { CheckCircle2, Clock, Save } from "lucide-react";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
 import { Card, CardContent, CardHeader } from "../../../components/ui/card";
@@ -38,10 +38,9 @@ export const CreateTrainingScheduleCard: React.FC<
                 تاريخ البدء <span className="text-destructive">*</span>
               </Label>
               <div className="relative">
-                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <DateInput
                   
-                  className="h-12 pe-10 border-primary focus:ring-primary rounded-xl font-mono tabular-nums"
+                  className="h-12 border-primary focus:ring-primary rounded-xl font-mono tabular-nums"
                   {...register("startDate", {
                     required: "تاريخ البدء مطلوب",
                   })}
@@ -57,10 +56,9 @@ export const CreateTrainingScheduleCard: React.FC<
             <div className="space-y-2">
               <Label className="font-bold">تاريخ الانتهاء المتوقع</Label>
               <div className="relative">
-                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <DateInput
                   
-                  className="h-12 pe-10 border-primary focus:ring-primary rounded-xl font-mono tabular-nums"
+                  className="h-12 border-primary focus:ring-primary rounded-xl font-mono tabular-nums"
                   {...register("endDate")}
                 />
               </div>

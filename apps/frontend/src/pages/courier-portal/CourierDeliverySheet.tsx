@@ -274,10 +274,10 @@ export const CourierDeliverySheet: React.FC<CourierDeliverySheetProps> = ({
                     step="0.5"
                     value={collectedAmount}
                     onChange={(e) => setCollectedAmount(parseFloat(e.target.value) || 0)}
-                    className="w-full px-3.5 py-2.5 text-base font-mono font-bold rounded-xl border border-border dark:border-border bg-muted dark:bg-muted text-foreground dark:text-muted-foreground focus:ring-2 focus:ring-success"
+                    className="w-full ps-3.5 pe-10 py-2.5 text-base font-mono font-bold rounded-xl border border-border dark:border-border bg-muted dark:bg-muted text-foreground dark:text-muted-foreground focus:ring-2 focus:ring-success"
                     placeholder="0.00"
                   />
-                  <span className="absolute left-3 top-3 text-xs text-muted-foreground font-mono">ج.م</span>
+                  <span className="absolute end-3 top-3 text-xs text-muted-foreground font-mono">ج.م</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-1">
                   المبلغ المطلوب طبقاً للمانيفست: <span className="font-mono font-semibold">{shipment.order?.total ?? shipment.codAmount ?? 0}</span> ج.م

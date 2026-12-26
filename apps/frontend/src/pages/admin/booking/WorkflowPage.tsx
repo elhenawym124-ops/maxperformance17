@@ -155,9 +155,8 @@ export default function WorkflowPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <CalendarDays className="w-3.5 h-3.5 absolute right-2.5 top-2.5 text-muted-foreground" />
             <DateInput
-              className="border border-border/70 rounded-xl pe-8 ps-3 py-1.5 text-xs font-mono tabular-nums bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
+              className="border border-border/70 rounded-xl px-3 py-1.5 text-xs font-mono tabular-nums bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />

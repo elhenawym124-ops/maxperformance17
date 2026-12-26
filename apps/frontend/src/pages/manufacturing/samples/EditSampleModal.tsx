@@ -883,9 +883,9 @@ export const EditSampleModal: React.FC<EditSampleModalProps> = ({
                                   onChange={(e) => handleItemSearchChange(idx, e.target.value)}
                                   onFocus={() => setActiveItemDropdownIdx(idx)}
                                   placeholder="ابحث واختر منتج تام..."
-                                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                                  className="w-full ps-3 pe-8 py-1.5 text-xs rounded-lg border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                                 />
-                                <Shirt className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2" />
+                                <Shirt className="w-3.5 h-3.5 text-muted-foreground absolute end-2.5 top-2" />
                               </div>
 
                               {/* Dropdown */}

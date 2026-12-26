@@ -278,9 +278,9 @@ export const ShippingFollowUpSection: React.FC<{ slug: string }> = ({ slug }) =>
                 max={30}
                 value={settings.minDays}
                 onChange={(e) => setSettings({ ...settings, minDays: Math.max(0, parseInt(e.target.value) || 0) })}
-                className="w-full h-9 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                className="w-full h-9 ps-3 pe-9 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
-              <Clock className="size-4 text-muted-foreground absolute left-3 top-2.5" />
+              <Clock className="size-4 text-muted-foreground absolute end-3 top-2.5" />
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
               الحد الأدنى للأيام في نفس الحالة لبدء التنبيه (الافتراضي: 2).
@@ -314,9 +314,9 @@ export const ShippingFollowUpSection: React.FC<{ slug: string }> = ({ slug }) =>
                 placeholder="افتراضي: هاتف المتجر"
                 value={settings.alertPhone || ""}
                 onChange={(e) => setSettings({ ...settings, alertPhone: e.target.value })}
-                className="w-full h-9 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                className="w-full h-9 ps-3 pe-9 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
-              <Phone className="size-4 text-muted-foreground absolute left-3 top-2.5" />
+              <Phone className="size-4 text-muted-foreground absolute end-3 top-2.5" />
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
               رقم الواتساب الخاص بمسؤول الشحن لاستلام التنبيهات.

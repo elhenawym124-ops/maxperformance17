@@ -93,10 +93,10 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                 parseFloat(e.target.value) || 0,
               )
             }
-            className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground font-mono tabular-nums"
+            className="w-full ps-4 pe-14 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground font-mono tabular-nums"
             placeholder="100"
           />
-          <span className="absolute left-4 top-2 text-muted-foreground">EGP</span>
+          <span className="absolute end-4 top-2 text-muted-foreground">EGP</span>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">الحد الأدنى: 1 EGP</p>
       </div>
@@ -124,10 +124,10 @@ export const Step2BudgetSchedule: React.FC<Step2BudgetScheduleProps> = ({
                 e.target.value ? parseFloat(e.target.value) : undefined,
               )
             }
-            className="w-full px-4 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground font-mono tabular-nums"
+            className="w-full ps-4 pe-14 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-card text-foreground font-mono tabular-nums"
             placeholder="حد أقصى للإنفاق"
           />
-          <span className="absolute left-4 top-2 text-muted-foreground">EGP</span>
+          <span className="absolute end-4 top-2 text-muted-foreground">EGP</span>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
           حد أقصى للإنفاق على هذه الحملة (اختياري)

@@ -125,7 +125,7 @@ export const ConversationsSidebar: React.FC<ConversationsSidebarProps> = ({
               placeholder="البحث في المحادثات..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pe-10 ps-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/60 focus:ring-2 focus:ring-white/50 focus:border-white/50 backdrop-blur-sm transition-all duration-200"
+              className="w-full pe-10 ps-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/60 focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-200"
             />
           </div>
           <div className="flex items-center space-x-2 space-x-reverse">

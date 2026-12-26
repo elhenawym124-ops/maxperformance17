@@ -7,7 +7,6 @@ import {
 } from "react-hook-form";
 import {
   AlertCircle,
-  Calendar,
   Eye,
   FileText,
   Gavel,
@@ -123,10 +122,9 @@ export const CreateWarningForm: React.FC<CreateWarningFormProps> = ({
                   تاريخ الواقعة <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
-                  <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <DateInput
                     
-                    className="h-12 pe-10 bg-background/50 font-mono tabular-nums"
+                    className="h-12 bg-background/50 font-mono tabular-nums"
                     {...register("incidentDate", {
                       required: "التاريخ مطلوب",
                     })}

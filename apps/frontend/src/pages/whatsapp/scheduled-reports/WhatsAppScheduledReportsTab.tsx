@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Clock,
   Send,
   Save,
   RefreshCw,
@@ -255,7 +254,6 @@ export const WhatsAppScheduledReportsTab: React.FC<WhatsAppScheduledReportsTabPr
                       onChange={(e) => setConfig((prev) => ({ ...prev, sendTime: e.target.value }))}
                       className="h-10 border-border/70 bg-[color:var(--color-card)] font-mono tabular-nums"
                     />
-                    <Clock className="pointer-events-none absolute top-3 size-4 text-muted-foreground ltr:right-3 rtl:left-3" />
                   </div>
                 </div>
               </div>
@@ -290,9 +288,9 @@ export const WhatsAppScheduledReportsTab: React.FC<WhatsAppScheduledReportsTabPr
                     placeholder="201012345678, 201298765432"
                     value={config.recipients}
                     onChange={(e) => setConfig((prev) => ({ ...prev, recipients: e.target.value }))}
-                    className="h-10 border-border/70 bg-[color:var(--color-card)] font-mono text-sm tabular-nums"
+                    className="h-10 pe-9 border-border/70 bg-[color:var(--color-card)] font-mono text-sm tabular-nums"
                   />
-                  <Smartphone className="pointer-events-none absolute top-3 size-4 text-muted-foreground ltr:right-3 rtl:left-3" />
+                  <Smartphone className="pointer-events-none absolute top-3 size-4 text-muted-foreground end-3" />
                 </div>
                 <p className="text-[11px] text-muted-foreground">
                   {isAr ? "اكتب كود الدولة بدون علامة + (مثال: 2010xxxxxxx)" : "Use full international format without + (e.g. 2010xxxxxxx)"}

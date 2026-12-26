@@ -116,12 +116,11 @@ const PostponeOrderModal: React.FC<PostponeOrderModalProps> = ({
             {t("orders.postponeOrderDeliveryDate")} *
           </span>
           <div className="relative">
-            <CalendarDays className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <DateInput
               value={scheduledDeliveryDate}
               onChange={(e) => setScheduledDeliveryDate(e.target.value)}
               min={getMinDate()}
-              className={`${inputClass} ps-3 pe-9 font-mono tabular-nums`}
+              className={`${inputClass} font-mono tabular-nums`}
             />
           </div>
         </label>

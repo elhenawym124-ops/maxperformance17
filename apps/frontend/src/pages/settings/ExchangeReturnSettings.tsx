@@ -284,10 +284,10 @@ export const ExchangeReturnSettings: React.FC = () => {
                   onChange={(e) =>
                     setPolicy({ ...policy, timeLimitDays: parseInt(e.target.value, 10) || 0 })
                   }
-                  className="w-full h-9 px-3 text-xs font-mono font-medium rounded-lg border border-border/80 bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary tabular-nums"
+                  className="w-full h-9 ps-3 pe-10 text-xs font-mono font-medium rounded-lg border border-border/80 bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary tabular-nums"
                   placeholder="14"
                 />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">
+                <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">
                   يوم
                 </span>
               </div>

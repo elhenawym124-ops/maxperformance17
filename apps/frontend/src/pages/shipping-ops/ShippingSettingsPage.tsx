@@ -248,10 +248,10 @@ export const ShippingSettingsPage: React.FC = () => {
                       max="60"
                       value={maxDeliveryDays}
                       onChange={(e) => setMaxDeliveryDays(e.target.value)}
-                      className="w-full border border-border dark:border-border bg-transparent rounded-lg px-3 py-2 text-sm font-bold tabular-nums"
+                      className="w-full border border-border dark:border-border bg-transparent rounded-lg ps-3 pe-10 py-2 text-sm font-bold tabular-nums"
                       placeholder="11"
                     />
-                    <span className="absolute left-3 top-3 text-xs text-muted-foreground font-medium">يوم</span>
+                    <span className="absolute end-3 top-3 text-xs text-muted-foreground font-medium">يوم</span>
                   </div>
                 </div>
               </div>
@@ -277,10 +277,10 @@ export const ShippingSettingsPage: React.FC = () => {
                     min="0"
                     value={printFee}
                     onChange={(e) => setPrintFee(e.target.value)}
-                    className="w-full border border-border dark:border-border bg-transparent rounded-lg px-3 py-2 text-sm font-bold tabular-nums focus:ring-1 focus:ring-primary"
+                    className="w-full border border-border dark:border-border bg-transparent rounded-lg ps-3 pe-10 py-2 text-sm font-bold tabular-nums focus:ring-1 focus:ring-primary"
                     placeholder="1.50"
                   />
-                  <span className="absolute left-3 top-2.5 text-xs text-muted-foreground font-medium">ج.م</span>
+                  <span className="absolute end-3 top-2.5 text-xs text-muted-foreground font-medium">ج.م</span>
                 </div>
               </div>
             </div>

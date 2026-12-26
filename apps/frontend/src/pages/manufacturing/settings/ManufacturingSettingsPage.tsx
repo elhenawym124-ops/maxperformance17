@@ -615,9 +615,9 @@ export const ManufacturingSettingsPage: React.FC = () => {
                             defaultWasteMarginPercent: parseFloat(e.target.value) || 0,
                           })
                         }
-                        className="w-full px-3 py-2 rounded-lg border border-border/70 bg-background text-foreground font-semibold tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
+                        className="w-full ps-3 pe-8 py-2 rounded-lg border border-border/70 bg-background text-foreground font-semibold tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
                       />
-                      <span className="absolute left-3 top-2.5 text-muted-foreground text-xs">%</span>
+                      <span className="absolute end-3 top-2.5 text-muted-foreground text-xs">%</span>
                     </div>
                   </div>
 
@@ -638,9 +638,9 @@ export const ManufacturingSettingsPage: React.FC = () => {
                             defaultOverheadRatePerPiece: parseFloat(e.target.value) || 0,
                           })
                         }
-                        className="w-full px-3 py-2 rounded-lg border border-border/70 bg-background text-foreground font-semibold tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
+                        className="w-full ps-3 pe-18 py-2 rounded-lg border border-border/70 bg-background text-foreground font-semibold tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
                       />
-                      <span className="absolute left-3 top-2.5 text-muted-foreground text-xs">ج.م/قطعة</span>
+                      <span className="absolute end-3 top-2.5 text-muted-foreground text-xs">ج.م/قطعة</span>
                     </div>
                   </div>
                 </div>

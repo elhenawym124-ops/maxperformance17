@@ -79,17 +79,16 @@ export const CheckoutCustomerSection: React.FC<CheckoutCustomerSectionProps> = (
           {t("manualOrder.k_91")}{" "}
           <span className="text-destructive dark:text-destructive">*</span>
         </label>
-        <div className="relative">
+        <div className="relative" dir="ltr">
           <input
             type="text"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full border-border rounded-md focus:ring-primary focus:border-primary text-right dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
+            className="w-full ps-9 border-border rounded-md focus:ring-primary focus:border-primary text-right dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
             placeholder="01xxxxxxxxx"
-            dir="ltr"
           />
           {searching && (
-            <MagnifyingGlassIcon className="w-4 h-4 text-primary dark:text-primary absolute left-3 top-3 animate-bounce" />
+            <MagnifyingGlassIcon className="w-4 h-4 text-primary dark:text-primary absolute start-3 top-3 animate-bounce" />
           )}
         </div>
       </div>
@@ -241,10 +240,10 @@ export const CheckoutCustomerSection: React.FC<CheckoutCustomerSectionProps> = (
         <textarea
           value={address}
           onChange={(e) => setAddress(e.target.value)}
-          className="w-full border-border rounded-md focus:ring-primary focus:border-primary h-20 resize-none dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
+          className="w-full pe-10 border-border rounded-md focus:ring-primary focus:border-primary h-20 resize-none dark:bg-muted dark:text-muted-foreground dark:placeholder-muted-foreground"
           placeholder={t("manualOrder.k_8")}
         />
-        <MapPinIcon className="w-5 h-5 text-muted-foreground/80 absolute left-3 top-8" />
+        <MapPinIcon className="w-5 h-5 text-muted-foreground/80 absolute end-3 top-8" />
       </div>
     </div>
   );
