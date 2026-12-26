@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import {
@@ -17,8 +17,18 @@ import {
   MessageCircle,
   ScrollText,
   FileSpreadsheet,
+  ClipboardList,
+  Calendar,
 } from "lucide-react";
-import { DemoDayEvent, DemoDayAttendee, DemoDayStats, DemoDayAttendeeFilters } from "./types";
+import {
+  DemoDayEvent,
+  DemoDayAttendee,
+  DemoDayStats,
+  DemoDayAttendeeFilters,
+  RegistrationFollowUpStatus,
+  RegistrationKind,
+  UnifiedRegistrationsResponse,
+} from "./types";
 import {
   fetchDemoDays,
   fetchDemoDayDetail,
@@ -38,6 +48,11 @@ import {
   sendDemoDayTestMessage,
   type DemoDayWhatsappStatus,
   exportDemoDayExcel,
+  fetchUnifiedRegistrations,
+  createDemoDayRequest,
+  updateRegistrationFollowUp,
+  assignDemoDayRequests,
+  deleteDemoDayRequest,
 } from "./api";
 import { DemoDayEventsList } from "./DemoDayEventsList";
 import { DemoDayAttendeesTable } from "./DemoDayAttendeesTable";
@@ -46,6 +61,7 @@ import { DemoDayReportModal } from "./DemoDayReportModal";
 import { AddAttendeeModal } from "./AddAttendeeModal";
 import { EditAttendeeModal } from "./EditAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
+import { RegistrationsTrackingView } from "./RegistrationsTrackingView";
 import { demoDayTiming, phaseBadge, resolveDemoDayPhase, sortByPhase, useNow } from "./lifecycle";
 
 // WhatsApp events of the demo-day flow — used by the delivery panel on this page.
@@ -67,11 +83,16 @@ const WA_STATUS_LABELS: Record<string, { ar: string; en: string; tone: string }>
   PENDING: { ar: "قيد الانتظار", en: "Pending", tone: "text-warning" },
 };
 
-export default function EducationDemoDayPage() {
+export default function EducationDemoDayPage({
+  initialTab,
+}: {
+  initialTab?: "EVENTS" | "REGISTRATIONS";
+} = {}) {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
   const now = useNow(60_000);
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [events, setEvents] = useState<DemoDayEvent[]>([]);
   const [allDemoDays, setAllDemoDays] = useState<DemoDayEvent[]>([]);
@@ -80,8 +101,16 @@ export default function EducationDemoDayPage() {
   const [selectedEventDetail, setSelectedEventDetail] = useState<(DemoDayEvent & { attendees: DemoDayAttendee[] }) | null>(null);
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
 
+  // Unified Registrations Tracking state
+  const [registrationsData, setRegistrationsData] = useState<UnifiedRegistrationsResponse | null>(null);
+  const [loadingRegistrations, setLoadingRegistrations] = useState<boolean>(false);
+  const [pendingAssignRequestIds, setPendingAssignRequestIds] = useState<string[]>([]);
+
   // Filters & Tabs
-  const [viewTab, setViewTab] = useState<"EVENTS" | "ATTENDEES">("EVENTS");
+  const urlTabParam = String(searchParams.get("tab") || "").toLowerCase();
+  const [viewTab, setViewTab] = useState<"EVENTS" | "ATTENDEES" | "REGISTRATIONS">(
+    initialTab === "REGISTRATIONS" || urlTabParam === "registrations" ? "REGISTRATIONS" : "EVENTS"
+  );
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
@@ -315,9 +344,28 @@ export default function EducationDemoDayPage() {
     }
   }, [debouncedSearch, isEn]);
 
+  const loadRegistrations = useCallback(async () => {
+    setLoadingRegistrations(true);
+    try {
+      const reg = await fetchUnifiedRegistrations();
+      setRegistrationsData(reg);
+    } catch {
+      /* keep page usable if registrations endpoint fails transiently */
+    } finally {
+      setLoadingRegistrations(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadData();
-  }, [loadData]);
+    loadRegistrations();
+  }, [loadData, loadRegistrations]);
+
+  useEffect(() => {
+    if (urlTabParam === "registrations") {
+      setViewTab("REGISTRATIONS");
+    }
+  }, [urlTabParam]);
 
   // Load selected event details
   const loadEventDetail = useCallback(async (id: string) => {
@@ -416,16 +464,92 @@ export default function EducationDemoDayPage() {
   const handleSaveEvent = async (data: Partial<DemoDayEvent>) => {
     const saved = await saveDemoDay(data, editingEvent?.id);
     const notified = Number(saved?.changeNotification?.sent || 0);
+    let assignedMsg = "";
+    if (!editingEvent && saved?.id && pendingAssignRequestIds.length > 0) {
+      try {
+        const res = await assignDemoDayRequests(saved.id, pendingAssignRequestIds);
+        if (res.assignedCount > 0) {
+          assignedMsg = isEn
+            ? ` — ${res.assignedCount} waiting request(s) assigned`
+            : ` — وتم تحويل ${res.assignedCount} طلب انتظار إليها تلقائياً`;
+        }
+      } catch (assignErr: any) {
+        toast.error(assignErr.message || (isEn ? "Event created, but request transfer failed" : "تم إنشاء الفعالية لكن تعذر تحويل الطلبات"));
+      } finally {
+        setPendingAssignRequestIds([]);
+      }
+    }
     toast.success(
       editingEvent
         ? (isEn
           ? `Event updated${notified ? ` — ${notified} registered attendees notified` : ""}`
           : `تم تحديث الفعالية${notified ? ` — تم إبلاغ ${notified} من المسجلين بالتغيير` : ""}`)
-        : (isEn ? "Event scheduled" : "تم جدولة الفعالية بنجاح")
+        : (isEn ? `Event scheduled${assignedMsg}` : `تم جدولة الفعالية بنجاح${assignedMsg}`)
     );
-    await loadData();
+    await Promise.all([loadData(), loadRegistrations()]);
     if (editingEvent && selectedEventId === editingEvent.id) {
       loadEventDetail(editingEvent.id);
+    }
+  };
+
+  const handleUpdateUnifiedFollowUp = async (
+    kind: RegistrationKind,
+    id: string,
+    followUpStatus: RegistrationFollowUpStatus
+  ) => {
+    try {
+      await updateRegistrationFollowUp(kind, id, followUpStatus);
+      toast.success(isEn ? "Follow-up status updated" : "تم تحديث حالة المتابعة");
+      await Promise.all([loadRegistrations(), loadData()]);
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Failed to update follow-up status" : "فشل تحديث حالة المتابعة"));
+    }
+  };
+
+  const handleAssignWaitlistRequests = async (demoDayId: string, requestIds: string[]) => {
+    try {
+      const res = await assignDemoDayRequests(demoDayId, requestIds);
+      toast.success(
+        res.message ||
+          (isEn
+            ? `Assigned ${res.assignedCount} request(s)`
+            : `تم تحويل ${res.assignedCount} طلب بنجاح`)
+      );
+      await Promise.all([loadRegistrations(), loadData()]);
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Failed to assign requests" : "فشل تحويل الطلبات"));
+    }
+  };
+
+  const handleDeleteWaitlistRequest = async (requestId: string) => {
+    try {
+      await deleteDemoDayRequest(requestId);
+      toast.success(isEn ? "Request deleted" : "تم حذف الطلب");
+      await loadRegistrations();
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Delete failed" : "فشل حذف الطلب"));
+    }
+  };
+
+  const handleCreateWaitlistRequest = async (payload: {
+    studentName: string;
+    phone: string;
+    guardianName?: string;
+    age?: number | null;
+    locationPreference?: "ONLINE" | "OFFLINE" | "ANY";
+    branchId?: string;
+    notes?: string;
+  }) => {
+    try {
+      const res = await createDemoDayRequest(payload);
+      toast.success(
+        res.message ||
+          (isEn ? "Demo Day request saved" : "تم تسجيل طلب الديمو داي في قائمة الانتظار")
+      );
+      await loadRegistrations();
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Failed to create request" : "فشل تسجيل الطلب"));
+      throw err;
     }
   };
 
@@ -535,9 +659,74 @@ export default function EducationDemoDayPage() {
     >
       {/* Page header — the heading carries itself, numbers live in the sheet strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-          {isEn ? "Demo Day schedule" : "جدول الديمو داي"}
-        </h1>
+        <div className="flex items-center gap-3 flex-wrap">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
+            {viewTab === "REGISTRATIONS"
+              ? isEn
+                ? "Registrations Tracking"
+                : "لوحة متابعة التسجيلات"
+              : isEn
+              ? "Demo Day schedule"
+              : "جدول الديمو داي"}
+          </h1>
+
+          {/* Top-level view switcher between Demo Day Schedule and Unified Registrations Board */}
+          <div
+            role="tablist"
+            aria-label={isEn ? "Demo Day and Registrations views" : "التنقل بين جدول الديمو داي ومتابعة التسجيلات"}
+            className="inline-flex items-center rounded-xl border border-border bg-card p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewTab !== "REGISTRATIONS"}
+              onClick={() => {
+                setViewTab("EVENTS");
+                if (searchParams.get("tab")) {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete("tab");
+                  setSearchParams(next, { replace: true });
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                viewTab !== "REGISTRATIONS"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>{isEn ? "Demo Day Schedule" : "جدول الجلسات"}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewTab === "REGISTRATIONS"}
+              onClick={() => {
+                setViewTab("REGISTRATIONS");
+                const next = new URLSearchParams(searchParams);
+                next.set("tab", "registrations");
+                setSearchParams(next, { replace: true });
+              }}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                viewTab === "REGISTRATIONS"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>{isEn ? "Registrations Board" : "متابعة التسجيلات"}</span>
+              {(registrationsData?.counts?.demoRequests || 0) > 0 ? (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-warning text-white">
+                  {registrationsData?.counts?.demoRequests}
+                </span>
+              ) : (registrationsData?.counts?.total || 0) > 0 ? (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-muted text-foreground">
+                  {registrationsData?.counts?.total}
+                </span>
+              ) : null}
+            </button>
+          </div>
+        </div>
 
         <div className="flex items-center gap-2 flex-wrap self-start sm:self-center">
           <button
@@ -572,12 +761,15 @@ export default function EducationDemoDayPage() {
           </button>
           <button
             type="button"
-            onClick={loadData}
+            onClick={() => {
+              loadData();
+              loadRegistrations();
+            }}
             title={isEn ? "Refresh data" : "تحديث البيانات"}
             aria-label={isEn ? "Refresh data" : "تحديث البيانات"}
             className="grid place-items-center w-9 h-9 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading || loadingRegistrations ? "animate-spin" : ""}`} />
           </button>
           <button
             type="button"
@@ -592,6 +784,7 @@ export default function EducationDemoDayPage() {
           <button
             type="button"
             onClick={() => {
+              setPendingAssignRequestIds([]);
               setEditingEvent(null);
               setEventModalOpen(true);
             }}
@@ -603,7 +796,28 @@ export default function EducationDemoDayPage() {
         </div>
       </div>
 
-      {viewTab === "EVENTS" ? (
+      {viewTab === "REGISTRATIONS" ? (
+        <RegistrationsTrackingView
+          data={registrationsData}
+          loading={loadingRegistrations}
+          demoDays={allDemoDays}
+          branches={branches}
+          onUpdateFollowUp={handleUpdateUnifiedFollowUp}
+          onAssignRequests={handleAssignWaitlistRequests}
+          onDeleteRequest={handleDeleteWaitlistRequest}
+          onCreateRequest={handleCreateWaitlistRequest}
+          onQuickCreateDemoDay={(reqIds) => {
+            setPendingAssignRequestIds(reqIds);
+            setEditingEvent(null);
+            setEventModalOpen(true);
+          }}
+          onOpenDemoDay={(demoDayId) => {
+            setSelectedEventId(demoDayId);
+            setViewTab("ATTENDEES");
+          }}
+          isEn={isEn}
+        />
+      ) : viewTab === "EVENTS" ? (
         <section className="rounded-xl border border-border/70 bg-card overflow-hidden">
           {/* Telemetry strip — one line of numbers, not five boxes */}
           <div className="flex items-stretch border-b border-border/60">
@@ -1031,7 +1245,10 @@ export default function EducationDemoDayPage() {
       {/* Modals */}
       <DemoDayModal
         isOpen={eventModalOpen}
-        onClose={() => setEventModalOpen(false)}
+        onClose={() => {
+          setEventModalOpen(false);
+          setPendingAssignRequestIds([]);
+        }}
         onSave={handleSaveEvent}
         event={editingEvent}
         subjects={subjects}
@@ -1073,7 +1290,7 @@ export default function EducationDemoDayPage() {
         isOpen={reportOpen}
         onClose={() => setReportOpen(false)}
         isEn={isEn}
-        view={viewTab}
+        view={viewTab === "ATTENDEES" ? "ATTENDEES" : "EVENTS"}
         events={visibleEvents}
         eventsFilterSummary={eventsFilterSummary}
         attendees={viewTab === "ATTENDEES" ? reportAttendees : []}

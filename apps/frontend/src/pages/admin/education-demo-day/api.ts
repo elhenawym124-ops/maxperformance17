@@ -1,6 +1,12 @@
 import { buildApiUrl } from "../../../utils/urlHelper";
 import tokenManager from "../../../utils/tokenManager";
-import { DemoDayEvent, DemoDayAttendee } from "./types";
+import {
+  DemoDayEvent,
+  DemoDayAttendee,
+  RegistrationKind,
+  RegistrationFollowUpStatus,
+  UnifiedRegistrationsResponse,
+} from "./types";
 
 export const getCompanyId = (): string | null => {
   try {
@@ -318,4 +324,89 @@ export const fetchEducationLookup = async (): Promise<{ subjects: any[]; teacher
     groups: grpData.data || [],
     branches: brData.data || [],
   };
+};
+
+export const fetchUnifiedRegistrations = async (params: {
+  kind?: string;
+  followUpStatus?: string;
+  program?: string;
+  search?: string;
+} = {}): Promise<UnifiedRegistrationsResponse> => {
+  const url = new URL(demoDayApi("registrations"));
+  if (params.kind && params.kind !== "ALL") url.searchParams.set("kind", params.kind);
+  if (params.followUpStatus && params.followUpStatus !== "ALL") {
+    url.searchParams.set("followUpStatus", params.followUpStatus);
+  }
+  if (params.program && params.program !== "ALL") url.searchParams.set("program", params.program);
+  if (params.search && params.search.trim()) url.searchParams.set("search", params.search.trim());
+
+  const res = await fetch(url.toString(), { headers: getAuthHeaders() });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل جلب لوحة متابعة التسجيلات");
+  return data.data;
+};
+
+export const createDemoDayRequest = async (payload: {
+  studentName: string;
+  phone: string;
+  guardianName?: string;
+  age?: number | null;
+  grade?: string;
+  locationPreference?: "ONLINE" | "OFFLINE" | "ANY";
+  branchId?: string;
+  preferredBranch?: string;
+  notes?: string;
+}): Promise<any> => {
+  const res = await fetch(demoDayApi("requests"), {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل تسجيل طلب الديمو داي");
+  return data;
+};
+
+export const updateRegistrationFollowUp = async (
+  kind: RegistrationKind,
+  id: string,
+  followUpStatus: RegistrationFollowUpStatus,
+  notes?: string
+): Promise<void> => {
+  const res = await fetch(demoDayApi(`registrations/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/status`), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(notes !== undefined ? { followUpStatus, notes } : { followUpStatus }),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل تحديث حالة المتابعة");
+};
+
+export const assignDemoDayRequests = async (
+  demoDayId: string,
+  requestIds: string[]
+): Promise<{
+  demoDayId: string;
+  demoDayTitle?: string;
+  assignedCount: number;
+  skippedCount: number;
+  message?: string;
+}> => {
+  const res = await fetch(demoDayApi("requests/assign"), {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ demoDayId, requestIds }),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل تحويل الطلبات لفعالية الديمو داي");
+  return { ...(data.data || {}), message: data.message };
+};
+
+export const deleteDemoDayRequest = async (requestId: string): Promise<void> => {
+  const res = await fetch(demoDayApi(`requests/${encodeURIComponent(requestId)}`), {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل حذف الطلب");
 };

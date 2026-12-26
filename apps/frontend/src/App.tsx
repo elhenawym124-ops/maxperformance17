@@ -10405,6 +10405,16 @@ const AppContent = () => {
                   }
                 />
                 <Route
+                  path="/admin/education/registrations"
+                  element={
+                    <Layout fullWidth>
+                      <AppAccessRoute requiredAppSlugs={['education-app']}>
+                        <EducationDemoDayPage initialTab="REGISTRATIONS" />
+                      </AppAccessRoute>
+                    </Layout>
+                  }
+                />
+                <Route
                   path="/admin/education/payments"
                   element={
                     <Layout fullWidth>

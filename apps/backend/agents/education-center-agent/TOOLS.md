@@ -89,6 +89,14 @@
 اختياري: `guardian_name`, `age`, `grade`, `notes`, `conversation_id`
 **قاعدة:** ممنوع تقول «تم الحجز» قبل ما الأداة ترجع `success: true`. لو رجعت `already_registered: true`، قول إن الحجز مسجل بالفعل.
 
+## education_demo_day_request
+تسجيل **طلب حجز ديمو داي (قائمة انتظار)** لما تكون `upcoming_demo_days` فاضية (مفيش فعالية ديمو داي قادمة حالياً) وولي الأمر عايز يحجز ديمو داي.
+المعاملات المطلوبة:
+- `student_name`: اسم الطفل بالكامل
+- `phone`: رقم موبايل ولي الأمر
+اختياري: `age` (سن الطفل), `guardian_name`, `grade`, `location_preference` (`OFFLINE` / `ONLINE` / `ANY`), `branch_id` أو `preferred_branch` (الفرع المفضل), `notes`, `conversation_id`.
+**قاعدة:** التنفيذ فوري بدون كارت موافقة — بيسجل الطلب في لوحة متابعة التسجيلات ويبعت إشعار فوري لفريق المركز عشان يتواصل مع ولي الأمر ويحدد الموعد. لو رجعت `already_requested: true` قول إن الطلب مسجل بالفعل في قائمة الانتظار.
+
 ## education_demo_day_list
 لوحة فعاليات الديمو داي الكاملة (كل الحالات) مع تعريفات `demo_day_id` + `branch_id` وعدد المقاعد والمسجلين، وقائمة فروع المركز.
 **لا تحتاج أي parameters** (اختياري: `status`, `include_past`, `limit`).

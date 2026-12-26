@@ -59,6 +59,23 @@ class DemoDayBookInput(BaseModel):
     conversation_id: str = Field(default="", description="معرف المحادثة (auto-injected عند توفره)")
 
 
+class DemoDayRequestInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    student_name: str = Field(..., description="اسم الطفل بالكامل")
+    phone: str = Field(..., description="رقم موبايل ولي الأمر")
+    guardian_name: str = Field(default="", description="اسم ولي الأمر (اختياري)")
+    age: int | None = Field(default=None, description="سن الطفل بالأرقام (اختياري)")
+    grade: str = Field(default="", description="الصف الدراسي (اختياري)")
+    location_preference: str = Field(
+        default="ANY",
+        description="تفضيل الحضور: OFFLINE (حضوري بالفرع) أو ONLINE (أونلاين) أو ANY (أي منهما)",
+    )
+    branch_id: str = Field(default="", description="معرف الفرع المفضل من education_branches_list إن وُجد (اختياري)")
+    preferred_branch: str = Field(default="", description="اسم الفرع المفضل كما ذكره ولي الأمر (اختياري)")
+    notes: str = Field(default="", description="أي ملاحظات أو مواعيد مفضلة ذكرها ولي الأمر (اختياري)")
+    conversation_id: str = Field(default="", description="معرف المحادثة (auto-injected عند توفره)")
+
+
 class BranchesInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
 
@@ -164,6 +181,23 @@ async def education_demo_day_book(input_data: DemoDayBookInput) -> dict[str, Any
         guardian_name=input_data.guardian_name,
         age=input_data.age,
         grade=input_data.grade,
+        notes=input_data.notes,
+        conversation_id=input_data.conversation_id or None,
+    )
+
+
+async def education_demo_day_request(input_data: DemoDayRequestInput) -> dict[str, Any]:
+    """Records a Demo Day waitlist request when no upcoming Demo Day event is scheduled, alerting the team automatically."""
+    return await education_tools.request_demo_day(
+        company_id=input_data.company_id,
+        student_name=input_data.student_name,
+        phone=input_data.phone,
+        guardian_name=input_data.guardian_name,
+        age=input_data.age,
+        grade=input_data.grade,
+        location_preference=input_data.location_preference,
+        branch_id=input_data.branch_id,
+        preferred_branch=input_data.preferred_branch,
         notes=input_data.notes,
         conversation_id=input_data.conversation_id or None,
     )
@@ -338,6 +372,18 @@ education_demo_day_book_tool = FunctionTool(
     ),
     func=education_demo_day_book,
     input_model=DemoDayBookInput,
+)
+
+education_demo_day_request_tool = FunctionTool(
+    name="education_demo_day_request",
+    description=(
+        "تسجيل طلب حجز ديمو داي في قائمة الانتظار (حجز فوري بدون الحاجة لفعالية قادمة): "
+        "استخدمها لما education_info يرجّع upcoming_demo_days فاضية (صفر فعاليات قادمة) وولي الأمر عايز يحجز ديمو داي. "
+        "اجمع اسم الطفل + السن + رقم ولي الأمر + تفضيل الحضور (فرع/أونلاين) وسجّل الطلب فوراً — "
+        "الطلب بيروح تلقائياً لفريق المركز في لوحة متابعة التسجيلات بإشعار فوري للتواصل وتحديد الموعد."
+    ),
+    func=education_demo_day_request,
+    input_model=DemoDayRequestInput,
 )
 
 class UpdatePackagePriceInput(BaseModel):
@@ -610,6 +656,7 @@ __all_tools__ = [
     education_sessions_tool,
     education_cancel_session_tool,
     education_demo_day_book_tool,
+    education_demo_day_request_tool,
     education_branches_list_tool,
     education_branch_location_tool,
     demo_day_list_tool,

@@ -85,6 +85,10 @@ const ACTION_DEFINITIONS = {
   REGISTER_DEMO_ATTENDEE: { label: 'تسجيل حاضر في الديمو داي', severity: 'LOW', entity: 'DEMO_DAY' },
   UPDATE_DEMO_ATTENDEE: { label: 'تحديث حالة حاضر في الديمو داي', severity: 'LOW', entity: 'DEMO_DAY' },
   CONVERT_DEMO_LEAD: { label: 'تحويل عميل محتمل من الديمو داي لطالب', severity: 'MEDIUM', entity: 'DEMO_DAY' },
+  CREATE_DEMO_REQUEST: { label: 'تسجيل طلب ديمو داي (قائمة انتظار)', severity: 'LOW', entity: 'DEMO_DAY' },
+  ASSIGN_DEMO_REQUEST: { label: 'تحويل طلب ديمو داي لفعالية مجدولة', severity: 'LOW', entity: 'DEMO_DAY' },
+  DELETE_DEMO_REQUEST: { label: 'حذف طلب ديمو داي من قائمة الانتظار', severity: 'LOW', entity: 'DEMO_DAY' },
+  UPDATE_REGISTRATION_FOLLOWUP: { label: 'تحديث حالة متابعة تسجيل', severity: 'LOW', entity: 'ENROLLMENT' },
 
   // AI & Automation
   AI_ACTION: { label: 'إجراء آلي من المساعد الذكي', severity: 'LOW', entity: 'AI_AGENT' },

@@ -86,3 +86,67 @@ export interface DemoDayAttendeeFilters {
   /** Registration day key (`YYYY-MM-DD`) */
   day?: string;
 }
+
+export type RegistrationKind = "DEMO_REQUEST" | "DEMO_BOOKING" | "ENROLLMENT";
+
+export type RegistrationFollowUpStatus =
+  | "NEW"
+  | "PHONE_CONFIRMED"
+  | "ATTENDED"
+  | "NO_SHOW"
+  | "CANCELLED";
+
+export interface UnifiedRegistrationItem {
+  id: string;
+  rowKey: string;
+  kind: RegistrationKind;
+  studentName: string;
+  guardianName: string;
+  phone: string;
+  age?: number | null;
+  grade?: string;
+  programName: string;
+  programGroup: string;
+  subjectName?: string;
+  packageName?: string;
+  demoDayId?: string | null;
+  demoDayTitle?: string | null;
+  scheduledAt?: string | null;
+  locationType?: string;
+  branchId?: string | null;
+  branchName?: string;
+  followUpStatus: RegistrationFollowUpStatus;
+  rawStatus?: string;
+  paymentStatus?: string | null;
+  amountPaid?: number | null;
+  finalAmount?: number | null;
+  notes?: string;
+  sourceChannel?: string;
+  registeredByName?: string;
+  conversationId?: string | null;
+  createdAt: string;
+}
+
+export interface UnifiedRegistrationsCounts {
+  total: number;
+  allRecords: number;
+  demoRequests: number;
+  demoBookings: number;
+  enrollments: number;
+  byStatus: Record<RegistrationFollowUpStatus, number>;
+  upcomingDemoDaysCount: number;
+  assignedRequestsCount: number;
+}
+
+export interface UnifiedRegistrationsProgram {
+  name: string;
+  kind: RegistrationKind;
+  count: number;
+}
+
+export interface UnifiedRegistrationsResponse {
+  items: UnifiedRegistrationItem[];
+  totalFiltered: number;
+  counts: UnifiedRegistrationsCounts;
+  programs: UnifiedRegistrationsProgram[];
+}

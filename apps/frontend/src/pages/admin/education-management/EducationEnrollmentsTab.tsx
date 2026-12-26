@@ -222,6 +222,13 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
             {t("education.enrollments.addEnrollment", isEn ? "Add New Subscription" : "إضافة اشتراك جديد")}
           </button>
           <Link
+            to="/admin/education/demo-day?tab=registrations"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-background border border-border text-foreground text-xs font-semibold rounded-lg hover:bg-muted"
+          >
+            <Calendar className="w-3.5 h-3.5 text-primary" />
+            {isEn ? "Registrations Board" : "متابعة التسجيلات"}
+          </Link>
+          <Link
             to="/admin/education/payments"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-background border border-border text-foreground text-xs font-semibold rounded-lg hover:bg-muted"
           >
