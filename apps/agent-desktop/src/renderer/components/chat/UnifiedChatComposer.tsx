@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUp, AtSign, Bot, Check, ChevronDown, Crop, FolderOpen, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, Terminal, Truck, User, X } from "lucide-react";
 import { toast } from "sonner";
-import type { LocalMcpServerConfig, LocalMcpToolInfo, LocalWorkspaceFile } from "@shared/contract";
+import type { LocalMcpServerConfig, LocalMcpToolInfo, LocalWorkspaceFile, ScreenDisplayInfo } from "@shared/contract";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,6 +75,8 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const [loadingLocal, setLoadingLocal] = useState(false);
   const [snipping, setSnipping] = useState(false);
   const [snipSource, setSnipSource] = useState<string | null>(null);
+  const [snipDisplays, setSnipDisplays] = useState<ScreenDisplayInfo[]>([]);
+  const [snipDisplayId, setSnipDisplayId] = useState<string | null>(null);
   const [mcpPickerOpen, setMcpPickerOpen] = useState(false);
   const [mcpServers, setMcpServers] = useState<LocalMcpServerConfig[]>([]);
   const [selectedMcp, setSelectedMcp] = useState<LocalMcpServerConfig | null>(null);
@@ -167,20 +169,21 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
     }
   };
 
-  const captureRegionSnip = async () => {
-    const cap = bridge().os?.captureScreen;
-    if (!cap || full) return;
+  const captureRegionSnip = async (displayId?: string) => {
+    const osApi = bridge().os;
+    if (!osApi?.captureScreen || full) return;
     setSnipping(true);
     try {
-      const res = await cap();
-      if (!res.success) {
-        toast.error(res.error || "تعذر التقاط الشاشة للقص");
+      if (!displayId && osApi.listScreens) {
+        const screensRes = await osApi.listScreens().catch(() => ({ success: false as const, error: "" }));
+        if (screensRes.success) setSnipDisplays(screensRes.displays);
+      }
+      const res = await osApi.captureScreen(displayId);
+      if (!res.success || !res.dataUrl) {
+        toast.error((!res.success && res.error) || "تعذر التقاط الشاشة للقص");
         return;
       }
-      if (!res.dataUrl) {
-        toast.error("تعذر التقاط الشاشة للقص");
-        return;
-      }
+      setSnipDisplayId(res.displayId ?? displayId ?? null);
       setSnipSource(res.dataUrl);
     } finally {
       setSnipping(false);
@@ -437,6 +440,10 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
 
       <RegionSnipDialog
         sourceDataUrl={snipSource}
+        displays={snipDisplays}
+        activeDisplayId={snipDisplayId}
+        switchingDisplay={snipping}
+        onSelectDisplay={(id) => void captureRegionSnip(id)}
         onClose={() => setSnipSource(null)}
         onConfirm={(croppedDataUrl) => {
           setAttachments((prev) => [

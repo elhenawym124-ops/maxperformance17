@@ -42,6 +42,7 @@ import type {
   ReportItem,
   ScheduleItem,
   ScheduleSource,
+  ScreenDisplayInfo,
   ScreenRegion,
   SkillCatalogItem,
   SkillImportReport,
@@ -192,7 +193,8 @@ export interface ElectronAPI {
     onDismiss(callback: () => void): Unsubscribe;
   };
   os: {
-    captureScreen(): Promise<Result<{ dataUrl: string }>>;
+    listScreens(): Promise<Result<{ displays: ScreenDisplayInfo[] }>>;
+    captureScreen(displayId?: string): Promise<Result<{ dataUrl: string; displayId?: string }>>;
     captureRegion(region: ScreenRegion): Promise<Result<{ dataUrl: string }>>;
     peekClipboard(): Promise<Result<ClipboardPeekResult>>;
     openExternal(url: string): Promise<Result<Record<string, never>>>;

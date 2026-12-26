@@ -457,6 +457,14 @@ export interface ScreenRegion {
   height: number;
 }
 
+export interface ScreenDisplayInfo {
+  id: string;
+  label: string;
+  width: number;
+  height: number;
+  primary: boolean;
+}
+
 export interface RealtimeEventPayload {
   type: string;
   companyId?: string;
@@ -637,6 +645,7 @@ export const IPC = {
   QUICK_DISMISS: 'quick:dismiss',
   QUICK_CONTINUE: 'quick:continue',
 
+  OS_LIST_SCREENS: 'os:list-screens',
   OS_CAPTURE_SCREEN: 'os:capture-screen',
   OS_CAPTURE_REGION: 'os:capture-region',
   OS_CLIPBOARD_PEEK: 'os:clipboard-peek',

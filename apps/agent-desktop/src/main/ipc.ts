@@ -154,9 +154,27 @@ async function saveHtmlAsPdf(name: string, html: string): Promise<{ success: tru
     if (!printer.isDestroyed()) printer.destroy();
   }
 }
-/** The screen the asking window is on, at its real size and without that window. */
-async function captureScreen(windowRef: BrowserWindow | null): Promise<{ success: true; dataUrl: string } | Failure> {
-  const display = windowRef ? screen.getDisplayMatching(windowRef.getBounds()) : screen.getPrimaryDisplay();
+/** Lists available displays so multi-monitor users can choose which screen to capture. */
+function listScreens() {
+  const primaryId = screen.getPrimaryDisplay().id;
+  return screen.getAllDisplays().map((d, index) => ({
+    id: String(d.id),
+    label: d.id === primaryId ? 'الشاشة الأساسية' : `شاشة ${index + 1}`,
+    width: d.size.width,
+    height: d.size.height,
+    primary: d.id === primaryId,
+  }));
+}
+
+/** Captures the requested display (or the screen the asking window is on), without that window. */
+async function captureScreen(
+  windowRef: BrowserWindow | null,
+  displayId?: string,
+): Promise<{ success: true; dataUrl: string; displayId: string } | Failure> {
+  const displays = screen.getAllDisplays();
+  const display =
+    (displayId ? displays.find((d) => String(d.id) === String(displayId)) : undefined) ||
+    (windowRef ? screen.getDisplayMatching(windowRef.getBounds()) : screen.getPrimaryDisplay());
   const { width, height } = display.size;
   const scale = Math.min(display.scaleFactor, 2560 / width);
   windowRef?.setOpacity(0);
@@ -169,7 +187,11 @@ async function captureScreen(windowRef: BrowserWindow | null): Promise<{ success
     });
     const source = sources.find((item) => item.display_id === String(display.id)) || sources[0];
     if (!source) return { success: false, error: 'تعذر التقاط الشاشة' };
-    return { success: true, dataUrl: `data:image/jpeg;base64,${source.thumbnail.toJPEG(85).toString('base64')}` };
+    return {
+      success: true,
+      displayId: String(display.id),
+      dataUrl: `data:image/jpeg;base64,${source.thumbnail.toJPEG(85).toString('base64')}`,
+    };
   } finally {
     windowRef?.setOpacity(1);
   }
@@ -420,8 +442,12 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.QUICK_DISMISS, (working: boolean) => dismissQuickWindow(Boolean(working)));
   handle(IPC.QUICK_CONTINUE, (payload: Record<string, unknown>) => continueInMainWindow(payload ?? {}));
 
-  ipcMain.handle(IPC.OS_CAPTURE_SCREEN, (event) =>
-    captureScreen(BrowserWindow.fromWebContents(event.sender)).catch(() => ({ success: false, error: 'تعذر التقاط الشاشة' })),
+  handle(IPC.OS_LIST_SCREENS, () => ({ success: true, displays: listScreens() }));
+  ipcMain.handle(IPC.OS_CAPTURE_SCREEN, (event, displayId?: string) =>
+    captureScreen(BrowserWindow.fromWebContents(event.sender), displayId).catch(() => ({
+      success: false,
+      error: 'تعذر التقاط الشاشة',
+    })),
   );
   ipcMain.handle(IPC.OS_CAPTURE_REGION, async (event, region: ScreenRegion) => {
     try {

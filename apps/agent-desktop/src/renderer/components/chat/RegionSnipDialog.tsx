@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Crop, EyeOff, RotateCcw } from "lucide-react";
+import { Check, Crop, EyeOff, Monitor, RotateCcw } from "lucide-react";
+import type { ScreenDisplayInfo } from "@shared/contract";
 import { Dialog } from "@/components/shell/Dialog";
 import { Button } from "@/components/ui/button";
 
@@ -12,12 +13,24 @@ interface Rect {
 
 export interface RegionSnipDialogProps {
   sourceDataUrl: string | null;
+  displays?: ScreenDisplayInfo[];
+  activeDisplayId?: string | null;
+  switchingDisplay?: boolean;
+  onSelectDisplay?: (displayId: string) => void;
   onClose: () => void;
   onConfirm: (croppedDataUrl: string) => void;
 }
 
 /** Interactive region crop + sensitive-area blur/redaction editor before attaching a screenshot to chat. */
-export const RegionSnipDialog: React.FC<RegionSnipDialogProps> = ({ sourceDataUrl, onClose, onConfirm }) => {
+export const RegionSnipDialog: React.FC<RegionSnipDialogProps> = ({
+  sourceDataUrl,
+  displays = [],
+  activeDisplayId,
+  switchingDisplay = false,
+  onSelectDisplay,
+  onClose,
+  onConfirm,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [tool, setTool] = useState<"crop" | "blur">("crop");
@@ -142,6 +155,25 @@ export const RegionSnipDialog: React.FC<RegionSnipDialogProps> = ({ sourceDataUr
   return (
     <Dialog open={Boolean(sourceDataUrl)} onClose={onClose} title="قص منطقة الشاشة وطمس البيانات الحساسة" className="max-w-4xl">
       <div className="space-y-3 p-4">
+        {displays.length > 1 && onSelectDisplay && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-surface-subtle px-2.5 py-1.5 text-xs">
+            <span className="inline-flex items-center gap-1 text-muted-foreground">
+              <Monitor className="size-3.5" />
+              اختر الشاشة:
+            </span>
+            {displays.map((d) => (
+              <Button
+                key={d.id}
+                size="sm"
+                variant={activeDisplayId === d.id ? "default" : "outline"}
+                disabled={switchingDisplay}
+                onClick={() => onSelectDisplay(d.id)}
+              >
+                {d.label} ({d.width}×{d.height})
+              </Button>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <Button size="sm" variant={tool === "crop" ? "default" : "outline"} onClick={() => setTool("crop")}>
