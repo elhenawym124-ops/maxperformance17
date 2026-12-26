@@ -153,10 +153,12 @@ async def remote_mcp_call_tool(input_data: RemoteMcpCallInput) -> dict[str, Any]
     if input_data.connection_id:
         body["connectionId"] = input_data.connection_id
     try:
-        res = await get_backend_client().request_capability(
+        res = await get_backend_client()._request(
             "POST",
             "/api/v1/agent/connections/execute/mcp-call",
             json_body=body,
+            headers={"x-company-id": company_id},
+            max_attempts=1,
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
@@ -225,10 +227,12 @@ async def email_send(input_data: EmailSendInput) -> dict[str, Any]:
     if not company_id:
         return {"success": False, "error": "company_id is required"}
     try:
-        return await get_backend_client().request_capability(
+        return await get_backend_client()._request(
             "POST",
             "/api/v1/agent/connections/execute/email-send",
             json_body={"companyId": company_id, "to": input_data.to, "subject": input_data.subject, "body": input_data.body},
+            headers={"x-company-id": company_id},
+            max_attempts=1,
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}

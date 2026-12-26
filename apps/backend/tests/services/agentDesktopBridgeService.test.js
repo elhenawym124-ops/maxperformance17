@@ -101,4 +101,111 @@ describe('agentDesktopBridgeService', () => {
 
     await expect(pending).rejects.toMatchObject({ statusCode: 413 });
   });
+
+  test('cluster mode (PM2 workers via Redis): bridge registered on Worker A resolves commands dispatched on Worker B', async () => {
+    const hashes = new Map();
+    const strings = new Map();
+    const listeners = new Map();
+
+    const makeFakeRedis = () => ({
+      status: 'ready',
+      hset: async (k, f, v) => {
+        if (!hashes.has(k)) hashes.set(k, new Map());
+        hashes.get(k).set(f, v);
+      },
+      hgetall: async (k) => Object.fromEntries(hashes.get(k) || []),
+      hdel: async (k, ...fields) => {
+        const h = hashes.get(k);
+        if (h) fields.forEach((f) => h.delete(f));
+      },
+      expire: async () => 1,
+      set: async (k, v) => {
+        strings.set(k, v);
+      },
+      get: async (k) => strings.get(k) ?? null,
+      del: async (k) => {
+        strings.delete(k);
+      },
+      subscribe: async (ch) => {
+        if (!listeners.has(ch)) listeners.set(ch, []);
+      },
+      on: (evt, fn) => {
+        if (evt === 'message') {
+          for (const arr of listeners.values()) arr.push(fn);
+        }
+      },
+      publish: async (ch, msg) => {
+        for (const fn of listeners.get(ch) || []) fn(ch, msg);
+      },
+    });
+
+    const redisA = makeFakeRedis();
+    const subB = makeFakeRedis();
+    // Simulate Worker A registering Desktop into shared Redis (local map cleared before Worker B checks)
+    bridge._setRedisClientsForTests(redisA, subB);
+    await bridge.registerBridgeAsync({ companyId: 'comp_cluster', deviceId: 'dev_win_1', appVersion: '3.5.0' });
+
+    // Reset local in-memory state to simulate Worker B with empty RAM sharing the same Redis
+    bridge._resetForTests();
+    const subForWorkerB = makeFakeRedis();
+    await subForWorkerB.subscribe(bridge.REDIS_RESULT_CHANNEL);
+    bridge._setRedisClientsForTests(redisA, subForWorkerB);
+
+    const statusOnWorkerB = await bridge.getBridgeStatusAsync('comp_cluster');
+    expect(statusOnWorkerB.online).toBe(true);
+    expect(statusOnWorkerB.bridges[0].deviceId).toBe('dev_win_1');
+
+    let dispatchedCmdId = '';
+    const workerBPromise = bridge.dispatchCommand({
+      companyId: 'comp_cluster',
+      kind: 'browser',
+      action: 'snapshot',
+      payload: { profileId: 'cli_1' },
+      timeoutMs: 5_000,
+      publishFn: (_cid, _type, data) => {
+        dispatchedCmdId = data.commandId;
+      },
+    });
+
+    // Wait a tick for Redis metadata write + publishFn
+    await new Promise((r) => setTimeout(r, 15));
+    expect(dispatchedCmdId).toMatch(/^dcmd_/);
+
+    // Simulate Worker A (which does NOT have dispatchedCmdId in pendingCommands) receiving the POST result
+    // First ensure Worker A rejects cross-tenant spoof
+    const workerAInstance = (() => {
+      // Load a clean isolated module copy to simulate a separate PM2 worker process
+      let mod;
+      jest.isolateModules(() => {
+        mod = require('../../services/agentDesktopBridgeService');
+      });
+      mod._setRedisClientsForTests(redisA, makeFakeRedis());
+      return mod;
+    })();
+
+    const spoofOnWorkerA = await workerAInstance.resolveCommandAsync({
+      companyId: 'comp_attacker',
+      commandId: dispatchedCmdId,
+      deviceId: 'dev_win_1',
+      ok: true,
+      data: { pwned: true },
+    });
+    expect(spoofOnWorkerA.accepted).toBe(false);
+    expect(spoofOnWorkerA.code).toBe('CROSS_TENANT_FORBIDDEN');
+
+    // Legitimate result posted to Worker A relays via Redis Pub/Sub and resolves Worker B's promise!
+    const relayRes = await workerAInstance.resolveCommandAsync({
+      companyId: 'comp_cluster',
+      commandId: dispatchedCmdId,
+      deviceId: 'dev_win_1',
+      ok: true,
+      data: { title: 'Cluster Verified' },
+    });
+    expect(relayRes.accepted).toBe(true);
+    expect(relayRes.relayed).toBe(true);
+
+    const finalOut = await workerBPromise;
+    expect(finalOut.ok).toBe(true);
+    expect(finalOut.data.title).toBe('Cluster Verified');
+  });
 });

@@ -359,10 +359,20 @@ async function listClientAdDrafts({ agencyCompanyId, clientId, prisma = getShare
 function buildAttributedUrl(rawUrl, platform, campaignName, adName) {
   const base = String(rawUrl || '').trim();
   if (!base) return '';
-  const cleanBase = base.split('?')[0];
-  const camp = encodeURIComponent(String(campaignName || 'campaign'));
-  const content = encodeURIComponent(String(adName || 'ad'));
-  return `${cleanBase}?utm_source=${encodeURIComponent(platform)}&utm_medium=paid_social&utm_campaign=${camp}&utm_content=${content}`;
+  let parsed;
+  try {
+    parsed = new URL(base);
+  } catch {
+    throw Object.assign(new Error('رابط الوجهة (destinationUrl) غير صالح — يجب أن يبدأ بـ https:// أو http://'), { statusCode: 400 });
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw Object.assign(new Error('يُسمح فقط بروابط http و https في رابط الوجهة'), { statusCode: 400 });
+  }
+  parsed.searchParams.set('utm_source', String(platform || 'meta'));
+  parsed.searchParams.set('utm_medium', 'paid_social');
+  parsed.searchParams.set('utm_campaign', String(campaignName || 'campaign'));
+  parsed.searchParams.set('utm_content', String(adName || 'ad'));
+  return parsed.toString();
 }
 
 async function createClientAdDraft({
@@ -516,9 +526,13 @@ async function publishClientAdDraft({
       name: draft.campaignName,
       objective: draft.objective || 'OUTCOME_SALES',
       status: 'PAUSED',
-      special_ad_categories: [],
+      adAccountId,
+      specialAdCategories: [],
     });
-    const metaCampaignId = campaignRes?.id || campaignRes?.data?.id || null;
+    if (campaignRes?.success === false) {
+      throw Object.assign(new Error(campaignRes.error || 'تعذر إنشاء الحملة على Meta Ads'), { statusCode: 502 });
+    }
+    const metaCampaignId = campaignRes?.campaignId || campaignRes?.id || campaignRes?.data?.id || null;
     if (!metaCampaignId) {
       throw Object.assign(new Error('تعذر إنشاء الحملة على Meta Ads'), { statusCode: 502 });
     }
@@ -617,6 +631,13 @@ async function executeClientAdAction({
     } else if (action === 'UPDATE_BUDGET') {
       const minor = Math.round(Number(newDailyBudget) * 100);
       platformResult = await fbService.updateCampaign(campaignId, { daily_budget: minor });
+    }
+    if (platformResult && platformResult.success === false) {
+      const errDetail =
+        typeof platformResult.error === 'string'
+          ? platformResult.error
+          : platformResult.error?.error?.message || platformResult.error?.message || 'فشل تحديث الحملة على Meta Ads';
+      throw Object.assign(new Error(String(errDetail)), { statusCode: 502 });
     }
   } else {
     throw Object.assign(new Error(`استخدم أداة منصة ${plat} المخصصة لتنفيذ الإجراء على حملات ${plat}`), { statusCode: 400 });

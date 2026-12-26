@@ -16,10 +16,27 @@ const { assertSafeOutboundUrl } = require('../utils/safeOutboundUrl');
 const META_OFFICIAL_MCP_URL = 'https://mcp.facebook.com/ads';
 const PROTOCOL_VERSION = '2025-06-18';
 const SESSION_TTL_MS = 10 * 60 * 1000;
+const MAX_SESSION_CACHE_SIZE = 500;
 const MAX_RESPONSE_BYTES = 1_000_000;
 
 /** Map<sessionKey, { sessionId: string, expiresAt: number }> */
 const sessionCache = new Map();
+
+function setCachedSession(key, sessionId) {
+  if (!key || !sessionId) return;
+  const now = Date.now();
+  if (sessionCache.size >= MAX_SESSION_CACHE_SIZE) {
+    for (const [k, v] of sessionCache.entries()) {
+      if (v.expiresAt <= now) sessionCache.delete(k);
+    }
+    while (sessionCache.size >= MAX_SESSION_CACHE_SIZE) {
+      const oldest = sessionCache.keys().next().value;
+      if (oldest === undefined) break;
+      sessionCache.delete(oldest);
+    }
+  }
+  sessionCache.set(key, { sessionId, expiresAt: now + SESSION_TTL_MS });
+}
 
 function parseMcpResponseText(text) {
   const trimmed = String(text || '').trim();
@@ -159,13 +176,16 @@ async function callRemoteMcp({
     }
   }
 
+  let activeSessionId = cachedSessionId;
+
   const runWithInit = async (forceInit) => {
     let sid = forceInit ? null : cachedSessionId;
     if (!sid && method !== 'initialize') {
       const init = await initializeSession({ url: cleanUrl, apiKey, customHeaders, timeoutMs, fetchImpl });
       sid = init.sessionId;
+      if (sid) activeSessionId = sid;
       if (cacheKey && sid) {
-        sessionCache.set(cacheKey, { sessionId: sid, expiresAt: Date.now() + SESSION_TTL_MS });
+        setCachedSession(cacheKey, sid);
       }
     }
 
@@ -182,8 +202,9 @@ async function callRemoteMcp({
       },
     });
 
-    if (cacheKey && res.sessionId) {
-      sessionCache.set(cacheKey, { sessionId: res.sessionId, expiresAt: Date.now() + SESSION_TTL_MS });
+    if (res.sessionId) {
+      activeSessionId = res.sessionId;
+      if (cacheKey) setCachedSession(cacheKey, res.sessionId);
     }
     return res;
   };
@@ -192,6 +213,7 @@ async function callRemoteMcp({
   // Stale session retry once
   if (!rpcRes.ok && cachedSessionId && [400, 404, 410].includes(rpcRes.status)) {
     if (cacheKey) sessionCache.delete(cacheKey);
+    activeSessionId = null;
     rpcRes = await runWithInit(true);
   }
 
@@ -212,7 +234,7 @@ async function callRemoteMcp({
 
   return {
     result: parsed.result ?? parsed,
-    sessionId: rpcRes.sessionId || cachedSessionId || null,
+    sessionId: rpcRes.sessionId || activeSessionId || null,
   };
 }
 

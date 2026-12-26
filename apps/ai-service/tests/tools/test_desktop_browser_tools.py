@@ -24,7 +24,7 @@ from src.tools.definitions.desktop_browser import (
 @pytest.mark.asyncio
 async def test_desktop_bridge_status_and_browser_open_scope_company_id():
     mock_client = AsyncMock()
-    mock_client.request_capability = AsyncMock(
+    mock_client._request = AsyncMock(
         side_effect=[
             {"success": True, "online": True, "count": 1, "bridges": [{"deviceId": "dev_1"}]},
             {"success": True, "ok": True, "data": {"profileId": "cli_swan", "url": "https://adsmanager.facebook.com", "title": "Meta Ads"}},
@@ -46,9 +46,11 @@ async def test_desktop_bridge_status_and_browser_open_scope_company_id():
         assert snap["untrusted"] is True
         assert "security_note" in snap
 
-    assert mock_client.request_capability.await_count == 3
-    open_call = mock_client.request_capability.await_args_list[1]
+    assert mock_client._request.await_count == 3
+    open_call = mock_client._request.await_args_list[1]
     assert open_call.args[1] == "/api/v1/agent/desktop/commands"
+    assert open_call.kwargs["headers"] == {"x-company-id": "comp_1"}
+    assert open_call.kwargs["max_attempts"] == 1
     assert open_call.kwargs["json_body"]["kind"] == "browser"
     assert open_call.kwargs["json_body"]["action"] == "open"
     assert open_call.kwargs["json_body"]["payload"]["profileId"] == "cli_swan"
@@ -57,7 +59,7 @@ async def test_desktop_bridge_status_and_browser_open_scope_company_id():
 @pytest.mark.asyncio
 async def test_desktop_browser_act_and_local_mcp_tools():
     mock_client = AsyncMock()
-    mock_client.request_capability = AsyncMock(
+    mock_client._request = AsyncMock(
         side_effect=[
             {"success": True, "ok": True, "data": {"clicked": True}},
             {"success": True, "ok": True, "data": {"servers": [{"serverName": "pw", "tools": [{"name": "browser_snapshot"}]}]}},

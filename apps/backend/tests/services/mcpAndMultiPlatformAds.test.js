@@ -27,7 +27,8 @@ describe('remoteMcpClientService (Streamable HTTP MCP)', () => {
       return {
         ok: true,
         status: 200,
-        headers: new Map([['mcp-session-id', 'sess_meta_123']]),
+        // Intentionally omit mcp-session-id on tools/list response to verify first-call sessionId retention
+        headers: new Map(),
         text: async () => JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { tools: [{ name: 'get_ad_accounts' }] } }),
       };
     });

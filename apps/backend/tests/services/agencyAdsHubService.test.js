@@ -112,13 +112,29 @@ describe('agencyAdsHubService', () => {
       dailyBudget: 500,
       primaryText: 'سيروم طبيعي',
       headline: 'خصم 20%',
+      destinationUrl: 'https://noor.shop/serum?product_id=42&variant=red',
       prisma,
     });
     expect(draft.status).toBe('DRAFT');
+    expect(draft.destinationUrl).toContain('product_id=42');
+    expect(draft.destinationUrl).toContain('variant=red');
     expect(draft.destinationUrl).toContain('utm_source=meta');
-    expect(draft.destinationUrl).toContain('noor.shop/serum');
 
-    const createCampaign = jest.fn(async () => ({ id: 'meta_camp_999' }));
+    // Rejects unsafe URL scheme
+    await expect(
+      agencyAdsHub.createClientAdDraft({
+        agencyCompanyId: 'agency_1',
+        clientId: 'cli_off',
+        platform: 'meta',
+        campaignName: 'Bad Url',
+        dailyBudget: 200,
+        destinationUrl: 'javascript:alert(1)',
+        prisma,
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    // Real FacebookAdsService.createCampaign returns `{ success: true, campaignId, data }`
+    const createCampaign = jest.fn(async () => ({ success: true, campaignId: 'meta_camp_999', data: { id: 'meta_camp_999' } }));
     const pub = await agencyAdsHub.publishClientAdDraft({
       agencyCompanyId: 'agency_1',
       clientId: 'cli_off',
@@ -131,8 +147,56 @@ describe('agencyAdsHubService', () => {
     expect(pub.success).toBe(true);
     expect(pub.draft.status).toBe('PUBLISHED');
     expect(pub.draft.externalIds.campaignId).toBe('meta_camp_999');
-    expect(createCampaign).toHaveBeenCalledWith(expect.objectContaining({ status: 'PAUSED' }));
+    expect(createCampaign).toHaveBeenCalledWith(expect.objectContaining({ status: 'PAUSED', specialAdCategories: [] }));
     expect(prisma.getState().copilotAuditLog).toHaveLength(1);
+  });
+
+  test('surfaces Meta API failures from createCampaign/updateCampaign instead of writing false audit logs', async () => {
+    const prisma = makeMockPrisma([
+      {
+        id: 'cli_fail',
+        name: 'Fail Store',
+        status: 'active',
+        adAccountId: 'act_999888',
+        adProfile: { brand: { websiteUrl: 'https://fail.shop' }, guardrails: { maxDailyBudget: 1000 } },
+      },
+    ]);
+
+    const draft = await agencyAdsHub.createClientAdDraft({
+      agencyCompanyId: 'agency_1',
+      clientId: 'cli_fail',
+      platform: 'meta',
+      campaignName: 'Fail Test',
+      dailyBudget: 300,
+      prisma,
+    });
+
+    await expect(
+      agencyAdsHub.publishClientAdDraft({
+        agencyCompanyId: 'agency_1',
+        clientId: 'cli_fail',
+        draftId: draft.id,
+        prisma,
+        metaServiceFactory: () => ({
+          createCampaign: async () => ({ success: false, error: 'Ad account disabled by Meta' }),
+        }),
+      }),
+    ).rejects.toThrow(/Ad account disabled by Meta/);
+
+    await expect(
+      agencyAdsHub.executeClientAdAction({
+        agencyCompanyId: 'agency_1',
+        clientId: 'cli_fail',
+        actionType: 'PAUSE',
+        campaignId: 'camp_404',
+        prisma,
+        metaServiceFactory: () => ({
+          updateCampaign: async () => ({ success: false, error: { error: { message: 'Missing ads_management permission' } } }),
+        }),
+      }),
+    ).rejects.toThrow(/Missing ads_management permission/);
+
+    expect(prisma.getState().copilotAuditLog).toHaveLength(0);
   });
 
   test('enforces ±25% spend guardrail on client ad actions and builds portfolio KILL/SCALE digest', async () => {

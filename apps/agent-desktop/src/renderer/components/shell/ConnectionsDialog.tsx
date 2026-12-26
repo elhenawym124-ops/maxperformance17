@@ -186,6 +186,7 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
                 onChange={(e) => {
                   setProvider(e.target.value as ConnectionProvider);
                   setFieldValue('');
+                  setSecretToken('');
                 }}
                 className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-sm text-foreground focus:border-petrol focus:outline-none"
               >

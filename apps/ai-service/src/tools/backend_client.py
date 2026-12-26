@@ -180,6 +180,7 @@ class BackendClient:
         params: dict[str, Any] | None = None,
         json_body: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
+        max_attempts: int | None = None,
     ) -> dict[str, Any]:
         """Make an HTTP request with error extraction, idempotency protection, and retry logic."""
         client = await self._get_client()
@@ -189,9 +190,12 @@ class BackendClient:
         if is_mutating and "Idempotency-Key" not in req_headers:
             import uuid as _uuid
             req_headers["Idempotency-Key"] = f"ai-{_uuid.uuid4().hex}"
-        max_attempts = 1 if (is_mutating and not req_headers.get("Idempotency-Key")) else 3
+        if max_attempts is None:
+            attempts = 1 if (is_mutating and not req_headers.get("Idempotency-Key")) else 3
+        else:
+            attempts = max(1, min(int(max_attempts), 3))
         last_error: Exception | None = None
-        for attempt in range(max_attempts):
+        for attempt in range(attempts):
             try:
                 response = await client.request(
                     method,
@@ -235,17 +239,17 @@ class BackendClient:
                     field=err_field,
                     details=err_data,
                 )
-                if attempt < 2:
+                if attempt < attempts - 1:
                     await asyncio.sleep(2 ** attempt)
             except BackendAPIError:
                 raise
             except httpx.HTTPStatusError as e:
                 last_error = e
-                if attempt < 2:
+                if attempt < attempts - 1:
                     await asyncio.sleep(2 ** attempt)
             except httpx.RequestError as e:
                 last_error = e
-                if attempt < 2:
+                if attempt < attempts - 1:
                     await asyncio.sleep(2 ** attempt)
 
         if isinstance(last_error, BackendAPIError):

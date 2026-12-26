@@ -82,7 +82,7 @@ async def _dispatch_desktop(
     if not company_id:
         return {"success": False, "error": "company_id is required"}
     try:
-        res = await get_backend_client().request_capability(
+        res = await get_backend_client()._request(
             "POST",
             "/api/v1/agent/desktop/commands",
             json_body={
@@ -92,6 +92,8 @@ async def _dispatch_desktop(
                 "payload": payload or {},
                 "timeoutMs": timeout_ms,
             },
+            headers={"x-company-id": company_id},
+            max_attempts=1,
         )
         return res if isinstance(res, dict) else {"success": True, "data": res}
     except BackendAPIError as exc:
@@ -108,10 +110,12 @@ async def desktop_bridge_status(input_data: DesktopBridgeStatusInput) -> dict[st
     if not company_id:
         return {"success": False, "error": "company_id is required"}
     try:
-        return await get_backend_client().request_capability(
+        return await get_backend_client()._request(
             "GET",
             "/api/v1/agent/desktop/status",
             params={"companyId": company_id},
+            headers={"x-company-id": company_id},
+            max_attempts=1,
         )
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}

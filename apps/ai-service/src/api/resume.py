@@ -105,7 +105,17 @@ async def _run_post_approval_continuation(
             company_id=company_id,
             customer_id=customer_id,
             session=session,
-            is_merchant=channel.lower() in ("merchant", "dashboard", "admin", "studio", "copilot"),
+            is_merchant=channel.lower() in (
+                "merchant",
+                "dashboard",
+                "admin",
+                "studio",
+                "copilot",
+                "desktop",
+                "agent_studio",
+                "agent-studio",
+                "whatsapp_admin",
+            ),
             channel=channel,
             agent_id=agent_id,
         )

@@ -1487,10 +1487,24 @@ router.post('/connections/execute/calendar-list', async (req, res) => {
 
 router.post('/mcp/ping', requireOwnerOrAdmin, async (req, res) => {
   try {
+    const companyId = getCompanyId(req);
     const url = String(req.body?.url || '').trim();
+    let apiKey = req.body?.apiKey || null;
+    let customHeaders = null;
+    if (!apiKey && companyId) {
+      const rows = await agentConnectionsService.listConnectionsRaw(companyId, 'remote_mcp');
+      const matched = req.body?.connectionId
+        ? rows.find((r) => r.id === req.body.connectionId)
+        : rows.find((r) => String(r.config?.url || '').trim() === url);
+      if (matched) {
+        apiKey = matched.config?.apiKey || matched.config?.accessToken || matched.config?.token || null;
+        customHeaders = matched.config?.headers || null;
+      }
+    }
     const ping = await remoteMcpClientService.pingRemoteMcp({
       url,
-      apiKey: req.body?.apiKey || null,
+      apiKey,
+      customHeaders,
     });
     return res.json({ success: true, status: 200, latencyMs: ping.latencyMs, serverInfo: ping.serverInfo });
   } catch (error) {
@@ -1524,7 +1538,7 @@ router.post('/desktop/register', async (req, res) => {
   try {
     const companyId = await resolveVerifiedDesktopCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح بتسجيل جهاز لهذه الشركة' });
-    const record = agentDesktopBridgeService.registerBridge({
+    const record = await agentDesktopBridgeService.registerBridgeAsync({
       companyId,
       deviceId: req.body?.deviceId,
       userId: req.user?.id || null,
@@ -1544,7 +1558,7 @@ router.get('/desktop/status', async (req, res) => {
   try {
     const companyId = await resolveVerifiedDesktopCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'companyId is required' });
-    return res.json({ success: true, ...agentDesktopBridgeService.getBridgeStatus(companyId) });
+    return res.json({ success: true, ...(await agentDesktopBridgeService.getBridgeStatusAsync(companyId)) });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }
@@ -1576,7 +1590,7 @@ router.post('/desktop/commands/:commandId/result', async (req, res) => {
   try {
     const companyId = await resolveVerifiedDesktopCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح بالرد على أمر هذه الشركة' });
-    const outcome = agentDesktopBridgeService.resolveCommand({
+    const outcome = await agentDesktopBridgeService.resolveCommandAsync({
       companyId,
       commandId: req.params.commandId,
       deviceId: req.body?.deviceId || null,
