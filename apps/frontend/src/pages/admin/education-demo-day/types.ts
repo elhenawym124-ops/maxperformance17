@@ -1,3 +1,4 @@
+// Demo Day events, attendees, registrations, and auto lead distribution types
 export interface DemoDayEvent {
   id: string;
   companyId: string;

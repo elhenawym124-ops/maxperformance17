@@ -95,7 +95,7 @@ class AdAngleDraft(BaseModel):
     age_min: int = Field(default=18, description="Minimum age")
     age_max: int = Field(default=45, description="Maximum age")
     image_url: str | None = Field(default=None, description="Image creative URL")
-    video_url: str | None = Field(default=None, description="Optional video creative URL (switches creativeType to SINGLE_VIDEO)")
+    video_url: str | None = Field(default=None, description="Optional video creative URL (uses SINGLE_VIDEO creativeType)")
     notes: str | None = Field(default=None, description="Strategy rationale or key selling points")
     placement_type: str | None = Field(default="AUTOMATIC", description="AUTOMATIC or MANUAL placements")
     placements: list[str] | None = Field(default=None, description="List of placements if MANUAL (e.g. ['FACEBOOK_FEED', 'INSTAGRAM_FEED', 'FACEBOOK_REELS', 'INSTAGRAM_REELS'])")
