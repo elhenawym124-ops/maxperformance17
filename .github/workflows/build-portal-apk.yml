@@ -88,6 +88,30 @@ jobs:
         shell: bash
         run: node apps/portal-mobile/scripts/configure-shell.cjs --verify
 
+      - name: Prepare Signing Keystore & Google Services
+        working-directory: apps/portal-mobile/android/app
+        shell: bash
+        env:
+          PORTAL_KEYSTORE_B64: ${{ secrets.ANDROID_PORTAL_KEYSTORE_BASE64 }}
+          PORTAL_GOOGLE_SERVICES: ${{ secrets.ANDROID_PORTAL_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$PORTAL_KEYSTORE_B64" ]; then
+            echo "❌ ANDROID_PORTAL_KEYSTORE_BASE64 is not set."
+            exit 1
+          fi
+          printf '%s' "$PORTAL_KEYSTORE_B64" | base64 -d > maxp-portal.keystore
+
+          if [ -n "$PORTAL_GOOGLE_SERVICES" ]; then
+            if printf '%s' "$PORTAL_GOOGLE_SERVICES" | grep -qE '^\s*\{'; then
+              printf '%s\n' "$PORTAL_GOOGLE_SERVICES" > google-services.json
+            else
+              printf '%s\n' "$PORTAL_GOOGLE_SERVICES" | base64 -d > google-services.json
+            fi
+            echo "✅ google-services.json loaded from GitHub Secrets."
+          else
+            echo "ℹ️ No ANDROID_PORTAL_GOOGLE_SERVICES_JSON secret: these builds go out without push notifications."
+          fi
+
       - name: Install Dependencies & Sync Capacitor Android
         working-directory: apps/portal-mobile
         shell: bash
@@ -100,45 +124,13 @@ jobs:
           npx cap sync android
           node scripts/configure-shell.cjs --verify
 
-      - name: Prepare Optional Signing Keystore & Google Services
-        working-directory: apps/portal-mobile/android/app
-        shell: bash
-        env:
-          PORTAL_KEYSTORE_B64: ${{ secrets.ANDROID_PORTAL_KEYSTORE_BASE64 }}
-          FALLBACK_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          PORTAL_GOOGLE_SERVICES: ${{ secrets.ANDROID_PORTAL_GOOGLE_SERVICES_JSON }}
-        run: |
-          KEYSTORE_B64="${PORTAL_KEYSTORE_B64:-$FALLBACK_KEYSTORE_B64}"
-          if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s\n' "$KEYSTORE_B64" | base64 -d > maxp-portal-release.keystore
-            cp -f maxp-portal-release.keystore maxp-release.keystore
-            echo "✅ Release keystore loaded from GitHub Secrets."
-          elif [ -f "maxp-portal-release.keystore" ] || [ -f "maxp-release.keystore" ]; then
-            echo "ℹ️ Using existing repository keystore."
-          else
-            echo "ℹ️ No release keystore configured; Gradle will fall back to configured debug/signing settings."
-          fi
-
-          if [ -n "$PORTAL_GOOGLE_SERVICES" ]; then
-            if printf '%s' "$PORTAL_GOOGLE_SERVICES" | grep -qE '^\s*\{'; then
-              printf '%s\n' "$PORTAL_GOOGLE_SERVICES" > google-services.json
-            else
-              printf '%s\n' "$PORTAL_GOOGLE_SERVICES" | base64 -d > google-services.json
-            fi
-            echo "✅ google-services.json loaded from GitHub Secrets."
-          else
-            echo "ℹ️ No ANDROID_PORTAL_GOOGLE_SERVICES_JSON secret provided; skipping."
-          fi
-
       - name: Build & Verify Flavor APK(s)
         id: build-apks
         shell: bash
         env:
           REQUESTED_FLAVOR: ${{ github.event.inputs.flavor || 'all' }}
           BUILD_TYPE: ${{ github.event.inputs.build_type || 'release' }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PORTAL_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_PORTAL_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_PORTAL_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_PORTAL_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PORTAL_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
 
@@ -267,6 +259,21 @@ jobs:
           }
           EOF
             echo "✅ Prepared $TARGET_APK ($FILE_SIZE_FORMATTED, sha256=$APK_SHA256)"
+          done
+
+      # Android refuses to install an unsigned APK, and to update one signed with another key.
+      - name: Check the Signatures Before Publishing
+        if: ${{ github.event.inputs.deploy_to_server != 'false' }}
+        shell: bash
+        env:
+          EXPECTED_CERT_SHA256: f8c84d291b8c922c4b4bd6b9c7ba8c2dc140ee37c434f01bcd3d640a4d8313ca
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          for APK in dist-apks/maxp-*.apk; do
+            echo "🔏 $APK"
+            "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+            grep -qi "certificate SHA-256 digest: $EXPECTED_CERT_SHA256" certs.txt || { echo "❌ Unexpected signing key."; exit 1; }
           done
 
       - name: Upload Portal APK Artifacts

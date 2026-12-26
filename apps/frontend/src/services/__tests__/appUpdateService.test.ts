@@ -132,6 +132,25 @@ describe('appUpdateService', () => {
       expect(current.build).toBe(15);
     });
 
+    it('does not push the employee app on people using one of the other apps', async () => {
+      const shell = (id: string) => ({
+        isNativePlatform: () => true,
+        Plugins: { App: { getInfo: async () => ({ id, version: '1.0.0', build: '1' }) } },
+      });
+      (global as any).fetch = jest.fn(async () => ({
+        ok: true,
+        json: async () => ({ data: { latestVersion: '1.3.1', latestVersionCode: 15, minRequiredVersion: '1.0.8' } }),
+      }));
+      try {
+        (window as any).Capacitor = shell('online.maxp.courier');
+        expect((await checkAppUpdate()).hasUpdate).toBe(false);
+        (window as any).Capacitor = shell('online.maxp.app');
+        expect(await checkAppUpdate()).toMatchObject({ hasUpdate: true, isMandatory: true });
+      } finally {
+        delete (window as any).Capacitor;
+      }
+    });
+
     it('returns fail-open APP_VERSION_UNKNOWN when current version is unknown', async () => {
       const result = await checkAppUpdate();
       expect(result.hasUpdate).toBe(false);

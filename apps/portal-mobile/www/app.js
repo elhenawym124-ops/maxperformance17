@@ -677,8 +677,14 @@
     if (typeof fetch !== 'function' || !els.updateBanner) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-    var currentVersionCode = Number(state.config.versionCode || 1);
-    var appKey = encodeURIComponent(state.config.appKey || 'portal');
+    var currentVersionCode = 1;
+    var appPlugin = getCapPlugin('App');
+    if (appPlugin && typeof appPlugin.getInfo === 'function') {
+      try {
+        currentVersionCode = Number((await appPlugin.getInfo()).build) || 1;
+      } catch (_) {}
+    }
+    var appKey = encodeURIComponent(state.config.flavor);
     var url = DEFAULT_API_BASE + '/api/v1/app/version/android?app=' + appKey;
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = controller
@@ -698,11 +704,11 @@
       var json = await res.json();
       var data = json && json.data && typeof json.data === 'object' ? json.data : json;
       var latestCode = Number(data && data.latestVersionCode);
-      var downloadUrl = data && typeof data.apkDownloadUrl === 'string' ? data.apkDownloadUrl.trim() : '';
+      var downloadUrl = data && typeof data.downloadUrl === 'string' ? data.downloadUrl.trim() : '';
       if (!Number.isFinite(latestCode) || latestCode <= currentVersionCode) return;
       if (downloadUrl.indexOf('https://') !== 0) return;
 
-      var verName = data && data.latestVersionName ? String(data.latestVersionName).trim().replace(/^v/i, '') : '';
+      var verName = data && data.latestVersion ? String(data.latestVersion).trim().replace(/^v/i, '') : '';
       if (els.updateTitle) {
         els.updateTitle.textContent = verName ? 'تحديث متاح v' + verName : 'تحديث متاح';
       }

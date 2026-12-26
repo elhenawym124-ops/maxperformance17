@@ -205,8 +205,6 @@ test('www/app.js non-blocking version banner shows on newer https release, dismi
             ok: true,
             json: async () => ({
               flavor: 'portal',
-              appKey: 'portal',
-              versionCode: 1,
               portals: [{ key: 'parent', label: 'ولي الأمر', loginPath: '/parent/login' }],
             }),
           };
@@ -229,8 +227,8 @@ test('www/app.js non-blocking version banner shows on newer https release, dismi
     json: async () => ({
       data: {
         latestVersionCode: 3,
-        latestVersionName: '1.3.0',
-        apkDownloadUrl: 'https://maxp.online/downloads/portal-v1.3.0.apk',
+        latestVersion: '1.3.0',
+        downloadUrl: 'https://maxp.online/downloads/portal-v1.3.0.apk',
       },
     }),
   }));
@@ -253,11 +251,19 @@ test('www/app.js non-blocking version banner shows on newer https release, dismi
     ok: true,
     json: async () => ({
       latestVersionCode: 5,
-      latestVersionName: '2.0.0',
-      apkDownloadUrl: 'http://insecure.example.com/app.apk',
+      latestVersion: '2.0.0',
+      downloadUrl: 'http://insecure.example.com/app.apk',
     }),
   }));
   assert.equal(el3.updateBanner.classList.contains('hidden'), true);
+});
+
+test('push is left out of builds that have no Firebase settings', () => {
+  const config = fs.readFileSync(path.join(ROOT_DIR, 'capacitor.config.ts'), 'utf8');
+  assert.match(config, /existsSync\('android\/app\/google-services\.json'\)/);
+  const workflow = fs.readFileSync(path.join(ROOT_DIR, '..', '..', '.github', 'workflows', 'build-portal-apk.yml'), 'utf8');
+  // The plugin list is decided during the sync, so the settings have to be in place before it.
+  assert.ok(workflow.indexOf('> google-services.json') < workflow.indexOf('npx cap sync android'));
 });
 
 test('CLI configure and --verify work end-to-end', () => {
