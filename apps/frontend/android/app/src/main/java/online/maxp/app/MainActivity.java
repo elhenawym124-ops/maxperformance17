@@ -33,7 +33,7 @@ public class MainActivity extends BridgeActivity {
                 settings.setMediaPlaybackRequiresUserGesture(false);
                 String currentUa = settings.getUserAgentString();
                 if (currentUa != null && !currentUa.contains("MaxP-Native-Android")) {
-                    String versionName = "1.3.0";
+                    String versionName = "1.3.1";
                     try {
                         versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                     } catch (Exception ignored) {}

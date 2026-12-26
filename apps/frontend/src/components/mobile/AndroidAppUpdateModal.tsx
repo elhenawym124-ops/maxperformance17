@@ -20,6 +20,7 @@ import {
   getAndroidDownloadUrl,
   exitAndroidApp,
   isAndroidAppEnvironment,
+  FIRST_BUILD_WITH_CURRENT_KEY,
   UpdateCheckResult,
 } from '../../services/appUpdateService';
 import { cn } from '@/lib/utils';
@@ -155,6 +156,7 @@ export const AndroidAppUpdateModal: React.FC<AndroidAppUpdateModalProps> = ({
   const { versionInfo, isMandatory, currentVersion } = updateData;
   const latestVersion = versionInfo.latestVersion;
   const isEnforced = isMandatory;
+  const mustRemoveOldApp = updateData.currentVersionCode < FIRST_BUILD_WITH_CURRENT_KEY;
   const resolvedApkUrl = getAndroidDownloadUrl(versionInfo.directApkUrl || versionInfo.downloadUrl);
 
   const handleDownload = () => {
@@ -337,9 +339,19 @@ export const AndroidAppUpdateModal: React.FC<AndroidAppUpdateModalProps> = ({
           <div className="p-3 bg-primary/10 border border-primary/20 rounded-xl flex flex-col gap-2 text-xs text-primary">
             <div className="flex items-start gap-2">
               <Download className="size-4 text-primary shrink-0 mt-0.5" />
-              <p className="leading-relaxed">
-                عند الضغط على التحديث، سيتم توجيه هاتفك لتحميل ملف <code className="text-foreground font-mono bg-muted px-1 py-0.5 rounded text-[11px]">MaxP.apk</code> مباشرة عبر المتصفح. افتح الملف واضغط على <strong className="text-foreground">"تثبيت"</strong> لإكمال التحديث.
-              </p>
+              {mustRemoveOldApp ? (
+                <ol className="list-decimal ps-4 space-y-1 leading-relaxed">
+                  <li>نزّل ملف التحديث.</li>
+                  <li>
+                    <strong className="text-foreground">امسح تطبيق MaxP الحالي من الهاتف.</strong> بياناتك محفوظة على حسابك.
+                  </li>
+                  <li>افتح الملف من التنزيلات واضغط "تثبيت".</li>
+                </ol>
+              ) : (
+                <p className="leading-relaxed">
+                  عند الضغط على التحديث، سيتم توجيه هاتفك لتحميل ملف <code className="text-foreground font-mono bg-muted px-1 py-0.5 rounded text-[11px]">MaxP.apk</code> مباشرة عبر المتصفح. افتح الملف واضغط على <strong className="text-foreground">"تثبيت"</strong> لإكمال التحديث.
+                </p>
+              )}
             </div>
 
             {downloadStarted && (

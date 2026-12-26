@@ -529,7 +529,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "أندرويد",
     platform: "أندرويد (Android 7.0+)",
     platformEn: "Android APK",
-    version: "v1.3.0",
+    version: "v1.3.1",
     releaseDate: "2026-12",
     icon: Smartphone,
     summary: "تسجيل الحضور بالموقع، والمحادثات والطلبات والمهام، مع إشعارات فورية على الهاتف.",
@@ -559,6 +559,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
         "تثبيت مباشر وسريع لملف الـ APK دون الحاجة لتسجيل حساب على متجر خارجي.",
       ],
       minRequirements: [
+        "امسح أي نسخة أقدم من 1.3.1 من الهاتف قبل التثبيت.",
         "أجهزة أندرويد بنظام Android 7.0 أو أحدث مع خدمات الموقع الجغرافي.",
         "اتصال إنترنت.",
         "إذن الموقع الجغرافي (GPS) لتسجيل الحضور.",
@@ -568,7 +569,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       changelog: [
         {
-          version: "v1.3.0",
+          version: "v1.3.1",
           date: "2026-12",
           changes: [
             "حجم أصغر بكثير، مع تفعيل بصمة الموقع والرسائل الصوتية وحفظ الملفات والطباعة.",

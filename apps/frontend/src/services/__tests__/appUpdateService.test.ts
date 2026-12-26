@@ -128,8 +128,8 @@ describe('appUpdateService', () => {
     it('returns known: false when Capacitor App plugin is not available in web without debug flag', async () => {
       const current = await getCurrentAppVersion();
       expect(current.known).toBe(false);
-      expect(current.version).toBe('1.3.0');
-      expect(current.build).toBe(14);
+      expect(current.version).toBe('1.3.1');
+      expect(current.build).toBe(15);
     });
 
     it('returns fail-open APP_VERSION_UNKNOWN when current version is unknown', async () => {

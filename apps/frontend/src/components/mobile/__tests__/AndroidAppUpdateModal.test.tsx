@@ -69,6 +69,9 @@ describe('AndroidAppUpdateModal', () => {
       expect(screen.getByText('تحديث إلزامي فوري')).toBeInTheDocument();
     });
 
+    // Builds signed with the older key cannot be updated in place
+    expect(screen.getByText('امسح تطبيق MaxP الحالي من الهاتف.')).toBeInTheDocument();
+
     expect(screen.getByText('v1.0.6')).toBeInTheDocument();
     expect(screen.getByText('v1.0.8')).toBeInTheDocument();
     expect(screen.getByText('تحديث أمني وإصلاحات هامة')).toBeInTheDocument();
@@ -88,6 +91,22 @@ describe('AndroidAppUpdateModal', () => {
     const exitBtn = screen.getByText('إغلاق التطبيق لعدم الرغبة في التحديث الآن');
     fireEvent.click(exitBtn);
     expect(appUpdateService.exitAndroidApp).toHaveBeenCalled();
+  });
+
+  it('installs over the current app when both share the signing key', async () => {
+    (appUpdateService.checkAppUpdate as jest.Mock).mockResolvedValue({
+      hasUpdate: true,
+      isMandatory: false,
+      currentVersion: '1.3.1',
+      currentVersionCode: 15,
+      versionInfo: { platform: 'android', latestVersion: '1.4.0', latestVersionCode: 16, forceUpdate: false, downloadUrl: 'x' },
+    });
+    (appUpdateService.shouldShowUpdateModal as jest.Mock).mockReturnValue(true);
+
+    render(<AndroidAppUpdateModal />);
+
+    expect(await screen.findByText('MaxP.apk')).toBeInTheDocument();
+    expect(screen.queryByText('امسح تطبيق MaxP الحالي من الهاتف.')).toBeNull();
   });
 
   it('renders optional update modal with snooze option and close button', async () => {

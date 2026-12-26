@@ -7,8 +7,8 @@ android {
         applicationId "online.maxp.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 14
-        versionName "1.3.0"
+        versionCode 15
+        versionName "1.3.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -18,32 +18,16 @@ android {
     }
     signingConfigs {
         release {
-            def keystoreFile = file("maxp-release.keystore")
-            if (keystoreFile.exists()) {
-                def storePass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                def keyPass = System.getenv("ANDROID_KEY_PASSWORD")
-                if (storePass && keyPass) {
-                    storeFile keystoreFile
-                    storePassword storePass
-                    keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "maxp"
-                    keyPassword keyPass
-                } else {
-                    // No hardcoded password fallback: without the secrets the
-                    // release build stays debug-signed instead of leaking a key.
-                    logger.warn("[signing] ANDROID_KEYSTORE_PASSWORD/ANDROID_KEY_PASSWORD missing — release stays debug-signed.")
-                }
-            }
+            // The key is never kept in the repository: the release workflow writes it from a secret.
+            storeFile file("maxp-app.keystore")
+            storePassword System.getenv("ANDROID_APP_KEYSTORE_PASSWORD")
+            keyAlias "maxp-app"
+            keyPassword System.getenv("ANDROID_APP_KEYSTORE_PASSWORD")
         }
     }
     buildTypes {
         release {
-            if (file("maxp-release.keystore").exists()) {
-                if (System.getenv("ANDROID_KEYSTORE_PASSWORD") && System.getenv("ANDROID_KEY_PASSWORD")) {
-                    signingConfig signingConfigs.release
-                } else {
-                    signingConfig signingConfigs.debug
-                }
-            }
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

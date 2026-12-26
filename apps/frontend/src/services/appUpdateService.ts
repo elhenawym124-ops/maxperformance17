@@ -37,8 +37,10 @@ export interface UpdateCheckResult {
   error?: string | null;
 }
 
-const DEFAULT_CURRENT_VERSION = '1.3.0';
-const DEFAULT_CURRENT_BUILD = 14;
+const DEFAULT_CURRENT_VERSION = '1.3.1';
+const DEFAULT_CURRENT_BUILD = 15;
+/** Android refuses to update builds before this one (older signing key): they have to be removed first. */
+export const FIRST_BUILD_WITH_CURRENT_KEY = 15;
 const DISMISSED_UPDATE_KEY = 'maxp_dismissed_update';
 const SNOOZE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours snooze for optional updates
 
