@@ -155,6 +155,7 @@ export interface ShippingCompanyRow {
   failed: number;
   cancelled: number;
   inProgress: number;
+  awaitingPickup?: number;
   resolvedCount?: number;
   deliveryRate: number;
   returnRate: number;
@@ -176,6 +177,7 @@ export interface ShippingCompanyTotals {
   failed: number;
   cancelled: number;
   inProgress: number;
+  awaitingPickup?: number;
   resolvedCount?: number;
   deliveryRate: number;
   returnRate: number;

@@ -648,6 +648,11 @@ const CARRIER_CANCELLED_STATUSES = new Set(['CANCELLED', 'CANCELED', 'ARCHIVED']
 const CARRIER_CANCELLED_ORDER_STATUSES = new Set([
   'CANCELLED', 'CANCELED', 'DUPLICATE_ORDER', 'TRASH', 'SHORTAGE_FAILED', 'NOT_SHIPPED',
 ]);
+const CARRIER_AWAITING_PICKUP_STATUSES = new Set([
+  'PENDING', 'CREATED', 'BOOKED', 'WAITING', 'NEW', 'DRAFT', 'OPEN',
+  'PICKUP_REQUESTED', 'WAITING_FOR_PICKUP', 'AWAITING_PICKUP',
+  'TURBO_SENT', 'TURBO_SAVED', 'INCOMPLETE',
+]);
 const STANDARD_PROVIDER_KEYS = new Set(['TURBO', 'BOSTA', 'QP_EXPRESS', 'HASHTAG', 'LG_EXPRESS', 'MEGA']);
 const TURBO_META_RETURN_CODES = new Set(['5', '11', '12', '14', '16', '17', '20']);
 const TURBO_META_DELIVERED_CODES = new Set(['7', '8', '19']);
@@ -656,11 +661,27 @@ const STAGE_TO_BUCKET = {
   delivered: 'delivered',
   remitted: 'delivered',
   returned_to_company: 'returned',
+  returned_to_customer: 'returned',
   returned_received: 'returned',
   returned_missing: 'returned',
   returned_destroyed: 'returned',
   cancelled: 'cancelled',
+  archived: 'cancelled',
+  turbo_sent: 'awaitingPickup',
+  incomplete: 'awaitingPickup',
 };
+const DEDUPE_BUCKET_PRIORITY = {
+  delivered: 6,
+  returned: 5,
+  failed: 4,
+  inProgress: 3,
+  awaitingPickup: 2,
+  cancelled: 1,
+};
+
+function isUnresolvedCarrierBucket(bucket) {
+  return bucket === 'inProgress' || bucket === 'awaitingPickup';
+}
 
 function classifySingleStatusBucket(rawStatus) {
   const raw = String(rawStatus || '').trim();
@@ -670,6 +691,7 @@ function classifySingleStatusBucket(rawStatus) {
   if (CARRIER_RETURNED_STATUSES.has(upper)) return 'returned';
   if (CARRIER_FAILED_STATUSES.has(upper)) return 'failed';
   if (CARRIER_CANCELLED_STATUSES.has(upper)) return 'cancelled';
+  if (CARRIER_AWAITING_PICKUP_STATUSES.has(upper)) return 'awaitingPickup';
 
   const stage = classifyCarrierShipmentStage(raw);
   if (STAGE_TO_BUCKET[stage]) return STAGE_TO_BUCKET[stage];
@@ -713,7 +735,7 @@ function classifyTerminalBucketFromMetadata(rawMeta) {
     // Skip ambiguous bare English "returned" when no explicit return code is present
     if (text.toLowerCase() === 'returned' && !TURBO_META_RETURN_CODES.has(codeStr)) continue;
     const bucket = classifySingleStatusBucket(text);
-    if (bucket && bucket !== 'inProgress') return bucket;
+    if (bucket && !isUnresolvedCarrierBucket(bucket)) return bucket;
   }
   return null;
 }
@@ -737,6 +759,7 @@ function hasCarrierReturnRequestRecord(returnRequests) {
 function classifyCarrierShipmentBucket({
   status,
   orderStatus,
+  orderCustomStatusCode,
   turboShipmentStatus,
   shipmentMetadata,
   orderTurboMetadata,
@@ -745,16 +768,17 @@ function classifyCarrierShipmentBucket({
 }) {
   const upper = String(status || '').trim().toUpperCase();
   if (upper === 'CLOSED') {
-    const ordBucket = classifyOrderStatusBucket(orderStatus);
+    const ordBucket = classifyOrderStatusBucket(orderStatus) || classifyOrderStatusBucket(orderCustomStatusCode);
     if (ordBucket) return ordBucket;
   }
 
   const primary = classifySingleStatusBucket(status);
-  if (primary && primary !== 'inProgress') return primary;
+  if (primary && !isUnresolvedCarrierBucket(primary)) return primary;
 
+  let turboBucket = null;
   if (isTurbo && turboShipmentStatus) {
-    const turboBucket = classifySingleStatusBucket(turboShipmentStatus);
-    if (turboBucket && turboBucket !== 'inProgress') return turboBucket;
+    turboBucket = classifySingleStatusBucket(turboShipmentStatus);
+    if (turboBucket && !isUnresolvedCarrierBucket(turboBucket)) return turboBucket;
   }
 
   const metaBucket =
@@ -764,15 +788,96 @@ function classifyCarrierShipmentBucket({
 
   // Fallback to parent order terminal state when shipment row is stuck in a pre-pickup
   // or stale non-terminal status (e.g. ON_CONFIRM turbo_sent waybills for CANCELLED /
-  // SHORTAGE_FAILED orders, or stale turbo_saved rows whose order is already RETURNED/DELIVERED).
-  const orderBucket = classifyOrderStatusBucket(orderStatus);
+  // SHORTAGE_FAILED / DUPLICATE_ORDER orders, or stale turbo_saved rows whose order is already RETURNED/DELIVERED).
+  const orderBucket =
+    classifyOrderStatusBucket(orderStatus) ||
+    classifyOrderStatusBucket(orderCustomStatusCode);
   if (orderBucket) return orderBucket;
 
   if (hasCarrierReturnRequestRecord(returnRequests)) {
     return 'returned';
   }
 
-  return 'inProgress';
+  if (primary === 'awaitingPickup' && turboBucket === 'inProgress') {
+    return 'inProgress';
+  }
+
+  return primary === 'awaitingPickup' ? 'awaitingPickup' : 'inProgress';
+}
+
+function pickCanonicalShipmentEntry(a, b) {
+  const rankA = DEDUPE_BUCKET_PRIORITY[a.bucket] || 0;
+  const rankB = DEDUPE_BUCKET_PRIORITY[b.bucket] || 0;
+  if (rankA !== rankB) return rankA > rankB ? a : b;
+  if (a.hasTracking !== b.hasTracking) return a.hasTracking ? a : b;
+  if (a.updatedMs !== b.updatedMs) return a.updatedMs > b.updatedMs ? a : b;
+  if (a.createdMs !== b.createdMs) return a.createdMs > b.createdMs ? a : b;
+  return a;
+}
+
+/**
+ * Deduplicate carrier report shipment rows:
+ * 1) Collapse duplicate Shipment rows for the same (orderId, carrierId) — e.g. concurrent
+ *    webhook + ON_CONFIRM writes creating two rows for one order on the same carrier.
+ * 2) Suppress superseded pre-pickup/incomplete rows (awaitingPickup) when the same order
+ *    was switched to a different carrier that has a live or newer shipment.
+ */
+function deduplicateCarrierReportEntries(entries, resolveCarrierId) {
+  const standalone = [];
+  const byOrderCarrier = new Map();
+
+  for (const entry of entries) {
+    const orderId = entry.shipment?.orderId || null;
+    if (!orderId) {
+      standalone.push(entry);
+      continue;
+    }
+    const key = `${orderId}::${entry.carrierId}`;
+    const existing = byOrderCarrier.get(key);
+    byOrderCarrier.set(key, existing ? pickCanonicalShipmentEntry(existing, entry) : entry);
+  }
+
+  const byOrder = new Map();
+  for (const entry of byOrderCarrier.values()) {
+    const orderId = entry.shipment.orderId;
+    if (!byOrder.has(orderId)) byOrder.set(orderId, []);
+    byOrder.get(orderId).push(entry);
+  }
+
+  const result = [...standalone];
+  for (const group of byOrder.values()) {
+    for (const entry of group) {
+      if (entry.bucket === 'awaitingPickup') {
+        const supersededInWindow = group.some((other) => (
+          other.carrierId !== entry.carrierId &&
+          other.bucket !== 'cancelled' &&
+          (other.bucket !== 'awaitingPickup' || other.createdMs > entry.createdMs)
+        ));
+        if (supersededInWindow) continue;
+
+        const orderSiblings = Array.isArray(entry.shipment?.order?.shipments)
+          ? entry.shipment.order.shipments
+          : [];
+        const supersededByOrderSibling = orderSiblings.some((sib) => {
+          if (!sib || sib.id === entry.shipment.id) return false;
+          const sibCarrierId = resolveCarrierId(
+            sib.shippingCompanyId,
+            sib.carrierType,
+            String(sib.carrierType || '').toUpperCase() === 'TURBO',
+          );
+          if (!sibCarrierId || sibCarrierId === entry.carrierId) return false;
+          const sibBucket = classifySingleStatusBucket(sib.status);
+          if (!sibBucket || sibBucket === 'cancelled') return false;
+          const sibCreatedMs = parseDateMs(sib.createdAt) ?? 0;
+          return sibBucket !== 'awaitingPickup' || sibCreatedMs > entry.createdMs;
+        });
+        if (supersededByOrderSibling) continue;
+      }
+      result.push(entry);
+    }
+  }
+
+  return result;
 }
 
 function resolveShipmentCodCollected(shipment, order) {
@@ -958,16 +1063,20 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
             orderId: true,
             shippingCompanyId: true,
             carrierType: true,
+            trackingNumber: true,
+            externalShipmentId: true,
             status: true,
             codAmount: true,
             collectedAmount: true,
             collectedAt: true,
             createdAt: true,
+            updatedAt: true,
             metadata: true,
             order: {
               select: {
                 id: true,
                 status: true,
+                customStatusCode: true,
                 total: true,
                 shipping: true,
                 paymentMethod: true,
@@ -980,6 +1089,9 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
                 turboMetadata: true,
                 returnRequests: {
                   select: { id: true, status: true, adminNotes: true },
+                },
+                shipments: {
+                  select: { id: true, shippingCompanyId: true, carrierType: true, status: true, createdAt: true },
                 },
               },
             },
@@ -1003,6 +1115,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
             shippingCompanyId: true,
             providerKey: true,
             status: true,
+            customStatusCode: true,
             turboShipmentId: true,
             turboTrackingNumber: true,
             turboShipmentStatus: true,
@@ -1087,7 +1200,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
   const getStats = (carrierId) => {
     if (!statsByCarrier.has(carrierId)) {
       statsByCarrier.set(carrierId, {
-        shipments: 0, delivered: 0, returned: 0, failed: 0, cancelled: 0, inProgress: 0, codCollected: 0,
+        shipments: 0, delivered: 0, returned: 0, failed: 0, cancelled: 0, inProgress: 0, awaitingPickup: 0, codCollected: 0,
       });
     }
     return statsByCarrier.get(carrierId);
@@ -1123,6 +1236,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
   };
 
   const seenOrderIds = new Set();
+  const rawShipmentEntries = [];
 
   for (const shipment of shipments || []) {
     const carrierId = resolveCarrierId(
@@ -1142,6 +1256,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
     const bucket = classifyCarrierShipmentBucket({
       status: shipment.status,
       orderStatus: shipment.order?.status,
+      orderCustomStatusCode: shipment.order?.customStatusCode,
       turboShipmentStatus: shipment.order?.turboShipmentStatus,
       shipmentMetadata: shipment.metadata,
       orderTurboMetadata: shipment.order?.turboMetadata,
@@ -1149,6 +1264,21 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
       isTurbo,
     });
 
+    rawShipmentEntries.push({
+      shipment,
+      carrierId,
+      isTurbo,
+      bucket,
+      hasTracking: Boolean(String(shipment.trackingNumber || shipment.externalShipmentId || '').trim()),
+      updatedMs: parseDateMs(shipment.updatedAt) ?? parseDateMs(shipment.createdAt) ?? 0,
+      createdMs: parseDateMs(shipment.createdAt) ?? 0,
+    });
+  }
+
+  const canonicalShipmentEntries = deduplicateCarrierReportEntries(rawShipmentEntries, resolveCarrierId);
+
+  for (const entry of canonicalShipmentEntries) {
+    const { shipment, carrierId, isTurbo, bucket } = entry;
     const stat = getStats(carrierId);
     stat.shipments += 1;
     stat[bucket] += 1;
@@ -1179,6 +1309,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
     const bucket = classifyCarrierShipmentBucket({
       status: isTurboOrder ? (order.turboShipmentStatus || order.status) : order.status,
       orderStatus: order.status,
+      orderCustomStatusCode: order.customStatusCode,
       turboShipmentStatus: order.turboShipmentStatus,
       orderTurboMetadata: order.turboMetadata,
       returnRequests: order.returnRequests,
@@ -1203,7 +1334,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
 
   const rows = canonicalCarriers.map((carrier) => {
     const stat = statsByCarrier.get(carrier.id) || {
-      shipments: 0, delivered: 0, returned: 0, failed: 0, cancelled: 0, inProgress: 0, codCollected: 0,
+      shipments: 0, delivered: 0, returned: 0, failed: 0, cancelled: 0, inProgress: 0, awaitingPickup: 0, codCollected: 0,
     };
     const duration = durationByCarrier.get(carrier.id) || { totalMs: 0, count: 0 };
     const cost = costByCarrier.get(carrier.id) || { samples: 0, totalCost: 0, totalShipping: 0 };
@@ -1219,6 +1350,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
       failed: stat.failed,
       cancelled: stat.cancelled,
       inProgress: stat.inProgress,
+      awaitingPickup: stat.awaitingPickup,
       resolvedCount,
       deliveryRate: resolvedCount > 0 ? round1((stat.delivered / resolvedCount) * 100) : 0,
       returnRate: resolvedCount > 0 ? round1((stat.returned / resolvedCount) * 100) : 0,
@@ -1241,6 +1373,7 @@ async function getByShippingCompanyReport(companyId, { from, to } = {}) {
     failed: rows.reduce((s, r) => s + r.failed, 0),
     cancelled: rows.reduce((s, r) => s + r.cancelled, 0),
     inProgress: rows.reduce((s, r) => s + r.inProgress, 0),
+    awaitingPickup: rows.reduce((s, r) => s + r.awaitingPickup, 0),
     codCollected: round2(rows.reduce((s, r) => s + r.codCollected, 0)),
   };
   totals.resolvedCount = totals.delivered + totals.returned + totals.failed;

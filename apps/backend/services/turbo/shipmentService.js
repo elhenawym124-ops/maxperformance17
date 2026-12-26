@@ -421,7 +421,17 @@ class ShipmentService {
       if (!isSuccess || !responseData.result) throw new Error('Invalid response from Turbo API: missing success or result');
       const shipment = responseData.result;
       if (!shipment.code && !shipment.bar_code) throw new Error('Invalid response from Turbo API: missing code or bar_code');
-      const trackingNumber = shipment.bar_code || shipment.code;
+      const { sanitizeTurboTrackingNumber } = require('../shipping/shipmentDispatchLock');
+      const trackingNumber = sanitizeTurboTrackingNumber(
+        shipment.bar_code,
+        shipment.code,
+        { customerPhone: validPhone }
+      ) || shipment.code || shipment.bar_code;
+      const shipmentId = sanitizeTurboTrackingNumber(
+        shipment.code,
+        shipment.bar_code,
+        { customerPhone: validPhone }
+      ) || shipment.code || shipment.bar_code;
 
       const rawStatusCode = String(shipment.status_code || '');
       const rawStatusText = String(shipment.status || '');
@@ -432,7 +442,7 @@ class ShipmentService {
 
       return {
         success: true,
-        shipmentId: shipment.code || shipment.bar_code,
+        shipmentId,
         trackingNumber,
         labelUrl: null,
         status: determinedStatus,

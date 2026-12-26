@@ -15,6 +15,7 @@ const {
 const orderService = require('./orderService');
 const { calculateCollectableCodAmount, calculateDeliveredOrderCodAmount } = require('../utils/shippingFinancialUtils');
 const { recordShipmentEvent } = require('./shipping/shipmentEventService');
+const { sanitizeTurboTrackingNumber, isPhoneLikeTrackingValue } = require('./shipping/shipmentDispatchLock');
 
 function getTurboCodes(payload = {}) {
   return [
@@ -733,7 +734,10 @@ async function syncTurboStatusToOrder({
     updatedAt: new Date()
   };
 
-  const incomingOrderTracking = payload.order_number ? String(payload.order_number).trim() : '';
+  const rawIncomingOrderTracking = payload.order_number ? String(payload.order_number).trim() : '';
+  const incomingOrderTracking = rawIncomingOrderTracking && !isPhoneLikeTrackingValue(rawIncomingOrderTracking, existingOrder)
+    ? rawIncomingOrderTracking
+    : '';
   const existingOrderIsReturn = isReturnOrderNumber(existingOrder.orderNumber);
   if (
     incomingOrderTracking &&
@@ -899,8 +903,10 @@ async function syncTurboStatusToOrder({
       }
 
       // 2. Dual-Table Sync: Update or Create Shipment in same transaction
-      const trackingToSet = updateData.turboTrackingNumber || existingOrder.turboTrackingNumber || null;
-      const shipmentIdToSet = updateData.turboShipmentId || existingOrder.turboShipmentId || null;
+      const rawTrackingCandidate = updateData.turboTrackingNumber || existingOrder.turboTrackingNumber || null;
+      const rawShipmentIdCandidate = updateData.turboShipmentId || existingOrder.turboShipmentId || payload.code || null;
+      const trackingToSet = sanitizeTurboTrackingNumber(rawTrackingCandidate, rawShipmentIdCandidate, existingOrder) || null;
+      const shipmentIdToSet = sanitizeTurboTrackingNumber(rawShipmentIdCandidate, rawTrackingCandidate, existingOrder) || null;
 
       // Serialize concurrent syncs (webhook + scheduler) for the same order so
       // findFirst→create can never produce two identical shipment rows.

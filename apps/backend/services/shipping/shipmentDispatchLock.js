@@ -196,6 +196,55 @@ function findActiveShipmentConflict(shipments = [], order = {}, targetProviderKe
   return null;
 }
 
+const PRE_PICKUP_TURBO_STATUSES = new Set([
+  'turbo_sent', 'turbo_saved', 'incomplete', 'pending', 'created', 'booked', 'waiting', 'new', 'draft',
+]);
+const PROGRESSED_TURBO_STATUSES = new Set([
+  'processing', 'out_for_delivery', 'in_transit', 'shipped', 'delayed',
+  'delivered', 'partially_delivered', 'remitted',
+  'returned', 'returned_to_company', 'returned_received', 'returned_missing',
+  'returned_destroyed', 'returned_resent', 'returned_to_customer',
+]);
+
+function normalizePhoneTail10(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (digits.length < 10) return '';
+  return digits.slice(-10);
+}
+
+function isPhoneLikeTrackingValue(candidate, order = {}) {
+  const raw = String(candidate || '').trim();
+  if (!raw) return false;
+  const digits = raw.replace(/\D/g, '');
+  if (!digits || digits !== raw) return false;
+  const phoneTails = [
+    order?.customerPhone,
+    order?.guestPhone,
+    order?.phone,
+    order?.customer?.phone,
+  ]
+    .map(normalizePhoneTail10)
+    .filter(Boolean);
+  if (phoneTails.length > 0 && phoneTails.includes(digits.slice(-10))) {
+    return true;
+  }
+  // Egyptian mobile without leading 0 (10 digits starting with 10/11/12/15) or with 0 (11 digits)
+  return /^0?1[0125]\d{8}$/.test(digits);
+}
+
+/**
+ * Guard against storing a customer's phone number as a Turbo AWB when a clean
+ * carrier shipment code exists (e.g. Turbo occasionally echoes a custom/phone
+ * barcode in `bar_code` while `code` holds the real 8-digit AWB).
+ */
+function sanitizeTurboTrackingNumber(primary, fallback, order = {}) {
+  const p = String(primary || '').trim();
+  const f = String(fallback || '').trim();
+  if (p && !isPhoneLikeTrackingValue(p, order)) return p;
+  if (f && !isPhoneLikeTrackingValue(f, order)) return f;
+  return p || f || '';
+}
+
 /**
  * Synchronize a Turbo shipment onto prisma.shipment so unified shipping logs,
  * courier settlement reports, and carrier dashboards stay consistent across manual & auto-create.
@@ -211,91 +260,120 @@ async function syncTurboShipmentRecord(prisma, {
 } = {}) {
   try {
     if (!prisma?.shipment || !companyId || !order?.id) return null;
-    const turboCarrier = prisma.shippingCompany?.findFirst
-      ? await prisma.shippingCompany.findFirst({
-          where: { companyId, providerKey: 'TURBO' },
-          select: { id: true },
-        }).catch(() => null)
-      : null;
 
-    // Ignore historical CANCELLED/FAILED rows so Turbo never mutates an old failed/cancelled
-    // shipment from another carrier in place.
-    const existingShipment = await prisma.shipment.findFirst({
-      where: {
-        orderId: order.id,
-        companyId,
-        status: { notIn: ['CANCELLED', 'cancelled', 'FAILED', 'failed'] },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const runSync = async (tx) => {
+      // Serialize concurrent shipment writes for the same order using the same lock key
+      // as turboStatusSyncService so parallel webhook + auto-create can never insert duplicates.
+      if (typeof tx.$executeRaw === 'function') {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${String(order.id)}))`.catch(() => {});
+      }
 
-    const resolvedTracking = String(trackingNumber || shipmentId || '');
-    const resolvedExternalId = String(shipmentId || trackingNumber || '');
-    const resolvedStatus = status || 'turbo_sent';
-    const computedCodAmount = calculateCollectableCodAmount(order);
+      const turboCarrier = tx.shippingCompany?.findFirst
+        ? await tx.shippingCompany.findFirst({
+            where: { companyId, providerKey: 'TURBO' },
+            select: { id: true },
+          }).catch(() => null)
+        : null;
 
-    if (existingShipment) {
-      const existingCarrier = String(existingShipment.carrierType || '').toUpperCase();
-      const existingStatus = String(existingShipment.status || '').toUpperCase();
-      const existingHasLiveTracking = Boolean(
-        existingShipment.trackingNumber || existingShipment.externalShipmentId,
-      );
-      // Never mutate (and effectively erase) another carrier's live waybill when
-      // persisting a Turbo booking. Dual bookings must be resolved explicitly.
-      if (
-        existingCarrier &&
-        existingCarrier !== 'TURBO' &&
-        existingHasLiveTracking &&
-        !['CANCELLED', 'FAILED'].includes(existingStatus)
-      ) {
-        console.warn(
-          `⚠️ [SHIPMENT-SYNC] Refusing to overwrite active ${existingCarrier} shipment ${existingShipment.id} with TURBO ${resolvedTracking} for order ${order.id}`,
+      // Ignore historical CANCELLED/FAILED rows so Turbo never mutates an old failed/cancelled
+      // shipment from another carrier in place.
+      const existingShipment = await tx.shipment.findFirst({
+        where: {
+          orderId: order.id,
+          companyId,
+          status: { notIn: ['CANCELLED', 'cancelled', 'FAILED', 'failed'] },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      const resolvedTracking = sanitizeTurboTrackingNumber(trackingNumber, shipmentId, order);
+      const resolvedExternalId = sanitizeTurboTrackingNumber(shipmentId, trackingNumber, order);
+      const resolvedStatus = status || 'turbo_sent';
+      const computedCodAmount = calculateCollectableCodAmount(order);
+
+      if (existingShipment) {
+        const existingCarrier = String(existingShipment.carrierType || '').toUpperCase();
+        const existingStatus = String(existingShipment.status || '').toUpperCase();
+        const existingStatusLower = existingStatus.toLowerCase();
+        const resolvedStatusLower = String(resolvedStatus || '').toLowerCase();
+        const existingHasLiveTracking = Boolean(
+          existingShipment.trackingNumber || existingShipment.externalShipmentId,
         );
-        return existingShipment;
+        // Never mutate (and effectively erase) another carrier's live waybill when
+        // persisting a Turbo booking. Dual bookings must be resolved explicitly.
+        if (
+          existingCarrier &&
+          existingCarrier !== 'TURBO' &&
+          existingHasLiveTracking &&
+          !['CANCELLED', 'FAILED'].includes(existingStatus)
+        ) {
+          console.warn(
+            `⚠️ [SHIPMENT-SYNC] Refusing to overwrite active ${existingCarrier} shipment ${existingShipment.id} with TURBO ${resolvedTracking} for order ${order.id}`,
+          );
+          return existingShipment;
+        }
+
+        // Only update in-place when the matched row is an active TURBO (or unassigned) shipment.
+        if (
+          (!existingCarrier || existingCarrier === 'TURBO') &&
+          !['CANCELLED', 'FAILED'].includes(existingStatus)
+        ) {
+          // Never downgrade an already-progressed Turbo shipment back to a pre-pickup status.
+          const finalStatus =
+            PROGRESSED_TURBO_STATUSES.has(existingStatusLower) &&
+            PRE_PICKUP_TURBO_STATUSES.has(resolvedStatusLower)
+              ? existingShipment.status
+              : resolvedStatus;
+
+          const nextTracking =
+            resolvedTracking ||
+            (!isPhoneLikeTrackingValue(existingShipment.trackingNumber, order)
+              ? existingShipment.trackingNumber
+              : resolvedExternalId || existingShipment.trackingNumber);
+
+          return await tx.shipment.update({
+            where: { id: existingShipment.id },
+            data: {
+              shippingCompanyId: turboCarrier?.id || existingShipment.shippingCompanyId,
+              carrierType: 'TURBO',
+              trackingNumber: nextTracking,
+              externalShipmentId: resolvedExternalId || existingShipment.externalShipmentId,
+              status: finalStatus,
+              labelUrl: labelUrl || existingShipment.labelUrl || null,
+              ...(existingShipment.codAmount === null ? { codAmount: computedCodAmount } : {}),
+            },
+          });
+        }
       }
 
-      // Only update in-place when the matched row is an active TURBO (or unassigned) shipment.
-      if (
-        (!existingCarrier || existingCarrier === 'TURBO') &&
-        !['CANCELLED', 'FAILED'].includes(existingStatus)
-      ) {
-        return await prisma.shipment.update({
-          where: { id: existingShipment.id },
-          data: {
-            shippingCompanyId: turboCarrier?.id || existingShipment.shippingCompanyId,
-            carrierType: 'TURBO',
-            trackingNumber: resolvedTracking || existingShipment.trackingNumber,
-            externalShipmentId: resolvedExternalId || existingShipment.externalShipmentId,
-            status: resolvedStatus,
-            labelUrl: labelUrl || existingShipment.labelUrl || null,
-            ...(existingShipment.codAmount === null ? { codAmount: computedCodAmount } : {}),
-          },
-        });
-      }
+      const serializedMeta =
+        typeof metadata === 'string' ? metadata : JSON.stringify(metadata || {});
+
+      return await tx.shipment.create({
+        data: {
+          companyId,
+          orderId: order.id,
+          shippingCompanyId: turboCarrier?.id || null,
+          carrierType: 'TURBO',
+          trackingNumber: resolvedTracking,
+          externalShipmentId: resolvedExternalId,
+          status: resolvedStatus,
+          labelUrl: labelUrl || null,
+          codAmount: computedCodAmount,
+          destinationGovernorate: order.governorate || null,
+          destinationCity: order.city || null,
+          destinationAddress: order.customerAddress || order.shippingAddress || null,
+          cost: order.shipping !== null && order.shipping !== undefined ? Number(order.shipping) : null,
+          currency: order.currency || 'EGP',
+          metadata: serializedMeta,
+        },
+      });
+    };
+
+    if (typeof prisma.$transaction === 'function') {
+      return await prisma.$transaction(runSync);
     }
-
-    const serializedMeta =
-      typeof metadata === 'string' ? metadata : JSON.stringify(metadata || {});
-
-    return await prisma.shipment.create({
-      data: {
-        companyId,
-        orderId: order.id,
-        shippingCompanyId: turboCarrier?.id || null,
-        carrierType: 'TURBO',
-        trackingNumber: resolvedTracking,
-        externalShipmentId: resolvedExternalId,
-        status: resolvedStatus,
-        labelUrl: labelUrl || null,
-        codAmount: computedCodAmount,
-        destinationGovernorate: order.governorate || null,
-        destinationCity: order.city || null,
-        destinationAddress: order.customerAddress || order.shippingAddress || null,
-        cost: order.shipping !== null && order.shipping !== undefined ? Number(order.shipping) : null,
-        currency: order.currency || 'EGP',
-        metadata: serializedMeta,
-      },
-    });
+    return await runSync(prisma);
   } catch (err) {
     console.warn('⚠️ [SHIPMENT-SYNC] Error syncing Turbo shipment to prisma.shipment:', err?.message);
     return null;
@@ -307,6 +385,8 @@ module.exports = {
   acquireDispatchLock,
   releaseDispatchLock,
   syncTurboShipmentRecord,
+  sanitizeTurboTrackingNumber,
+  isPhoneLikeTrackingValue,
   findActiveShipmentConflict,
   resolvePostBookingOrderStatus,
 };

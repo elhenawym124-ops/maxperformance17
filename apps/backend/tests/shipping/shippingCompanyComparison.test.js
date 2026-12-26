@@ -255,6 +255,7 @@ describe('Shipping Companies Comparison Report', () => {
       failed: 0,
       cancelled: 2,
       inProgress: 1,
+      awaitingPickup: 0,
       resolvedCount: 9,
       codCollected: 2700,
       deliveryRate: 66.7,
@@ -458,5 +459,80 @@ describe('Shipping Companies Comparison Report', () => {
         toStatus: { in: ['DELIVERED', 'PARTIALLY_DELIVERED', 'delivered', 'partially_delivered'] },
       }),
     }));
+  });
+
+  it('splits awaitingPickup from inProgress, deduplicates same-carrier order rows, and suppresses carrier-switched incomplete rows', async () => {
+    mockPrisma.shippingCompany.findMany.mockResolvedValueOnce([
+      { id: 'carrier-turbo', name: 'Turbo', providerKey: 'TURBO', isActive: true, createdAt: '2026-10-01T00:00:00Z' },
+      { id: 'carrier-mega', name: 'Mega', providerKey: 'MEGA', isActive: true, createdAt: '2026-10-01T00:00:00Z' },
+    ]);
+
+    mockPrisma.shipment.findMany.mockResolvedValueOnce([
+      // 1a & 1b. Same-carrier duplicate rows for the same orderId (e.g. 39518642): processing + duplicate turbo_sent -> counted ONCE as inProgress
+      {
+        id: 'dup-1', orderId: 'o-dup', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        trackingNumber: '39518642', externalShipmentId: '39518642', status: 'processing',
+        createdAt: '2026-12-19T10:00:00Z', updatedAt: '2026-12-20T10:00:00Z', metadata: null,
+        order: { id: 'o-dup', status: 'SHIPPED', customStatusCode: null, returnRequests: [], shipments: [] },
+      },
+      {
+        id: 'dup-2', orderId: 'o-dup', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        trackingNumber: '39518642', externalShipmentId: '39518642', status: 'turbo_sent',
+        createdAt: '2026-12-24T10:00:00Z', updatedAt: '2026-12-24T10:00:00Z', metadata: null,
+        order: { id: 'o-dup', status: 'SHIPPED', customStatusCode: null, returnRequests: [], shipments: [] },
+      },
+      // 2. Genuine awaitingPickup waybill (ON_CONFIRM turbo_sent, order still PROCESSING) -> awaitingPickup (NOT inProgress)
+      {
+        id: 'aw-1', orderId: 'o-aw1', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        trackingNumber: '39520001', externalShipmentId: '39520001', status: 'turbo_sent',
+        createdAt: '2026-12-25T10:00:00Z', updatedAt: '2026-12-25T10:00:00Z', metadata: null,
+        order: { id: 'o-aw1', status: 'PROCESSING', customStatusCode: null, returnRequests: [], shipments: [] },
+      },
+      // 3a & 3b. Cross-carrier switch (ORD-277258-691): Turbo incomplete row superseded by live Mega shipment -> Turbo row dropped, Mega row counted
+      {
+        id: 'sw-turbo', orderId: 'o-switch', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        trackingNumber: '39456578', externalShipmentId: '39456578', status: 'incomplete',
+        createdAt: '2026-12-19T11:25:00Z', updatedAt: '2026-12-19T11:25:00Z', metadata: null,
+        order: { id: 'o-switch', status: 'SHIPPED', customStatusCode: null, returnRequests: [], shipments: [] },
+      },
+      {
+        id: 'sw-mega', orderId: 'o-switch', shippingCompanyId: 'carrier-mega', carrierType: 'MEGA',
+        trackingNumber: 'HZ6003187', externalShipmentId: 'HZ6003187', status: 'OUT_FOR_DELIVERY',
+        createdAt: '2026-12-19T14:00:00Z', updatedAt: '2026-12-20T14:00:00Z', metadata: null,
+        order: { id: 'o-switch', status: 'SHIPPED', customStatusCode: null, returnRequests: [], shipments: [] },
+      },
+      // 4. Custom-status duplicate order still sitting in turbo_sent -> cancelled
+      {
+        id: 'cust-dup', orderId: 'o-cust-dup', shippingCompanyId: 'carrier-turbo', carrierType: 'TURBO',
+        trackingNumber: '39441051', externalShipmentId: '39441051', status: 'turbo_sent',
+        createdAt: '2026-12-17T11:49:00Z', updatedAt: '2026-12-17T11:49:00Z', metadata: null,
+        order: { id: 'o-cust-dup', status: 'PENDING', customStatusCode: 'DUPLICATE_ORDER', returnRequests: [], shipments: [] },
+      },
+    ]);
+
+    const res = await request(app).get('/api/v1/shipping-reports/by-shipping-company?from=2026-11-27&to=2026-12-26');
+    expect(res.status).toBe(200);
+    const turboRow = res.body.rows.find((r) => r.providerKey === 'TURBO');
+    const megaRow = res.body.rows.find((r) => r.providerKey === 'MEGA');
+
+    expect(turboRow).toMatchObject({
+      shipments: 3,       // o-dup (1) + o-aw1 (1) + o-cust-dup (1); duplicate dup-2 & switched sw-turbo excluded
+      inProgress: 1,      // o-dup only
+      awaitingPickup: 1,  // o-aw1 only
+      cancelled: 1,       // o-cust-dup
+      delivered: 0,
+      returned: 0,
+    });
+    expect(megaRow).toMatchObject({
+      shipments: 1,
+      inProgress: 1,
+      awaitingPickup: 0,
+    });
+    expect(res.body.totals).toMatchObject({
+      totalShipments: 4,
+      inProgress: 2,
+      awaitingPickup: 1,
+      cancelled: 1,
+    });
   });
 });

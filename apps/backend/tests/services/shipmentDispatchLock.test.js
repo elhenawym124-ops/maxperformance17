@@ -3,6 +3,7 @@ const {
   acquireDispatchLock,
   releaseDispatchLock,
   syncTurboShipmentRecord,
+  sanitizeTurboTrackingNumber,
 } = require('../../services/shipping/shipmentDispatchLock');
 
 describe('shipmentDispatchLock shared order keys', () => {
@@ -94,5 +95,59 @@ describe('syncTurboShipmentRecord cross-carrier protection', () => {
     });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'shp-turbo' } }));
     expect(result?.trackingNumber).toBe('394');
+  });
+
+  test('replaces phone-like trackingNumber with clean Turbo shipmentId and refuses to downgrade processing to turbo_sent', async () => {
+    expect(
+      sanitizeTurboTrackingNumber('1223696767', '39450178', { customerPhone: '01223696767' })
+    ).toBe('39450178');
+    expect(
+      sanitizeTurboTrackingNumber('39450178', '39450178', { customerPhone: '01223696767' })
+    ).toBe('39450178');
+
+    const existing = {
+      id: 'shp-turbo-prog',
+      companyId: 'comp_1',
+      orderId: 'ord_2',
+      carrierType: 'TURBO',
+      status: 'processing',
+      trackingNumber: '1055387914',
+      externalShipmentId: '39447829',
+      codAmount: 500,
+    };
+    const update = jest.fn().mockImplementation(async ({ data }) => ({ ...existing, ...data }));
+    const executeRaw = jest.fn().mockResolvedValue(1);
+    const tx = {
+      $executeRaw: executeRaw,
+      shippingCompany: { findFirst: jest.fn().mockResolvedValue({ id: 'carrier-turbo' }) },
+      shipment: { findFirst: jest.fn().mockResolvedValue(existing), update, create: jest.fn() },
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(async (cb) => cb(tx)),
+    };
+
+    const result = await syncTurboShipmentRecord(prisma, {
+      companyId: 'comp_1',
+      order: { id: 'ord_2', customerPhone: '01055387914' },
+      shipmentId: '39447829',
+      trackingNumber: '1055387914',
+      status: 'turbo_sent',
+    });
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(executeRaw).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'shp-turbo-prog' },
+        data: expect.objectContaining({
+          trackingNumber: '39447829',
+          externalShipmentId: '39447829',
+          status: 'processing',
+        }),
+      })
+    );
+    expect(result?.trackingNumber).toBe('39447829');
+    expect(result?.status).toBe('processing');
   });
 });

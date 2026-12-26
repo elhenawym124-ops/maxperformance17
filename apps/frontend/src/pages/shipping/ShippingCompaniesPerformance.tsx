@@ -43,6 +43,7 @@ function computeTotalsFromRows(rows: ShippingCompanyRow[]): ShippingCompanyTotal
   const failed = rows.reduce((s, r) => s + r.failed, 0);
   const cancelled = rows.reduce((s, r) => s + r.cancelled, 0);
   const inProgress = rows.reduce((s, r) => s + r.inProgress, 0);
+  const awaitingPickup = rows.reduce((s, r) => s + (r.awaitingPickup || 0), 0);
   const codCollected = round2(rows.reduce((s, r) => s + r.codCollected, 0));
   const resolvedCount = delivered + returned + failed;
 
@@ -71,6 +72,7 @@ function computeTotalsFromRows(rows: ShippingCompanyRow[]): ShippingCompanyTotal
     failed,
     cancelled,
     inProgress,
+    awaitingPickup,
     resolvedCount,
     deliveryRate: resolvedCount > 0 ? round1((delivered / resolvedCount) * 100) : 0,
     returnRate: resolvedCount > 0 ? round1((returned / resolvedCount) * 100) : 0,
@@ -186,7 +188,8 @@ export const ShippingCompaniesPerformance: React.FC = () => {
         'الشحنات',
         'مسلّمة',
         'مرتجعة',
-        'قيد التنفيذ',
+        'قيد التنفيذ (مع الشركة)',
+        'بانتظار التسليم',
         'فاشلة',
         'ملغية',
         'نسبة التسليم %',
@@ -210,6 +213,7 @@ export const ShippingCompaniesPerformance: React.FC = () => {
           r.delivered,
           r.returned,
           r.inProgress,
+          r.awaitingPickup ?? 0,
           r.failed,
           r.cancelled,
           resolved > 0 ? r.deliveryRate : '',
@@ -322,7 +326,18 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                     <th className="py-3 px-4 text-center">الشحنات</th>
                     <th className="py-3 px-4 text-center text-success">مسلّمة</th>
                     <th className="py-3 px-4 text-center text-destructive">مرتجعة</th>
-                    <th className="py-3 px-4 text-center">قيد التنفيذ</th>
+                    <th
+                      className="py-3 px-4 text-center"
+                      title="شحنات في عهدة شركة الشحن فعلياً (بالفرع / مع المندوب / مؤجلة)"
+                    >
+                      قيد التنفيذ
+                    </th>
+                    <th
+                      className="py-3 px-4 text-center text-warning"
+                      title="بوالص محجوزة لم تُسلَّم لمندوب شركة الشحن بعد (قيد الانتظار / غير مكتملة)"
+                    >
+                      بانتظار التسليم
+                    </th>
                     <th className="py-3 px-4 text-center">فاشلة/ملغية</th>
                     <th
                       className="py-3 px-4 text-center"
@@ -343,7 +358,7 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                 <tbody className="divide-y divide-border/60">
                   {filteredRows.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 px-4 text-center text-muted-foreground text-xs">
+                      <td colSpan={11} className="py-8 px-4 text-center text-muted-foreground text-xs">
                         لا توجد شركات شحن مطابقة للبحث
                       </td>
                     </tr>
@@ -374,6 +389,9 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                           </td>
                           <td className="py-2.5 px-4 text-center tabular-nums text-foreground">
                             {formatNumber(row.inProgress)}
+                          </td>
+                          <td className="py-2.5 px-4 text-center tabular-nums text-warning font-medium">
+                            {formatNumber(row.awaitingPickup ?? 0)}
                           </td>
                           <td className="py-2.5 px-4 text-center tabular-nums text-muted-foreground">
                             {formatNumber(row.failed + row.cancelled)}
@@ -421,6 +439,7 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                       <td className="py-3 px-4 text-center tabular-nums text-success">{formatNumber(displayTotals.delivered)}</td>
                       <td className="py-3 px-4 text-center tabular-nums text-destructive">{formatNumber(displayTotals.returned)}</td>
                       <td className="py-3 px-4 text-center tabular-nums">{formatNumber(displayTotals.inProgress)}</td>
+                      <td className="py-3 px-4 text-center tabular-nums text-warning">{formatNumber(displayTotals.awaitingPickup ?? 0)}</td>
                       <td className="py-3 px-4 text-center tabular-nums">{formatNumber(displayTotals.failed + displayTotals.cancelled)}</td>
                       <td className="py-3 px-4 text-center tabular-nums">
                         {displayResolvedTotal > 0 ? `${displayTotals.deliveryRate}%` : '—'}
@@ -443,6 +462,9 @@ export const ShippingCompaniesPerformance: React.FC = () => {
                   </tfoot>
                 )}
               </table>
+            </div>
+            <div className="px-4 py-2 border-t border-border/50 bg-muted/15 text-[11px] text-muted-foreground">
+              قيد التنفيذ = شحنات في عهدة شركة الشحن فعلياً (بالفرع / مع المندوب / مؤجلة) · بانتظار التسليم = بوالص محجوزة لم تُسلَّم لمندوب الشحن بعد.
             </div>
             {displayTotals && displayTotals.costSamples > 0 && deliveredFilteredRows.length > 0 && (
               <div className="border-t border-border/70 p-4 space-y-3">
