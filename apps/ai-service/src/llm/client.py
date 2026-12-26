@@ -575,8 +575,36 @@ class LLMClient:
                 )
             else:
                 low = err_str.lower()
-                err_code = "429" if ("429" in err_str or "rate" in low) else ("401" if "401" in err_str else ("timeout" if "timeout" in low else "5xx"))
-                await model_manager.record_failure(self._key_id, err_code)
+                status_code = getattr(exc, "status_code", None)
+                if status_code is None and getattr(exc, "response", None) is not None:
+                    status_code = getattr(exc.response, "status_code", None)
+                is_client_schema_error = (
+                    status_code == 400
+                    or "400 invalid_argument" in low
+                    or "400 bad request" in low
+                    or "invalid_argument" in low
+                )
+                if is_client_schema_error:
+                    err_code = "400"
+                else:
+                    if "402" in err_str or "insufficient balance" in low or "payment required" in low:
+                        err_code = "402"
+                    elif (
+                        "429" in err_str
+                        or "rate limit" in low
+                        or "rate_limit" in low
+                        or "ratelimit" in low
+                        or "resource_exhausted" in low
+                        or "too many requests" in low
+                    ):
+                        err_code = "429"
+                    elif "401" in err_str or "unauthorized" in low or "invalid api key" in low:
+                        err_code = "401"
+                    elif "timeout" in low:
+                        err_code = "timeout"
+                    else:
+                        err_code = "5xx"
+                    await model_manager.record_failure(self._key_id, err_code)
 
             await record_key_failure_to_db(
                 key_id=self._key_id,
@@ -1418,22 +1446,36 @@ def _clean_schema_for_genai(raw_schema: dict[str, Any]) -> dict[str, Any]:
 
     schema = copy.deepcopy(raw_schema)
     defs = schema.pop("$defs", {}) or schema.pop("definitions", {})
+    allowed_keys = {
+        "type",
+        "format",
+        "description",
+        "nullable",
+        "enum",
+        "items",
+        "properties",
+        "required",
+        "anyOf",
+        "any_of",
+    }
+    valid_formats = {"enum", "date-time", "float", "double", "int32", "int64"}
 
-    def resolve_node(node: Any) -> Any:
+    def resolve_node(node: Any, seen_refs: frozenset[str] = frozenset()) -> Any:
         if isinstance(node, list):
-            return [resolve_node(item) for item in node]
+            return [resolve_node(item, seen_refs) for item in node]
         if not isinstance(node, dict):
             return node
 
         if "$ref" in node:
             ref_path = str(node["$ref"])
             ref_name = ref_path.split("/")[-1]
-            if ref_name in defs:
-                resolved = resolve_node(copy.deepcopy(defs[ref_name]))
-                for k, v in node.items():
-                    if k != "$ref":
-                        resolved[k] = resolve_node(v)
-                return resolved
+            if ref_name in defs and ref_name not in seen_refs:
+                merged = copy.deepcopy(defs[ref_name])
+                if isinstance(merged, dict):
+                    for k, v in node.items():
+                        if k != "$ref":
+                            merged[k] = v
+                return resolve_node(merged, seen_refs | {ref_name})
 
         if "anyOf" in node:
             any_of = node["anyOf"]
@@ -1441,31 +1483,83 @@ def _clean_schema_for_genai(raw_schema: dict[str, Any]) -> dict[str, Any]:
                 non_null = [item for item in any_of if not (isinstance(item, dict) and item.get("type") == "null")]
                 has_null = len(non_null) < len(any_of)
                 if len(non_null) == 1:
-                    resolved = resolve_node(copy.deepcopy(non_null[0]))
-                    if has_null and isinstance(resolved, dict):
-                        resolved["nullable"] = True
+                    resolved = resolve_node(copy.deepcopy(non_null[0]), seen_refs)
+                    if isinstance(resolved, dict):
+                        if has_null:
+                            resolved["nullable"] = True
+                        if "description" in node and "description" not in resolved:
+                            resolved["description"] = node["description"]
                     return resolved
-                else:
-                    node["anyOf"] = [resolve_node(item) for item in non_null]
+                if non_null:
+                    node = dict(node)
+                    node["anyOf"] = [resolve_node(item, seen_refs) for item in non_null]
                     if has_null:
                         node["nullable"] = True
 
         cleaned: dict[str, Any] = {}
         for key, value in node.items():
-            if key in {
-                "$defs", "definitions", "$schema", "title", "default", "examples",
-                "additionalProperties", "const", "minimum", "maximum", "minLength",
-                "maxLength", "pattern"
-            }:
+            if key not in allowed_keys:
                 continue
-            if key == "type" and isinstance(value, list):
-                non_null = [item for item in value if item != "null"]
-                if non_null:
-                    cleaned["type"] = non_null[0]
-                if "null" in value:
-                    cleaned["nullable"] = True
+            if key == "type":
+                if isinstance(value, list):
+                    non_null = [item for item in value if item != "null"]
+                    if non_null:
+                        cleaned["type"] = non_null[0]
+                    if "null" in value:
+                        cleaned["nullable"] = True
+                elif isinstance(value, str) and value.lower() != "null":
+                    cleaned["type"] = value
                 continue
-            cleaned[key] = resolve_node(value)
+            if key == "format":
+                if isinstance(value, str) and value in valid_formats:
+                    cleaned["format"] = value
+                continue
+            if key == "properties":
+                if isinstance(value, dict):
+                    # Property names (e.g. "title", "default", "pattern") are user
+                    # parameters — NEVER apply schema keyword filtering to them.
+                    cleaned_props = {
+                        str(prop_name): resolve_node(prop_schema, seen_refs)
+                        for prop_name, prop_schema in value.items()
+                        if isinstance(prop_schema, dict)
+                    }
+                    if cleaned_props:
+                        cleaned["properties"] = cleaned_props
+                continue
+            if key == "required":
+                if isinstance(value, list):
+                    cleaned["required"] = [str(r) for r in value]
+                continue
+            if key == "enum":
+                if isinstance(value, list) and value:
+                    cleaned["enum"] = [str(v) for v in value]
+                continue
+            cleaned[key] = resolve_node(value, seen_refs)
+
+        # Gemini only allows enum on STRING schemas.
+        if "enum" in cleaned:
+            schema_type = str(cleaned.get("type") or "").lower()
+            if schema_type and schema_type != "string":
+                cleaned.pop("enum", None)
+            elif not schema_type:
+                cleaned["type"] = "string"
+
+        # Ensure required only references properties actually declared on this object.
+        if "required" in cleaned:
+            props = cleaned.get("properties")
+            if isinstance(props, dict) and props:
+                filtered_req = [r for r in cleaned["required"] if r in props]
+                if filtered_req:
+                    cleaned["required"] = filtered_req
+                else:
+                    cleaned.pop("required", None)
+            else:
+                cleaned.pop("required", None)
+
+        # Gemini requires array schemas to declare items.
+        if str(cleaned.get("type") or "").lower() == "array" and "items" not in cleaned:
+            cleaned["items"] = {"type": "string"}
+
         return cleaned
 
     cleaned_schema = resolve_node(schema)

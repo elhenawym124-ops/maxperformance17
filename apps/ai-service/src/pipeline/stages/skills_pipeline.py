@@ -1346,31 +1346,63 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             raw_fallbacks = [raw_fallbacks]
         elif not isinstance(raw_fallbacks, list):
             raw_fallbacks = []
-        if not raw_fallbacks:
-            # 2026-11-13: gemini first; gpt-oss REMOVED — its Arabic is machine-translation-flavored and reached real customers twice (CodeTreps incidents). deepseek-chat as last resort: excellent Arabic.
-            raw_fallbacks = ["gemini-2.5-flash", "deepseek-chat"]
+        # 2026-11-13: gemini first; gpt-oss REMOVED — its Arabic is machine-translation-flavored
+        # and reached real customers twice (CodeTreps incidents). deepseek-chat as last resort.
+        # Always keep these as a platform safety-net tail even when an agent specifies a custom
+        # fallback (e.g. gemma-4-31b-it or groq/* whose keys may be unconfigured or exhausted).
+        platform_safety_fallbacks = ["gemini-2.5-flash", "deepseek-chat"]
 
         # First retry the primary model once so ModelManager can rotate to another healthy key
         # (e.g. OpenCode Go #1 hits 429 -> immediately pick OpenCode Go #3/#4 before downgrading models).
+        unwrapped_primary = _unwrap_llm_client(ctx.llm_client) if ctx.llm_client else None
         primary_model = (
-            getattr(_unwrap_llm_client(ctx.llm_client), "model", None)
-            if ctx.llm_client
+            getattr(unwrapped_primary, "model", None)
+            if unwrapped_primary
             else None
         ) or (ctx.agent.model if ctx.agent and hasattr(ctx.agent, "model") else None)
-        retry_candidates: list[Any] = []
+        primary_key_id = getattr(unwrapped_primary, "_key_id", None) if unwrapped_primary else None
+
+        def _extract_model_name(entry: Any) -> str:
+            if isinstance(entry, dict):
+                return str(entry.get("model") or "").strip()
+            raw = str(entry or "").strip()
+            return raw.split("/", 1)[-1].strip() if "/" in raw else raw
+
+        retry_candidates: list[str] = []
+        seen_fallback_models: set[str] = set()
         if primary_model:
-            retry_candidates.append(primary_model)
-        retry_candidates.extend(raw_fallbacks)
+            retry_candidates.append(str(primary_model).strip())
+        for entry in [*raw_fallbacks, *platform_safety_fallbacks]:
+            m_name = _extract_model_name(entry)
+            if not m_name:
+                continue
+            m_low = m_name.lower()
+            if m_low in seen_fallback_models:
+                continue
+            if primary_model and m_low == str(primary_model).strip().lower():
+                continue
+            seen_fallback_models.add(m_low)
+            retry_candidates.append(m_name)
+
+        tried_targets: set[tuple[str | None, str]] = set()
+        if primary_model:
+            tried_targets.add((primary_key_id, str(primary_model).strip().lower()))
 
         recovered = False
-        for fb in retry_candidates:
-            fb_model = fb.get("model") if isinstance(fb, dict) else (str(fb).split("/", 1)[-1] if "/" in str(fb) else str(fb))
-            if not fb_model:
-                continue
+        for fb_model in retry_candidates:
             try:
                 from src.llm.model_manager import model_manager
 
                 routing = await model_manager.get_next_key(fb_model, ctx.company_id)
+                target_sig = (routing.key_id, str(routing.model or fb_model).strip().lower())
+                if target_sig in tried_targets:
+                    logger.info(
+                        "skills_pipeline_llm_fallback_skipped_already_tried",
+                        model=routing.model,
+                        key_id=routing.key_id,
+                    )
+                    continue
+                tried_targets.add(target_sig)
                 ctx.llm_client = LLMClient(
                     provider=routing.provider,
                     model=routing.model,
@@ -1379,8 +1411,18 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     company_id=ctx.company_id,
                     key_id=routing.key_id,
                 )
-                logger.info("skills_pipeline_llm_fallback_activated", model=fb_model)
+                logger.info(
+                    "skills_pipeline_llm_fallback_activated",
+                    model=routing.model,
+                    provider=routing.provider,
+                    requested_fallback=fb_model,
+                )
                 provider_response = await _llm_call(ctx, system_prompt, skills)
+                ctx.model_selection = {
+                    "provider": routing.provider,
+                    "model": routing.model,
+                    "source": "skills_pipeline_fallback",
+                }
                 recovered = True
                 break
             except Exception as fb_err:

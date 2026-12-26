@@ -1572,6 +1572,22 @@ class BaseAgent:
 
         early_result = (ctx.early_return or {}).get("result", {})
         reply = ctx.final_reply or early_result.get("reply", "")
+        error_msg = early_result.get("error")
+        error_code = early_result.get("error_code")
+
+        escalation_reason = str(getattr(ctx, "escalation_reason", "") or "")
+        if not reply and not error_msg and escalation_reason.startswith("llm_failed:"):
+            status = "ERROR"
+            reason_low = escalation_reason.lower()
+            if "402" in reason_low or "insufficient" in reason_low or "balance" in reason_low or "credit" in reason_low:
+                error_code = error_code or "LLM_INSUFFICIENT_BALANCE"
+                error_msg = "رصيد مزوّد الذكاء الاصطناعي منتهي حالياً — يرجى شحن الرصيد أو تفعيل مفتاح بديل من إعدادات الذكاء الاصطناعي."
+            elif "429" in reason_low or "quota" in reason_low or "limit" in reason_low or "resource_exhausted" in reason_low:
+                error_code = error_code or "LLM_QUOTA_EXCEEDED"
+                error_msg = "تم استهلاك حصة مزوّد الذكاء الاصطناعي مؤقتاً — يرجى المحاولة بعد قليل أو تفعيل مفتاح بديل."
+            else:
+                error_code = error_code or "LLM_PROVIDER_UNAVAILABLE"
+                error_msg = "تعذر الاتصال بمزوّد الذكاء الاصطناعي حالياً — يرجى المحاولة مرة أخرى بعد قليل."
 
         executed = ctx.executed_tools or []
         # ponytail: model returned no reply text but tools ran — pass tool data for validation upstream
@@ -1583,8 +1599,8 @@ class BaseAgent:
             "agent_id": self.id,
             "role": self.role,
             "status": status,
-            "error": early_result.get("error"),
-            "errorCode": early_result.get("error_code"),
+            "error": error_msg,
+            "errorCode": error_code,
             "result": {
                 "reply": reply,
                 "summary": reply,
@@ -1592,8 +1608,8 @@ class BaseAgent:
                 # downstream must not deliver it as the agent's answer.
                 "reply_source": getattr(ctx, "reply_source", "model"),
                 "response_attachments": list(getattr(ctx, "response_attachments", None) or []),
-                "error": early_result.get("error"),
-                "errorCode": early_result.get("error_code"),
+                "error": error_msg,
+                "errorCode": error_code,
                 "providerStatusCode": early_result.get("provider_status_code"),
                 "retryAfter": early_result.get("retry_after"),
                 "tools_used": bool(executed),
