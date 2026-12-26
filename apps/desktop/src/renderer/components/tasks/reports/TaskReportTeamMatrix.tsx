@@ -297,8 +297,8 @@ export const TaskReportTeamMatrix: React.FC<TaskReportTeamMatrixProps> = ({
                   onClick={() => onSelectMember(selectedUserId === m.userId ? 'all' : m.userId)}
                   style={{
                     ...styles.standbyChip,
-                    borderColor: selectedUserId === m.userId ? 'var(--accent-blue)' : 'rgba(255,255,255,0.06)',
-                    background: selectedUserId === m.userId ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255,255,255,0.02)',
+                    borderColor: selectedUserId === m.userId ? 'var(--accent-blue)' : 'rgba(var(--overlay), 0.06)',
+                    background: selectedUserId === m.userId ? 'rgba(56, 189, 248, 0.1)' : 'rgba(var(--overlay), 0.02)',
                     color: selectedUserId === m.userId ? 'var(--accent-blue)' : 'var(--text-muted)',
                   }}
                   title="تصفية لعرض سجل هذا الموظف"
@@ -318,7 +318,7 @@ export const TaskReportTeamMatrix: React.FC<TaskReportTeamMatrixProps> = ({
 const styles: Record<string, React.CSSProperties> = {
   chassis: {
     background: 'var(--bg-surface)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 8,
     marginBottom: 10,
     overflow: 'hidden',
@@ -328,8 +328,8 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '7px 12px',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-    background: 'rgba(24, 24, 27, 0.4)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.06)',
+    background: 'var(--bg-surface)',
   },
   headerTitleGroup: {
     display: 'flex',
@@ -366,7 +366,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   searchInput: {
     background: 'var(--bg-elevated)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 5,
     color: 'var(--text-primary)',
     fontSize: 10.5,
@@ -393,8 +393,8 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 11.5,
   },
   thRow: {
-    background: 'rgba(24, 24, 27, 0.6)',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+    background: 'var(--bg-surface)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.06)',
   },
   th: {
     padding: '6px 10px',
@@ -410,7 +410,7 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 4,
   },
   tr: {
-    borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.04)',
     cursor: 'pointer',
     transition: 'background 120ms ease',
   },
@@ -497,7 +497,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontVariantNumeric: 'tabular-nums',
   },
   dimDash: {
-    color: 'rgba(255, 255, 255, 0.18)',
+    color: 'rgba(var(--overlay), 0.18)',
     fontWeight: 300,
   },
   timeNum: {
@@ -506,8 +506,8 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 11,
   },
   tfRow: {
-    background: 'rgba(24, 24, 27, 0.6)',
-    borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+    background: 'var(--bg-surface)',
+    borderTop: '1px solid rgba(var(--overlay), 0.06)',
   },
   tfLabel: {
     fontSize: 10.5,
@@ -520,9 +520,9 @@ const styles: Record<string, React.CSSProperties> = {
     fontVariantNumeric: 'tabular-nums',
   },
   standbyStrip: {
-    borderTop: '1px solid rgba(255, 255, 255, 0.05)',
+    borderTop: '1px solid rgba(var(--overlay), 0.05)',
     padding: '5px 12px',
-    background: 'rgba(18, 18, 20, 0.5)',
+    background: 'var(--bg-surface)',
   },
   standbyToggleBtn: {
     display: 'inline-flex',

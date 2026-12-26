@@ -165,7 +165,7 @@ const styles: Record<string, React.CSSProperties> = {
     flexDirection: 'column',
     height: '100%',
     width: '100%',
-    backgroundColor: 'var(--bg-main, #09090b)',
+    backgroundColor: 'var(--bg-page)',
     color: 'var(--text-primary)',
     overflow: 'hidden',
   },

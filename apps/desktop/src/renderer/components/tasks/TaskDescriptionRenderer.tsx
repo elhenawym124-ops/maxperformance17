@@ -257,11 +257,11 @@ function renderInlineStyles(text: string): React.ReactNode {
         <code
           key={match.index}
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+            backgroundColor: 'rgba(var(--overlay), 0.08)',
             padding: '1px 5px',
             borderRadius: 3,
             fontSize: '0.9em',
-            fontFamily: 'monospace',
+            fontFamily: "'IBM Plex Mono', monospace",
             color: 'var(--accent-blue)',
           }}
         >
@@ -312,8 +312,8 @@ const styles: Record<string, React.CSSProperties> = {
     transition: 'color 120ms ease, background-color 120ms ease',
   },
   contentBox: {
-    backgroundColor: 'var(--bg-hover, rgba(255, 255, 255, 0.02))',
-    border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.07))',
+    backgroundColor: 'var(--bg-hover, rgba(var(--overlay), 0.02))',
+    border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.07))',
     borderRadius: 6,
     padding: '10px 12px',
     transition: 'max-height 200ms ease-out',

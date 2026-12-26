@@ -216,7 +216,7 @@ export const CommandPalette: React.FC<PaletteProps> = ({ open, onClose }) => {
 const styles: Record<string, React.CSSProperties> = {
   kbd: {
     fontSize: 9.5,
-    fontFamily: 'monospace',
+    fontFamily: "'IBM Plex Mono', monospace",
     color: 'var(--text-muted)',
     border: '1px solid var(--border-default)',
     borderRadius: 4,

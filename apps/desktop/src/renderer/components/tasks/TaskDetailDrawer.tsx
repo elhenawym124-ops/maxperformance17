@@ -462,8 +462,8 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     : isWatching
     ? { label: 'متابع', bg: 'var(--accent-green-bg)', color: 'var(--accent-green)' }
     : isAdmin
-    ? { label: 'إشراف إداري', bg: 'rgba(245, 158, 11, 0.12)', color: '#fbbf24' }
-    : { label: 'فريق', bg: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-muted)' };
+    ? { label: 'إشراف إداري', bg: 'rgba(245, 158, 11, 0.12)', color: 'var(--accent-yellow)' }
+    : { label: 'فريق', bg: 'rgba(var(--overlay), 0.05)', color: 'var(--text-muted)' };
 
   return (
     <>
@@ -626,7 +626,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       ? 'rgba(245, 158, 11, 0.12)'
                       : isRunning
                       ? 'rgba(56, 189, 248, 0.15)'
-                      : 'rgba(255, 255, 255, 0.05)',
+                      : 'rgba(var(--overlay), 0.05)',
                     color: isCompleted
                       ? 'var(--accent-green)'
                       : isInReview
@@ -831,7 +831,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                     </span>
                   </div>
                   {task.returnCount && task.returnCount > 0 ? (
-                    <span style={{ fontSize: 11, color: '#f97316', fontWeight: 600 }}>
+                    <span style={{ fontSize: 11, color: 'var(--accent-orange)', fontWeight: 600 }}>
                       أعيدت للتعديل {task.returnCount} مرات
                     </span>
                   ) : null}
@@ -844,27 +844,27 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                 ) : (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8, marginTop: 8, fontSize: 11 }}>
                     {task.evidence?.changeType && (
-                      <div style={{ padding: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                      <div style={{ padding: 6, borderRadius: 6, backgroundColor: 'rgba(var(--overlay), 0.03)', border: '1px solid rgba(var(--overlay), 0.06)' }}>
                         <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: 10 }}>نوع التغيير</span>
                         <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{task.evidence.changeType}</span>
                       </div>
                     )}
                     {task.evidence?.commitOrPath && (
-                      <div style={{ padding: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                      <div style={{ padding: 6, borderRadius: 6, backgroundColor: 'rgba(var(--overlay), 0.03)', border: '1px solid rgba(var(--overlay), 0.06)' }}>
                         <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: 10 }}>الكوميت / المسار</span>
                         <code style={{ fontSize: 10, wordBreak: 'break-all' }}>{task.evidence.commitOrPath}</code>
                       </div>
                     )}
                     {task.evidence?.numbersBeforeAfter && (
-                      <div style={{ padding: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                      <div style={{ padding: 6, borderRadius: 6, backgroundColor: 'rgba(var(--overlay), 0.03)', border: '1px solid rgba(var(--overlay), 0.06)' }}>
                         <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: 10 }}>الأرقام قبل / بعد</span>
                         <span>{task.evidence.numbersBeforeAfter}</span>
                       </div>
                     )}
                     {task.evidence?.notTestedScope && (
-                      <div style={{ padding: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                      <div style={{ padding: 6, borderRadius: 6, backgroundColor: 'rgba(var(--overlay), 0.03)', border: '1px solid rgba(var(--overlay), 0.06)' }}>
                         <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: 10 }}>ما لم يتم اختباره</span>
-                        <span style={{ color: '#f59e0b' }}>{task.evidence.notTestedScope}</span>
+                        <span style={{ color: 'var(--accent-yellow)' }}>{task.evidence.notTestedScope}</span>
                       </div>
                     )}
                     {task.evidence?.agentInfo?.isAgent && (
@@ -919,7 +919,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
             >
               <div style={drawerStyles.sectionHeaderRow}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <Camera size={14} color={attachments.length > 0 ? '#10b981' : 'var(--accent-blue)'} />
+                  <Camera size={14} color={attachments.length > 0 ? 'var(--accent-green)' : 'var(--accent-blue)'} />
                   <span style={{ ...drawerStyles.sectionTitle, color: 'var(--text-primary)', fontWeight: 700 }}>
                     دليل إثبات الإنجاز والصور المرفقة (Proof of Work)
                   </span>
@@ -929,7 +929,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                         fontSize: 10,
                         fontWeight: 700,
                         backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                        color: '#10b981',
+                        color: 'var(--accent-green)',
                         padding: '1px 6px',
                         borderRadius: 10,
                         display: 'flex',
@@ -952,10 +952,10 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 5,
-                      backgroundColor: 'var(--accent-blue)',
+                      backgroundColor: 'var(--btn-primary-bg)',
                       border: 'none',
                       borderRadius: 4,
-                      color: '#ffffff',
+                      color: 'var(--btn-primary-text)',
                       fontSize: 11,
                       fontWeight: 600,
                       padding: '4px 9px',
@@ -977,8 +977,8 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 4,
-                      backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
+                      backgroundColor: 'rgba(var(--overlay), 0.06)',
+                      border: '1px solid rgba(var(--overlay), 0.12)',
                       borderRadius: 4,
                       color: 'var(--text-secondary)',
                       fontSize: 11,
@@ -995,13 +995,13 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
 
               {/* Success & Error alerts */}
               {uploadSuccessMsg && (
-                <div style={{ fontSize: 11, color: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', padding: '6px 10px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ fontSize: 11, color: 'var(--accent-green)', backgroundColor: 'rgba(16, 185, 129, 0.1)', padding: '6px 10px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
                   <CheckCircle2 size={13} />
                   <span>{uploadSuccessMsg}</span>
                 </div>
               )}
               {uploadError && (
-                <div style={{ fontSize: 11, color: '#f43f5e', backgroundColor: 'rgba(244, 63, 94, 0.1)', padding: '6px 10px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ fontSize: 11, color: 'var(--accent-red)', backgroundColor: 'rgba(244, 63, 94, 0.1)', padding: '6px 10px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
                   <AlertTriangle size={13} />
                   <span>{uploadError}</span>
                 </div>
@@ -1055,7 +1055,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       );
                     })}
                   </div>
-                  <p style={{ fontSize: 11, color: '#10b981', margin: '8px 0 0', display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <p style={{ fontSize: 11, color: 'var(--accent-green)', margin: '8px 0 0', display: 'flex', alignItems: 'center', gap: 4 }}>
                     <CheckCircle2 size={12} />
                     <span>تم تسجيل صور الإنجاز — تظهر للمشرف في بوابة الاعتماد كدليل تسليم لتمرير المهمة.</span>
                   </p>
@@ -1064,12 +1064,12 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                 <div
                   onClick={() => fileInputRef.current?.click()}
                   style={{
-                    border: '1px dashed rgba(255, 255, 255, 0.16)',
+                    border: '1px dashed rgba(var(--overlay), 0.16)',
                     borderRadius: 6,
                     padding: '16px 12px',
                     textAlign: 'center',
                     cursor: 'pointer',
-                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                    backgroundColor: 'rgba(var(--overlay), 0.02)',
                     transition: 'all 120ms ease',
                   }}
                   title="انقر لرفع صور أو سكرين شوت"
@@ -1123,7 +1123,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       padding: '2px 8px',
                       borderRadius: 12,
                       background: 'rgba(168, 85, 247, 0.15)',
-                      color: '#c084fc',
+                      color: 'var(--accent-purple-soft)',
                       border: '1px solid rgba(168, 85, 247, 0.3)',
                     }}
                   >
@@ -1153,7 +1153,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       borderRadius: 6,
                       border: '1px dashed rgba(168, 85, 247, 0.4)',
                       background: 'transparent',
-                      color: '#c084fc',
+                      color: 'var(--accent-purple-soft)',
                       fontSize: 12,
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1240,7 +1240,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                                 style={{
                                   background: 'transparent',
                                   border: 'none',
-                                  color: '#f43f5e',
+                                  color: 'var(--accent-red)',
                                   cursor: 'pointer',
                                   padding: '1px 3px',
                                   borderRadius: 3,
@@ -1380,8 +1380,8 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  backgroundColor: 'rgba(var(--overlay), 0.06)',
+                  border: '1px solid rgba(var(--overlay), 0.12)',
                   borderRadius: 6,
                   color: 'var(--accent-blue)',
                   cursor: uploadingImage ? 'default' : 'pointer',
@@ -1503,7 +1503,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                 maxHeight: '85vh',
                 borderRadius: 8,
                 boxShadow: '0 8px 30px rgba(0, 0, 0, 0.8)',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
+                border: '1px solid rgba(var(--overlay), 0.15)',
                 objectFit: 'contain',
               }}
             />
@@ -1532,8 +1532,8 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     width: '100%',
     maxWidth: 540,
     height: '100%',
-    backgroundColor: '#0c0d0e',
-    borderRight: '1px solid rgba(255, 255, 255, 0.1)',
+    backgroundColor: 'var(--bg-page)',
+    borderRight: '1px solid rgba(var(--overlay), 0.1)',
     boxShadow: '10px 0 35px rgba(0, 0, 0, 0.75)',
     display: 'flex',
     flexDirection: 'column',
@@ -1544,7 +1544,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
   stickyHeader: {
     padding: '12px 16px 10px',
     backgroundColor: 'var(--bg-surface)',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.08)',
     display: 'flex',
     flexDirection: 'column',
     gap: 8,
@@ -1559,8 +1559,8 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 5,
-    background: 'rgba(255, 255, 255, 0.05)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    background: 'rgba(var(--overlay), 0.05)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     color: 'var(--text-secondary, var(--text-muted))',
     padding: '4px 8px',
     borderRadius: 5,
@@ -1627,7 +1627,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     fontSize: 10.5,
     padding: '2px 6px',
     borderRadius: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(var(--overlay), 0.05)',
     color: 'var(--text-muted)',
   },
   visibilityPill: {
@@ -1682,10 +1682,10 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'var(--accent-blue)',
+    backgroundColor: 'var(--btn-primary-bg)',
     border: 'none',
     borderRadius: 5,
-    color: '#ffffff',
+    color: 'var(--btn-primary-text)',
     fontSize: 12,
     fontWeight: 600,
     cursor: 'pointer',
@@ -1698,10 +1698,10 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#d97706',
+    backgroundColor: 'var(--accent-yellow)',
     border: 'none',
     borderRadius: 5,
-    color: '#ffffff',
+    color: 'var(--text-inverse)',
     fontSize: 12,
     fontWeight: 600,
     cursor: 'pointer',
@@ -1713,7 +1713,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#7c3aed',
+    backgroundColor: 'var(--accent-purple)',
     border: 'none',
     borderRadius: 5,
     color: '#ffffff',
@@ -1728,7 +1728,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#16a34a',
+    backgroundColor: 'var(--accent-green)',
     border: 'none',
     borderRadius: 5,
     color: '#ffffff',
@@ -1758,8 +1758,8 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(var(--overlay), 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.12)',
     borderRadius: 5,
     color: 'var(--text-primary)',
     fontSize: 12,
@@ -1795,8 +1795,8 @@ const drawerStyles: Record<string, React.CSSProperties> = {
   disabledNotice: {
     flex: 1,
     padding: '6px 10px',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    border: '1px solid rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(var(--overlay), 0.03)',
+    border: '1px solid rgba(var(--overlay), 0.06)',
     borderRadius: 5,
     color: 'var(--text-muted)',
     fontSize: 11.5,
@@ -1812,7 +1812,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
   },
   cardSection: {
     backgroundColor: 'var(--bg-surface)',
-    border: '1px solid rgba(255, 255, 255, 0.07)',
+    border: '1px solid rgba(var(--overlay), 0.07)',
     borderRadius: 8,
     padding: '12px 14px',
     display: 'flex',
@@ -1835,7 +1835,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
   sectionCountBadge: {
     fontSize: 10,
     fontWeight: 700,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(var(--overlay), 0.08)',
     color: 'var(--text-secondary, #d4d4d8)',
     padding: '1px 5px',
     borderRadius: 10,
@@ -1847,8 +1847,8 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     gap: 8,
   },
   attCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    border: '1px solid rgba(255, 255, 255, 0.07)',
+    backgroundColor: 'rgba(var(--overlay), 0.03)',
+    border: '1px solid rgba(var(--overlay), 0.07)',
     borderRadius: 6,
     overflow: 'hidden',
     cursor: 'pointer',
@@ -1877,7 +1877,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    backgroundColor: 'rgba(var(--overlay), 0.02)',
   },
   attInfo: {
     padding: '5px 7px',
@@ -1923,7 +1923,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     width: 20,
     height: 20,
     borderRadius: '50%',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: 'rgba(var(--overlay), 0.1)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1937,7 +1937,7 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     left: 0,
     right: 0,
     backgroundColor: 'var(--bg-surface)',
-    borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+    borderTop: '1px solid rgba(var(--overlay), 0.1)',
     padding: '10px 14px',
     zIndex: 10,
     boxShadow: '0 -4px 16px rgba(0, 0, 0, 0.45)',
@@ -1950,12 +1950,12 @@ const drawerStyles: Record<string, React.CSSProperties> = {
   bottomInput: {
     flex: 1,
     height: 36,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(var(--overlay), 0.05)',
+    border: '1px solid rgba(var(--overlay), 0.12)',
     borderRadius: 6,
     padding: '0 12px',
     fontSize: 12,
-    color: '#ffffff',
+    color: 'var(--text-primary)',
     outline: 'none',
   },
   bottomSendBtn: {
@@ -1965,10 +1965,10 @@ const drawerStyles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'var(--accent-blue)',
+    backgroundColor: 'var(--btn-primary-bg)',
     border: 'none',
     borderRadius: 6,
-    color: '#ffffff',
+    color: 'var(--btn-primary-text)',
     fontSize: 12,
     fontWeight: 600,
     cursor: 'pointer',

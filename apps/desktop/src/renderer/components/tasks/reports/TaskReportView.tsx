@@ -297,8 +297,8 @@ export const TaskReportView: React.FC<TaskReportViewProps> = ({
       const qEnd = activePeriod.end === '2099-12-31' ? undefined : activePeriod.end;
 
       const [tasksRes, usersRes, teamRes, myDayRes] = await Promise.all([
-        window.electronAPI.getTasks(fetchType),
-        hasPrivilege ? window.electronAPI.getCompanyUsers() : Promise.resolve({ success: false, users: [] }),
+        window.electronAPI.getTasks(fetchType, true),
+        hasPrivilege ? window.electronAPI.getCompanyUsers(true) : Promise.resolve({ success: false, users: [] }),
         hasPrivilege ? window.electronAPI.getTeamOverview(qStart, qEnd).catch(() => null) : Promise.resolve(null),
         window.electronAPI.getDailySummary(qStart, qEnd).catch(() => null),
       ]);
@@ -737,8 +737,8 @@ export const TaskReportView: React.FC<TaskReportViewProps> = ({
                 onClick={() => setDatePreset(item.id)}
                 style={{
                   ...styles.segmentBtn,
-                  background: activeDatePreset === item.id ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
-                  color: activeDatePreset === item.id ? '#ffffff' : 'var(--text-muted)',
+                  background: activeDatePreset === item.id ? 'rgba(var(--overlay), 0.12)' : 'transparent',
+                  color: activeDatePreset === item.id ? 'var(--text-primary)' : 'var(--text-muted)',
                   fontWeight: activeDatePreset === item.id ? 700 : 500,
                 }}
               >
@@ -859,7 +859,7 @@ export const TaskReportView: React.FC<TaskReportViewProps> = ({
             onClick={handleCopyDailyStandup}
             style={{
               ...styles.primaryActionBtn,
-              background: isCopied ? 'var(--accent-green)' : 'var(--accent-blue)',
+              background: isCopied ? 'var(--accent-green)' : 'var(--btn-primary-bg)',
             }}
             title="نسخ ملخص مهام اليوم المنسق لمشاركته في ثوانٍ"
             onMouseDown={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(0.97)'; }}
@@ -1021,7 +1021,7 @@ const styles: Record<string, React.CSSProperties> = {
   segmentedWrap: {
     display: 'inline-flex',
     background: 'var(--bg-surface)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 6,
     padding: 2,
     gap: 2,
@@ -1054,12 +1054,12 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     gap: 5,
     background: 'var(--bg-elevated)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 6,
     padding: '5px 10px',
     fontSize: 11,
     fontWeight: 600,
-    color: '#cbd5e1',
+    color: 'var(--text-secondary)',
     cursor: 'pointer',
     fontFamily: 'inherit',
   },
@@ -1071,7 +1071,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: 26,
     borderRadius: 6,
     background: 'var(--bg-elevated)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     cursor: 'pointer',
   },
   datePickerBox: {
@@ -1079,14 +1079,14 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     gap: 4,
     background: 'var(--bg-surface)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
+    border: '1px solid rgba(var(--overlay), 0.1)',
     borderRadius: 6,
     padding: '2px 6px',
   },
   dateInput: {
     background: 'transparent',
     border: 'none',
-    color: '#e2e8f0',
+    color: 'var(--text-secondary)',
     fontSize: 11,
     fontFamily: 'inherit',
     outline: 'none',
@@ -1100,9 +1100,9 @@ const styles: Record<string, React.CSSProperties> = {
     width: 20,
     height: 20,
     borderRadius: 4,
-    background: 'rgba(255, 255, 255, 0.06)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    color: '#cbd5e1',
+    background: 'rgba(var(--overlay), 0.06)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
+    color: 'var(--text-secondary)',
     cursor: 'pointer',
     padding: 0,
   },

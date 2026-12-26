@@ -359,7 +359,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
               <label style={modalStyles.label}>وصف الذكاء الاصطناعي (AI Brief)</label>
-              <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(147, 51, 234, 0.15)', color: '#c084fc', border: '1px solid rgba(147, 51, 234, 0.3)' }}>
+              <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(147, 51, 234, 0.15)', color: 'var(--accent-purple-soft)', border: '1px solid rgba(147, 51, 234, 0.3)' }}>
                 AI
               </span>
             </div>
@@ -866,9 +866,9 @@ const modalStyles: Record<string, React.CSSProperties> = {
     fontFamily: 'inherit',
   },
   submitBtn: {
-    backgroundColor: 'var(--accent-blue)',
+    backgroundColor: 'var(--btn-primary-bg)',
     border: 'none',
-    color: '#ffffff',
+    color: 'var(--btn-primary-text)',
     padding: '7px 16px',
     borderRadius: 6,
     fontSize: 12,

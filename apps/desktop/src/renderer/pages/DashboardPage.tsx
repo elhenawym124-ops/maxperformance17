@@ -7,6 +7,7 @@ import TasksTab from './TasksTab';
 import TimersTab from './TimersTab';
 import TeamLiveTab from './TeamLiveTab';
 import CommandPalette from '../components/CommandPalette';
+import { TaskCompanyPicker, type TaskCompanyChoice } from '../components/tasks/TaskCompanyPicker';
 import GoalsTab from './GoalsTab';
 import { TaskReportView } from '../components/tasks/reports/TaskReportView';
 import AppsTimelineTab from './AppsTimelineTab';
@@ -83,6 +84,24 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onLogout }) 
     try {
       localStorage.setItem('maxp_active_tab', tab);
     } catch {}
+  };
+
+  const [taskCompany, setTaskCompany] = useState<TaskCompanyChoice>({ companies: [], homeId: '', currentId: '' });
+  const hasTaskCompanies = taskCompany.companies.length > 0;
+  const onTaskScreen = activeTab === 'tasks' || activeTab === 'timers';
+  useEffect(() => {
+    if (!hasTaskCompanies && onTaskScreen) window.electronAPI.getTaskCompanies?.().then(setTaskCompany).catch(() => {});
+  }, [hasTaskCompanies, onTaskScreen, isOnline]);
+  const taskScreenKey = taskCompany.currentId === taskCompany.homeId ? 'home' : taskCompany.currentId;
+
+  const openTasksOf = async (companyId: string) => {
+    const { success } = await window.electronAPI.setTaskCompany(companyId);
+    if (!success) return;
+    // What the last company left open: its task, and its running timers, which the server gives back.
+    if (window.location.hash.startsWith('#/tasks')) window.history.replaceState(null, '', window.location.pathname);
+    localStorage.removeItem('maxp_active_task');
+    localStorage.removeItem('maxp_active_tasks_multi');
+    setTaskCompany((choice) => ({ ...choice, currentId: companyId }));
   };
 
   const [trackerState, setTrackerState] = useState<any>(null);
@@ -367,6 +386,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onLogout }) 
         <header style={styles.topBar}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h1 style={styles.pageTitle}>{getTabTitle()}</h1>
+            {onTaskScreen && <TaskCompanyPicker choice={taskCompany} onChoose={openTasksOf} />}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -580,8 +600,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onLogout }) 
             </TabErrorBoundary>
           )}
 
-          {activeTab === 'tasks' && <TabErrorBoundary key="tasks" tabName="المهام"><TasksTab /></TabErrorBoundary>}
-          {activeTab === 'timers' && <TabErrorBoundary key="timers" tabName="المؤقتات"><TimersTab /></TabErrorBoundary>}
+          {activeTab === 'tasks' && <TabErrorBoundary key="tasks" tabName="المهام"><TasksTab key={taskScreenKey} /></TabErrorBoundary>}
+          {activeTab === 'timers' && <TabErrorBoundary key="timers" tabName="المؤقتات"><TimersTab key={taskScreenKey} /></TabErrorBoundary>}
           {activeTab === 'goals' && <TabErrorBoundary key="goals" tabName="الأهداف"><GoalsTab /></TabErrorBoundary>}
           {activeTab === 'wage' && (
             <TabErrorBoundary key="wage" tabName="حضوري ومستحقاتي">
@@ -823,8 +843,8 @@ const styles: Record<string, React.CSSProperties> = {
     animation: 'fadeIn 200ms ease-out',
   },
   dismissNoticeBtn: {
-    background: 'var(--accent-blue)',
-    color: 'var(--text-inverse)',
+    background: 'var(--btn-primary-bg)',
+    color: 'var(--btn-primary-text)',
     border: 'none',
     borderRadius: 6,
     padding: '3px 10px',

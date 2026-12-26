@@ -380,7 +380,7 @@ export const TeamDailyReportTab: React.FC = () => {
         {m.lateStartMinutes > 5 && (
           <span
             title={`أول نشاط فعلي على الجهاز بدأ بعد ${m.lateStartMinutes} دقيقة من بصمة الحضور — مؤشر مراقبة (وقت تسخين) ولا يُحسب خصماً على الراتب`}
-            style={{ ...styles.miniBadge, color: '#f59e0b', borderColor: 'rgba(245,158,11,0.35)' }}
+            style={{ ...styles.miniBadge, color: 'var(--accent-yellow)', borderColor: 'rgba(245,158,11,0.35)' }}
           >
             {m.lateStartMinutes} د بدون نشاط بعد البصمة
           </span>
@@ -541,9 +541,9 @@ export const TeamDailyReportTab: React.FC = () => {
         </div>
         {totals.overdue > 0 && (
           <div style={{ ...styles.kpiPill, borderColor: 'rgba(248,113,113,0.3)', background: 'rgba(248,113,113,0.08)' }}>
-            <AlertTriangle size={13} color="#f87171" />
-            <span style={{ color: '#f87171' }}>متأخرة:</span>
-            <strong style={{ ...styles.num, color: '#f87171' }}>{totals.overdue}</strong>
+            <AlertTriangle size={13} color="var(--accent-red-dim)" />
+            <span style={{ color: 'var(--accent-red-dim)' }}>متأخرة:</span>
+            <strong style={{ ...styles.num, color: 'var(--accent-red-dim)' }}>{totals.overdue}</strong>
           </div>
         )}
         <div style={styles.kpiPill}>
@@ -580,7 +580,7 @@ export const TeamDailyReportTab: React.FC = () => {
         <div style={{ marginRight: 'auto', display: 'flex', gap: 6 }}>
           <button
             onClick={handleCopyStandup}
-            style={{ ...styles.actionBtn, background: copied ? 'var(--accent-green)' : 'var(--accent-blue)' }}
+            style={{ ...styles.actionBtn, background: copied ? 'var(--accent-green)' : 'var(--btn-primary-bg)' }}
             title="نسخ يومية الفريق المنسقة للمشاركة"
           >
             {copied ? <Check size={12} color="var(--text-inverse)" /> : <Copy size={12} color="var(--text-inverse)" />}
@@ -645,7 +645,7 @@ export const TeamDailyReportTab: React.FC = () => {
                       </strong>
                       <span style={styles.taskChip} title="قيد العمل">قيد العمل {m.openCount}</span>
                       {m.overdueCount > 0 && (
-                        <span style={{ ...styles.taskChip, color: '#f87171', borderColor: 'rgba(248,113,113,0.3)' }} title="متأخرة">
+                        <span style={{ ...styles.taskChip, color: 'var(--accent-red-dim)', borderColor: 'rgba(248,113,113,0.3)' }} title="متأخرة">
                           متأخرة {m.overdueCount}
                         </span>
                       )}
@@ -662,7 +662,7 @@ export const TeamDailyReportTab: React.FC = () => {
                   <td style={styles.td}>{renderPresence(m)}</td>
                   <td style={styles.td}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <span style={{ ...styles.num, color: m.breakSeconds > 3600 ? '#f59e0b' : 'var(--text-primary)' }}>
+                      <span style={{ ...styles.num, color: m.breakSeconds > 3600 ? 'var(--accent-yellow)' : 'var(--text-primary)' }}>
                         {m.breakSeconds > 0 ? formatDuration(m.breakSeconds) : '—'}
                       </span>
                       {m.breakCount > 0 && <span style={styles.memberMeta}>{m.breakCount} مرات</span>}
@@ -682,7 +682,7 @@ export const TeamDailyReportTab: React.FC = () => {
                           m.productivityScore >= 70
                             ? 'var(--accent-green)'
                             : m.productivityScore >= 40
-                            ? '#f59e0b'
+                            ? 'var(--accent-yellow)'
                             : 'var(--text-secondary)',
                       }}
                     >

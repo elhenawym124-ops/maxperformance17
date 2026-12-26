@@ -128,14 +128,14 @@ export const BreakReasonModal: React.FC<BreakReasonModalProps> = ({
                   style={{
                     ...styles.reasonCard,
                     borderColor: isSelected ? 'var(--accent-blue)' : 'var(--border-default)',
-                    background: isSelected ? 'rgba(56, 189, 248, 0.08)' : '#16161b',
+                    background: isSelected ? 'rgba(56, 189, 248, 0.08)' : 'var(--bg-elevated)',
                   }}
                 >
                   <Icon size={18} color={isSelected ? 'var(--accent-blue)' : 'var(--text-muted)'} />
                   <span
                     style={{
                       ...styles.reasonLabel,
-                      color: isSelected ? '#ffffff' : 'var(--text-muted)',
+                      color: isSelected ? 'var(--text-primary)' : 'var(--text-muted)',
                       fontWeight: isSelected ? 600 : 400,
                     }}
                   >
@@ -155,7 +155,7 @@ export const BreakReasonModal: React.FC<BreakReasonModalProps> = ({
                   style={{
                     ...styles.reasonCard,
                     borderColor: isSelected ? 'var(--accent-blue)' : 'var(--border-default)',
-                    background: isSelected ? 'rgba(56, 189, 248, 0.08)' : '#16161b',
+                    background: isSelected ? 'rgba(56, 189, 248, 0.08)' : 'var(--bg-elevated)',
                     position: 'relative',
                   }}
                 >
@@ -163,7 +163,7 @@ export const BreakReasonModal: React.FC<BreakReasonModalProps> = ({
                   <span
                     style={{
                       ...styles.reasonLabel,
-                      color: isSelected ? '#ffffff' : 'var(--text-muted)',
+                      color: isSelected ? 'var(--text-primary)' : 'var(--text-muted)',
                       fontWeight: isSelected ? 600 : 400,
                     }}
                   >
@@ -230,7 +230,7 @@ export const BreakReasonModal: React.FC<BreakReasonModalProps> = ({
                   style={{
                     ...styles.durationBtn,
                     borderColor: isSelected ? 'var(--accent-green)' : 'var(--border-default)',
-                    background: isSelected ? 'var(--accent-green-bg)' : '#16161b',
+                    background: isSelected ? 'var(--accent-green-bg)' : 'var(--bg-elevated)',
                     color: isSelected ? 'var(--accent-green)' : 'var(--text-muted)',
                   }}
                 >
@@ -392,8 +392,8 @@ const styles: Record<string, React.CSSProperties> = {
     outline: 'none',
   },
   saveCustomBtn: {
-    background: 'var(--accent-blue)',
-    color: '#ffffff',
+    background: 'var(--btn-primary-bg)',
+    color: 'var(--btn-primary-text)',
     border: 'none',
     borderRadius: 6,
     padding: '6px 10px',

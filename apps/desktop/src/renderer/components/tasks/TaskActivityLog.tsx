@@ -129,9 +129,9 @@ export const TaskActivityLog: React.FC<TaskActivityLogProps> = ({
         };
       case 'attachment_added':
         return {
-          icon: <Paperclip size={12} color="#60a5fa" />,
+          icon: <Paperclip size={12} color="var(--accent-blue)" />,
           title: 'إرفاق ملف جديد',
-          color: '#60a5fa',
+          color: 'var(--accent-blue)',
           bg: 'rgba(96, 165, 250, 0.12)',
           borderColor: 'rgba(96, 165, 250, 0.25)',
           isCritical: false,
@@ -141,8 +141,8 @@ export const TaskActivityLog: React.FC<TaskActivityLogProps> = ({
           icon: <History size={12} color="var(--text-muted)" />,
           title: item.description || 'تحديث في المهمة',
           color: 'var(--text-muted)',
-          bg: 'rgba(255, 255, 255, 0.05)',
-          borderColor: 'rgba(255, 255, 255, 0.1)',
+          bg: 'rgba(var(--overlay), 0.05)',
+          borderColor: 'rgba(var(--overlay), 0.1)',
           isCritical: false,
         };
     }
@@ -222,8 +222,8 @@ export const TaskActivityLog: React.FC<TaskActivityLogProps> = ({
                         <div
                           style={{
                             ...styles.descriptionBox,
-                            backgroundColor: isRevision ? 'rgba(245, 158, 11, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                            borderColor: isRevision ? 'rgba(245, 158, 11, 0.35)' : 'rgba(255, 255, 255, 0.06)',
+                            backgroundColor: isRevision ? 'rgba(245, 158, 11, 0.08)' : 'rgba(var(--overlay), 0.02)',
+                            borderColor: isRevision ? 'rgba(245, 158, 11, 0.35)' : 'rgba(var(--overlay), 0.06)',
                           }}
                         >
                           {isRevision && (
@@ -249,8 +249,8 @@ export const TaskActivityLog: React.FC<TaskActivityLogProps> = ({
 
 const styles: Record<string, React.CSSProperties> = {
   container: {
-    backgroundColor: '#0c0c0e',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'var(--bg-page)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 8,
     marginTop: 10,
     overflow: 'hidden',
@@ -261,7 +261,7 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'space-between',
     padding: '8px 12px',
     backgroundColor: 'var(--bg-surface)',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.06)',
     cursor: 'pointer',
     userSelect: 'none',
   },
@@ -280,7 +280,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
     padding: '1px 6px',
     borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(var(--overlay), 0.08)',
     color: 'var(--text-muted)',
     fontVariantNumeric: 'tabular-nums',
   },
@@ -292,7 +292,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '1px 7px',
     borderRadius: 4,
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
-    color: '#fbbf24',
+    color: 'var(--accent-yellow)',
     border: '1px solid rgba(245, 158, 11, 0.35)',
   },
   refreshBtn: {
@@ -346,7 +346,7 @@ const styles: Record<string, React.CSSProperties> = {
   connectingLine: {
     width: 1,
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(var(--overlay), 0.08)',
     marginTop: 4,
     marginBottom: -8,
   },
@@ -385,7 +385,7 @@ const styles: Record<string, React.CSSProperties> = {
     marginTop: 4,
     padding: '8px 10px',
     borderRadius: 6,
-    border: '1px solid rgba(255, 255, 255, 0.06)',
+    border: '1px solid rgba(var(--overlay), 0.06)',
     display: 'flex',
     flexDirection: 'column',
     gap: 4,
@@ -400,7 +400,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   descriptionText: {
     fontSize: 11,
-    color: '#e2e8f0',
+    color: 'var(--text-secondary)',
     lineHeight: 1.5,
     whiteSpace: 'pre-wrap',
   },

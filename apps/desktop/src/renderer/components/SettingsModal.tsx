@@ -569,7 +569,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   )}
 
                   {updateResult.status === 'ahead-of-published' && (
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, color: '#f59e0b', maxWidth: '100%' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, color: 'var(--accent-yellow)', maxWidth: '100%' }}>
                       <AlertCircle size={13} style={{ flexShrink: 0, marginTop: 2 }} />
                       <span style={{ fontSize: 11, fontWeight: 500, wordBreak: 'break-word', lineHeight: 1.4 }}>{updateResult.message}</span>
                     </div>
@@ -602,7 +602,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             style={{
               ...styles.saveBtn,
               background: saved ? 'var(--accent-green)' : 'var(--btn-primary-bg)',
-              color: saved ? '#ffffff' : 'var(--btn-primary-text)',
+              color: saved ? 'var(--text-inverse)' : 'var(--btn-primary-text)',
             }}
             onMouseDown={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(0.97)'; }}
             onMouseUp={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
@@ -698,7 +698,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.04)',
     paddingBottom: 8,
   },
   sectionTitle: {
@@ -743,7 +743,7 @@ const styles: Record<string, React.CSSProperties> = {
   versionBadge: {
     fontSize: 10,
     fontWeight: 700,
-    fontFamily: 'monospace',
+    fontFamily: "'IBM Plex Mono', monospace",
     color: 'var(--accent-blue)',
     background: 'rgba(56, 189, 248, 0.08)',
     border: '1px solid rgba(56, 189, 248, 0.25)',
@@ -755,7 +755,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     gap: 6,
     background: 'var(--border-subtle)',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
+    border: '1px solid rgba(var(--overlay), 0.12)',
     borderRadius: 7,
     padding: '6px 12px',
     fontSize: 11,

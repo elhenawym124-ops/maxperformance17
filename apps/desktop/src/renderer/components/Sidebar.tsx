@@ -144,9 +144,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onSelectTab(item.id)}
               style={{
                 ...styles.navItem,
-                background: isActive ? 'rgba(255, 255, 255, 0.06)' : 'transparent',
+                background: isActive ? 'rgba(var(--overlay), 0.06)' : 'transparent',
                 border: '1px solid',
-                borderColor: isActive ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                borderColor: isActive ? 'rgba(var(--overlay), 0.08)' : 'transparent',
                 borderRight: isActive ? '2.5px solid var(--accent-green)' : '2.5px solid transparent',
                 color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
               }}
@@ -200,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onMouseUp={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
           aria-label="تبديل المظهر"
         >
-          {mode === 'dark' ? <Sun size={15} color="var(--accent-yellow)" /> : <Moon size={15} color="#6366f1" />}
+          {mode === 'dark' ? <Sun size={15} color="var(--accent-yellow)" /> : <Moon size={15} color="var(--text-muted)" />}
         </button>
 
         <button
@@ -210,7 +210,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onMouseDown={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(0.97)'; }}
           onMouseUp={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
         >
-          <LogOut size={15} color="#f87171" />
+          <LogOut size={15} color="var(--accent-red-dim)" />
           <span>خروج</span>
         </button>
       </div>

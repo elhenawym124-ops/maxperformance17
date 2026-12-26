@@ -147,7 +147,7 @@ export const TaskSubtasks: React.FC<TaskSubtasksProps> = ({
               borderRadius: 999,
               backgroundColor: subtasks.length > 0 && completedCount === subtasks.length
                 ? 'rgba(34, 197, 94, 0.15)'
-                : 'rgba(255, 255, 255, 0.08)',
+                : 'rgba(var(--overlay), 0.08)',
               color: subtasks.length > 0 && completedCount === subtasks.length
                 ? 'var(--accent-green)'
                 : 'var(--text-dim)',
@@ -212,7 +212,7 @@ export const TaskSubtasks: React.FC<TaskSubtasksProps> = ({
                   gap: 8,
                   padding: '5px 8px',
                   borderRadius: 5,
-                  backgroundColor: isDone ? 'transparent' : 'rgba(255, 255, 255, 0.02)',
+                  backgroundColor: isDone ? 'transparent' : 'rgba(var(--overlay), 0.02)',
                   cursor: canEdit ? 'pointer' : 'default',
                   transition: 'background-color 100ms ease',
                 }}
@@ -228,7 +228,7 @@ export const TaskSubtasks: React.FC<TaskSubtasksProps> = ({
                     borderRadius: 4,
                     border: isDone ? '1px solid var(--accent-green)' : '1px solid var(--border-strong)',
                     backgroundColor: isDone ? 'var(--accent-green)' : 'transparent',
-                    color: '#ffffff',
+                    color: 'var(--text-inverse)',
                     cursor: 'pointer',
                     padding: 0,
                     flexShrink: 0,
@@ -284,8 +284,8 @@ export const TaskSubtasks: React.FC<TaskSubtasksProps> = ({
               padding: '6px 10px',
               borderRadius: 6,
               border: 'none',
-              backgroundColor: newTitle.trim() ? 'var(--accent-blue)' : 'var(--bg-card)',
-              color: newTitle.trim() ? '#ffffff' : 'var(--text-muted)',
+              backgroundColor: newTitle.trim() ? 'var(--btn-primary-bg)' : 'var(--bg-surface)',
+              color: newTitle.trim() ? 'var(--btn-primary-text)' : 'var(--text-muted)',
               fontSize: 11,
               fontWeight: 600,
               cursor: newTitle.trim() ? 'pointer' : 'default',

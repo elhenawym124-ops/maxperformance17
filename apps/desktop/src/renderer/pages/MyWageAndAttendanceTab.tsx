@@ -543,7 +543,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '16px 20px',
     overflowY: 'auto',
     gap: 16,
-    background: 'var(--bg-main)',
+    background: 'var(--bg-page)',
   },
   header: {
     display: 'flex',
@@ -656,7 +656,7 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 12,
   },
   bentoCard: {
-    background: 'var(--bg-card)',
+    background: 'var(--bg-surface)',
     border: '1px solid var(--border-subtle)',
     borderRadius: 8,
     padding: '12px 14px',
@@ -700,7 +700,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'start',
   },
   panel: {
-    background: 'var(--bg-card)',
+    background: 'var(--bg-surface)',
     border: '1px solid var(--border-subtle)',
     borderRadius: 8,
     overflow: 'hidden',
@@ -731,7 +731,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
     padding: '2px 8px',
     borderRadius: 4,
-    background: 'rgba(255,255,255,0.06)',
+    background: 'rgba(var(--overlay), 0.06)',
     color: 'var(--text-secondary)',
     fontVariantNumeric: 'tabular-nums',
   },
@@ -844,7 +844,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontVariantNumeric: 'tabular-nums',
   },
   detailsBtn: {
-    background: 'rgba(255,255,255,0.06)',
+    background: 'rgba(var(--overlay), 0.06)',
     border: '1px solid var(--border-subtle)',
     color: 'var(--text-muted)',
     fontSize: 10,

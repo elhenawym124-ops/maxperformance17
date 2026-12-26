@@ -367,7 +367,7 @@ export const GoalsTab: React.FC = () => {
                         fontWeight: 700,
                         padding: '2px 7px',
                         borderRadius: 4,
-                        backgroundColor: isCompleted ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255, 255, 255, 0.08)',
+                        backgroundColor: isCompleted ? 'rgba(34, 197, 94, 0.15)' : 'rgba(var(--overlay), 0.08)',
                         color: isCompleted ? 'var(--accent-green)' : 'var(--text-dim)',
                         fontVariantNumeric: 'tabular-nums',
                       }}
@@ -402,8 +402,8 @@ export const GoalsTab: React.FC = () => {
                             : s === 'IN_PROGRESS'
                             ? { label: 'قيد التنفيذ', color: 'var(--accent-blue)', bg: 'rgba(56, 189, 248, 0.15)' }
                             : s === 'IN_REVIEW'
-                            ? { label: 'مراجعة', color: '#c084fc', bg: 'rgba(168, 85, 247, 0.15)' }
-                            : { label: 'انتظار', color: 'var(--text-dim)', bg: 'rgba(255, 255, 255, 0.08)' };
+                            ? { label: 'مراجعة', color: 'var(--accent-purple-soft)', bg: 'rgba(168, 85, 247, 0.15)' }
+                            : { label: 'انتظار', color: 'var(--text-dim)', bg: 'rgba(var(--overlay), 0.08)' };
 
                           return (
                             <div key={t.id} style={styles.linkedTaskItem} title={t.title}>
@@ -514,7 +514,7 @@ const styles: Record<string, React.CSSProperties> = {
   segmented: {
     display: 'flex',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: 'rgba(var(--overlay), 0.04)',
     borderRadius: 6,
     padding: 2,
     border: '1px solid var(--border-subtle)',
@@ -536,7 +536,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: 28,
     borderRadius: 6,
     border: '1px solid var(--border-default)',
-    backgroundColor: 'var(--bg-card)',
+    backgroundColor: 'var(--bg-surface)',
     color: 'var(--text-dim)',
     cursor: 'pointer',
   },
@@ -627,7 +627,7 @@ const styles: Record<string, React.CSSProperties> = {
   progressTrack: {
     height: 4,
     width: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(var(--overlay), 0.06)',
     borderRadius: 999,
     overflow: 'hidden',
   },
@@ -666,8 +666,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'var(--accent-blue)',
-    color: '#ffffff',
+    backgroundColor: 'var(--btn-primary-bg)',
+    color: 'var(--btn-primary-text)',
     border: 'none',
     borderRadius: 6,
     padding: '4px 10px',
@@ -731,7 +731,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 9,
     padding: '1px 4px',
     borderRadius: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(var(--overlay), 0.06)',
     color: 'var(--text-muted)',
   },
   linkedTasksMore: {

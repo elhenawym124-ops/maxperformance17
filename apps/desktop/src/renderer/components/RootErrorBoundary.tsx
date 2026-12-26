@@ -89,7 +89,7 @@ export class RootErrorBoundary extends Component<Props, State> {
                 borderRadius: 8,
                 padding: '8px 12px',
                 fontSize: 11,
-                fontFamily: 'monospace',
+                fontFamily: "'IBM Plex Mono', monospace",
                 color: '#f87171',
                 textAlign: 'left',
                 direction: 'ltr',

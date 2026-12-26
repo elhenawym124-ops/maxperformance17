@@ -7,7 +7,8 @@ import { activityTracker } from '../tracker/activityTracker';
 import { windowTracker } from '../tracker/windowTracker';
 import { syncEngine } from '../tracker/syncEngine';
 import { localDb, getLocalDateString } from '../db/localDb';
-import { apiClient } from '../shared/api';
+import { apiClient, MonitorApiClient } from '../shared/api';
+import { TaskCompanies } from '../shared/taskCompanies';
 import { IPC_CHANNELS } from '../shared/types';
 import { resolveResumeState } from '../shared/resumeConfirmation';
 import { computeShiftLock, ShiftLockResult } from '../shared/shiftLock';
@@ -50,6 +51,8 @@ class SimpleStore {
 }
 
 const store = new SimpleStore();
+/** Task screens go through `taskCompanies.current`; everything about the workday through `apiClient`. */
+const taskCompanies = new TaskCompanies(apiClient, () => new MonitorApiClient());
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isTracking = false;
@@ -263,6 +266,10 @@ app.whenReady().then(async () => {
     const savedUser = store.get('user', null) as any;
     const fp = getHardwareFingerprint();
     apiClient.configure(savedServer, savedToken, savedUser?.companyId, fp);
+    taskCompanies.start(
+      { serverUrl: savedServer, token: savedToken, companyId: savedUser?.companyId || '', fingerprint: fp },
+      store.get('taskCompany', '')
+    );
 
     // Sync device classification with backend
     syncDeviceRegistration().then(() => {
@@ -680,7 +687,9 @@ function logout(): void {
   clearAuthToken();
   store.delete('serverUrl');
   store.delete('user');
+  store.delete('taskCompany');
   apiClient.configure('', '');
+  taskCompanies.stop();
   resetTaskPollerState();
   shiftEnded = false;
   shiftEndedAt = null;
@@ -702,6 +711,13 @@ function logout(): void {
 }
 
 // ── IPC Handlers ──────────────────────────────────────────────
+
+/** The signed-in user as the company whose tasks are open knows them: the role can differ. */
+function taskUser(): any {
+  const user = store.get('user', null);
+  const company = taskCompanies.chosen;
+  return user && company ? { ...user, companyId: company.id, role: company.role } : user;
+}
 
 function registerIpcHandlers(): void {
   // Safe Clipboard IPC handlers
@@ -817,14 +833,8 @@ function registerIpcHandlers(): void {
 
       // 4. ⏱️ Auto-stop any running task timers upon shift ending
       try {
-        const timerRes = await apiClient.getRunningTaskTimer();
-        const activeTimers = timerRes?.runningTimers || (timerRes?.runningTimer ? [timerRes.runningTimer] : []);
-        for (const t of activeTimers) {
-          if (t?.id) {
-            await apiClient.stopTaskTimer(t.id);
-            console.log(`[Main] Auto-stopped running task timer ${t.id} on shift end`);
-          }
-        }
+        const stopped = await taskCompanies.stopRunningTimers();
+        if (stopped) console.log(`[Main] Auto-stopped ${stopped} task timer(s) on shift end`);
       } catch (err: any) {
         console.warn('[Main] Error stopping running task timer on shift end:', err?.message);
       }
@@ -1379,6 +1389,8 @@ function registerIpcHandlers(): void {
       store.set('user', user);
       const fp = getHardwareFingerprint();
       apiClient.configure(serverUrl, token, user?.companyId, fp);
+      store.delete('taskCompany');
+      taskCompanies.start({ serverUrl, token, companyId: user?.companyId || '', fingerprint: fp });
       await syncDeviceRegistration();
       resetTaskPollerState();
       await startTracking();
@@ -1406,28 +1418,55 @@ function registerIpcHandlers(): void {
     return {
       isLoggedIn: apiClient.isConfigured,
       user: store.get('user', null),
+      taskUser: taskUser(),
       serverUrl: store.get('serverUrl', ''),
     };
   });
 
   // ── Tasks Engine Handlers ──
-  ipcMain.handle('tasks:get', async (_, type?: 'my-tasks' | 'assigned-by-me' | 'all') => {
+  ipcMain.handle('tasks:get-companies', async () => {
+    try {
+      await taskCompanies.load();
+      taskCompanies.choose(store.get('taskCompany', '') || taskCompanies.homeId);
+      store.set('taskCompany', taskCompanies.chosenId);
+    } catch (err: any) {
+      console.warn('[Main] Could not load the user\'s companies:', err.message);
+      // Without the names, only the home company's tasks can be told apart. The saved choice is kept.
+      if (!taskCompanies.companies.length) taskCompanies.choose(taskCompanies.homeId);
+    }
+    return {
+      companies: taskCompanies.companies.map(({ id, name }) => ({ id, name })),
+      homeId: taskCompanies.homeId,
+      currentId: taskCompanies.chosenId || taskCompanies.homeId,
+    };
+  });
+
+  ipcMain.handle('tasks:set-company', (_, companyId: string) => {
+    const success = taskCompanies.choose(String(companyId || ''));
+    if (success) store.set('taskCompany', taskCompanies.chosenId);
+    return { success };
+  });
+
+  // `ofHome` is for screens that count tasks next to the user's workday.
+  ipcMain.handle('tasks:get', async (_, type?: 'my-tasks' | 'assigned-by-me' | 'all', ofHome?: boolean) => {
     let scope = type || 'my-tasks';
-    const currentUser = store.get('user', null);
+    const client = ofHome ? apiClient : taskCompanies.current;
+    const otherCompany = ofHome ? '' : taskCompanies.chosenId;
+    const currentUser = ofHome ? store.get('user', null) : taskUser();
     const userRole = String(currentUser?.role || '').toUpperCase();
     const isManagerOrAdmin = ['COMPANY_ADMIN', 'SUPER_ADMIN', 'OWNER', 'MANAGER'].includes(userRole);
     if (scope === 'all' && !isManagerOrAdmin) {
       scope = 'my-tasks';
     }
     try {
-      const tasks = await apiClient.getTasks(scope);
+      const tasks = await client.getTasks(scope);
       if (Array.isArray(tasks) && tasks.length > 0) {
-        localDb.saveTasksCache(scope, tasks);
+        localDb.saveTasksCache(scope, tasks, otherCompany);
       }
       return { success: true, tasks: tasks || [], fromCache: false, isOffline: false };
     } catch (err: any) {
       console.warn(`[main] Failed to fetch tasks (${scope}), serving from local cache:`, err.message);
-      const cached = localDb.getTasksCache(scope);
+      const cached = localDb.getTasksCache(scope, otherCompany);
       return {
         success: true,
         tasks: cached,
@@ -1440,7 +1479,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:get-by-id', async (_, taskId: string) => {
     try {
-      const task = await apiClient.getTaskById(taskId);
+      const task = await taskCompanies.current.getTaskById(taskId);
       return { success: true, task };
     } catch (err: any) {
       console.warn(`[main] Failed to fetch task (${taskId}):`, err.message);
@@ -1448,9 +1487,9 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle('tasks:get-users', async () => {
+  ipcMain.handle('tasks:get-users', async (_, ofHome?: boolean) => {
     try {
-      const users = await apiClient.getCompanyUsers();
+      const users = await (ofHome ? apiClient : taskCompanies.current).getCompanyUsers();
       return { success: true, users };
     } catch (err: any) {
       return { success: false, error: err.message, users: [] };
@@ -1459,7 +1498,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:create', async (_, taskData) => {
     try {
-      const task = await apiClient.createTask(taskData);
+      const task = await taskCompanies.current.createTask(taskData);
       mainWindow?.webContents.send('tasks:refresh', { action: 'create', taskId: task?.id });
       setTimeout(() => {
         pollTaskNotifications().catch(() => {});
@@ -1472,7 +1511,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:update-status', async (_, { taskId, status, revisionReason, options, returnReasonType, returnSeverity }) => {
     try {
-      const task = await apiClient.updateTaskStatus(taskId, status, revisionReason, options, returnReasonType, returnSeverity);
+      const task = await taskCompanies.current.updateTaskStatus(taskId, status, revisionReason, options, returnReasonType, returnSeverity);
       mainWindow?.webContents.send('tasks:refresh', { action: 'update-status', taskId, status, revisionReason, returnReasonType, returnSeverity });
       setTimeout(() => {
         pollTaskNotifications().catch(() => {});
@@ -1490,7 +1529,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:get-activities', async (_, { taskId }) => {
     try {
-      const activities = await apiClient.getTaskActivities(taskId);
+      const activities = await taskCompanies.current.getTaskActivities(taskId);
       return { success: true, data: activities };
     } catch (err: any) {
       return { success: false, error: err.message, data: [] };
@@ -1499,7 +1538,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:update', async (_, { taskId, data }) => {
     try {
-      const task = await apiClient.updateTask(data, taskId);
+      const task = await taskCompanies.current.updateTask(data, taskId);
       mainWindow?.webContents.send('tasks:refresh', { action: 'update', taskId });
       setTimeout(() => {
         pollTaskNotifications().catch(() => {});
@@ -1512,7 +1551,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:start-timer', async (_, { taskId }) => {
     try {
-      const entry = await apiClient.startTaskTimer(taskId);
+      const entry = await taskCompanies.current.startTaskTimer(taskId);
       return { success: true, entry };
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -1521,7 +1560,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:stop-timer', async (_, { entryId }) => {
     try {
-      const result = await apiClient.stopTaskTimer(entryId);
+      const result = await taskCompanies.current.stopTaskTimer(entryId);
       return { success: true, result };
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -1530,7 +1569,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:get-running-timer', async () => {
     try {
-      const res = await apiClient.getRunningTaskTimer();
+      const res = await taskCompanies.current.getRunningTaskTimer();
       const runningTimer = res?.runningTimer ?? (Array.isArray(res?.data) ? res?.data[0] : res?.data) ?? null;
       const runningTimers = Array.isArray(res?.runningTimers)
         ? res.runningTimers
@@ -1563,7 +1602,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:add-watcher', async (_, { taskId, userId }) => {
     try {
-      const result = await apiClient.addTaskWatcher(taskId, userId);
+      const result = await taskCompanies.current.addTaskWatcher(taskId, userId);
       mainWindow?.webContents.send('tasks:refresh', { action: 'add-watcher', taskId });
       return { success: true, result };
     } catch (err: any) {
@@ -1573,7 +1612,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:remove-watcher', async (_, { taskId, userId }) => {
     try {
-      const result = await apiClient.removeTaskWatcher(taskId, userId);
+      const result = await taskCompanies.current.removeTaskWatcher(taskId, userId);
       mainWindow?.webContents.send('tasks:refresh', { action: 'remove-watcher', taskId });
       return { success: true, result };
     } catch (err: any) {
@@ -1584,7 +1623,7 @@ function registerIpcHandlers(): void {
   // ── Task Dependencies Handlers ──
   ipcMain.handle('tasks:get-dependencies', async (_, { taskId }) => {
     try {
-      const data = await apiClient.getTaskDependencies(taskId);
+      const data = await taskCompanies.current.getTaskDependencies(taskId);
       return { success: true, data };
     } catch (err: any) {
       return { success: false, error: err.message, data: [] };
@@ -1593,7 +1632,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:add-dependency', async (_, { taskId, dependsOnId, type }) => {
     try {
-      const data = await apiClient.addTaskDependency(taskId, dependsOnId, type);
+      const data = await taskCompanies.current.addTaskDependency(taskId, dependsOnId, type);
       mainWindow?.webContents.send('tasks:refresh', { action: 'add-dependency', taskId });
       return { success: true, data };
     } catch (err: any) {
@@ -1603,7 +1642,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:remove-dependency', async (_, { dependencyId }) => {
     try {
-      const data = await apiClient.removeTaskDependency(dependencyId);
+      const data = await taskCompanies.current.removeTaskDependency(dependencyId);
       mainWindow?.webContents.send('tasks:refresh', { action: 'remove-dependency' });
       return { success: true, data };
     } catch (err: any) {
@@ -1614,7 +1653,7 @@ function registerIpcHandlers(): void {
   // ── Subtasks & Checklists Handlers ──
   ipcMain.handle('tasks:get-subtasks', async (_, { parentTaskId }) => {
     try {
-      const data = await apiClient.getSubtasks(parentTaskId);
+      const data = await taskCompanies.current.getSubtasks(parentTaskId);
       return { success: true, subtasks: data };
     } catch (err: any) {
       return { success: false, error: err.message, subtasks: [] };
@@ -1623,7 +1662,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:create-subtask', async (_, { parentTaskId, title, assignedTo, priority }) => {
     try {
-      const data = await apiClient.createSubtask(parentTaskId, { title, assignedTo, priority });
+      const data = await taskCompanies.current.createSubtask(parentTaskId, { title, assignedTo, priority });
       mainWindow?.webContents.send('tasks:refresh', { action: 'create-subtask', parentTaskId });
       return { success: true, subtask: data };
     } catch (err: any) {
@@ -1633,7 +1672,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:get-checklists', async (_, { taskId }) => {
     try {
-      const data = await apiClient.getChecklists(taskId);
+      const data = await taskCompanies.current.getChecklists(taskId);
       return { success: true, checklists: data };
     } catch (err: any) {
       return { success: false, error: err.message, checklists: [] };
@@ -1642,7 +1681,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:create-checklist', async (_, { taskId, title }) => {
     try {
-      const data = await apiClient.createChecklist(taskId, title);
+      const data = await taskCompanies.current.createChecklist(taskId, title);
       return { success: true, checklist: data };
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -1651,7 +1690,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:add-checklist-item', async (_, { checklistId, text }) => {
     try {
-      const data = await apiClient.addChecklistItem(checklistId, text);
+      const data = await taskCompanies.current.addChecklistItem(checklistId, text);
       return { success: true, item: data };
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -1660,7 +1699,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:update-checklist-item', async (_, { itemId, isCompleted, text }) => {
     try {
-      const data = await apiClient.updateChecklistItem(itemId, { isCompleted, text });
+      const data = await taskCompanies.current.updateChecklistItem(itemId, { isCompleted, text });
       return { success: true, item: data };
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -1669,7 +1708,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:delete-checklist-item', async (_, { itemId }) => {
     try {
-      const data = await apiClient.deleteChecklistItem(itemId);
+      const data = await taskCompanies.current.deleteChecklistItem(itemId);
       return { success: true, data };
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -1728,7 +1767,7 @@ function registerIpcHandlers(): void {
   // ── Dashboard Stats & Performance Report Handlers ──
   ipcMain.handle('tasks:get-dashboard-stats', async () => {
     try {
-      const stats = await apiClient.getTaskDashboardStats();
+      const stats = await taskCompanies.current.getTaskDashboardStats();
       return { success: true, stats };
     } catch (err: any) {
       return { success: false, error: err.message, stats: null };
@@ -1738,7 +1777,7 @@ function registerIpcHandlers(): void {
   // ── Task Comments Handlers ──
   ipcMain.handle('tasks:get-comments', async (_, taskId: string) => {
     try {
-      const res = await apiClient.getTaskComments(taskId);
+      const res = await taskCompanies.current.getTaskComments(taskId);
       return res;
     } catch (err: any) {
       return { success: false, error: err.message, comments: [] };
@@ -1749,7 +1788,7 @@ function registerIpcHandlers(): void {
     'tasks:add-comment',
     async (_, { taskId, content }: { taskId: string; content: string }) => {
       try {
-        const res = await apiClient.addTaskComment(taskId, content);
+        const res = await taskCompanies.current.addTaskComment(taskId, content);
         return res;
       } catch (err: any) {
         return { success: false, error: err.message };
@@ -1761,7 +1800,7 @@ function registerIpcHandlers(): void {
     'tasks:update-comment',
     async (_, { commentId, content }: { commentId: string; content: string }) => {
       try {
-        const res = await apiClient.updateTaskComment(commentId, content);
+        const res = await taskCompanies.current.updateTaskComment(commentId, content);
         return res;
       } catch (err: any) {
         return { success: false, error: err.message };
@@ -1771,7 +1810,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('tasks:delete-comment', async (_, commentId: string) => {
     try {
-      const res = await apiClient.deleteTaskComment(commentId);
+      const res = await taskCompanies.current.deleteTaskComment(commentId);
       return res;
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -1786,7 +1825,7 @@ function registerIpcHandlers(): void {
     'tasks:upload-attachment',
     async (_, { taskId, base64Data, originalName, mimeType }) => {
       try {
-        const attachment = await apiClient.uploadTaskAttachment(
+        const attachment = await taskCompanies.current.uploadTaskAttachment(
           taskId,
           base64Data,
           originalName,
@@ -1803,7 +1842,7 @@ function registerIpcHandlers(): void {
     'tasks:delete-attachment',
     async (_, { attachmentId }: { attachmentId: string }) => {
       try {
-        const result = await apiClient.deleteTaskAttachment(attachmentId);
+        const result = await taskCompanies.current.deleteTaskAttachment(attachmentId);
         return { success: true, result };
       } catch (err: any) {
         return { success: false, error: err.message };
@@ -1818,11 +1857,11 @@ function registerIpcHandlers(): void {
       }
 
       let targetUrl = url.trim();
+      let base = (store.get('serverUrl') || apiClient.server || 'https://maxp.online').trim().replace(/\/$/, '');
+      if (!base.startsWith('http://') && !base.startsWith('https://')) {
+        base = `https://${base}`;
+      }
       if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-        let base = (store.get('serverUrl') || apiClient.server || 'https://maxp.online').trim().replace(/\/$/, '');
-        if (!base.startsWith('http://') && !base.startsWith('https://')) {
-          base = `https://${base}`;
-        }
         if (!targetUrl.startsWith('/')) {
           targetUrl = `/${targetUrl}`;
         }
@@ -1832,8 +1871,9 @@ function registerIpcHandlers(): void {
       const headers: Record<string, string> = {
         'User-Agent': 'MaxP-Desktop-Workspace',
       };
-      if (apiClient.token) {
-        headers['Authorization'] = `Bearer ${apiClient.token}`;
+      // The sign-in goes to our own server only: an attachment can be a link to any site.
+      if (apiClient.token && new URL(targetUrl).origin === new URL(base).origin) {
+        Object.assign(headers, taskCompanies.current.getAuthHeaders());
       }
 
       const res = await axios.get(targetUrl, {
@@ -2182,17 +2222,9 @@ function handleSystemSuspend(reason: string): void {
   }
 
   // ⏱️ Auto-stop running task timers on sleep / screen lock so hours don't run overnight
-  try {
-    apiClient.getRunningTaskTimer().then((timerRes) => {
-      const activeTimers = timerRes?.runningTimers || (timerRes?.runningTimer ? [timerRes.runningTimer] : []);
-      for (const t of activeTimers) {
-        if (t?.id) {
-          apiClient.stopTaskTimer(t.id).catch(() => {});
-          console.log(`[PowerMonitor] Auto-stopped task timer ${t.id} on system ${reason}`);
-        }
-      }
-    }).catch(() => {});
-  } catch {}
+  taskCompanies.stopRunningTimers()
+    .then((stopped) => { if (stopped) console.log(`[PowerMonitor] Auto-stopped ${stopped} task timer(s) on system ${reason}`); })
+    .catch(() => {});
 }
 
 function handleSystemResume(reason: string): void {
@@ -2309,12 +2341,7 @@ function startIdleReminder(): void {
         if (idleSec >= 900 && !isPaused) {
           console.log('[IdleMonitor] Idle exceeded 15 minutes continuously — pausing tracking & stopping running timers');
           pauseTracking('خمول ممتد تلقائي');
-          apiClient.getRunningTaskTimer().then((timerRes) => {
-            const activeTimers = timerRes?.runningTimers || (timerRes?.runningTimer ? [timerRes.runningTimer] : []);
-            for (const t of activeTimers) {
-              if (t?.id) apiClient.stopTaskTimer(t.id).catch(() => {});
-            }
-          }).catch(() => {});
+          taskCompanies.stopRunningTimers().catch(() => {});
         }
       } else if (idleSec < 30) {
         remindedForThisIdleEpisode = false; // activity resumed — re-arm
@@ -2465,7 +2492,8 @@ const knownAssignedTaskIds = new Set<string>();
 const knownMyTasksStatuses = new Map<string, string>();
 const warnedDueSoonTaskIds = new Set<string>();
 const warnedOverdueTaskIds = new Set<string>();
-let taskPollerInitialized = false;
+/** Companies read once already: the first read of each only learns what is there. */
+const polledCompanies = new Set<string>();
 let lastEscalationAttentionCount = 0;
 
 export function resetTaskPollerState(): void {
@@ -2473,7 +2501,7 @@ export function resetTaskPollerState(): void {
   knownMyTasksStatuses.clear();
   warnedDueSoonTaskIds.clear();
   warnedOverdueTaskIds.clear();
-  taskPollerInitialized = false;
+  polledCompanies.clear();
   lastEscalationAttentionCount = 0;
 }
 
@@ -2514,6 +2542,26 @@ export async function syncEscalationTrayBadge(
 async function pollTaskNotifications(): Promise<void> {
   if (!apiClient.isConfigured) return;
 
+  let hasChanges = false;
+  for (const { id, name, client } of taskCompanies.watched()) {
+    if (await pollCompanyTasks(id, name, client)) hasChanges = true;
+  }
+  try {
+    await syncEscalationTrayBadge();
+  } catch {
+    // Silent background poll
+  }
+
+  // Broadcast refresh to renderer if new tasks or status updates arrived
+  if (hasChanges) mainWindow?.webContents.send('tasks:refresh', { source: 'poll-changes' });
+}
+
+/** Shows what is new in one company's tasks, and says whether anything was. */
+async function pollCompanyTasks(companyId: string, companyName: string, client: MonitorApiClient): Promise<boolean> {
+  const taskPollerInitialized = polledCompanies.has(companyId);
+  const notify: typeof showNotification = (title, ...rest) =>
+    showNotification(companyName ? `${title} — ${companyName}` : title, ...rest);
+
   try {
     let hasChanges = false;
 
@@ -2524,7 +2572,7 @@ async function pollTaskNotifications(): Promise<void> {
     const freshOverdueTeam: string[] = [];
 
     // 1. Check tasks assigned to me
-    const myTasks = await apiClient.getTasks('my-tasks');
+    const myTasks = await client.getTasks('my-tasks');
     if (Array.isArray(myTasks)) {
       const now = Date.now();
 
@@ -2542,13 +2590,13 @@ async function pollTaskNotifications(): Promise<void> {
                 ? `${t.creator.firstName} ${t.creator.lastName || ''}`.trim()
                 : 'أحد الزملاء');
             if (isUrgent) {
-              showNotification(
+              notify(
                 '🚨 مهمة طارئة وعاجلة موكلة إليك!',
                 `كلفك ${assigner} بمهمة طارئة وفورية: "${t.title}"`,
                 true
               );
             } else {
-              showNotification(
+              notify(
                 '📌 مهمة جديدة موكلة إليك',
                 `كلفك ${assigner} بمهمة: "${t.title}"`,
                 true
@@ -2562,7 +2610,7 @@ async function pollTaskNotifications(): Promise<void> {
         // Check if previously completed task was reopened
         const prevStatusForMe = knownMyTasksStatuses.get(`my_${t.id}`);
         if (taskPollerInitialized && prevStatusForMe === 'COMPLETED' && !isCompleted) {
-          showNotification(
+          notify(
             '↺ تمت إعادة فتح المهمة',
             `أعيد فتح المهمة: "${t.title}" لمتابعة العمل عليها.`,
             true
@@ -2580,7 +2628,7 @@ async function pollTaskNotifications(): Promise<void> {
           if (diffMs > 0 && diffMs <= 60 * 60 * 1000 && !warnedDueSoonTaskIds.has(t.id)) {
             warnedDueSoonTaskIds.add(t.id);
             const minsLeft = Math.max(1, Math.round(diffMs / 60000));
-            showNotification(
+            notify(
               '⏳ تذكير بموعد تسليم مهمة',
               `متبقي ${minsLeft} دقيقة على موعد تسليم: "${t.title}"`,
               true
@@ -2597,14 +2645,14 @@ async function pollTaskNotifications(): Promise<void> {
     }
 
     if (freshOverdueMine.length === 1) {
-      showNotification(
+      notify(
         '⚠️ مهمة متأخرة عن التسليم',
         `تجاوزت المهمة "${freshOverdueMine[0]}" موعد التسليم المحدد!`,
         true
       );
       hasChanges = true;
     } else if (freshOverdueMine.length > 1) {
-      showNotification(
+      notify(
         '⚠️ مهام متأخرة عن التسليم',
         `${freshOverdueMine.length} مهام تجاوزت مواعدها${freshOverdueMineUrgent ? ` (${freshOverdueMineUrgent} منها عاجلة)` : ''} — أبرزها: «${freshOverdueMine[0]}» و«${freshOverdueMine[1]}». التفاصيل كاملة في شاشة المهام.`,
         true
@@ -2613,7 +2661,7 @@ async function pollTaskNotifications(): Promise<void> {
     }
 
     // 2. Check tasks assigned BY me to peers (Manager Smart Notification Radar)
-    const delegatedTasks = await apiClient.getTasks('assigned-by-me');
+    const delegatedTasks = await client.getTasks('assigned-by-me');
     if (Array.isArray(delegatedTasks)) {
       const now = Date.now();
       for (const t of delegatedTasks) {
@@ -2633,7 +2681,7 @@ async function pollTaskNotifications(): Promise<void> {
           prevStatus !== 'IN_PROGRESS' &&
           currentStatus === 'IN_PROGRESS'
         ) {
-          showNotification(
+          notify(
             '🟢 بدء العمل على مهمة',
             `بدأ ${assigneeName} العمل على المهمة: "${t.title}" الآن.`
           );
@@ -2647,7 +2695,7 @@ async function pollTaskNotifications(): Promise<void> {
           prevStatus !== 'COMPLETED' &&
           currentStatus === 'COMPLETED'
         ) {
-          showNotification(
+          notify(
             '🎉 تم إنجاز مهمة كلفت بها',
             `أنجز ${assigneeName} المهمة: "${t.title}" بنجاح.`
           );
@@ -2670,7 +2718,7 @@ async function pollTaskNotifications(): Promise<void> {
 
     if (freshOverdueTeam.length === 1) {
       setTimeout(
-        () => showNotification(
+        () => notify(
           '⚠️ مهمة متأخرة في فريقك',
           `تجاوزت المهمة «${freshOverdueTeam[0]}» موعد التسليم المحدد!`,
           true
@@ -2680,7 +2728,7 @@ async function pollTaskNotifications(): Promise<void> {
       hasChanges = true;
     } else if (freshOverdueTeam.length > 1) {
       setTimeout(
-        () => showNotification(
+        () => notify(
           '⚠️ مهام متأخرة في فريقك',
           `${freshOverdueTeam.length} مهام في فريقك تجاوزت مواعدها — أبرزها: «${freshOverdueTeam[0]}». التفاصيل في شاشة المهام.`,
           true
@@ -2690,16 +2738,11 @@ async function pollTaskNotifications(): Promise<void> {
       hasChanges = true;
     }
 
-    await syncEscalationTrayBadge();
-
-    // Broadcast refresh to renderer if new tasks or status updates arrived
-    if (taskPollerInitialized && hasChanges) {
-      mainWindow?.webContents.send('tasks:refresh', { source: 'poll-changes' });
-    }
-
-    taskPollerInitialized = true;
+    polledCompanies.add(companyId);
+    return taskPollerInitialized && hasChanges;
   } catch (err) {
     // Silent background poll
+    return false;
   }
 }
 

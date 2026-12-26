@@ -64,12 +64,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke(CHANNELS.UPDATE_SETTINGS, settings),
 
   // Tasks Engine
-  getTasks: (type?: 'my-tasks' | 'assigned-by-me' | 'all') =>
-    ipcRenderer.invoke('tasks:get', type),
+  getTaskCompanies: () => ipcRenderer.invoke('tasks:get-companies'),
+  setTaskCompany: (companyId: string) => ipcRenderer.invoke('tasks:set-company', companyId),
+  getTasks: (type?: 'my-tasks' | 'assigned-by-me' | 'all', ofHome?: boolean) =>
+    ipcRenderer.invoke('tasks:get', type, ofHome),
   getTask: (taskId: string) =>
     ipcRenderer.invoke('tasks:get-by-id', taskId),
-  getCompanyUsers: () =>
-    ipcRenderer.invoke('tasks:get-users'),
+  getCompanyUsers: (ofHome?: boolean) => ipcRenderer.invoke('tasks:get-users', ofHome),
   createTask: (taskData: any) =>
     ipcRenderer.invoke('tasks:create', taskData),
   updateTaskStatus: (taskId: string, status: string, revisionReason?: string, options?: any, returnReasonType?: string, returnSeverity?: number) =>

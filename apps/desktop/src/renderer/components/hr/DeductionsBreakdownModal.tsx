@@ -125,7 +125,7 @@ const styles: Record<string, React.CSSProperties> = {
   modal: {
     width: '92%',
     maxWidth: 480,
-    background: 'var(--bg-card)',
+    background: 'var(--bg-surface)',
     border: '1px solid var(--border-default)',
     borderRadius: 10,
     boxShadow: '0 16px 36px rgba(0, 0, 0, 0.45)',
@@ -265,7 +265,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'var(--bg-surface)',
   },
   closeActionBtn: {
-    background: 'var(--bg-card)',
+    background: 'var(--bg-surface)',
     border: '1px solid var(--border-subtle)',
     color: 'var(--text-secondary)',
     padding: '6px 14px',

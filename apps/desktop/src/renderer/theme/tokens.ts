@@ -19,6 +19,8 @@ export interface ThemeTokens {
   '--bg-topbar': string;
   '--bg-input': string;
   '--bg-overlay': string;
+  /** "r, g, b" of the thin layer laid over a surface: light on dark, dark on light. */
+  '--overlay': string;
 
   /* ── text ────────────────────────────────────────────────── */
   '--text-primary': string;
@@ -77,6 +79,7 @@ export const darkTokens: ThemeTokens = {
   '--bg-topbar':    '#0c0c0e',
   '--bg-input':     '#0a0a0c',
   '--bg-overlay':   'rgba(0,0,0,0.6)',
+  '--overlay':      '255, 255, 255',
 
   '--text-primary':   '#fafafa',
   '--text-secondary': '#e4e4e7',
@@ -129,6 +132,7 @@ export const lightTokens: ThemeTokens = {
   '--bg-topbar':    '#ffffff',
   '--bg-input':     '#ffffff',
   '--bg-overlay':   'rgba(15, 23, 42, 0.45)',
+  '--overlay':      '15, 23, 42',
 
   '--text-primary':   '#0f172a',
   '--text-secondary': '#334155',
@@ -187,7 +191,100 @@ export interface ThemePreset {
   overrides: Partial<ThemeTokens>;
 }
 
+/** The platform's own look, as on the web and in Agent Studio. */
+export const PLATFORM_PRESET: Record<ThemeMode, string> = { light: 'maxp', dark: 'maxp-dark' };
+
 export const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'maxp',
+    name: 'MaxP فاتح',
+    base: 'light',
+    accent: '#013735',
+    overrides: {
+      '--bg-page': '#f4f6f5',
+      '--bg-sidebar': '#ffffff',
+      '--bg-surface': '#ffffff',
+      '--bg-elevated': '#edf2f0',
+      '--bg-hover': '#e6edeb',
+      '--bg-topbar': '#ffffff',
+      '--bg-input': '#ffffff',
+      '--bg-overlay': 'rgba(27, 38, 36, 0.45)',
+      '--text-primary': '#1b2624',
+      '--text-secondary': '#22312e',
+      '--text-muted': '#5c6d69',
+      '--text-dim': '#6b7b77',
+      '--text-dimmer': '#a9b6b3',
+      '--border-subtle': '#e7eeec',
+      '--border-default': '#d8e2df',
+      '--border-strong': '#c3d1cd',
+      '--accent-green': '#187a5a',
+      '--accent-green-dim': 'rgba(24, 122, 90, 0.7)',
+      '--accent-green-bg': '#e6f1ef',
+      '--accent-green-border': 'rgba(24, 122, 90, 0.24)',
+      '--accent-red': '#d9423f',
+      '--accent-red-dim': '#c23431',
+      '--accent-red-bg': 'rgba(217, 66, 63, 0.08)',
+      '--accent-red-border': 'rgba(217, 66, 63, 0.24)',
+      '--accent-yellow': '#8a5a12',
+      '--accent-yellow-bg': 'rgba(138, 90, 18, 0.09)',
+      '--accent-yellow-border': 'rgba(138, 90, 18, 0.24)',
+      '--accent-blue': '#0d7fc4',
+      '--accent-blue-bg': 'rgba(13, 127, 196, 0.08)',
+      '--accent-blue-border': 'rgba(13, 127, 196, 0.22)',
+      '--accent-orange': '#b83d1c',
+      '--accent-purple': '#7d5a94',
+      '--accent-purple-soft': '#7d5a94',
+      '--avatar-gradient': '#d4e7e4',
+      '--avatar-border': '#d8e2df',
+      '--btn-primary-bg': '#013735',
+      '--btn-primary-text': '#ffffff',
+    },
+  },
+  {
+    id: 'maxp-dark',
+    name: 'MaxP داكن',
+    base: 'dark',
+    accent: '#3ec8b7',
+    overrides: {
+      '--bg-page': '#0b1413',
+      '--bg-sidebar': '#0e1816',
+      '--bg-surface': '#101c1a',
+      '--bg-elevated': '#162522',
+      '--bg-hover': '#1a2b28',
+      '--bg-topbar': '#0e1816',
+      '--bg-input': '#0e1816',
+      '--text-primary': '#e4ebe9',
+      '--text-secondary': '#cfdad7',
+      '--text-muted': '#8fa3a0',
+      '--text-dim': '#7d918d',
+      '--text-dimmer': '#4f625e',
+      '--text-inverse': '#04211f',
+      '--border-subtle': '#1b2e2b',
+      '--border-default': '#223734',
+      '--border-strong': '#2f4844',
+      '--accent-green': '#3ec8b7',
+      '--accent-green-dim': 'rgba(62, 200, 183, 0.7)',
+      '--accent-green-bg': '#112d2a',
+      '--accent-green-border': 'rgba(62, 200, 183, 0.26)',
+      '--accent-red': '#f0736f',
+      '--accent-red-dim': '#f58f8b',
+      '--accent-red-bg': 'rgba(240, 115, 111, 0.1)',
+      '--accent-red-border': 'rgba(240, 115, 111, 0.26)',
+      '--accent-yellow': '#e2b25a',
+      '--accent-yellow-bg': 'rgba(226, 178, 90, 0.1)',
+      '--accent-yellow-border': 'rgba(226, 178, 90, 0.26)',
+      '--accent-blue': '#5ab4ee',
+      '--accent-blue-bg': 'rgba(90, 180, 238, 0.1)',
+      '--accent-blue-border': 'rgba(90, 180, 238, 0.26)',
+      '--accent-orange': '#ff8a68',
+      '--accent-purple': '#b993cf',
+      '--accent-purple-soft': '#b993cf',
+      '--avatar-gradient': '#163d39',
+      '--avatar-border': '#223734',
+      '--btn-primary-bg': '#3ec8b7',
+      '--btn-primary-text': '#04211f',
+    },
+  },
   {
     id: 'carbon',
     name: 'كربون',

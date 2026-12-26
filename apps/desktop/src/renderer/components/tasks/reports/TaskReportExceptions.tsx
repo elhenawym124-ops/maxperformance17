@@ -114,8 +114,8 @@ export const TaskReportExceptions: React.FC<TaskReportExceptionsProps> = ({
 
 const styles: Record<string, React.CSSProperties> = {
   banner: {
-    background: 'rgba(24, 24, 27, 0.85)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    background: 'var(--bg-surface)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 8,
     padding: '8px 12px',
     marginBottom: 12,
@@ -149,7 +149,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   itemCard: {
     background: 'var(--bg-surface)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 6,
     padding: '7px 10px',
     display: 'flex',
@@ -198,7 +198,7 @@ const styles: Record<string, React.CSSProperties> = {
     flexWrap: 'wrap',
   },
   assigneeText: {
-    color: '#cbd5e1',
+    color: 'var(--text-secondary)',
     fontWeight: 500,
   },
   projectText: {

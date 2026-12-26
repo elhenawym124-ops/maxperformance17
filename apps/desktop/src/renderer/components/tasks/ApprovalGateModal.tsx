@@ -480,15 +480,15 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
           borderColor: isSlotDragging
             ? 'var(--accent-blue, #3b82f6)'
             : slot.error
-            ? '#f43f5e'
+            ? 'var(--accent-red)'
             : hasUploaded
             ? 'rgba(16, 185, 129, 0.4)'
-            : 'rgba(255, 255, 255, 0.1)',
+            : 'rgba(var(--overlay), 0.1)',
           backgroundColor: isSlotDragging
             ? 'rgba(59, 130, 246, 0.08)'
             : hasUploaded
             ? 'rgba(16, 185, 129, 0.04)'
-            : 'rgba(255, 255, 255, 0.02)',
+            : 'rgba(var(--overlay), 0.02)',
         }}
         onDragOver={(e) => {
           e.preventDefault();
@@ -529,7 +529,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
         {slot.error && (
           <div style={styles.slotErrorBanner}>
-            <AlertTriangle size={12} color="#f43f5e" style={{ flexShrink: 0 }} />
+            <AlertTriangle size={12} color="var(--accent-red)" style={{ flexShrink: 0 }} />
             <span style={{ fontSize: 10.5, color: '#fca5a5', lineHeight: 1.3 }}>{slot.error}</span>
           </div>
         )}
@@ -644,7 +644,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
         <div style={styles.header}>
           <div style={styles.headerTitleWrap}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Shield size={18} color="#10b981" />
+              <Shield size={18} color="var(--accent-green)" />
               <h2 style={styles.title}>
                 {isSubmitForReview ? 'بوابة تسليم المهمة والمرفقات (Delivery Gate)' : 'بوابة الاعتماد والتحقق (Approval Gate)'}
               </h2>
@@ -678,7 +678,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                     onClick={handleToggleAll}
                     style={{
                       background: 'transparent',
-                      border: '1px solid rgba(255, 255, 255, 0.14)',
+                      border: '1px solid rgba(var(--overlay), 0.14)',
                       borderRadius: 4,
                       padding: '2px 8px',
                       color: 'var(--text-secondary, #cbd5e1)',
@@ -696,7 +696,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                     backgroundColor: allCriteriaChecked
                       ? 'rgba(16, 185, 129, 0.15)'
                       : 'rgba(245, 158, 11, 0.15)',
-                    color: allCriteriaChecked ? '#10b981' : '#f59e0b',
+                    color: allCriteriaChecked ? 'var(--accent-green)' : 'var(--accent-yellow)',
                   }}
                 >
                   {checklist.filter((c) => c.checked).length} / {checklist.length}
@@ -713,10 +713,10 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                     ...styles.checkItem,
                     borderColor: item.checked
                       ? 'rgba(16, 185, 129, 0.4)'
-                      : 'rgba(255, 255, 255, 0.08)',
+                      : 'rgba(var(--overlay), 0.08)',
                     backgroundColor: item.checked
                       ? 'rgba(16, 185, 129, 0.08)'
-                      : 'rgba(255, 255, 255, 0.02)',
+                      : 'rgba(var(--overlay), 0.02)',
                   }}
                 >
                   <input
@@ -729,7 +729,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                     style={{
                       ...styles.checkText,
                       color: item.checked
-                        ? '#ffffff'
+                        ? 'var(--text-primary)'
                         : 'var(--text-secondary, #cbd5e1)',
                     }}
                   >
@@ -742,7 +742,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
             {/* Return History Alert */}
             {Number(task.returnCount || 0) > 0 && (
               <div style={styles.returnNotice}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#f59e0b', fontWeight: 600 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--accent-yellow)', fontWeight: 600 }}>
                   <RotateCcw size={12} />
                   <span>أعيدت للتعديل سابقاً {task.returnCount} مرات</span>
                 </div>
@@ -770,8 +770,8 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                     }}
                     style={styles.checkbox}
                   />
-                  <ShieldAlert size={15} color="#f43f5e" />
-                  <span style={{ fontWeight: 600, color: '#f43f5e' }}>
+                  <ShieldAlert size={15} color="var(--accent-red)" />
+                  <span style={{ fontWeight: 600, color: 'var(--accent-red)' }}>
                     اعتماد استثنائي للإدارة (Owner / Admin Override)
                   </span>
                 </label>
@@ -817,8 +817,8 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                       normalizedPriority === 'HIGH'
                         ? '#fb7185'
                         : normalizedPriority === 'MEDIUM'
-                        ? '#60a5fa'
-                        : '#94a3b8',
+                        ? 'var(--accent-blue)'
+                        : 'var(--text-muted)',
                   }}
                 >
                   {normalizedPriority === 'HIGH'
@@ -829,12 +829,12 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                 </span>
 
                 {hasValidEvidence ? (
-                  <span style={{ fontSize: 11, color: '#10b981', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <span style={{ fontSize: 11, color: 'var(--accent-green)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 3 }}>
                     <CheckCircle2 size={12} />
                     مكتمل
                   </span>
                 ) : (
-                  <span style={{ fontSize: 11, color: '#f59e0b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <span style={{ fontSize: 11, color: 'var(--accent-yellow)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 3 }}>
                     <AlertTriangle size={12} />
                     نواقص ({missingFields.length})
                   </span>
@@ -846,8 +846,8 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
             <div
               style={{
                 ...styles.multiDropArea,
-                borderColor: draggingSlot === 'multi' ? 'var(--accent-blue, #3b82f6)' : 'rgba(255, 255, 255, 0.12)',
-                backgroundColor: draggingSlot === 'multi' ? 'rgba(59, 130, 246, 0.08)' : 'rgba(255, 255, 255, 0.02)',
+                borderColor: draggingSlot === 'multi' ? 'var(--accent-blue, #3b82f6)' : 'rgba(var(--overlay), 0.12)',
+                backgroundColor: draggingSlot === 'multi' ? 'rgba(59, 130, 246, 0.08)' : 'rgba(var(--overlay), 0.02)',
               }}
               onDragOver={(e) => {
                 e.preventDefault();
@@ -912,7 +912,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <div>
                   <label style={styles.inputLabel}>
-                    نوع التغيير {normalizedPriority !== 'LOW' && <span style={{ color: '#f43f5e' }}>*</span>}
+                    نوع التغيير {normalizedPriority !== 'LOW' && <span style={{ color: 'var(--accent-red)' }}>*</span>}
                   </label>
                   <select
                     value={changeType}
@@ -929,7 +929,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
                 <div>
                   <label style={styles.inputLabel}>
-                    الكوميت أو مسار الملفات {normalizedPriority !== 'LOW' && <span style={{ color: '#f43f5e' }}>*</span>}
+                    الكوميت أو مسار الملفات {normalizedPriority !== 'LOW' && <span style={{ color: 'var(--accent-red)' }}>*</span>}
                   </label>
                   <input
                     type="text"
@@ -945,7 +945,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 6 }}>
                   <div>
                     <label style={styles.inputLabel}>
-                      الأرقام قبل / بعد <span style={{ color: '#f43f5e' }}>*</span>
+                      الأرقام قبل / بعد <span style={{ color: 'var(--accent-red)' }}>*</span>
                     </label>
                     <input
                       type="text"
@@ -958,7 +958,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
                   <div>
                     <label style={styles.inputLabel}>
-                      نطاق ما لم يتم اختباره <span style={{ color: '#f43f5e' }}>*</span>
+                      نطاق ما لم يتم اختباره <span style={{ color: 'var(--accent-red)' }}>*</span>
                     </label>
                     <input
                       type="text"
@@ -975,7 +975,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
             {/* Missing Fields Alert Checklist */}
             {!hasValidEvidence && (
               <div style={styles.missingAlertBox}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#f59e0b', fontWeight: 600, fontSize: 11, marginBottom: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--accent-yellow)', fontWeight: 600, fontSize: 11, marginBottom: 4 }}>
                   <AlertTriangle size={12} />
                   <span>متبقي لإتمام التسليم الرقمي ({missingFields.length} حقول):</span>
                 </div>
@@ -997,7 +997,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 8 }}>
               <div>
                 <label style={styles.returnLabel}>
-                  نوع سبب الإرجاع <span style={{ color: '#f43f5e' }}>*</span>
+                  نوع سبب الإرجاع <span style={{ color: 'var(--accent-red)' }}>*</span>
                 </label>
                 <select
                   value={returnReasonType}
@@ -1013,7 +1013,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
               </div>
               <div>
                 <label style={styles.returnLabel}>
-                  درجة الشدة <span style={{ color: '#f43f5e' }}>*</span>
+                  درجة الشدة <span style={{ color: 'var(--accent-red)' }}>*</span>
                 </label>
                 <select
                   value={returnSeverity}
@@ -1028,7 +1028,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
             </div>
 
             <label style={styles.returnLabel}>
-              سبب الإرجاع للتعديل والملاحظات المطلوبة <span style={{ color: '#f43f5e' }}>* (إلزامي)</span>
+              سبب الإرجاع للتعديل والملاحظات المطلوبة <span style={{ color: 'var(--accent-red)' }}>* (إلزامي)</span>
             </label>
             <textarea
               rows={2}
@@ -1197,8 +1197,8 @@ const styles: Record<string, React.CSSProperties> = {
     width: '100%',
     maxWidth: 820,
     maxHeight: '92vh',
-    backgroundColor: 'var(--bg-secondary, #121214)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
+    backgroundColor: 'var(--bg-surface)',
+    border: '1px solid rgba(var(--overlay), 0.1)',
     borderRadius: 12,
     boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)',
     display: 'flex',
@@ -1210,8 +1210,8 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '12px 18px',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.08)',
+    backgroundColor: 'rgba(var(--overlay), 0.02)',
   },
   headerTitleWrap: {
     display: 'flex',
@@ -1222,7 +1222,7 @@ const styles: Record<string, React.CSSProperties> = {
   title: {
     fontSize: 14,
     fontWeight: 700,
-    color: '#ffffff',
+    color: 'var(--text-primary)',
     margin: 0,
   },
   subtitle: {
@@ -1262,22 +1262,22 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     gap: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    backgroundColor: 'rgba(var(--overlay), 0.02)',
     padding: 12,
     borderRadius: 8,
-    border: '1px solid rgba(255, 255, 255, 0.06)',
+    border: '1px solid rgba(var(--overlay), 0.06)',
   },
   sectionHeader: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: 6,
-    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.08)',
   },
   sectionTitle: {
     fontSize: 12,
     fontWeight: 700,
-    color: '#ffffff',
+    color: 'var(--text-primary)',
   },
   counterBadge: {
     fontSize: 10.5,
@@ -1302,7 +1302,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   checkbox: {
     marginTop: 2,
-    accentColor: '#10b981',
+    accentColor: 'var(--accent-green)',
     cursor: 'pointer',
     width: 14,
     height: 14,
@@ -1322,7 +1322,7 @@ const styles: Record<string, React.CSSProperties> = {
   overrideSection: {
     marginTop: 6,
     paddingTop: 10,
-    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+    borderTop: '1px solid rgba(var(--overlay), 0.08)',
     display: 'flex',
     flexDirection: 'column',
     gap: 6,
@@ -1348,7 +1348,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 11,
     border: '1px solid rgba(244, 63, 94, 0.4)',
     backgroundColor: 'rgba(244, 63, 94, 0.06)',
-    color: '#ffffff',
+    color: 'var(--text-primary)',
     outline: 'none',
   },
   overrideHint: {
@@ -1382,12 +1382,12 @@ const styles: Record<string, React.CSSProperties> = {
   slotTitle: {
     fontSize: 11,
     fontWeight: 700,
-    color: '#ffffff',
+    color: 'var(--text-primary)',
   },
   slotBadgeRequired: {
     fontSize: 9.5,
     fontWeight: 700,
-    color: '#f43f5e',
+    color: 'var(--accent-red)',
     backgroundColor: 'rgba(244, 63, 94, 0.12)',
     padding: '1px 5px',
     borderRadius: 3,
@@ -1395,14 +1395,14 @@ const styles: Record<string, React.CSSProperties> = {
   slotBadgeOptional: {
     fontSize: 9.5,
     color: 'var(--text-muted, #94a3b8)',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(var(--overlay), 0.05)',
     padding: '1px 5px',
     borderRadius: 3,
   },
   slotBadgeSuccess: {
     fontSize: 9.5,
     fontWeight: 700,
-    color: '#10b981',
+    color: 'var(--accent-green)',
     backgroundColor: 'rgba(16, 185, 129, 0.12)',
     padding: '1px 5px',
     borderRadius: 3,
@@ -1415,9 +1415,9 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 3,
     padding: '10px 8px',
     borderRadius: 4,
-    border: '1px dashed rgba(255, 255, 255, 0.12)',
+    border: '1px dashed rgba(var(--overlay), 0.12)',
     cursor: 'pointer',
-    backgroundColor: 'rgba(0, 0, 0, 0.15)',
+    backgroundColor: 'rgba(var(--overlay), 0.04)',
   },
   slotProgressWrap: {
     padding: '6px 4px',
@@ -1425,7 +1425,7 @@ const styles: Record<string, React.CSSProperties> = {
   progressBarTrack: {
     width: '100%',
     height: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(var(--overlay), 0.08)',
     borderRadius: 2,
     overflow: 'hidden',
   },
@@ -1439,7 +1439,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: 'rgba(var(--overlay), 0.04)',
     padding: 6,
     borderRadius: 5,
   },
@@ -1454,7 +1454,7 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'center',
     cursor: 'pointer',
     flexShrink: 0,
-    border: '1px solid rgba(255, 255, 255, 0.1)',
+    border: '1px solid rgba(var(--overlay), 0.1)',
   },
   slotThumbImg: {
     width: '100%',
@@ -1476,7 +1476,7 @@ const styles: Record<string, React.CSSProperties> = {
   slotFileName: {
     fontSize: 10.5,
     fontWeight: 600,
-    color: '#ffffff',
+    color: 'var(--text-primary)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -1487,7 +1487,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   slotViewBtn: {
     background: 'none',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
+    border: '1px solid rgba(var(--overlay), 0.12)',
     borderRadius: 3,
     padding: '2px 6px',
     color: 'var(--text-secondary, #cbd5e1)',
@@ -1502,7 +1502,7 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(244, 63, 94, 0.25)',
     borderRadius: 3,
     padding: '2px 6px',
-    color: '#f43f5e',
+    color: 'var(--accent-red)',
     fontSize: 10,
     cursor: 'pointer',
     display: 'flex',
@@ -1519,10 +1519,10 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 4,
   },
   formSection: {
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    backgroundColor: 'rgba(var(--overlay), 0.04)',
     padding: 8,
     borderRadius: 6,
-    border: '1px solid rgba(255, 255, 255, 0.05)',
+    border: '1px solid rgba(var(--overlay), 0.05)',
   },
   inputLabel: {
     display: 'block',
@@ -1537,9 +1537,9 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '0 6px',
     borderRadius: 4,
     fontSize: 10.5,
-    backgroundColor: '#18181b',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    color: '#ffffff',
+    backgroundColor: 'var(--bg-elevated)',
+    border: '1px solid rgba(var(--overlay), 0.12)',
+    color: 'var(--text-primary)',
     outline: 'none',
   },
   textInput: {
@@ -1548,9 +1548,9 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '0 6px',
     borderRadius: 4,
     fontSize: 10.5,
-    backgroundColor: '#18181b',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    color: '#ffffff',
+    backgroundColor: 'var(--bg-elevated)',
+    border: '1px solid rgba(var(--overlay), 0.12)',
+    color: 'var(--text-primary)',
     outline: 'none',
   },
   missingAlertBox: {
@@ -1561,7 +1561,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   missingChip: {
     fontSize: 10,
-    color: '#f59e0b',
+    color: 'var(--accent-yellow)',
     backgroundColor: 'rgba(245, 158, 11, 0.12)',
     padding: '1px 6px',
     borderRadius: 3,
@@ -1575,7 +1575,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'block',
     fontSize: 11,
     fontWeight: 700,
-    color: '#f59e0b',
+    color: 'var(--accent-yellow)',
     marginBottom: 6,
   },
   returnSelect: {
@@ -1583,9 +1583,9 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '6px 8px',
     borderRadius: 6,
     fontSize: 11,
-    backgroundColor: '#1e293b',
+    backgroundColor: 'var(--bg-elevated)',
     border: '1px solid rgba(245, 158, 11, 0.3)',
-    color: '#ffffff',
+    color: 'var(--text-primary)',
     outline: 'none',
   },
   returnTextarea: {
@@ -1593,9 +1593,9 @@ const styles: Record<string, React.CSSProperties> = {
     padding: 8,
     borderRadius: 6,
     fontSize: 11,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: 'rgba(var(--overlay), 0.04)',
     border: '1px solid rgba(245, 158, 11, 0.3)',
-    color: '#ffffff',
+    color: 'var(--text-primary)',
     outline: 'none',
     resize: 'none',
   },
@@ -1603,7 +1603,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '4px 10px',
     borderRadius: 5,
     fontSize: 11,
-    border: '1px solid rgba(255, 255, 255, 0.15)',
+    border: '1px solid rgba(var(--overlay), 0.15)',
     backgroundColor: 'transparent',
     color: 'var(--text-muted, #94a3b8)',
     cursor: 'pointer',
@@ -1613,9 +1613,9 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 5,
     fontSize: 11,
     fontWeight: 600,
-    backgroundColor: '#d97706',
+    backgroundColor: 'var(--accent-yellow)',
     border: 'none',
-    color: '#ffffff',
+    color: 'var(--text-inverse)',
     cursor: 'pointer',
   },
   footer: {
@@ -1623,14 +1623,14 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '12px 18px',
-    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    borderTop: '1px solid rgba(var(--overlay), 0.08)',
+    backgroundColor: 'rgba(var(--overlay), 0.02)',
   },
   closeFooterBtn: {
     padding: '6px 14px',
     borderRadius: 6,
     fontSize: 11.5,
-    border: '1px solid rgba(255, 255, 255, 0.1)',
+    border: '1px solid rgba(var(--overlay), 0.1)',
     backgroundColor: 'transparent',
     color: 'var(--text-muted, #94a3b8)',
     cursor: 'pointer',
@@ -1645,7 +1645,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
     border: '1px solid rgba(245, 158, 11, 0.4)',
     backgroundColor: 'rgba(245, 158, 11, 0.1)',
-    color: '#f59e0b',
+    color: 'var(--accent-yellow)',
     cursor: 'pointer',
   },
   approveBtn: {
@@ -1657,8 +1657,8 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 11.5,
     fontWeight: 700,
     border: 'none',
-    backgroundColor: '#10b981',
-    color: '#ffffff',
+    backgroundColor: 'var(--accent-green)',
+    color: 'var(--text-inverse)',
     boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)',
     transition: 'transform 120ms ease, opacity 120ms ease',
   },

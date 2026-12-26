@@ -238,8 +238,8 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
     : isWatching
     ? { label: 'متابع', bg: 'var(--accent-green-bg)', color: 'var(--accent-green)' }
     : isAdmin
-    ? { label: 'إشراف إداري', bg: 'rgba(245, 158, 11, 0.12)', color: '#fbbf24' }
-    : { label: 'فريق', bg: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-muted)' };
+    ? { label: 'إشراف إداري', bg: 'rgba(245, 158, 11, 0.12)', color: 'var(--accent-yellow)' }
+    : { label: 'فريق', bg: 'rgba(var(--overlay), 0.05)', color: 'var(--text-muted)' };
 
   return (
     <div
@@ -369,7 +369,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
                 padding: '1px 6px',
                 borderRadius: 9999,
                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                color: '#ef4444',
+                color: 'var(--accent-red)',
                 border: '1px solid rgba(239, 68, 68, 0.25)',
                 fontWeight: 600,
               }}
@@ -390,7 +390,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
                 padding: '1px 6px',
                 borderRadius: 9999,
                 backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                color: '#f59e0b',
+                color: 'var(--accent-yellow)',
                 border: '1px solid rgba(245, 158, 11, 0.25)',
                 fontWeight: 600,
               }}
@@ -411,7 +411,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
                 padding: '1px 6px',
                 borderRadius: 9999,
                 backgroundColor: 'rgba(249, 115, 22, 0.1)',
-                color: '#f97316',
+                color: 'var(--accent-orange)',
                 border: '1px solid rgba(249, 115, 22, 0.25)',
                 fontWeight: 600,
               }}
@@ -432,7 +432,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
                 padding: '1px 6px',
                 borderRadius: 9999,
                 backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                color: '#10b981',
+                color: 'var(--accent-green)',
                 border: '1px solid rgba(16, 185, 129, 0.25)',
                 fontWeight: 600,
               }}
@@ -466,7 +466,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
                 backgroundColor:
                   criteriaCompletedCount === criteriaCount
                     ? 'var(--accent-green-bg)'
-                    : 'rgba(255, 255, 255, 0.04)',
+                    : 'rgba(var(--overlay), 0.04)',
                 borderColor:
                   criteriaCompletedCount === criteriaCount
                     ? 'var(--accent-green-border)'
@@ -646,7 +646,7 @@ export const TaskItemCard: React.FC<TaskItemCardProps> = ({
                   style={rowStyles.approveBtn}
                   title="اعتماد وإنجاز المهمة مباشرة"
                 >
-                  <CheckCircle2 size={11} color="#ffffff" />
+                  <CheckCircle2 size={11} />
                   <span>اعتماد</span>
                 </button>
                 <button
@@ -881,7 +881,7 @@ const rowStyles: Record<string, React.CSSProperties> = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    backgroundColor: 'rgba(var(--overlay), 0.04)',
     border: '1px solid var(--border-subtle)',
     color: 'var(--text-muted)',
     fontSize: 10,
@@ -1129,7 +1129,7 @@ const rowStyles: Record<string, React.CSSProperties> = {
     gap: 4,
     fontSize: 10,
     color: 'var(--text-dim)',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    backgroundColor: 'rgba(var(--overlay), 0.03)',
     border: '1px solid var(--border-subtle)',
     padding: '2px 7px',
     borderRadius: 4,

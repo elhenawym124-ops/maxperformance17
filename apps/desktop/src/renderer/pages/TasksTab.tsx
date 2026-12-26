@@ -81,6 +81,7 @@ export const TasksTab: React.FC = () => {
   const [undoToast, setUndoToast] = useState<{ taskId: string; from: string; to: string } | null>(null);
   const [errorToast, setErrorToast] = useState<string | null>(null);
   const [approvalGateTask, setApprovalGateTask] = useState<any | null>(null);
+  const [gateBusy, setGateBusy] = useState(false);
   const [listMode, setListMode] = useState<'list' | 'board'>(() => (localStorage.getItem('maxp_tasks_mode') as any) || 'list');
   const [groupByProject, setGroupByProject] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
@@ -207,7 +208,7 @@ export const TasksTab: React.FC = () => {
       // 2. Tier 2: Renderer fetch with authorization headers
       try {
         const headers: Record<string, string> = {};
-        if (authToken) {
+        if (authToken && serverUrl && new URL(previewImage).origin === new URL(serverUrl).origin) {
           headers['Authorization'] = `Bearer ${authToken}`;
         }
         const res = await fetch(previewImage, { headers });
@@ -416,12 +417,13 @@ export const TasksTab: React.FC = () => {
       if (authState?.serverUrl) {
         setServerUrl(authState.serverUrl);
       }
-      if (authState?.user) {
-        setCurrentUser(authState.user);
+      const taskUser = authState?.taskUser || authState?.user;
+      if (taskUser) {
+        setCurrentUser(taskUser);
       }
 
       // Role gate evaluated once — team fetch runs in the parallel batch below
-      const roleStr = String(authState?.user?.role || '').toUpperCase();
+      const roleStr = String(taskUser?.role || '').toUpperCase();
       const isMgr = ['COMPANY_ADMIN', 'SUPER_ADMIN', 'OWNER', 'MANAGER', 'HR_MANAGER'].includes(roleStr);
       let fetchScope = activeView === 'analytics' ? 'my-tasks' : activeView;
       if (fetchScope === 'all' && !isMgr) {
@@ -794,9 +796,6 @@ export const TasksTab: React.FC = () => {
         setTasks((prev) =>
           prev.map((t) => (t.id === taskId ? { ...t, ...res.task, status: finalStatus } : t))
         );
-        if (selectedTask?.id === taskId) {
-          setSelectedTask((prev: any) => (prev ? { ...prev, ...res.task, status: finalStatus } : null));
-        }
         if (prevStatus && String(prevStatus).toUpperCase() !== String(targetStatus).toUpperCase()) {
           setUndoToast({ taskId, from: String(prevStatus).toUpperCase(), to: targetStatus });
         }
@@ -823,22 +822,28 @@ export const TasksTab: React.FC = () => {
     if (!approvalGateTask) return;
     const isAlreadyInReview = String(approvalGateTask.status || '').toUpperCase() === 'IN_REVIEW';
     const targetStatus = options?.targetStatus || (isAlreadyInReview ? 'COMPLETED' : 'IN_REVIEW');
+    setGateBusy(true);
     try {
       await handleUpdateStatus(approvalGateTask.id, targetStatus, undefined, undefined, undefined, options);
       setApprovalGateTask(null);
     } catch (err: any) {
       setErrorToast(err?.message || 'فشل في اعتماد المهمة');
       throw err;
+    } finally {
+      setGateBusy(false);
     }
   };
 
   const handleReturnGate = async (reason: string, returnReasonType?: string, returnSeverity?: number) => {
     if (!approvalGateTask) return;
+    setGateBusy(true);
     try {
       await handleUpdateStatus(approvalGateTask.id, 'IN_PROGRESS', reason, returnReasonType, returnSeverity);
       setApprovalGateTask(null);
     } catch (err: any) {
       setErrorToast(err?.message || 'فشل في إعادة المهمة للتعديل');
+    } finally {
+      setGateBusy(false);
     }
   };
 
@@ -1223,8 +1228,8 @@ export const TasksTab: React.FC = () => {
               </>
             ) : directFetchError ? (
               <>
-                <AlertCircle size={28} color="#f43f5e" />
-                <span style={{ fontSize: 13, fontWeight: 600, color: '#f43f5e' }}>{directFetchError}</span>
+                <AlertCircle size={28} color="var(--accent-red)" />
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent-red)' }}>{directFetchError}</span>
                 <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>تأكد من صحة معرف المهمة أو توفر الصلاحيات للمتابعة</span>
               </>
             ) : (
@@ -1241,7 +1246,7 @@ export const TasksTab: React.FC = () => {
                 padding: '5px 14px',
                 borderRadius: 6,
                 border: '1px solid var(--border-default)',
-                background: 'rgba(255, 255, 255, 0.04)',
+                background: 'rgba(var(--overlay), 0.04)',
                 color: 'var(--text-secondary)',
                 cursor: 'pointer',
                 fontSize: 12,
@@ -1296,7 +1301,7 @@ export const TasksTab: React.FC = () => {
             serverUrl={serverUrl}
             onApprove={handleApproveGate}
             onReturn={handleReturnGate}
-            isSubmitting={busy}
+            isSubmitting={gateBusy}
           />
         )}
       </div>
@@ -1501,7 +1506,7 @@ export const TasksTab: React.FC = () => {
                   }}
                   style={{
                     ...styles.statusTabBtn,
-                    backgroundColor: isSelected ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                    backgroundColor: isSelected ? 'rgba(var(--overlay), 0.08)' : 'transparent',
                     borderColor: isSelected ? 'var(--border-strong)' : 'transparent',
                     color: isSelected ? 'var(--text-primary)' : 'var(--text-dim)',
                     fontWeight: isSelected ? 600 : 500,
@@ -1516,8 +1521,8 @@ export const TasksTab: React.FC = () => {
                           ? 'rgba(56, 189, 248, 0.25)'
                           : key === 'IN_REVIEW' && inReviewCount > 0
                           ? 'rgba(168, 85, 247, 0.25)'
-                          : 'rgba(255, 255, 255, 0.12)'
-                        : 'rgba(255, 255, 255, 0.04)',
+                          : 'rgba(var(--overlay), 0.12)'
+                        : 'rgba(var(--overlay), 0.04)',
                       color: isSelected
                         ? key === 'PENDING' && pendingCount > 0
                           ? 'var(--accent-blue)'
@@ -1545,7 +1550,7 @@ export const TasksTab: React.FC = () => {
                   ...styles.statusTabBtn,
                   backgroundColor: statusFilter === 'REVISION' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.05)',
                   borderColor: statusFilter === 'REVISION' ? 'rgba(245, 158, 11, 0.4)' : 'rgba(245, 158, 11, 0.2)',
-                  color: statusFilter === 'REVISION' ? 'var(--accent-yellow)' : '#d97706',
+                  color: statusFilter === 'REVISION' ? 'var(--accent-yellow)' : 'var(--accent-yellow)',
                   fontWeight: statusFilter === 'REVISION' ? 700 : 600,
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1826,14 +1831,14 @@ export const TasksTab: React.FC = () => {
 
       {/* Error toast */}
       {errorToast && (
-        <div style={{ ...styles.undoBar, backgroundColor: '#dc2626', color: '#ffffff', borderColor: '#ef4444' }}>
+        <div style={{ ...styles.undoBar, backgroundColor: '#dc2626', color: 'var(--text-inverse)', borderColor: 'var(--accent-red)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <AlertTriangle size={14} color="#ffffff" />
             <span style={{ fontSize: 12, fontWeight: 600 }}>{errorToast}</span>
           </div>
           <button
             onClick={() => setErrorToast(null)}
-            style={{ ...styles.undoBtn, color: '#ffffff', borderColor: 'rgba(255,255,255,0.4)', backgroundColor: 'rgba(0,0,0,0.2)' }}
+            style={{ ...styles.undoBtn, color: 'var(--text-inverse)', borderColor: 'rgba(var(--overlay), 0.4)', backgroundColor: 'rgba(0,0,0,0.2)' }}
           >
             إغلاق
           </button>
@@ -1904,7 +1909,7 @@ export const TasksTab: React.FC = () => {
           serverUrl={serverUrl}
           onApprove={handleApproveGate}
           onReturn={handleReturnGate}
-          isSubmitting={busy}
+          isSubmitting={gateBusy}
         />
       )}
 
@@ -2178,8 +2183,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'var(--accent-blue)',
-    color: 'var(--text-inverse)',
+    backgroundColor: 'var(--btn-primary-bg)',
+    color: 'var(--btn-primary-text)',
     border: 'none',
     borderRadius: 6,
     padding: '6px 12px',
@@ -2195,7 +2200,7 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 3,
     padding: '1px 5px',
     fontSize: 9,
-    fontFamily: 'monospace',
+    fontFamily: "'IBM Plex Mono', monospace",
     color: '#e0f2fe',
     marginRight: 2,
   },
@@ -2241,7 +2246,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   tableFilterRibbon: {
     padding: '6px 12px',
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    backgroundColor: 'rgba(var(--overlay), 0.02)',
     borderBottom: '1px solid var(--border-default)',
     display: 'flex',
     alignItems: 'center',
@@ -2311,7 +2316,7 @@ const styles: Record<string, React.CSSProperties> = {
     minHeight: 28,
     height: 28,
     padding: '0 14px',
-    backgroundColor: 'rgba(255, 255, 255, 0.015)',
+    backgroundColor: 'rgba(var(--overlay), 0.015)',
     borderBottom: '1px solid var(--border-default)',
     display: 'flex',
     alignItems: 'center',
@@ -2405,7 +2410,7 @@ const styles: Record<string, React.CSSProperties> = {
   bulkBtn: {
     backgroundColor: 'var(--accent-green)',
     border: 'none',
-    color: '#ffffff',
+    color: 'var(--text-inverse)',
     borderRadius: 6,
     padding: '5px 12px',
     fontSize: 11,
@@ -2456,7 +2461,7 @@ const styles: Record<string, React.CSSProperties> = {
   tableFooterRow: {
     minHeight: 28,
     padding: '4px 12px',
-    backgroundColor: 'rgba(255, 255, 255, 0.015)',
+    backgroundColor: 'rgba(var(--overlay), 0.015)',
     borderTop: '1px solid var(--border-subtle)',
     display: 'flex',
     alignItems: 'center',
@@ -2507,12 +2512,12 @@ const styles: Record<string, React.CSSProperties> = {
     flexShrink: 0,
   },
   kbdTiny: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(var(--overlay), 0.06)',
     border: '1px solid var(--border-subtle)',
     borderRadius: 3,
     padding: '1px 4px',
     fontSize: 9,
-    fontFamily: 'monospace',
+    fontFamily: "'IBM Plex Mono', monospace",
     color: 'var(--text-secondary)',
     display: 'inline-block',
     lineHeight: '13px',
@@ -2636,7 +2641,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: 24,
     borderRadius: '50%',
     backgroundColor: 'var(--accent-primary-subtle, rgba(56, 189, 248, 0.12))',
-    color: 'var(--accent-primary, var(--accent-blue))',
+    color: 'var(--accent-blue)',
     fontSize: 11,
     fontWeight: 700,
     display: 'flex',
@@ -2694,7 +2699,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   teamStopwatchText: {
     fontSize: 11,
-    fontFamily: 'monospace',
+    fontFamily: "'IBM Plex Mono', monospace",
     fontWeight: 700,
     color: 'var(--accent-green)',
     fontVariantNumeric: 'tabular-nums',

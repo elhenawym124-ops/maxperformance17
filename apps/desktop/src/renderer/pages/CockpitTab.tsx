@@ -209,7 +209,7 @@ export const CockpitTab: React.FC<CockpitTabProps> = ({
   useEffect(() => {
     const fetchTasks = async () => {
       try {
-        const res = await window.electronAPI.getTasks('my-tasks');
+        const res = await window.electronAPI.getTasks('my-tasks', true);
         if (res?.success && Array.isArray(res.tasks)) {
           const total = res.tasks.length;
           const completed = res.tasks.filter(
@@ -600,7 +600,7 @@ export const CockpitTab: React.FC<CockpitTabProps> = ({
           </div>
           <div style={styles.metricValue}>{formatTime(breakSeconds)}</div>
           <div style={styles.metricSubtext}>
-            <span style={{ color: breakCount > 0 ? '#fbbf24' : 'var(--text-dim)', fontWeight: 600 }}>
+            <span style={{ color: breakCount > 0 ? 'var(--accent-yellow)' : 'var(--text-dim)', fontWeight: 600 }}>
               {breakCount > 0 ? `${breakCount} استراحة مسجلة اليوم` : 'لا توجد استراحات مسجلة'}
             </span>
           </div>
@@ -987,7 +987,7 @@ const styles: Record<string, React.CSSProperties> = {
   breakTitle: {
     fontSize: 13,
     fontWeight: 700,
-    color: '#fbbf24',
+    color: 'var(--accent-yellow)',
   },
   breakChip: {
     background: 'rgba(234, 179, 8, 0.2)',
@@ -995,7 +995,7 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 20,
     padding: '2px 8px',
     fontSize: 10,
-    color: '#fbbf24',
+    color: 'var(--accent-yellow)',
     fontWeight: 600,
   },
   breakSubtext: {
@@ -1190,7 +1190,7 @@ const styles: Record<string, React.CSSProperties> = {
   shiftLockCard: {
     backgroundColor: 'var(--bg-surface, #1e293b)',
     borderRadius: 18,
-    border: '1px solid var(--border-color, #334155)',
+    border: '1px solid var(--border-default)',
     padding: '40px 32px',
     maxWidth: 480,
     width: '100%',
@@ -1253,8 +1253,8 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'center',
     gap: 8,
     padding: '12px 28px',
-    backgroundColor: 'var(--accent-primary, #3b82f6)',
-    color: '#ffffff',
+    backgroundColor: 'var(--btn-primary-bg)',
+    color: 'var(--btn-primary-text)',
     border: 'none',
     borderRadius: 10,
     fontSize: 14,

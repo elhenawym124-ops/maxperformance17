@@ -18,7 +18,7 @@ import React, {
   useCallback,
   type ReactNode,
 } from 'react';
-import { type ThemeMode, getPreset, getTokensFor } from './tokens';
+import { type ThemeMode, PLATFORM_PRESET, getPreset, getTokensFor } from './tokens';
 
 export type FontSizeSetting = 'compact' | 'normal' | 'large';
 
@@ -35,7 +35,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue>({
   mode: 'dark',
   fontSize: 'normal',
-  presetId: 'carbon',
+  presetId: PLATFORM_PRESET.dark,
   toggleTheme: () => {},
   setTheme: () => {},
   setPreset: () => {},
@@ -45,14 +45,16 @@ const ThemeContext = createContext<ThemeContextValue>({
 const STORAGE_KEY = 'maxp_theme';
 const FONT_STORAGE_KEY = 'maxp_font_size';
 const PRESET_STORAGE_KEY = 'maxp_theme_preset';
+/** Set once the platform look has taken the place of the two looks the app used to start with. */
+const PLATFORM_LOOK_KEY = 'maxp_platform_look';
 
-/** Read the saved preference, default to 'dark'. */
+/** Read the saved preference, or follow the computer's. */
 function readSaved(): ThemeMode {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
     if (v === 'light' || v === 'dark') return v;
   } catch {}
-  return 'dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function readSavedFontSize(): FontSizeSetting {
@@ -66,9 +68,10 @@ function readSavedFontSize(): FontSizeSetting {
 function readSavedPreset(): string {
   try {
     const v = localStorage.getItem(PRESET_STORAGE_KEY);
-    if (v && getPreset(v)) return v;
+    const wasDefault = !localStorage.getItem(PLATFORM_LOOK_KEY) && (v === 'carbon' || v === 'latte');
+    if (v && getPreset(v) && !wasDefault) return v;
   } catch {}
-  return 'carbon';
+  return PLATFORM_PRESET[readSaved()];
 }
 
 /** Apply CSS custom-properties to document root. */
@@ -133,6 +136,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       localStorage.setItem(STORAGE_KEY, mode);
       localStorage.setItem(FONT_STORAGE_KEY, fontSize);
       localStorage.setItem(PRESET_STORAGE_KEY, presetId);
+      localStorage.setItem(PLATFORM_LOOK_KEY, '1');
     } catch {}
   }, [mode, fontSize, presetId]);
 
@@ -141,7 +145,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const adoptMode = useCallback((m: ThemeMode) => {
     setModeState(m);
     setPresetIdState((prev) =>
-      getPreset(prev)?.base === m ? prev : m === 'dark' ? 'carbon' : 'latte'
+      getPreset(prev)?.base === m ? prev : PLATFORM_PRESET[m]
     );
   }, []);
 

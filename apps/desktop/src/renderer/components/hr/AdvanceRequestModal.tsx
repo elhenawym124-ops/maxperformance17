@@ -216,10 +216,10 @@ const styles: Record<string, React.CSSProperties> = {
   modal: {
     width: '100%',
     maxWidth: 460,
-    background: 'var(--bg-card, #121214)',
-    border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.1))',
+    background: 'var(--bg-surface)',
+    border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.1))',
     borderRadius: 14,
-    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(var(--overlay), 0.06)',
     overflow: 'hidden',
     direction: 'rtl',
   },
@@ -228,8 +228,8 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '16px 20px',
-    borderBottom: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
-    background: 'var(--bg-card-header, rgba(255, 255, 255, 0.02))',
+    borderBottom: '1px solid var(--border-subtle, rgba(var(--overlay), 0.08))',
+    background: 'var(--bg-card-header, rgba(var(--overlay), 0.02))',
   },
   titleGroup: {
     display: 'flex',
@@ -282,7 +282,7 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(239, 68, 68, 0.25)',
     borderRadius: 8,
     padding: '10px 12px',
-    color: '#ef4444',
+    color: 'var(--accent-red)',
     fontSize: 12,
   },
   alertSuccess: {
@@ -293,7 +293,7 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(16, 185, 129, 0.25)',
     borderRadius: 8,
     padding: '10px 12px',
-    color: '#10b981',
+    color: 'var(--accent-green)',
     fontSize: 12,
   },
   formGroup: {
@@ -310,8 +310,8 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 6,
   },
   input: {
-    background: 'var(--bg-input, rgba(255, 255, 255, 0.04))',
-    border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+    background: 'var(--bg-input, rgba(var(--overlay), 0.04))',
+    border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.12))',
     borderRadius: 8,
     padding: '10px 12px',
     color: 'var(--text-primary, #fff)',
@@ -323,7 +323,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   select: {
     background: 'var(--bg-input, #18181b)',
-    border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+    border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.12))',
     borderRadius: 8,
     padding: '10px 12px',
     color: 'var(--text-primary, #fff)',
@@ -334,8 +334,8 @@ const styles: Record<string, React.CSSProperties> = {
     boxSizing: 'border-box',
   },
   textarea: {
-    background: 'var(--bg-input, rgba(255, 255, 255, 0.04))',
-    border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+    background: 'var(--bg-input, rgba(var(--overlay), 0.04))',
+    border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.12))',
     borderRadius: 8,
     padding: '10px 12px',
     color: 'var(--text-primary, #fff)',
@@ -347,8 +347,8 @@ const styles: Record<string, React.CSSProperties> = {
     boxSizing: 'border-box',
   },
   summaryBox: {
-    background: 'rgba(255, 255, 255, 0.02)',
-    border: '1px dashed var(--border-subtle, rgba(255, 255, 255, 0.12))',
+    background: 'rgba(var(--overlay), 0.02)',
+    border: '1px dashed var(--border-subtle, rgba(var(--overlay), 0.12))',
     borderRadius: 8,
     padding: '12px 14px',
     display: 'flex',
@@ -370,7 +370,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   cancelBtn: {
     background: 'transparent',
-    border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
+    border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.12))',
     borderRadius: 8,
     padding: '8px 16px',
     color: 'var(--text-muted, #888)',

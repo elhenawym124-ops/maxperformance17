@@ -112,13 +112,13 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
 
   const getTierColor = (score: number, isEvaluated = true) => {
     if (!isEvaluated) {
-      return { bg: 'rgba(148, 163, 184, 0.12)', text: '#94a3b8', border: 'rgba(148, 163, 184, 0.3)' };
+      return { bg: 'rgba(148, 163, 184, 0.12)', text: 'var(--text-muted)', border: 'rgba(148, 163, 184, 0.3)' };
     }
-    if (score >= 90) return { bg: 'rgba(16, 185, 129, 0.12)', text: '#10b981', border: 'rgba(16, 185, 129, 0.3)' };
-    if (score >= 80) return { bg: 'rgba(59, 130, 246, 0.12)', text: '#3b82f6', border: 'rgba(59, 130, 246, 0.3)' };
-    if (score >= 70) return { bg: 'rgba(234, 179, 8, 0.12)', text: '#eab308', border: 'rgba(234, 179, 8, 0.3)' };
-    if (score >= 60) return { bg: 'rgba(249, 115, 22, 0.12)', text: '#f97316', border: 'rgba(249, 115, 22, 0.3)' };
-    return { bg: 'rgba(239, 68, 68, 0.12)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.3)' };
+    if (score >= 90) return { bg: 'rgba(16, 185, 129, 0.12)', text: 'var(--accent-green)', border: 'rgba(16, 185, 129, 0.3)' };
+    if (score >= 80) return { bg: 'rgba(59, 130, 246, 0.12)', text: 'var(--accent-blue)', border: 'rgba(59, 130, 246, 0.3)' };
+    if (score >= 70) return { bg: 'rgba(234, 179, 8, 0.12)', text: 'var(--accent-yellow)', border: 'rgba(234, 179, 8, 0.3)' };
+    if (score >= 60) return { bg: 'rgba(249, 115, 22, 0.12)', text: 'var(--accent-orange)', border: 'rgba(249, 115, 22, 0.3)' };
+    return { bg: 'rgba(239, 68, 68, 0.12)', text: 'var(--accent-red)', border: 'rgba(239, 68, 68, 0.3)' };
   };
 
   const getPillarIcon = (key: string) => {
@@ -130,9 +130,9 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
       case 'punctuality':
         return <Clock size={16} color="var(--accent-purple, #a855f7)" />;
       case 'focus':
-        return <Activity size={16} color="var(--accent-cyan, #06b6d4)" />;
+        return <Activity size={16} color="var(--accent-blue)" />;
       case 'goals':
-        return <Target size={16} color="var(--accent-amber, #f59e0b)" />;
+        return <Target size={16} color="var(--accent-yellow)" />;
       default:
         return <Award size={16} />;
     }
@@ -152,8 +152,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
       <div style={{ padding: '32px 16px', maxWidth: 600, margin: '40px auto', textAlign: 'center' }}>
         <div
           style={{
-            background: 'var(--bg-card, rgba(255,255,255,0.02))',
-            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            background: 'var(--bg-card, rgba(var(--overlay), 0.02))',
+            border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.08))',
             borderRadius: 12,
             padding: '32px 24px',
             display: 'flex',
@@ -172,7 +172,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#ef4444',
+              color: 'var(--accent-red)',
             }}
           >
             <Award size={22} />
@@ -225,8 +225,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
               width: 36,
               height: 36,
               borderRadius: 8,
-              background: 'var(--bg-card-subtle, rgba(255,255,255,0.04))',
-              border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+              background: 'var(--bg-card-subtle, rgba(var(--overlay), 0.04))',
+              border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.08))',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -245,7 +245,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
                   padding: '2px 8px',
                   borderRadius: 12,
                   background: isEvaluated ? 'rgba(16, 185, 129, 0.1)' : 'rgba(148, 163, 184, 0.1)',
-                  color: isEvaluated ? '#10b981' : '#94a3b8',
+                  color: isEvaluated ? 'var(--accent-green)' : 'var(--text-muted)',
                   border: isEvaluated ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(148, 163, 184, 0.25)',
                 }}
               >
@@ -262,9 +262,9 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
           <button
             onClick={() => setIsDrilldownOpen(true)}
             style={{
-              background: 'var(--bg-card-subtle, rgba(255,255,255,0.04))',
+              background: 'var(--bg-card-subtle, rgba(var(--overlay), 0.04))',
               color: 'var(--text-primary)',
-              border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+              border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.08))',
               borderRadius: 6,
               padding: '6px 12px',
               fontSize: 11,
@@ -276,15 +276,15 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
               transition: 'all 140ms ease-out',
             }}
           >
-            <FileText size={13} color="var(--accent-cyan, #06b6d4)" />
+            <FileText size={13} color="var(--accent-blue)" />
             <span>سجلات التدقيق (Drill-down)</span>
           </button>
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('maxp:navigate', { detail: { tab: 'wage' } }))}
             style={{
-              background: 'var(--bg-card-subtle, rgba(255,255,255,0.04))',
+              background: 'var(--bg-card-subtle, rgba(var(--overlay), 0.04))',
               color: 'var(--text-secondary)',
-              border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+              border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.08))',
               borderRadius: 6,
               padding: '6px 12px',
               fontSize: 11,
@@ -303,9 +303,9 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
             onClick={loadScore}
             disabled={loading}
             style={{
-              background: 'var(--bg-card-subtle, rgba(255,255,255,0.04))',
+              background: 'var(--bg-card-subtle, rgba(var(--overlay), 0.04))',
               color: 'var(--text-primary)',
-              border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+              border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.08))',
               borderRadius: 6,
               padding: '6px 10px',
               fontSize: 11,
@@ -323,7 +323,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
       </div>
 
       {error && (
-        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#ef4444', fontSize: 12 }}>
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', color: 'var(--accent-red)', fontSize: 12 }}>
           {error}
         </div>
       )}
@@ -331,8 +331,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
       {/* Hero Composite Banner */}
       <div
         style={{
-          background: 'var(--bg-card, rgba(255,255,255,0.02))',
-          border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+          background: 'var(--bg-card, rgba(var(--overlay), 0.02))',
+          border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.08))',
           borderRadius: 12,
           padding: '18px 22px',
           display: 'grid',
@@ -353,7 +353,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)',
+              boxShadow: 'inset 0 1px 0 rgba(var(--overlay), 0.08)',
             }}
           >
             <span style={{ fontSize: 28, fontWeight: 900, color: tierStyle.text, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
@@ -394,8 +394,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
         {/* Dynamic Formula Disclosure Box */}
         <div
           style={{
-            background: 'var(--bg-card-subtle, rgba(255,255,255,0.03))',
-            border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))',
+            background: 'var(--bg-card-subtle, rgba(var(--overlay), 0.03))',
+            border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.06))',
             borderRadius: 8,
             padding: '12px 14px',
             fontSize: 11,
@@ -403,7 +403,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
-            <Zap size={13} color="var(--accent-amber, #f59e0b)" />
+            <Zap size={13} color="var(--accent-yellow)" />
             <span>معادلة الاحتساب الآلي وتوزيع الأوزان:</span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', fontSize: 10.5, fontVariantNumeric: 'tabular-nums' }}>
@@ -425,30 +425,30 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
             gap: 10,
           }}
         >
-          <div style={{ background: 'var(--bg-card, rgba(255,255,255,0.02))', border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))', borderRadius: 8, padding: '10px 14px' }}>
+          <div style={{ background: 'var(--bg-card, rgba(var(--overlay), 0.02))', border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.06))', borderRadius: 8, padding: '10px 14px' }}>
             <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>المهام المنجزة في الموعد</div>
             <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-green, #10b981)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
               {telemetry.onTimeTasks} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>من {telemetry.totalTasks}</span>
             </div>
           </div>
 
-          <div style={{ background: 'var(--bg-card, rgba(255,255,255,0.02))', border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))', borderRadius: 8, padding: '10px 14px' }}>
+          <div style={{ background: 'var(--bg-card, rgba(var(--overlay), 0.02))', border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.06))', borderRadius: 8, padding: '10px 14px' }}>
             <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>سجل الحضور والانضباط</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: telemetry.absentDays > 0 ? '#ef4444' : 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: telemetry.absentDays > 0 ? 'var(--accent-red)' : 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
               {telemetry.presentDays} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>حضور ({telemetry.lateDays} تأخير، {telemetry.absentDays} غياب)</span>
             </div>
           </div>
 
-          <div style={{ background: 'var(--bg-card, rgba(255,255,255,0.02))', border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))', borderRadius: 8, padding: '10px 14px' }}>
+          <div style={{ background: 'var(--bg-card, rgba(var(--overlay), 0.02))', border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.06))', borderRadius: 8, padding: '10px 14px' }}>
             <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>إرجاعات الجودة المسجلة</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: telemetry.returns > 0 ? '#f59e0b' : 'var(--accent-green, #10b981)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: telemetry.returns > 0 ? 'var(--accent-yellow)' : 'var(--accent-green, #10b981)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
               {telemetry.returns} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>إرجاع ({telemetry.missingEvidenceCount} أدلة ناقصة)</span>
             </div>
           </div>
 
-          <div style={{ background: 'var(--bg-card, rgba(255,255,255,0.02))', border: '1px solid var(--border-subtle, rgba(255,255,255,0.06))', borderRadius: 8, padding: '10px 14px' }}>
+          <div style={{ background: 'var(--bg-card, rgba(var(--overlay), 0.02))', border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.06))', borderRadius: 8, padding: '10px 14px' }}>
             <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>النشاط المكتبي والأهداف</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-cyan, #06b6d4)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-blue)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
               {telemetry.monitoredDays} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>أيام نشاط ({telemetry.activeGoals} أهداف)</span>
             </div>
           </div>
@@ -473,8 +473,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
                 <div
                   key={key}
                   style={{
-                    background: 'var(--bg-card, rgba(255,255,255,0.02))',
-                    border: '1px solid var(--border-subtle, rgba(255,255,255,0.07))',
+                    background: 'var(--bg-card, rgba(var(--overlay), 0.02))',
+                    border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.07))',
                     borderRadius: 10,
                     padding: '14px 16px',
                     display: 'flex',
@@ -497,7 +497,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
                           fontWeight: 700,
                           padding: '2px 6px',
                           borderRadius: 4,
-                          background: 'var(--bg-card-subtle, rgba(255,255,255,0.05))',
+                          background: 'var(--bg-card-subtle, rgba(var(--overlay), 0.05))',
                           color: isPillarActive ? 'var(--text-secondary)' : 'var(--text-muted)',
                         }}
                       >
@@ -518,7 +518,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
                     </div>
 
                     {/* Progress Bar */}
-                    <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+                    <div style={{ height: 6, borderRadius: 3, background: 'rgba(var(--overlay), 0.06)', overflow: 'hidden' }}>
                       <div
                         style={{
                           height: '100%',
@@ -540,8 +540,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
       {data?.recommendations && data.recommendations.length > 0 && (
         <div
           style={{
-            background: 'var(--bg-card, rgba(255,255,255,0.02))',
-            border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+            background: 'var(--bg-card, rgba(var(--overlay), 0.02))',
+            border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.08))',
             borderRadius: 10,
             padding: '14px 18px',
           }}
@@ -569,8 +569,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
           gap: 10,
           padding: '10px 14px',
           borderRadius: 8,
-          background: 'rgba(255,255,255,0.02)',
-          border: '1px solid rgba(255,255,255,0.05)',
+          background: 'rgba(var(--overlay), 0.02)',
+          border: '1px solid rgba(var(--overlay), 0.05)',
           fontSize: 11,
           color: 'var(--text-muted)',
         }}
@@ -599,8 +599,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
         >
           <div
             style={{
-              background: 'var(--bg-card, #121214)',
-              border: '1px solid var(--border-subtle, rgba(255,255,255,0.12))',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.12))',
               borderRadius: 14,
               width: '100%',
               maxWidth: 620,
@@ -615,9 +615,9 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(var(--overlay), 0.08)', paddingBottom: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <FileText size={18} color="var(--accent-cyan, #06b6d4)" />
+                <FileText size={18} color="var(--accent-blue)" />
                 <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
                   سجلات التدقيق والمطابقة التشغيلية
                 </span>
@@ -639,7 +639,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
             {/* Late Tasks Section */}
             <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Clock size={14} color="#f59e0b" />
+                <Clock size={14} color="var(--accent-yellow)" />
                 <span>المهام المتأخرة عن موعد الاستحقاق ({drilldown?.lateTasks?.length || 0})</span>
               </div>
               {drilldown?.lateTasks && drilldown.lateTasks.length > 0 ? (
@@ -659,14 +659,14 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
                       }}
                     >
                       <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{t.title}</span>
-                      <span style={{ color: '#f59e0b', fontSize: 10 }}>
+                      <span style={{ color: 'var(--accent-yellow)', fontSize: 10 }}>
                         {t.dueDate ? `استحقاق: ${new Date(t.dueDate).toLocaleDateString('ar-EG')}` : 'متأخرة'}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '6px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: 6 }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '6px 10px', background: 'rgba(var(--overlay), 0.02)', borderRadius: 6 }}>
                   لا توجد مهام متأخرة مسجلة خلال الفترة (التزام تام بمواعيد التسليم).
                 </div>
               )}
@@ -675,7 +675,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
             {/* Returned Tasks Section */}
             <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <AlertTriangle size={14} color="#ef4444" />
+                <AlertTriangle size={14} color="var(--accent-red)" />
                 <span>المهام المرجعة لملاحظات الجودة ({drilldown?.returnedTasks?.length || 0})</span>
               </div>
               {drilldown?.returnedTasks && drilldown.returnedTasks.length > 0 ? (
@@ -696,7 +696,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{t.title}</span>
-                        <span style={{ color: '#ef4444', fontSize: 10, fontWeight: 700 }}>
+                        <span style={{ color: 'var(--accent-red)', fontSize: 10, fontWeight: 700 }}>
                           {t.returnCount} مرات إرجاع
                         </span>
                       </div>
@@ -709,7 +709,7 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
                   ))}
                 </div>
               ) : (
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '6px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: 6 }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '6px 10px', background: 'rgba(var(--overlay), 0.02)', borderRadius: 6 }}>
                   لا توجد أي مهام مرجعة (نسبة اعتماد 100% من المرة الأولى).
                 </div>
               )}
@@ -731,15 +731,15 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
               >
                 <div style={{ padding: '8px', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 6 }}>
                   <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>حضور فعلي</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: '#10b981' }}>{telemetry?.presentDays || 0} يوم</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--accent-green)' }}>{telemetry?.presentDays || 0} يوم</div>
                 </div>
                 <div style={{ padding: '8px', background: 'rgba(245, 158, 11, 0.08)', borderRadius: 6 }}>
                   <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>تأخير صباحي</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: '#f59e0b' }}>{telemetry?.lateDays || 0} يوم</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--accent-yellow)' }}>{telemetry?.lateDays || 0} يوم</div>
                 </div>
                 <div style={{ padding: '8px', background: 'rgba(239, 68, 68, 0.08)', borderRadius: 6 }}>
                   <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>غياب غير مبرر</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: '#ef4444' }}>{telemetry?.absentDays || 0} يوم</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--accent-red)' }}>{telemetry?.absentDays || 0} يوم</div>
                 </div>
               </div>
             </div>
@@ -749,8 +749,8 @@ export const EmployeeScoreTab: React.FC<EmployeeScoreTabProps> = ({ user }) => {
               <button
                 onClick={() => setIsDrilldownOpen(false)}
                 style={{
-                  background: 'var(--bg-card-subtle, rgba(255,255,255,0.08))',
-                  border: '1px solid var(--border-subtle, rgba(255,255,255,0.1))',
+                  background: 'var(--bg-card-subtle, rgba(var(--overlay), 0.08))',
+                  border: '1px solid var(--border-subtle, rgba(var(--overlay), 0.1))',
                   color: 'var(--text-primary)',
                   borderRadius: 6,
                   padding: '7px 16px',

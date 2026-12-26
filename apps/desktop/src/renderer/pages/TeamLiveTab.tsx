@@ -360,15 +360,15 @@ export const TeamLiveTab: React.FC = () => {
         </div>
 
         <div style={{ ...styles.kpiPill, borderColor: 'rgba(245, 158, 11, 0.3)', background: 'rgba(245, 158, 11, 0.08)' }}>
-          <Coffee size={13} color="#f59e0b" />
-          <span style={{ color: '#f59e0b' }}>في استراحة (بريك):</span>
-          <strong style={{ ...styles.tabularNum, color: '#f59e0b' }}>{breakCount}</strong>
+          <Coffee size={13} color="var(--accent-yellow)" />
+          <span style={{ color: 'var(--accent-yellow)' }}>في استراحة (بريك):</span>
+          <strong style={{ ...styles.tabularNum, color: 'var(--accent-yellow)' }}>{breakCount}</strong>
         </div>
 
         <div style={{ ...styles.kpiPill, borderColor: 'rgba(234, 179, 8, 0.25)', background: 'rgba(234, 179, 8, 0.06)' }}>
-          <PauseCircle size={13} color="#eab308" />
-          <span style={{ color: '#eab308' }}>خامل (مفتوح):</span>
-          <strong style={{ ...styles.tabularNum, color: '#eab308' }}>{idleCount}</strong>
+          <PauseCircle size={13} color="var(--accent-yellow)" />
+          <span style={{ color: 'var(--accent-yellow)' }}>خامل (مفتوح):</span>
+          <strong style={{ ...styles.tabularNum, color: 'var(--accent-yellow)' }}>{idleCount}</strong>
         </div>
 
         <div style={{ ...styles.kpiPill, borderColor: 'var(--border-default)' }}>
@@ -541,12 +541,12 @@ export const TeamLiveTab: React.FC = () => {
                     <div style={styles.telemetryCol}>
                       <span style={styles.telemetryLabel}>التوقف والخمول:</span>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <strong style={{ ...styles.tabularNum, color: m.totalIdleSeconds > 3600 ? '#f59e0b' : 'var(--text-primary)' }}>
+                        <strong style={{ ...styles.tabularNum, color: m.totalIdleSeconds > 3600 ? 'var(--accent-yellow)' : 'var(--text-primary)' }}>
                           {formatDuration(m.totalIdleSeconds)}
                         </strong>
                         <div style={styles.breakdownSubtext}>
                           {m.totalBreakSeconds && m.totalBreakSeconds > 0 ? (
-                            <span style={{ color: '#f59e0b' }}>
+                            <span style={{ color: 'var(--accent-yellow)' }}>
                               البريك: {formatDuration(m.totalBreakSeconds)} ({m.totalBreaksCount || 1} بريك)
                             </span>
                           ) : null}
@@ -751,7 +751,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   filterBtnActiveAmber: {
     background: 'rgba(245, 158, 11, 0.15)',
-    color: '#f59e0b',
+    color: 'var(--accent-yellow)',
     fontWeight: 700,
   },
   filterBtnActiveMuted: {
@@ -880,7 +880,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '2px 8px',
     fontSize: 10.5,
     fontWeight: 700,
-    color: '#f59e0b',
+    color: 'var(--accent-yellow)',
   },
   statusBadgeIdle: {
     display: 'inline-flex',
@@ -892,7 +892,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '2px 8px',
     fontSize: 10.5,
     fontWeight: 700,
-    color: '#eab308',
+    color: 'var(--accent-yellow)',
   },
   statusBadgeOffline: {
     display: 'inline-flex',

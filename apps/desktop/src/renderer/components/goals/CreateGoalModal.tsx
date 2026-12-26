@@ -216,7 +216,7 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
               onClick={() => handleModeSwitch('MANUAL')}
               style={{
                 ...styles.modeToggleBtn,
-                backgroundColor: trackingMode === 'MANUAL' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                backgroundColor: trackingMode === 'MANUAL' ? 'rgba(var(--overlay), 0.08)' : 'transparent',
                 borderColor: trackingMode === 'MANUAL' ? 'var(--text-muted)' : 'var(--border-subtle)',
                 color: trackingMode === 'MANUAL' ? 'var(--text-primary)' : 'var(--text-muted)',
               }}
@@ -488,8 +488,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'var(--accent-blue)',
-    color: '#ffffff',
+    backgroundColor: 'var(--btn-primary-bg)',
+    color: 'var(--btn-primary-text)',
     border: 'none',
     borderRadius: 6,
     padding: '6px 14px',

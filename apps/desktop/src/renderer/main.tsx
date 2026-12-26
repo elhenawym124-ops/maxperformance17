@@ -4,6 +4,7 @@ import { ThemeProvider } from './theme/ThemeContext';
 import { RootErrorBoundary } from './components/RootErrorBoundary';
 import { initMockElectronBridge } from './mockElectronBridge';
 import App from './App';
+import './theme/fonts.css';
 
 initMockElectronBridge();
 

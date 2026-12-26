@@ -50,7 +50,7 @@ export const TaskReportKpis: React.FC<TaskReportKpisProps> = ({
       <div
         style={{
           ...styles.card,
-          borderColor: activeFilter === 'all' ? 'rgba(56, 189, 248, 0.4)' : 'rgba(255, 255, 255, 0.08)',
+          borderColor: activeFilter === 'all' ? 'rgba(56, 189, 248, 0.4)' : 'rgba(var(--overlay), 0.08)',
         }}
         onClick={() => onFilterChange('all')}
         role="button"
@@ -107,7 +107,7 @@ export const TaskReportKpis: React.FC<TaskReportKpisProps> = ({
         style={{
           ...styles.card,
           cursor: 'pointer',
-          borderColor: activeFilter === 'time_leaks' ? 'rgba(249, 115, 22, 0.5)' : 'rgba(255, 255, 255, 0.08)',
+          borderColor: activeFilter === 'time_leaks' ? 'rgba(249, 115, 22, 0.5)' : 'rgba(var(--overlay), 0.08)',
           background: activeFilter === 'time_leaks' ? 'rgba(249, 115, 22, 0.06)' : 'var(--bg-surface)',
         }}
         onClick={() => onFilterChange(activeFilter === 'time_leaks' ? 'all' : 'time_leaks')}
@@ -136,7 +136,7 @@ export const TaskReportKpis: React.FC<TaskReportKpisProps> = ({
         style={{
           ...styles.card,
           cursor: 'pointer',
-          borderColor: activeFilter === 'review_blocked' ? 'rgba(234, 179, 8, 0.5)' : 'rgba(255, 255, 255, 0.08)',
+          borderColor: activeFilter === 'review_blocked' ? 'rgba(234, 179, 8, 0.5)' : 'rgba(var(--overlay), 0.08)',
           background: activeFilter === 'review_blocked' ? 'rgba(234, 179, 8, 0.06)' : 'var(--bg-surface)',
         }}
         onClick={() => onFilterChange(activeFilter === 'review_blocked' ? 'all' : 'review_blocked')}
@@ -165,7 +165,7 @@ export const TaskReportKpis: React.FC<TaskReportKpisProps> = ({
         style={{
           ...styles.card,
           cursor: 'pointer',
-          borderColor: activeFilter === 'overdue' ? 'rgba(239, 68, 68, 0.5)' : 'rgba(255, 255, 255, 0.08)',
+          borderColor: activeFilter === 'overdue' ? 'rgba(239, 68, 68, 0.5)' : 'rgba(var(--overlay), 0.08)',
           background: activeFilter === 'overdue' ? 'rgba(239, 68, 68, 0.06)' : 'var(--bg-surface)',
         }}
         onClick={() => onFilterChange(activeFilter === 'overdue' ? 'all' : 'overdue')}
@@ -225,7 +225,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   card: {
     background: 'var(--bg-surface)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 8,
     padding: '8px 12px',
     display: 'flex',
@@ -269,7 +269,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   progressBarBg: {
     height: 3,
-    background: 'rgba(255, 255, 255, 0.06)',
+    background: 'rgba(var(--overlay), 0.06)',
     borderRadius: 2,
     overflow: 'hidden',
     marginTop: 4,

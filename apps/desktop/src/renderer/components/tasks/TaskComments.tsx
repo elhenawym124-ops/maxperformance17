@@ -270,7 +270,7 @@ export const TaskComments: React.FC<TaskCommentsProps> = ({
                       const canDeleteReply = isAdmin || (currentUserId && reply.userId === currentUserId);
 
                       return (
-                        <div key={reply.id} style={{ ...styles.commentItem, backgroundColor: 'rgba(255, 255, 255, 0.01)' }}>
+                        <div key={reply.id} style={{ ...styles.commentItem, backgroundColor: 'rgba(var(--overlay), 0.01)' }}>
                           <div style={{ ...styles.avatar, width: 18, height: 18, fontSize: 9 }}>
                             {reply.users?.avatar ? (
                               <img src={reply.users.avatar} alt={replyAuthor} style={styles.avatarImg} />
@@ -361,7 +361,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 700,
     padding: '1px 5px',
     borderRadius: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(var(--overlay), 0.08)',
     color: 'var(--text-muted)',
     fontVariantNumeric: 'tabular-nums',
   },
@@ -388,7 +388,7 @@ const styles: Record<string, React.CSSProperties> = {
   commentItem: {
     display: 'flex',
     gap: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    backgroundColor: 'rgba(var(--overlay), 0.02)',
     border: '1px solid var(--border-subtle)',
     borderRadius: 6,
     padding: '6px 8px',
@@ -398,7 +398,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: 22,
     borderRadius: '50%',
     backgroundColor: 'var(--accent-blue)',
-    color: '#fff',
+    color: 'var(--text-inverse)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -470,8 +470,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'var(--accent-blue)',
-    color: '#fff',
+    backgroundColor: 'var(--btn-primary-bg)',
+    color: 'var(--btn-primary-text)',
     border: 'none',
     borderRadius: 5,
     width: 28,

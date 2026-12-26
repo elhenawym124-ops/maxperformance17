@@ -153,15 +153,17 @@ class LocalDatabase {
 
   // ── Tasks Offline Cache ─────────────────────────────────────
 
-  saveTasksCache(scope: string, tasks: any[]): void {
+  /** `companyId` names another company than the home one, so its tasks never stand in for each other's. */
+  saveTasksCache(scope: string, tasks: any[], companyId = ''): void {
     if (Array.isArray(tasks)) {
-      this.tasksCache[scope] = tasks;
+      this.tasksCache[companyId ? `${companyId}:${scope}` : scope] = tasks;
       this.scheduleSave();
     }
   }
 
-  getTasksCache(scope: string = 'my-tasks'): any[] {
-    return this.tasksCache[scope] || this.tasksCache['my-tasks'] || [];
+  getTasksCache(scope: string = 'my-tasks', companyId = ''): any[] {
+    const owner = companyId ? `${companyId}:` : '';
+    return this.tasksCache[`${owner}${scope}`] || this.tasksCache[`${owner}my-tasks`] || [];
   }
 
   // ── Queue data for sync ───────────────────────────────────────

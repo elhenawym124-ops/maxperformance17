@@ -190,7 +190,7 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 4,
     padding: '1px 6px',
     marginLeft: 6,
-    fontFamily: 'monospace',
+    fontFamily: "'IBM Plex Mono', monospace",
   },
   officeBadge: {
     display: 'inline-flex',

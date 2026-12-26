@@ -193,7 +193,7 @@ export const TaskCockpitMainContent: React.FC<TaskCockpitMainContentProps> = ({
                 borderRadius: 6,
                 border: '1px dashed rgba(168, 85, 247, 0.4)',
                 background: 'transparent',
-                color: '#c084fc',
+                color: 'var(--accent-purple-soft)',
                 fontSize: 12,
                 fontWeight: 600,
                 cursor: 'pointer',

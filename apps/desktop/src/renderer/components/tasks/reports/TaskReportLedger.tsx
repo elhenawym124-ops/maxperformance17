@@ -214,7 +214,7 @@ export const TaskReportLedger: React.FC<TaskReportLedgerProps> = ({
 const styles: Record<string, React.CSSProperties> = {
   tableWrapper: {
     background: 'var(--bg-surface)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(var(--overlay), 0.08)',
     borderRadius: 8,
     overflowX: 'auto',
   },
@@ -224,8 +224,8 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 11.5,
   },
   thRow: {
-    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-    background: 'rgba(24, 24, 27, 0.5)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.08)',
+    background: 'var(--bg-surface)',
   },
   th: {
     padding: '8px 12px',
@@ -236,7 +236,7 @@ const styles: Record<string, React.CSSProperties> = {
     whiteSpace: 'nowrap',
   },
   tr: {
-    borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.04)',
     transition: 'background 120ms ease',
   },
   td: {
@@ -277,7 +277,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
   },
   assigneeText: {
-    color: '#cbd5e1',
+    color: 'var(--text-secondary)',
     fontWeight: 500,
   },
   priorityBadge: {

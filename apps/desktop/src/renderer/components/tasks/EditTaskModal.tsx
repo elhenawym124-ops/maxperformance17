@@ -309,7 +309,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({
                     padding: '2px 8px',
                     borderRadius: 4,
                     border: '1px solid var(--border-default)',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-surface)',
                     color: copiedDesc ? 'var(--accent-green)' : 'var(--text-dim)',
                     fontSize: 10,
                     fontWeight: 600,
@@ -339,7 +339,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
               <label style={modalStyles.label}>وصف الذكاء الاصطناعي (AI Brief)</label>
-              <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(147, 51, 234, 0.15)', color: '#c084fc', border: '1px solid rgba(147, 51, 234, 0.3)' }}>
+              <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(147, 51, 234, 0.15)', color: 'var(--accent-purple-soft)', border: '1px solid rgba(147, 51, 234, 0.3)' }}>
                 AI
               </span>
             </div>
@@ -859,9 +859,9 @@ const modalStyles: Record<string, React.CSSProperties> = {
     cursor: 'pointer',
   },
   submitBtn: {
-    background: 'var(--accent-blue)',
+    background: 'var(--btn-primary-bg)',
     border: 'none',
-    color: '#fff',
+    color: 'var(--btn-primary-text)',
     padding: '7px 16px',
     borderRadius: 6,
     fontSize: 13,

@@ -186,9 +186,9 @@ const styles: Record<string, React.CSSProperties> = {
     width: '100%',
     maxWidth: 500,
     backgroundColor: 'var(--bg-surface)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
+    border: '1px solid rgba(var(--overlay), 0.1)',
     borderRadius: 12,
-    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(var(--overlay), 0.08)',
     overflow: 'hidden',
   },
   header: {
@@ -196,7 +196,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '16px 20px',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+    borderBottom: '1px solid rgba(var(--overlay), 0.08)',
   },
   headerLeft: {
     display: 'flex',
@@ -217,7 +217,7 @@ const styles: Record<string, React.CSSProperties> = {
     margin: 0,
     fontSize: 15,
     fontWeight: 700,
-    color: '#f4f4f5',
+    color: 'var(--text-primary)',
     letterSpacing: '-0.01em',
   },
   subtitle: {
@@ -260,13 +260,13 @@ const styles: Record<string, React.CSSProperties> = {
   label: {
     fontSize: 12,
     fontWeight: 600,
-    color: '#d4d4d8',
+    color: 'var(--text-secondary)',
   },
   input: {
     width: '100%',
     padding: '9px 12px',
     backgroundColor: 'var(--bg-page)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
+    border: '1px solid rgba(var(--overlay), 0.1)',
     borderRadius: 8,
     color: 'var(--text-primary)',
     fontSize: 13,
@@ -277,7 +277,7 @@ const styles: Record<string, React.CSSProperties> = {
     width: '100%',
     padding: '9px 12px',
     backgroundColor: 'var(--bg-page)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
+    border: '1px solid rgba(var(--overlay), 0.1)',
     borderRadius: 8,
     color: 'var(--text-primary)',
     fontSize: 13,
@@ -295,7 +295,7 @@ const styles: Record<string, React.CSSProperties> = {
   infoTitle: {
     margin: '0 0 4px',
     fontWeight: 600,
-    color: '#60a5fa',
+    color: 'var(--accent-blue)',
   },
   infoDesc: {
     margin: 0,
@@ -312,7 +312,7 @@ const styles: Record<string, React.CSSProperties> = {
   cancelBtn: {
     padding: '8px 16px',
     backgroundColor: 'transparent',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
+    border: '1px solid rgba(var(--overlay), 0.12)',
     borderRadius: 6,
     color: 'var(--text-muted)',
     fontSize: 13,
@@ -327,7 +327,7 @@ const styles: Record<string, React.CSSProperties> = {
     backgroundColor: 'var(--accent-orange)',
     border: 'none',
     borderRadius: 6,
-    color: '#ffffff',
+    color: 'var(--text-inverse)',
     fontSize: 13,
     fontWeight: 600,
     cursor: 'pointer',

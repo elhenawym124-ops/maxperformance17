@@ -327,7 +327,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     gap: 6,
     background: 'var(--accent-green)',
-    color: '#fff',
+    color: 'var(--text-inverse)',
     border: 'none',
     borderRadius: 6,
     padding: '7px 12px',

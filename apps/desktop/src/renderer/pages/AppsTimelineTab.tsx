@@ -188,8 +188,8 @@ export const AppsTimelineTab: React.FC<AppsTimelineTabProps> = ({ formatTime }) 
             onClick={() => setActiveSubTab('apps')}
             style={{
               ...styles.subtabBtn,
-              background: activeSubTab === 'apps' ? '#27272a' : 'transparent',
-              color: activeSubTab === 'apps' ? '#ffffff' : 'var(--text-muted)',
+              background: activeSubTab === 'apps' ? 'var(--bg-hover)' : 'transparent',
+              color: activeSubTab === 'apps' ? 'var(--text-primary)' : 'var(--text-muted)',
             }}
           >
             <AppWindow size={15} />
@@ -199,8 +199,8 @@ export const AppsTimelineTab: React.FC<AppsTimelineTabProps> = ({ formatTime }) 
             onClick={() => setActiveSubTab('sites')}
             style={{
               ...styles.subtabBtn,
-              background: activeSubTab === 'sites' ? '#27272a' : 'transparent',
-              color: activeSubTab === 'sites' ? '#ffffff' : 'var(--text-muted)',
+              background: activeSubTab === 'sites' ? 'var(--bg-hover)' : 'transparent',
+              color: activeSubTab === 'sites' ? 'var(--text-primary)' : 'var(--text-muted)',
             }}
           >
             <Globe size={15} />

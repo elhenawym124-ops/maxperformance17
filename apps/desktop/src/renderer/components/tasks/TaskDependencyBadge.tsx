@@ -229,7 +229,7 @@ export const TaskDependencyBadge: React.FC<TaskDependencyBadgeProps> = ({ taskId
       {blocks.length > 0 && (
         <div style={styles.listGroup}>
           <div style={styles.groupTitle}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#3b82f6' }} />
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-blue)' }} />
             تحظر (تنتظر إكمال هذه المهمة)
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

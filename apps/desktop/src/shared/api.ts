@@ -1,11 +1,12 @@
 import axios, { AxiosInstance } from 'axios';
 import type { SyncBatch, DeviceInfo, DailySummary, CategoryRule } from './types';
+import type { TaskCompany } from './taskCompanies';
 
 /**
  * API client for communicating with MaxP backend.
  * All monitor endpoints are under /api/monitor/
  */
-class MonitorApiClient {
+export class MonitorApiClient {
   private client: AxiosInstance;
   private serverUrl: string = '';
   private authToken: string = '';
@@ -265,6 +266,18 @@ class MonitorApiClient {
       }
       throw new Error(err.message || 'فشل تسجيل الدخول');
     }
+  }
+
+  /** Every company this user works in. */
+  async getMyCompanies(): Promise<TaskCompany[]> {
+    const res = await axios.get(`${this.serverUrl}/api/v1/auth/companies`, {
+      headers: this.getAuthHeaders(),
+      timeout: 10_000,
+    });
+    const companies: any[] = res.data?.data?.companies ?? res.data?.companies ?? [];
+    return companies
+      .filter((company) => company?.id && company.isActive !== false)
+      .map((company) => ({ id: company.id, name: company.name || '', role: company.role || '' }));
   }
 
   // ── Tasks Engine ──────────────────────────────────────────────
