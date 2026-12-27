@@ -20,6 +20,7 @@ describe("DentalCasesDropdowns", () => {
     technicianId: "",
     dateRangePreset: "ALL",
     agendaDate: "",
+    agendaDateTo: "",
     agendaField: "receivedDate" as const,
     activeFiltersCount: 0,
     doctors: [
@@ -37,6 +38,7 @@ describe("DentalCasesDropdowns", () => {
     applyFilter: vi.fn(),
     clearAllFilters: vi.fn(),
     setAgendaDate: vi.fn(),
+    setAgendaRange: vi.fn(),
     setAgendaField: vi.fn(),
     setDateRangePreset: vi.fn(),
     setPage: vi.fn(),
@@ -81,6 +83,27 @@ describe("DentalCasesDropdowns", () => {
     };
 
     expect(() => render(<DentalCasesDropdowns {...brokenProps} />)).not.toThrow();
+  });
+
+  it.each([
+    // [field, current from, current to, typed, expected from, expected to]
+    ["من", "", "", "01/12/2026", "2026-12-01", "2026-12-01"],
+    ["إلى", "2026-12-01", "2026-12-01", "15/12/2026", "2026-12-01", "2026-12-15"],
+    ["من", "2026-12-01", "2026-12-15", "20/12/2026", "2026-12-20", "2026-12-20"],
+    ["إلى", "2026-12-10", "2026-12-15", "05/12/2026", "2026-12-05", "2026-12-05"],
+    ["من", "2026-12-01", "2026-12-15", "", "", "2026-12-15"],
+  ])("sets the period from the %s field (%s..%s + %s)", (label, from, to, typed, newFrom, newTo) => {
+    const setAgendaRange = vi.fn();
+    render(
+      <DentalCasesDropdowns
+        {...baseProps}
+        agendaDate={from}
+        agendaDateTo={to}
+        setAgendaRange={setAgendaRange}
+      />
+    );
+    fireEvent.change(screen.getByLabelText(label), { target: { value: typed } });
+    expect(setAgendaRange).toHaveBeenCalledExactlyOnceWith(newFrom, newTo);
   });
 
   it("calls applyFilter when doctor, workType, or technician is selected", () => {

@@ -224,6 +224,33 @@ describe("DentalCasesTab Modular Component", () => {
     expect(vi.mocked(fetchCases).mock.calls[0]?.[0]).not.toHaveProperty("includeOverdue");
   });
 
+  it.each([
+    ["dueDate", { dueDateFrom: "2026-12-01", dueDateTo: "2026-12-15" }],
+    ["receivedDate", { receivedDateFrom: "2026-12-01", receivedDateTo: "2026-12-15" }],
+  ])("filters by a %s period picked from the two date fields", async (field, expected) => {
+    render(
+      <MemoryRouter initialEntries={[`/?dateField=${field}`]}>
+        <DentalCasesTab />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByText("CS-101")).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("من"), { target: { value: "01/12/2026" } });
+    fireEvent.change(await screen.findByLabelText("إلى"), { target: { value: "15/12/2026" } });
+    await waitFor(() =>
+      expect(fetchCases).toHaveBeenLastCalledWith(expect.objectContaining(expected))
+    );
+    const params = vi.mocked(fetchCases).mock.lastCall?.[0];
+    for (const key of ["date", "dueDate", "dateRange", "includeOverdue"]) {
+      expect(params).not.toHaveProperty(key);
+    }
+
+    fireEvent.click(screen.getByLabelText("طباعة قائمة الحالات"));
+    await waitFor(() => expect(document.querySelector("iframe")).not.toBeNull());
+    const day = (d: number) => new Date(2026, 11, d).toLocaleDateString("ar-EG");
+    expect(document.querySelector("iframe")?.srcdoc).toContain(`من ${day(1)} إلى ${day(15)}`);
+    document.querySelector("iframe")?.remove();
+  });
+
   it("prints every page of the filtered cases", async () => {
     render(
       <MemoryRouter initialEntries={["/?doctorId=doc-1&date=2026-12-24&dateField=dueDate"]}>

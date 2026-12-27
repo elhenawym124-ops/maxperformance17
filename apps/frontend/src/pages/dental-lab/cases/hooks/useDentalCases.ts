@@ -42,7 +42,13 @@ export function useDentalCases() {
     if (searchParams.get("filter") === "received_today") return "received_today";
     return "ALL";
   });
-  const [agendaDate, setAgendaDate] = useState(() => searchParams.get("date") || "");
+  // "date" is the older single-day param; it reads as a one-day range
+  const [agendaDate, setAgendaDate] = useState(
+    () => searchParams.get("dateFrom") || searchParams.get("date") || ""
+  );
+  const [agendaDateTo, setAgendaDateTo] = useState(
+    () => searchParams.get("dateTo") || searchParams.get("date") || ""
+  );
   const [agendaField, setAgendaField] = useState<"receivedDate" | "dueDate">(() => {
     return (searchParams.get("dateField") as "dueDate") || "receivedDate";
   });
@@ -191,35 +197,44 @@ export function useDentalCases() {
         }
         if (val !== "CUSTOM") {
           next.delete("date");
+          next.delete("dateFrom");
+          next.delete("dateTo");
         }
         return next;
       });
       if (val !== "CUSTOM") {
         setAgendaDate("");
+        setAgendaDateTo("");
       }
       setPage(1);
     },
     [setSearchParams]
   );
 
-  const setAgendaDateAndSync = useCallback(
-    (val: string) => {
-      setAgendaDate(val);
+  const setAgendaRangeAndSync = useCallback(
+    (from: string, to: string) => {
+      setAgendaDate(from);
+      setAgendaDateTo(to);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (val) {
-          next.set("date", val);
-          next.set("dateRange", "CUSTOM");
-        } else {
-          next.delete("date");
-          next.delete("dateRange");
-        }
+        next.delete("date");
+        next.delete("dateFrom");
+        next.delete("dateTo");
+        next.delete("dateRange");
+        if (from) next.set("dateFrom", from);
+        if (to) next.set("dateTo", to);
+        if (from || to) next.set("dateRange", "CUSTOM");
         return next;
       });
-      setDateRangePreset(val ? "CUSTOM" : "ALL");
+      setDateRangePreset(from || to ? "CUSTOM" : "ALL");
       setPage(1);
     },
     [setSearchParams]
+  );
+
+  const setAgendaDateAndSync = useCallback(
+    (val: string) => setAgendaRangeAndSync(val, val),
+    [setAgendaRangeAndSync]
   );
 
   const setAgendaFieldAndSync = useCallback(
@@ -246,6 +261,7 @@ export function useDentalCases() {
     setTechnicianId("");
     setDateRangePreset("ALL");
     setAgendaDate("");
+    setAgendaDateTo("");
     setSearch("");
     setSearchInput("");
     setPage(1);
@@ -281,7 +297,8 @@ export function useDentalCases() {
     } else {
       setDateRangePreset("ALL");
     }
-    setAgendaDate(searchParams.get("date") || "");
+    setAgendaDate(searchParams.get("dateFrom") || searchParams.get("date") || "");
+    setAgendaDateTo(searchParams.get("dateTo") || searchParams.get("date") || "");
     setAgendaField(
       (searchParams.get("dateField") as "dueDate") || "receivedDate"
     );
@@ -335,17 +352,21 @@ export function useDentalCases() {
     if (paymentStatus) params.paymentStatus = paymentStatus;
     if (technicianId) params.technicianId = technicianId;
     if (search) params.search = search;
-    if (agendaDate) {
+    if (agendaDate && agendaDate === agendaDateTo) {
       params.date = agendaDate;
       params.dateFilterField = agendaField;
       params[agendaField === "dueDate" ? "dueDate" : "date"] = agendaDate;
       if (agendaField === "dueDate") params.includeOverdue = "true";
+    } else if (agendaDate || agendaDateTo) {
+      if (agendaDate) params[`${agendaField}From`] = agendaDate;
+      if (agendaDateTo) params[`${agendaField}To`] = agendaDateTo;
     } else if (dateRangePreset && dateRangePreset !== "ALL") {
       params.dateRange = dateRangePreset;
     }
     return params;
   }, [
     agendaDate,
+    agendaDateTo,
     agendaField,
     dateRangePreset,
     doctorId,
@@ -435,9 +456,16 @@ export function useDentalCases() {
         toast.error("لا توجد حالات لطباعتها");
         return;
       }
+      const day = (d: string) => fmtDate(`${d}T00:00`);
+      const period =
+        agendaDate === agendaDateTo
+          ? agendaDate && day(agendaDate)
+          : [agendaDate && `من ${day(agendaDate)}`, agendaDateTo && `إلى ${day(agendaDateTo)}`]
+              .filter(Boolean)
+              .join(" ");
       printCasesList([...all.values()], {
-        filterLabel: agendaDate
-          ? `${agendaField === "dueDate" ? "تاريخ التسليم" : "تاريخ الدخول"}: ${fmtDate(`${agendaDate}T00:00`)}`
+        filterLabel: period
+          ? `${agendaField === "dueDate" ? "تاريخ التسليم" : "تاريخ الدخول"}: ${period}`
           : undefined,
         daysOverdue: (c) => (actions.isCaseOverdue(c) ? actions.getDaysOverdue(c) : 0),
       });
@@ -455,7 +483,7 @@ export function useDentalCases() {
     Boolean(priority),
     Boolean(paymentStatus),
     Boolean(technicianId),
-    Boolean(agendaDate) || (Boolean(dateRangePreset) && dateRangePreset !== "ALL"),
+    Boolean(agendaDate || agendaDateTo) || (Boolean(dateRangePreset) && dateRangePreset !== "ALL"),
     Boolean(searchInput.trim()),
     viewMode !== "ACTIVE",
   ].filter(Boolean).length;
@@ -483,6 +511,8 @@ export function useDentalCases() {
     setDateRangePreset: setDateRangePresetAndSync,
     agendaDate,
     setAgendaDate: setAgendaDateAndSync,
+    agendaDateTo,
+    setAgendaRange: setAgendaRangeAndSync,
     agendaField,
     setAgendaField: setAgendaFieldAndSync,
     search,

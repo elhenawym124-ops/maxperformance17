@@ -13,6 +13,7 @@ export interface DentalCasesDropdownsProps {
   technicianId: string;
   dateRangePreset: string;
   agendaDate: string;
+  agendaDateTo: string;
   agendaField: "receivedDate" | "dueDate";
   activeFiltersCount: number;
   doctors: DentalLabDoctor[];
@@ -21,6 +22,7 @@ export interface DentalCasesDropdownsProps {
   applyFilter: (key: string, value: string, resetOthers?: boolean) => void;
   clearAllFilters: () => void;
   setAgendaDate: (val: string) => void;
+  setAgendaRange: (from: string, to: string) => void;
   setAgendaField: (field: "receivedDate" | "dueDate") => void;
   setDateRangePreset: (val: string) => void;
   setPage: (p: number | ((prev: number) => number)) => void;
@@ -36,6 +38,7 @@ export function DentalCasesDropdowns({
   technicianId,
   dateRangePreset,
   agendaDate,
+  agendaDateTo,
   agendaField,
   activeFiltersCount,
   doctors,
@@ -44,6 +47,7 @@ export function DentalCasesDropdowns({
   applyFilter,
   clearAllFilters,
   setAgendaDate,
+  setAgendaRange,
   setAgendaField,
   setDateRangePreset,
   setPage,
@@ -68,6 +72,18 @@ export function DentalCasesDropdowns({
   const yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterdayStr = yesterdayDate.toLocaleDateString("en-CA");
+
+  const isSingleDay = (day: string) => agendaDate === day && agendaDateTo === day;
+
+  // An empty or earlier end follows the start, so the period is never reversed
+  const changeFrom = (from: string) => {
+    if (from === agendaDate) return;
+    setAgendaRange(from, from && (!agendaDateTo || agendaDateTo < from) ? from : agendaDateTo);
+  };
+  const changeTo = (to: string) => {
+    if (to === agendaDateTo) return;
+    setAgendaRange(to && agendaDate > to ? to : agendaDate, to);
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-t border-border dark:border-border pt-2 text-xs">
@@ -176,7 +192,7 @@ export function DentalCasesDropdowns({
       </select>
 
       {/* Agenda Date Range & Shortcuts */}
-      <div className="flex items-center gap-1 bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-0.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1 bg-muted dark:bg-muted border border-border dark:border-border rounded-lg px-2 py-0.5 text-xs">
         <span className="text-muted-foreground font-medium text-[11px]">الأجندة:</span>
         <select
           className="bg-transparent text-xs text-foreground dark:text-muted-foreground focus:outline-none cursor-pointer"
@@ -189,16 +205,25 @@ export function DentalCasesDropdowns({
           <option value="receivedDate">تاريخ الدخول</option>
           <option value="dueDate">تاريخ التسليم</option>
         </select>
-        <DateInput
-          className="bg-transparent text-xs text-foreground dark:text-muted-foreground focus:outline-none w-[110px] font-mono"
-          value={agendaDate}
-          onChange={(e) => {
-            const val = e.target.value;
-            setAgendaDate(val);
-            setPage(1);
-          }}
-        />
-        {agendaDate && (
+        <div className="flex items-center gap-1">
+          <label htmlFor="dental-cases-date-from" className="text-muted-foreground">من</label>
+          <DateInput
+            id="dental-cases-date-from"
+            className="w-[150px]"
+            value={agendaDate}
+            onChange={(e) => changeFrom(e.target.value)}
+          />
+        </div>
+        <div className="flex items-center gap-1">
+          <label htmlFor="dental-cases-date-to" className="text-muted-foreground">إلى</label>
+          <DateInput
+            id="dental-cases-date-to"
+            className="w-[150px]"
+            value={agendaDateTo}
+            onChange={(e) => changeTo(e.target.value)}
+          />
+        </div>
+        {(agendaDate || agendaDateTo) && (
           <button
             type="button"
             onClick={() => {
@@ -223,7 +248,7 @@ export function DentalCasesDropdowns({
             setPage(1);
           }}
           className={`px-2 py-0.5 rounded transition-colors ${
-            agendaDate === yesterdayStr
+            isSingleDay(yesterdayStr)
               ? "bg-card font-bold shadow-2xs text-primary"
               : "text-foreground dark:text-muted-foreground hover:text-foreground"
           }`}
@@ -237,14 +262,14 @@ export function DentalCasesDropdowns({
             setPage(1);
           }}
           className={`px-2 py-0.5 rounded transition-colors ${
-            agendaDate === todayStr
+            isSingleDay(todayStr)
               ? "bg-card font-bold shadow-2xs text-primary"
               : "text-foreground dark:text-muted-foreground hover:text-foreground"
           }`}
         >
           اليوم
         </button>
-        {(agendaDate || (dateRangePreset && dateRangePreset !== "ALL")) && (
+        {(agendaDate || agendaDateTo || (dateRangePreset && dateRangePreset !== "ALL")) && (
           <button
             type="button"
             onClick={() => {
