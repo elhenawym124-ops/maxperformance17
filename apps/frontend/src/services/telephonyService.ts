@@ -110,6 +110,7 @@ export const canCallCustomers = (user?: CallAgentUser | null): boolean =>
 class TelephonyClientService {
   private isAgentInitialized = false;
   private listenersBound = false;
+  private callEndBound = false;
   private heartbeatInterval: any = null;
   private handledSessionIds = new Set<string>();
   private activeCallWatchdogInterval: any = null;
@@ -664,6 +665,31 @@ class TelephonyClientService {
         }
       };
 
+      // الاستماع لانتهاء المكالمة
+      // Before any dial can arrive: a call that ends before this is in place is never reported.
+      if (isNativePluginAvailable && !this.callEndBound) {
+        this.callEndBound = true; // set first: this runs twice on some starts, and two listeners count a call twice
+        try {
+          await MaxPTelephony.addListener("callEnded", async (eventData) => {
+            try {
+              // Without the phone's call log we only know how long the line was open, ringing included.
+              const durationVerified = eventData.durationVerified === true;
+              await this.completeCall({
+                sessionId: eventData.sessionId,
+                durationSeconds: eventData.durationSeconds,
+                durationVerified,
+                callStatus: !durationVerified || eventData.durationSeconds > 0 ? "COMPLETED" : "NO_ANSWER",
+                callerPhone: undefined,
+              });
+            } catch (error) {
+              console.error("Failed to sync call completion to server:", error);
+            }
+          });
+        } catch (_listenerErr) {
+          // ignore
+        }
+      }
+
       // 4. دالة لتسجيل مستمع أمر الاتصال على المقبس
       const registerSocketDialListener = () => {
         socketService.off("telephony:dial");
@@ -727,29 +753,6 @@ class TelephonyClientService {
         if (typeof window !== "undefined") {
           window.addEventListener("focus", triggerImmediateSync);
           window.addEventListener("online", triggerImmediateSync);
-        }
-
-        // 4. الاستماع لانتهاء المكالمة
-        if (isNativePluginAvailable) {
-          try {
-            await MaxPTelephony.addListener("callEnded", async (eventData) => {
-              try {
-                // Without the phone's call log we only know how long the line was open, ringing included.
-                const durationVerified = eventData.durationVerified === true;
-                await this.completeCall({
-                  sessionId: eventData.sessionId,
-                  durationSeconds: eventData.durationSeconds,
-                  durationVerified,
-                  callStatus: !durationVerified || eventData.durationSeconds > 0 ? "COMPLETED" : "NO_ANSWER",
-                  callerPhone: undefined,
-                });
-              } catch (error) {
-                console.error("Failed to sync call completion to server:", error);
-              }
-            });
-          } catch (_listenerErr) {
-            // ignore
-          }
         }
       }
     } catch (error) {

@@ -17,17 +17,18 @@ const callCoversTheApp = () => act(() => listeners.forEach((run) => run()));
 describe("MobileCallOverlay", () => {
   beforeEach(() => {
     (window as any).Capacitor = { Plugins: { App: { addListener } } };
-    render(<MobileCallOverlay />);
   });
   afterEach(() => {
     cleanup();
     delete (window as any).Capacitor;
     listeners.clear();
   });
-  const dial = () =>
+  const dial = () => {
+    render(<MobileCallOverlay />);
     act(() => {
       window.dispatchEvent(new CustomEvent("telephony:incoming_dial", { detail: { sessionId: "s", orderId: "o", customerPhone: "010" } }));
     });
+  };
 
   it("closes once the phone's call screen covers the app", () => {
     native.mockReturnValue(true);

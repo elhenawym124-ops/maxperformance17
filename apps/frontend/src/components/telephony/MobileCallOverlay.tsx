@@ -64,14 +64,15 @@ export const MobileCallOverlay: React.FC = () => {
 
   // The app dials by itself. Once the phone's own call screen covers it, "call now" would start a second call.
   useEffect(() => {
-    // Android's own signal: visibilitychange did not close it in the emulator check.
+    // Android's own signal: visibilitychange did not close it in the emulator check. Listening from the start,
+    // because the call screen opens within a few hundredths of a second.
     const app = (window as any).Capacitor?.Plugins?.App;
-    if (!activeCall || !isCapacitorNative() || !app?.addListener) return;
+    if (!isCapacitorNative() || !app?.addListener) return;
     const listener = app.addListener("pause", () => setActiveCall(null));
     return () => {
       void Promise.resolve(listener).then((handle: any) => handle?.remove?.());
     };
-  }, [activeCall]);
+  }, []);
 
   // إغلاق تلقائي للتنبيه بعد 45 ثانية في حال عدم التفاعل
   useEffect(() => {
