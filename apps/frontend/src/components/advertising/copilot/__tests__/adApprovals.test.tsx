@@ -74,6 +74,7 @@ describe("what the card says", () => {
     [waiting("5", "facebook_ad_create_full_draft", { angles: [{ headline: "أ", budget_amount: 250 }] }), "تجهيز مسودات إعلان", ["أ", "250"]],
     [waiting("6", "facebook_ad_create_full_draft", { publish_now: true, angles: [] }), "تجهيز إعلان ونشره على فيسبوك", []],
     [waiting("7", "facebook_ad_schedule_review", { schedule_type: "DAILY", target_time: "08:30" }), "جدولة مراجعة الحملات", ["08:30"]],
+    [waiting("7b", "facebook_ad_schedule_review", { schedule_type: "DAILY", target_time: "10:00", focus: "META_UPDATES" }), "جدولة ملخص تحديثات Meta الرسمية", ["10:00"]],
     [waiting("8", "something_new", { secret: "x" }), "إجراء محتاج موافقتك", []],
   ])("%#", (call, title, values) => {
     const action = describeAdAction(call as ToolCall, known);

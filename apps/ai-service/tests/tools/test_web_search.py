@@ -222,3 +222,79 @@ def test_key_resolver_casts_provider_enum_to_text():
     assert "provider::text = :provider" in src_async
     assert "provider::text = %s" in src_sync
 
+
+@pytest.mark.asyncio
+async def test_web_search_allowed_domains_filters_results_and_cache(monkeypatch):
+    async def _fake_key(provider: str = "GOOGLE") -> str | None:
+        return "test-google-key" if provider == "GOOGLE" else None
+
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", _fake_key)
+
+    captured_queries: list[str] = []
+
+    def _fake_urlopen(req, timeout=8.0):
+        body = json.loads(req.data.decode("utf-8"))
+        captured_queries.append(body["contents"][0]["parts"][0]["text"])
+        return _FakeHttpResp({
+            "candidates": [{
+                "content": {"parts": [{"text": "Meta updates"}]},
+                "groundingMetadata": {
+                    "groundingChunks": [
+                        {"web": {"uri": "https://developers.facebook.com/docs/marketing-api/changelog", "title": "Meta Changelog"}},
+                        {"web": {"uri": "https://random-blog.example.com/meta-rumors", "title": "Random Blog"}},
+                        {"web": {"uri": "https://www.facebook.com/business/news", "title": "Meta Business News"}},
+                    ],
+                },
+            }],
+        })
+
+    monkeypatch.setattr(web, "_safe_urlopen", _fake_urlopen)
+
+    restricted = await web.web_search(
+        web.WebSearchInput(
+            query="Meta Ads updates",
+            limit=5,
+            allowed_domains=["developers.facebook.com", "facebook.com"],
+        )
+    )
+    assert restricted["success"] is True
+    assert restricted["allowed_domains"] == ["developers.facebook.com", "facebook.com"]
+    assert [r["link"] for r in restricted["results"]] == [
+        "https://developers.facebook.com/docs/marketing-api/changelog",
+        "https://www.facebook.com/business/news",
+    ]
+    assert "site:" not in captured_queries[0]
+
+    # Unrestricted search with the same query must NOT reuse the restricted cache entry.
+    unrestricted = await web.web_search(web.WebSearchInput(query="Meta Ads updates", limit=5))
+    assert unrestricted["cached"] is False
+    assert len(unrestricted["results"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_web_search_allowed_domains_skips_wikipedia_fallback(monkeypatch):
+    async def _no_keys(provider: str = "GOOGLE") -> str | None:
+        return None
+
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", _no_keys)
+    monkeypatch.setattr(web, "_http_post_sync", lambda *a, **k: (202, "challenge"))
+    wiki_called = False
+
+    def _fake_get(*a, **k):
+        nonlocal wiki_called
+        wiki_called = True
+        return 200, "{}"
+
+    monkeypatch.setattr(web, "_http_get_sync", _fake_get)
+
+    res = await web.web_search(
+        web.WebSearchInput(
+            query="Meta Ads changelog",
+            limit=5,
+            allowed_domains=["developers.facebook.com"],
+        )
+    )
+    assert res["success"] is True
+    assert res["count"] == 0
+    assert wiki_called is False
+
