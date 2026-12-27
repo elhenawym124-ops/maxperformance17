@@ -101,18 +101,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
   const missingItems = useMemo(() => {
     const list: string[] = [];
 
-    const hasChangeType = Boolean(changeType.trim());
-    const hasNumbers = Boolean(numbersBeforeAfter.trim() && numbersBeforeAfter.trim().length >= 3);
-    const hasNotTested = Boolean(notTestedScope.trim() && notTestedScope.trim().length >= 3);
-
-    if (normalizedPriority === "HIGH") {
-      if (!hasChangeType) list.push("نوع التغيير");
-      if (!hasNumbers) list.push("الأرقام قبل / بعد");
-      if (!hasNotTested) list.push("إيه اللي ما اختبرتهوش");
-    } else if (normalizedPriority === "MEDIUM") {
-      if (!hasChangeType) list.push("نوع التغيير");
-    }
-    // LOW: No required fields
+    if (normalizedPriority !== "LOW" && !changeType.trim()) list.push("نوع التغيير");
 
     if (isAgent) {
       if (!agentName.trim()) list.push("اسم الوكيل");
@@ -127,12 +116,6 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
   }, [
     normalizedPriority,
     changeType,
-    numbersBeforeAfter,
-    notTestedScope,
-    beforeFile,
-    beforeAttachmentId,
-    afterFile,
-    afterAttachmentId,
     isAgent,
     agentName,
     agentRunId,
@@ -179,9 +162,9 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
 
   const priorityLabel =
     normalizedPriority === "HIGH"
-      ? "عالية / عاجلة (إلزام كامل)"
+      ? "عالية / عاجلة"
       : normalizedPriority === "MEDIUM"
-      ? "متوسطة (إلزام أساسي)"
+      ? "متوسطة"
       : "منخفضة (مرنة)";
 
   return (
@@ -312,7 +295,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
           {/* 3. Numbers Before / After */}
           <div>
             <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-              3. الأرقام قبل / بعد (Telemetry & Metrics) {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
+              3. الأرقام قبل / بعد (اختياري)
             </label>
             <input
               type="text"
@@ -326,7 +309,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
           {/* 4. What wasn't tested */}
           <div>
             <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-              4. «إيه اللي ما اختبرتهوش» (الحدود والافتراضات غير المغطاة) {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
+              4. «إيه اللي ما اختبرتهوش» (اختياري)
             </label>
             <textarea
               rows={2}

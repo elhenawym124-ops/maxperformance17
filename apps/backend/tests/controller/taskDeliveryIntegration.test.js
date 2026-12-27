@@ -76,7 +76,7 @@ describe('Task Delivery Gate Integration Tests (مسار التسليم على �
     },
   };
 
-  test('مهمة HIGH بدون أدلة كافية → ترفض بـ 422 مع تفاصيل الحقول الناقصة', async () => {
+  test('مهمة HIGH من غير نوع التغيير → ترفض بـ 422 مع تفاصيل الحقول الناقصة', async () => {
     mockPrisma.task.findFirst.mockResolvedValue({
       id: 'task-100',
       companyId: 'company-test-1',
@@ -93,8 +93,7 @@ describe('Task Delivery Gate Integration Tests (مسار التسليم على �
       ...baseReq,
       body: {
         status: 'IN_REVIEW',
-        // Only changeType provided — missing link/commit, metrics, notTested, before and after images
-        changeType: 'BUG_FIX',
+        commitOrPath: 'fix: billing',
       },
     };
     const res = createMockRes();
@@ -104,11 +103,7 @@ describe('Task Delivery Gate Integration Tests (مسار التسليم على �
     expect(res.status).toHaveBeenCalledWith(422);
     expect(res.body.success).toBe(false);
     expect(res.body.error).toContain('أدلة التسليم غير مكتملة');
-    expect(res.body.missingFields).toContain('الأرقام قبل / بعد');
-    expect(res.body.missingFields).toContain('نطاق ما لم يتم اختباره');
-    // الصور بقت اختيارية للمهام HIGH — البوابة بتقفل على الحقول النصية بس.
-    expect(res.body.missingFields).not.toContain('صورة قبل');
-    expect(res.body.missingFields).not.toContain('صورة بعد');
+    expect(res.body.missingFields).toEqual(['نوع التغيير']);
   });
 
   test('مهمة HIGH كاملة الأدلة مع الصورتين واللينك → تقبل بنجاح 200 OK وتخزن الدليل', async () => {

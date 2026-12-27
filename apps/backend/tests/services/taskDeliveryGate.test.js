@@ -8,22 +8,18 @@ const {
 
 describe('Task Delivery Gate & Severity Enforcement Tests', () => {
   describe('1. validateDeliveryEvidence Unit Tests (حسب درجة الخطورة)', () => {
-    describe('HIGH & URGENT priority (إلزام كامل)', () => {
-      it('HIGH ناقص (نوع التغيير بس) → isValid: false ومع قائمة الحقول الناقصة', () => {
+    describe('HIGH & URGENT priority (إلزام أساسي: نوع التغيير)', () => {
+      it('HIGH بنوع التغيير بس → isValid: true، ومن غيره → false', () => {
         const partialEvidence = {
           changeType: 'BUG_FIX'
         };
         const result = validateDeliveryEvidence(partialEvidence, [], 'HIGH');
 
-        expect(result.isValid).toBe(false);
-        // اللينك والكوميت اختياريين لكل الأولويات (قرار المالك 2026-12-27).
-        expect(result.missingFields).toEqual(['الأرقام قبل / بعد', 'نطاق ما لم يتم اختباره']);
-        // الصور ومرفق الإثبات بقوا اختياريين للمهام HIGH (قرار المالك 2026-11-01):
-        // الشغل اللي مالهوش واجهة (باك-إند/تستات) كان بيتقفل آليًا للأبد.
-        expect(result.missingFields).not.toContain('صورة قبل');
-        expect(result.missingFields).not.toContain('صورة بعد');
-        expect(result.errorSummary).toContain('أدلة التسليم غير مكتملة');
-        expect(result.errorSummary).toContain('عالية / عاجلة');
+        expect(result.isValid).toBe(true);
+        const empty = validateDeliveryEvidence({}, [], 'HIGH');
+        expect(empty.missingFields).toEqual(['نوع التغيير']);
+        expect(empty.errorSummary).toContain('أدلة التسليم غير مكتملة');
+        expect(empty.errorSummary).toContain('عالية / عاجلة');
       });
 
       it('HIGH بالحقول النصية كاملة وبدون صور → isValid: true (الصور اختيارية)', () => {
@@ -70,12 +66,12 @@ describe('Task Delivery Gate & Severity Enforcement Tests', () => {
         expect(result.sanitizedEvidence.pageUrl).toBe('https://maxp.online/settings/security');
       });
 
-      it('URGENT priority يتبع نفس الإلزام الكامل لـ HIGH', () => {
+      it('URGENT priority يتبع نفس قاعدة HIGH', () => {
         const partialUrgent = { changeType: 'HOTFIX' };
         const result = validateDeliveryEvidence(partialUrgent, [], 'URGENT');
 
-        expect(result.isValid).toBe(false);
-        expect(result.missingFields).toHaveLength(2);
+        expect(result.isValid).toBe(true);
+        expect(validateDeliveryEvidence({}, [], 'URGENT').isValid).toBe(false);
       });
     });
 

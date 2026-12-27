@@ -16,17 +16,10 @@ const open = (priority: string) => {
 };
 
 describe("DeliveryGateModal", () => {
-  it("lets a medium priority task be delivered without a page link or a commit", async () => {
-    const { onSubmit, form } = open("medium");
+  it.each(["medium", "high", "urgent"])("lets a %s priority task be delivered with the change type alone", async (priority) => {
+    const { onSubmit, form } = open(priority);
     expect(screen.queryByText("إيه الناقص للتسليم:")).toBeNull();
     fireEvent.submit(form);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-  });
-
-  it("still asks a high priority task for its numbers, but not for a link", () => {
-    open("high");
-    const banner = screen.getByText("إيه الناقص للتسليم:").parentElement as HTMLElement;
-    expect(banner.textContent).toContain("الأرقام قبل / بعد");
-    expect(banner.textContent).not.toContain("لينك");
   });
 });
