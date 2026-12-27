@@ -160,7 +160,7 @@ class PersistentStdioSession {
         {
           protocolVersion: '2025-03-26',
           capabilities: {},
-          clientInfo: { name: 'maxp-agent-studio', version: '3.6.7' },
+          clientInfo: { name: 'maxp-agent-studio', version: '3.6.8' },
         },
         START_TIMEOUT_MS,
       );

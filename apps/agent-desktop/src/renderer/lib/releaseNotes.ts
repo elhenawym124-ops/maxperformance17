@@ -17,6 +17,18 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.8',
+    title: 'تعليمات الوكيل في أمان',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'تحسين',
+        title: 'لا حفظ قبل تحميل التعليمات',
+        description: 'إذا تعذر تحميل تعليمات الوكيل يظهر زر «إعادة المحاولة»، ولا يُحفظ شيء مكان تعليماته الحالية.',
+      },
+    ],
+  },
+  {
     version: '3.6.7',
     title: 'محرك أحدث للبرنامج',
     date: 'ديسمبر 2026',
