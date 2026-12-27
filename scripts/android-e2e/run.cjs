@@ -46,11 +46,11 @@ const tapNode = (node) => shell(`input tap ${node.x} ${node.y}`);
 // Answers whatever Android puts over the app, and keeps a list of what a new employee has to go through.
 const asked = [];
 const ALLOW = /permission_allow_(foreground_only_)?button$|^android:id\/button1$/;
-async function answerSystem(seconds, label) {
+async function answerSystem(seconds, label, calm = 3) {
   let quiet = 0;
-  for (const end = Date.now() + seconds * 1000; Date.now() < end && quiet < 3; ) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end && quiet < calm; ) {
     const top = front();
-    if (!top || top.startsWith(`${APP}/`)) {
+    if (!top || top.startsWith(`${APP}/`) || top.includes('dialer')) {
       quiet++;
       await sleep(1500);
       continue;
@@ -72,6 +72,7 @@ async function answerSystem(seconds, label) {
 const results = [];
 async function step(name, work) {
   try {
+    await answerSystem(20, 'between steps', 1);
     const detail = await work();
     results.push([name, true, detail || '']);
     note(`PASS ${name}${detail ? ` (${detail})` : ''}`);
@@ -151,7 +152,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     await page.waitForURL((url) => !url.pathname.includes('login'), { timeout: 30000 });
     const answer = await api('POST', '/auth/login', null, accounts.employee);
     token = (answer.data || answer).token || (answer.data || answer).accessToken;
-    await answerSystem(60, 'after-sign-in');
+    await answerSystem(90, 'after-sign-in', 12); // the questions come one after the other, some of them late
     shot('signed-in');
     return `${asked.length} system screens so far`;
   });
@@ -215,20 +216,25 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   const talk = async (start, answerAfter, hangUpAfter) => {
     const before = (await lastCall())?.id;
     await start();
+    const busy = () => shell('dumpsys telephony.registry').includes('mCallState=2');
+    await until(busy, 25, 'the phone never dialled');
     await sleep(1500);
-    await answerSystem(8, 'call');
-    const line = await until(() => (adb('emu', 'gsm', 'list').match(/(outbound|to)[^\n]*/) || [])[0], 25, 'the phone never dialled');
     shot('calling');
+    const line = adb('emu', 'gsm', 'list').trim().replace(/\s+/g, ' ');
+    const number = (line.match(/\+?\d{6,}/) || [PHONE])[0];
+    note(`the emulator's line: ${line}`);
     if (answerAfter) {
       await sleep(answerAfter * 1000);
-      adb('emu', 'gsm', 'accept', PHONE);
+      adb('emu', 'gsm', 'accept', number);
     }
     await sleep(hangUpAfter * 1000);
-    adb('emu', 'gsm', 'cancel', PHONE);
+    adb('emu', 'gsm', 'cancel', number);
+    if (busy()) shell('input keyevent KEYCODE_ENDCALL');
+    await until(() => !busy(), 15, 'the call did not end');
     const row = await until(async () => {
       const last = await lastCall();
       return last && last.id !== before && last.callStatus !== 'INITIATED' && last;
-    }, 25, `the result never reached the server (${line})`);
+    }, 25, 'the result never reached the server');
     shot('call-ended');
     return row;
   };

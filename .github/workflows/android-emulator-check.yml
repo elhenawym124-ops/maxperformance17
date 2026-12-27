@@ -189,7 +189,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          # Without the new modem, calls ring until the script answers or ends them.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -feature -ModemSimulator
           script: node scripts/android-e2e/run.cjs employee-test.apk
 
       - name: Show the report
