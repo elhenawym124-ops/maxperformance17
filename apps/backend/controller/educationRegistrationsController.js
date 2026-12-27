@@ -7,6 +7,7 @@ const {
   resolveClassroomName,
 } = require('../services/educationDemoDayService');
 const { logEducationEvent } = require('../services/educationAuditService');
+const { resolveActor } = require('../services/educationDemoLeads/access');
 const demoLeadDistributionService = require('../services/educationDemoLeadDistributionService');
 const {
   normalizeSourceChannel,
@@ -933,11 +934,15 @@ const assignDemoDayRequests = async (req, res) => {
     let currentSeats = Number(countRow?.total || 0);
     const capacity = Number(demoDay.capacity || 0);
 
+    const { isSupervisor } = await resolveActor(req.user, companyId);
     const pendingRequests = await prisma.$queryRawUnsafe(
       `SELECT * FROM "education_demo_requests"
-       WHERE "companyId" = $1 AND "id" = ANY($2::text[]) AND "assignedAttendeeId" IS NULL`,
+       WHERE "companyId" = $1 AND "id" = ANY($2::text[]) AND "assignedAttendeeId" IS NULL
+         AND ($3::boolean OR "assignedToId" = $4)`,
       companyId,
-      requestIds
+      requestIds,
+      isSupervisor,
+      req.user?.id || ''
     );
     if (!pendingRequests.length) {
       return res.status(404).json({ success: false, error: 'لا توجد طلبات انتظار صالحة للتحويل' });

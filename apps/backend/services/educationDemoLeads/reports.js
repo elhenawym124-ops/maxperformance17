@@ -4,6 +4,7 @@ const { upcomingEventSql } = require('./openLeads');
 const { ensureTablesExist } = require('../educationDemoDayService');
 const { getDistributionConfig } = require('./config');
 const { listEligibleStaff } = require('./staff');
+const { chosenTeamIds } = require('./eligibility');
 const { getZonedParts, getDayStartInTimeZone, getSlaCutoff } = require('./time');
 const { createHttpError } = require('./access');
 
@@ -159,7 +160,15 @@ async function getWorkload(companyId, prismaClient = null, options = {}) {
   const unassignedCount = Number((Array.isArray(unassignedRows) ? unassignedRows[0]?.cnt : 0) || 0);
   const confirmedMap = new Map((confirmedRows || []).map((r) => [r.userId, Number(r.cnt || 0)]));
   const slaMap = new Map((slaRows || []).map((r) => [r.userId, Number(r.cnt || 0)]));
-  const employees = staffList.map((staff) => {
+  // The team only: a company's accountants and couriers do not belong on this strip.
+  const chosen = chosenTeamIds(config);
+  const roles = config.eligibleRoles || [];
+  const team = chosen.size === 0 && roles.length === 0
+    ? staffList
+    : staffList.filter((staff) => chosen.has(staff.id)
+      || (chosen.size === 0 && roles.includes(String(staff.role || '').toUpperCase()))
+      || Number(staff.activeLoad || 0) > 0);
+  const employees = team.map((staff) => {
     const quota = Number(config.memberDailyQuotas?.[staff.id] || 0);
     return {
       id: staff.id,

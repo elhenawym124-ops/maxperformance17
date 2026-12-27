@@ -5,7 +5,7 @@ const { ensureTablesExist } = require('../educationDemoDayService');
 const { getDistributionConfig, normalizeIdList } = require('./config');
 const { listEligibleStaff, enrichStaffAvailability } = require('./staff');
 const { applyAssignmentToRecord } = require('./assignments');
-const { evaluateStaffEligibility } = require('./eligibility');
+const { evaluateStaffEligibility, chosenTeamIds } = require('./eligibility');
 const { runWithCompanyLock } = require('./transaction');
 const { queueAudit, runEffects } = require('./sideEffects');
 
@@ -38,14 +38,7 @@ async function rebalanceAgentLeads(companyId, fromUserId, options = {}, prismaCl
     if (requestedTargetIds) {
       candidateIds = requestedTargetIds;
     } else {
-      const pool = new Set();
-      for (const id of config.assigneeUserIds || []) pool.add(id);
-      for (const list of Object.values(config.branchAssignees || {})) {
-        if (Array.isArray(list)) list.forEach((id) => pool.add(id));
-      }
-      for (const rule of config.rules || []) {
-        (rule.assigneeUserIds || []).forEach((id) => pool.add(id));
-      }
+      const pool = chosenTeamIds(config);
       if (pool.size > 0) candidateIds = Array.from(pool);
       else candidateIds = staffList.map((s) => s.id);
     }

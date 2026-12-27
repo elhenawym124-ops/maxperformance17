@@ -48,7 +48,8 @@ router.post('/confirmation/confirm', requireDbPermission(['education.view', 'edu
 router.post('/confirmation/cancel', requireDbPermission(['education.view', 'education.demoday.manage']), confirmationController.cancelLead);
 router.get('/requests', requireDbPermission(['education.view', 'education.demoday.manage']), registrationsController.listDemoDayRequests);
 router.post('/requests', requireDbPermission('education.demoday.manage'), registrationsController.createDemoDayRequest);
-router.post('/requests/assign', requireDbPermission('education.demoday.manage'), registrationsController.assignDemoDayRequests);
+// An employee may place their own leads after confirming them; the controller checks the owner
+router.post('/requests/assign', requireDbPermission(['education.view', 'education.demoday.manage']), registrationsController.assignDemoDayRequests);
 router.post('/requests/:requestId/assign', requireDbPermission('education.demoday.manage'), registrationsController.assignDemoDayRequests);
 router.delete('/requests/:requestId', requireDbPermission('education.demoday.manage'), registrationsController.deleteDemoDayRequest);
 

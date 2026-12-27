@@ -165,7 +165,18 @@ function buildDiagnostics({ staffList, config, rule, now, dailyCounts, excludeUs
 }
 
 
+// Everybody the settings name as a receiver. Empty: the company never chose a team.
+function chosenTeamIds(config) {
+  const pool = new Set(config.assigneeUserIds || []);
+  for (const list of Object.values(config.branchAssignees || {})) {
+    if (Array.isArray(list)) list.forEach((id) => pool.add(id));
+  }
+  for (const rule of config.rules || []) (rule.assigneeUserIds || []).forEach((id) => pool.add(id));
+  return pool;
+}
+
 module.exports = {
+  chosenTeamIds,
   selectMatchingRule,
   matchesRule,
   getDailyCount,
