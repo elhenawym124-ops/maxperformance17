@@ -213,36 +213,32 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     return `${path.extname(file)}, ${fs.statSync(file).size} bytes, ${sound}`;
   });
 
-  const talk = async (start, answerAfter, hangUpAfter) => {
+  // The emulator answers every call by itself after a moment, so "nobody answers" means hanging up before that.
+  const talk = async (start, seconds) => {
     const before = (await lastCall())?.id;
-    await start();
     const busy = () => shell('dumpsys telephony.registry').includes('mCallState=2');
-    await until(busy, 25, 'the phone never dialled');
-    await sleep(1500);
-    shot('calling');
-    const line = adb('emu', 'gsm', 'list').trim().replace(/\s+/g, ' ');
-    const number = (line.match(/\+?\d{6,}/) || [PHONE])[0];
-    note(`the emulator's line: ${line}`);
-    if (answerAfter) {
-      await sleep(answerAfter * 1000);
-      adb('emu', 'gsm', 'accept', number);
+    await start();
+    for (const end = Date.now() + 25000; !busy(); await sleep(100)) expect(Date.now() < end, 'the phone never dialled');
+    if (seconds) {
+      await sleep(3000);
+      shot('calling');
+      await sleep((seconds - 3) * 1000);
     }
-    await sleep(hangUpAfter * 1000);
-    adb('emu', 'gsm', 'cancel', number);
-    if (busy()) shell('input keyevent KEYCODE_ENDCALL');
+    shell('input keyevent KEYCODE_ENDCALL');
     await until(() => !busy(), 15, 'the call did not end');
     const row = await until(async () => {
       const last = await lastCall();
       return last && last.id !== before && last.callStatus !== 'INITIATED' && last;
     }, 25, 'the result never reached the server');
     shot('call-ended');
+    expect(!(await page.getByText('اتصل الآن').isVisible()), 'the page still offers to call');
     return row;
   };
   const describe = (row) => `${row.callStatus}, ${row.durationSeconds}s, ${row.result}`;
 
   await step('a call nobody answers, from the order on the phone', async () => {
     await open('/orders/t-order', PHONE);
-    const row = await talk(() => page.getByRole('button', { name: /اتصال بالعميل/ }).first().click(), 0, 9);
+    const row = await talk(() => page.getByRole('button', { name: /اتصال بالعميل/ }).first().click(), 0);
     expect(row.callStatus === 'NO_ANSWER' && row.durationSeconds === 0, `recorded as ${describe(row)}`);
     return describe(row);
   });
@@ -252,8 +248,8 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     const row = await talk(async () => {
       const answer = await api('POST', '/telephony/initiate', token, { orderId: 't-order' });
       expect(answer.success, JSON.stringify(answer));
-    }, 5, 10);
-    expect(row.callStatus === 'COMPLETED' && row.durationSeconds >= 7 && row.durationSeconds <= 13, `10 seconds of talk recorded as ${describe(row)}`);
+    }, 12);
+    expect(row.callStatus === 'COMPLETED' && row.durationSeconds >= 7 && row.durationSeconds <= 14, `about 10 seconds of talk recorded as ${describe(row)}`);
     return describe(row);
   });
 
