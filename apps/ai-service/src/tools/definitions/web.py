@@ -475,16 +475,11 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                     gen_cfg: dict[str, Any] = {"temperature": 0.0, "maxOutputTokens": 800}
                     if g_model.startswith("gemini-2.5"):
                         gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
-                    gemini_query = (
-                        f"{query} ({' '.join(norm_domains[:6])})"
-                        if norm_domains
-                        else query
-                    )
                     g_payload = json.dumps({
                         "contents": [{
                             "role": "user",
                             "parts": [{"text": (
-                                f"Search Google for: {gemini_query}\n"
+                                f"Search Google for: {query}\n"
                                 "List the top relevant real websites, businesses, or pages found, "
                                 "with a brief one-line factual summary for each."
                             )}],
