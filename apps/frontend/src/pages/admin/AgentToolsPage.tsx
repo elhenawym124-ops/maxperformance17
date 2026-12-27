@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { CheckCircle2, DownloadCloud, Wrench, Sparkles, Layers, ShieldCheck } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { Button } from "@/components/ui/button";
 import {
   ToolDefinition,
   AgentDefinition,
@@ -16,6 +17,10 @@ import { ToolInspectorDrawer } from "./agent-tools/ToolInspectorDrawer";
 import { AssignToolModal } from "./agent-tools/AssignToolModal";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
+import { aiHubPaths } from "../../config/superAdminAiSections";
+
+/** Drawing every tool at once (over 2000) freezes the page for seconds. */
+const ROWS_PER_STEP = 60;
 
 const cq = (path: string, companyId?: string) =>
   companyId ? `${path}${path.includes("?") ? "&" : "?"}companyId=${encodeURIComponent(companyId)}` : path;
@@ -46,6 +51,7 @@ const apiPut = async <T,>(path: string, body: unknown, companyId?: string): Prom
 
 export default function AgentToolsPage({ companyId }: { companyId?: string } = {}) {
   const navigate = useNavigate();
+  const { tryAgent } = aiHubPaths(useLocation().pathname);
   const [tools, setTools] = useState<ToolDefinition[]>([]);
   const [agents, setAgents] = useState<AgentDefinition[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +62,9 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
   const [installFilter, setInstallFilter] = useState<ToolInstallFilter>("all");
   const [sideEffectFilter, setSideEffectFilter] = useState<ToolSideEffectFilter>("all");
+
+  const [rowLimit, setRowLimit] = useState(ROWS_PER_STEP);
+  useEffect(() => setRowLimit(ROWS_PER_STEP), [query, selectedGroup, installFilter, sideEffectFilter, companyId]);
 
   // Modals / Drawers
   const [inspectTool, setInspectTool] = useState<ToolDefinition | null>(null);
@@ -161,6 +170,9 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
     return filteredTools.filter((t) => (toolToAgents.get(t.name) || []).length === 0);
   }, [filteredTools, toolToAgents]);
 
+  const longestList =
+    installFilter === "all" ? Math.max(equippedList.length, unassignedList.length) : filteredTools.length;
+
   const handleToggle = async (tool: ToolDefinition, enabled: boolean) => {
     if (enabled) {
       if (agents.length === 0) {
@@ -265,10 +277,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
       ) : filteredTools.length === 0 ? (
         <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-border/80 p-8 text-center bg-card/40">
           <Wrench className="size-8 text-muted-foreground/50 mb-2" />
-          <p className="text-sm font-bold text-foreground">لا توجد أدوات مطابقة لمعايير البحث</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            جرب تعديل كلمة البحث أو تغيير تبويب التصنيف المحدد.
-          </p>
+          <p className="text-sm font-bold text-foreground">{error || "لا توجد أدوات مطابقة لمعايير البحث"}</p>
         </div>
       ) : installFilter === "all" ? (
         <div className="space-y-5">
@@ -287,7 +296,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
                 </div>
               </div>
               <div className="space-y-2">
-                {equippedList.map((tool) => (
+                {equippedList.slice(0, rowLimit).map((tool) => (
                   <ToolRowCard
                     key={tool.name}
                     tool={tool}
@@ -295,7 +304,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
                     onInspect={(t) => setInspectTool(t)}
                     onToggle={handleToggle}
                     onAssign={(t) => setAssignToolName(t.name)}
-                    onTestSandbox={() => navigate("/admin/agent-profiles?tab=chat")}
+                    onTestSandbox={() => navigate(tryAgent)}
                   />
                 ))}
               </div>
@@ -317,7 +326,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
                 </div>
               </div>
               <div className="space-y-2">
-                {unassignedList.map((tool) => (
+                {unassignedList.slice(0, rowLimit).map((tool) => (
                   <ToolRowCard
                     key={tool.name}
                     tool={tool}
@@ -325,7 +334,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
                     onInspect={(t) => setInspectTool(t)}
                     onToggle={handleToggle}
                     onAssign={(t) => setAssignToolName(t.name)}
-                    onTestSandbox={() => navigate("/admin/agent-profiles?tab=chat")}
+                    onTestSandbox={() => navigate(tryAgent)}
                   />
                 ))}
               </div>
@@ -334,7 +343,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
         </div>
       ) : (
         <div className="space-y-2">
-          {filteredTools.map((tool) => (
+          {filteredTools.slice(0, rowLimit).map((tool) => (
             <ToolRowCard
               key={tool.name}
               tool={tool}
@@ -342,10 +351,16 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
               onInspect={(t) => setInspectTool(t)}
               onToggle={handleToggle}
               onAssign={(t) => setAssignToolName(t.name)}
-              onTestSandbox={() => navigate("/admin/agent-profiles?tab=chat")}
+              onTestSandbox={() => navigate(tryAgent)}
             />
           ))}
         </div>
+      )}
+
+      {!loading && longestList > rowLimit && (
+        <Button variant="outline" size="sm" className="w-full" onClick={() => setRowLimit((n) => n + ROWS_PER_STEP)}>
+          عرض المزيد
+        </Button>
       )}
 
       {/* 3. Tool Inspector Drawer */}
@@ -358,7 +373,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
         onAssignAgents={(t) => setAssignToolName(t.name)}
         onTestSandbox={(t) => {
           setInspectTool(null);
-          navigate("/admin/agent-profiles?tab=chat");
+          navigate(tryAgent);
         }}
       />
 

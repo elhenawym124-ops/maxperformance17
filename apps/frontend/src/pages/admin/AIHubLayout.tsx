@@ -1,17 +1,14 @@
 import React, { useLayoutEffect, useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Bot, Building2, Send, Loader2, Sparkles, Layers } from "lucide-react";
+import { Bot, Building2 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthSimple";
 import { apiClient } from "../../services/apiClient";
-import tokenManager from "../../utils/tokenManager";
-import { buildApiUrl } from "../../utils/urlHelper";
 
 import ChannelRoutingPage from "./ChannelRoutingPage";
 import AgentSkillsPage from "./AgentSkillsPage";
 import AgentToolsPage from "./AgentToolsPage";
 import AIIgnoreListPage from "./AIIgnoreListPage";
-const AgenticRAGLab = React.lazy(() => import("./AgenticRAGLab"));
 const HandoverSettingsPage = React.lazy(() => import("./HandoverSettingsPage"));
 const SuperAdminAiIncidentsPage = React.lazy(() => import("../super-admin/ai-incidents/SuperAdminAiIncidentsPage"));
 const CapabilityCoveragePage = React.lazy(() => import("./CapabilityCoveragePage"));
@@ -24,94 +21,19 @@ const TABS = [
   { key: "routing", labelKey: "aiHub.tabs.routing" },
   { key: "handover", labelKey: "aiHub.tabs.handover" },
   { key: "ignoreList", labelKey: "aiHub.tabs.ignoreList" },
-  { key: "test", labelKey: "aiHub.tabs.test", superOnly: true },
-  { key: "rag", labelKey: "aiHub.tabs.rag", superOnly: true },
 ] as const;
 
 interface Company { id: string; name: string }
 
-interface SandboxAgent {
-  id?: string;
-  agentId?: string;
-  name?: string;
-  label?: string;
-}
-
-function AgentTestTab({ companyId }: { companyId: string }) {
-  const { t: t2 } = useTranslation();
-  const [agents, setAgents] = useState<SandboxAgent[]>([]);
-  const [selectedAgent, setSelectedAgent] = useState("");
-  const [message, setMessage] = useState("");
-  const [response, setResponse] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!companyId) return;
-    (async () => {
-      try {
-        const res = await fetch(buildApiUrl(`ai-sandbox/agents?companyId=${encodeURIComponent(companyId)}`), {
-          headers: tokenManager.createAuthHeaders(),
-        });
-        const data = await res.json();
-        if (data.success) setAgents(data.agents || []);
-      } catch {
-        // Sandbox agent list is optional; the tab still renders a manual selector.
-      }
-    })();
-  }, [companyId]);
-
-  const handleSend = async () => {
-    if (!selectedAgent || !message.trim()) return;
-    setLoading(true); setResponse("");
-    try {
-      const res = await fetch(buildApiUrl("ai-sandbox/chat"), {
-        method: "POST",
-        headers: { ...tokenManager.createAuthHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify({
-          agentId: selectedAgent,
-          message: message.trim(),
-          companyId,
-        }),
-      });
-      const data = await res.json();
-      setResponse(data.reply || data.response || data.message || JSON.stringify(data, null, 2));
-    } catch (err) { setResponse("Error: " + (err instanceof Error ? err.message : String(err))); }
-    finally { setLoading(false); }
-  };
-
-  return (
-    <div className="p-4 sm:p-6 space-y-4 max-w-4xl" dir="rtl">
-      <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-foreground">{t2("aiHub.test.agent", "الوكيل المستهدف:")}</label>
-        <select value={selectedAgent} onChange={(e) => setSelectedAgent(e.target.value)}
-          className="h-9 rounded-lg border border-border/80 bg-background px-3 text-xs min-w-[220px] text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary">
-          <option value="">{t2("aiHub.test.selectAgent", "-- اختر الوكيل --")}</option>
-          {agents.map((a) => (
-            <option key={a.id || a.agentId} value={a.id || a.agentId}>
-              {a.name || a.label || a.agentId}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-foreground">{t2("aiHub.test.message", "رسالة التجربة:")}</label>
-        <textarea value={message} onChange={(e) => setMessage(e.target.value)}
-          className="w-full h-24 rounded-lg border border-border/80 bg-background p-3 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary leading-relaxed"
-          placeholder={t2("aiHub.test.messagePlaceholder", "اكتب رسالة لمحاكاة رد الوكيل...")} />
-      </div>
-      <button onClick={handleSend} disabled={loading || !selectedAgent || !message.trim()}
-        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors shadow-xs active:scale-97 cursor-pointer">
-        {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-        {t2("aiHub.test.send", "إرسال واستقبال الرد")}
-      </button>
-      {response && (
-        <div className="rounded-xl border border-border/80 bg-card p-4 shadow-xs">
-          <pre className="whitespace-pre-wrap text-xs font-mono text-foreground leading-relaxed" dir="ltr">{response}</pre>
-        </div>
-      )}
-    </div>
-  );
-}
+/** The platform team works on these from its own hub, on any company. */
+const PLATFORM_PAGES: Record<string, string> = {
+  coverage: "/super-admin/ai-hub?tab=review",
+  skills: "/super-admin/ai-hub?tab=skills",
+  tools: "/super-admin/ai-hub?tab=tools",
+  test: "/super-admin/ai-hub?tab=test",
+  rag: "/super-admin/ai-hub?tab=rag",
+  incidents: "/super-admin/ai-incidents",
+};
 
 export default function AIHubLayout() {
   const [searchParams] = useSearchParams();
@@ -136,8 +58,8 @@ export default function AIHubLayout() {
     })();
   }, [isSuper]);
 
-  const availableTabs = TABS.filter((t) => !("superOnly" in t && t.superOnly) || isSuper);
-  const currentTab = availableTabs.find((t) => t.key === activeTab) ? activeTab : availableTabs[0]?.key || "coverage";
+  const currentTab = TABS.some((t) => t.key === activeTab) ? activeTab : "coverage";
+  const platformPage = isSuper ? PLATFORM_PAGES[activeTab] || PLATFORM_PAGES[currentTab] : undefined;
 
   useLayoutEffect(() => {
     const el = document.querySelector<HTMLElement>(".app-shell-content");
@@ -155,6 +77,8 @@ export default function AIHubLayout() {
       if (saWrap && !el) { saWrap.style.padding = ""; saWrap.style.display = ""; saWrap.style.flex = ""; saWrap.style.minHeight = ""; }
     };
   }, []);
+
+  if (platformPage) return <Navigate to={platformPage} replace />;
 
   return (
     <div className="w-full flex flex-col flex-1 min-h-0 overflow-hidden pb-16 lg:pb-0 bg-background text-foreground font-sans">
@@ -181,7 +105,8 @@ export default function AIHubLayout() {
           </div>
         </div>
 
-        {isSuper && (
+        {/* Routing and handover always act on the signed-in company, so they show no picker. */}
+        {isSuper && currentTab === "ignoreList" && (
           <div className="flex flex-wrap items-center gap-2 border-t border-border/70 px-3 py-2 sm:gap-3 sm:px-6">
             <div className="flex items-center gap-1.5 shrink-0">
               <Building2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -197,9 +122,6 @@ export default function AIHubLayout() {
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
-            {!selectedCompanyId && currentTab === "test" && (
-              <span className="text-xs text-warning dark:text-warning font-mono">{t("aiHub.companyRequired", "يرجى اختيار شركة أولاً")}</span>
-            )}
           </div>
         )}
       </div>
@@ -213,8 +135,8 @@ export default function AIHubLayout() {
           </div>
         }>
           {currentTab === "coverage" && <div className="h-full overflow-y-auto"><CapabilityCoveragePage /></div>}
-          {currentTab === "skills" && <div className="h-full overflow-y-auto"><AgentSkillsPage companyId={isSuper ? selectedCompanyId || undefined : undefined} /></div>}
-          {currentTab === "tools" && <div className="h-full overflow-y-auto"><AgentToolsPage companyId={isSuper ? selectedCompanyId || undefined : undefined} /></div>}
+          {currentTab === "skills" && <div className="h-full overflow-y-auto"><AgentSkillsPage /></div>}
+          {currentTab === "tools" && <div className="h-full overflow-y-auto"><AgentToolsPage /></div>}
           {currentTab === "incidents" && <SuperAdminAiIncidentsPage />}
           {currentTab === "routing" && <div className="h-full overflow-y-auto"><ChannelRoutingPage /></div>}
           {currentTab === "handover" && (
@@ -227,14 +149,6 @@ export default function AIHubLayout() {
               <AIIgnoreListPage companyId={isSuper ? selectedCompanyId || undefined : undefined} />
             </div>
           )}
-          {currentTab === "test" && selectedCompanyId
-            ? <div className="h-full overflow-y-auto"><AgentTestTab key={selectedCompanyId} companyId={selectedCompanyId} /></div>
-            : currentTab === "test" && <div className="flex h-64 items-center justify-center text-xs text-muted-foreground font-mono">{t("aiHub.selectCompanyFirst")}</div>
-          }
-          {currentTab === "rag" && selectedCompanyId
-            ? <div className="h-full overflow-y-auto"><AgenticRAGLab key={selectedCompanyId} companyId={selectedCompanyId} /></div>
-            : currentTab === "rag" && <div className="flex h-64 items-center justify-center text-xs text-muted-foreground font-mono">{t("aiHub.selectCompanyFirst")}</div>
-          }
         </React.Suspense>
       </div>
     </div>

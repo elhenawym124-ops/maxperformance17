@@ -242,6 +242,7 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
             if (!q) return true;
             return (
               item.label.toLowerCase().includes(q) ||
+              Boolean(item.keywords?.toLowerCase().includes(q)) ||
               (section.title || '').toLowerCase().includes(q) ||
               (item.children?.some((c) => !c.hidden && c.label.toLowerCase().includes(q)) ?? false)
             );
