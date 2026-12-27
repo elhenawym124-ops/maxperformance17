@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const envConfig = require('../config/environment');
 const redisConfig = require('../config/redis');
 const { getSharedPrismaClient, safeQuery } = require('./sharedDatabase');
+const { isBrowserExtensionOrigin } = require('./browserBridgeService');
 const { getJwtSecret } = require('../utils/jwtSecret');
 const { canViewConversation } = require('../middleware/rbacMiddleware');
 
@@ -53,6 +54,8 @@ class SocketService {
         origin: (origin, callback) => {
           // Non-browser clients (workers, AI service, server-to-server) send no Origin header — allow them.
           if (!origin) return callback(null, true);
+          // The browser extension reaches /browser-bridge only (node token); the main namespace refuses it below.
+          if (isBrowserExtensionOrigin(origin)) return callback(null, true);
           envConfig.corsOrigins(origin, (err, allowed) => {
             if (allowed) return callback(null, true);
             console.warn(`🚫 [SOCKET-CORS] Blocked origin: ${origin}`);
@@ -106,6 +109,9 @@ class SocketService {
   // JWT Authentication middleware for Socket.IO
   async authenticateSocket(socket, next) {
     try {
+      if (isBrowserExtensionOrigin(socket.handshake.headers?.origin)) {
+        return next(new Error('Origin not allowed'));
+      }
       const token = socket.handshake.auth?.token || socket.handshake.query?.token;
 
       // Allow mock tokens ONLY in explicit development mode (allow-list, no fail-open)

@@ -76,6 +76,11 @@ class BrowserBridgeError extends Error {
   }
 }
 
+// A paired extension connects from chrome-extension://<id> (Chrome, Edge, Brave) or moz-extension://<id>.
+function isBrowserExtensionOrigin(origin) {
+  return /^(chrome|moz)-extension:\/\/[a-z0-9-]+$/i.test(String(origin || ''));
+}
+
 function generateNodeToken() {
   const random = crypto.randomBytes(32).toString('hex');
   const rawToken = `${NODE_TOKEN_PREFIX}${random}`;
@@ -855,6 +860,7 @@ module.exports = {
   generateNodeToken,
   hashNodeToken,
   isBrowserNodeToken,
+  isBrowserExtensionOrigin,
   normalizeDomainPattern,
   sanitizeAllowedDomains,
   isUrlAllowedForDomains,

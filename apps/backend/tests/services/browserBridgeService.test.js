@@ -17,6 +17,7 @@ const {
   BrowserBridgeService,
   isUrlAllowedForDomains,
   sanitizeAllowedDomains,
+  isBrowserExtensionOrigin,
   NODE_TOKEN_PREFIX,
 } = require('../../services/browserBridgeService');
 
@@ -187,6 +188,15 @@ describe('Phase 1: BrowserBridgeService (Multi-Browser Socket.IO + Security)', (
     expect(isUrlAllowedForDomains('chrome://settings', ['maxp.online'])).toBe(false);
     expect(isUrlAllowedForDomains('javascript:alert(1)', ['maxp.online'])).toBe(false);
     expect(isUrlAllowedForDomains('https://bank.example.com', ['maxp.online'])).toBe(false);
+  });
+
+  test('socket origin rule accepts extension origins only, never look-alike web origins', () => {
+    expect(isBrowserExtensionOrigin('chrome-extension://pgjepghecfbaclldodiadeodeengnaie')).toBe(true);
+    expect(isBrowserExtensionOrigin('moz-extension://0b1c2d3e-aaaa-bbbb-cccc-123456789abc')).toBe(true);
+    expect(isBrowserExtensionOrigin('https://chrome-extension.evil.example')).toBe(false);
+    expect(isBrowserExtensionOrigin('chrome-extension://abc/extra')).toBe(false);
+    expect(isBrowserExtensionOrigin('https://maxp.online')).toBe(false);
+    expect(isBrowserExtensionOrigin(undefined)).toBe(false);
   });
 
   test('links 2 browsers under 1 account, dispatches parallel commands, enforces revoke & cross-tenant 403 & zombie membership', async () => {
