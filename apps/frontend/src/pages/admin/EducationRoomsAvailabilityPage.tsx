@@ -1,36 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, CalendarClock, RefreshCw } from "lucide-react";
-import { buildApiUrl } from "../../utils/urlHelper";
-import tokenManager from "../../utils/tokenManager";
-
-const getCompanyId = (): string | null => {
-  try {
-    const user = JSON.parse(localStorage.getItem("user") || "{}") as { companyId?: string } | null;
-    return user?.companyId || null;
-  } catch {
-    return null;
-  }
-};
-
-const getAuthHeaders = () => {
-  const headers = tokenManager.createAuthHeaders({ "Content-Type": "application/json" });
-  const cid = getCompanyId();
-  if (cid) headers["X-Company-Id"] = cid;
-  return headers;
-};
+import { ArrowRight, RefreshCw } from "lucide-react";
+import { api as educationApi, getAuthHeaders } from "./education-management/api";
+import { EducationPageHeader } from "./education-management/EducationPageHeader";
 
 const api = (path: string, params: Record<string, string> = {}) => {
-  const base = buildApiUrl(`education/${path}`);
-  let url: URL;
-  try {
-    url = new URL(base);
-  } catch {
-    url = new URL(base, window.location.origin);
-  }
-  const cid = getCompanyId();
-  if (cid) url.searchParams.set("companyId", cid);
+  const url = new URL(educationApi(path));
   Object.entries(params).forEach(([key, value]) => {
     if (value) url.searchParams.set(key, value);
   });
@@ -157,36 +133,28 @@ export const EducationRoomsAvailabilityPage: React.FC = () => {
   return (
     <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden font-sans" dir={isEn ? "ltr" : "rtl"}>
     <div className="mx-auto w-full max-w-[1400px] px-3 py-4 pb-24 sm:px-6 sm:py-6 sm:pb-12 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
-        <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-lg font-bold text-foreground sm:text-xl">
-            <CalendarClock className="h-5 w-5 text-muted-foreground" />
-            {isEn ? "Room availability" : "المواعيد المتاحة في القاعات"}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {isEn
-              ? "Pick a day and see every room's busy blocks and free windows."
-              : "اختار اليوم وشوف لكل قاعة الأوقات المشغولة والفراغات المتاحة."}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/admin/education/rooms"
-            className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            {isEn ? "Live board" : "القاعات الآن"}
-          </Link>
-          <button
-            type="button"
-            onClick={load}
-            className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            {isEn ? "Refresh" : "تحديث"}
-          </button>
-        </div>
-      </header>
+      <EducationPageHeader
+        title={isEn ? "Room availability" : "المواعيد المتاحة في القاعات"}
+        actions={
+          <>
+            <Link
+              to="/admin/education/rooms"
+              className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              {isEn ? "Live board" : "القاعات الآن"}
+            </Link>
+            <button
+              type="button"
+              onClick={load}
+              className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              {isEn ? "Refresh" : "تحديث"}
+            </button>
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border/70 bg-card p-3">
         <label className="text-[11px] text-muted-foreground">

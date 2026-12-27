@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  BarChart3,
   Target,
   GitCommit,
   RefreshCw,
@@ -30,6 +29,7 @@ import {
   ReportPeriod,
   ReportTab,
 } from "./types";
+import { EducationPageHeader } from "../education-management/EducationPageHeader";
 
 export default function EducationReportsPage() {
   const { t, i18n } = useTranslation();
@@ -99,56 +99,37 @@ export default function EducationReportsPage() {
       dir={isEn ? "ltr" : "rtl"}
     >
       <div className="w-full max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-28 sm:pb-20 space-y-4 sm:space-y-5">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/80">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:text-primary border border-primary/20">
-                <BarChart3 className="w-3.5 h-3.5" />
-                {isEn ? "Academy Reports & Analytics" : "تقارير الأكاديمية وتحليل الحملات"}
-              </span>
-              <span className="text-xs text-muted-foreground font-mono tabular-nums">
-                {isEn ? "Unified Attribution & Funnel Pipeline" : "محرك التتبع وقمع التحويل المتناغم"}
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              {isEn ? "Education Reports & Attribution" : "تقارير الأكاديمية ومصادر الحملات"}
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              {isEn
-                ? "Unified performance telemetry connecting Meta Ads, Click-to-WhatsApp, Demo Day attendance, and package conversions"
-                : "لوحة موحدة لربط إعلانات ميتا ورسائل الواتساب بحضور اليوم التجريبي والاشتراكات في الباقات والحصص"}
-            </p>
-          </div>
+        <EducationPageHeader
+          title={isEn ? "Education Reports & Attribution" : "تقارير الأكاديمية ومصادر الحملات"}
+          actions={
+            <>
+              <div className="inline-flex items-center rounded-lg border border-border/80 bg-muted/40 p-1 text-xs">
+                {(["all", "30d", "7d", "today"] as const).map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setPeriod(p)}
+                    className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                      period === p
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {periodLabels[p]}
+                  </button>
+                ))}
+              </div>
 
-          {/* Period selector & Refresh */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex items-center rounded-lg border border-border/80 bg-muted/40 p-1 text-xs">
-              {(["all", "30d", "7d", "today"] as const).map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPeriod(p)}
-                  className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                    period === p
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {periodLabels[p]}
-                </button>
-              ))}
-            </div>
-
-            <button
-              onClick={() => loadData(false)}
-              disabled={refreshing || loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-background text-foreground text-xs font-medium hover:bg-muted/50 transition-colors disabled:opacity-50 shadow-xs"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-              <span>{isEn ? "Refresh" : "تحديث"}</span>
-            </button>
-          </div>
-        </div>
+              <button
+                onClick={() => loadData(false)}
+                disabled={refreshing || loading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-background text-foreground text-xs font-medium hover:bg-muted/50 transition-colors disabled:opacity-50 shadow-xs"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                <span>{isEn ? "Refresh" : "تحديث"}</span>
+              </button>
+            </>
+          }
+        />
 
         {/* Seamless Underline Tabs Bar (No nested card box wrapper) */}
         <div className="flex items-center gap-6 border-b border-border/70 text-xs">

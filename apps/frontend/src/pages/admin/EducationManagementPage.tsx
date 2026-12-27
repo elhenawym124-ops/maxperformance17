@@ -18,6 +18,7 @@ import { api, fetchJson } from "./education-management/api";
 import { MakeupSessionModal } from "./education-management/MakeupSessionModal";
 import EducationGroupsPage from "./EducationGroupsPage";
 import { EducationExamsTab } from "./education-management/EducationExamsTab";
+import { EducationPageHeader } from "./education-management/EducationPageHeader";
 
 export default function EducationManagementPage() {
   const {
@@ -126,6 +127,17 @@ export default function EducationManagementPage() {
     };
   }, []);
 
+  // Tabs with their own header (dashboard, groups, enrollments, settings) are left out.
+  const pageTitle: string | null =
+    activeTab === "students" ? t("education.students.title", isEn ? "Students" : "إدارة الطلاب")
+    : activeTab === "teachers" ? t("education.teachers.title", isEn ? "Teaching staff" : "إدارة الكوادر التعليمية")
+    : activeTab === "packages" ? t("education.packages.title", isEn ? "Session packages" : "إدارة باقات الحصص")
+    : activeTab === "sessions" ? t("education.sessions.title", isEn ? "Sessions & schedule" : "إدارة الحصص والجداول")
+    : activeTab === "subjects" ? t("education.subjects.title", isEn ? "Academic subjects" : "إدارة المواد الأكاديمية")
+    : activeTab === "exams" ? (isEn ? "Exams & certificates" : "الامتحانات والشهادات")
+    : activeTab === "logs" ? (isEn ? "Activity log" : "سجل النظام")
+    : null;
+
   return (
     <div
       className={`w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans ${isEn ? "ltr" : "rtl"}`}
@@ -135,6 +147,8 @@ export default function EducationManagementPage() {
           in-page tab bar removed per Ban Duplicate In-Page Navigation rule.
           NOTE: sidebar navigation keeps this component mounted (same catch-all route),
           so unsaved settings edits persist across tab switches. */}
+
+      {pageTitle ? <EducationPageHeader title={pageTitle} /> : null}
 
       {activeTab === "settings" ? (
         <EducationSettingsTab

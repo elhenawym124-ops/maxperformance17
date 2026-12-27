@@ -44,9 +44,6 @@ export const EducationPackagesTab: React.FC<EducationPackagesTabProps> = ({
     <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-foreground">
-            {t("education.packages.title", isEn ? "Session Packages & Private Lessons Management" : "إدارة باقات الحصص ونظام الحصص البرايفت")}
-          </h2>
           {/* Type Filter Tabs */}
           <div className="flex items-center gap-1.5 pt-1">
             <button

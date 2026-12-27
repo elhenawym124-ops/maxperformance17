@@ -1,9 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { buildApiUrl } from "../../utils/urlHelper";
-import tokenManager from "../../utils/tokenManager";
+import { api, getAuthHeaders } from "./education-management/api";
 import {
-  Wallet,
   Calculator,
   Users,
   Clock,
@@ -14,34 +12,8 @@ import {
   Filter,
 } from "lucide-react";
 import { DateInput } from '../../components/ui/DateInput';
+import { EducationPageHeader } from "./education-management/EducationPageHeader";
 
-const getCompanyId = (): string | null => {
-  try {
-    return JSON.parse(localStorage.getItem("user") || "{}").companyId || null;
-  } catch {
-    return null;
-  }
-};
-
-const getAuthHeaders = () => {
-  const headers = tokenManager.createAuthHeaders({ "Content-Type": "application/json" });
-  const cid = getCompanyId();
-  if (cid) headers["X-Company-Id"] = cid;
-  return headers;
-};
-
-const api = (path: string) => {
-  const base = buildApiUrl(`education/${path}`);
-  let url: URL;
-  try {
-    url = new URL(base);
-  } catch {
-    url = new URL(base, window.location.origin);
-  }
-  const cid = getCompanyId();
-  if (cid) url.searchParams.set("companyId", cid);
-  return url.toString();
-};
 
 interface Teacher {
   id: string;
@@ -247,45 +219,26 @@ export default function EducationTeacherPaymentsPage() {
       className="w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans"
       dir={isEn ? "ltr" : "rtl"}
     >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/80">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
-              <Wallet className="w-3.5 h-3.5" />
-              {t("education.payments.badge", isEn ? "Financial Dues" : "المستحقات المالية")}
-            </span>
-            <span className="text-xs text-muted-foreground font-mono tabular-nums">
-              {stats.totalPayments} {t("education.payments.recordsCount", isEn ? "records" : "مسير دفع مسجل")}
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            {t("education.payments.title", isEn ? "Instructor Salaries & Dues" : "مرتبات ومستحقات المهندسين")}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "education.payments.subtitle",
-              isEn
-                ? "Calculate completed session dues, process payroll, and apply academic deductions"
-                : "احتساب مستحقات الحصص المنفذة وصرف المرتبات والخصومات الأكاديمية"
-            )}
-          </p>
-        </div>
-
-        <button
-          onClick={() => {
-            setShowCalc(true);
-            setCalcResult(null);
-            setCalcError("");
-            setDeductions(0);
-            setPaymentNotes("");
-          }}
-          className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs transition-all"
-        >
-          <Calculator className="w-4 h-4" />
-          {t("education.payments.calcButton", isEn ? "Calculate Teacher Payroll" : "حساب مرتب مدرس")}
-        </button>
-      </div>
+      <EducationPageHeader
+        title={t("education.payments.title", isEn ? "Instructor Salaries & Dues" : "مرتبات ومستحقات المهندسين")}
+        actions={
+          <>
+            <button
+              onClick={() => {
+                setShowCalc(true);
+                setCalcResult(null);
+                setCalcError("");
+                setDeductions(0);
+                setPaymentNotes("");
+              }}
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs transition-all"
+            >
+              <Calculator className="w-4 h-4" />
+              {t("education.payments.calcButton", isEn ? "Calculate Teacher Payroll" : "حساب مرتب مدرس")}
+            </button>
+          </>
+        }
+      />
 
       {/* Telemetry Ribbon */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

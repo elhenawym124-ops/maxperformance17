@@ -178,9 +178,6 @@ export const EducationSessionsTab: React.FC<EducationSessionsTabProps> = ({
     <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-foreground">
-            {t("education.sessions.title", isEn ? "Sessions & Schedule Management" : "إدارة الحصص وجداول البرايفت")}
-          </h2>
           <div className="flex items-center gap-1.5 pt-0.5">
             <button
               type="button"

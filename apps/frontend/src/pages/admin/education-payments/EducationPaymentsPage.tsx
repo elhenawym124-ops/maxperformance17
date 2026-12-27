@@ -32,6 +32,7 @@ import RecordPaymentModal from "./RecordPaymentModal";
 import ReceiptModal from "./ReceiptModal";
 import { PAYMENT_METHOD_LABELS } from "./types";
 import type { PaymentsSummary } from "./types";
+import { EducationPageHeader } from "../education-management/EducationPageHeader";
 
 type TabKey = "ledger" | "dues" | "topups" | "shift" | "closing" | "coupons" | "collections" | "cockpit" | "engagement";
 
@@ -109,48 +110,29 @@ const EducationPaymentsPage: React.FC = () => {
       dir={isEn ? "ltr" : "rtl"}
     >
       <div className="w-full max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/80">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
-                <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
-                {isEn ? "Collections & Finance" : "التحصيل والحسابات"}
-              </span>
-              <span className="text-xs text-muted-foreground font-mono tabular-nums">
-                {summaryLoading
-                  ? isEn ? "Loading…" : "جارٍ التحميل…"
-                  : `${isEn ? "Live ledger" : "دفتر تحصيل مباشر"} · ${money(summary?.today.amount)} ${currency} ${isEn ? "today" : "اليوم"}`}
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              {isEn ? "Payments & Collections" : "المدفوعات والتحصيل"}
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              {isEn
-                ? "Collections, outstanding dues and parent wallet top-ups in one ledger linked to the treasury."
-                : "التحصيل والمستحقات وطلبات شحن المحفظة في دفتر واحد مربوط بالخزينة."}
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={refreshAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-background text-foreground text-xs font-medium hover:bg-muted/50 transition-colors shadow-xs"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${summaryLoading ? "animate-spin" : ""}`} aria-hidden="true" />
-              {isEn ? "Refresh" : "تحديث"}
-            </button>
-            <button
-              type="button"
-              onClick={() => openRecord(null)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 active:scale-[0.98] transition-transform"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              {isEn ? "Record payment" : "تسجيل دفعة"}
-            </button>
-          </div>
-        </div>
+        <EducationPageHeader
+          title={isEn ? "Payments & Collections" : "المدفوعات والتحصيل"}
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={refreshAll}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-background text-foreground text-xs font-medium hover:bg-muted/50 transition-colors shadow-xs"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${summaryLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+                {isEn ? "Refresh" : "تحديث"}
+              </button>
+              <button
+                type="button"
+                onClick={() => openRecord(null)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 active:scale-[0.98] transition-transform"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                {isEn ? "Record payment" : "تسجيل دفعة"}
+              </button>
+            </>
+          }
+        />
 
         {summaryError && tab !== "ledger" ? (
           <div className="flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/10 p-2.5 text-[11px] text-destructive">

@@ -28,6 +28,7 @@ import FunnelView from "./education-funnel/FunnelView";
 import LogsView, { type LogsFilters } from "./education-funnel/LogsView";
 import TestSender from "./education-funnel/TestSender";
 import { SURFACE } from "./education-funnel/primitives";
+import { EducationPageHeader } from "./education-management/EducationPageHeader";
 
 type View = "templates" | "funnel" | "attribution" | "logs";
 
@@ -170,57 +171,56 @@ export default function EducationFunnelPage() {
       dir={isEn ? "ltr" : "rtl"}
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 px-3 pb-28 pt-3 sm:gap-4 sm:px-5 sm:pb-10 sm:pt-4">
-        <header className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
-            {isEn ? "Notifications & funnel" : "الإشعارات ومسار التحويل"}
-          </h1>
-
-          <div className="flex items-center gap-2">
-            {showPeriod ? (
-              <div className="min-w-0 overflow-x-auto no-scrollbar">
-                <div className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
-                  {PERIODS.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => void changePeriod(option)}
-                      className={cn(
-                        "h-7 shrink-0 rounded-md px-2.5 text-[11px] font-medium transition-colors",
-                        period === option
-                          ? "bg-card text-foreground shadow-xs"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {periodLabels[option]}
-                    </button>
-                  ))}
+        <EducationPageHeader
+          title={isEn ? "Notifications & funnel" : "الإشعارات ومسار التحويل"}
+          actions={
+            <>
+              {showPeriod ? (
+                <div className="min-w-0 overflow-x-auto no-scrollbar">
+                  <div className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
+                    {PERIODS.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => void changePeriod(option)}
+                        className={cn(
+                          "h-7 shrink-0 rounded-md px-2.5 text-[11px] font-medium transition-colors",
+                          period === option
+                            ? "bg-card text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {periodLabels[option]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ) : null}
+              ) : null}
 
-            <button
-              type="button"
-              onClick={() => void load(period, false)}
-              disabled={refreshing || loading}
-              title={isEn ? "Refresh" : "تحديث"}
-              aria-label={isEn ? "Refresh" : "تحديث"}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-card text-foreground transition-colors hover:bg-muted disabled:opacity-40"
-            >
-              <RefreshCw className={cn("size-3.5", refreshing ? "animate-spin" : "")} />
-            </button>
+              <button
+                type="button"
+                onClick={() => void load(period, false)}
+                disabled={refreshing || loading}
+                title={isEn ? "Refresh" : "تحديث"}
+                aria-label={isEn ? "Refresh" : "تحديث"}
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-card text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+              >
+                <RefreshCw className={cn("size-3.5", refreshing ? "animate-spin" : "")} />
+              </button>
 
-            <a
-              href="/admin/education/reports"
-              title={isEn ? "Education reports" : "تقارير الأكاديمية"}
-              aria-label={isEn ? "Education reports" : "تقارير الأكاديمية"}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted"
-            >
-              <BarChart3 className="size-3.5" />
-              <span className="hidden sm:inline">{isEn ? "Reports" : "التقارير"}</span>
-              <ExternalLink className="hidden size-3 text-muted-foreground sm:inline" />
-            </a>
-          </div>
-        </header>
+              <a
+                href="/admin/education/reports"
+                title={isEn ? "Education reports" : "تقارير الأكاديمية"}
+                aria-label={isEn ? "Education reports" : "تقارير الأكاديمية"}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted"
+              >
+                <BarChart3 className="size-3.5" />
+                <span className="hidden sm:inline">{isEn ? "Reports" : "التقارير"}</span>
+                <ExternalLink className="hidden size-3 text-muted-foreground sm:inline" />
+              </a>
+            </>
+          }
+        />
 
         <nav className="flex items-stretch gap-0.5 overflow-x-auto border-b border-border/70 no-scrollbar">
           {TABS.map((tab) => {

@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { getSessionStatus } from "./education-management/types";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { buildApiUrl } from "../../utils/urlHelper";
-import tokenManager from "../../utils/tokenManager";
+import { api, getAuthHeaders } from "./education-management/api";
 import {
   User,
   Phone,
@@ -41,19 +41,11 @@ export default function EducationStudentProfilePage() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const token = tokenManager.getAccessToken() || localStorage.getItem("accessToken");
-        const headers: HeadersInit = {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        };
-        try {
-          const u = JSON.parse(localStorage.getItem("user") || "{}");
-          if (u?.companyId) (headers as any)["X-Company-Id"] = u.companyId;
-        } catch {}
+        const headers = getAuthHeaders();
         const [stRes, eRes, sRes] = await Promise.all([
-          fetch(buildApiUrl(`education/students/${id}`), { headers }),
-          fetch(buildApiUrl(`education/enrollments?studentId=${id}`), { headers }),
-          fetch(buildApiUrl(`education/sessions?studentId=${id}`), { headers }),
+          fetch(api(`students/${id}`), { headers }),
+          fetch(api(`enrollments?studentId=${id}`), { headers }),
+          fetch(api(`sessions?studentId=${id}`), { headers }),
         ]);
         const [stJson, eJson, sJson] = await Promise.all([stRes.json(), eRes.json(), sRes.json()]);
         if (stJson.success && stJson.data) {
@@ -186,30 +178,7 @@ export default function EducationStudentProfilePage() {
     },
   ];
 
-  const getSessionBadge = (status: string) => {
-    switch (status) {
-      case "CONFIRMED":
-        return {
-          label: isEn ? "Confirmed" : "مؤكدة",
-          color: "bg-success/10 text-success dark:text-success border-success/20",
-        };
-      case "SCHEDULED":
-        return {
-          label: isEn ? "Scheduled" : "مجدولة",
-          color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
-        };
-      case "CANCELLED":
-        return {
-          label: isEn ? "Cancelled" : "ملغية",
-          color: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
-        };
-      default:
-        return {
-          label: status,
-          color: "bg-muted text-muted-foreground border-border",
-        };
-    }
-  };
+  const getSessionBadge = (status: string) => getSessionStatus(status, isEn);
 
   if (loading) {
     return (

@@ -37,9 +37,6 @@ export const EducationSubjectsTab: React.FC<EducationSubjectsTabProps> = ({
   return (
     <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-foreground">
-          {t("education.subjects.title", isEn ? "Academic Subjects Management" : "إدارة المواد الأكاديمية")}
-        </h2>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-64">
             <Search className={`w-3.5 h-3.5 absolute ${isEn ? "left-3" : "right-3"} top-2.5 text-muted-foreground`} />

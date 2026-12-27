@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
+import { getSessionStatus } from "./education-management/types";
 import { useTranslation } from "react-i18next";
-import { buildApiUrl } from "../../utils/urlHelper";
-import tokenManager from "../../utils/tokenManager";
+import { api, getAuthHeaders } from "./education-management/api";
 import {
   Calendar,
   Clock,
@@ -12,34 +12,7 @@ import {
   BookOpen,
   Filter,
 } from "lucide-react";
-
-const getCompanyId = (): string | null => {
-  try {
-    return JSON.parse(localStorage.getItem("user") || "{}").companyId || null;
-  } catch {
-    return null;
-  }
-};
-
-const getAuthHeaders = () => {
-  const headers = tokenManager.createAuthHeaders({ "Content-Type": "application/json" });
-  const cid = getCompanyId();
-  if (cid) headers["X-Company-Id"] = cid;
-  return headers;
-};
-
-const api = (path: string) => {
-  const base = buildApiUrl(`education/${path}`);
-  let url: URL;
-  try {
-    url = new URL(base);
-  } catch {
-    url = new URL(base, window.location.origin);
-  }
-  const cid = getCompanyId();
-  if (cid) url.searchParams.set("companyId", cid);
-  return url.toString();
-};
+import { EducationPageHeader } from "./education-management/EducationPageHeader";
 
 const toLocalDateStr = (d: Date | string): string => {
   const date = typeof d === "string" ? new Date(d) : d;
@@ -155,61 +128,16 @@ export default function EducationTeacherSchedulePage() {
     return { total, confirmed, scheduled };
   }, [sessions]);
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "CONFIRMED":
-        return {
-          label: isEn ? "Confirmed" : "مؤكدة",
-          color: "bg-success/10 text-success dark:text-success border-success/20",
-        };
-      case "SCHEDULED":
-        return {
-          label: isEn ? "Scheduled" : "مجدولة",
-          color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
-        };
-      case "CANCELLED":
-        return {
-          label: isEn ? "Cancelled" : "ملغية",
-          color: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
-        };
-      default:
-        return {
-          label: status,
-          color: "bg-muted text-muted-foreground border-border",
-        };
-    }
-  };
+  const getStatusBadge = (status: string) => getSessionStatus(status, isEn);
 
   return (
     <div
       className="w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans"
       dir={isEn ? "ltr" : "rtl"}
     >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/80">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
-              <Calendar className="w-3.5 h-3.5" />
-              {t("education.schedule.badge", isEn ? "Academic Schedule" : "الجدول الأكاديمي")}
-            </span>
-            <span className="text-xs text-muted-foreground font-mono tabular-nums">
-              {stats.total} {t("education.schedule.sessionsInWeek", isEn ? "sessions in selected week" : "حصة في الأسبوع المحدد")}
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            {t("education.schedule.title", isEn ? "Instructor Schedule & Weekly Sessions" : "جدول المهندسين والحصص الأسبوعية")}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "education.schedule.subtitle",
-              isEn
-                ? "Review scheduled and confirmed sessions across the week with instructor filtering"
-                : "استعراض المواعيد والحصص المجدولة والمؤكدة على مدار الأسبوع مع التصفية بحسب المهندس"
-            )}
-          </p>
-        </div>
-      </div>
+      <EducationPageHeader
+        title={t("education.schedule.title", isEn ? "Instructor Schedule & Weekly Sessions" : "جدول المهندسين والحصص الأسبوعية")}
+      />
 
       {/* Telemetry Ribbon */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

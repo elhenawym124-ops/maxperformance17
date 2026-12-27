@@ -10,37 +10,9 @@ import {
   RefreshCw,
   Users,
 } from "lucide-react";
-import { buildApiUrl } from "../../utils/urlHelper";
-import tokenManager from "../../utils/tokenManager";
+import { api, getAuthHeaders } from "./education-management/api";
+import { EducationPageHeader } from "./education-management/EducationPageHeader";
 
-const getCompanyId = (): string | null => {
-  try {
-    const user = JSON.parse(localStorage.getItem("user") || "{}") as { companyId?: string } | null;
-    return user?.companyId || null;
-  } catch {
-    return null;
-  }
-};
-
-const getAuthHeaders = () => {
-  const headers = tokenManager.createAuthHeaders({ "Content-Type": "application/json" });
-  const cid = getCompanyId();
-  if (cid) headers["X-Company-Id"] = cid;
-  return headers;
-};
-
-const api = (path: string) => {
-  const base = buildApiUrl(`education/${path}`);
-  let url: URL;
-  try {
-    url = new URL(base);
-  } catch {
-    url = new URL(base, window.location.origin);
-  }
-  const cid = getCompanyId();
-  if (cid) url.searchParams.set("companyId", cid);
-  return url.toString();
-};
 
 interface LiveSession {
   groupId: string;
@@ -217,53 +189,44 @@ const EducationRoomsLivePage: React.FC = () => {
   return (
     <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden font-sans">
       <div className="mx-auto w-full max-w-[1400px] px-3 py-4 pb-24 sm:px-6 sm:py-6 sm:pb-12 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
-        <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-lg font-bold text-foreground sm:text-xl">
-            <DoorOpen className="h-5 w-5 text-muted-foreground" />
-            {isEn ? "Rooms Live Board" : "القاعات الآن"}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {isEn
-              ? "Which room is busy right now, who is inside, and when the next class starts."
-              : "أي قاعة مشغولة الآن، مين جواها، وامتى الحصة الجاية."}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            to="/admin/education/rooms/availability"
-            className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-          >
-            <CalendarClock className="h-3.5 w-3.5" />
-            {isEn ? "Available times" : "المواعيد المتاحة"}
-          </Link>
-          <span className="hidden items-center gap-1 rounded-lg border border-border/70 px-2 py-1 text-xs tabular-nums text-muted-foreground sm:inline-flex">
-            <Clock className="h-3.5 w-3.5" />
-            {clock.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}
-          </span>
-          <select
-            value={branchFilter}
-            onChange={(e) => setBranchFilter(e.target.value)}
-            className="rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-          >
-            <option value="">{isEn ? "All branches" : "كل الفروع"}</option>
-            {allBranches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={load}
-            className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            {isEn ? "Refresh" : "تحديث"}
-          </button>
-        </div>
-      </header>
+      <EducationPageHeader
+        title={isEn ? "Rooms Live Board" : "القاعات الآن"}
+        actions={
+          <>
+            <Link
+              to="/admin/education/rooms/availability"
+              className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            >
+              <CalendarClock className="h-3.5 w-3.5" />
+              {isEn ? "Available times" : "المواعيد المتاحة"}
+            </Link>
+            <span className="hidden items-center gap-1 rounded-lg border border-border/70 px-2 py-1 text-xs tabular-nums text-muted-foreground sm:inline-flex">
+              <Clock className="h-3.5 w-3.5" />
+              {clock.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}
+            </span>
+            <select
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+              className="rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="">{isEn ? "All branches" : "كل الفروع"}</option>
+              {allBranches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={load}
+              className="inline-flex items-center gap-1 rounded-lg border border-border/70 px-2 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              {isEn ? "Refresh" : "تحديث"}
+            </button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-2 divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-card sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[

@@ -22,6 +22,7 @@ import {
 } from "../../../services/educationBranchesService";
 import { EducationBranchModal } from "./EducationBranchModal";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
+import { EducationPageHeader } from "../education-management/EducationPageHeader";
 
 export default function EducationBranchesPage() {
   const { i18n } = useTranslation();
@@ -135,42 +136,32 @@ export default function EducationBranchesPage() {
   return (
     <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden font-sans" dir={isEn ? "ltr" : "rtl"}>
     <div className="p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 max-w-7xl mx-auto">
-      {/* Top Header & Metrics Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-border">
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-foreground flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-primary shrink-0" />
-            <span>{isEn ? "Center Branches & Classrooms" : "فروع ومقرات المركز"}</span>
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {isEn
-              ? "Manage physical academy campuses, classroom capacities, and location links"
-              : "إدارة مقرات الأكاديمية والفروع الميدانية وسعات القاعات والمعامل"}
-          </p>
-        </div>
+      <EducationPageHeader
+        title={isEn ? "Center Branches & Classrooms" : "فروع ومقرات المركز"}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={loadBranches}
+              disabled={loading}
+              title={isEn ? "Refresh" : "تحديث"}
+              className="p-2.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+              aria-label="Refresh"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={loadBranches}
-            disabled={loading}
-            title={isEn ? "Refresh" : "تحديث"}
-            className="p-2.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-            aria-label="Refresh"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-all shadow-sm min-h-[44px]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{isEn ? "Add New Branch" : "إضافة فرع جديد"}</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-all shadow-sm min-h-[44px]"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{isEn ? "Add New Branch" : "إضافة فرع جديد"}</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Quick Metrics Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

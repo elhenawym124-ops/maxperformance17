@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
+import { getSessionStatus } from "./education-management/types";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { buildApiUrl } from "../../utils/urlHelper";
-import tokenManager from "../../utils/tokenManager";
+import { api, getAuthHeaders } from "./education-management/api";
 import {
   User,
   Mail,
@@ -71,47 +71,19 @@ export default function EducationTeacherProfilePage() {
   const [activeTab, setActiveTab] = useState<"sessions" | "payments">("sessions");
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "SCHEDULED":
-        return {
-          label: isEn ? "Scheduled" : "مجدولة",
-          badge: "bg-primary/10 text-primary dark:text-primary border-primary/20",
-        };
-      case "CONFIRMED":
-        return {
-          label: isEn ? "Confirmed" : "مؤكدة",
-          badge: "bg-success/10 text-success dark:text-success border-success/20",
-        };
-      case "CANCELLED":
-        return {
-          label: isEn ? "Cancelled" : "ملغية",
-          badge: "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20",
-        };
-      default:
-        return {
-          label: status,
-          badge: "bg-muted text-muted-foreground border-border",
-        };
-    }
+    const s = getSessionStatus(status, isEn);
+    return { label: s.label, badge: s.color };
   };
 
   useEffect(() => {
     let active = true;
     const fetchData = async () => {
       try {
-        const token = tokenManager.getAccessToken() || localStorage.getItem("accessToken");
-        const headers: HeadersInit = {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        };
-        try {
-          const u = JSON.parse(localStorage.getItem("user") || "{}");
-          if (u?.companyId) (headers as any)["X-Company-Id"] = u.companyId;
-        } catch {}
+        const headers = getAuthHeaders();
         const [tRes, sRes, pRes] = await Promise.all([
-          fetch(buildApiUrl(`education/teachers/${id}`), { headers }).catch(() => null),
-          fetch(buildApiUrl(`education/sessions?teacherId=${id}`), { headers }).catch(() => null),
-          fetch(buildApiUrl(`education/payments?teacherId=${id}`), { headers }).catch(() => null),
+          fetch(api(`teachers/${id}`), { headers }).catch(() => null),
+          fetch(api(`sessions?teacherId=${id}`), { headers }).catch(() => null),
+          fetch(api(`payments?teacherId=${id}`), { headers }).catch(() => null),
         ]);
         if (tRes?.ok) {
           const tJson = await tRes.json();
