@@ -318,7 +318,7 @@ const AgentConfigPage: React.FC = () => {
             <div className="flex items-center gap-3">
               <Avatar className="size-9 bg-warning">
                 <AvatarFallback>
-                  <Scale className="size-5 text-warning-foreground" />
+                  <Scale className="size-5 text-warning-foreground dark:text-warning" />
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1">

@@ -124,7 +124,7 @@ const payoutStatusClasses = (status: string) => {
     return "bg-success/10 text-success";
   }
   if (status === "PENDING") {
-    return "bg-warning/10 text-warning-foreground";
+    return "bg-warning/10 text-warning-foreground dark:text-warning";
   }
   if (status === "CANCELLED") {
     return "bg-muted text-muted-foreground";
@@ -584,7 +584,7 @@ const MerchantsList: React.FC = () => {
                           </Link>
                           <Link
                             to="/products"
-                            className="text-warning-foreground hover:text-warning"
+                            className="text-warning-foreground dark:text-warning hover:text-warning"
                           >
                             المنتجات
                           </Link>

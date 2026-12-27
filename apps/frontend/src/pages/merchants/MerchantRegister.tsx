@@ -247,10 +247,10 @@ const MerchantRegister: React.FC = () => {
           </div>
 
           <div className="bg-warning/10 border border-warning/40 rounded-lg p-4">
-            <h3 className="font-semibold text-warning-foreground mb-2">
+            <h3 className="font-semibold text-warning-foreground dark:text-warning mb-2">
               إعدادات تشغيل يحددها فريق الشركة فقط
             </h3>
-            <p className="text-sm text-warning-foreground/80">
+            <p className="text-sm text-warning-foreground/80 dark:text-warning">
               لو التاجر سجل من الصفحة العامة سيظل طلبه تحت مراجعة الشركة، وهذه
               القيم لا تظهر له ولا يستطيع تغييرها من التسجيل.
             </p>

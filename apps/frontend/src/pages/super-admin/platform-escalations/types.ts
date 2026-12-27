@@ -43,7 +43,7 @@ export interface SummaryCounts {
 }
 
 export const STATUS_META: Record<string, { label: string; tone: string }> = {
-  submitted: { label: "بانتظار التقييم", tone: "bg-warning/15 text-warning-foreground border-warning/40" },
+  submitted: { label: "بانتظار التقييم", tone: "bg-warning/15 text-warning-foreground dark:text-warning border-warning/40" },
   triaging: { label: "قيد الفحص", tone: "bg-primary/10 text-primary border-primary/30" },
   answered: { label: "تم الرد بالحل", tone: "bg-success/10 text-success border-success/30" },
   confirmed_for_devs: { label: "مؤكد للمطورين", tone: "bg-persimmon-tint text-persimmon-hover border-persimmon/40" },
@@ -54,7 +54,7 @@ export const STATUS_META: Record<string, { label: string; tone: string }> = {
 export const VERDICT_META: Record<string, { label: string; tone: string }> = {
   solvable_now: { label: "محلول بميزة موجودة", tone: "bg-success/10 text-success border-success/30" },
   real_issue_for_devs: { label: "يحتاج تطوير / إصلاح", tone: "bg-persimmon-tint text-persimmon-hover border-persimmon/40" },
-  needs_info: { label: "يحتاج مراجعة بشرية", tone: "bg-warning/15 text-warning-foreground border-warning/40" },
+  needs_info: { label: "يحتاج مراجعة بشرية", tone: "bg-warning/15 text-warning-foreground dark:text-warning border-warning/40" },
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {

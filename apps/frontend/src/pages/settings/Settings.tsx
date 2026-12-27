@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Settings as SettingsIcon } from 'lucide-react';
+import { ArrowRight, Settings as SettingsIcon } from 'lucide-react';
 
 import CustomDomainPage from './CustomDomainPage';
 import SidebarSettings from './SidebarSettings';
@@ -11,6 +11,7 @@ import DeveloperHubPage from './developer/DeveloperHubPage';
 import {
   ProfileSettingsRedirect,
   SecuritySettings,
+  SettingsIndex,
   StoreSettingsRedirect,
   type SettingsTab,
 } from './settings-hub';
@@ -41,6 +42,11 @@ const Settings: React.FC = () => {
       return;
     }
 
+    if (tab === 'appearance') {
+      navigate('/settings/company?tab=appearance', { replace: true });
+      return;
+    }
+
     if (tab && !validTabIds.includes(tab)) {
       navigate(`/settings/${DEFAULT_TAB}`, { replace: true });
     }
@@ -55,8 +61,17 @@ const Settings: React.FC = () => {
       <div className="mb-5 sm:mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="flex items-center text-xl sm:text-3xl font-bold text-foreground">
-            <SettingsIcon className="me-3 h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-            {t('settings.title', 'الإعدادات')}
+            {tab ? (
+              <Link to="/settings" className="flex items-center rounded-md hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+                <ArrowRight className="me-3 h-6 w-6 text-muted-foreground ltr:rotate-180" aria-hidden />
+                {t('settings.title', 'الإعدادات')}
+              </Link>
+            ) : (
+              <>
+                <SettingsIcon className="me-3 h-6 w-6 sm:h-8 sm:w-8 text-primary" />
+                {t('settings.title', 'الإعدادات')}
+              </>
+            )}
           </h1>
           <p className="mt-2 text-muted-foreground">
             {t('settings.pageDescription', 'إدارة تفضيلات الحساب والمتجر والأمان')}
@@ -65,9 +80,13 @@ const Settings: React.FC = () => {
       </div>
 
       {/* MOB-015: Single-depth rule: no box-in-box under 768px */}
-      <div className={`md:rounded-xl md:border md:border-border md:bg-card ${activeTab === 'profile' || activeTab === 'appearance' ? 'md:max-w-3xl' : ''}`}>
-        <ActiveComponent />
-      </div>
+      {tab ? (
+        <div className={`md:rounded-xl md:border md:border-border md:bg-card ${activeTab === 'profile' ? 'md:max-w-3xl' : ''}`}>
+          <ActiveComponent />
+        </div>
+      ) : (
+        <SettingsIndex />
+      )}
     </div>
   );
 };

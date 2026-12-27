@@ -61,7 +61,7 @@ export const MerchantOperationsCard: React.FC<MerchantOperationsCardProps> = ({
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-muted-foreground">قيمة في الشحن</span>
-            <strong className="tabular-nums text-warning-foreground">
+            <strong className="tabular-nums text-warning-foreground dark:text-warning">
               {formatMoney(operationsTotals.inShippingAmount)}
             </strong>
           </div>

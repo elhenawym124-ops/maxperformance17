@@ -8,7 +8,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Settings from '../../Settings';
 
 const mockNavigate = vi.fn();
-let mockParams = { tab: 'profile' };
+let mockParams: { tab?: string } = { tab: 'profile' };
+let mockRole = 'OWNER';
+
+vi.mock('../../../../hooks/useAuthSimple', () => ({
+  useAuth: () => ({ user: { id: 'u1', role: mockRole } }),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -164,5 +169,45 @@ describe('Settings Component (Batch 442)', () => {
     );
 
     expect(mockNavigate).toHaveBeenCalledWith('/settings/security', { replace: true });
+  });
+
+  const renderIndex = () => {
+    mockParams = {};
+    render(
+      <MemoryRouter initialEntries={['/settings']}>
+        <Settings />
+      </MemoryRouter>,
+    );
+    return screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+  };
+
+  it('lists every section for the owner instead of opening the password form', () => {
+    mockRole = 'OWNER';
+    const hrefs = renderIndex();
+
+    expect(hrefs).toEqual(
+      expect.arrayContaining(['/settings/security', '/settings/company', '/settings/store', '/settings/devices']),
+    );
+    expect(screen.queryByText('شروط كلمة المرور')).not.toBeInTheDocument();
+  });
+
+  it('shows an employee only the sections they can use', () => {
+    mockRole = 'EMPLOYEE';
+    expect(renderIndex()).toEqual([
+      '/profile?tab=personal',
+      '/settings/security',
+      '/notification-settings',
+      '/settings/sidebar',
+    ]);
+  });
+
+  it('opens the company appearance tab from the old appearance link', () => {
+    mockParams = { tab: 'appearance' };
+    render(
+      <MemoryRouter initialEntries={['/settings/appearance']}>
+        <Settings />
+      </MemoryRouter>,
+    );
+    expect(mockNavigate).toHaveBeenCalledWith('/settings/company?tab=appearance', { replace: true });
   });
 });

@@ -225,7 +225,7 @@ export const OrderUpdateTab: React.FC<OrderUpdateTabProps> = ({
         )}
 
         {!canManageOrderStatus && (
-          <div className="sm:col-span-2 rounded-xl border border-warning/30 bg-warning/5 p-2.5 text-xs font-medium text-warning-foreground">
+          <div className="sm:col-span-2 rounded-xl border border-warning/30 bg-warning/5 p-2.5 text-xs font-medium text-warning-foreground dark:text-warning">
             {t("orders.merchantFulfillmentNotice")}
           </div>
         )}

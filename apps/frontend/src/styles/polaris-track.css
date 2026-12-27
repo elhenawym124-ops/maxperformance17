@@ -81,8 +81,12 @@
   margin-inline: 0;
 }
 
-/* The vertical bleed slides the page 16px under the header and eats into the
-   space reserved for the bottom nav, so phones and tablets drop it too. */
+/* The vertical bleed slides the page under the header and past the bottom edge,
+   so the shell's own <main> drops it too. Pages that reuse these classes inside
+   <main> keep it on desktop, where it cancels the gutter around them. */
+main.business-shell-main.polaris-track {
+  margin-block: 0;
+}
 @media (max-width: 1023px) {
   .business-shell-main.polaris-track {
     margin-block: 0;

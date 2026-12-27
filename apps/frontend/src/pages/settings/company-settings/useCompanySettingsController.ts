@@ -95,7 +95,9 @@ export function useCompanySettingsController() {
   } | null>(null);
 
   // Tabs state
-  const [activeTab, setActiveTab] = useState<CompanyTab>("general");
+  const [activeTab, setActiveTab] = useState<CompanyTab>(() =>
+    new URLSearchParams(window.location.search).get("tab") === "appearance" ? "appearance" : "general",
+  );
 
   // Business specialty & Inbox profile states
   const [inboxVerticalProfile, setInboxVerticalProfile] = useState<string>("auto");

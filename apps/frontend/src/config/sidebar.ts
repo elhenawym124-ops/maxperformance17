@@ -2288,7 +2288,7 @@ export const getSidebarConfig = (
                 { to: '/settings', icon: Cog, label: t('sidebar.settings') },
                 { to: '/settings/profile', icon: CircleUser, label: t('sidebar.profileSettings') },
                 { to: '/settings/security', icon: ShieldCheck, label: t('sidebar.securitySettings') },
-                { to: '/settings/appearance', icon: Paintbrush, label: t('sidebar.appearanceSettings') },
+                { to: '/settings/appearance', icon: Paintbrush, label: t('sidebar.appearanceSettings'), hidden: !['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN'].includes(user?.role || '') },
                 { to: '/settings/sidebar', icon: ListOrdered, label: t('sidebar.sidebarSettings') },
             ]
         },

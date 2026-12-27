@@ -565,7 +565,7 @@ export const ShippingStatusMapping: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {hasChanges && <span className="text-[11px] font-medium text-warning-foreground">تغييرات غير محفوظة</span>}
+          {hasChanges && <span className="text-[11px] font-medium text-warning-foreground dark:text-warning">تغييرات غير محفوظة</span>}
           <button
             type="button"
             disabled={!canEdit || !hasChanges || saving || !selectedProvider?.defaults}
@@ -588,7 +588,7 @@ export const ShippingStatusMapping: React.FC = () => {
       </div>
 
       {!canEdit && (
-        <div className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-xs text-warning-foreground">
+        <div className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-xs text-warning-foreground dark:text-warning">
           وضع العرض فقط: مش عندك صلاحية تعديل إعدادات ربط حالات الشحن.
         </div>
       )}
@@ -693,7 +693,7 @@ export const ShippingStatusMapping: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <p className="text-xs font-medium text-foreground">{isRtl ? status.labelAr : status.labelEn}</p>
                         {isChanged && (
-                          <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">
+                          <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground dark:text-warning">
                             متغير
                           </span>
                         )}
@@ -898,7 +898,7 @@ export const ShippingStatusMapping: React.FC = () => {
 
       {canEdit && hasChanges && selectedProvider?.supported && (
         <div className="sticky bottom-4 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-background/95 px-4 py-3 shadow-lg backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0">
-          <span className="text-xs font-semibold text-warning-foreground">
+          <span className="text-xs font-semibold text-warning-foreground dark:text-warning">
             تغييرات غير محفوظة · {changedKeys.size} حالة
           </span>
           <div className="flex items-center gap-2">

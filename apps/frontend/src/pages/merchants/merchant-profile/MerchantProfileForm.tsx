@@ -139,10 +139,10 @@ export const MerchantProfileForm: React.FC<MerchantProfileFormProps> = ({
         </div>
 
         <div className="rounded-lg border border-warning/40 p-4 bg-warning/10">
-          <h3 className="font-semibold text-warning-foreground">
+          <h3 className="font-semibold text-warning-foreground dark:text-warning">
             إعدادات التشغيل داخل نظام الأفليت
           </h3>
-          <p className="mt-1 text-sm text-warning-foreground/80">
+          <p className="mt-1 text-sm text-warning-foreground/80 dark:text-warning">
             هذه القيم ملك الشركة: تحدد من أين يخرج الطلب، وأي شركة شحن
             تستخدم، وهل حساب التاجر مفعل أم قيد المراجعة.
           </p>
