@@ -1353,7 +1353,7 @@ async function createMetaTemplateFromLocal(sessionId, localTemplate, categoryOve
     ? {
         type: 'BODY',
         text: bodyText,
-        example: { body_text: [Array.from({ length: variableCount }, (_, i) => `قيمة ${i + 1}`)] }
+        example: { body_text: [Array.from({ length: variableCount }, (_, i) => localTemplate.exampleValues?.[i] || `قيمة ${i + 1}`)] }
       }
     : null;
 

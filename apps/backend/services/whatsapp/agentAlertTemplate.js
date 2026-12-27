@@ -24,12 +24,15 @@ const ALERT_ACTIONS = ['AI_KNOWLEDGE_QUESTION_NOTIFIED', 'AI_HANDOVER_ESCALATED'
 const HELD = 'waiting_for_recipient';
 const NO_TEMPLATE = 'no_template_configured';
 
+// Meta files a vague text under marketing, which costs more and may be held back, so this one ties
+// the notice to the recipient's own account and the examples show what it really carries.
 const TEMPLATE_CONTENT = [
-  'تنبيه متابعة من نظام محادثات الشركة.',
-  'التنبيه: {alertSummary}',
-  'عدد التنبيهات المفتوحة: {openCount}',
-  `اضغط «${BUTTON_TEXT}» لعرض التفاصيل وروابط المحادثات.`,
+  'إشعار تشغيلي بخصوص حساب شركتك.',
+  'سبب الإشعار: {alertSummary}',
+  'إشعارات الحساب التي تنتظر المتابعة: {openCount}',
+  `وصلك هذا الإشعار لأن رقمك مسجّل لاستقبال تنبيهات حساب الشركة. اضغط «${BUTTON_TEXT}» لعرض التفاصيل.`,
 ].join('\n\n');
+const TEMPLATE_EXAMPLES = ['المتبقي للصرف في الحساب الإعلاني 75 جنيه، وحد التنبيه 100 جنيه', '1'];
 
 function parse(raw) {
   if (raw && typeof raw === 'object') return raw;
@@ -51,7 +54,7 @@ function findTemplate(companyId, prisma) {
   return prisma.whatsAppNotificationTemplate.findFirst({
     where: { companyId, eventType: EVENT_TYPE, isActive: true, metaTemplateName: { not: null } },
     orderBy: { updatedAt: 'desc' },
-    select: { id: true, metaTemplateName: true, metaTemplateStatus: true },
+    select: { id: true, content: true, metaTemplateName: true, metaTemplateStatus: true },
   });
 }
 
@@ -167,7 +170,8 @@ async function sendToClosedWindow({ companyId, sessionId, recipient, jid, templa
     },
     {
       metadata: { source: ALERT_SOURCE, ...(details ? { details } : {}) },
-      templateBody: TEMPLATE_CONTENT.replace('{alertSummary}', () => values[0]).replace('{openCount}', values[1]),
+      // The approved wording, which can be older than the one above.
+      templateBody: (template.content || TEMPLATE_CONTENT).replace('{alertSummary}', () => values[0]).replace('{openCount}', values[1]),
     }
   );
   return { ...base, ok: true, reason: null, via: 'template', messageId: sent?.messageId || null };
@@ -293,7 +297,11 @@ async function submitAlertTemplate(companyId, prismaOverride = null) {
     metaTemplateLanguage: LANGUAGE,
   };
   const { createMetaTemplateFromLocal } = require('../../controller/whatsappNotificationController');
-  const created = await createMetaTemplateFromLocal(session.id, draft, 'UTILITY');
+  const created = await createMetaTemplateFromLocal(
+    session.id,
+    { ...draft, exampleValues: TEMPLATE_EXAMPLES },
+    'UTILITY'
+  );
   // Without its button the template cannot open the window.
   if (created.buttonsDropped) return { ok: false, message: 'ميتا رفضت زر القالب، جرّب تاني' };
 

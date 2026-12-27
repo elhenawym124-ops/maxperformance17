@@ -35,13 +35,13 @@ const JID = '201000000001@s.whatsapp.net';
 const HOUR = 3600 * 1000;
 const ago = (ms) => new Date(Date.now() - ms);
 
-function db({ status = 'APPROVED', provider = 'META_CLOUD', lastWrote = null, recentTemplate = false, logs = [], conversations = [], questions = [], tapped = null } = {}) {
+function db({ status = 'APPROVED', content = null, provider = 'META_CLOUD', lastWrote = null, recentTemplate = false, logs = [], conversations = [], questions = [], tapped = null } = {}) {
   const writes = [];
   return {
     writes,
     whatsAppSession: { findFirst: async ({ where }) => (provider === where.provider ? { id: 's1' } : null) },
     whatsAppNotificationTemplate: {
-      findFirst: async () => (status ? { id: 'tp1', metaTemplateName: 'ai_alert_1', metaTemplateStatus: status } : null),
+      findFirst: async () => (status ? { id: 'tp1', content, metaTemplateName: 'ai_alert_1', metaTemplateStatus: status } : null),
       create: async (a) => writes.push(['create', a.data]),
       update: async (a) => writes.push(['update', a.data]),
     },
@@ -71,6 +71,11 @@ test('window closed: one template with the reason on a single line', async () =>
   assert.deepEqual(templates[0].params.components[0].parameters.map((p) => p.text), ['العميل طالب مكالمة ضروري', '1']);
   assert.equal(templates[0].options.metadata.source, alertTemplate.ALERT_SOURCE);
   assert.deepEqual([result.results[0].via, result.results[0].messageId, result.success], ['template', 'wt1', true]);
+});
+
+test('the chat keeps the wording Meta approved, even when ours is newer', async () => {
+  await send(db({ content: 'نص أقدم: {alertSummary} ({openCount})' }));
+  assert.equal(templates[0].options.templateBody, 'نص أقدم: العميل طالب مكالمة ضروري (1)');
 });
 
 test('someone who never wrote to the number also gets the template', async () => {
@@ -186,6 +191,8 @@ test('submitting saves the template Meta accepted; a dropped button is refused',
   const prisma = db({ status: null });
   assert.deepEqual(await alertTemplate.submitAlertTemplate('c1', prisma), { ok: true, status: 'PENDING' });
   assert.equal(nextCreate.seen.category, 'UTILITY');
+  assert.match(nextCreate.seen.draft.exampleValues[0], /المتبقي للصرف/);
+  assert.equal('exampleValues' in prisma.writes[0][1], false);
   assert.equal(prisma.writes[0][1].metaTemplateName, 'ai_alert_9');
 
   nextCreate = { ...nextCreate, buttonsDropped: true };
