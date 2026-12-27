@@ -360,7 +360,7 @@ export const FacebookAppsManagement: React.FC = () => {
       {/* Edit App Dialog */}
       {isDialogOpen && editingApp && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-card border border-border rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl" dir="rtl">
+          <div className="bg-card border border-border rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto" dir="rtl">
             <div className="flex items-center justify-between pb-2 border-b border-border/60">
               <h3 className="font-semibold text-sm">
                 تعديل إعدادات تطبيق {editingApp.key}

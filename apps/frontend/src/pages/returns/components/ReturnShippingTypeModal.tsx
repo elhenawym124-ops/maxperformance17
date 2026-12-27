@@ -50,7 +50,7 @@ export const ReturnShippingTypeModal: React.FC<ReturnShippingTypeModalProps> = (
 
   return (
     <div className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-[60] p-4">
-      <div className="bg-card rounded-lg w-full max-w-md p-6 border border-border dark:border-border shadow-xl">
+      <div className="bg-card rounded-lg w-full max-w-md p-6 border border-border dark:border-border shadow-xl max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-bold mb-4 text-foreground">
           {editingType ? t('returns.k_235') : t('returns.k_234')}
         </h3>

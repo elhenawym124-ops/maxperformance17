@@ -45,7 +45,7 @@ export const NewTicketModal: React.FC<NewTicketModalProps> = ({ onClose, onCreat
       onClick={onClose}
     >
       <div
-        className="bg-card border border-border/70 rounded-xl shadow-xl w-full max-w-lg p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150"
+        className="bg-card border border-border/70 rounded-xl shadow-xl w-full max-w-lg p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

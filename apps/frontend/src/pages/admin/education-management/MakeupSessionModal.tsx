@@ -103,7 +103,7 @@ export const MakeupSessionModal: React.FC<MakeupSessionModalProps> = ({
       role="dialog"
       aria-modal="true"
     >
-      <div className={MODAL_CLS}>
+      <div className={MODAL_CLS + " max-h-[90vh] overflow-y-auto"}>
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
             <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">

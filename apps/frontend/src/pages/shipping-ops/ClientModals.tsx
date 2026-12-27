@@ -56,7 +56,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-md p-6 shadow-xl space-y-4">
+      <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-md p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center">
           <h3 className="text-lg font-bold text-foreground dark:text-white">
             {isEn ? 'Add New Shipping Client' : 'إضافة عميل شحن جديد'}

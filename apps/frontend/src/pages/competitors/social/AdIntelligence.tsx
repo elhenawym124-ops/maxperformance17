@@ -141,7 +141,7 @@ export default function AdIntelligence() {
 
   const swipeModal = showSwipeModal ? (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" dir={i18n.dir()}>
-      <div className="bg-card border border-border rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl">
+      <div className="bg-card border border-border rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-2 border-b border-border/60">
           <div className="flex items-center gap-2">
             <Bookmark size={16} className="text-primary" />

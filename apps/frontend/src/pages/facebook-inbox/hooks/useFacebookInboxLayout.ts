@@ -71,43 +71,6 @@ export function useFacebookInboxLayout({
     }
   }, [showDesktopContextColumn]);
 
-  // Handle container padding override in Layout
-  useEffect(() => {
-    const mainElement = document.querySelector('main');
-    if (mainElement) {
-      const originalClasses = mainElement.className;
-      mainElement.classList.remove('p-4', 'p-6', 'overflow-y-auto');
-      mainElement.classList.add(
-        'p-0',
-        'overflow-hidden',
-        'flex-1',
-        'h-full',
-        'max-h-full',
-      );
-      return () => {
-        mainElement.className = originalClasses;
-      };
-    }
-
-    const appContent = document.querySelector('.app-shell-content') as HTMLElement | null;
-    if (appContent) {
-      const origContentOverflow = appContent.style.overflow;
-      appContent.style.overflow = 'hidden';
-
-      const inboxShell = appContent.querySelector('.business-inbox-shell');
-      if (inboxShell && inboxShell.parentElement) {
-        const wrapper = inboxShell.parentElement;
-        wrapper.classList.add('h-full', 'flex-1', 'flex', 'flex-col', 'min-h-0');
-      }
-
-      return () => {
-        appContent.style.overflow = origContentOverflow || '';
-      };
-    }
-
-    return undefined;
-  }, []);
-
   // Sync body classes for mobile / chat active
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;

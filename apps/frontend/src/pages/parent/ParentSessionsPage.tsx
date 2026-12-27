@@ -719,7 +719,7 @@ const ParentSessionsPage: React.FC = () => {
       {/* Quick Booking Modal */}
       {bookModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in" dir="rtl">
-          <div className="bg-card text-card-foreground border border-border shadow-xl rounded-xl w-full max-w-md p-5 space-y-4">
+          <div className="bg-card text-card-foreground border border-border shadow-xl rounded-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-border/70 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">

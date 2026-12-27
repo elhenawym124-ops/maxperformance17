@@ -82,7 +82,7 @@ export const AgentAdminConfigModal: React.FC<AgentAdminConfigModalProps> = ({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-xl border border-border bg-card text-card-foreground shadow-xl overflow-hidden"
+        className="w-full max-w-lg rounded-xl border border-border bg-card text-card-foreground shadow-xl max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between border-b border-border/70 px-5 py-3.5">
           <div className="min-w-0">

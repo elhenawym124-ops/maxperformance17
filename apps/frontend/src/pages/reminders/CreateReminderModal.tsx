@@ -20,7 +20,7 @@ export const CreateReminderModal: React.FC<CreateReminderModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="rounded-xl border border-border/80 bg-card p-5 shadow-xl max-w-md w-full animate-in fade-in zoom-in-95">
+      <div className="rounded-xl border border-border/80 bg-card p-5 shadow-xl max-w-md w-full animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
         <h3 className="text-sm font-semibold text-foreground mb-4">
           إنشاء تذكير جديد
         </h3>

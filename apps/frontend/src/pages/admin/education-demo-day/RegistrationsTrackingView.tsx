@@ -949,7 +949,7 @@ export function RegistrationsTrackingView({
             onSubmit={handleSubmitNewRequest}
             onClick={(e) => e.stopPropagation()}
             dir={isEn ? "ltr" : "rtl"}
-            className="w-full max-w-md rounded-2xl border border-border bg-card shadow-xl p-4 space-y-3"
+            className="w-full max-w-md rounded-2xl border border-border bg-card shadow-xl p-4 space-y-3 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
               <h3 className="text-sm font-bold text-foreground">

@@ -233,7 +233,7 @@ export default function InsuranceCompaniesTab() {
 
       {form && (
         <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setForm(null)}>
-          <div className="bg-card border border-border/70 rounded-xl shadow-xl w-full max-w-lg p-5 text-foreground space-y-4" onClick={e => e.stopPropagation()}>
+          <div className="bg-card border border-border/70 rounded-xl shadow-xl w-full max-w-lg p-5 text-foreground space-y-4 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-border/70 pb-3">
               <h3 className="text-sm font-bold text-foreground">
                 {form.id ? "تعديل شركة تأمين" : "شركة تأمين جديدة"}

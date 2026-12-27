@@ -37,7 +37,7 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-      <div className="bg-card rounded-xl shadow-2xl p-5 sm:p-6 w-full max-w-lg border border-border dark:border-border animate-in fade-in zoom-in-95">
+      <div className="bg-card rounded-xl shadow-2xl p-5 sm:p-6 w-full max-w-lg border border-border dark:border-border animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4 border-b border-border dark:border-border pb-3">
           <h3 className="text-base sm:text-lg font-bold text-foreground">
             نقل مخزون بين المستودعات

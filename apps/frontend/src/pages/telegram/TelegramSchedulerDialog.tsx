@@ -55,7 +55,7 @@ export const TelegramSchedulerDialog: React.FC<TelegramSchedulerDialogProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-card border border-border/80 rounded-lg max-w-lg w-full p-5 space-y-4 shadow-xl">
+      <div className="bg-card border border-border/80 rounded-lg max-w-lg w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
         <div className="border-b border-border/70 pb-3 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-foreground">
             جدولة رسالة Telegram جديدة

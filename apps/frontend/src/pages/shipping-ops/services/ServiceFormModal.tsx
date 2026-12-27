@@ -110,7 +110,7 @@ export const ServiceFormModal: React.FC<ServiceFormModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-muted rounded-xl shadow-xl w-full max-w-md border border-border dark:border-border overflow-hidden">
+      <div className="bg-white dark:bg-muted rounded-xl shadow-xl w-full max-w-md border border-border dark:border-border max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border dark:border-border">
           <h3 className="font-bold text-foreground dark:text-white text-sm">
             {service

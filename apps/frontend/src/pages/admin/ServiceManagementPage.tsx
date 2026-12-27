@@ -274,7 +274,7 @@ export default function ServiceManagementPage() {
       {/* Modal */}
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-2xs p-4" onClick={() => setModal(null)}>
-          <div className="bg-card border border-border/80 rounded-xl shadow-2xl w-full max-w-lg space-y-3.5 p-4.5" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-card border border-border/80 rounded-xl shadow-2xl w-full max-w-lg space-y-3.5 p-4.5 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between pb-2.5 border-b border-border/70">
               <h2 className="text-xs sm:text-sm font-bold text-foreground">{modal.id ? "تعديل الخدمة" : "إضافة خدمة جديدة"}</h2>
               <button onClick={() => setModal(null)} className="text-muted-foreground hover:text-foreground p-1"><X className="size-4" /></button>

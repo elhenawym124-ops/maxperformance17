@@ -207,7 +207,7 @@ export const ShipmentTransitionsBar: React.FC<ShipmentTransitionsBarProps> = ({ 
       {/* Dynamic Action Modal */}
       {activeModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+          <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border dark:border-border pb-3">
               <h3 className="font-bold text-base text-foreground dark:text-muted-foreground">
                 {isEn ? `Transition to ${activeModal}` : `تحويل الحالة إلى: ${ACTION_MAP[activeModal]?.labelAr || activeModal}`}

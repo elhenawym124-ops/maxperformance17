@@ -1374,7 +1374,7 @@ const CompetitorDetail: React.FC = () => {
       {/* Package Modal */}
       {showPackageModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowPackageModal(false)}>
-          <div className="bg-card border border-border/70 rounded-xl p-5 w-full max-w-sm space-y-4 shadow-xl" onClick={e => e.stopPropagation()}>
+          <div className="bg-card border border-border/70 rounded-xl p-5 w-full max-w-sm space-y-4 shadow-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-foreground">إضافة باقة / منتج جديد</h3>
               <button onClick={() => setShowPackageModal(false)} className="p-1 rounded hover:bg-muted cursor-pointer">

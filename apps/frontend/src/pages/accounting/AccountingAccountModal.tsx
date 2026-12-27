@@ -43,7 +43,7 @@ export const AccountingAccountModal: React.FC<AccountingAccountModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-md rounded-xl bg-card border border-border/70 shadow-2xl overflow-hidden text-foreground">
+      <div className="w-full max-w-md rounded-xl bg-card border border-border/70 shadow-2xl max-h-[90vh] overflow-y-auto text-foreground">
         <div className="p-4 border-b border-border/60 flex justify-between items-center">
           <h3 className="text-sm font-bold tracking-tight">
             {editingAccount ? 'تعديل بيانات الحساب' : 'إضافة حساب جديد بالدليل'}

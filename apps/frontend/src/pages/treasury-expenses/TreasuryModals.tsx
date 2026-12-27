@@ -65,7 +65,7 @@ export function DepositCapitalModal({ isOpen, onClose, onSuccess, accounts }: De
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" dir="rtl">
-      <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border dark:border-border bg-muted dark:bg-muted">
           <div>
             <h3 className="text-base font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2">
@@ -431,7 +431,7 @@ export function CreateAccountModal({ isOpen, onClose, onSuccess }: CreateAccount
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" dir="rtl">
-      <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border dark:border-border bg-muted dark:bg-muted">
           <div>
             <h3 className="text-base font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2">
@@ -605,7 +605,7 @@ export function EditAccountModal({ isOpen, onClose, onSuccess, account }: EditAc
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" dir="rtl">
-      <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border dark:border-border bg-muted dark:bg-muted">
           <div>
             <h3 className="text-base font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2">

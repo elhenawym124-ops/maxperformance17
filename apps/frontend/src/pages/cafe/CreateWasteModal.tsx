@@ -55,7 +55,7 @@ export default function CreateWasteModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4">
-      <div className="bg-card text-card-foreground border border-border rounded-xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-xl">
+      <div className="bg-card text-card-foreground border border-border rounded-xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center border-b border-border/60 pb-3">
           <h3 className="font-bold text-foreground text-sm sm:text-base flex items-center gap-2">
             <Trash2 className="w-4 h-4 text-destructive" />

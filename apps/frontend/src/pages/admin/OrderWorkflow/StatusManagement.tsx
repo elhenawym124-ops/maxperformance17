@@ -144,7 +144,7 @@ const StatusManagement: React.FC<Props> = ({ statuses, onUpdate }) => {
       {/* Modal for Edit/Create */}
       {editingStatus && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-card border border-border/80 rounded-xl shadow-2xl p-6 space-y-4">
+          <div className="w-full max-w-lg bg-card border border-border/80 rounded-xl shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <h2 className="text-base font-bold text-foreground">
                 {editingStatus.id ? t('orderSettings.k_52') : t('orderSettings.k_53')}

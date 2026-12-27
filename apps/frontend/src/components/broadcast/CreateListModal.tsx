@@ -74,7 +74,7 @@ const CreateListModal: React.FC<CreateListModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-card border border-border/70 rounded-xl shadow-xl max-w-md w-full overflow-hidden text-foreground animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-card border border-border/70 rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto text-foreground animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border/60 bg-muted/20">
           <div className="flex items-center gap-2.5">

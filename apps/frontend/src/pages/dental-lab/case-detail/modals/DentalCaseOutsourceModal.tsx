@@ -69,7 +69,7 @@ export function DentalCaseOutsourceModal({
       onClick={() => !saving && onClose()}
     >
       <div
-        className={`${MODAL_CONTENT_CLS} max-w-lg w-full`}
+        className={`${MODAL_CONTENT_CLS} max-h-[90vh] overflow-y-auto max-w-lg w-full`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4 border-b dark:border-border pb-3">

@@ -18,7 +18,7 @@ export const AddMaintenanceRecordModal: React.FC<
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
-      <div className="bg-card w-full max-w-2xl rounded-[2.5rem] p-10 shadow-2xl animate-scale-in">
+      <div className="bg-card w-full max-w-2xl rounded-[2.5rem] p-10 shadow-2xl animate-scale-in max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-8">
           <h3 className="text-2xl font-black text-foreground">
             تسجيل عملية صيانة / جدولة

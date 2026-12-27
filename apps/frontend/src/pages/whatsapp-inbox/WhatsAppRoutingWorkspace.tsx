@@ -85,7 +85,7 @@ const WhatsAppRoutingWorkspace: React.FC = () => {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-64px)] flex-col bg-background" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="flex h-full flex-col overflow-y-auto bg-background lg:h-[calc(100dvh-64px)] lg:overflow-visible" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Top bar */}
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border/50 px-4 py-3 md:px-6">
         <div className="flex items-center gap-3">
@@ -148,7 +148,7 @@ const WhatsAppRoutingWorkspace: React.FC = () => {
       </div>
 
       {/* Main 2-column area */}
-      <div className="routing-workspace-grid grid min-h-0 flex-1">
+      <div className="routing-workspace-grid grid flex-1 lg:min-h-0">
         {/* Left: Number sidebar (sticky) */}
         <div className="min-h-0 overflow-hidden border-r border-border/50">
           <NumberSidebar

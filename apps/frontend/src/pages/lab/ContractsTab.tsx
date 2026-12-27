@@ -251,7 +251,7 @@ export default function ContractsTab() {
 
       {modal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center" onClick={() => !saving && setModal(null)}>
-          <div className={`${MODAL_CONTENT_CLS}`} onClick={e => e.stopPropagation()}>
+          <div className={`${MODAL_CONTENT_CLS} max-h-[90vh] overflow-y-auto`} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold">{modal.id ? "تعديل تعاقد" : "تعاقد جديد"}</h3>
               <button onClick={() => !saving && setModal(null)} className="p-1 hover:bg-muted rounded-lg dark:text-muted-foreground">
