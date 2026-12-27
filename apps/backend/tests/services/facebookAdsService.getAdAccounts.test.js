@@ -90,4 +90,24 @@ describe("FacebookAdsService.getAdAccounts", () => {
       "id,name,account_id,account_status,currency,timezone_name,business",
     );
   });
+
+  test("getAdAccount requests rich billing fields and falls back to minimal on permission error", async () => {
+    axios.get
+      .mockRejectedValueOnce({
+        response: { data: { error: { code: 2, message: "An unexpected error has occurred." } } },
+      })
+      .mockResolvedValueOnce({
+        data: { id: "act_1655883795917522", name: "swan-2", account_id: "1655883795917522", currency: "EGP" },
+      });
+
+    const service = new FacebookAdsService("token");
+    const result = await service.getAdAccount("1655883795917522");
+
+    expect(result.success).toBe(true);
+    expect(result.data.account_id).toBe("1655883795917522");
+    expect(axios.get.mock.calls[0][1].params.fields).toContain("funding_source_details");
+    expect(axios.get.mock.calls[1][1].params.fields).toBe(
+      "id,name,account_id,account_status,currency,timezone_name,amount_spent,balance,spend_cap",
+    );
+  });
 });
