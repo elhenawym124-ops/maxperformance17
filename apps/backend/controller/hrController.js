@@ -3719,7 +3719,7 @@ async function getAbsentDaysReport(req, res) {
     const employeeId = req.query.employeeId;
     const departmentId = req.query.departmentId;
 
-    const report = await attendanceService.getAbsentDaysReport(
+    const report = await attendanceService.getAbsentDaysScreenReport(
       companyId,
       parseInt(year),
       parseInt(month),

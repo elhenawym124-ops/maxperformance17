@@ -35,6 +35,12 @@ export const ATTENDANCE_STATUS_CONFIG: Record<string, AttendanceCellStyle> = {
     dot: "bg-warning",
     timeColor: "text-warning",
   },
+  HALF_DAY: {
+    label: "نصف يوم",
+    cell: "bg-secondary/10 border-secondary",
+    dot: "bg-secondary",
+    timeColor: "text-foreground",
+  },
   REMOTE: {
     label: "عن بعد",
     cell: "bg-info/10 border-info",
