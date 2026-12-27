@@ -162,7 +162,9 @@ async def test_prompt_names_the_customer_and_says_when_nothing_is_stored():
     ctx.episodic_memories = [
         {"id": "f1", "content": "اسمها منى", "similarity": 1.0, "metadata": {"source": "customer_facts"}},
     ]
-    assert "call them by it" in await ContextAssembler().build_system_prompt(ctx)
+    prompt = await ContextAssembler().build_system_prompt(ctx)
+    assert "call them by it" in prompt
+    assert "instead of asking again" in prompt and "before any script" in prompt
 
     ctx.episodic_memories = []
     prompt = await ContextAssembler().build_system_prompt(ctx)

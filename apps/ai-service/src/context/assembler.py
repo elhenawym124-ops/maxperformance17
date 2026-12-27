@@ -1035,8 +1035,11 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             headers = {
                 "customer_facts": (
                     "  What this customer told us in earlier conversations. These are facts about the "
-                    "customer, not about the store. Use them naturally and do not ask for them again; "
-                    "if the customer says something different now, the customer is right. "
+                    "customer, not about the store. They come before any script or question order in your "
+                    "instructions: before you ask the customer anything, check this list, and if the answer "
+                    "is here, use it or confirm it in a few words (\"نفس مقاس 38؟\") instead of asking again. "
+                    "Use them when you suggest products, branches or plans, and say so when a choice clashes "
+                    "with them. If the customer says something different now, the customer is right. "
                     "If a fact gives the customer's name, call them by it."
                 ),
                 "conversation_summary": "  What happened in earlier conversations with this customer, oldest first:",
