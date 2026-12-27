@@ -1099,6 +1099,7 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
                 return
 
         from src.agents.base import BaseAgent
+        from src.tools.runtime_inventory import merge_role_shipping_tools
 
         if db_agent and db_agent.template_slug:
             slug = db_agent.template_slug
@@ -1110,15 +1111,19 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             tpl = trow.scalar_one_or_none()
             slug = tpl.slug if tpl else "sales-agent"
 
+        effective_role = db_agent.role if db_agent else role
+        raw_tools = payload.get("tools", []) or (db_agent.allowed_tools if db_agent else [])
+        merged_tools = merge_role_shipping_tools(raw_tools, effective_role) if raw_tools else []
+
         agent = await BaseAgent.from_template(
             slug,
             company_id,
             overrides={
                 "id": agent_id or f"routine_{_generate_id()[:8]}",
                 "name": (db_agent.name if db_agent else f"Routine-{task_type}"),
-                "role": (db_agent.role if db_agent else role),
+                "role": effective_role,
                 "model": payload.get("model") or (db_agent.model if db_agent else None),
-                "allowed_tools": payload.get("tools", []) or (db_agent.allowed_tools if db_agent else []),
+                "allowed_tools": merged_tools,
                 "allowed_skills": (getattr(db_agent, "allowed_skills", None) if db_agent else None) or None,
             },
             session=session,

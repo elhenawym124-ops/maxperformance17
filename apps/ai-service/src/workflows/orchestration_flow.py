@@ -113,7 +113,7 @@ def _build_runtime_agent_from_db(
     # Persisted EDUCATION_CENTER agents keep spawn-time allowed_tools; merge newly
     # shipped customer-safe education tools (e.g. education_demo_day_request) while
     # keeping MERCHANT_OPS_ONLY_TOOLS out of customer channels.
-    if str(getattr(db_agent, "role", "") or "").upper() == "EDUCATION_CENTER":
+    if str(getattr(db_agent, "role", "") or "").upper() in ("EDUCATION_CENTER", "MEDIA_BUYER"):
         from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
         existing_set = set(tool_names)
         merged = merge_role_shipping_tools(tool_names, db_agent.role)

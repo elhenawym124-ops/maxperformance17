@@ -185,7 +185,7 @@ async def test_media_buyer_meta_updates_scheduled_task_delivers_outbox_and_notif
         patch.object(agent_worker, "async_session", lambda: session),
         patch.object(agent_worker, "AgentRepository", lambda s: _FakeRepo(s, _db_agent())),
         patch.object(agent_worker, "_log_agent_run", AsyncMock()),
-        patch("src.agents.base.BaseAgent.from_template", AsyncMock(return_value=fake_agent)),
+        patch("src.agents.base.BaseAgent.from_template", AsyncMock(return_value=fake_agent)) as from_tpl_mock,
     ):
         await agent_worker.handle_scheduled_agent_task(
             {
@@ -200,6 +200,10 @@ async def test_media_buyer_meta_updates_scheduled_task_delivers_outbox_and_notif
                 },
             }
         )
+
+    merged_overrides = from_tpl_mock.await_args.kwargs["overrides"]
+    assert "web_search" in merged_overrides["allowed_tools"]
+    assert "web_fetch" in merged_overrides["allowed_tools"]
 
     task_arg = process_task.await_args.args[0]
     assert "developers.facebook.com" in task_arg["current_message"]
