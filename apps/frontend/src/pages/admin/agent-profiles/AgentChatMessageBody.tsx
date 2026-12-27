@@ -6,7 +6,9 @@ import { Check, Copy, FileSpreadsheet } from "lucide-react";
  * `` `code` ``, bullet or numbered list, or pipe table. Enough to keep raw markdown
  * marks off a merchant screen without pulling a markdown parser into the admin bundle.
  */
-const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+const INLINE = /(!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+
+const SAFE_URL = /^(?:\/(?!\/)|https?:\/\/|data:image\/)/i;
 
 /**
  * Latin/digit runs inside Arabic prose. A phone number or `WhatsApp Business API`
@@ -76,6 +78,45 @@ function Inline({ text }: { text: string }) {
         .split(INLINE)
         .filter(Boolean)
         .map((part, index) => {
+          if (part.startsWith("![") && part.endsWith(")")) {
+            const imgMatch = /^!\[([^\]\n]*)\]\(([^)\n]+)\)$/.exec(part);
+            if (imgMatch && SAFE_URL.test(imgMatch[2].trim())) {
+              const imgUrl = imgMatch[2].trim();
+              return (
+                <a
+                  key={index}
+                  href={imgUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="my-1.5 block max-w-[360px] overflow-hidden rounded-lg border border-border/70 bg-card"
+                >
+                  <img
+                    src={imgUrl}
+                    alt={imgMatch[1] || "تقرير"}
+                    className="max-h-72 w-full object-contain"
+                    loading="lazy"
+                  />
+                </a>
+              );
+            }
+          }
+          if (part.startsWith("[") && part.endsWith(")")) {
+            const linkMatch = /^\[([^\]\n]+)\]\(([^)\n]+)\)$/.exec(part);
+            if (linkMatch && SAFE_URL.test(linkMatch[2].trim())) {
+              const href = linkMatch[2].trim();
+              return (
+                <a
+                  key={index}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+                >
+                  <Bidi text={linkMatch[1]} />
+                </a>
+              );
+            }
+          }
           if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
             return (
               <strong key={index} className="font-semibold">

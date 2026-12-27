@@ -17,8 +17,14 @@ import {
   Copy,
   Check,
   XCircle,
+  Image as ImageIcon,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  exportVisualReportBinary,
+  isExportableReportMessage,
+} from "../../services/reportVisualExportService";
 import { useSearchParams } from "react-router-dom";
 import {
   chatWithMediaBuyer,
@@ -95,6 +101,24 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
   const [publishingDraftId, setPublishingDraftId] = useState<string | null>(null);
   const [publishedDraftIds, setPublishedDraftIds] = useState<Set<string>>(new Set());
   const [copiedSessionId, setCopiedSessionId] = useState(false);
+  const [exportingMsgKey, setExportingMsgKey] = useState<string | null>(null);
+
+  const handleExportCopilotReport = async (msgId: string, text: string, format: "png" | "pdf") => {
+    if (exportingMsgKey) return;
+    const key = `${msgId}:${format}`;
+    setExportingMsgKey(key);
+    try {
+      await exportVisualReportBinary(
+        { markdown: text, format },
+        `media-buyer-report-${new Date().toISOString().slice(0, 10)}.${format}`,
+      );
+      toast.success(format === "png" ? "تم تنزيل صورة التقرير (PNG)" : "تم تنزيل التقرير (PDF)");
+    } catch {
+      toast.error("تعذر تصدير التقرير حالياً");
+    } finally {
+      setExportingMsgKey(null);
+    }
+  };
 
   const approvals = useAdApprovals({
     threadId: activeSession.id,
@@ -417,6 +441,37 @@ export const MediaBuyerCopilotWidget: React.FC<MediaBuyerCopilotWidgetProps> = (
                             isUser={msg.sender === "user"}
                           />
                         </div>
+
+                        {msg.sender === "agent" && isExportableReportMessage(msg.text) && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-1.5">
+                            <button
+                              type="button"
+                              disabled={exportingMsgKey !== null}
+                              onClick={() => void handleExportCopilotReport(msg.id, msg.text, "png")}
+                              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-[10px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                            >
+                              {exportingMsgKey === `${msg.id}:png` ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <ImageIcon className="h-3 w-3 text-primary" />
+                              )}
+                              تصدير صورة PNG
+                            </button>
+                            <button
+                              type="button"
+                              disabled={exportingMsgKey !== null}
+                              onClick={() => void handleExportCopilotReport(msg.id, msg.text, "pdf")}
+                              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-[10px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                            >
+                              {exportingMsgKey === `${msg.id}:pdf` ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Download className="h-3 w-3 text-primary" />
+                              )}
+                              تصدير PDF
+                            </button>
+                          </div>
+                        )}
 
                         {waitingCalls.map((call) => (
                           <AdApprovalCard

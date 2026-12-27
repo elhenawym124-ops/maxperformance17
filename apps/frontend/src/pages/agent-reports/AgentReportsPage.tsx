@@ -23,6 +23,7 @@ export const AgentReportsPage: React.FC = () => {
   const [loadingTypes, setLoadingTypes] = useState(true);
   const [loadingReports, setLoadingReports] = useState(false);
   const [loadingViewer, setLoadingViewer] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<'png' | 'pdf' | 'share' | null>(null);
 
   // Modals
   const [isCreateTypeOpen, setIsCreateTypeOpen] = useState(false);
@@ -170,6 +171,41 @@ export const AgentReportsPage: React.FC = () => {
 
   const handleOpenNewTab = (report: AgentReportDetail) => {
     window.open(agentReportsService.getReportHtmlUrl(report.id), '_blank');
+  };
+
+  const handleExportVisual = async (report: AgentReportDetail, format: 'png' | 'pdf') => {
+    if (exportingFormat) return;
+    setExportingFormat(format);
+    try {
+      await agentReportsService.downloadReportExport(report.id, format, report.slug);
+      toast.success(format === 'png' ? 'تم تنزيل صورة التقرير (PNG)' : 'تم تنزيل ملف التقرير (PDF)');
+    } catch (err) {
+      console.error('Export failed:', err);
+      toast.error('تعذر تصدير التقرير');
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  const handleShareReport = async (report: AgentReportDetail) => {
+    if (exportingFormat) return;
+    setExportingFormat('share');
+    try {
+      const res = await agentReportsService.shareReport(report.id, {
+        format: 'both',
+        shareToInbox: true,
+      });
+      const link = res?.pngUrl || res?.pdfUrl;
+      if (link && navigator.clipboard) {
+        await navigator.clipboard.writeText(link).catch(() => {});
+      }
+      toast.success('تم تجهيز التقرير وإرساله إلى صندوق التاجر ونسخ الرابط');
+    } catch (err) {
+      console.error('Share failed:', err);
+      toast.error('تعذر مشاركة التقرير');
+    } finally {
+      setExportingFormat(null);
+    }
   };
 
   const handleDeleteReport = async (report: AgentReportItem) => {
@@ -387,6 +423,9 @@ export const AgentReportsPage: React.FC = () => {
             onCopyLink={handleCopyLink}
             onDownload={handleDownload}
             onOpenNewTab={handleOpenNewTab}
+            onExportVisual={handleExportVisual}
+            onShareReport={handleShareReport}
+            exportingFormat={exportingFormat}
           />
         </div>
       </div>
