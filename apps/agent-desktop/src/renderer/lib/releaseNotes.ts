@@ -17,6 +17,18 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.10',
+    title: 'تحديث بلا رسائل خطأ',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'تحسين',
+        title: 'انقطاع الإنترنت لا يوقف التحديث',
+        description: 'إذا انقطع الاتصال أثناء تنزيل التحديث، كانت تظهر نافذة خطأ. الآن يعيد التطبيق التنزيل بنفسه.',
+      },
+    ],
+  },
+  {
     version: '3.6.9',
     title: 'متصفح الوكيل وخوادمك لك وحدك',
     date: 'ديسمبر 2026',
