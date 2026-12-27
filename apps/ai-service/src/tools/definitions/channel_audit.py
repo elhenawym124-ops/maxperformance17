@@ -21,6 +21,7 @@ import json
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 import structlog
 from agent_framework import FunctionTool
@@ -37,6 +38,13 @@ MAX_PREVIEW_CHARS = 180
 MAX_READ_MESSAGES = 25
 MAX_LIST_CONVERSATIONS = 30
 MAX_SEARCH_MATCHES = 15
+MAX_REPORT_SENDERS = 200
+REPORT_TZ = "Africa/Cairo"
+# One Egyptian mobile inside free text; keep in step with MOBILE_IN_TEXT_RE in the
+# backend's utils/customerPhoneCapture.js. Bound as :phone_re.
+PHONE_IN_TEXT_PATTERN = (
+    r"(?<!\d)((?:(?:\+?20|0020)[\s().-]*0?|0)1[0125](?:[\s().-]*\d){8}|1[0125]\d{8})(?!\d)"
+)
 # Passed as a bound parameter (:ai_meta_flag) so SQLAlchemy text() never parses ':true' as a bind name.
 AI_META_FLAG_PATTERN = '%"isAIResponse":true%'
 
@@ -169,10 +177,13 @@ def _resolve_db_session_factory():
 
 
 class InspectChannelConversationsInput(BaseModel):
-    action: Literal["list", "read", "search_messages"] = Field(
+    action: Literal["list", "read", "search_messages", "report"] = Field(
         default="list",
         description=(
-            "Action: 'list' (recent omnichannel conversations), "
+            "Action: 'report' (exact totals for the whole period: conversations per day and per channel, "
+            "how many customers wrote a phone number, who they are, and whether it is saved on the customer — "
+            "use it for any 'how many' or 'who sent a number' question, never count from 'list' or 'search_messages'), "
+            "'list' (recent omnichannel conversations, one page at a time; 'total' is the real count), "
             "'read' (full turn-by-turn transcript of one conversation_id), "
             "or 'search_messages' (search text inside WhatsApp & Messenger/IG/Telegram messages with ±1 turn context)."
         ),
@@ -213,6 +224,12 @@ class InspectChannelConversationsInput(BaseModel):
         le=30,
         description="Maximum rows/messages to return (1–30).",
     )
+    offset: int = Field(
+        default=0,
+        ge=0,
+        le=970,
+        description="For action='list': rows to skip, to read the next page (30, 60, ...).",
+    )
     company_id: str | None = Field(
         default=None,
         description="Tenant ID (auto-injected from verified context).",
@@ -232,7 +249,7 @@ async def _list_whatsapp_conversations(
     only_ai_replied: bool,
     only_unreplied: bool,
     limit: int,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], int]:
     where_parts = [
         'ws."companyId" = :cid',
         '(wc."isGroup" IS FALSE OR wc."isGroup" IS NULL)',
@@ -293,7 +310,8 @@ async def _list_whatsapp_conversations(
                   AND wm."fromMe" IS TRUE
                   AND COALESCE(wm."isAIResponse", false) = false
                   AND wm.timestamp >= :since
-            ) AS human_reply_count
+            ) AS human_reply_count,
+            COUNT(*) OVER() AS total_count
         FROM public.whatsapp_contacts wc
         JOIN public.whatsapp_sessions ws ON ws.id = wc."sessionId"
         WHERE {' AND '.join(where_parts)}
@@ -324,7 +342,7 @@ async def _list_whatsapp_conversations(
             "human_reply_count": int(r.get("human_reply_count") or 0),
             "human_took_over": bool(int(r.get("ai_reply_count") or 0) > 0 and int(r.get("human_reply_count") or 0) > 0),
         })
-    return items
+    return items, _total_count(rows)
 
 
 async def _list_standard_conversations(
@@ -338,7 +356,7 @@ async def _list_standard_conversations(
     only_unreplied: bool,
     only_escalated: bool,
     limit: int,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], int]:
     # Exclude shadow WHATSAPP rows — WhatsApp is served from whatsapp_contacts above.
     where_parts = [
         'c."companyId" = :cid',
@@ -422,7 +440,8 @@ async def _list_standard_conversations(
                   AND COALESCE(m.metadata, '') NOT ILIKE :ai_meta_flag
                   AND COALESCE(m.metadata, '') NOT ILIKE '%"source":"ai_reply"%'
                   AND COALESCE(m.metadata, '') NOT ILIKE '%"senderType":"AI"%'
-            ) AS human_reply_count
+            ) AS human_reply_count,
+            COUNT(*) OVER() AS total_count
         FROM public.conversations c
         LEFT JOIN public.customers cu ON cu.id = c."customerId"
         WHERE {' AND '.join(where_parts)}
@@ -452,7 +471,152 @@ async def _list_standard_conversations(
                 or (int(r.get("ai_reply_count") or 0) > 0 and int(r.get("human_reply_count") or 0) > 0)
             ),
         })
-    return items
+    return items, _total_count(rows)
+
+
+def _total_count(rows: list[Any]) -> int:
+    return int(rows[0].get("total_count") or 0) if rows else 0
+
+
+async def _conversation_report(
+    db_session: Any,
+    *,
+    company_id: str,
+    channel: str,
+    days: int,
+) -> dict[str, Any]:
+    """Exact counts over whole Cairo days (today included), computed in SQL — never from a page of rows."""
+    tz = ZoneInfo(REPORT_TZ)
+    first_day = datetime.now(tz).date() - timedelta(days=days - 1)
+    since = _utc_naive(datetime.combine(first_day, datetime.min.time(), tzinfo=tz))
+    params: dict[str, Any] = {"cid": company_id, "since": since}
+
+    # Customer-written messages only: a day counts a conversation when the customer wrote in it.
+    sources: list[str] = []
+    if channel in ("all", "whatsapp"):
+        sources.append(
+            """
+            SELECT 'wa_' || wc.id AS conv_id, 'whatsapp' AS channel, wm.timestamp AS ts, wm.content,
+                   COALESCE(NULLIF(wc.name, ''), wc."pushName") AS name, wc."phoneNumber" AS saved_phone
+            FROM public.whatsapp_messages wm
+            JOIN public.whatsapp_sessions ws ON ws.id = wm."sessionId"
+            JOIN public.whatsapp_contacts wc ON wc."sessionId" = wm."sessionId" AND wc.jid = wm."remoteJid"
+            WHERE ws."companyId" = :cid
+              AND wm.timestamp >= :since
+              AND wm."fromMe" IS FALSE
+              AND COALESCE(wm."isHidden", false) = false
+              AND COALESCE(wc."isGroup", false) = false
+            """
+        )
+    if channel != "whatsapp":
+        chan_clause = "AND UPPER(COALESCE(c.channel, '')) != 'WHATSAPP'"
+        if channel == "facebook":
+            chan_clause += " AND UPPER(c.channel) IN ('FACEBOOK', 'MESSENGER', 'FACEBOOK_MESSENGER')"
+        elif channel == "website":
+            chan_clause += " AND UPPER(c.channel) IN ('WEBSITE', 'WEB', 'WEB_CHAT', 'STORE_CHAT', 'CHAT')"
+        elif channel != "all":
+            chan_clause += " AND UPPER(c.channel) = :chan"
+            params["chan"] = channel.upper()
+        sources.append(
+            f"""
+            SELECT c.id AS conv_id, LOWER(COALESCE(c.channel, 'facebook')) AS channel, m."createdAt" AS ts, m.content,
+                   TRIM(CONCAT(cu."firstName", ' ', cu."lastName")) AS name, cu.phone AS saved_phone
+            FROM public.conversations c
+            JOIN public.messages m ON m."conversationId" = c.id
+            LEFT JOIN public.customers cu ON cu.id = c."customerId"
+            WHERE c."companyId" = :cid
+              AND COALESCE(c."lastMessageAt", c."updatedAt") >= :since
+              AND m."createdAt" >= :since
+              AND m."isFromCustomer" IS TRUE
+              {chan_clause}
+            """
+        )
+    base = " UNION ALL ".join(sources)
+
+    def local_day(expr: str) -> str:
+        return f"(({expr} AT TIME ZONE 'UTC') AT TIME ZONE '{REPORT_TZ}')::date"
+
+    totals_sql = text(
+        f"""
+        SELECT channel, {local_day("ts")} AS day, GROUPING({local_day("ts")}) AS is_total,
+               COUNT(DISTINCT conv_id)::int AS conversations, COUNT(*)::int AS customer_messages
+        FROM ({base}) msgs
+        GROUP BY GROUPING SETS ((channel, {local_day("ts")}), (channel))
+        """
+    )
+    total_rows = (await db_session.execute(totals_sql, params)).mappings().all()
+
+    senders_sql = text(
+        f"""
+        WITH phones AS (
+            SELECT conv_id, channel, name, saved_phone, ts,
+                   substring(
+                       regexp_replace(
+                           translate(content, '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'),
+                           'https?://\\S+', ' ', 'g'
+                       ) from CAST(:phone_re AS text)
+                   ) AS phone
+            FROM ({base}) msgs
+            WHERE content ~ '[0-9٠-٩۰-۹]'
+        )
+        SELECT conv_id, channel, MAX(name) AS name, MAX(saved_phone) AS saved_phone,
+               {local_day("MIN(ts)")} AS day,
+               (ARRAY_AGG(phone ORDER BY ts DESC))[1] AS phone
+        FROM phones
+        WHERE phone IS NOT NULL
+        GROUP BY conv_id, channel
+        ORDER BY MIN(ts) DESC
+        """
+    )
+    sender_rows = (
+        await db_session.execute(senders_sql, {**params, "phone_re": PHONE_IN_TEXT_PATTERN})
+    ).mappings().all()
+    senders = [
+        {
+            "conversation_id": str(r["conv_id"]),
+            "channel": str(r["channel"]),
+            "customer_label": sanitize_transcript_text(r.get("name") or "عميل", max_len=60),
+            "phone_masked": mask_phone(r.get("phone")),
+            "saved_on_customer": bool(str(r.get("saved_phone") or "").strip()),
+            "day": str(r["day"]),
+        }
+        for r in sender_rows
+    ]
+
+    by_day: dict[str, dict[str, Any]] = {
+        (first_day + timedelta(days=i)).isoformat(): {"conversations": 0, "by_channel": {}, "sent_phone": 0}
+        for i in range(days)
+    }
+    totals_by_channel: dict[str, int] = {}
+    for r in total_rows:
+        chan = str(r["channel"])
+        if int(r["is_total"]):
+            totals_by_channel[chan] = int(r["conversations"])
+            continue
+        day = by_day.setdefault(str(r["day"]), {"conversations": 0, "by_channel": {}, "sent_phone": 0})
+        day["by_channel"][chan] = int(r["conversations"])
+        day["conversations"] += int(r["conversations"])
+    for sender in senders:
+        if sender["day"] in by_day:
+            by_day[sender["day"]]["sent_phone"] += 1
+
+    return {
+        "success": True,
+        "action": "report",
+        "channel": channel,
+        "days": days,
+        "from_day": first_day.isoformat(),
+        "timezone": REPORT_TZ,
+        "total_conversations": sum(totals_by_channel.values()),
+        "total_by_channel": totals_by_channel,
+        "daily": [{"day": d, **v} for d, v in sorted(by_day.items())],
+        "phones": {
+            "customers_who_sent_a_number": len(senders),
+            "saved_on_customer": sum(1 for sender in senders if sender["saved_on_customer"]),
+            "customers": senders[:MAX_REPORT_SENDERS],
+        },
+        "security_notice": UNTRUSTED_DATA_NOTICE,
+    }
 
 
 async def _read_single_conversation(
@@ -795,6 +959,7 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
     channel = _normalize_channel_filter(input_data.channel)
     since_naive = _utc_naive(datetime.now(UTC) - timedelta(days=input_data.days))
     limit = min(max(input_data.limit, 1), MAX_LIST_CONVERSATIONS)
+    offset = input_data.offset
     query = (input_data.query or "").strip()
 
     db_mod = _resolve_db_session_factory()
@@ -815,6 +980,11 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                     company_id=company_id,
                     conversation_id=conv_id,
                     limit=limit,
+                )
+
+            if action == "report":
+                return await _conversation_report(
+                    db_session, company_id=company_id, channel=channel, days=input_data.days
                 )
 
             if action == "search_messages":
@@ -839,6 +1009,8 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                     "query": query,
                     "days": input_data.days,
                     "count": len(matches),
+                    # Newest matches only: a full page means there are probably more.
+                    "may_have_more": len(matches) >= min(limit, MAX_SEARCH_MATCHES),
                     "matches": matches,
                     "security_notice": UNTRUSTED_DATA_NOTICE,
                 }
@@ -846,23 +1018,29 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
             # Default: action == "list"
             combined: list[dict[str, Any]] = []
             query_warnings: list[str] = []
+            total: int | None = 0
             if channel in ("all", "whatsapp"):
                 try:
-                    wa_items = await _list_whatsapp_conversations(
+                    wa_items, wa_total = await _list_whatsapp_conversations(
                         db_session,
                         company_id=company_id,
                         since=since_naive,
                         query=query,
                         only_ai_replied=input_data.only_ai_replied,
                         only_unreplied=input_data.only_unreplied,
-                        limit=limit,
+                        limit=limit + offset,
                     )
                     if input_data.only_escalated:
+                        # Filtered after the query, so the WhatsApp total is unknown.
                         wa_items = [item for item in wa_items if item.get("human_took_over")]
+                        total = None
+                    else:
+                        total += wa_total
                     combined.extend(wa_items)
                 except Exception as exc:
                     logger.warning("channel_audit_whatsapp_list_failed", error=str(exc), company_id=company_id)
                     query_warnings.append(f"whatsapp: {exc}")
+                    total = None
                     try:
                         await db_session.rollback()
                     except Exception:
@@ -870,7 +1048,7 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
 
             if channel != "whatsapp":
                 try:
-                    std_items = await _list_standard_conversations(
+                    std_items, std_total = await _list_standard_conversations(
                         db_session,
                         company_id=company_id,
                         channel=channel,
@@ -879,25 +1057,31 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                         only_ai_replied=input_data.only_ai_replied,
                         only_unreplied=input_data.only_unreplied,
                         only_escalated=input_data.only_escalated,
-                        limit=limit,
+                        limit=limit + offset,
                     )
+                    if total is not None:
+                        total += std_total
                     combined.extend(std_items)
                 except Exception as exc:
                     logger.warning("channel_audit_standard_list_failed", error=str(exc), company_id=company_id)
                     query_warnings.append(f"standard: {exc}")
+                    total = None
                     try:
                         await db_session.rollback()
                     except Exception:
                         pass
 
             combined.sort(key=lambda x: x.get("last_message_at", ""), reverse=True)
-            final_items = combined[:limit]
+            final_items = combined[offset : offset + limit]
             out: dict[str, Any] = {
                 "success": True,
                 "action": "list",
                 "channel": channel,
                 "days": input_data.days,
                 "count": len(final_items),
+                "total": total,
+                "offset": offset,
+                "has_more": len(combined) > offset + limit or (total or 0) > offset + limit,
                 "conversations": final_items,
                 "security_notice": UNTRUSTED_DATA_NOTICE,
             }
@@ -928,13 +1112,36 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
         lines.append("</untrusted_customer_transcript>")
         return "\n".join(lines)
 
+    if action == "report":
+        phones = result.get("phones") or {}
+        by_channel = " | ".join(f"{c}: {n}" for c, n in (result.get("total_by_channel") or {}).items())
+        lines = [
+            f"تقرير المحادثات من {result.get('from_day')} لمدة {result.get('days')} يوم (توقيت القاهرة، المحادثة تُحسب في اليوم الذي كتب فيه العميل):",
+            f"إجمالي المحادثات: {result.get('total_conversations', 0)}" + (f" ({by_channel})" if by_channel else ""),
+            f"عملاء كتبوا رقم موبايل: {phones.get('customers_who_sent_a_number', 0)} — "
+            f"محفوظ في ملف العميل: {phones.get('saved_on_customer', 0)}",
+            "اليوم | محادثات | كتبوا رقم",
+        ]
+        lines += [f"{d['day']} | {d['conversations']} | {d['sent_phone']}" for d in result.get("daily") or []]
+        customers = phones.get("customers") or []
+        if customers:
+            lines += [UNTRUSTED_DATA_NOTICE, "<untrusted_customer_transcript>"]
+            lines += [
+                f"{c['day']} [{c['channel']}] {c['customer_label']} {c['phone_masked']} "
+                f"({'محفوظ' if c['saved_on_customer'] else 'غير محفوظ'}) {c['conversation_id']}"
+                for c in customers
+            ]
+            lines.append("</untrusted_customer_transcript>")
+        return "\n".join(lines)
+
     if action == "search_messages":
         matches = result.get("matches") or []
         if not matches:
             return f"لا توجد رسائل مطابقة لـ «{result.get('query')}» في آخر {result.get('days', 7)} أيام."
         lines = [
             UNTRUSTED_DATA_NOTICE,
-            f"تم العثور على {len(matches)} رسالة مطابقة لـ «{result.get('query')}»:",
+            f"أحدث {len(matches)} رسالة مطابقة لـ «{result.get('query')}»"
+            + (" (قد يوجد غيرها، ليست إجماليًا):" if result.get("may_have_more") else ":"),
             "<untrusted_customer_transcript>",
         ]
         for idx, m in enumerate(matches, 1):
@@ -955,7 +1162,8 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
         return f"لا توجد محادثات في قناة ({result.get('channel', 'all')}) خلال آخر {result.get('days', 7)} أيام."
     lines = [
         UNTRUSTED_DATA_NOTICE,
-        f"أحدث {len(convs)} محادثة ({result.get('channel', 'all')} — آخر {result.get('days', 7)} أيام):",
+        f"{len(convs)} محادثة من إجمالي {result.get('total') if result.get('total') is not None else 'غير معروف'} "
+        f"({result.get('channel', 'all')} — آخر {result.get('days', 7)} أيام، بداية من {result.get('offset', 0)}):",
         "<untrusted_customer_transcript>",
     ]
     for idx, c in enumerate(convs, 1):
@@ -972,7 +1180,7 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
         flag_str = f" ({' | '.join(flags)})" if flags else ""
         lines.append(
             f"{idx}. [{ts}] [{c.get('channel')}] {c.get('conversation_id')} — "
-            f"{c.get('customer_label')}{flag_str}: {c.get('last_message_preview')}"
+            f"{c.get('customer_label')} [هاتف محفوظ: {c.get('phone_masked') or 'لا'}]{flag_str}: {c.get('last_message_preview')}"
         )
     lines.append("</untrusted_customer_transcript>")
     return "\n".join(lines)
@@ -1478,8 +1686,9 @@ def _format_read_agent_quality_signals(result: dict[str, Any]) -> str:
 inspect_channel_conversations_tool = FunctionTool(
     name="inspect_channel_conversations",
     description=(
-        "Manager/training-only read-only tool: list recent customer conversations across "
-        "WhatsApp, Facebook Messenger, Instagram, Telegram, and Website, read the full "
+        "Manager/training-only read-only tool for customer conversations across WhatsApp, "
+        "Facebook Messenger, Instagram, Telegram, and Website: 'report' gives exact daily counts and "
+        "which customers sent a phone number, 'list' pages through conversations, 'read' shows the full "
         "turn-by-turn transcript of any conversation (distinguishing customer, AI agent, "
         "and human staff replies), or search inside customer/agent messages."
     ),

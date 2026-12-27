@@ -410,6 +410,72 @@ describe('facebookHistorySyncService', () => {
       expect.objectContaining({ pageId: 'page_c', syncedConversations: 1 }),
     );
   });
+
+  test('reconnected page: pages through every thread since the last stored message and keeps a live conversation in place', async () => {
+    socketService.getIO.mockReturnValue(null);
+    const day = 24 * 60 * 60 * 1000;
+    const iso = (daysAgo) => new Date(Date.now() - daysAgo * day).toISOString();
+    const connectedAt = new Date(Date.now() - 1 * day);
+    const saved = [];
+    const conversationUpdates = [];
+    const conversationFindFirst = jest.fn().mockImplementation(async ({ where }) => {
+      if (where.lastMessageAt) return { lastMessageAt: new Date(Date.now() - 8 * day) }; // hole start
+      return {
+        id: `conv_${where.customerId}`,
+        metadata: JSON.stringify({ historySyncedAt: iso(20) }),
+        lastMessageAt: new Date(), // live again after the reconnect
+      };
+    });
+    getSharedPrismaClient.mockReturnValue({
+      customer: {
+        findFirst: jest.fn().mockImplementation(async ({ where }) => ({ id: where.facebookId, phone: '' })),
+        findUnique: jest.fn().mockResolvedValue({ id: 'x', phone: '', metadata: '{}' }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      conversation: {
+        findFirst: conversationFindFirst,
+        findUnique: jest.fn().mockResolvedValue({ metadata: '{}' }),
+        update: jest.fn().mockImplementation(async (args) => { conversationUpdates.push(args); return {}; }),
+      },
+      message: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockImplementation(async ({ data }) => { saved.push(...data); return { count: data.length }; }),
+      },
+    });
+
+    const thread = (id, daysAgo) => ({
+      id: `t_${id}`,
+      updated_time: iso(daysAgo),
+      participants: { data: [{ id: 'page_g' }, { id: `psid_${id}`, name: 'منى' }] },
+    });
+    const messages = (id, daysAgo) => ({
+      data: { data: [{ id: `m_${id}`, message: 'بكام؟', from: { id: `psid_${id}` }, to: { data: [{ id: 'page_g' }] }, created_time: iso(daysAgo) }], paging: {} },
+      headers: {},
+    });
+    axios.get.mockImplementation(async (url) => {
+      if (url.includes('/t_a/')) return messages('a', 2);
+      if (url.includes('/t_b/')) return messages('b', 5);
+      if (url === 'https://graph/threads-2') {
+        return { data: { data: [thread('b', 5), thread('old', 9)], paging: { next: 'https://graph/threads-3' } }, headers: {} };
+      }
+      if (url.endsWith('/page_g/conversations')) {
+        return { data: { data: [thread('a', 2)], paging: { next: 'https://graph/threads-2' } }, headers: {} };
+      }
+      throw new Error(`unexpected call ${url}`); // threads-3 is older than the hole
+    });
+
+    const res = await syncRecentPageConversations({
+      companyId: 'comp_g',
+      pageId: 'page_g',
+      pageAccessToken: 'tok',
+      pageConnectedAt: connectedAt.toISOString(),
+      maxConversations: 1,
+    });
+
+    expect(res).toMatchObject({ success: true, syncedConversations: 2, totalMessagesSaved: 2, skippedOld: 1, errors: 0 });
+    expect(saved.map((m) => m.externalMessageId).sort()).toEqual(['m_a', 'm_b']);
+    expect(conversationUpdates).toEqual([]);
+  });
 });
 
 describe('silentEscalationService room naming', () => {

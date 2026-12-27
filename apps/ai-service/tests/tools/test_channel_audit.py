@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -12,6 +14,7 @@ from src.pipeline.context import PipelineContext
 from src.pipeline.stages.skills_pipeline import _execute_one_tool, _filter_skills_for_agent
 from src.skills.registry import get_skill_registry
 from src.tools.definitions.channel_audit import (
+    PHONE_IN_TEXT_PATTERN,
     InspectChannelConversationsInput,
     ReadAgentQualitySignalsInput,
     _format_inspect_channel_conversations,
@@ -327,3 +330,83 @@ async def test_inspect_standard_queries_have_no_unbound_true_bind_parameter(acti
     assert "true" not in std_sql._bindparams
     assert set(std_sql._bindparams.keys()).issubset(set(std_params.keys()))
     std_sql.compile()
+
+
+def _fake_db(*results):
+    fake_session = AsyncMock()
+    fake_session.execute = AsyncMock(side_effect=list(results))
+    fake_cm = MagicMock()
+    fake_cm.__aenter__ = AsyncMock(return_value=fake_session)
+    fake_cm.__aexit__ = AsyncMock(return_value=False)
+    return fake_session, SimpleNamespace(async_session=MagicMock(return_value=fake_cm), init_db=AsyncMock())
+
+
+@pytest.mark.asyncio
+async def test_report_gives_exact_totals_days_and_saved_numbers():
+    """agentchat_1798413785078: the manager asked for daily counts and got '30' and three different answers."""
+    today = datetime.now(ZoneInfo("Africa/Cairo")).date()
+    totals = [
+        {"channel": "facebook", "day": today, "is_total": 0, "conversations": 54, "customer_messages": 160},
+        {"channel": "whatsapp", "day": today, "is_total": 0, "conversations": 6, "customer_messages": 18},
+        {"channel": "facebook", "day": None, "is_total": 1, "conversations": 416, "customer_messages": 2000},
+        {"channel": "whatsapp", "day": None, "is_total": 1, "conversations": 80, "customer_messages": 500},
+    ]
+    senders = [
+        {"conv_id": "c1", "channel": "facebook", "name": "عميل أ", "saved_phone": "+201012345678", "day": today, "phone": "01012345678"},
+        {"conv_id": "c2", "channel": "facebook", "name": "عميل ب", "saved_phone": "", "day": today, "phone": "011 4933 6241"},
+    ]
+    session, db_mod = _fake_db(_FakeResult(totals), _FakeResult(senders))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=db_mod):
+        res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(action="report", days=14, company_id="comp_1")
+        )
+
+    assert res["success"] is True
+    assert res["total_conversations"] == 496
+    assert len(res["daily"]) == 14  # days with no conversation at all stay visible
+    assert res["daily"][-1] == {
+        "day": today.isoformat(), "conversations": 60, "by_channel": {"facebook": 54, "whatsapp": 6}, "sent_phone": 2,
+    }
+    assert res["daily"][0]["conversations"] == 0
+    assert res["phones"]["customers_who_sent_a_number"] == 2
+    assert res["phones"]["saved_on_customer"] == 1
+    assert "01012345678" not in str(res) and "6241" in str(res)
+    for call in session.execute.call_args_list:
+        sql, params = call.args
+        assert params["cid"] == "comp_1"
+        assert params["since"].tzinfo is None
+        assert set(sql._bindparams) == set(params)
+
+    formatted = _format_inspect_channel_conversations(res)
+    assert "إجمالي المحادثات: 496" in formatted
+    assert "غير محفوظ" in formatted
+
+
+@pytest.mark.asyncio
+async def test_list_reports_the_real_total_and_pages_past_the_first_30():
+    now = datetime.now(UTC)
+    rows = [
+        {"id": f"c{i}", "channel": "facebook", "last_at": now, "customer_phone": None, "total_count": 416}
+        for i in range(60)
+    ]
+    session, db_mod = _fake_db(_FakeResult(rows))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=db_mod):
+        res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(action="list", channel="facebook", limit=30, offset=30, company_id="comp_1")
+        )
+
+    assert session.execute.call_args.args[1]["limit"] == 60
+    assert res["total"] == 416
+    assert res["has_more"] is True
+    assert [c["conversation_id"] for c in res["conversations"]] == [f"c{i}" for i in range(30, 60)]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("011 4933 6241", True),
+    ("+20 114 933 6241", True),
+    ("الاسم\n01149336241\n15 شارع", True),
+    ("10 12 14 16 18", False),
+    ("كود 2026", False),
+])
+def test_phone_pattern_matches_like_the_backend(text, expected):
+    assert bool(re.search(PHONE_IN_TEXT_PATTERN, text)) is expected

@@ -52,6 +52,11 @@ const DEFAULT_RECENT_LOOKBACK_DAYS =
   Number.parseInt(process.env.FB_CONNECT_RECENT_LOOKBACK_DAYS, 10) || 14;
 const DEFAULT_RECENT_MESSAGES_PER_CONV =
   Number.parseInt(process.env.FB_CONNECT_RECENT_MESSAGES_LIMIT, 10) || 30;
+// A page that comes back after being disconnected has a hole, not a cold start: every
+// thread touched since the last stored message is fetched, up to this many.
+const MAX_GAP_CONVERSATIONS = 1000;
+const MAX_GAP_MESSAGE_PAGES = 5;
+const MIN_GAP_MS = 60 * 60 * 1000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -751,10 +756,34 @@ const scheduleRecentPageConversationsSync = async (payload) => {
 };
 
 /**
+ * When the page was connected before, return the time of its last message stored before
+ * this connection (the start of the hole). Null for a first connection or a short gap.
+ */
+const findReconnectGapStart = async (prisma, { companyId, pageId, connectedAt }) => {
+  if (!connectedAt) return null;
+  const last = await prisma.conversation.findFirst({
+    where: {
+      companyId,
+      channel: 'FACEBOOK',
+      metadata: { contains: String(pageId) },
+      lastMessageAt: { lt: connectedAt },
+    },
+    orderBy: { lastMessageAt: 'desc' },
+    select: { lastMessageAt: true },
+  });
+  if (!last?.lastMessageAt) return null;
+  const start = new Date(last.lastMessageAt);
+  return connectedAt.getTime() - start.getTime() >= MIN_GAP_MS ? start : null;
+};
+
+/**
  * Silent Recent-Window Backfill on Page Connect:
  * Pulls the latest 30-50 active conversations within the last `lookbackDays` (default 14)
  * so beginner merchants immediately see recent chats and AI has immediate context
  * without overwhelming Meta limits or inflating unread counts.
+ *
+ * Reconnect: when the page already had conversations, everything since its last stored
+ * message is pulled instead (`gapSince` overrides the detected start).
  */
 const syncRecentPageConversations = async ({
   companyId,
@@ -765,6 +794,7 @@ const syncRecentPageConversations = async ({
   maxConversations = DEFAULT_RECENT_CONVERSATIONS_LIMIT,
   lookbackDays = DEFAULT_RECENT_LOOKBACK_DAYS,
   messagesPerConversation = DEFAULT_RECENT_MESSAGES_PER_CONV,
+  gapSince = null,
 }) => {
   if (!companyId || !pageId) {
     return { success: false, reason: 'missing_params' };
@@ -802,9 +832,21 @@ const syncRecentPageConversations = async ({
       return { success: false, reason: 'missing_page_token' };
     }
 
-    const convLimit = Math.max(1, Math.min(Number(maxConversations) || DEFAULT_RECENT_CONVERSATIONS_LIMIT, 50));
-    const msgLimit = Math.max(5, Math.min(Number(messagesPerConversation) || DEFAULT_RECENT_MESSAGES_PER_CONV, 50));
-    const cutoffMs = Date.now() - Math.max(1, Number(lookbackDays) || DEFAULT_RECENT_LOOKBACK_DAYS) * 24 * 60 * 60 * 1000;
+    const lookbackMs = Date.now() - Math.max(1, Number(lookbackDays) || DEFAULT_RECENT_LOOKBACK_DAYS) * 24 * 60 * 60 * 1000;
+    const gapStart = gapSince
+      ? new Date(gapSince)
+      : await findReconnectGapStart(prisma, { companyId, pageId, connectedAt: resolvedConnectedAt });
+    const fillingGap = Boolean(gapStart);
+    const convLimit = fillingGap
+      ? 50
+      : Math.max(1, Math.min(Number(maxConversations) || DEFAULT_RECENT_CONVERSATIONS_LIMIT, 50));
+    const msgLimit = fillingGap
+      ? 50
+      : Math.max(5, Math.min(Number(messagesPerConversation) || DEFAULT_RECENT_MESSAGES_PER_CONV, 50));
+    // An explicit start is trusted as is; a detected one never reaches past the lookback window.
+    const cutoffMs = gapSince
+      ? gapStart.getTime()
+      : Math.max(lookbackMs, fillingGap ? gapStart.getTime() : 0);
 
     const listResp = await withGraphRetry(
       `list recent conversations for page ${pageId}`,
@@ -820,7 +862,28 @@ const syncRecentPageConversations = async ({
       { pacePageId: pageId },
     );
 
-    const threads = Array.isArray(listResp.data?.data) ? listResp.data.data : [];
+    const threads = Array.isArray(listResp.data?.data) ? [...listResp.data.data] : [];
+    if (fillingGap) {
+      // Threads come newest first: keep paging until one is older than the hole.
+      let nextThreadsUrl = listResp.data?.paging?.next || null;
+      while (nextThreadsUrl && threads.length < MAX_GAP_CONVERSATIONS) {
+        const oldest = threads[threads.length - 1];
+        if (oldest?.updated_time && new Date(oldest.updated_time).getTime() < cutoffMs) break;
+        const url = nextThreadsUrl;
+        const pageResp = await withGraphRetry(
+          `list more conversations for page ${pageId}`,
+          () => axios.get(url, { timeout: 20000 }),
+          { pacePageId: pageId },
+        );
+        const more = Array.isArray(pageResp.data?.data) ? pageResp.data.data : [];
+        if (more.length === 0) break;
+        threads.push(...more);
+        nextThreadsUrl = pageResp.data?.paging?.next || null;
+      }
+      if (threads.length >= MAX_GAP_CONVERSATIONS) {
+        console.warn(`⚠️ [FB-CONNECT-SYNC] Page ${pageId} hit the ${MAX_GAP_CONVERSATIONS} conversation cap; older ones were not fetched`);
+      }
+    }
     let syncedConversations = 0;
     let totalMessagesSaved = 0;
     let skippedOld = 0;
@@ -885,6 +948,8 @@ const syncRecentPageConversations = async ({
         });
 
         const threadUpdatedAt = thread.updated_time ? new Date(thread.updated_time) : new Date();
+        const isNewConversation = !conversation;
+        let alreadySynced = false;
         if (!conversation) {
           conversation = await prisma.conversation.create({
             data: {
@@ -909,7 +974,8 @@ const syncRecentPageConversations = async ({
           });
         } else {
           const existingMeta = parseJsonSafely(conversation.metadata, {});
-          if (existingMeta.historySyncedAt) {
+          alreadySynced = Boolean(existingMeta.historySyncedAt);
+          if (alreadySynced && !fillingGap) {
             // Already synced — skip redundant Graph calls
             continue;
           }
@@ -930,8 +996,20 @@ const syncRecentPageConversations = async ({
           { pacePageId: pageId },
         );
 
-        const batch = Array.isArray(msgResp.data?.data) ? msgResp.data.data : [];
-        const nextUrl = msgResp.data?.paging?.next || null;
+        const batch = Array.isArray(msgResp.data?.data) ? [...msgResp.data.data] : [];
+        let nextUrl = msgResp.data?.paging?.next || null;
+        for (let page = 1; fillingGap && nextUrl && page < MAX_GAP_MESSAGE_PAGES; page += 1) {
+          const oldest = batch[batch.length - 1];
+          if (!oldest?.created_time || new Date(oldest.created_time).getTime() < cutoffMs) break;
+          const url = nextUrl;
+          const moreResp = await withGraphRetry(
+            `connect-sync older messages conv=${conversation.id}`,
+            () => axios.get(url, { timeout: 20000 }),
+            { pacePageId: pageId },
+          );
+          batch.push(...(Array.isArray(moreResp.data?.data) ? moreResp.data.data : []));
+          nextUrl = moreResp.data?.paging?.next || null;
+        }
         const persisted = await persistGraphMessagesBatch(prisma, batch, {
           conversationId: conversation.id,
           psid,
@@ -956,27 +1034,35 @@ const syncRecentPageConversations = async ({
           (oldestMs && connectedMs && oldestMs < connectedMs) || persisted.saved > 0,
         );
 
-        await updateConversationSyncMetadata(prisma, conversation.id, {
-          pageId: String(pageId),
-          pageName: resolvedPageName,
-          fbConversationId: thread.id,
-          historySyncedAt: new Date().toISOString(),
-          historyComplete: !nextUrl,
-          historyNextCursor: nextUrl || null,
-          historySyncInProgress: false,
-          hasPreConnectionHistory,
-          importedOnConnect: true,
-          oldestSyncedMessageAt: persisted.oldestCreatedAt ? persisted.oldestCreatedAt.toISOString() : null,
-          pageConnectedAt: resolvedConnectedAt ? resolvedConnectedAt.toISOString() : null,
-          ...(attachedPhone ? { extractedPhone: attachedPhone } : {}),
-        });
+        // A conversation synced earlier keeps its own history cursor.
+        if (!alreadySynced) {
+          await updateConversationSyncMetadata(prisma, conversation.id, {
+            pageId: String(pageId),
+            pageName: resolvedPageName,
+            fbConversationId: thread.id,
+            historySyncedAt: new Date().toISOString(),
+            historyComplete: !nextUrl,
+            historyNextCursor: nextUrl || null,
+            historySyncInProgress: false,
+            hasPreConnectionHistory,
+            importedOnConnect: true,
+            oldestSyncedMessageAt: persisted.oldestCreatedAt ? persisted.oldestCreatedAt.toISOString() : null,
+            pageConnectedAt: resolvedConnectedAt ? resolvedConnectedAt.toISOString() : null,
+            ...(attachedPhone ? { extractedPhone: attachedPhone } : {}),
+          });
+        }
 
         // Update preview from newest message if available (keeping unreadCount unchanged)
         const newestRecord = persisted.savedRecords.reduce((best, r) => {
           if (!best) return r;
           return new Date(r.createdAt).getTime() > new Date(best.createdAt).getTime() ? r : best;
         }, null);
-        if (newestRecord) {
+        // Older messages filled into a live conversation must not pull it back in time.
+        const newestIsLatest =
+          isNewConversation ||
+          !conversation.lastMessageAt ||
+          (newestRecord && new Date(newestRecord.createdAt) >= new Date(conversation.lastMessageAt));
+        if (newestRecord && newestIsLatest) {
           await prisma.conversation.update({
             where: { id: conversation.id },
             data: {

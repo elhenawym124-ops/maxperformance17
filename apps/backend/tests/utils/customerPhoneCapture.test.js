@@ -52,6 +52,12 @@ describe('extractCustomerPhone', () => {
     ['+20 114 933 6241', '+201149336241'],
     ['00201149336241', '+201149336241'],
     ['٠١١٤٩٣٣٦٢٤١', '+201149336241'],
+    // Real order-form shapes that used to be glued into one long number and dropped.
+    ['الاسم\n01149336241\n01012345678\nالمدينة', '+201149336241'],
+    ['الاسم\n01149336241\n15 شارع كذا', '+201149336241'],
+    ['وزن 100 01149336241', '+201149336241'],
+    ['9\n01149336241', '+201149336241'],
+    ['+2 01149336241', '+201149336241'],
   ])('extracts %s as %s', (text, expected) => {
     expect(extractCustomerPhone(text)).toBe(expected);
   });

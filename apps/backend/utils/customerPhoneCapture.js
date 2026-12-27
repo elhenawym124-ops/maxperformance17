@@ -20,8 +20,11 @@ const { findCustomerByPhone, createCustomerByPhone } = require('./customerIdenti
 
 // Egyptian mobile in canonical E.164: +201[0125] + 8 digits.
 const EG_MOBILE_CANONICAL_RE = /^\+201[0125]\d{8}$/;
-// Digit runs that may carry separators (011 4933 6241 / 011-4933-6241 / +20 11 …).
-const CANDIDATE_RE = /\+?\d[\d\s\-.()]{7,18}\d/g;
+// One mobile, optionally split by separators (011 4933 6241 / +20 11 …). Anchored on
+// the mobile prefix so a neighbouring number (flat, age, second phone) on the next
+// line is never glued to it. A bare 10-digit form (1149336241) must be unbroken.
+const MOBILE_IN_TEXT_RE =
+  /(?<!\d)(?:(?:(?:\+?20|0020)[\s\-.()]*0?|0)1[0125](?:[\s\-.()]*\d){8}|1[0125]\d{8})(?!\d)/g;
 
 const CHANNEL_TO_LEAD_SOURCE = {
   facebook: 'FACEBOOK',
@@ -39,12 +42,9 @@ const CHANNEL_TO_LEAD_SOURCE = {
  */
 function extractCustomerPhone(text) {
   if (!text) return null;
-  const normalized = toAsciiDigits(String(text));
-  const candidates = normalized.match(CANDIDATE_RE) || [];
-  for (const candidate of candidates) {
-    const digits = stripPhone(candidate);
-    if (digits.length < 10 || digits.length > 15) continue;
-    const canonical = toCanonicalE164(digits);
+  const normalized = toAsciiDigits(String(text)).replace(/https?:\/\/\S+/gi, ' ');
+  for (const candidate of normalized.match(MOBILE_IN_TEXT_RE) || []) {
+    const canonical = toCanonicalE164(stripPhone(candidate));
     if (canonical && EG_MOBILE_CANONICAL_RE.test(canonical)) return canonical;
   }
   return null;
