@@ -60,6 +60,7 @@ const { resolveFacebookAppKeyForCompany } = require("../services/facebookAppReso
 const {
   queueFacebookPageImport,
   getFacebookPageImportProgress,
+  PAGE_IMPORT_CONCURRENCY,
 } = require("../services/facebookPageImportQueue");
 
 // Facebook OAuth Configuration — single source of truth: facebook-oauth-config.json (managed via /super-admin/facebook-oauth)
@@ -1078,12 +1079,15 @@ const claimPageThreadOwner = async (pageId, pageAccessToken, appIdOverride) => {
 
 // 🔄 تحويل التوكِن القصير (~ساعة) إلى توكِن طويل العمر (~60 يوم) —
 // توكِنات الصفحات المشتقة من التوكِن الطويل تبقى دائمة ولا تنقطع بعد ساعات
-const exchangeForLongLivedFacebookToken = async (shortLivedToken) => {
+// Meta only exchanges a token with the credentials of the app that issued it.
+const exchangeForLongLivedFacebookToken = async (
+  shortLivedToken,
+  { appId, appSecret } = getFacebookOAuthConfig(),
+) => {
   if (!shortLivedToken) {
     return shortLivedToken;
   }
 
-  const { appId, appSecret } = getFacebookOAuthConfig();
   try {
     const response = await axios.get(
       `${FACEBOOK_GRAPH_API_BASE_URL}/oauth/access_token`,
@@ -1420,6 +1424,7 @@ const reconnectCompanyFacebookPages = async ({ companyId, pageIds }) => {
       pageAccessToken: true,
       status: true,
       facebookAccountId: true,
+      facebookAccount: { select: { status: true, facebookUserName: true } },
     },
   });
 
@@ -1437,7 +1442,9 @@ const reconnectCompanyFacebookPages = async ({ companyId, pageIds }) => {
   const reconnectedPages = [];
   const warningPages = [];
 
-  for (const page of pages) {
+  const userPagesCache = new Map();
+
+  const reconnectPage = async (page) => {
     if (!page.pageAccessToken) {
       failedPages.push({
         id: page.id,
@@ -1446,7 +1453,7 @@ const reconnectCompanyFacebookPages = async ({ companyId, pageIds }) => {
         reason: "MISSING_PAGE_ACCESS_TOKEN",
         message: "لا يوجد Page Access Token محفوظ لهذه الصفحة. يرجى الضغط على «ربط مع Facebook».",
       });
-      continue;
+      return;
     }
 
     let pageAccessToken = page.pageAccessToken;
@@ -1458,6 +1465,7 @@ const reconnectCompanyFacebookPages = async ({ companyId, pageIds }) => {
       pageId: page.pageId,
       pageAccessToken,
       allowRefresh: true,
+      userPagesCache,
     });
 
     // 🛑 حماية حاسمة: إذا كان التوكن منتهياً أو غير صالح وفشل تجديده،
@@ -1471,9 +1479,12 @@ const reconnectCompanyFacebookPages = async ({ companyId, pageIds }) => {
           tokenState.validation?.reason ||
           tokenState.refresh?.reason ||
           "TOKEN_VALIDATION_FAILED",
-        message: "انتهت صلاحية رمز الوصول (Token) لهذه الصفحة في فيسبوك. يرجى الضغط على «ربط مع Facebook» لتسجيل الدخول وتجديد الصلاحيات.",
+        message:
+          page.facebookAccount && page.facebookAccount.status !== "connected"
+            ? `الصفحة تابعة لحساب فيسبوك "${page.facebookAccount.facebookUserName || ""}" وهو مفصول. اربط الحساب ده تاني من «إضافة حساب فيسبوك آخر».`
+            : "انتهت صلاحية ربط الصفحة مع فيسبوك. اربط حساب فيسبوك اللي بيدير الصفحة من «إضافة صفحات أخرى».",
       });
-      continue;
+      return;
     }
 
     pageAccessToken = tokenState.pageAccessToken;
@@ -1532,6 +1543,12 @@ const reconnectCompanyFacebookPages = async ({ companyId, pageIds }) => {
         warnings,
       });
     }
+  };
+
+  // Same concurrency as the page import. One at a time, an account with hundreds
+  // of pages runs past the ~100s edge timeout.
+  for (let i = 0; i < pages.length; i += PAGE_IMPORT_CONCURRENCY) {
+    await Promise.all(pages.slice(i, i + PAGE_IMPORT_CONCURRENCY).map(reconnectPage));
   }
 
   return {
@@ -2360,7 +2377,7 @@ router.get("/callback", async (req, res) => {
 
     const { access_token: shortLivedToken, expires_in } = tokenResponse.data;
     // 🔄 تحويل فوري لتوكِن طويل العمر قبل أي استخدام أو تخزين
-    const userAccessToken = await exchangeForLongLivedFacebookToken(shortLivedToken);
+    const userAccessToken = await exchangeForLongLivedFacebookToken(shortLivedToken, { appId, appSecret });
     console.log("✅ Got user access token");
 
     // 🔗 Resolve the Facebook user identity so every page links to the
@@ -2617,6 +2634,7 @@ router.get("/callback", async (req, res) => {
       failed: 0,
       importQueued: true,
       importPending: true,
+      importQueuedAt: queueResult.progress?.queuedAt,
       companyId,
     });
   } catch (error) {
@@ -3430,6 +3448,7 @@ router.post("/accounts/:accountId/set-primary", verifyToken.authenticateToken, a
 /**
  * 🔌 Disconnect a specific connected Facebook account (without breaking other accounts)
  * DELETE /api/v1/facebook-oauth/accounts/:accountId
+ * ?permanent=true removes the account itself. Its pages stay connected.
  * ✅ REQUIRES AUTHENTICATION
  */
 router.delete("/accounts/:accountId", verifyToken.authenticateToken, async (req, res) => {
@@ -3468,15 +3487,26 @@ router.delete("/accounts/:accountId", verifyToken.authenticateToken, async (req,
       select: { facebookUserAccessToken: true },
     });
 
-    await prisma.facebookAccountConnection.update({
-      where: { id: account.id },
-      data: {
-        status: "disconnected",
-        accessToken: null,
-        lastError: "disconnected by user",
-        updatedAt: new Date(),
-      },
-    });
+    const permanent = req.query.permanent === "true";
+    if (permanent) {
+      await prisma.$transaction([
+        prisma.facebookPage.updateMany({
+          where: { facebookAccountId: account.id },
+          data: { facebookAccountId: null },
+        }),
+        prisma.facebookAccountConnection.delete({ where: { id: account.id } }),
+      ]);
+    } else {
+      await prisma.facebookAccountConnection.update({
+        where: { id: account.id },
+        data: {
+          status: "disconnected",
+          accessToken: null,
+          lastError: "disconnected by user",
+          updatedAt: new Date(),
+        },
+      });
+    }
 
     if (account.accessToken && company?.facebookUserAccessToken === account.accessToken) {
       const nextAccount = await prisma.facebookAccountConnection.findFirst({
@@ -3500,8 +3530,8 @@ router.delete("/accounts/:accountId", verifyToken.authenticateToken, async (req,
     await recordFacebookAuditEvent({
       companyId,
       userId: req.user.id,
-      action: "FACEBOOK_ACCOUNT_DISCONNECTED",
-      description: `تم فصل حساب فيسبوك (${account.facebookUserName || account.facebookUserId})`,
+      action: permanent ? "FACEBOOK_ACCOUNT_DELETED" : "FACEBOOK_ACCOUNT_DISCONNECTED",
+      description: `تم ${permanent ? "حذف" : "فصل"} حساب فيسبوك (${account.facebookUserName || account.facebookUserId})`,
       targetType: "FACEBOOK_ACCOUNT",
       targetId: account.id,
       targetName: account.facebookUserName || account.facebookUserId,
@@ -3516,7 +3546,7 @@ router.delete("/accounts/:accountId", verifyToken.authenticateToken, async (req,
 
     return res.json({
       success: true,
-      message: `تم فصل حساب "${account.facebookUserName || account.facebookUserId}" بنجاح`,
+      message: `تم ${permanent ? "حذف" : "فصل"} حساب "${account.facebookUserName || account.facebookUserId}" بنجاح`,
       accountId: account.id,
     });
   } catch (error) {
@@ -3524,7 +3554,7 @@ router.delete("/accounts/:accountId", verifyToken.authenticateToken, async (req,
     return res.status(500).json({
       success: false,
       error: error.message,
-      message: "فشل فصل حساب فيسبوك",
+      message: req.query.permanent === "true" ? "فشل حذف حساب فيسبوك" : "فشل فصل حساب فيسبوك",
     });
   }
 });

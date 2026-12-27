@@ -75,7 +75,7 @@ export const FacebookOAuthAlerts: React.FC<FacebookOAuthAlertsProps> = ({
         <div className="flex items-start justify-between gap-3 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-destructive">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <p className="text-xs sm:text-sm font-medium">{error}</p>
+            <p className="text-xs sm:text-sm font-medium whitespace-pre-line">{error}</p>
           </div>
           <button
             onClick={onDismissError}

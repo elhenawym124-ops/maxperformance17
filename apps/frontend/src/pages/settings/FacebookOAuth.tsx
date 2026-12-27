@@ -40,6 +40,7 @@ const FacebookOAuth: React.FC = () => {
     accountGroups,
     switchingAccountId,
     disconnectingAccountId,
+    deletingAccountId,
     loadOAuthStatus,
     resolveSkippedPages,
     forceDisconnectPage,
@@ -50,6 +51,7 @@ const FacebookOAuth: React.FC = () => {
     handleReconnectPages,
     handleSetPrimaryAccount,
     handleDisconnectAccount,
+    handleDeleteAccount,
     handleTogglePageSelection,
     handleToggleSelectAll,
   } = useFacebookOAuthController();
@@ -96,8 +98,10 @@ const FacebookOAuth: React.FC = () => {
         loading={loading}
         switchingAccountId={switchingAccountId}
         disconnectingAccountId={disconnectingAccountId}
+        deletingAccountId={deletingAccountId}
         onSetPrimary={(accountId) => void handleSetPrimaryAccount(accountId)}
         onDisconnectAccount={(accountId) => void handleDisconnectAccount(accountId)}
+        onDeleteAccount={(accountId) => void handleDeleteAccount(accountId)}
         onAddAccount={() => handleConnectFacebook(false)}
       />
 
