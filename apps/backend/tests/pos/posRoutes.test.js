@@ -35,7 +35,7 @@ const sell = () => request(app).post('/pos/orders').send({ cart: [] });
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockUser.userPermissions = ['orders.pos.view'];
+  Object.assign(mockUser, { role: 'EMPLOYEE', userPermissions: ['orders.pos.view'] });
   createSale.mockResolvedValue({ sale: { id: 's1', order: { id: 'o1', orderNumber: 'K1-1' } }, duplicate: false });
 });
 
@@ -43,6 +43,17 @@ test('selling needs a cashier permission', async () => {
   mockUser.userPermissions = ['orders.view'];
   expect((await sell()).status).toBe(403);
   expect(createSale).not.toHaveBeenCalled();
+  // The built-in employee role.
+  mockUser.userPermissions = ['orders.view', 'orders.create'];
+  expect((await sell()).status).toBe(200);
+  expect((await request(app).get('/pos/report')).status).toBe(403);
+});
+
+test('a company admin sells and manages, as the menu promises, whatever is stored', async () => {
+  Object.assign(mockUser, { role: 'COMPANY_ADMIN', userPermissions: [] });
+  expect((await sell()).status).toBe(200);
+  expect(createSale.mock.calls[0][0].canManage).toBe(true);
+  expect((await request(app).get('/pos/report')).status).toBe(200);
 });
 
 test('the answer keeps the shape the cashier page reads', async () => {

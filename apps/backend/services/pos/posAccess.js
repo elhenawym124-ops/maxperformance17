@@ -1,14 +1,17 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { hasPermission } = require('../permissionService');
 
-/** Whoever can open the cashier page today can sell. */
-const SELL_PERMISSIONS = ['orders.pos.view', 'orders.pos.manage', 'cafe.pos.access', 'cafe.view'];
+/** Whoever may create an order may sell one at the counter, as before these checks existed. */
+const SELL_PERMISSIONS = ['orders.create', 'orders.pos.view', 'orders.pos.manage', 'cafe.pos.access', 'cafe.view'];
 const MANAGE_PERMISSION = 'orders.pos.manage';
 
-/** Call after requireDbPermission, which loads req.user.userPermissions. */
+/** The web menu shows the cashier to these whatever their stored permissions say. */
+const FULL_ACCESS_ROLES = ['SUPER_ADMIN', 'OWNER', 'COMPANY_ADMIN', 'AI_SERVICE'];
+const hasFullAccess = (user) => FULL_ACCESS_ROLES.includes(user?.role) || user?.service === true;
+
+/** Call after requirePos, which loads req.user.userPermissions. */
 const canManagePos = (user) =>
-  ['SUPER_ADMIN', 'OWNER', 'AI_SERVICE'].includes(user?.role) ||
-  user?.service === true ||
+  hasFullAccess(user) ||
   hasPermission(user?.userPermissions, MANAGE_PERMISSION);
 
 const cashierNameOf = (user) =>
@@ -29,4 +32,4 @@ async function offlineActor(companyId, user, body) {
   return found || user;
 }
 
-module.exports = { offlineActor, SELL_PERMISSIONS, MANAGE_PERMISSION, canManagePos, cashierNameOf };
+module.exports = { hasFullAccess, offlineActor, SELL_PERMISSIONS, MANAGE_PERMISSION, canManagePos, cashierNameOf };

@@ -4,7 +4,7 @@ const pos = require('../controller/posController');
 const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
-const { SELL_PERMISSIONS, MANAGE_PERMISSION } = require('../services/pos/posAccess');
+const { SELL_PERMISSIONS, MANAGE_PERMISSION, hasFullAccess } = require('../services/pos/posAccess');
 
 if (typeof verifyToken.authenticateToken !== 'function') {
   throw new Error('verifyToken.authenticateToken is not a function');
@@ -14,8 +14,14 @@ router.use(verifyToken.authenticateToken);
 router.use(verifyToken.requireCompanyAccess);
 router.use(checkAppAccess('pos-pro'));
 
-const canSell = requireDbPermission(SELL_PERMISSIONS);
-const canManage = requireDbPermission(MANAGE_PERMISSION);
+const requirePos = (permission) => {
+  const check = requireDbPermission(permission);
+  const middleware = (req, res, next) => (hasFullAccess(req.user) ? next() : check(req, res, next));
+  middleware._maxpMeta = check._maxpMeta;
+  return middleware;
+};
+const canSell = requirePos(SELL_PERMISSIONS);
+const canManage = requirePos(MANAGE_PERMISSION);
 
 router.get('/bootstrap', canSell, pos.bootstrap);
 router.get('/catalog', canSell, pos.catalog);
