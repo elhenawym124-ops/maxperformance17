@@ -94,7 +94,7 @@ export const TimeReportsSummaryCards: React.FC<TimeReportsSummaryCardsProps> = (
               دقة التقدير
             </p>
             <p className="text-lg sm:text-2xl font-bold text-success dark:text-success tabular-nums">
-              {summary?.overallAccuracyPct ?? 0}%
+              {summary?.overallAccuracyPct == null ? "—" : `${summary.overallAccuracyPct}%`}
             </p>
           </div>
           <ChartBarIcon className="h-8 w-8 text-success" />

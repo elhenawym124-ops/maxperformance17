@@ -495,10 +495,11 @@ async function computeTimeEvaluationReport(companyIdOrPrisma, optionsOrCompanyId
     };
   });
 
-  const validAccuracyItems = items.filter(i => typeof i.accuracyPct === 'number');
+  // Accuracy needs both an estimate and tracked time; without them there is nothing to compare.
+  const validAccuracyItems = items.filter(i => typeof i.diffPct === 'number');
   const overallAccuracyPct = validAccuracyItems.length > 0
     ? Math.round(validAccuracyItems.reduce((acc, i) => acc + i.accuracyPct, 0) / validAccuracyItems.length)
-    : 100;
+    : null;
 
   const kpisData = {
     totalTasks: tasks.length,

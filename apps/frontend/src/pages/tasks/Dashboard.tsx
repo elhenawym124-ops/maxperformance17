@@ -26,6 +26,8 @@ interface DashboardStats {
     tasksByStatus: {
       pending: number;
       inProgress: number;
+      inReview: number;
+      onHold: number;
       completed: number;
       cancelled: number;
     };
@@ -330,6 +332,30 @@ const Dashboard: React.FC = () => {
                 <div
                   className="bg-primary h-2 rounded-full"
                   style={{ width: `${(stats.tasks.tasksByStatus.inProgress / stats.tasks.totalTasks) * 100}%` }}
+                ></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-sm mb-1">
+                <span className="text-foreground">بانتظار الاعتماد</span>
+                <span className="font-semibold">{stats.tasks.tasksByStatus.inReview}</span>
+              </div>
+              <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
+                <div
+                  className="bg-info h-2 rounded-full"
+                  style={{ width: `${(stats.tasks.tasksByStatus.inReview / stats.tasks.totalTasks) * 100}%` }}
+                ></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-sm mb-1">
+                <span className="text-foreground">معلّقة</span>
+                <span className="font-semibold">{stats.tasks.tasksByStatus.onHold}</span>
+              </div>
+              <div className="w-full bg-muted dark:bg-muted rounded-full h-2">
+                <div
+                  className="bg-muted-foreground h-2 rounded-full"
+                  style={{ width: `${(stats.tasks.tasksByStatus.onHold / stats.tasks.totalTasks) * 100}%` }}
                 ></div>
               </div>
             </div>

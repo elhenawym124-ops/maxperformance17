@@ -61,7 +61,7 @@ const TimeReports: React.FC = () => {
         totalMinutes={totalMinutes}
         filteredCount={filteredTimeEntries.length}
         userCount={userStats.length}
-        projectCount={projectStats.length}
+        projectCount={projectStats.filter((p) => p.projectId !== "no-project").length}
         summary={timeEvaluation?.summary}
       />
 

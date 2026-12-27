@@ -51,7 +51,7 @@ export const TimeReportsEvaluationTab: React.FC<TimeReportsEvaluationTabProps> =
             دقة التقدير الإجمالية
           </span>
           <span className="text-lg font-bold text-success dark:text-success tabular-nums">
-            {summary?.overallAccuracyPct ?? 0}%
+            {summary?.overallAccuracyPct == null ? "—" : `${summary.overallAccuracyPct}%`}
           </span>
         </div>
         <div>

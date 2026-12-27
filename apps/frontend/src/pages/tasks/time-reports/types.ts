@@ -62,7 +62,7 @@ export interface TimeEvaluationSummary {
   totalTasks: number;
   totalEstimatedHours: number;
   totalActualHours: number;
-  overallAccuracyPct: number;
+  overallAccuracyPct: number | null;
   totalReworkMinutes: number;
 }
 

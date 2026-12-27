@@ -108,6 +108,19 @@ describe("TimeReports Modular Subcomponents", () => {
   });
 
   describe("TimeReportsSummaryCards", () => {
+    it("shows a dash when no task has an estimate to compare", () => {
+      render(
+        <TimeReportsSummaryCards
+          totalMinutes={1}
+          filteredCount={1}
+          userCount={1}
+          projectCount={0}
+          summary={{ totalTasks: 7, totalEstimatedHours: 0, totalActualHours: 0, overallAccuracyPct: null, totalReworkMinutes: 0 }}
+        />
+      );
+      expect(screen.getByText("—")).toBeTruthy();
+    });
+
     it("renders the 6 summary metric cards with formatted values", () => {
       const summary: TimeEvaluationSummary = {
         totalTasks: 15,

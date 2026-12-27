@@ -250,6 +250,19 @@ describe('Task Acceptance Criteria & Evaluation Unit Tests', () => {
       expect(report.tasks[0].accuracyPct).toBe(100);
       expect(report.tasks[0].reworkMinutes).toBe(0);
     });
+
+    it('الدقة الإجمالية تتحسب من المهام اللي عليها تقدير بس', async () => {
+      const at = new Date('2026-10-01T10:00:00Z');
+      const task = (id, estimatedMinutes, durations) => ({
+        id, title: id, status: 'COMPLETED', estimatedMinutes, taskActivities: [],
+        timeEntries: durations.map((duration) => ({ duration, startTime: at, createdAt: at })),
+      });
+      const run = (tasks) => computeTimeEvaluationReport({ task: { findMany: jest.fn().mockResolvedValue(tasks) } }, 'company-123', {});
+
+      const withoutEstimates = [task('no-time', 0, []), task('no-estimate', 0, [5])];
+      expect((await run(withoutEstimates)).summary.overallAccuracyPct).toBeNull();
+      expect((await run([...withoutEstimates, task('estimated', 60, [30])])).summary.overallAccuracyPct).toBe(50);
+    });
   });
 
   describe('5. سد الأبواب الخلفية (Backdoors Closure Verification)', () => {
