@@ -94,3 +94,47 @@ def test_only_staff_roles_get_browser_tools_and_writes_need_approval():
     assert "browser_screenshot" not in by_name
     assert by_name["browser_fill_and_click"].approval_mode == "always_require"
     assert by_name["browser_submit_form"].approval_mode == "always_require"
+
+
+def test_role_grant_reaches_an_agent_whose_stored_tool_list_predates_the_tools():
+    """Agents keep their own tool list, so the role grant is what delivers the browser tools."""
+    from types import SimpleNamespace
+
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import _filter_skills_for_agent
+    from src.tools.catalog import BROWSER_BRIDGE_TOOL_NAMES, get_catalog_tools_for_role
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS
+
+    names = {tool.name for tool in __all_tools__}
+    assert set(BROWSER_BRIDGE_TOOL_NAMES) == names
+    assert names <= set(get_catalog_tools_for_role("executive_assistant"))
+    assert names <= set(get_catalog_tools_for_role("BROWSER_COPILOT"))
+    assert not names & set(get_catalog_tools_for_role("ORDER_CONFIRMATION"))
+    assert names <= MERCHANT_OPS_ONLY_TOOLS
+
+    def offered(role: str, *, channel: str, customer: bool) -> set[str]:
+        agent = SimpleNamespace(
+            id="agent_1",
+            name="agent",
+            role=role,
+            allowed_tools=["order_lookup", "store_capability"],
+            allowed_skills=[],
+            forbidden_tools=[],
+        )
+        ctx = PipelineContext(
+            message="اقرأ الصفحة المفتوحة",
+            thread_id="t_1",
+            company_id="comp-a",
+            customer_id="user-a",
+            agent=agent,
+            channel=channel,
+            is_customer_channel=customer,
+        )
+        registry = SimpleNamespace(
+            get_all_tools=lambda: [SimpleNamespace(name=n) for n in sorted(names | {"order_lookup", "store_capability"})]
+        )
+        return {s.name.lower() for s in _filter_skills_for_agent(ctx, registry)}
+
+    assert names <= offered("EXECUTIVE_ASSISTANT", channel="dashboard", customer=False)
+    assert not names & offered("EXECUTIVE_ASSISTANT", channel="whatsapp", customer=True)
+    assert not names & offered("ORDER_CONFIRMATION", channel="dashboard", customer=False)

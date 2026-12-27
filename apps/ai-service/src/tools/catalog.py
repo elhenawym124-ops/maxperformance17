@@ -317,6 +317,23 @@ async def register_catalog_tools(session: Any) -> dict[str, int]:
 
 _catalog_role_grants: dict[str, list[str]] = {}
 
+# Code tools granted by role. An agent keeps its own stored tool list, so a tool
+# added after the agent was created reaches it only through a role grant.
+BROWSER_BRIDGE_TOOL_NAMES: tuple[str, ...] = (
+    "browser_list_nodes",
+    "browser_list_tabs",
+    "browser_open_tab",
+    "browser_focus_tab",
+    "browser_read_page",
+    "browser_extract_table",
+    "browser_fill_and_click",
+    "browser_submit_form",
+)
+_CODE_ROLE_GRANTS: dict[str, tuple[str, ...]] = {
+    "EXECUTIVE_ASSISTANT": BROWSER_BRIDGE_TOOL_NAMES,
+    "BROWSER_COPILOT": BROWSER_BRIDGE_TOOL_NAMES,
+}
+
 
 def set_catalog_role_grants(grants: dict[str, list[str]]) -> None:
     global _catalog_role_grants
@@ -324,10 +341,11 @@ def set_catalog_role_grants(grants: dict[str, list[str]]) -> None:
 
 
 def get_catalog_tools_for_role(role: str | None) -> list[str]:
-    """Catalog tool names granted to this agent role (empty if none)."""
+    """Tool names granted to this agent role by the catalog or by code (empty if none)."""
     if not role:
         return []
-    return list(_catalog_role_grants.get(str(role).upper(), []))
+    key = str(role).upper()
+    return list(_catalog_role_grants.get(key, [])) + list(_CODE_ROLE_GRANTS.get(key, ()))
 
 
 # ── Tool → app map (bridge tools only) ─────────────────────────────────────

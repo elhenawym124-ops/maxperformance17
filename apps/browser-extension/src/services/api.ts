@@ -63,6 +63,9 @@ export const BUILTIN_AGENTS: ExtensionAgent[] = [
   },
 ];
 
+// One server-side conversation per agent, so follow-up messages keep their context.
+const chatSessionIds: Record<string, string> = {};
+
 export const sendAgentMessage = async (
   prompt: string,
   options: {
@@ -92,18 +95,20 @@ export const sendAgentMessage = async (
 
   try {
     const response = await axios.post(
-      `${serverUrl}/api/ai-agent-chat/message`,
+      `${serverUrl}/api/v1/ai/chat/message`,
       {
         message: enrichedPrompt,
         agentSlug: agentSlug,
+        sessionId: chatSessionIds[agentSlug] || undefined,
       },
       {
         headers,
-        timeout: 45000,
+        timeout: 120000,
       }
     );
 
     const data = response.data;
+    if (data?.session?.id) chatSessionIds[agentSlug] = data.session.id;
     if (data?.reply) return data.reply;
     if (data?.message) return data.message;
     if (typeof data === 'string') return data;
@@ -132,7 +137,7 @@ export const loginToMaxP = async (
     { timeout: 15000 }
   );
 
-  const data = response.data;
+  const data = response.data?.data || response.data;
   if (!data?.token) {
     throw new Error('بيانات الدخول غير صحيحة أو لم يتم إرجاع رمز التوثيق');
   }

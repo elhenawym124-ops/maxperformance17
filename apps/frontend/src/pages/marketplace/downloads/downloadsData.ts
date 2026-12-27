@@ -556,7 +556,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "إضافة متصفح",
     platform: "Chrome / Edge",
     platformEn: "Chrome / Edge (MV3)",
-    version: "v2.0.0",
+    version: "v2.0.1",
     releaseDate: "2026-12",
     icon: Puzzle,
     summary: "محادثة وكلاء MaxP من اللوحة الجانبية للمتصفح، مع السماح للوكيل بفتح وقراءة وتعبئة الصفحات على المواقع التي تحددها أنت فقط.",
@@ -596,6 +596,11 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       pairingNotes: "فك ضغط الملف، افتح chrome://extensions، فعّل «وضع المطوّر»، ثم اضغط «تحميل إضافة غير مضغوطة» واختر المجلد. بعدها سجّل الدخول من اللوحة الجانبية واضغط «ربط المتصفح»، ثم أضف المواقع التي تسمح للوكيل بالعمل عليها.",
       changelog: [
+        {
+          version: "v2.0.1",
+          date: "2026-12",
+          changes: ["إصلاح تسجيل الدخول والمحادثة من داخل الإضافة."],
+        },
         {
           version: "v2.0.0",
           date: "2026-12",

@@ -83,6 +83,14 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "facebook_ad_bulk_action",
         "workspace_app_manage",
         "email_send",
+        "browser_list_nodes",
+        "browser_list_tabs",
+        "browser_open_tab",
+        "browser_focus_tab",
+        "browser_read_page",
+        "browser_extract_table",
+        "browser_fill_and_click",
+        "browser_submit_form",
     }
 )
 
