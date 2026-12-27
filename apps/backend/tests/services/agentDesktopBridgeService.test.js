@@ -277,4 +277,55 @@ describe('whose computer runs a command', () => {
       await alone.promise;
     });
   });
+
+  describe('signing out', () => {
+    const PC = { companyId: 'comp_a', deviceId: 'pc' };
+    const ask = (worker) => worker.dispatchCommand({ companyId: 'comp_a', kind: 'browser', action: 'open', userId: 'owner', timeoutMs: 2_000, publishFn: () => {} });
+    const newWorker = (redis) => {
+      let mod;
+      jest.isolateModules(() => {
+        mod = require('../../services/agentDesktopBridgeService');
+      });
+      if (redis) mod._setRedisClientsForTests(redis, null);
+      return mod;
+    };
+
+    test('is known on every worker at once, though each keeps its own copy of the computer', async () => {
+      const rows = new Map();
+      const redis = {
+        status: 'ready',
+        hset: async (_k, field, value) => rows.set(field, value),
+        hgetall: async () => Object.fromEntries(rows),
+        hdel: async (_k, ...fields) => fields.forEach((field) => rows.delete(field)),
+        expire: async () => 1,
+        set: async () => {},
+        del: async () => {},
+      };
+      const [one, two] = [newWorker(redis), newWorker(redis)];
+      await one.registerBridgeAsync({ ...PC, userId: 'owner' });
+      await two.registerBridgeAsync({ ...PC, userId: 'owner' });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+
+      expect(await one.signOutBridge({ ...PC, userId: 'owner' })).toBe(true);
+      for (const worker of [one, two]) {
+        await expect(ask(worker)).rejects.toMatchObject({ code: 'DESKTOP_BRIDGE_OFFLINE' });
+        expect((await worker.getBridgeStatusAsync('comp_a')).online).toBe(false);
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await two.registerBridgeAsync({ ...PC, userId: 'staff' });
+      expect((await one.getBridgeStatusAsync('comp_a')).bridges[0].userId).toBe('staff');
+    });
+
+    test('works without Redis, and only for the person who is signed in there', async () => {
+      const worker = newWorker(null);
+      worker.registerBridge({ ...PC, userId: 'owner' });
+      expect(await worker.signOutBridge({ ...PC, userId: 'staff' })).toBe(false);
+      expect(await worker.signOutBridge({ ...PC, userId: null })).toBe(false);
+      expect(worker.getBridgeStatus('comp_a').online).toBe(true);
+      expect(await worker.signOutBridge({ ...PC, userId: 'owner' })).toBe(true);
+      expect(worker.getBridgeStatus('comp_a').online).toBe(false);
+      await expect(ask(worker)).rejects.toMatchObject({ code: 'DESKTOP_BRIDGE_OFFLINE' });
+    });
+  });
 });

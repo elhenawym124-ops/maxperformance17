@@ -117,6 +117,7 @@ function buildBridgeRecord({
   capabilities = ['browser', 'local_mcp'],
   localMcpServers = [],
   browserProfiles = [],
+  signedOut = false,
 }) {
   const cid = String(companyId || '').trim();
   const did = String(deviceId || '').trim();
@@ -147,6 +148,7 @@ function buildBridgeRecord({
           title: String(p?.title || '').slice(0, 200),
         }))
       : [],
+    signedOut,
     lastSeenAt: now,
     lastSeenIso: new Date(now).toISOString(),
   };
@@ -193,10 +195,21 @@ function unregisterBridge({ companyId, deviceId }) {
   return deleted;
 }
 
+/**
+ * The person signed out on this computer. The newest word on a computer wins on every worker,
+ * so this one outranks the copies the others still keep.
+ */
+async function signOutBridge({ companyId, deviceId, userId }) {
+  const current = (await listAliveBridgesCluster(companyId)).find((b) => b.deviceId === String(deviceId || ''));
+  if (!current || !userId || current.userId !== String(userId)) return false;
+  await registerBridgeAsync({ companyId, deviceId, userId, signedOut: true });
+  return true;
+}
+
 function getBridgeStatus(companyId) {
   const cid = String(companyId || '').trim();
   if (!cid) return { online: false, count: 0, bridges: [] };
-  const alive = pruneStaleBridges(cid);
+  const alive = pruneStaleBridges(cid).filter((b) => !b.signedOut);
   alive.sort((a, b) => b.lastSeenAt - a.lastSeenAt);
   return {
     online: alive.length > 0,
@@ -244,7 +257,7 @@ async function listAliveBridgesCluster(companyId) {
     }
   }
 
-  const alive = Array.from(merged.values());
+  const alive = Array.from(merged.values()).filter((b) => !b.signedOut);
   alive.sort((a, b) => b.lastSeenAt - a.lastSeenAt);
   return alive;
 }
@@ -385,7 +398,7 @@ function dispatchCommand({
 
   ensureRedis();
   if (!isRedisReady()) {
-    const aliveLocal = pruneStaleBridges(cid);
+    const aliveLocal = pruneStaleBridges(cid).filter((b) => !b.signedOut);
     aliveLocal.sort((a, b) => b.lastSeenAt - a.lastSeenAt);
     return executeWithBridges(aliveLocal, false);
   }
@@ -527,6 +540,7 @@ module.exports = {
   registerBridge,
   registerBridgeAsync,
   unregisterBridge,
+  signOutBridge,
   getBridgeStatus,
   getBridgeStatusAsync,
   dispatchCommand,

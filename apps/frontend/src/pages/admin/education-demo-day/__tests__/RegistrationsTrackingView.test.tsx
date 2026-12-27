@@ -100,9 +100,8 @@ describe("RegistrationsTrackingView", () => {
     expect(screen.queryByText("عمر خالد")).toBeNull();
   });
 
-  it("supports inline assignee updates and auto lead distribution modal", async () => {
-    const onSaveDistributionSettings = jest.fn().mockResolvedValue(undefined);
-    const onRunDistribution = jest.fn().mockResolvedValue(undefined);
+  it("supports inline assignee updates and opens distribution settings", async () => {
+    const onOpenDistributionSettings = jest.fn();
     const onAssignAssignee = jest.fn().mockResolvedValue(undefined);
 
     render(
@@ -131,8 +130,7 @@ describe("RegistrationsTrackingView", () => {
         onAssignRequests={jest.fn().mockResolvedValue(undefined)}
         onDeleteRequest={jest.fn().mockResolvedValue(undefined)}
         onCreateRequest={jest.fn().mockResolvedValue(undefined)}
-        onSaveDistributionSettings={onSaveDistributionSettings}
-        onRunDistribution={onRunDistribution}
+        onOpenDistributionSettings={onOpenDistributionSettings}
         onAssignAssignee={onAssignAssignee}
         onQuickCreateDemoDay={jest.fn()}
       />
@@ -142,20 +140,7 @@ describe("RegistrationsTrackingView", () => {
     fireEvent.change(assigneeSelect, { target: { value: "u_2" } });
     expect(onAssignAssignee).toHaveBeenCalledWith("DEMO_REQUEST", "dreq_1", "u_2");
 
-    fireEvent.click(screen.getByText("التوزيع التلقائي للـ Leads"));
-    expect(screen.getByText("إعدادات التوزيع التلقائي للـ Leads في الديمو داي")).toBeTruthy();
-
-    fireEvent.click(screen.getByText("توزيع غير المعيّنين الآن (1)"));
-    expect(onRunDistribution).toHaveBeenCalled();
-
-    fireEvent.click(screen.getByLabelText("تفعيل التوزيع التلقائي للـ Leads الجدد"));
-    fireEvent.click(screen.getByText("حفظ واعتماد"));
-    expect(onSaveDistributionSettings).toHaveBeenCalledWith(
-      expect.objectContaining({
-        enabled: true,
-        strategy: "ROUND_ROBIN",
-        assigneeUserIds: ["u_1"],
-      })
-    );
+    fireEvent.click(screen.getByText("التوزيع التلقائي"));
+    expect(onOpenDistributionSettings).toHaveBeenCalled();
   });
 });
