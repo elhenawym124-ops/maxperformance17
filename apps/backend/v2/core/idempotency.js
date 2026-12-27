@@ -69,8 +69,8 @@ function requireIdempotency({ isRequired = true } = {}) {
         }
       }
 
-      // Acquire 30s lease lock
-      await redisCacheService.set(
+      // Acquire 30s lease lock (atomic: of two simultaneous requests only one passes)
+      const acquired = await redisCacheService.setIfAbsent(
         redisKey,
         {
           status: 'IN_PROGRESS',
@@ -79,6 +79,13 @@ function requireIdempotency({ isRequired = true } = {}) {
         },
         LEASE_LOCK_SECONDS
       );
+      if (!acquired) {
+        return next(
+          new ConflictError('العملية قيد التنفيذ حالياً، يرجى الانتظار بضع ثوانٍ قبل إعادة المحاولة', {
+            subCode: 'IDEMPOTENCY_IN_PROGRESS',
+          })
+        );
+      }
 
       // Intercept response to cache result on completion
       const originalJson = res.json.bind(res);

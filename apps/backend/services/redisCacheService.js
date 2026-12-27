@@ -123,6 +123,24 @@ class RedisCacheService {
     }
 
     /**
+     * Set the key only if it does not exist yet (atomic across workers with Redis).
+     * @returns {Promise<boolean>} true when this call created the key
+     */
+    async setIfAbsent(key, value, ttlSeconds = 300) {
+        if (this.isConnected && this.client) {
+            try {
+                return (await this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds, 'NX')) === 'OK';
+            } catch (error) {
+                console.error(`❌ [REDIS] SetIfAbsent Error (${key}):`, error.message);
+            }
+        }
+        const local = this.localCache.get(key);
+        if (local && local.expiry > Date.now()) return false;
+        this.localCache.set(key, { data: value, expiry: Date.now() + (ttlSeconds * 1000) });
+        return true;
+    }
+
+    /**
      * Delete value from cache
      * @param {string} key 
      */

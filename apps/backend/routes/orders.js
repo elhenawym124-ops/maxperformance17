@@ -4042,8 +4042,8 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
     };
 
     // استخراج معاملات الفلترة والصفحات
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(Math.max(1, parseInt(req.query.limit, 10) || 20), 1000);
 
     // Performance: the orders page fires two `limit=1` probes just to read
     // pagination.total for the tab counters. Cache those tiny responses briefly
@@ -4086,7 +4086,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
     // لجلب الصفحة رقم P، نحتاج لجلب أول (P * limit) عنصر من الجدولين
     // ثم دمجهم، ترتيبهم، وأخذ الشريحة المناسبة.
     // تحسين: إذا كانت الصفحة الأولى، لا نحتاج لجلب أكثر من limit لكل جدول.
-    const fetchLimit = Math.max(limit, (page * limit) + limit);
+    const fetchLimit = Math.min(Math.max(limit, (page * limit) + limit), 100000);
 
     // Log only in development
     if (process.env.NODE_ENV !== 'production') {
