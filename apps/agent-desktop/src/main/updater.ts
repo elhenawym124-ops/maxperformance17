@@ -57,7 +57,12 @@ function trackRequests(): void {
     const forget = () => openRequests.delete(request);
     openRequests.add(request);
     // Not "close": Electron sends that as soon as the request is sent, before any answer.
-    request.on('response', (response) => response.on('end', forget));
+    request.on('response', (response) => {
+      response.on('end', forget);
+      // The library does not listen here when it asks for several parts at once, and a dropped connection then opens
+      // an error window. The request reports the same failure, so the library still falls back to a full download.
+      response.on('error', forget);
+    });
     request.on('abort', forget);
     request.on('error', forget);
     return request;

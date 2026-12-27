@@ -122,6 +122,13 @@ it('leaves requests that have finished alone', async () => {
   expect(failed).not.toHaveBeenCalled();
 });
 
+it('survives a connection that drops in the middle of a download', () => {
+  send();
+  const response = new EventEmitter();
+  request.emit('response', response);
+  expect(() => response.emit('error', new Error('net::ERR_CONNECTION_RESET'))).not.toThrow();
+});
+
 it('stops the wait once a check or a download has ended', async () => {
   for (const [event, value] of [
     ['update-not-available', { version: '1.0.0' }],
