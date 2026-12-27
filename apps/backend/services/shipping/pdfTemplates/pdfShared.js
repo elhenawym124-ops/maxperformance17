@@ -25,6 +25,15 @@ function AR(val) {
 }
 
 /**
+ * One line that never wraps: the font shrinks until the text fits its column.
+ */
+function fitLine(doc, text, x, y, { width, size, minSize = 5, align = 'right' }) {
+  let fontSize = size;
+  while (fontSize > minSize && doc.fontSize(fontSize).widthOfString(text, { features: true }) > width) fontSize -= 0.25;
+  return doc.fontSize(fontSize).text(text, x, y, { align, width, height: fontSize * 1.6, ellipsis: true });
+}
+
+/**
  * Ensure Arabic font is registered on the PDFKit document
  */
 function ensureArabicFont(doc) {
@@ -141,7 +150,7 @@ function drawBanner(doc, titleAr, titleEn, companyName) {
   ensureArabicFont(doc);
   // Title on right (Arabic)
   doc.fontSize(9.5).fillColor('#ffffff')
-    .text(`${AR(titleAr)} | ${titleEn}`, MARGIN + 6, MARGIN + 6, {
+    .text(AR(`${titleAr} | ${titleEn}`), MARGIN + 6, MARGIN + 6, {
       align: 'right',
       width: CONTENT_WIDTH - 12,
     });
@@ -167,6 +176,83 @@ function drawDivider(doc, y) {
     .stroke();
 }
 
+function formatPdfDate(value, includeTime = false) {
+  if (value === null || value === undefined || value === '') return '';
+  const dateObj = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(dateObj.getTime()) || dateObj.getTime() <= 0) return '';
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const datePart = `${pad(dateObj.getDate())}/${pad(dateObj.getMonth() + 1)}/${dateObj.getFullYear()}`;
+  if (!includeTime) return datePart;
+
+  const rawHours = dateObj.getHours();
+  const minutes = pad(dateObj.getMinutes());
+  const isPm = rawHours >= 12;
+  const hours12 = pad(rawHours % 12 === 0 ? 12 : rawHours % 12);
+  return `${datePart} ${hours12}:${minutes} ${isPm ? 'PM' : 'AM'}`;
+}
+
+function resolvePdfDateEntries(shipment, displayOptions = {}, printedAt = new Date()) {
+  const entries = [];
+  const includeTime = Boolean(displayOptions?.showDateTime);
+
+  if (displayOptions?.showOrderDate) {
+    const orderDateVal = shipment?.order?.createdAt || shipment?.createdAt;
+    entries.push({
+      kind: 'order',
+      labelAr: 'تاريخ الطلب:',
+      value: formatPdfDate(orderDateVal, includeTime) || '—',
+    });
+  }
+
+  if (displayOptions?.showPrintDate) {
+    entries.push({
+      kind: 'print',
+      labelAr: 'تاريخ الطباعة:',
+      value: formatPdfDate(printedAt || new Date(), includeTime) || '—',
+    });
+  }
+
+  return entries;
+}
+
+function expandPdfOrderItems(items, splitItemQuantityRows = false) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  if (!splitItemQuantityRows) return items;
+
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const expanded = [];
+
+  for (const item of items) {
+    const qty = Number(item?.quantity ?? 1);
+    if (!Number.isInteger(qty) || qty <= 1 || qty > 200) {
+      expanded.push(item);
+      continue;
+    }
+
+    const unitPrice = Number(item?.price ?? 0);
+    const lineTotal =
+      item?.total !== undefined && item?.total !== null && Number.isFinite(Number(item.total))
+        ? Number(item.total)
+        : round2(unitPrice * qty);
+    const perPiece = round2(lineTotal / qty);
+
+    for (let i = 0; i < qty; i += 1) {
+      const pieceTotal =
+        i === qty - 1 ? round2(lineTotal - perPiece * (qty - 1)) : perPiece;
+      expanded.push({
+        ...item,
+        quantity: 1,
+        total: pieceTotal,
+        __pieceIndex: i + 1,
+        __pieceCount: qty,
+      });
+    }
+  }
+
+  return expanded;
+}
+
 module.exports = {
   PAGE_WIDTH,
   PAGE_HEIGHT,
@@ -175,10 +261,14 @@ module.exports = {
   CONTENT_HEIGHT,
   FONT_PATH,
   AR,
+  fitLine,
   ensureArabicFont,
   drawCode128,
   generateQrBuffer,
   drawOuterBorder,
   drawBanner,
   drawDivider,
+  formatPdfDate,
+  resolvePdfDateEntries,
+  expandPdfOrderItems,
 };

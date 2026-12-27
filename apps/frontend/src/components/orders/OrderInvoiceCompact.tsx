@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { apiClient } from "../../services/apiClient";
 import InvoiceContent from "./InvoiceContent";
+import { WaybillDisplayQuickControls } from "./WaybillDisplayQuickControls";
 import { useInvoiceSettings } from "../../hooks/useInvoiceSettings";
 import { printClean } from "../../utils/printClean";
+import type { OrderDocumentDisplayOptions } from "../../utils/orderDocumentFormatting";
 
 interface Invoice {
   id: string;
@@ -29,6 +31,7 @@ interface Invoice {
   notes: string | null;
   order: {
     orderNumber: string;
+    createdAt?: string | null;
     total?: number;
     subtotal?: number;
     shipping?: number;
@@ -52,6 +55,12 @@ const OrderInvoiceCompact: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const { settings } = useInvoiceSettings();
+  const [displayOverrides, setDisplayOverrides] = useState<OrderDocumentDisplayOptions>({});
+  const effectiveSettings = useMemo(
+    () => ({ ...settings, ...displayOverrides }),
+    [settings, displayOverrides],
+  );
+  const printedAt = useMemo(() => new Date(), []);
 
   useEffect(() => {
     fetchInvoice();
@@ -118,10 +127,18 @@ const OrderInvoiceCompact: React.FC = () => {
         }
       `}</style>
 
-      <div className="no-print fixed top-4 right-4 z-50">
+      <div className="no-print fixed top-4 right-4 z-50 flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-card/95 p-2.5 shadow-lg backdrop-blur" dir="rtl">
+        <WaybillDisplayQuickControls
+          compact
+          idPrefix="compact-invoice"
+          value={effectiveSettings}
+          onChange={(patch) =>
+            setDisplayOverrides((prev) => ({ ...prev, ...patch }))
+          }
+        />
         <button
           onClick={() => printClean()}
-          className="bg-primary text-white px-6 py-3 rounded-lg shadow-lg hover:bg-primary transition-colors flex items-center gap-2"
+          className="bg-primary text-white px-4 py-2 rounded-lg shadow-xs hover:bg-primary/90 transition-colors flex items-center gap-2 text-xs font-bold cursor-pointer"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -134,7 +151,12 @@ const OrderInvoiceCompact: React.FC = () => {
       </div>
 
       <div className="invoice-page p-3 print:p-2">
-        <InvoiceContent invoice={invoice} settings={settings} compact />
+        <InvoiceContent
+          invoice={invoice}
+          settings={effectiveSettings}
+          printedAt={printedAt}
+          compact
+        />
       </div>
     </div>
   );

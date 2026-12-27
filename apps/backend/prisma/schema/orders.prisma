@@ -720,6 +720,10 @@ model OrderInvoiceSettings {
   showBarcodeOrderCode   Boolean  @default(true)
   showBarcodeShippingCode Boolean  @default(true)
   showCustomFields       Boolean  @default(false)
+  showOrderDate          Boolean  @default(false)
+  showPrintDate          Boolean  @default(false)
+  showDateTime           Boolean  @default(false)
+  splitItemQuantityRows  Boolean  @default(false)
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
     enableSequentialOrders Boolean  @default(false)

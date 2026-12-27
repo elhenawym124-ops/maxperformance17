@@ -409,13 +409,6 @@ const getAdDetails = async (req, res) => {
         ? aggregateMetaInsights(siblingMetaInsightsByAdId.get(siblingAd.id), goal)
         : aggregatePersistedInsights(siblingAd.facebookAdInsights || [], goal),
     }));
-    const verdict = buildAdVerdict(
-      summary,
-      previousSummary,
-      adSetSummary,
-      campaignSummary,
-      goal,
-    );
     const recommendations = buildAdDetailRecommendations({
       summary,
       previousSummary,
@@ -436,6 +429,16 @@ const getAdDetails = async (req, res) => {
       campaignSummary,
       dateRange,
     });
+    // The badge beside the ad's name repeats the decision under it, so the two cannot disagree.
+    const verdict =
+      decision.judgedBy === "RESULTS"
+        ? {
+            status: decision.status,
+            label: decision.label,
+            tone: decision.tone,
+            reason: decision.reason,
+          }
+        : buildAdVerdict(summary, previousSummary, adSetSummary, campaignSummary);
 
     res.json({
       success: true,

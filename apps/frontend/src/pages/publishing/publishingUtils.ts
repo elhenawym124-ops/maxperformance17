@@ -92,6 +92,17 @@ export const STATUS_FILTERS: { value: SocialPostStatusFilter; label: string }[] 
 export const targetKey = (platform: PlatformKey, ref: string): string =>
   `${platform}:${ref}`;
 
+const TIKTOK_PRIVACY_LABELS: Record<string, string> = {
+  PUBLIC_TO_EVERYONE: "عام",
+  MUTUAL_FOLLOW_FRIENDS: "الأصدقاء المتبادلون",
+  FOLLOWERS: "المتابعون",
+  SELF_ONLY: "أنا فقط",
+  PRIVATE_TO_EVERYONE: "خاص",
+};
+
+export const tiktokPrivacyLabel = (code: string): string =>
+  TIKTOK_PRIVACY_LABELS[code] || code;
+
 export function formatDateTime(value?: string | null): string {
   if (!value) return "…";
   const date = new Date(value);

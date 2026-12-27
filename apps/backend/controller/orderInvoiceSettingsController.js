@@ -63,7 +63,11 @@ const updateSettings = async (req, res) => {
       'fontFamily',
       'showBarcodeOrderCode',
       'showBarcodeShippingCode',
-      'showCustomFields'
+      'showCustomFields',
+      'showOrderDate',
+      'showPrintDate',
+      'showDateTime',
+      'splitItemQuantityRows'
     ];
 
     const filteredData = {};

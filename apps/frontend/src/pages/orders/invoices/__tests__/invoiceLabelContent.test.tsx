@@ -70,4 +70,83 @@ describe("InvoiceContent label", () => {
     expect(screen.getByText("ملاحظات")).toBeInTheDocument();
     expect(screen.getByText("اتصل قبل التوصيل")).toBeInTheDocument();
   });
+
+  it("hides date bar by default and shows order date, print date, or both per settings", () => {
+    const orderCreatedAt = new Date(2026, 11, 20, 14, 0, 0).toISOString();
+    const issueDate = new Date(2026, 11, 24, 10, 0, 0).toISOString();
+    const printedAt = new Date(2026, 11, 26, 9, 30, 0);
+    const inv = baseInvoice({
+      issueDate,
+      order: {
+        orderNumber: "ORD-1",
+        createdAt: orderCreatedAt,
+        orderItems: [
+          { id: "1", productName: "منتج أول", productSku: "SKU-1", quantity: 1, price: 100, total: 100 },
+        ],
+      },
+    });
+
+    const { rerender } = render(<InvoiceContent invoice={inv} printedAt={printedAt} compact />);
+    expect(screen.queryByTestId("invoice-dates-bar")).not.toBeInTheDocument();
+
+    rerender(
+      <InvoiceContent
+        invoice={inv}
+        printedAt={printedAt}
+        settings={{ showOrderDate: true, showPrintDate: false }}
+        compact
+      />,
+    );
+    expect(screen.getByTestId("invoice-date-order")).toHaveTextContent("20/12/2026");
+    expect(screen.queryByTestId("invoice-date-print")).not.toBeInTheDocument();
+
+    rerender(
+      <InvoiceContent
+        invoice={inv}
+        printedAt={printedAt}
+        settings={{ showOrderDate: false, showPrintDate: true, showDateTime: true }}
+        compact
+      />,
+    );
+    expect(screen.queryByTestId("invoice-date-order")).not.toBeInTheDocument();
+    expect(screen.getByTestId("invoice-date-print")).toHaveTextContent("26/12/2026 - 09:30 ص");
+
+    rerender(
+      <InvoiceContent
+        invoice={inv}
+        printedAt={printedAt}
+        settings={{ showOrderDate: true, showPrintDate: true }}
+        compact
+      />,
+    );
+    expect(screen.getByTestId("invoice-date-order")).toHaveTextContent("20/12/2026");
+    expect(screen.getByTestId("invoice-date-print")).toHaveTextContent("26/12/2026");
+  });
+
+  it("splits multi-quantity items into separate rows when splitItemQuantityRows is enabled", () => {
+    const inv = baseInvoice({
+      order: {
+        orderNumber: "ORD-2",
+        orderItems: [
+          { id: "1", productName: "بوت شتوي", productSku: "BT-1", quantity: 3, price: 300, total: 900 },
+        ],
+      },
+    });
+
+    const { rerender } = render(
+      <InvoiceContent invoice={inv} settings={{ splitItemQuantityRows: false }} />,
+    );
+    expect(screen.getAllByText(/بوت شتوي/)).toHaveLength(1);
+    expect(screen.queryByTestId("item-piece-badge")).not.toBeInTheDocument();
+
+    rerender(
+      <InvoiceContent invoice={inv} settings={{ splitItemQuantityRows: true }} />,
+    );
+    expect(screen.getAllByText(/بوت شتوي/)).toHaveLength(3);
+    expect(screen.getAllByTestId("item-piece-badge").map((el) => el.textContent)).toEqual([
+      "(1/3)",
+      "(2/3)",
+      "(3/3)",
+    ]);
+  });
 });

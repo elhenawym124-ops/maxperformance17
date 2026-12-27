@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../../services/apiClient";
@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { ArrowLeft, Download, Mail, Printer } from "lucide-react";
 import InvoiceContent from "./InvoiceContent";
+import { WaybillDisplayQuickControls } from "./WaybillDisplayQuickControls";
 import { useInvoiceSettings } from "../../hooks/useInvoiceSettings";
 import { printClean } from "../../utils/printClean";
+import type { OrderDocumentDisplayOptions } from "../../utils/orderDocumentFormatting";
 
 interface InvoiceData {
   id: string;
@@ -36,6 +38,7 @@ interface InvoiceData {
   printCount: number;
   order?: {
     orderNumber?: string;
+    createdAt?: string | null;
     status?: string;
     total?: number | string;
     subtotal?: number | string;
@@ -77,6 +80,12 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
 
   const [invoice, setInvoice] = useState<InvoiceData | null>(null);
   const { settings } = useInvoiceSettings();
+  const [displayOverrides, setDisplayOverrides] = useState<OrderDocumentDisplayOptions>({});
+  const effectiveSettings = useMemo(
+    () => ({ ...settings, ...displayOverrides }),
+    [settings, displayOverrides],
+  );
+  const printedAt = useMemo(() => new Date(), []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [printing, setPrinting] = useState(false);
@@ -196,23 +205,37 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
         }
       `}</style>
 
-      <div className="no-print mb-4 flex gap-2 flex-wrap max-w-[210mm] mx-auto">
-        <Button variant="outline" onClick={() => navigate(-1)}>
-          <ArrowLeft className="size-4" /> {t("orders.invoice.back")}
-        </Button>
-        <Button onClick={handlePrint} disabled={printing}>
-          <Printer className="size-4" /> {t("orders.invoice.print")}
-        </Button>
-        <Button variant="outline" onClick={handleEmail}>
-          <Mail className="size-4" /> {t("orders.invoice.email")}
-        </Button>
-        <Button variant="outline" onClick={handlePrint}>
-          <Download className="size-4" /> {t("orders.invoice.downloadPdf")}
-        </Button>
+      <div className="no-print mb-4 flex gap-2 flex-wrap items-center justify-between max-w-[210mm] mx-auto">
+        <div className="flex gap-2 flex-wrap items-center">
+          <Button variant="outline" onClick={() => navigate(-1)}>
+            <ArrowLeft className="size-4" /> {t("orders.invoice.back")}
+          </Button>
+          <Button onClick={handlePrint} disabled={printing}>
+            <Printer className="size-4" /> {t("orders.invoice.print")}
+          </Button>
+          <Button variant="outline" onClick={handleEmail}>
+            <Mail className="size-4" /> {t("orders.invoice.email")}
+          </Button>
+          <Button variant="outline" onClick={handlePrint}>
+            <Download className="size-4" /> {t("orders.invoice.downloadPdf")}
+          </Button>
+        </div>
+        <WaybillDisplayQuickControls
+          compact
+          idPrefix="single-invoice"
+          value={effectiveSettings}
+          onChange={(patch) =>
+            setDisplayOverrides((prev) => ({ ...prev, ...patch }))
+          }
+        />
       </div>
 
       <div className="invoice-page p-3 print:p-2">
-        <InvoiceContent invoice={invoice} settings={settings} />
+        <InvoiceContent
+          invoice={invoice}
+          settings={effectiveSettings}
+          printedAt={printedAt}
+        />
       </div>
     </div>
   );

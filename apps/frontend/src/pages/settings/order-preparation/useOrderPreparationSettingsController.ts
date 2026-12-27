@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../../services/apiClient";
 import { useAuth } from "../../../hooks/useAuthSimple";
+import { clearInvoiceSettingsCache } from "../../../hooks/useInvoiceSettings";
 import { tToast } from "../../../utils/i18n-toast";
 import {
   DEFAULT_SETTINGS,
@@ -36,17 +37,34 @@ export function useOrderPreparationSettingsController() {
       }
       try {
         setLoading(true);
-        const [companyRes, warehousesRes, preparationStatusesRes, shippingRes] = await Promise.all([
+        const [companyRes, warehousesRes, preparationStatusesRes, shippingRes, invoiceSettingsRes] = await Promise.all([
           apiClient.get("/companies/current"),
           apiClient.get("/warehouses"),
           apiClient.get("/order-status?statusType=preparation"),
           apiClient.get("/order-status?statusType=shipping"),
+          apiClient.get("/order-invoice-settings").catch(() => null),
         ]);
 
         if (!active) return;
 
         const companySettings = companyRes.data?.data?.settings || {};
-        setSettings(buildSettingsState(companySettings?.orderPreparation || undefined));
+        const invData = invoiceSettingsRes?.data?.data;
+        const basePrepState = buildSettingsState(companySettings?.orderPreparation || undefined);
+        if (invData && typeof invData === "object") {
+          if (typeof invData.showOrderDate === "boolean") {
+            basePrepState.slipDocument.showOrderDate = invData.showOrderDate;
+          }
+          if (typeof invData.showPrintDate === "boolean") {
+            basePrepState.slipDocument.showPrintDate = invData.showPrintDate;
+          }
+          if (typeof invData.showDateTime === "boolean") {
+            basePrepState.slipDocument.showDateTime = invData.showDateTime;
+          }
+          if (typeof invData.splitItemQuantityRows === "boolean") {
+            basePrepState.slipDocument.splitItemQuantityRows = invData.splitItemQuantityRows;
+          }
+        }
+        setSettings(basePrepState);
 
         const warehousesPayload: Array<{ id?: string | number; name?: string | null }> =
           Array.isArray(warehousesRes.data?.data) ? warehousesRes.data.data : [];
@@ -106,9 +124,20 @@ export function useOrderPreparationSettingsController() {
     }
     try {
       setSaving(true);
-      await apiClient.put(`/companies/${companyId}`, {
-        settings: { orderPreparation: settings },
-      });
+      await Promise.all([
+        apiClient.put(`/companies/${companyId}`, {
+          settings: { orderPreparation: settings },
+        }),
+        apiClient
+          .put("/order-invoice-settings", {
+            showOrderDate: settings.slipDocument.showOrderDate,
+            showPrintDate: settings.slipDocument.showPrintDate,
+            showDateTime: settings.slipDocument.showDateTime,
+            splitItemQuantityRows: settings.slipDocument.splitItemQuantityRows,
+          })
+          .catch(() => null),
+      ]);
+      clearInvoiceSettingsCache(companyId);
       tToast.success("OrderPreparationSettings.success_save_1e4d");
     } catch {
       tToast.error("OrderPreparationSettings.failed_save_8951");

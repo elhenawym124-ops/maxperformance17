@@ -13,6 +13,10 @@ const {
   drawOuterBorder,
   drawBanner,
   drawDivider,
+  fitLine,
+  formatPdfDate,
+  resolvePdfDateEntries,
+  expandPdfOrderItems,
 } = require('./pdfShared');
 const { getCarrierLabel } = require('../../../utils/carrierLabels');
 
@@ -21,8 +25,9 @@ const { getCarrierLabel } = require('../../../utils/carrierLabels');
  * @param {PDFDocument} doc
  * @param {Object} shipment
  * @param {Buffer|null} qrBuffer
+ * @param {Object} [options]
  */
-function renderInvoicePage(doc, shipment, qrBuffer) {
+function renderInvoicePage(doc, shipment, qrBuffer, options = {}) {
   ensureArabicFont(doc);
   drawOuterBorder(doc);
 
@@ -39,21 +44,29 @@ function renderInvoicePage(doc, shipment, qrBuffer) {
 
   // Invoice Metadata Header
   let curY = MARGIN + 28;
-  const issueDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' });
-
-  doc.rect(MARGIN, curY, CONTENT_WIDTH, 20).fill('#f8fafc');
-  doc.fontSize(7.5).fillColor('#0f172a')
-    .text(`${AR('رقم الفاتورة/الشحنة:')} ${trackingNumber}`, MARGIN + CONTENT_WIDTH / 2, curY + 5, {
-      align: 'right',
-      width: CONTENT_WIDTH / 2 - 6,
+  const displayOptions = options.displayOptions || {};
+  const configuredDateEntries = resolvePdfDateEntries(
+    shipment,
+    displayOptions,
+    options.printedAt,
+  );
+  // Chosen dates get a row each under the order number, so nothing is cut.
+  const metaHeight = Math.max(20, 4 + (configuredDateEntries.length + 1) * 8.5);
+  doc.rect(MARGIN, curY, CONTENT_WIDTH, metaHeight).fill('#f8fafc');
+  doc.fillColor('#0f172a');
+  fitLine(doc, AR(`رقم الفاتورة/الشحنة: ${trackingNumber}`), MARGIN + CONTENT_WIDTH / 2, curY + 5, { width: CONTENT_WIDTH / 2 - 6, size: 7.5 });
+  const splitItemQuantityRows = Boolean(displayOptions.splitItemQuantityRows);
+  const metaColumn = { width: CONTENT_WIDTH / 2 - 10, size: 7.5, align: 'left' };
+  doc.fillColor('#475569');
+  if (configuredDateEntries.length > 0) {
+    [`الطلب: ${orderRef}`, ...configuredDateEntries.map((entry) => `${entry.labelAr} ${entry.value}`)].forEach((line, row) => {
+      fitLine(doc, AR(line), MARGIN + 6, curY + 1 + row * 8.5, { ...metaColumn, size: 7 });
     });
-  doc.fontSize(7.5).fillColor('#475569')
-    .text(`${AR('التاريخ:')} ${issueDate} | ${AR('الطلب:')} ${orderRef}`, MARGIN + 6, curY + 5, {
-      align: 'left',
-      width: CONTENT_WIDTH / 2 - 10,
-    });
+  } else {
+    fitLine(doc, AR(`التاريخ: ${formatPdfDate(options.printedAt || new Date())} | الطلب: ${orderRef}`), MARGIN + 6, curY + 5, metaColumn);
+  }
 
-  curY += 22;
+  curY += metaHeight + 2;
   drawDivider(doc, curY);
 
   // Customer / Consignee Block
@@ -67,11 +80,11 @@ function renderInvoicePage(doc, shipment, qrBuffer) {
   const recAddress = `${shipment.destinationAddress || '—'}${shipment.destinationCity ? ` - ${shipment.destinationCity}` : ''} (${shipment.destinationGovernorate || 'القاهرة'})`;
 
   doc.fontSize(8.5).fillColor('#0f172a')
-    .text(`${AR('الاسم:')} ${AR(recName)} | ${AR('الهاتف:')} ${recPhone}`, MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
+    .text(AR(`الاسم: ${recName} | الهاتف: ${recPhone}`), MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
 
   curY += 12;
   doc.fontSize(7.5).fillColor('#334155')
-    .text(`${AR('العنوان:')} ${AR(recAddress)}`, MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
+    .text(AR(`العنوان: ${recAddress}`), MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
 
   curY += 14;
   drawDivider(doc, curY);
@@ -87,24 +100,48 @@ function renderInvoicePage(doc, shipment, qrBuffer) {
   curY += 17;
 
   // Items Rendering
-  const items = shipment.order?.orderItems || shipment.order?.items || [];
+  const rawItems = shipment.order?.orderItems || shipment.order?.items || [];
+  const items = expandPdfOrderItems(rawItems, splitItemQuantityRows);
+  const maxRows = splitItemQuantityRows ? 4 : 3;
+  const rowHeight = splitItemQuantityRows ? 13 : 14;
+  const rowTextY = splitItemQuantityRows ? 2 : 2.5;
+  const rowTextHeight = splitItemQuantityRows ? 11 : 12;
   const codAmount = Number(shipment.codAmount || 0);
   const shippingFee = Number(shipment.cost || 0);
   const itemsSubtotal = Math.max(0, codAmount - shippingFee);
 
-  if (items.length > 0) {
-    items.slice(0, 3).forEach((item) => {
-      const itemName = item.productName || item.name || item.productSku || 'صنف';
-      const itemQty = item.quantity || 1;
-      const itemPrice = Number(item.price !== undefined ? item.price : (item.total || 0)).toFixed(2);
+  // One row per piece can overflow the page: the last row then says how many pieces are left.
+  const overflows = splitItemQuantityRows && items.length > maxRows;
+  const visibleItems = overflows ? items.slice(0, maxRows - 1) : items.slice(0, maxRows);
 
-      doc.rect(MARGIN + 4, curY, CONTENT_WIDTH - 8, 14).fill('#ffffff');
+  if (items.length > 0) {
+    visibleItems.forEach((item) => {
+      const baseName = item.productName || item.name || item.productSku || 'صنف';
+      const pieceTag =
+        item.__pieceCount && item.__pieceCount > 1
+          ? ` (${item.__pieceIndex}/${item.__pieceCount})`
+          : '';
+      const itemName = `${baseName}${pieceTag}`;
+      const itemQty = item.quantity || 1;
+      const itemPrice = Number(
+        item.__pieceCount && item.__pieceCount > 1
+          ? (item.total !== undefined ? item.total : (item.price || 0))
+          : (item.price !== undefined ? item.price : (item.total || 0))
+      ).toFixed(2);
+
+      doc.rect(MARGIN + 4, curY, CONTENT_WIDTH - 8, rowHeight).fill('#ffffff');
       doc.fontSize(7).fillColor('#1e293b')
-        .text(AR(itemName), MARGIN + 6, curY + 2.5, { align: 'right', width: 140, height: 12 })
-        .text(String(itemQty), MARGIN + 150, curY + 2.5, { align: 'center', width: 30 })
-        .text(`${itemPrice}`, MARGIN + 185, curY + 2.5, { align: 'center', width: CONTENT_WIDTH - 195 });
-      curY += 14;
+        .text(AR(itemName), MARGIN + 6, curY + rowTextY, { align: 'right', width: 140, height: rowTextHeight })
+        .text(String(itemQty), MARGIN + 150, curY + rowTextY, { align: 'center', width: 30 })
+        .text(`${itemPrice}`, MARGIN + 185, curY + rowTextY, { align: 'center', width: CONTENT_WIDTH - 195 });
+      curY += rowHeight;
     });
+    if (overflows) {
+      const hiddenPieces = items.slice(maxRows - 1).reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+      doc.fontSize(7).fillColor('#1e293b')
+        .text(AR(`+${hiddenPieces} قطع أخرى`), MARGIN + 6, curY + rowTextY, { align: 'right', width: 140, height: rowTextHeight });
+      curY += rowHeight;
+    }
   } else {
     // Single row fallback
     const desc = shipment.contentDescription || 'طرد شحن منتجات تجارية';

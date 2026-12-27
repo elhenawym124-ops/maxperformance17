@@ -33,6 +33,10 @@ export interface PreparationSlipDocumentSettings {
   showItemSize: boolean;
   showItemPrice: boolean;
   showItemTotal: boolean;
+  showOrderDate: boolean;
+  showPrintDate: boolean;
+  showDateTime: boolean;
+  splitItemQuantityRows: boolean;
   preparationInstructions: string;
   footerNote: string;
 }
@@ -92,6 +96,10 @@ export const DEFAULT_SLIP_DOCUMENT_SETTINGS: PreparationSlipDocumentSettings = {
   showItemSize: true,
   showItemPrice: true,
   showItemTotal: true,
+  showOrderDate: false,
+  showPrintDate: false,
+  showDateTime: false,
+  splitItemQuantityRows: false,
   preparationInstructions: "راجع الكمية والمقاس واللون قبل التسليم.",
   footerNote: "تم إنشاء هذا المستند تلقائياً من إدارة الطلبات.",
 };

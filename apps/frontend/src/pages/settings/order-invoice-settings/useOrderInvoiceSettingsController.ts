@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../hooks/useAuthSimple";
+import { setCachedInvoiceSettings } from "../../../hooks/useInvoiceSettings";
 import { apiClient } from "../../../services/apiClient";
 import {
   createBarcodeFlags,
@@ -49,8 +50,12 @@ export function useOrderInvoiceSettingsController() {
         apiClient.get("/companies/current"),
       ]);
 
+      const normalizedInv = invoiceRes.data?.success
+        ? normalizeInvoice(invoiceRes.data.data)
+        : defaultInvoice;
+
       if (invoiceRes.data?.success) {
-        setInvoice(normalizeInvoice(invoiceRes.data.data));
+        setInvoice(normalizedInv);
       }
 
       const company = companyRes.data?.data;
@@ -65,7 +70,18 @@ export function useOrderInvoiceSettingsController() {
           : {};
 
       setRawPreparation(orderPreparation);
-      setSlip(normalizeSlip(orderPreparation?.slipDocument, t));
+      setSlip(
+        normalizeSlip(
+          {
+            ...(orderPreparation?.slipDocument || {}),
+            showOrderDate: normalizedInv.showOrderDate,
+            showPrintDate: normalizedInv.showPrintDate,
+            showDateTime: normalizedInv.showDateTime,
+            splitItemQuantityRows: normalizedInv.splitItemQuantityRows,
+          },
+          t,
+        ),
+      );
     } catch (error) {
       console.error(error);
       setMessage({
@@ -94,18 +110,31 @@ export function useOrderInvoiceSettingsController() {
       setSaving(true);
       setMessage(null);
 
-      await Promise.all([
+      const syncedSlip: SlipSettings = {
+        ...slip,
+        showOrderDate: invoice.showOrderDate,
+        showPrintDate: invoice.showPrintDate,
+        showDateTime: invoice.showDateTime,
+        splitItemQuantityRows: invoice.splitItemQuantityRows,
+      };
+
+      const [invoiceSaveRes] = await Promise.all([
         apiClient.put("/order-invoice-settings", invoice),
         apiClient.put(`/companies/${companyId}`, {
           settings: {
-            orderPreparation: { ...rawPreparation, slipDocument: slip },
+            orderPreparation: { ...rawPreparation, slipDocument: syncedSlip },
           },
         }),
       ]);
 
+      const savedInvoice = normalizeInvoice(invoiceSaveRes?.data?.data || invoice);
+      setInvoice(savedInvoice);
+      setSlip(syncedSlip);
+      setCachedInvoiceSettings(savedInvoice, companyId);
+
       setRawPreparation((prev) => ({
         ...prev,
-        slipDocument: slip,
+        slipDocument: syncedSlip,
       }));
       setMessage({
         type: "success",
@@ -133,7 +162,16 @@ export function useOrderInvoiceSettingsController() {
       setMessage(null);
 
       const response = await apiClient.post("/order-invoice-settings/reset", {});
-      setInvoice(normalizeInvoice(response.data?.data));
+      const resetNormalized = normalizeInvoice(response.data?.data);
+      setInvoice(resetNormalized);
+      setSlip((prev) => ({
+        ...prev,
+        showOrderDate: resetNormalized.showOrderDate,
+        showPrintDate: resetNormalized.showPrintDate,
+        showDateTime: resetNormalized.showDateTime,
+        splitItemQuantityRows: resetNormalized.splitItemQuantityRows,
+      }));
+      setCachedInvoiceSettings(resetNormalized, companyId);
       setMessage({
         type: "success",
         text: t("orderInvoiceSettings.k_86"),
@@ -152,10 +190,30 @@ export function useOrderInvoiceSettingsController() {
 
   const updateInvoice = useCallback((updates: Partial<InvoiceSettings>) => {
     setInvoice((prev) => ({ ...prev, ...updates }));
+    const sharedUpdates: Partial<SlipSettings> = {};
+    if (updates.showOrderDate !== undefined) sharedUpdates.showOrderDate = updates.showOrderDate;
+    if (updates.showPrintDate !== undefined) sharedUpdates.showPrintDate = updates.showPrintDate;
+    if (updates.showDateTime !== undefined) sharedUpdates.showDateTime = updates.showDateTime;
+    if (updates.splitItemQuantityRows !== undefined) {
+      sharedUpdates.splitItemQuantityRows = updates.splitItemQuantityRows;
+    }
+    if (Object.keys(sharedUpdates).length > 0) {
+      setSlip((prev) => ({ ...prev, ...sharedUpdates }));
+    }
   }, []);
 
   const updateSlip = useCallback((updates: Partial<SlipSettings>) => {
     setSlip((prev) => ({ ...prev, ...updates }));
+    const sharedUpdates: Partial<InvoiceSettings> = {};
+    if (updates.showOrderDate !== undefined) sharedUpdates.showOrderDate = updates.showOrderDate;
+    if (updates.showPrintDate !== undefined) sharedUpdates.showPrintDate = updates.showPrintDate;
+    if (updates.showDateTime !== undefined) sharedUpdates.showDateTime = updates.showDateTime;
+    if (updates.splitItemQuantityRows !== undefined) {
+      sharedUpdates.splitItemQuantityRows = updates.splitItemQuantityRows;
+    }
+    if (Object.keys(sharedUpdates).length > 0) {
+      setInvoice((prev) => ({ ...prev, ...sharedUpdates }));
+    }
   }, []);
 
   const invoiceSummary = `${invoice.pdfPageSize} / ${

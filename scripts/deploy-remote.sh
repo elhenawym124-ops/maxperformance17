@@ -1524,6 +1524,16 @@ fi
 if [ -n "$PM2_BIN" ]; then
   echo "💾 Saving PM2 process list..."
   "$PM2_BIN" save || echo "⚠️ PM2 save failed"
+
+  # Nightly recycle against slow memory leaks, one instance at a time. A running
+  # deploy holds the lock and restarts the backend anyway, so that night is skipped.
+  echo "🌙 Installing the nightly rolling reload..."
+  sudo tee /etc/cron.d/maxp-nightly-reload >/dev/null <<CRON || echo "⚠️ Nightly reload was not installed"
+# Installed by scripts/deploy-remote.sh
+PATH=$(dirname "$PM2_BIN"):/usr/bin:/bin
+0 4 * * * $(id -un) (date; flock -n /tmp/maxp-production-deploy.lock pm2 reload maxp-backend) >> /var/www/backend2/logs/nightly-reload.log 2>&1
+CRON
+  sudo chmod 644 /etc/cron.d/maxp-nightly-reload || true
 fi
 
 # Sync Nginx configs from the repo and reload after backend is healthy

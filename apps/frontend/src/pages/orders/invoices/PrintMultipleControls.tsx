@@ -1,11 +1,15 @@
 import React from "react";
 import { PrinterIcon } from "@heroicons/react/24/outline";
 import { PrintLayout } from "./printLayoutConfig";
+import { WaybillDisplayQuickControls } from "../../../components/orders/WaybillDisplayQuickControls";
+import type { OrderDocumentDisplayOptions } from "../../../utils/orderDocumentFormatting";
 
 interface PrintMultipleControlsProps {
   printLayout: PrintLayout;
   autoLayout: boolean;
   onLayoutChange: (layout: PrintLayout) => void;
+  displayOptions?: OrderDocumentDisplayOptions;
+  onDisplayOptionsChange?: (patch: Partial<OrderDocumentDisplayOptions>) => void;
   onPrint: () => void;
   totalInvoicesCount: number;
   totalSlotsCount: number;
@@ -16,6 +20,8 @@ export const PrintMultipleControls: React.FC<PrintMultipleControlsProps> = ({
   printLayout,
   autoLayout,
   onLayoutChange,
+  displayOptions,
+  onDisplayOptionsChange,
   onPrint,
   totalInvoicesCount,
   totalSlotsCount,
@@ -23,7 +29,7 @@ export const PrintMultipleControls: React.FC<PrintMultipleControlsProps> = ({
 }) => {
   return (
     <div
-      className="no-print fixed top-4 right-4 z-50 flex items-center gap-3 bg-card/95 backdrop-blur border border-border/70 p-3 rounded-xl shadow-lg text-foreground animate-in fade-in duration-150"
+      className="no-print fixed top-4 right-4 z-50 flex flex-wrap items-end gap-3 bg-card/95 backdrop-blur border border-border/70 p-3 rounded-xl shadow-lg text-foreground animate-in fade-in duration-150 max-w-[calc(100vw-2rem)]"
       dir="rtl"
     >
       <div className="flex flex-col gap-1">
@@ -34,6 +40,7 @@ export const PrintMultipleControls: React.FC<PrintMultipleControlsProps> = ({
           )}
         </label>
         <select
+          aria-label="تنسيق الطباعة"
           value={printLayout}
           onChange={(e) => onLayoutChange(e.target.value as PrintLayout)}
           className="border border-border/70 rounded-lg px-2.5 py-1.5 text-xs bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary font-medium cursor-pointer"
@@ -47,10 +54,18 @@ export const PrintMultipleControls: React.FC<PrintMultipleControlsProps> = ({
         </span>
       </div>
 
+      {onDisplayOptionsChange && (
+        <WaybillDisplayQuickControls
+          value={displayOptions}
+          onChange={onDisplayOptionsChange}
+          idPrefix="print-multiple"
+        />
+      )}
+
       <button
         type="button"
         onClick={onPrint}
-        className="bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2.5 rounded-xl transition-colors flex items-center gap-2 text-xs font-bold shadow-xs mt-auto h-[38px] cursor-pointer"
+        className="bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2.5 rounded-xl transition-colors flex items-center gap-2 text-xs font-bold shadow-xs h-[38px] cursor-pointer"
       >
         <PrinterIcon className="w-4 h-4" />
         <span>طباعة ({totalInvoicesCount})</span>

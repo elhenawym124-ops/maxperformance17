@@ -15481,6 +15481,20 @@ declare module 'react-i18next' {
         k_56: string;
         showCustomFields: string;
         showCustomFieldsDesc: string;
+        waybillOptionsTitle: string;
+        waybillOptionsDesc: string;
+        dateDisplayLabel: string;
+        dateDisplayNone: string;
+        dateDisplayOrder: string;
+        dateDisplayPrint: string;
+        dateDisplayBoth: string;
+        showDateTimeLabel: string;
+        showDateTimeDesc: string;
+        quantityDisplayLabel: string;
+        quantityDisplayGrouped: string;
+        quantityDisplaySplit: string;
+        quantityDisplayGroupedHint: string;
+        quantityDisplaySplitHint: string;
         k_57: string;
         k_58: string;
         k_59: string;
@@ -17474,6 +17488,8 @@ declare module 'react-i18next' {
         shippingCode: string;
         shippingCost: string;
         amountToCollect: string;
+        orderDate: string;
+        printDate: string;
       };
       procurement: {
         dashboard: {

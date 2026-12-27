@@ -7,14 +7,42 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { PreparationSlipDocumentSettings } from "./types";
+import {
+  expandOrderDocumentItems,
+  resolveOrderDocumentDates,
+} from "../../../utils/orderDocumentFormatting";
 
 export interface OrderPreparationSlipLivePreviewProps {
   slipDocument: PreparationSlipDocumentSettings;
 }
 
+const SAMPLE_ORDER_DATE = "2026-12-25T14:30:00";
+const SAMPLE_PRINT_DATE = "2026-12-26T10:15:00";
+const SAMPLE_ITEMS = [
+  {
+    id: "sample-1",
+    sku: "SKU-001",
+    productName: "حذاء كلاسيكي أنيق",
+    color: "رصاصي",
+    size: "37",
+    quantity: 2,
+    price: 360,
+    total: 720,
+  },
+];
+
 export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLivePreviewProps> = ({
   slipDocument,
 }) => {
+  const dateEntries = resolveOrderDocumentDates({
+    orderDate: SAMPLE_ORDER_DATE,
+    printedAt: SAMPLE_PRINT_DATE,
+    settings: slipDocument,
+  });
+  const previewRows = expandOrderDocumentItems(
+    SAMPLE_ITEMS,
+    Boolean(slipDocument.splitItemQuantityRows),
+  );
   return (
     <Card className="border-border/80 bg-white dark:border-border dark:bg-muted xl:sticky xl:top-4 xl:self-start">
       <CardHeader>
@@ -49,6 +77,18 @@ export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLiveP
               <p className="mt-1 text-xs text-foreground">
                 اسم الشركة: متجر ماكس بيرفورمانس
               </p>
+            )}
+            {dateEntries.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-foreground">
+                {dateEntries.map((entry) => (
+                  <span key={entry.kind}>
+                    {entry.label}:{" "}
+                    <span dir="ltr" className="font-mono">
+                      {entry.value}
+                    </span>
+                  </span>
+                ))}
+              </div>
             )}
             <p className="mt-0.5 text-xs text-muted-foreground">
               {slipDocument.documentSubtitle}
@@ -92,39 +132,46 @@ export const OrderPreparationSlipLivePreview: React.FC<OrderPreparationSlipLiveP
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-border">
-                {slipDocument.showItemSku && (
-                  <td className="p-1.5 font-mono text-[11px] text-muted-foreground">
-                    SKU-001
-                  </td>
-                )}
-                {slipDocument.showItemDetails && (
-                  <td className="p-1.5 font-medium text-foreground">
-                    حذاء كلاسيكي أنيق
-                  </td>
-                )}
-                {slipDocument.showItemColor && (
-                  <td className="p-1.5 text-foreground">رصاصي</td>
-                )}
-                {slipDocument.showItemSize && (
+              {previewRows.map((row) => (
+                <tr key={row.id} className="border-b border-border">
+                  {slipDocument.showItemSku && (
+                    <td className="p-1.5 font-mono text-[11px] text-muted-foreground">
+                      {row.sku}
+                    </td>
+                  )}
+                  {slipDocument.showItemDetails && (
+                    <td className="p-1.5 font-medium text-foreground">
+                      {row.productName}
+                      {row.__pieceCount && row.__pieceCount > 1 && (
+                        <span className="ms-1 text-[10px] font-bold text-muted-foreground">
+                          ({row.__pieceIndex}/{row.__pieceCount})
+                        </span>
+                      )}
+                    </td>
+                  )}
+                  {slipDocument.showItemColor && (
+                    <td className="p-1.5 text-foreground">{row.color}</td>
+                  )}
+                  {slipDocument.showItemSize && (
+                    <td className="p-1.5 font-mono tabular-nums text-foreground">
+                      {row.size}
+                    </td>
+                  )}
                   <td className="p-1.5 font-mono tabular-nums text-foreground">
-                    37
+                    {row.quantity}
                   </td>
-                )}
-                <td className="p-1.5 font-mono tabular-nums text-foreground">
-                  1
-                </td>
-                {slipDocument.showItemPrice && (
-                  <td className="p-1.5 font-mono tabular-nums text-foreground">
-                    720 ج.م
-                  </td>
-                )}
-                {slipDocument.showItemTotal && (
-                  <td className="p-1.5 font-mono tabular-nums font-bold text-foreground">
-                    720 ج.م
-                  </td>
-                )}
-              </tr>
+                  {slipDocument.showItemPrice && (
+                    <td className="p-1.5 font-mono tabular-nums text-foreground">
+                      {row.price} ج.م
+                    </td>
+                  )}
+                  {slipDocument.showItemTotal && (
+                    <td className="p-1.5 font-mono tabular-nums font-bold text-foreground">
+                      {row.total} ج.م
+                    </td>
+                  )}
+                </tr>
+              ))}
             </tbody>
           </table>
 

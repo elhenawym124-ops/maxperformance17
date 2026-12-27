@@ -25,6 +25,7 @@ export interface GuestOrderPrint {
   notes?: string | null;
   metadata?: any;
   shippingAddress?: any;
+  createdAt?: string | null;
   items?: Array<{
     productName?: string;
     productSku?: string | null;

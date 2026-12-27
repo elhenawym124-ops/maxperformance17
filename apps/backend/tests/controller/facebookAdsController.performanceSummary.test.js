@@ -500,6 +500,54 @@ describe("facebookAdsController.getPerformanceSummary", () => {
     expect(res.payload.data.quality.available).toBe(true);
   });
 
+  test("the badge of a messages ad says what its decision says", async () => {
+    const campaign = {
+      id: "campaign-local",
+      facebookCampaignId: "campaign",
+      name: "Chats",
+      objective: "OUTCOME_ENGAGEMENT",
+      status: "ACTIVE",
+      facebookAdAccount: { id: "local-ad-account", accountId: "1" },
+    };
+    mockPrisma.facebookAd.findFirst.mockResolvedValue({
+      id: "ad-local",
+      facebookAdId: "ad",
+      name: "Photo",
+      status: "ACTIVE",
+      facebookAdInsights: [],
+      facebookAdset: { id: "set", facebookAdSetId: "set", name: "Set", status: "ACTIVE", optimizationGoal: "CONVERSATIONS", facebookCampaign: campaign },
+    });
+    mockPrisma.facebookAd.findMany.mockResolvedValue([]);
+    mockPrisma.facebookAdInsight.findMany.mockResolvedValue([]);
+    mockGetAdQualityMetrics.mockResolvedValue({ success: false });
+    const read = async (chats) => {
+      const insight = (spend, value) => ({
+        impressions: "9000", clicks: "270", reach: "7000", spend: String(spend),
+        actions: [{ action_type: "onsite_conversion.messaging_conversation_started_7d", value: String(value) }],
+      });
+      // The ad is alone in its ad set and new, so only its campaign tells what a conversation costs.
+      mockGetInsights.mockImplementation((node, range) =>
+        Promise.resolve({
+          success: true,
+          data: range.until !== "2026-05-05" ? [] : [node === "campaign" ? insight(1080, 84) : insight(498, chats)],
+        }),
+      );
+      const res = createResponseMock();
+      await facebookAdsController.getAdDetails(
+        { user: { companyId: "company-1" }, params: { adId: "ad-local" }, query: { startDate: "2026-05-01", endDate: "2026-05-05" } },
+        res,
+      );
+      const { verdict, decision } = res.payload.data;
+      expect(verdict).toEqual({ status: decision.status, label: decision.label, tone: decision.tone, reason: decision.reason });
+      return verdict;
+    };
+
+    expect(await read(19)).toMatchObject({ label: "راقب", tone: "amber", reason: "تكلفة المحادثة 26.21 أعلى من متوسط الحملة 12.86." });
+    expect(await read(65)).toMatchObject({ status: "SCALE", tone: "green" });
+    expect(await read(39)).toMatchObject({ label: "مستقر", tone: "blue" });
+    expect(await read(0)).toMatchObject({ label: "أصلح الإعلان" });
+  });
+
   test("lists campaigns only for the active ad account by default", async () => {
     const req = {
       user: { companyId: "company-1" },

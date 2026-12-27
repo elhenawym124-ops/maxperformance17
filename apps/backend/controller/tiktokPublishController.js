@@ -33,6 +33,28 @@ const getAccountStatus = async (req, res) => {
   }
 };
 
+const getCreatorInfo = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) {
+      return res.status(401).json({ success: false, error: 'غير مصرح' });
+    }
+
+    const accountRef = String(req.query.accountRef || req.query.ref || '').trim() || undefined;
+    const data = await tiktokPublishService.getCreatorInfo({ companyId, accountRef });
+    res.json({ success: true, data });
+  } catch (error) {
+    if (error && error.code) {
+      return res.status(400).json({
+        success: false,
+        error: error.message || 'تعذر جلب خيارات الخصوصية من TikTok',
+      });
+    }
+    console.error('[TIKTOK-PUBLISH] getCreatorInfo error:', error?.message || error);
+    res.status(502).json({ success: false, error: 'تعذر جلب خيارات الخصوصية من TikTok' });
+  }
+};
+
 const createPublish = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
@@ -55,12 +77,23 @@ const createPublish = async (req, res) => {
       return res.status(400).json({ success: false, error: 'توكن حساب TikTok غير صالح، أعد ربط الحساب' });
     }
 
+    const requestedPrivacy =
+      privacyLevel === undefined || privacyLevel === null ? '' : String(privacyLevel).trim();
+    if (requestedPrivacy) {
+      await tiktokPublishService.assertPrivacyLevelAllowed({
+        companyId,
+        account,
+        accessToken,
+        privacyLevel: requestedPrivacy,
+      });
+    }
+
     const post = await tiktokPublishService.initPublish({
       companyId,
       account,
       videoUrl: videoUrl.trim(),
       caption: caption || '',
-      privacyLevel,
+      privacyLevel: requestedPrivacy || undefined,
     });
 
     res.json({ success: true, data: post });
@@ -144,6 +177,7 @@ const refreshPost = async (req, res) => {
 
 module.exports = {
   getAccountStatus,
+  getCreatorInfo,
   createPublish,
   listPosts,
   getPost,

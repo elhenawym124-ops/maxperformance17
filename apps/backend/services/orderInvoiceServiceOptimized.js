@@ -641,11 +641,13 @@ async function bulkGenerateInvoicesOptimized(orderIds, userId = null) {
         existingInvoice.governorate = existingInvoice.governorate || order.governorate || null;
         existingInvoice.order = {
           orderNumber: order.orderNumber,
+          createdAt: order.createdAt,
           total: order.total,
           subtotal: order.subtotal,
           shipping: order.shipping,
           discount: order.discount,
           tax: order.tax,
+          turboTrackingNumber: order.turboTrackingNumber || null,
           notes: mergedNotes || null,
           metadata: order.metadata || null,
           shippingAddress: order.shippingAddress || null,
@@ -817,6 +819,8 @@ async function generateInvoiceForOrder(orderIdOrNumber, userId = null) {
     if (existingInvoice) {
       existingInvoice.order = {
         orderNumber: order.orderNumber,
+        createdAt: order.createdAt,
+        turboTrackingNumber: order.turboTrackingNumber || null,
         orderItems: (order.orderItems || []).map(item => ({
           ...item,
           productSku: item.productSku || extractSkuFromOrderItem(item) || null

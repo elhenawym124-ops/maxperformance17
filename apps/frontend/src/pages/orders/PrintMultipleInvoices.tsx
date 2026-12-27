@@ -37,19 +37,37 @@ const PrintMultipleInvoices: React.FC = () => {
     sheets,
     invoiceCount,
     fitReady,
+    batchPrintedAt,
     handleLayoutChange,
+    handleDisplayOptionsChange,
     triggerPrint,
   } = usePrintMultipleInvoicesData(labelFit);
 
-  // A new layout changes cell width/height, so the label must be re-fitted.
+  // A new layout or display option changes header height or expanded item rows,
+  // so the label must be re-fitted.
   useEffect(() => {
     setLabelFit((prev) => (Object.keys(prev).length === 0 ? prev : {}));
-  }, [printLayout]);
+  }, [
+    printLayout,
+    settings.showOrderDate,
+    settings.showPrintDate,
+    settings.showDateTime,
+    settings.splitItemQuantityRows,
+  ]);
 
   useInvoiceLabelFit({
     enabled: !loading && !settingsLoading && invoiceCount > 0 && !fitReady,
     fit: labelFit,
-    deps: [printLayout, invoiceCount, loading, settingsLoading],
+    deps: [
+      printLayout,
+      invoiceCount,
+      loading,
+      settingsLoading,
+      settings.showOrderDate,
+      settings.showPrintDate,
+      settings.showDateTime,
+      settings.splitItemQuantityRows,
+    ],
     onMeasured: setLabelFit,
   });
 
@@ -109,6 +127,8 @@ const PrintMultipleInvoices: React.FC = () => {
         printLayout={printLayout}
         autoLayout={autoLayout}
         onLayoutChange={handleLayoutChange}
+        displayOptions={settings}
+        onDisplayOptionsChange={handleDisplayOptionsChange}
         onPrint={triggerPrint}
         totalInvoicesCount={invoices.length + guestSlots.length}
         totalSlotsCount={allSlots.length}
@@ -126,6 +146,7 @@ const PrintMultipleInvoices: React.FC = () => {
                 compact={isCompact}
                 page={slot.page}
                 fitScale={labelFit[slot.invoiceKey]?.scale ?? 1}
+                printedAt={batchPrintedAt}
               />
             </div>
           ))}

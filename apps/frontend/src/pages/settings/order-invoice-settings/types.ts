@@ -22,6 +22,10 @@ export type InvoiceSettings = {
   showBarcodeOrderCode: boolean;
   showBarcodeShippingCode: boolean;
   showCustomFields: boolean;
+  showOrderDate: boolean;
+  showPrintDate: boolean;
+  showDateTime: boolean;
+  splitItemQuantityRows: boolean;
 };
 
 export type SlipSettings = {
@@ -41,6 +45,10 @@ export type SlipSettings = {
   showItemSize: boolean;
   showItemPrice: boolean;
   showItemTotal: boolean;
+  showOrderDate: boolean;
+  showPrintDate: boolean;
+  showDateTime: boolean;
+  splitItemQuantityRows: boolean;
   preparationInstructions: string;
   footerNote: string;
 };
@@ -76,6 +84,10 @@ export const defaultInvoice: InvoiceSettings = {
   showBarcodeOrderCode: true,
   showBarcodeShippingCode: true,
   showCustomFields: false,
+  showOrderDate: false,
+  showPrintDate: false,
+  showDateTime: false,
+  splitItemQuantityRows: false,
 };
 
 export const statuses = [
@@ -108,6 +120,10 @@ export const createDefaultSlip = (t: (key: string) => string): SlipSettings => (
   showItemSize: true,
   showItemPrice: true,
   showItemTotal: true,
+  showOrderDate: false,
+  showPrintDate: false,
+  showDateTime: false,
+  splitItemQuantityRows: false,
   preparationInstructions: t("orderInvoiceSettings.k_51"),
   footerNote: t("orderInvoiceSettings.k_52"),
 });
@@ -191,6 +207,10 @@ export const normalizeInvoice = (
       : "A4",
   pdfOrientation:
     value?.pdfOrientation === "landscape" ? "landscape" : "portrait",
+  showOrderDate: Boolean(value?.showOrderDate),
+  showPrintDate: Boolean(value?.showPrintDate),
+  showDateTime: Boolean(value?.showDateTime),
+  splitItemQuantityRows: Boolean(value?.splitItemQuantityRows),
 });
 
 export const normalizeSlip = (
@@ -254,5 +274,21 @@ export const normalizeSlip = (
       typeof value?.showItemTotal === "boolean"
         ? value.showItemTotal
         : def.showItemTotal,
+    showOrderDate:
+      typeof value?.showOrderDate === "boolean"
+        ? value.showOrderDate
+        : def.showOrderDate,
+    showPrintDate:
+      typeof value?.showPrintDate === "boolean"
+        ? value.showPrintDate
+        : def.showPrintDate,
+    showDateTime:
+      typeof value?.showDateTime === "boolean"
+        ? value.showDateTime
+        : def.showDateTime,
+    splitItemQuantityRows:
+      typeof value?.splitItemQuantityRows === "boolean"
+        ? value.splitItemQuantityRows
+        : def.splitItemQuantityRows,
   };
 };
