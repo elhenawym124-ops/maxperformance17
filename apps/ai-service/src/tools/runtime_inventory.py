@@ -272,6 +272,17 @@ def merge_role_shipping_tools(
             _add(tools, media_buyer_shipped_tool)
             canonical_set.add(media_buyer_shipped_tool)
 
+    # Persisted COMPETITOR agents keep their spawn-time allowed_tools snapshot, and the daily
+    # tracking run uses it as saved; add the tools that run's instruction depends on.
+    for competitor_shipped_tool in (
+        "competitor_check_page_changes",
+        "competitor_auto_discover",
+        "competitor_ad_library_search",
+    ):
+        if competitor_shipped_tool in role_granted and competitor_shipped_tool not in canonical_set:
+            _add(tools, competitor_shipped_tool)
+            canonical_set.add(competitor_shipped_tool)
+
     return tools
 
 
