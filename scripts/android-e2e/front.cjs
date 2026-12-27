@@ -27,13 +27,19 @@ const download = (url) => {
   return pending.get(url);
 };
 
+// The start page of the portal apps is https://localhost in the real apps and https://shell.localhost in the test builds.
+const SHELL = 'https://shell.localhost';
+
 const upstream = (req) => http.request({ host: '127.0.0.1', port: 4794, path: req.url, method: req.method, headers: req.headers });
 
 const server = http.createServer(async (req, res) => {
   if (/^\/(api|socket\.io|uploads)(\/|\?|$)/.test(req.url)) {
+    const fromShell = req.headers.origin === SHELL;
+    if (fromShell) req.headers.origin = 'https://localhost';
     const forward = upstream(req);
     forward.on('response', (answer) => {
       if (!/socket\.io|heartbeat|active-call|diagnostic/.test(req.url)) console.log(answer.statusCode, req.method, req.url.slice(0, 120));
+      if (fromShell && answer.headers['access-control-allow-origin'] === 'https://localhost') answer.headers['access-control-allow-origin'] = SHELL;
       res.writeHead(answer.statusCode, answer.headers);
       answer.pipe(res);
     });
@@ -44,7 +50,7 @@ const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
   try {
     const { file, type } = await download(/\.[a-z0-9]{2,5}$/i.test(url) ? url : '/');
-    res.writeHead(200, { 'content-type': type, 'content-security-policy': "connect-src 'self' ws: blob: data:" });
+    res.writeHead(200, { 'content-type': type, 'content-security-policy': "connect-src 'self' http://localhost:4793 http://*.localhost:4793 ws: blob: data:" });
     fs.createReadStream(file).pipe(res);
   } catch {
     res.writeHead(404).end();

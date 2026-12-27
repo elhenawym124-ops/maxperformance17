@@ -1,7 +1,7 @@
 name: Android Emulator Check
 
 # Opens the published apps on a real Android system. Signed out only: this repository and its artifacts are public.
-# With signed_in, a test build of the employee app works instead on a server that exists only during the run, with made-up data.
+# With signed_in, test builds of the five apps are used by made-up people, on a server that exists only during the run.
 on:
   workflow_dispatch:
     inputs:
@@ -20,7 +20,7 @@ on:
         default: ''
 
       signed_in:
-        description: 'Use the employee app as a member of staff on a throwaway server, instead of opening the published apps'
+        description: 'Sign in to the five apps on a throwaway server, instead of opening the published ones'
         type: boolean
         default: false
       pages_from:
@@ -108,7 +108,7 @@ jobs:
   signed-in:
     if: ${{ inputs.signed_in }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -166,6 +166,26 @@ jobs:
           cd android && chmod +x gradlew && ./gradlew assembleDebug -q
           cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/employee-test.apk"
 
+      # The start page moves to its own name: Capacitor would answer everything on "localhost" from the app itself.
+      - name: Build the portal apps for the local address
+        working-directory: apps/portal-mobile
+        run: |
+          sed -i "s#'https://' + slug + '.maxp.online'#'http://' + slug + '.localhost:4793'#" www/app.js
+          sed -i "s#https://maxp.online#http://localhost:4793#g" www/app.js scripts/configure-shell.cjs
+          sed -i "s#'maxp.online', '\*.maxp.online'#'localhost', '*.localhost'#; s#androidScheme: 'https',#androidScheme: 'https', hostname: 'shell.localhost',#" capacitor.config.ts
+          grep -n "localhost" www/app.js scripts/configure-shell.cjs capacitor.config.ts
+          sed -i 's#<application#<application android:usesCleartextTraffic="true"#' android/app/src/main/AndroidManifest.xml
+          npm install --no-audit --no-fund
+          npx cap sync android
+          mkdir -p "$GITHUB_WORKSPACE/portal-tests"
+          chmod +x android/gradlew
+          for APP in courier customer parent portal; do
+            node scripts/configure-shell.cjs --flavor="$APP"
+            PORTAL_FLAVOR="$APP" npx cap copy android
+            (cd android && ./gradlew "assemble${APP^}Debug" -q)
+            cp "$(find android/app/build/outputs/apk/$APP/debug -name '*.apk' | head -1)" "$GITHUB_WORKSPACE/portal-tests/$APP.apk"
+          done
+
       - name: Start the server
         env:
           PAGES_FROM: ${{ inputs.pages_from }}
@@ -181,7 +201,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Use the app
+      - name: Use the apps
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
@@ -190,12 +210,16 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
-          script: node scripts/android-e2e/run.cjs employee-test.apk
+          # Each line runs by itself, and the portal apps are tried even when the employee app fails.
+          script: |
+            node scripts/android-e2e/run.cjs employee-test.apk || touch failed
+            node scripts/android-e2e/portals.cjs portal-tests || touch failed
+            test ! -e failed
 
       - name: Show the report
         if: always()
         run: |
-          cat emulator-report/report.md >> "$GITHUB_STEP_SUMMARY" || true
+          cat emulator-report/report.md emulator-report/portals.md >> "$GITHUB_STEP_SUMMARY" || true
           grep -iE "error" "$RUNNER_TEMP/server.log" | tail -60 > emulator-report/server-errors.txt || true
 
       - uses: actions/upload-artifact@v4
