@@ -99,7 +99,7 @@ async function validateFacebookPageAccessToken({
 
 async function listFacebookPagesForUser(
   userAccessToken,
-  { timeoutMs = DEFAULT_REFRESH_TIMEOUT_MS, pageLimit = 100, maxPages = 200 } = {},
+  { timeoutMs = DEFAULT_REFRESH_TIMEOUT_MS, pageLimit = 100, maxPages = 5000 } = {},
 ) {
   const collectedPages = [];
   let nextUrl =
@@ -150,6 +150,7 @@ async function refreshFacebookPageAccessToken({
   companyId,
   pageId,
   timeoutMs = DEFAULT_REFRESH_TIMEOUT_MS,
+  userPagesCache = null,
 }) {
   if (!companyId || !pageId) {
     return {
@@ -198,9 +199,13 @@ async function refreshFacebookPageAccessToken({
 
   let availablePages;
   try {
-    availablePages = await listFacebookPagesForUser(resolved.token, {
-      timeoutMs,
-    });
+    // Bulk callers pass a Map so one login's page list is fetched once, not per page.
+    let listing = userPagesCache?.get(resolved.token);
+    if (!listing) {
+      listing = listFacebookPagesForUser(resolved.token, { timeoutMs });
+      userPagesCache?.set(resolved.token, listing);
+    }
+    availablePages = await listing;
   } catch (error) {
     return {
       success: false,
@@ -247,6 +252,7 @@ async function ensureValidFacebookPageAccessToken({
   pageAccessToken,
   allowRefresh = true,
   timeoutMs = DEFAULT_PAGE_TIMEOUT_MS,
+  userPagesCache = null,
 }) {
   const validation = await validateFacebookPageAccessToken({
     pageId,
@@ -277,7 +283,7 @@ async function ensureValidFacebookPageAccessToken({
     return refreshLocks.get(lockKey);
   }
 
-  const refreshPromise = refreshFacebookPageAccessToken({ companyId, pageId }).finally(() => {
+  const refreshPromise = refreshFacebookPageAccessToken({ companyId, pageId, userPagesCache }).finally(() => {
     refreshLocks.delete(lockKey);
   });
   refreshLocks.set(lockKey, refreshPromise);

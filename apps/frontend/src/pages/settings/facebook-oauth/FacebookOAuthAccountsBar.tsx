@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, History, Loader2, Plus, Star, Unplug, UserCheck } from "lucide-react";
+import { CheckCircle2, History, Loader2, Plus, Star, Trash2, Unplug, UserCheck } from "lucide-react";
 import { Button, buttonVariants } from "../../../components/ui/button";
+import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { cn } from "../../../lib/utils";
 import type { FacebookAccountSummary } from "./types";
 
@@ -10,8 +11,10 @@ interface FacebookOAuthAccountsBarProps {
   loading: boolean;
   switchingAccountId: string | null;
   disconnectingAccountId: string | null;
+  deletingAccountId: string | null;
   onSetPrimary: (accountId: string) => void;
   onDisconnectAccount: (accountId: string) => void;
+  onDeleteAccount: (accountId: string) => void;
   onAddAccount: () => void;
 }
 
@@ -20,10 +23,14 @@ export const FacebookOAuthAccountsBar: React.FC<FacebookOAuthAccountsBarProps> =
   loading,
   switchingAccountId,
   disconnectingAccountId,
+  deletingAccountId,
   onSetPrimary,
   onDisconnectAccount,
+  onDeleteAccount,
   onAddAccount,
 }) => {
+  const [accountToDelete, setAccountToDelete] = useState<FacebookAccountSummary | null>(null);
+
   if (accounts.length === 0) return null;
 
   return (
@@ -56,6 +63,8 @@ export const FacebookOAuthAccountsBar: React.FC<FacebookOAuthAccountsBarProps> =
           const isConnected = acc.status === "connected" && acc.hasToken !== false;
           const isSwitching = switchingAccountId === acc.id;
           const isDisconnecting = disconnectingAccountId === acc.id;
+          const isDeleting = deletingAccountId === acc.id;
+          const isBusy = loading || isSwitching || isDisconnecting || isDeleting;
 
           return (
             <div
@@ -117,7 +126,7 @@ export const FacebookOAuthAccountsBar: React.FC<FacebookOAuthAccountsBarProps> =
                     variant="outline"
                     size="sm"
                     onClick={() => onSetPrimary(acc.id)}
-                    disabled={loading || isSwitching || isDisconnecting}
+                    disabled={isBusy}
                     className="h-7 gap-1 text-[11px]"
                   >
                     {isSwitching ? (
@@ -135,7 +144,7 @@ export const FacebookOAuthAccountsBar: React.FC<FacebookOAuthAccountsBarProps> =
                     variant="outline"
                     size="sm"
                     onClick={() => onDisconnectAccount(acc.id)}
-                    disabled={loading || isSwitching || isDisconnecting}
+                    disabled={isBusy}
                     className="h-7 gap-1 border-destructive/40 text-[11px] text-destructive hover:bg-destructive/10"
                   >
                     {isDisconnecting ? (
@@ -146,11 +155,45 @@ export const FacebookOAuthAccountsBar: React.FC<FacebookOAuthAccountsBarProps> =
                     فصل الحساب
                   </Button>
                 )}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setAccountToDelete(acc)}
+                  disabled={isBusy}
+                  className="h-7 gap-1 border-destructive/40 text-[11px] text-destructive hover:bg-destructive/10"
+                >
+                  {isDeleting ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3 w-3" />
+                  )}
+                  حذف الحساب
+                </Button>
               </div>
             </div>
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={accountToDelete !== null}
+        title={`حذف حساب ${accountToDelete?.name || accountToDelete?.facebookUserId || "فيسبوك"}؟`}
+        content={
+          accountToDelete?.pagesCount
+            ? `هيتشال الحساب من القائمة نهائيًا. صفحاته (${accountToDelete.pagesCount}) ومحادثاتها مش هتتحذف.`
+            : "هيتشال الحساب من القائمة نهائيًا."
+        }
+        confirmLabel="حذف الحساب"
+        confirmColor="error"
+        autoFocusConfirm={false}
+        onCancel={() => setAccountToDelete(null)}
+        onConfirm={() => {
+          if (accountToDelete) onDeleteAccount(accountToDelete.id);
+          setAccountToDelete(null);
+        }}
+      />
     </div>
   );
 };
