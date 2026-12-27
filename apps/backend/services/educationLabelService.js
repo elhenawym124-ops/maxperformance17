@@ -37,6 +37,8 @@ const LEGACY_DEFAULT_TAB_LABELS = {
   'teacher-schedule': { ar: 'جدول المهندسين', en: 'Instructor Schedule' },
   'teacher-payments': { ar: 'مرتبات المهندسين', en: 'Instructor Payments' },
   settings: { ar: 'إعدادات وتخصيص السكاشن', en: 'Sections & System Settings' },
+  // The funnel moved to reports on 2026-12-27; the page now holds templates and the send log.
+  funnel: { ar: 'الإشعارات والفانل', en: 'Notifications & Funnel' },
 };
 
 const CACHE_TTL_MS = 120 * 1000;

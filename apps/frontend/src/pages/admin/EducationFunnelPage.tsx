@@ -138,7 +138,7 @@ export default function EducationFunnelPage() {
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 px-3 pb-28 pt-3 sm:gap-4 sm:px-5 sm:pb-10 sm:pt-4">
         <EducationPageHeader
-          title={isEn ? "Notifications & funnel" : "الإشعارات ومسار التحويل"}
+          title={isEn ? "Notifications" : "الإشعارات"}
           actions={
             <>
               <button

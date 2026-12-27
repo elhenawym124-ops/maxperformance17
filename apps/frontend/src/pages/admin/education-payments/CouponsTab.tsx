@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Plus, RefreshCw, Ticket, Trash2, X } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { createCoupon, deleteCoupon, fetchCoupons, fetchDiscountReport, toggleCoupon } from "./api";
 import type { Coupon, DiscountReport } from "./types";
@@ -106,12 +106,8 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Ticket className="w-4 h-4 text-primary" />
-          <h3 className="text-sm font-semibold text-foreground">{isEn ? "Discount codes" : "أكواد الخصم"}</h3>
-          <span className="text-[10px] text-muted-foreground font-mono">{coupons.length}</span>
-        </div>
+      {/* The page header carries the title; only the actions stay here. */}
+      <div className="flex items-center justify-end gap-2">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
