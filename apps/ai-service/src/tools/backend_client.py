@@ -1828,11 +1828,14 @@ class BackendClient:
         slug: str,
         pricing_model: str | None = None,
         billing_cycle: str = "monthly",
+        max_cost: float | None = None,
     ) -> dict[str, Any]:
-        """Install or renew a marketplace app for the company."""
+        """Install or renew a marketplace app. Above ``max_cost`` the backend refuses instead of debiting the wallet."""
         body: dict[str, Any] = {"billingCycle": billing_cycle}
         if pricing_model:
             body["pricingModel"] = pricing_model
+        if max_cost is not None:
+            body["maxCost"] = max_cost
         return await self._request(
             "POST",
             f"/api/v1/marketplace/apps/{slug}/install",

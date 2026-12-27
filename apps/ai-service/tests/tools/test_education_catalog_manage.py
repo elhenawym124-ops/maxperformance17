@@ -420,3 +420,29 @@ async def test_gateway_strips_spoofed_approval_and_executes_only_when_approval_g
         assert ok["result"]["package_id"] == "pkg_wc_1"
         client.create_education_package.assert_awaited_once()
 
+
+
+@pytest.mark.asyncio
+async def test_same_package_name_is_a_new_package_for_another_age_group_only():
+    client = _client()
+    client.get_education_subjects.return_value = [{"id": "subj_wc", "name": "Winter Camp", "isActive": True}]
+    client.get_education_packages.return_value = [
+        {"id": "pkg_6_8", "subjectId": "subj_wc", "name": "Winter Camp", "price": 1500, "ageFrom": 6, "ageTo": 8, "isActive": True},
+    ]
+    client.create_education_package.return_value = {"success": True, "data": {"id": "pkg_9_11", "subjectId": "subj_wc", "name": "Winter Camp"}}
+
+    async def create(age_from, age_to):
+        return await create_package(
+            "cmp_1", "Winter Camp", 18, 1500, subject_id="subj_wc", age_from=age_from, age_to=age_to, approved=True
+        )
+
+    with patch("src.tools.education_tools.get_backend_client", return_value=client):
+        repeated = await create(6, 8)
+        assert repeated["already_exists"] is True and repeated["package_id"] == "pkg_6_8"
+        client.create_education_package.assert_not_awaited()
+
+        other_ages = await create(9, 11)
+
+    assert other_ages["success"] is True and "already_exists" not in other_ages
+    assert other_ages["package_id"] == "pkg_9_11"
+    client.create_education_package.assert_awaited_once()

@@ -24,7 +24,11 @@ function normalizeManagedAdItem(raw, provider) {
   const body = raw.body?.text || snap.body?.text || raw.ad_creative_body
     || (Array.isArray(raw.ad_creative_bodies) ? raw.ad_creative_bodies[0] : '') || '';
   const startRaw = raw.start_date || raw.startDate || raw.ad_delivery_start_time || null;
-  const stopRaw = raw.end_date || raw.endDate || raw.ad_delivery_stop_time || (raw.is_active === false ? new Date().toISOString() : null);
+  // Providers put an end date on running ads too (the last day seen), so their own active flag decides.
+  const isActive = raw.is_active ?? raw.isActive;
+  const stopRaw = isActive === true
+    ? null
+    : raw.end_date || raw.endDate || raw.ad_delivery_stop_time || (isActive === false ? new Date().toISOString() : null);
   const startIso = typeof startRaw === 'number' ? new Date(startRaw * 1000).toISOString() : startRaw;
   const stopIso = typeof stopRaw === 'number' ? new Date(stopRaw * 1000).toISOString() : stopRaw;
   return {
@@ -52,9 +56,12 @@ async function fetchCommercialAdsViaManagedProvider(companyId, { searchTerms, pa
   const targetKey = (Array.isArray(pageIds) && pageIds[0]) ? `page:${pageIds[0]}` : `q:${String(searchTerms || '').toLowerCase().trim()}`;
   const cacheKey = `competitor:adlib:${country}:${targetKey}`;
 
+  // Only the first page and country are asked for, so with more of them the answer is never the whole list.
+  const singleTarget = (countries || []).length <= 1 && (pageIds || []).length <= 1;
+
   const cached = await redisCacheService.get(cacheKey).catch(() => null);
   if (cached && Array.isArray(cached.ads)) {
-    return { success: true, ads: cached.ads, source: cached.source, cached: true };
+    return { success: true, ads: cached.ads, source: cached.source, completeAt: singleTarget ? cached.completeAt : null, cached: true };
   }
 
   // 1. SearchApi (BYOK -> Platform)
@@ -81,8 +88,10 @@ async function fetchCommercialAdsViaManagedProvider(companyId, { searchTerms, pa
       const rawAds = Array.isArray(resp.data?.ads) ? resp.data.ads : [];
       const ads = rawAds.slice(0, limit).map((a) => normalizeManagedAdItem(a, 'searchapi_meta_ad_library')).filter(Boolean);
       const source = `SearchApi Meta Ad Library (${usingPlatform ? 'platform_key' : 'company_byok'})`;
-      await redisCacheService.set(cacheKey, { ads, source }, CACHE_TTL.AD_LIBRARY).catch(() => {});
-      return { success: true, ads, source, cached: false };
+      const isComplete = singleTarget && Array.isArray(resp.data?.ads) && ads.length === rawAds.length && !resp.data.pagination?.next_page_token;
+      const completeAt = isComplete ? new Date().toISOString() : null;
+      await redisCacheService.set(cacheKey, { ads, source, completeAt }, CACHE_TTL.AD_LIBRARY).catch(() => {});
+      return { success: true, ads, source, completeAt, cached: false };
     } catch {
       // fall through to Apify
     }
@@ -107,6 +116,7 @@ async function fetchCommercialAdsViaManagedProvider(companyId, { searchTerms, pa
       const rows = Array.isArray(resp.data) ? resp.data : [];
       const ads = rows.slice(0, limit).map((a) => normalizeManagedAdItem(a, 'apify_meta_ad_library')).filter(Boolean);
       const source = `Apify Meta Ad Library (${usingPlatform ? 'platform_key' : 'company_byok'})`;
+      // A scraper run can be cut short without saying so: its list never proves that an ad is gone.
       await redisCacheService.set(cacheKey, { ads, source }, CACHE_TTL.AD_LIBRARY).catch(() => {});
       return { success: true, ads, source, cached: false };
     } catch {
@@ -413,9 +423,12 @@ class CompetitorAdService {
     const searchTerms = String(options.searchTerms || '').trim() || (pageIds.length === 0 ? competitor.name : '');
     const adLibraryWebUrl = buildMetaAdLibraryWebUrl({ searchTerms, pageIds, countries, activeStatus: 'ALL' });
 
-    const safeLimit = Math.min(Math.max(Number(options.limit) || 25, 1), 100);
+    // A sync compares the whole list with the saved one, so the caller's status filter and limit do not apply.
+    const safeLimit = 50;
+    const syncTarget = JSON.stringify([countries, pageIds, searchTerms.toLowerCase()]);
     const hasNonEuCountry = countries.some((c) => !EU_UK_COUNTRIES.has(c));
     let liveAds = [];
+    let completeListAt = null; // when the provider answered with the whole list; null for a partial one
     let resolvedSource = 'Meta Ad Library API';
     let usedManagedFallback = false;
 
@@ -428,12 +441,13 @@ class CompetitorAdService {
         searchTerms: searchTerms || undefined,
         pageIds: pageIds.length > 0 ? pageIds : undefined,
         countries,
-        adActiveStatus: options.adActiveStatus || 'ALL',
+        adActiveStatus: 'ALL',
         limit: safeLimit,
       });
 
       if (searchResult.success) {
         liveAds = Array.isArray(searchResult.data) ? searchResult.data : [];
+        if (!hasNonEuCountry && !searchResult.paging?.next) completeListAt = new Date().toISOString();
       } else {
         metaFailure = searchResult;
       }
@@ -447,11 +461,12 @@ class CompetitorAdService {
         pageIds,
         countries,
         limit: safeLimit,
-        adActiveStatus: options.adActiveStatus || 'ALL',
+        adActiveStatus: 'ALL',
         adLibraryWebUrl,
       });
       if (managed.success) {
         liveAds = managed.ads;
+        completeListAt = managed.completeAt || null;
         resolvedSource = managed.source;
         usedManagedFallback = true;
       } else if (managed.quotaExceeded && !accessToken) {
@@ -500,6 +515,7 @@ class CompetitorAdService {
       if (saved.adId) existingByAdId.set(String(saved.adId), saved);
     }
 
+    const seenIds = new Set();
     const newAds = [];
     const stoppedAds = [];
     let activeCount = 0;
@@ -507,7 +523,8 @@ class CompetitorAdService {
 
     for (const live of liveAds) {
       const externalId = live.id ? String(live.id) : null;
-      if (!externalId) continue;
+      if (!externalId || seenIds.has(externalId)) continue;
+      seenIds.add(externalId);
 
       const isActive = !live.ad_delivery_stop_time;
       const nextStatus = isActive ? 'active' : 'inactive';
@@ -533,6 +550,8 @@ class CompetitorAdService {
         pageId: live.page_id || null,
         pageName: live.page_name || null,
         publisherPlatforms: Array.isArray(live.publisher_platforms) ? live.publisher_platforms : [],
+        syncTarget,
+        missingSince: null,
       };
 
       const existing = existingByAdId.get(externalId);
@@ -551,13 +570,16 @@ class CompetitorAdService {
             competitorId,
           },
         });
-        newAds.push({
-          adId: externalId,
-          headline: headline || copy.slice(0, 80),
-          status: nextStatus,
-          startedAt: live.ad_delivery_start_time || null,
-          snapshotUrl: live.ad_snapshot_url || null,
-        });
+        // An ad that ended before we first saw it is history, not news.
+        if (isActive) {
+          newAds.push({
+            adId: externalId,
+            headline: headline || copy.slice(0, 80),
+            status: nextStatus,
+            startedAt: live.ad_delivery_start_time || null,
+            snapshotUrl: live.ad_snapshot_url || null,
+          });
+        }
       } else {
         const prevMeta = existing.metadata && typeof existing.metadata === 'object' ? existing.metadata : {};
         await prisma.competitorAd.update({
@@ -577,6 +599,37 @@ class CompetitorAdService {
             stoppedAt: live.ad_delivery_stop_time || verifiedAtIso,
           });
         }
+      }
+    }
+
+    // Outside the EU/UK Meta removes a commercial ad from the library when it stops, so an ad that an
+    // earlier sync of the same search found, and two complete lists in a row no longer have, is a stopped ad.
+    if (completeListAt) {
+      for (const [adId, saved] of existingByAdId) {
+        const savedMeta = saved.metadata && typeof saved.metadata === 'object' ? saved.metadata : {};
+        if (seenIds.has(adId) || saved.status !== 'active' || savedMeta.syncTarget !== syncTarget) continue;
+        const { missingSince } = savedMeta;
+        if (!missingSince) {
+          await prisma.competitorAd.update({
+            where: { id: saved.id },
+            data: { metadata: { ...savedMeta, missingSince: completeListAt } },
+          });
+          continue;
+        }
+        if (missingSince >= completeListAt) continue; // the same cached answer again
+        await prisma.competitorAd.update({
+          where: { id: saved.id },
+          data: {
+            status: 'inactive',
+            metadata: { ...savedMeta, lastVerifiedAt: verifiedAtIso, isActive: false, stoppedAt: missingSince },
+          },
+        });
+        inactiveCount += 1;
+        stoppedAds.push({
+          adId,
+          headline: saved.headline || String(saved.copy || '').slice(0, 80),
+          stoppedAt: missingSince,
+        });
       }
     }
 
