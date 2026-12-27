@@ -5,7 +5,7 @@ const net = require('net');
 const db = process.env.E2E_DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5432/app';
 if (!/@(127\.0\.0\.1|localhost)[:/]/.test(db)) throw new Error('The check only runs on a local database.');
 Object.assign(process.env, {
-  NODE_ENV: 'test',
+  NODE_ENV: 'development', // 'test' makes the server refuse phones without a live socket
   PORT: '4794',
   POSTGRES_URL: db,
   DATABASE_URL: db,

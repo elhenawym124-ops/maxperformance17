@@ -78,7 +78,7 @@ async function step(name, work) {
   } catch (error) {
     results.push([name, false, error.message]);
     shot(`failed-${results.length}`);
-    note(`FAIL ${name}: ${String(error.message).split('\n')[0].slice(0, 300)} | on screen: ${front()}`);
+    note(`FAIL ${name}: ${String(error.message).trim().replace(/\s+/g, ' ').slice(0, 300)} | on screen: ${front()}`);
   }
 }
 const expect = (value, message) => {
@@ -110,6 +110,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
 
 (async () => {
   note(`# Employee app, signed in, on Android ${shell('getprop ro.build.version.release').trim()}`);
+  shell('settings put global hide_error_dialogs 1');
   adb('install', '-r', process.argv[2]);
   adb('reverse', 'tcp:4793', 'tcp:4793');
   adb('logcat', '-c');
@@ -130,13 +131,13 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   };
   await connect('start');
 
-  const open = async (url) => {
+  const open = async (url, text) => {
     if (page.isClosed()) {
       problems.add(`the app was closed before ${url}: ${(shell(`dumpsys activity exit-info ${APP}`).match(/reason=.*/) || ['no reason given, the phone itself may have restarted'])[0].slice(0, 160)}`);
       await connect('reopened');
     }
     await page.goto(SITE + url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await page.waitForFunction(() => document.body.innerText.length > 200, null, { timeout: 30000 });
+    await page.getByText(text).first().waitFor({ timeout: 40000 });
     await sleep(2500);
   };
   let token;
@@ -157,11 +158,11 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
 
   await step('check in from far away is refused with a clear reason', async () => {
     await place(31.25, 30.06);
-    await open('/my-attendance');
+    await open('/my-attendance', 'الوقت الحالي');
     await page.getByRole('button', { name: 'تسجيل حضور' }).click();
     await sleep(2000);
     await answerSystem(12, 'location');
-    const attempt = await until(() => db.hrAttendanceAttempt.findFirst({ where: { userId: 't-employee' }, orderBy: { createdAt: 'desc' } }), 30, 'the server never heard from the app');
+    const attempt = await until(() => db.hrAttendanceAttempt.findFirst({ where: { userId: 't-employee' }, orderBy: { attemptedAt: 'desc' } }), 40, 'the server never heard from the app');
     await sleep(1500);
     shot('attendance-far');
     expect(attempt.result === 'GEOFENCE_FAILED', `server says ${attempt.result} at ${attempt.latitude},${attempt.longitude}`);
@@ -172,7 +173,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     await place(31.2358, 30.0445);
     await sleep(61000); // the page may reuse a position up to a minute old
     await place(31.2358, 30.0445);
-    await open('/my-attendance');
+    await open('/my-attendance', 'الوقت الحالي');
     await page.getByRole('button', { name: 'تسجيل حضور' }).click();
     const row = await until(() => db.attendance.findFirst({ where: { userId: 't-employee', checkIn: { not: null } } }), 30, 'no attendance was saved');
     await sleep(1500);
@@ -182,7 +183,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
 
   for (const [button, name] of [['الفاتورة', 'invoice'], ['ورقة التجهيز', 'preparation-slip']]) {
     await step(`print the ${name}`, async () => {
-      await open('/orders/t-order');
+      await open('/orders/t-order', PHONE);
       await page.getByRole('button', { name: button }).first().click();
       await until(() => front().includes('printspooler'), 25, 'the print screen did not open');
       await sleep(6000);
@@ -193,7 +194,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   }
 
   await step('send a voice message', async () => {
-    await open('/facebook-inbox?conversationId=t-chat');
+    await open('/facebook-inbox?conversationId=t-chat', 'عميل تجربة');
     await page.getByText('عميل تجربة').first().click();
     await page.getByRole('button', { name: 'تسجيل رسالة صوتية' }).first().click();
     await sleep(2000);
@@ -234,7 +235,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   const describe = (row) => `${row.callStatus}, ${row.durationSeconds}s, ${row.result}`;
 
   await step('a call nobody answers, from the order on the phone', async () => {
-    await open('/orders/t-order');
+    await open('/orders/t-order', PHONE);
     const row = await talk(() => page.getByRole('button', { name: /اتصال بالعميل/ }).first().click(), 0, 9);
     expect(row.callStatus === 'NO_ANSWER' && row.durationSeconds === 0, `recorded as ${describe(row)}`);
     return describe(row);
