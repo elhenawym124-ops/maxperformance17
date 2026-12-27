@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sanitizeProfileId, validateBrowserUrl } from './browserEngine';
+import { sanitizeProfileId } from './browserEngine';
+import { validateBrowserUrl } from './browserGuard';
 import {
   callLocalMcpTool,
   getActiveLocalMcpSessionCount,
