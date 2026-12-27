@@ -3,6 +3,7 @@ import {
   SlidersHorizontal,
   Plus,
   Trash2,
+  Pencil,
   Coffee,
   CheckCircle2,
   Layers,
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 import { companyAwareApi } from '../../services/companyAwareApi';
 import { useCurrency } from '../../hooks/useCurrency';
 import { ModifierModal, ModifierOption } from './ModifierModal';
+import type { TargetProduct } from './ModifierTargets';
 
 export interface ModifierGroup {
   id: string;
@@ -20,23 +22,25 @@ export interface ModifierGroup {
   isRequired: boolean;
   minSelection: number;
   maxSelection: number;
+  productIds?: string[];
+  categoryIds?: string[];
   options: ModifierOption[];
-}
-
-interface ProductOption {
-  id: string;
-  name: string;
 }
 
 export const ModifiersManagementPage: React.FC = () => {
   const { formatPrice } = useCurrency();
   const [groups, setGroups] = useState<ModifierGroup[]>([]);
-  const [products, setProducts] = useState<ProductOption[]>([]);
+  const [products, setProducts] = useState<TargetProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Form State
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [targets, setTargets] = useState<{ categoryIds: string[]; productIds: string[] }>({
+    categoryIds: [],
+    productIds: [],
+  });
   const [name, setName] = useState('');
   const [selectionType, setSelectionType] = useState<'SINGLE' | 'MULTIPLE'>('SINGLE');
   const [isRequired, setIsRequired] = useState(false);
@@ -70,7 +74,19 @@ export const ModifiersManagementPage: React.FC = () => {
     }
   };
 
+  const handleEdit = (group: ModifierGroup) => {
+    setEditingId(group.id);
+    setTargets({ categoryIds: group.categoryIds || [], productIds: group.productIds || [] });
+    setName(group.name);
+    setSelectionType(group.selectionType);
+    setIsRequired(group.isRequired);
+    setOptions(group.options.map((o) => ({ ...o, additionalPrice: Number(o.additionalPrice) })));
+    setIsModalOpen(true);
+  };
+
   const handleOpenModal = () => {
+    setEditingId(null);
+    setTargets({ categoryIds: [], productIds: [] });
     setName('');
     setSelectionType('SINGLE');
     setIsRequired(false);
@@ -116,9 +132,12 @@ export const ModifiersManagementPage: React.FC = () => {
         minSelection: isRequired ? 1 : 0,
         maxSelection: selectionType === 'SINGLE' ? 1 : 5,
         options: validOpts,
+        ...targets,
       };
 
-      const res = await companyAwareApi.post('/cafe/modifiers', payload);
+      const res = editingId
+        ? await companyAwareApi.put(`/cafe/modifiers/${editingId}`, payload)
+        : await companyAwareApi.post('/cafe/modifiers', payload);
       if (res.data?.success) {
         toast.success('تم حفظ مجموعة التعديلات بنجاح');
         setIsModalOpen(false);
@@ -216,8 +235,25 @@ export const ModifiersManagementPage: React.FC = () => {
                         إجباري
                       </span>
                     )}
+                    {(group.categoryIds?.length || group.productIds?.length) ? (
+                      <span className="text-[10px] font-medium text-muted-foreground">
+                        {[
+                          ...new Set(products.filter((p) => p.category && group.categoryIds?.includes(p.category.id)).map((p) => p.category?.name)),
+                          ...products.filter((p) => group.productIds?.includes(p.id)).map((p) => p.name),
+                        ].join('، ')}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
+                <div className="flex items-center">
+                <button
+                  type="button"
+                  onClick={() => handleEdit(group)}
+                  aria-label={`تعديل ${group.name}`}
+                  className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/40 rounded-lg transition-colors"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => handleDelete(group.id)}
@@ -226,6 +262,7 @@ export const ModifiersManagementPage: React.FC = () => {
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
+                </div>
               </div>
 
               <div className="space-y-1.5 border-t border-border/60 pt-2.5">
@@ -250,6 +287,10 @@ export const ModifiersManagementPage: React.FC = () => {
       <ModifierModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        editing={Boolean(editingId)}
+        products={products}
+        {...targets}
+        onTargetsChange={setTargets}
         name={name}
         setName={setName}
         selectionType={selectionType}

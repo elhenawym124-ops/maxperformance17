@@ -16,6 +16,8 @@ interface PosTopControlBarProps {
   searchRef: React.RefObject<HTMLInputElement | null>;
   isFullscreen: boolean;
   setIsFullscreen: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Recipes and stock counts belong to restaurants, not to shops. */
+  showCafeTools: boolean;
   t: (key: string) => string;
 }
 
@@ -25,6 +27,7 @@ export const PosTopControlBar: React.FC<PosTopControlBarProps> = ({
   searchRef,
   isFullscreen,
   setIsFullscreen,
+  showCafeTools,
   t,
 }) => {
   const { actualTheme, toggleTheme } = useTheme();
@@ -48,23 +51,27 @@ export const PosTopControlBar: React.FC<PosTopControlBarProps> = ({
       </div>
 
       <div className="flex items-center gap-1.5">
-        <a
-          href="/cafe/recipes"
-          className="px-2.5 py-1.5 border border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-lg transition active:scale-[0.98] flex items-center gap-1.5 text-xs font-medium"
-          title="معايير الرسيبي وتكلفة المشروبات"
-        >
-          <Coffee className="size-3.5 text-warning" />
-          <span className="hidden sm:inline">الرسيبي</span>
-        </a>
+        {showCafeTools && (
+          <>
+            <a
+              href="/cafe/recipes"
+              className="px-2.5 py-1.5 border border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-lg transition active:scale-[0.98] flex items-center gap-1.5 text-xs font-medium"
+              title="معايير الرسيبي وتكلفة المشروبات"
+            >
+              <Coffee className="size-3.5 text-warning" />
+              <span className="hidden sm:inline">الرسيبي</span>
+            </a>
 
-        <a
-          href="/cafe/audits"
-          className="px-2.5 py-1.5 border border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-lg transition active:scale-[0.98] flex items-center gap-1.5 text-xs font-medium"
-          title="جلسات الجرد الفعلي للمخزن"
-        >
-          <FileText className="size-3.5 text-primary" />
-          <span className="hidden sm:inline">الجرد</span>
-        </a>
+            <a
+              href="/cafe/audits"
+              className="px-2.5 py-1.5 border border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-lg transition active:scale-[0.98] flex items-center gap-1.5 text-xs font-medium"
+              title="جلسات الجرد الفعلي للمخزن"
+            >
+              <FileText className="size-3.5 text-primary" />
+              <span className="hidden sm:inline">الجرد</span>
+            </a>
+          </>
+        )}
 
         <button
           onClick={() =>

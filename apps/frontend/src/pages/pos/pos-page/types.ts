@@ -7,8 +7,10 @@ export interface Product {
   price: number;
   images: string[];
   category: string;
+  categoryId?: string;
   stock: number;
   sku: string;
+  barcode?: string;
   trackInventory?: boolean;
 }
 
@@ -66,7 +68,8 @@ export interface PosApiProduct {
   name: string;
   price: number | string;
   sku?: string | null;
-  category?: { name?: string | null } | null;
+  barcode?: string | null;
+  category?: { id?: string; name?: string | null } | null;
   mainImage?: unknown;
   image?: unknown;
   images?: unknown;

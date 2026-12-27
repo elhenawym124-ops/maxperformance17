@@ -3,6 +3,7 @@ import { authService } from "../../../services/authService";
 import { CartItem, Customer } from "./types";
 
 export interface SubmitPosOrderParams {
+  clientSaleId?: string;
   cart: CartItem[];
   customer: Customer | null;
   paymentMethod: "CASH" | "CARD" | "SPLIT";
@@ -39,6 +40,7 @@ export async function submitPosOrder(
     method: "POST",
     headers,
     body: JSON.stringify({
+      clientSaleId: params.clientSaleId,
       cart: sanitizedCart,
       customer: params.customer,
       paymentMethod: params.paymentMethod,

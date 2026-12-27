@@ -15,10 +15,14 @@ import { usePosShortcuts } from "./usePosShortcuts";
 import { usePosProducts } from "./usePosProducts";
 import { printReceipt, printKitchenTicket } from "./posPrintService";
 import { submitPosOrder } from "./posOrderService";
+import { usePosSettings } from "./usePosSettings";
+import { posTotals } from "./posTotals";
 
 export function usePosController() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === "ar" ? "ar-EG" : "en-US";
+
+  const { isCafe, ...taxSettings } = usePosSettings();
 
   // Products and Category Filtering
   const {
@@ -63,6 +67,12 @@ export function usePosController() {
   const [splitCard, setSplitCard] = useState<number>(0);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  // One id per cart: pressing pay again after a lost connection cannot sell it twice.
+  const clientSaleId = useRef(crypto.randomUUID());
+  useEffect(() => {
+    clientSaleId.current = crypto.randomUUID();
+  }, [cart]);
+
   // Modifiers state
   const [modifierGroups, setModifierGroups] = useState<ModifierGroupItem[]>([]);
   const [selectedProductForModifier, setSelectedProductForModifier] = useState<Product | null>(null);
@@ -82,9 +92,7 @@ export function usePosController() {
     return 0;
   }, [rawSubtotal, discountType, discountPercent]);
 
-  const subtotal = Math.max(0, rawSubtotal - discountAmount);
-  const tax = subtotal * 0.14;
-  const total = subtotal + tax;
+  const { subtotal, tax, total } = posTotals(rawSubtotal, discountAmount, taxSettings);
   const change = paymentMethod === "CASH" ? cashReceived - total : 0;
 
   // Tabs Hook
@@ -132,18 +140,30 @@ export function usePosController() {
     });
   }, []);
 
+  /** A group with no products or categories chosen applies to everything. */
+  const groupsFor = useCallback(
+    (p: Product) =>
+      modifierGroups.filter(
+        (g) =>
+          (!g.productIds?.length && !g.categoryIds?.length) ||
+          g.productIds?.includes(p.id) ||
+          (p.categoryId && g.categoryIds?.includes(p.categoryId)),
+      ),
+    [modifierGroups],
+  );
+
   const addToCart = useCallback(
     (p: Product) => {
       if (p.trackInventory !== false && p.stock <= 0)
         return alert(t("posPage.notAvailable"));
-      if (modifierGroups.length > 0) {
+      if (groupsFor(p).length > 0) {
         setSelectedProductForModifier(p);
         setShowModifierModal(true);
       } else {
         addToCartDirect(p);
       }
     },
-    [modifierGroups.length, t, addToCartDirect],
+    [groupsFor, t, addToCartDirect],
   );
 
   const handleModifierConfirm = (
@@ -215,6 +235,7 @@ export function usePosController() {
     setProcessing(true);
     try {
       const result = await submitPosOrder({
+        clientSaleId: clientSaleId.current,
         cart,
         customer,
         paymentMethod,
@@ -348,7 +369,10 @@ export function usePosController() {
     splitCard,
     setSplitCard,
     searchRef,
-    modifierGroups,
+    isCafe,
+    modifierGroups: selectedProductForModifier
+      ? groupsFor(selectedProductForModifier)
+      : [],
     selectedProductForModifier,
     setSelectedProductForModifier,
     showModifierModal,
