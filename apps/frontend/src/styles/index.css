@@ -1207,7 +1207,7 @@ h6 {
 }
 
 /* Phones scroll by touch: the desktop bar only covers the edge of the page. */
-@media (hover: none) and (pointer: coarse) {
+@media (hover: none) and (pointer: coarse), (max-width: 767px) {
   ::-webkit-scrollbar {
     display: none !important;
   }

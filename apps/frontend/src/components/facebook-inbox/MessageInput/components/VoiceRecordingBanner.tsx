@@ -62,6 +62,7 @@ export const VoiceRecordingBanner: React.FC<VoiceRecordingBannerProps> = ({
         className="business-chip-button flex h-[34px] sm:h-[38px] items-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs sm:text-sm font-semibold text-white shadow-sm transition-transform active:scale-95 disabled:opacity-50"
         style={{
           background: "var(--color-primary, #3b82f6)",
+          color: "white",
         }}
         title="إرسال الفويس"
       >
