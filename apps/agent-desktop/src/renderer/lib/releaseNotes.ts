@@ -17,6 +17,18 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.4',
+    title: 'زر + الكبير يضيف وكيلًا',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'تحسين',
+        title: 'إضافة وكيل من الزر الرئيسي',
+        description: 'زر + بجوار البحث يضيف وكيلًا جديدًا، والزر الصغير بجوار «الفريق» يبدأ محادثة جديدة.',
+      },
+    ],
+  },
+  {
     version: '3.6.3',
     title: 'إضافة وكيل من البرنامج وإعادة التحميل',
     date: 'ديسمبر 2026',

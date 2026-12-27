@@ -125,10 +125,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <div className="flex shrink-0 items-center gap-0.5">
       <button
         type="button"
-        onClick={onAddAgent}
-        disabled={!onAddAgent}
-        aria-label="إضافة وكيل"
-        title="إضافة وكيل"
+        onClick={onNewSession}
+        disabled={!activeAgentId}
+        aria-label="محادثة جديدة"
+        title="محادثة جديدة (Ctrl N)"
         className={cn(ICON_BUTTON, 'disabled:cursor-not-allowed disabled:opacity-40')}
       >
         <Plus className="size-4" />
@@ -213,10 +213,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
           <button
             type="button"
-            onClick={onNewSession}
-            disabled={!activeAgentId}
-            aria-label="محادثة جديدة"
-            title="محادثة جديدة (Ctrl N)"
+            onClick={onAddAgent}
+            disabled={!onAddAgent}
+            aria-label="إضافة وكيل"
+            title="إضافة وكيل"
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="size-[18px]" />
