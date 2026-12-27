@@ -76,7 +76,7 @@ const governorateSeedData = [
     code: '15th-may',
     nameAr: '15 مايو',
     nameEn: '15th of May',
-    aliases: ['15 may', '15 مايو']
+    aliases: ['15 may', '15th of may', '15 مايو']
   },
   {
     code: 'giza',

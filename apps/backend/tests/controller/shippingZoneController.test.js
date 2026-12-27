@@ -403,6 +403,25 @@ describe("shippingZoneController", () => {
     ]);
   });
 
+  test("calculatePublicShippingCost charges 15th of May under the name the storefront form submits", async () => {
+    const missing = buildMissingTableError("public.governorates");
+    mockPrisma.governorate.upsert.mockRejectedValue(missing);
+    mockPrisma.governorateAlias.findFirst.mockRejectedValue(missing);
+    mockPrisma.shippingZoneGovernorate.findFirst.mockRejectedValue(missing);
+    mockPrisma.shippingZone.findMany.mockResolvedValue([
+      { id: "zone-all", name: "كل المحافظات", governorates: "[\"15 مايو\"]", price: "70", pricingType: "flat", isActive: true, companyId: "company-1" }
+    ]);
+    const res = createResponseMock();
+
+    await shippingZoneController.calculatePublicShippingCost(
+      { params: { companyId: "company-1" }, query: { governorate: "15th of May" } },
+      res
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(res.payload.data).toMatchObject({ zoneId: "zone-all", price: 70 });
+  });
+
   test("calculatePublicShippingCost treats a shipping-class-matched method as the final shopper-facing price", async () => {
     mockPrisma.governorate.upsert.mockRejectedValue(
       buildMissingTableError("public.governorates")
