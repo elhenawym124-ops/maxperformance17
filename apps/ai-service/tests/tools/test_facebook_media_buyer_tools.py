@@ -353,6 +353,48 @@ async def test_schedule_review_updates_existing_and_validates(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_schedule_review_meta_updates_focus_uses_distinct_task_type(monkeypatch):
+    now = datetime.now(timezone.utc)
+    captured: dict[str, Any] = {}
+
+    def handler(sql: str, params: dict[str, Any]):
+        if "SELECT id FROM ai.agents" in sql:
+            return _Result([("agent_mb_1",)])
+        if "INSERT INTO ai_agent_schedules" in sql:
+            captured["insert"] = params
+            return _Result([_Row({
+                "id": params["id"],
+                "agentId": params["agent_id"],
+                "taskType": params["task_type"],
+                "scheduleType": params["sched_type"],
+                "targetTime": params["target_time"],
+                "intervalMinutes": params["interval_min"],
+                "timezone": params["tz_name"],
+                "enabled": params["enabled"],
+                "nextRunAt": now,
+            })])
+        raise AssertionError(f"Unexpected SQL: {sql[:120]}")
+
+    _wire_session(monkeypatch, handler)
+    res = await fb.facebook_ad_schedule_review(
+        fb.FacebookAdScheduleReviewInput(
+            company_id="c1",
+            schedule_type="DAILY",
+            target_time="10:00",
+            focus="META_UPDATES",
+        )
+    )
+    assert res["success"] is True
+    assert res["schedule"]["taskType"] == "MEDIA_BUYER_META_UPDATES"
+    assert res["schedule"]["id"].startswith("mb_meta_")
+    ctx = json.loads(captured["insert"]["ctx"])
+    assert ctx["focus"] == "META_UPDATES"
+    assert "developers.facebook.com" in ctx["instruction"]
+    formatted = fb._format_facebook_ad_schedule_review({"success": True, **res})
+    assert "ملخص تحديثات Meta الرسمية" in formatted
+
+
+@pytest.mark.asyncio
 async def test_agent_does_not_read_ad_accounts_the_company_hid(monkeypatch):
     seen: list[str] = []
 

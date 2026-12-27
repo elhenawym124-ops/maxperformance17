@@ -260,6 +260,10 @@ async def _log_audit_call(
 class WebSearchInput(BaseModel):
     query: str = Field(description="Search query in Arabic or English")
     limit: int = Field(default=5, ge=1, le=10, description="Max search results to return (1-10)")
+    allowed_domains: list[str] | None = Field(
+        default=None,
+        description="Optional list of trusted domains to restrict results to (e.g. ['developers.facebook.com', 'facebook.com'])",
+    )
     task_id: str | None = Field(default=None, description="Current agent task ID to enforce maximum call limits")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
@@ -284,16 +288,53 @@ class WebFetchInput(BaseModel):
     task_id: str | None = Field(default=None, description="Current agent task ID (optional)")
 
 
+def _normalize_allowed_domains(domains: list[str] | None) -> list[str]:
+    if not domains:
+        return []
+    cleaned: list[str] = []
+    for raw in domains:
+        dom = str(raw or "").strip().lower()
+        if "://" in dom:
+            dom = (urllib.parse.urlparse(dom).hostname or "").lower()
+        dom = dom.lstrip(".").rstrip("/")
+        if dom.startswith("www."):
+            dom = dom[4:]
+        if dom and dom not in cleaned:
+            cleaned.append(dom)
+    return sorted(cleaned)
+
+
+def _url_matches_allowed_domains(url: str, allowed_domains: list[str]) -> bool:
+    if not allowed_domains:
+        return True
+    try:
+        parsed = urllib.parse.urlparse(url.strip())
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return False
+        host = parsed.hostname.lower().rstrip(".")
+        if host.startswith("www."):
+            host = host[4:]
+        return any(host == dom or host.endswith("." + dom) for dom in allowed_domains)
+    except Exception:
+        return False
+
+
 async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
     """Search the internet for real-time information, market data, and verifiable references."""
     start_ts = time.time()
     query = (getattr(input_data, "query", "") or "").strip()
     limit = getattr(input_data, "limit", 5) or 5
+    norm_domains = _normalize_allowed_domains(getattr(input_data, "allowed_domains", None))
     task_id = getattr(input_data, "task_id", None)
     company_id = getattr(input_data, "company_id", None)
 
     if not query:
         return {"success": True, "count": 0, "results": [], "message": "Empty query"}
+
+    effective_query = query
+    if norm_domains and "site:" not in query.lower():
+        site_filter = " OR ".join(f"site:{dom}" for dom in norm_domains[:5])
+        effective_query = f"{query} ({site_filter})"
 
     # 1. Task Call Limit Guard
     if task_id and not _check_task_limit(task_id):
@@ -318,14 +359,15 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
         }
 
     # 3. 15-Minute Cache Check
-    q_hash = hashlib.sha256(query.lower().encode("utf-8")).hexdigest()
+    cache_key_raw = f"{query.lower()}|{','.join(norm_domains)}" if norm_domains else query.lower()
+    q_hash = hashlib.sha256(cache_key_raw.encode("utf-8")).hexdigest()
     now = time.time()
     if q_hash in _SEARCH_CACHE:
         cached_results, expires_at = _SEARCH_CACHE[q_hash]
         if now < expires_at:
             latency_ms = int((time.time() - start_ts) * 1000)
             res = cached_results[:limit]
-            return {
+            cached_payload: dict[str, Any] = {
                 "success": True,
                 "query": query,
                 "count": len(res),
@@ -333,6 +375,9 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                 "cached": True,
                 "latency_ms": latency_ms,
             }
+            if norm_domains:
+                cached_payload["allowed_domains"] = norm_domains
+            return cached_payload
 
     results: list[dict[str, Any]] = []
     loop = asyncio.get_running_loop()
@@ -348,7 +393,7 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
         from src.llm.key_resolver import get_active_key
         serper_key = await get_active_key("SERPER")
         if serper_key:
-            serper_payload: dict[str, Any] = {"q": query, "num": limit}
+            serper_payload: dict[str, Any] = {"q": effective_query, "num": limit}
             if is_arabic:
                 serper_payload["gl"] = "eg"
                 serper_payload["hl"] = "ar"
@@ -362,14 +407,19 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                 with _safe_urlopen(s_req, timeout=8.0) as r:
                     return json.loads(r.read().decode("utf-8"))
             s_data = await loop.run_in_executor(None, _run_serper)
-            for org in s_data.get("organic", [])[:limit]:
+            for org in s_data.get("organic", []):
+                link = org.get("link", "")
+                if norm_domains and not _url_matches_allowed_domains(str(link), norm_domains):
+                    continue
                 results.append({
                     "title": org.get("title", ""),
-                    "link": org.get("link", ""),
+                    "link": link,
                     "snippet": org.get("snippet", ""),
                     "date": org.get("date"),
                     "source": "Google (Serper)",
                 })
+                if len(results) >= limit:
+                    break
             if results:
                 provider_used = "Serper (Vault Key)"
     except Exception as exc:
@@ -383,7 +433,7 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
             jina_key = await get_active_key("JINA")
             if jina_key:
                 j_req = urllib.request.Request(
-                    f"https://s.jina.ai/{urllib.parse.quote(query)}",
+                    f"https://s.jina.ai/{urllib.parse.quote(effective_query)}",
                     headers={
                         "Authorization": f"Bearer {jina_key}",
                         "Accept": "application/json",
@@ -394,10 +444,12 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                     with _safe_urlopen(j_req, timeout=10.0) as r:
                         return json.loads(r.read().decode("utf-8", errors="ignore"))
                 j_data = await loop.run_in_executor(None, _run_jina)
-                for row in (j_data.get("data") or [])[:limit]:
+                for row in (j_data.get("data") or []):
                     link = str(row.get("url") or "").strip()
                     title = str(row.get("title") or "").strip()
                     if title and link:
+                        if norm_domains and not _url_matches_allowed_domains(link, norm_domains):
+                            continue
                         results.append({
                             "title": title,
                             "link": link,
@@ -405,6 +457,8 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                             "date": None,
                             "source": "Jina Search",
                         })
+                        if len(results) >= limit:
+                            break
                 if results:
                     provider_used = "Jina Search (Vault Key)"
         except Exception as exc:
@@ -501,7 +555,8 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                             if not snippet and idx == 0 and summary_text:
                                 snippet = summary_text[:300]
                             raw_items.append((uri, title, snippet))
-                            if len(raw_items) >= limit * 2:
+                            raw_cap = max(limit * 4, 20) if norm_domains else (limit * 2)
+                            if len(raw_items) >= raw_cap:
                                 break
 
                         async def _resolve_one(uri_val: str, title_val: str) -> str:
@@ -530,6 +585,8 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                             seen_final_urls.add(norm_uri)
                             if host:
                                 seen_domain_sigs.add(sig)
+                            if norm_domains and not _url_matches_allowed_domains(final_uri, norm_domains):
+                                continue
                             results.append({
                                 "title": title or host or final_uri,
                                 "link": final_uri,
@@ -539,7 +596,7 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                             })
                             if len(results) >= limit:
                                 break
-                        if not results and summary_text:
+                        if not results and summary_text and not norm_domains:
                             results.append({
                                 "title": query,
                                 "link": "",
@@ -566,7 +623,7 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                     "Accept-Language": "ar-EG,ar;q=0.9,en;q=0.8" if is_arabic else "en-US,en;q=0.9",
                 }
-                status, html = _http_post_sync("https://lite.duckduckgo.com/lite/", {"q": query}, headers=headers, timeout=8.0)
+                status, html = _http_post_sync("https://lite.duckduckgo.com/lite/", {"q": effective_query}, headers=headers, timeout=8.0)
                 if status != 200:
                     return []
                 link_matches = re.findall(
@@ -614,7 +671,10 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
 
         # Source B: Wikipedia API ONLY when all web search engines returned zero results,
         # filtered for real relevance so local business queries never get unrelated articles.
-        if not results:
+        allow_wiki = not norm_domains or any(
+            dom == "wikipedia.org" or dom.endswith(".wikipedia.org") for dom in norm_domains
+        )
+        if not results and allow_wiki:
             def _fetch_wiki():
                 try:
                     q_tokens = [w.lower() for w in re.findall(r"[\w\u0600-\u06ff]{3,}", query)]
@@ -656,6 +716,9 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
             except Exception:
                 pass
 
+    if norm_domains:
+        results = [r for r in results if _url_matches_allowed_domains(str(r.get("link") or ""), norm_domains)]
+
     final_results = results[:limit]
     # Save to 15-minute cache (only cache non-empty results so transient provider errors don't stick)
     if final_results:
@@ -685,6 +748,8 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
     }
     if provider_errors and (not final_results or provider_used.startswith("Wikipedia")):
         payload["diagnostics"] = provider_errors[:5]
+    if norm_domains:
+        payload["allowed_domains"] = norm_domains
     return payload
 
 

@@ -25,6 +25,8 @@ export function DentalCasesTab() {
     setDateRangePreset,
     agendaDate,
     setAgendaDate,
+    agendaDateTo,
+    setAgendaRange,
     agendaField,
     setAgendaField,
     searchInput,
@@ -126,6 +128,7 @@ export function DentalCasesTab() {
         technicianId={technicianId}
         dateRangePreset={dateRangePreset}
         agendaDate={agendaDate}
+        agendaDateTo={agendaDateTo}
         agendaField={agendaField}
         activeFiltersCount={activeFiltersCount}
         doctors={doctors}
@@ -140,6 +143,7 @@ export function DentalCasesTab() {
         onOpenKiosk={() => setKioskOpen(true)}
         onOpenQuickOrder={() => setQuickOrderOpen(true)}
         setAgendaDate={setAgendaDate}
+        setAgendaRange={setAgendaRange}
         setAgendaField={setAgendaField}
         setDateRangePreset={setDateRangePreset}
         setPriority={setPriority}
