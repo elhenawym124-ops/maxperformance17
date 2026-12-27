@@ -404,9 +404,6 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
                 className={`${taskModalControlClassName} appearance-none`}
               >
                 <option value="DAILY">هدف يومي (Daily)</option>
-                <option value="WEEKLY">هدف أسبوعي (Weekly)</option>
-                <option value="MONTHLY">هدف شهري (Monthly)</option>
-                <option value="STRATEGIC">هدف استراتيجي (Strategic)</option>
                 <option value="COMPANY">هدف الشركة (Company)</option>
                 <option value="DEPARTMENT">هدف القسم (Department)</option>
                 <option value="PROJECT">هدف المشروع (Project)</option>

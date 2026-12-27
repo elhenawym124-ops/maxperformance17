@@ -127,6 +127,7 @@ const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
       return (
         <CategoriesTab
           categories={controller.categories}
+          canManage={controller.isManagerOrAdmin}
           setShowCategoryModal={controller.setShowCategoryModal}
           setEditingCategory={controller.setEditingCategory}
           deleteCategory={controller.deleteCategory}
@@ -138,7 +139,6 @@ const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
       return (
         <ComplianceReportsTab
           userRole={controller.user?.role}
-          onRefreshTasks={controller.reloadAll || controller.fetchTasks}
         />
       );
     }

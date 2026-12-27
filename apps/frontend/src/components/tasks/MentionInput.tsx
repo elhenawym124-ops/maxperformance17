@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { buildApiUrl } from "../../utils/urlHelper";
 import tokenManager from "../../utils/tokenManager";
 import { AtSign, User as UserIcon } from "lucide-react";
+import { toMentionText } from "./mentionUtils";
 
 interface User {
   id: string;
@@ -82,7 +83,7 @@ const MentionInput: React.FC<MentionInputProps> = ({
     setCursorPosition(cursorPos);
 
     const textBeforeCursor = newValue.substring(0, cursorPos);
-    const mentionMatch = textBeforeCursor.match(/@(\w*)$/);
+    const mentionMatch = textBeforeCursor.match(/@([\p{L}\p{N}_]*)$/u);
 
     if (mentionMatch) {
       setMentionQuery(mentionMatch[1] || "");
@@ -128,7 +129,7 @@ const MentionInput: React.FC<MentionInputProps> = ({
     const mentionStart = textBeforeCursor.lastIndexOf("@");
     const beforeMention = value.substring(0, mentionStart);
 
-    const mentionText = `@${user.firstName}_${user.lastName}`;
+    const mentionText = toMentionText(user);
     const newValue = beforeMention + mentionText + " " + textAfterCursor;
 
     onChange(newValue);

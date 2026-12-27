@@ -19,6 +19,8 @@ import {
   matchesUnifiedFilter,
   filterTasksWithUnifiedEngine,
 } from "../../components/tasks/taskFilterEngine";
+import { toast } from "sonner";
+import { getStatusText, isOverdue, toLocalDay } from "./tasks-page/helpers";
 
 interface Task {
   id: string;
@@ -42,6 +44,8 @@ interface CalendarDay {
 const CalendarView: React.FC = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  // Only the first load replaces the page; later ones would throw the user out of the search box.
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [unifiedFilters, setUnifiedFilters] = useState<UnifiedTaskFilters>(() =>
     parseUnifiedFiltersFromUrl(typeof window !== "undefined" ? window.location.search : "")
   );
@@ -85,21 +89,21 @@ const CalendarView: React.FC = () => {
       setLoading(true);
       const token = getAccessToken();
 
-      // Get start and end of current view
+      // The month grid also shows days of the months before and after it (up to 14 of them).
       const startDate = new Date(
         currentDate.getFullYear(),
         currentDate.getMonth(),
-        1,
+        -6,
       );
       const endDate = new Date(
         currentDate.getFullYear(),
         currentDate.getMonth() + 1,
-        0,
+        14,
       );
 
-      const queryParams = new URLSearchParams();
-      queryParams.set("dueDateFrom", startDate.toISOString().split("T")[0]);
-      queryParams.set("dueDateTo", endDate.toISOString().split("T")[0]);
+      const queryParams = new URLSearchParams({ limit: "1000" });
+      queryParams.set("dueDateFrom", toLocalDay(startDate));
+      queryParams.set("dueDateTo", toLocalDay(endDate));
 
       if (unifiedFilters.search) queryParams.set("search", unifiedFilters.search);
       if (unifiedFilters.assignedTo && unifiedFilters.assignedTo !== "all") queryParams.set("assignedTo", unifiedFilters.assignedTo);
@@ -116,10 +120,17 @@ const CalendarView: React.FC = () => {
 
       const data = await response.json();
       if (data.success) {
-        setTasks(data.data);
+        // Statuses come in capitals; this page compares small letters.
+        setTasks(
+          data.data.map((task: Task) => ({ ...task, status: task.status.toLowerCase() })),
+        );
+        setHasLoaded(true);
+      } else {
+        toast.error(data.error || "تعذر تحميل المهام");
       }
     } catch (error) {
       console.error("Error fetching tasks:", error);
+      toast.error("تعذر الاتصال بالخادم");
     } finally {
       setLoading(false);
     }
@@ -181,14 +192,15 @@ const CalendarView: React.FC = () => {
     return tasks.filter((task) => {
       if (!matchesUnifiedFilter(task, unifiedFilters)) return false;
       if (!task.dueDate) return false;
-      const taskDate = new Date(task.dueDate);
-      return (
-        taskDate.getDate() === date.getDate() &&
-        taskDate.getMonth() === date.getMonth() &&
-        taskDate.getFullYear() === date.getFullYear()
-      );
+      return toLocalDay(task.dueDate) === toLocalDay(date);
     });
   };
+
+  const monthTasks = tasks.filter(
+    (task) =>
+      task.dueDate &&
+      toLocalDay(task.dueDate).slice(0, 7) === toLocalDay(currentDate).slice(0, 7),
+  );
 
   const getWeekDays = (): CalendarDay[] => {
     const days: CalendarDay[] = [];
@@ -283,7 +295,7 @@ const CalendarView: React.FC = () => {
     setShowTaskModal(true);
   };
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary dark:border-primary"></div>
@@ -566,13 +578,7 @@ const CalendarView: React.FC = () => {
                                 : "bg-muted text-foreground"
                         }`}
                       >
-                        {task.status === "completed"
-                          ? "مكتمل"
-                          : task.status === "in_progress"
-                            ? "قيد التنفيذ"
-                            : task.status === "pending"
-                              ? "في الانتظار"
-                              : task.status}
+                        {getStatusText(task.status)}
                       </span>
                     </div>
 
@@ -611,7 +617,7 @@ const CalendarView: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">مهام هذا الشهر</p>
-              <p className="text-2xl font-bold text-foreground">{tasks.length}</p>
+              <p className="text-2xl font-bold text-foreground">{monthTasks.length}</p>
             </div>
             <CalendarIcon className="h-10 w-10 text-primary" />
           </div>
@@ -622,8 +628,7 @@ const CalendarView: React.FC = () => {
               <p className="text-sm text-muted-foreground">مكتملة</p>
               <p className="text-2xl font-bold text-success">
                 {
-                  tasks.filter((t) => t.status?.toLowerCase() === "completed")
-                    .length
+                  monthTasks.filter((t) => t.status === "completed").length
                 }
               </p>
             </div>
@@ -638,8 +643,7 @@ const CalendarView: React.FC = () => {
               <p className="text-sm text-muted-foreground">قيد التنفيذ</p>
               <p className="text-2xl font-bold text-primary">
                 {
-                  tasks.filter((t) => t.status?.toLowerCase() === "in_progress")
-                    .length
+                  monthTasks.filter((t) => t.status === "in_progress").length
                 }
               </p>
             </div>
@@ -652,11 +656,7 @@ const CalendarView: React.FC = () => {
               <p className="text-sm text-muted-foreground">متأخرة</p>
               <p className="text-2xl font-bold text-destructive">
                 {
-                  tasks.filter((t) => {
-                    if (!t.dueDate || t.status?.toLowerCase() === "completed")
-                      return false;
-                    return new Date(t.dueDate) < new Date();
-                  }).length
+                  monthTasks.filter((t) => isOverdue(t.dueDate, t.status)).length
                 }
               </p>
             </div>
@@ -703,13 +703,7 @@ const CalendarView: React.FC = () => {
                 <div className="bg-muted p-3 rounded-lg">
                   <span className="text-sm text-muted-foreground">الحالة</span>
                   <p className="font-medium">
-                    {selectedTask.status === "completed"
-                      ? "مكتمل"
-                      : selectedTask.status === "in_progress"
-                        ? "قيد التنفيذ"
-                        : selectedTask.status === "pending"
-                          ? "في الانتظار"
-                          : selectedTask.status}
+                    {getStatusText(selectedTask.status)}
                   </p>
                 </div>
                 <div className="bg-muted p-3 rounded-lg">

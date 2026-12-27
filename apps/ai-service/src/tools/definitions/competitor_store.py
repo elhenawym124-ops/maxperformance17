@@ -950,7 +950,22 @@ def _diff_price_snapshots(prev_prices: list[dict[str, Any]], curr_prices: list[d
     for k, prev in prev_map.items():
         if k not in curr_map:
             removed.append({"name": prev["name"], "price": prev["price"], "currency": prev.get("currency")})
-    return {"changed": changed[:15], "added": added[:15], "removed": removed[:15]}
+
+    # The same price under another name is a renamed package, not a price change.
+    renamed: list[dict[str, Any]] = []
+    for new in list(added):
+        old = next(
+            (
+                r for r in removed
+                if float(r["price"]) == float(new["price"]) and (r["currency"] or new["currency"]) == (new["currency"] or r["currency"])
+            ),
+            None,
+        )
+        if old:
+            added.remove(new)
+            removed.remove(old)
+            renamed.append({"oldName": old["name"], "newName": new["name"], "price": new["price"], "currency": new["currency"]})
+    return {"changed": changed[:15], "added": added[:15], "removed": removed[:15], "renamed": renamed[:15]}
 
 
 async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesInput) -> dict[str, Any]:
@@ -1085,7 +1100,8 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
         prev_prices = list(prev_snap.get("prices") or [])
 
         price_diffs = _diff_price_snapshots(prev_prices, extracted_prices)
-        has_price_diff = any(price_diffs.values())
+        renamed = price_diffs["renamed"]
+        has_price_diff = any(price_diffs[kind] for kind in ("changed", "added", "removed"))
 
         prev_set = set(prev_lines)
         curr_set = set(lines)
@@ -1106,6 +1122,8 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
                 summary_parts.append(f"{len(price_diffs['added'])} سعر/باقة جديدة")
             if price_diffs["removed"]:
                 summary_parts.append(f"{len(price_diffs['removed'])} سعر اختفى")
+            if renamed:
+                summary_parts.append(f"{len(renamed)} باقة تغيّر اسمها بنفس السعر")
             if not summary_parts:
                 summary_parts.append(f"+{len(added_lines)} سطر جديد / -{len(removed_lines)} سطر محذوف")
             change_record = {
@@ -1131,7 +1149,8 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
             async with sf() as sess:
                 repo = CompetitorRepository(sess)
                 await repo.save_competitor_metadata(company_id, comp["id"], meta)
-                alert_sent = await repo.create_alert_notification(
+                # Renamed packages at the same price are recorded and reported, but do not alert the merchant.
+                alert_sent = (has_price_diff or not renamed) and await repo.create_alert_notification(
                     company_id=company_id,
                     alert_type="COMPETITOR_PRICE_ALERT" if has_price_diff else "COMPETITOR_PAGE_ALERT",
                     title=change_record["title"],
@@ -1165,6 +1184,8 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
             results.append(item)
         else:
             prev_snap["lastCheckedAt"] = now_iso
+            if renamed:  # keep the new names, or the next price change looks like a new package
+                prev_snap.update(prices=new_snap["prices"], hash=curr_hash)
             meta["pageSnapshot"] = prev_snap
             async with sf() as sess:
                 await CompetitorRepository(sess).save_competitor_metadata(company_id, comp["id"], meta)

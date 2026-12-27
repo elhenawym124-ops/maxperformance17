@@ -1,8 +1,11 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
+import { uploadTaskAttachment } from "../uploadTaskAttachment";
+import { toMentionText } from "../../../components/tasks/mentionUtils";
 import {
   TaskTabKey,
   TaskDetails,
@@ -23,8 +26,10 @@ export const useTaskDetailsController = () => {
 
   const [task, setTask] = useState<TaskDetails | null>(null);
   // منشئ المهمة يقدر يعتمد مهمته هو كمان (زي تطبيق الديسكتوب)
+  const currentUserId = user?.id ? String(user.id) : "";
   const isTaskCreator = Boolean(
-    user?.id && (task?.createdBy === user.id || task?.createdByUser?.id === user.id)
+    currentUserId &&
+      (task?.createdBy === currentUserId || task?.createdByUser?.id === currentUserId)
   );
   const canApprove = isApprover || isTaskCreator;
   const [loading, setLoading] = useState(true);
@@ -47,10 +52,40 @@ export const useTaskDetailsController = () => {
 
   const getAccessToken = (): string | null => tokenManager.getAccessToken();
 
+  // Runs one request; a refusal is shown to the user instead of being ignored.
+  const send = async (
+    path: string,
+    method: "POST" | "PUT" | "DELETE",
+    body?: unknown,
+  ): Promise<{ success: boolean; data?: unknown; message?: string }> => {
+    try {
+      const response = await fetch(buildApiUrl(path), {
+        method,
+        headers: {
+          Authorization: `Bearer ${getAccessToken()}`,
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!data.success) {
+        toast.error(data.error || data.message || "تعذر تنفيذ الطلب");
+      }
+      return data;
+    } catch (error) {
+      console.error("Task request failed:", error);
+      toast.error("تعذر الاتصال بالخادم");
+      return { success: false };
+    }
+  };
+
+  const loadedTaskIdRef = useRef<string | null>(null);
+
   const fetchTaskDetails = useCallback(async () => {
     if (!id) return;
     try {
-      setLoading(true);
+      // Only the first load hides the page; a refresh keeps the open tab and what is being typed.
+      if (loadedTaskIdRef.current !== id) setLoading(true);
       const token = getAccessToken();
       const response = await fetch(buildApiUrl(`tasks/${id}/details`), {
         headers: { Authorization: `Bearer ${token}` },
@@ -58,14 +93,16 @@ export const useTaskDetailsController = () => {
       const data = await response.json();
 
       if (response.ok && data.success && data.data) {
+        loadedTaskIdRef.current = id;
         setTask(normalizeTaskDetails(data.data));
         return;
       }
 
-      setTask(null);
+      // A refresh that fails keeps the page; only a missing task empties it.
+      if (response.status === 404 || loadedTaskIdRef.current !== id) setTask(null);
     } catch (error) {
       console.error("Error fetching task details:", error);
-      setTask(null);
+      if (loadedTaskIdRef.current !== id) setTask(null);
     } finally {
       setLoading(false);
     }
@@ -126,362 +163,153 @@ export const useTaskDetailsController = () => {
 
   const startTimer = async () => {
     if (!id) return;
-    try {
-      const token = getAccessToken();
-      const response = await fetch(
-        buildApiUrl(`tasks/${id}/time-tracking/start`),
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({}),
-        },
-      );
-
-      const data = await response.json();
-      if (data.success) {
-        setRunningTimer(toRunningTimer(data.data));
-        fetchTaskDetails();
-      } else {
-        window.alert(data.error || "فشل في بدء المؤقت");
-      }
-    } catch (error) {
-      console.error("Error starting timer:", error);
+    const result = await send(`tasks/${id}/time-tracking/start`, "POST", {});
+    if (result.success) {
+      setRunningTimer(toRunningTimer(result.data));
+      fetchTaskDetails();
     }
   };
 
   const stopTimer = async () => {
-    if (!runningTimer) {
-      return;
-    }
-
-    try {
-      const token = getAccessToken();
-      const response = await fetch(
-        buildApiUrl(`tasks/time-tracking/${runningTimer.id}/stop`),
-        {
-          method: "PUT",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-
-      const data = await response.json();
-      if (data.success) {
-        setRunningTimer(null);
-        fetchTaskDetails();
-        fetchRunningTimer();
-      }
-    } catch (error) {
-      console.error("Error stopping timer:", error);
+    if (!runningTimer) return;
+    const result = await send(`tasks/time-tracking/${runningTimer.id}/stop`, "PUT", {});
+    if (result.success) {
+      setRunningTimer(null);
+      fetchTaskDetails();
+      fetchRunningTimer();
     }
   };
 
   const addComment = async () => {
-    if (!id || !newComment.trim()) {
-      return;
-    }
-
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl(`tasks/${id}/comments`), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ content: newComment }),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setNewComment("");
-        fetchTaskDetails();
-      }
-    } catch (error) {
-      console.error("Error adding comment:", error);
+    if (!id || !newComment.trim()) return;
+    const result = await send(`tasks/${id}/comments`, "POST", {
+      content: newComment,
+      mentions: users
+        .filter((person) => newComment.includes(toMentionText(person)))
+        .map((person) => person.id),
+    });
+    if (result.success) {
+      setNewComment("");
+      fetchTaskDetails();
     }
   };
 
   const createSubtask = async () => {
-    if (!id || !newSubtask.title.trim()) {
-      return;
-    }
-
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl(`tasks/${id}/subtasks`), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(newSubtask),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setNewSubtask({ title: "", description: "" });
-        setShowSubtaskForm(false);
-        fetchTaskDetails();
-      }
-    } catch (error) {
-      console.error("Error creating subtask:", error);
+    if (!id || !newSubtask.title.trim()) return;
+    const result = await send(`tasks/${id}/subtasks`, "POST", newSubtask);
+    if (result.success) {
+      setNewSubtask({ title: "", description: "" });
+      setShowSubtaskForm(false);
+      fetchTaskDetails();
     }
   };
 
   const updateComment = async (commentId: string) => {
-    if (!editCommentContent.trim()) {
-      return;
-    }
-
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl(`tasks/comments/${commentId}`), {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ content: editCommentContent }),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setEditingComment(null);
-        setEditCommentContent("");
-        fetchTaskDetails();
-      }
-    } catch (error) {
-      console.error("Error updating comment:", error);
+    if (!editCommentContent.trim()) return;
+    const result = await send(`tasks/comments/${commentId}`, "PUT", {
+      content: editCommentContent,
+    });
+    if (result.success) {
+      setEditingComment(null);
+      setEditCommentContent("");
+      fetchTaskDetails();
     }
   };
 
   const deleteComment = async (commentId: string) => {
-    if (!window.confirm("هل أنت متأكد من حذف هذا التعليق؟")) {
-      return;
-    }
-
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl(`tasks/comments/${commentId}`), {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        fetchTaskDetails();
-      }
-    } catch (error) {
-      console.error("Error deleting comment:", error);
-    }
+    if (!window.confirm("هل أنت متأكد من حذف هذا التعليق؟")) return;
+    const result = await send(`tasks/comments/${commentId}`, "DELETE");
+    if (result.success) fetchTaskDetails();
   };
 
   const addManualTime = async () => {
     if (!id) return;
     const totalMinutes = manualTimeEntry.hours * 60 + manualTimeEntry.minutes;
-    if (totalMinutes <= 0) {
-      return;
-    }
+    if (totalMinutes <= 0) return;
 
-    try {
-      const token = getAccessToken();
-      const now = new Date();
-      const startTime = new Date(now.getTime() - totalMinutes * 60000);
-
-      const response = await fetch(buildApiUrl(`tasks/${id}/time-entries`), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          startTime: startTime.toISOString(),
-          endTime: now.toISOString(),
-          duration: totalMinutes,
-          description: manualTimeEntry.description,
-        }),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setManualTimeEntry({ hours: 0, minutes: 0, description: "" });
-        setShowManualTimeForm(false);
-        fetchTaskDetails();
-      }
-    } catch (error) {
-      console.error("Error adding manual time:", error);
+    const now = new Date();
+    const result = await send(`tasks/${id}/time-entries`, "POST", {
+      startTime: new Date(now.getTime() - totalMinutes * 60000).toISOString(),
+      endTime: now.toISOString(),
+      duration: totalMinutes,
+      description: manualTimeEntry.description,
+    });
+    if (result.success) {
+      setManualTimeEntry({ hours: 0, minutes: 0, description: "" });
+      setShowManualTimeForm(false);
+      fetchTaskDetails();
     }
   };
 
-  const updateSubtaskStatus = async (subtaskId: string, status: string) => {
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl(`tasks/${subtaskId}/status`), {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status }),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        fetchTaskDetails();
-      }
-    } catch (error) {
-      console.error("Error updating subtask status:", error);
+  const updateStatus = async (taskId: string, status: string) => {
+    const body: Record<string, unknown> = { status };
+    if (taskId === id && task?.status === "IN_REVIEW" && status === "IN_PROGRESS") {
+      const reason = window.prompt("ما التعديلات المطلوبة؟")?.trim();
+      if (!reason) return;
+      body.revisionReason = reason;
     }
+    const result = await send(`tasks/${taskId}/status`, "PUT", body);
+    if (result.success) toast.success(result.message || "تم تحديث الحالة");
+    fetchTaskDetails();
   };
+
+  const updateSubtaskStatus = (subtaskId: string, status: string) =>
+    updateStatus(subtaskId, status);
 
   const toggleWatcher = async () => {
-    if (!id || !task) return;
-    try {
-      const token = getAccessToken();
-      const currentUserId = localStorage.getItem("userId");
-      const isWatching = task.watchersList.some(
-        (watcher) => watcher.id === currentUserId,
-      );
-
-      if (isWatching) {
-        await fetch(buildApiUrl(`tasks/${id}/watchers/${currentUserId}`), {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } else {
-        await fetch(buildApiUrl(`tasks/${id}/watchers`), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ userId: currentUserId }),
-        });
-      }
-
-      fetchTaskDetails();
-    } catch (error) {
-      console.error("Error toggling watcher:", error);
-    }
+    if (!id || !task || !currentUserId) return;
+    const isWatching = task.watchersList.some(
+      (watcher) => watcher.id === currentUserId,
+    );
+    const result = isWatching
+      ? await send(`tasks/${id}/watchers/${currentUserId}`, "DELETE")
+      : await send(`tasks/${id}/watchers`, "POST", { userId: currentUserId });
+    if (result.success) fetchTaskDetails();
   };
 
-  const updateTask = async (updates: Record<string, unknown>) => {
+  // The status has its own address with its own rules; the general one ignores it.
+  const updateTask = async ({ status, ...updates }: Record<string, unknown>) => {
     if (!id) return;
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl(`tasks/${id}`), {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(updates),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setTask((current) =>
-          data.data ? normalizeTaskDetails(data.data) : current,
-        );
-        fetchTaskDetails();
-      } else {
-        window.alert(data.error || "فشل في تحديث المهمة");
-      }
-    } catch (error) {
-      console.error("Error updating task:", error);
+    if (Object.keys(updates).length > 0) {
+      const result = await send(`tasks/${id}`, "PUT", updates);
+      if (!result.success) return;
     }
+    if (typeof status === "string" && status !== task?.status) {
+      await updateStatus(id, status);
+      return;
+    }
+    await fetchTaskDetails();
   };
 
   const deleteTask = async () => {
     if (!id) return;
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl(`tasks/${id}`), {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        navigate("/tasks");
-      } else {
-        window.alert(data.error || "فشل في حذف المهمة");
-      }
-    } catch (error) {
-      console.error("Error deleting task:", error);
-    }
+    const result = await send(`tasks/${id}`, "DELETE");
+    if (result.success) navigate("/tasks");
   };
 
   const uploadAttachment = async (file: File) => {
     if (!id) return;
     try {
       setUploading(true);
-      const token = getAccessToken();
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const uploadResponse = await fetch(buildApiUrl("upload"), {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      });
-
-      const uploadData = await uploadResponse.json();
-      if (uploadData.success) {
-        await fetch(buildApiUrl(`tasks/${id}/attachments`), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            fileName: uploadData.fileName,
-            originalName: file.name,
-            fileSize: file.size,
-            fileType: file.type,
-            filePath: uploadData.filePath,
-          }),
-        });
-
-        fetchTaskDetails();
-      }
+      await uploadTaskAttachment(id, file);
+      fetchTaskDetails();
     } catch (error) {
-      console.error("Error uploading attachment:", error);
+      toast.error(error instanceof Error ? error.message : "تعذر رفع الملف");
     } finally {
       setUploading(false);
     }
   };
 
   const deleteAttachment = async (attachmentId: string) => {
-    if (!window.confirm("هل أنت متأكد من حذف هذا المرفق؟")) {
-      return;
-    }
-
-    try {
-      const token = getAccessToken();
-      const response = await fetch(
-        buildApiUrl(`tasks/attachments/${attachmentId}`),
-        {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-
-      const data = await response.json();
-      if (data.success) {
-        fetchTaskDetails();
-      }
-    } catch (error) {
-      console.error("Error deleting attachment:", error);
-    }
+    if (!window.confirm("هل أنت متأكد من حذف هذا المرفق؟")) return;
+    const result = await send(`tasks/attachments/${attachmentId}`, "DELETE");
+    if (result.success) fetchTaskDetails();
   };
 
   return {
     id,
     navigate,
+    currentUserId,
     isApprover,
     canApprove,
     task,

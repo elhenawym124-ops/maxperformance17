@@ -81,10 +81,13 @@ export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated })
       });
       const data = await res.json();
       if (data.success && data.data) {
-        setItems(data.data.items || []);
+        setItems(data.data);
+      } else {
+        toast.error(data.error || "تعذر تحميل الأفكار");
       }
     } catch (err) {
       console.error("Failed to load backlog items", err);
+      toast.error("تعذر الاتصال بالخادم");
     }
   }, [filterStatus, search]);
 
@@ -92,10 +95,10 @@ export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated })
     try {
       const token = getAccessToken();
       const [quotaRes, suggestRes] = await Promise.all([
-        fetch(buildApiUrl("tasks/daily-quota"), {
+        fetch(buildApiUrl("tasks/backlog/daily-quota"), {
           headers: { Authorization: `Bearer ${token}` },
         }),
-        fetch(buildApiUrl("tasks/auto-suggestions"), {
+        fetch(buildApiUrl("tasks/backlog/auto-suggest"), {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);

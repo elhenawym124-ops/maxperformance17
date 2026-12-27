@@ -10,13 +10,14 @@ import {
   CurrencyDollarIcon
 } from '@heroicons/react/24/outline';
 import { buildApiUrl } from '../../utils/urlHelper';
+import { tokenManager } from '../../utils/tokenManager';
 import { createStorageKey, getWithExpiry, setWithExpiry } from '../../utils/storage';
 import { TaskUnifiedFilterBar } from '../../components/tasks/TaskUnifiedFilterBar';
 import {
   UnifiedTaskFilters,
   parseUnifiedFiltersFromUrl,
-  filterTasksWithUnifiedEngine,
 } from '../../components/tasks/taskFilterEngine';
+import { getStatusText } from './tasks-page/helpers';
 
 interface DashboardStats {
   tasks: {
@@ -76,7 +77,9 @@ const formatPrice = (price: number) => {
 const getStatusColor = (status: string) => {
   switch (status.toUpperCase()) {
     case 'PENDING': return 'bg-warning/10 text-warning dark:text-warning';
-    case 'IN_PROGRESS': return 'bg-primary/10 text-primary dark:text-primary';
+    case 'IN_PROGRESS':
+    case 'IN_REVIEW': return 'bg-primary/10 text-primary dark:text-primary';
+    case 'ON_HOLD': return 'bg-warning/10 text-warning dark:text-warning';
     case 'COMPLETED': return 'bg-success/10 text-success dark:text-success';
     case 'CANCELLED': return 'bg-destructive/10 text-destructive dark:text-destructive';
     default: return 'bg-muted text-foreground dark:text-muted-foreground';
@@ -128,7 +131,7 @@ const Dashboard: React.FC = () => {
         setError(null);
       }
 
-      const token = localStorage.getItem('accessToken');
+      const token = tokenManager.getAccessToken();
       const queryParams = new URLSearchParams();
       if (unifiedFilters.assignedTo && unifiedFilters.assignedTo !== 'all') {
         queryParams.set('assignedTo', unifiedFilters.assignedTo);
@@ -138,6 +141,12 @@ const Dashboard: React.FC = () => {
       }
       if (unifiedFilters.priority && unifiedFilters.priority !== 'all') {
         queryParams.set('priority', unifiedFilters.priority);
+      }
+      if (unifiedFilters.search) queryParams.set('search', unifiedFilters.search);
+      if (unifiedFilters.dueDateFrom) queryParams.set('dueDateFrom', unifiedFilters.dueDateFrom);
+      if (unifiedFilters.dueDateTo) queryParams.set('dueDateTo', unifiedFilters.dueDateTo);
+      if (unifiedFilters.tag && unifiedFilters.tag !== 'all') {
+        queryParams.set('tag', unifiedFilters.tag);
       }
       const qs = queryParams.toString();
       const endpoint = qs ? `tasks/dashboard-stats?${qs}` : 'tasks/dashboard-stats';
@@ -179,6 +188,8 @@ const Dashboard: React.FC = () => {
     return () => controller.abort();
   }, [fetchDashboardStats]);
 
+  const recentTasks = stats?.recentTasks || [];
+
   if (loading && !stats) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -194,10 +205,6 @@ const Dashboard: React.FC = () => {
   if (!stats) {
     return <div className="text-center py-12">فشل في تحميل الإحصائيات</div>;
   }
-
-  const filteredRecentTasks = React.useMemo(() => {
-    return filterTasksWithUnifiedEngine(stats?.recentTasks || [], unifiedFilters);
-  }, [stats?.recentTasks, unifiedFilters]);
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-8">
@@ -218,7 +225,7 @@ const Dashboard: React.FC = () => {
           onRefresh={() => fetchDashboardStats()}
           isLoading={loading}
           totalCount={stats.recentTasks?.length}
-          filteredCount={filteredRecentTasks.length}
+          filteredCount={recentTasks.length}
         />
       </div>
 
@@ -491,7 +498,7 @@ const Dashboard: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-card divide-y divide-border dark:divide-border">
-              {filteredRecentTasks.map((task) => (
+              {recentTasks.map((task) => (
                 <tr key={task.id} className="hover:bg-muted/50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                     {task.title}
@@ -504,9 +511,7 @@ const Dashboard: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(task.status)}`}>
-                      {task.status === 'PENDING' ? 'في الانتظار' :
-                        task.status === 'IN_PROGRESS' ? 'قيد التنفيذ' :
-                          task.status === 'COMPLETED' ? 'مكتمل' : 'ملغي'}
+                      {getStatusText(task.status)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">

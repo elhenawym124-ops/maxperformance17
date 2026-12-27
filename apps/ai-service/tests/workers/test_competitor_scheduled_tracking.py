@@ -58,7 +58,8 @@ def _db_agent():
         name="محلل المنافسين",
         role="COMPETITOR",
         model="deepseek-flash",
-        allowed_tools=["competitor_check_page_changes", "competitor_ad_library_search"],
+        # Saved before the daily tracking tools shipped, as on real agents.
+        allowed_tools=["competitor.search", "competitor.read.store", "web.search"],
     )
 
 
@@ -77,7 +78,7 @@ async def test_competitor_scheduled_task_delivers_outbox_and_notification():
         patch.object(agent_worker, "async_session", lambda: session),
         patch.object(agent_worker, "AgentRepository", lambda s: _FakeRepo(s, _db_agent())),
         patch.object(agent_worker, "_log_agent_run", AsyncMock()),
-        patch("src.agents.base.BaseAgent.from_template", AsyncMock(return_value=fake_agent)),
+        patch("src.agents.base.BaseAgent.from_template", AsyncMock(return_value=fake_agent)) as from_template,
     ):
         await agent_worker.handle_scheduled_agent_task(
             {
@@ -92,6 +93,9 @@ async def test_competitor_scheduled_task_delivers_outbox_and_notification():
                 },
             }
         )
+
+    offered = from_template.await_args.kwargs["overrides"]["allowed_tools"]
+    assert {"competitor_check_page_changes", "competitor_auto_discover", "competitor_ad_library_search"} <= set(offered)
 
     process_task.assert_awaited_once()
     task_arg = process_task.await_args.args[0]

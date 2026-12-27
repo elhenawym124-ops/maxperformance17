@@ -3,8 +3,6 @@ import {
   CheckCircleIcon,
   DocumentDuplicateIcon,
   EyeSlashIcon,
-  ExclamationTriangleIcon,
-  ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import type { RevealedSecret } from '../types/taskIntegrationTypes';
 
@@ -12,16 +10,12 @@ interface TaskSecretRevealModalProps {
   revealedSecret: RevealedSecret | null;
   onCopySecret: (value: string, message: string) => void;
   onDismissSecret: () => void;
-  loadError: string | null;
-  onRetryLoad: () => void;
 }
 
 export const TaskSecretRevealModal: React.FC<TaskSecretRevealModalProps> = ({
   revealedSecret,
   onCopySecret,
   onDismissSecret,
-  loadError,
-  onRetryLoad,
 }) => {
   return (
     <>
@@ -66,27 +60,6 @@ export const TaskSecretRevealModal: React.FC<TaskSecretRevealModalProps> = ({
         </div>
       )}
 
-      {loadError && (
-        <div className="rounded-[26px] border border-destructive/20 bg-destructive/8 p-4 text-destructive dark:text-destructive">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
-                <div className="font-semibold">تعذر تحميل التكاملات</div>
-                <p className="mt-1 text-sm">{loadError}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onRetryLoad}
-              className="inline-flex items-center rounded-lg border border-destructive px-3 py-2 text-sm font-semibold hover:bg-destructive/20 dark:border-destructive dark:hover:bg-destructive/20"
-            >
-              <ArrowPathIcon className="ms-2 h-4 w-4" />
-              إعادة المحاولة
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 };

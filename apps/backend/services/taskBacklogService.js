@@ -163,14 +163,20 @@ async function getDailyImprovementQuota(companyId, userId) {
     where: {
       companyId,
       assignedTo: userId,
-      OR: [
-        { type: { in: ['improvement', 'IMPROVEMENT', 'refactor', 'REFACTOR'] } },
-        { tags: { contains: 'improvement' } }
-      ],
-      OR: [
-        { createdAt: { gte: startOfToday } },
-        { completedDate: { gte: startOfToday } },
-        { submittedForReviewAt: { gte: startOfToday } }
+      AND: [
+        {
+          OR: [
+            { type: { in: ['improvement', 'IMPROVEMENT', 'refactor', 'REFACTOR'] } },
+            { tags: { contains: 'improvement' } }
+          ]
+        },
+        {
+          OR: [
+            { createdAt: { gte: startOfToday } },
+            { completedDate: { gte: startOfToday } },
+            { submittedForReviewAt: { gte: startOfToday } }
+          ]
+        }
       ]
     },
     select: {

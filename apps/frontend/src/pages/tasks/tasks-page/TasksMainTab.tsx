@@ -4,6 +4,7 @@ import { Button } from "../../../components/ui/button";
 import { TaskWorkspaceControlBar } from "../components/TaskWorkspaceControlBar";
 import { GoalProgressStrip } from "../components/GoalProgressStrip";
 import { TaskTable } from "../components/TaskTable";
+import { TaskTablePagination } from "../components/task-table/TaskTablePagination";
 import { TodayTasksFocusStrip } from "../components/TodayTasksFocusStrip";
 import { TaskProjectGroupView } from "../components/TaskProjectGroupView";
 import { TaskWorkspaceEmptyState } from "../components/TaskWorkspaceEmptyState";
@@ -17,6 +18,7 @@ import {
   getPriorityColor,
   getPriorityText,
   isOverdue,
+  toLocalDay,
 } from "./helpers";
 import type { useTasksPageController } from "./useTasksPageController";
 
@@ -84,7 +86,9 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
     activeUserId,
     user,
     setNewTask,
-    handleToggleViewMode,
+    handleViewModeChange,
+    isManagerOrAdmin,
+    serverStats,
     formatDate,
     formatPrice,
     handleSelectTask,
@@ -100,14 +104,39 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
   } = controller;
 
   const todayDueCount = React.useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const today = toLocalDay();
     return safeTasks.filter((t) => {
       if (!t.dueDate) return false;
-      const due = t.dueDate.slice(0, 10);
       const isOpen = t.status !== "completed" && t.status !== "cancelled";
-      return (due === todayStr || due < todayStr) && isOpen;
+      return toLocalDay(t.dueDate) <= today && isOpen;
     }).length;
   }, [safeTasks]);
+
+  const showTodayTasks = () => {
+    const today = toLocalDay();
+    setQuickFilter("today");
+    setFilters({ ...filters, status: "", dueDateFrom: today, dueDateTo: today });
+  };
+
+  const isFiltered = hasCommandState || quickFilter !== "all";
+  // Only finished tasks are left and they are hidden: this is not a new, empty workspace.
+  const onlyHiddenTasks = !isFiltered && (serverStats?.totalTasks ?? 0) > 0;
+  const resetFilters = () => {
+    setSearchQuery("");
+    setTaskFilter("all");
+    setQuickFilter("all");
+    setFilters({
+      projectId: "",
+      categoryId: "",
+      status: "",
+      priority: "",
+      assignedTo: "",
+      dueDateFrom: "",
+      dueDateTo: "",
+    });
+    setHideCompleted(!onlyHiddenTasks);
+    setCurrentPage(1);
+  };
 
   return (
     <section className="space-y-2.5">
@@ -162,7 +191,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
         hideCompleted={hideCompleted}
         setHideCompleted={setHideCompleted}
         viewMode={viewMode}
-        onToggleViewMode={handleToggleViewMode}
+        onViewModeChange={handleViewModeChange}
         sortBy={sortBy}
         setSortBy={setSortBy}
         sortOrder={sortOrder}
@@ -175,6 +204,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
         onToggleGoalsStrip={() => setIsGoalsStripOpen?.(!isGoalsStripOpen)}
         onCreateTask={() => setShowCreateTaskModal(true)}
         setShowCreateTaskModal={setShowCreateTaskModal}
+        onOpenFilters={() => setShowFilterSidebar(true)}
       />
 
       {isTodayStripOpen && (
@@ -185,7 +215,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
             setSelectedTask(t);
             setShowTaskModal(true);
           }}
-          onSelectTodayFilter={() => setQuickFilter("today")}
+          onSelectTodayFilter={showTodayTasks}
           isExpanded={isTodayStripOpen}
           onToggleExpand={() => setIsTodayStripOpen?.(false)}
           collapsible
@@ -195,7 +225,9 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
       {isGoalsStripOpen && (
         <GoalProgressStrip
           goals={goals}
-          onOpenCreateGoal={() => setShowCreateGoalModal(true)}
+          onOpenCreateGoal={
+            isManagerOrAdmin ? () => setShowCreateGoalModal(true) : undefined
+          }
           isExpanded={isGoalsStripOpen}
           onToggleExpand={() => setIsGoalsStripOpen?.(false)}
           collapsible
@@ -267,11 +299,14 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
 
       {safeTasks.length === 0 && !loading ? (
         <TaskWorkspaceEmptyState
-          onCreateTask={() => setShowCreateTaskModal(true)}
-          onCreateProject={() => setShowCreateProjectModal(true)}
+          onOpenCreateTask={() => setShowCreateTaskModal(true)}
+          onOpenCreateProject={() => setShowCreateProjectModal(true)}
           onApplyPresetTemplate={handleApplyPresetTemplate}
+          hasActiveFilters={isFiltered || onlyHiddenTasks}
+          onResetFilters={resetFilters}
         />
       ) : viewMode === "grouped" ? (
+        <>
         <TaskProjectGroupView
           projects={projects}
           tasks={quickFilteredTasks}
@@ -312,16 +347,22 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
           onCreateTaskStandalone={() => setShowCreateTaskModal(true)}
           onCreateProject={() => setShowCreateProjectModal(true)}
           viewMode={viewMode}
-          onToggleViewMode={handleToggleViewMode}
+          onToggleViewMode={handleViewModeChange}
           isApprover={isApprover}
           formatDate={formatDate}
           formatPrice={formatPrice}
           hideToolbar={true}
         />
+        <TaskTablePagination
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          totalPages={totalPages}
+        />
+        </>
       ) : (
         <div className="space-y-2">
           <TaskTable
-            canApprove={isApprover}
+            canApprove={isManagerOrAdmin}
             approverUserId={user?.id}
             userRole={user?.role}
             onReloadTasks={reloadAll || fetchTasks}

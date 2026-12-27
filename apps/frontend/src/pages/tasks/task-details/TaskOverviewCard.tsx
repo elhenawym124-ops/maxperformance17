@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { BusinessSectionPanel } from '../../../components/business/BusinessSurface';
 import { Button } from '../../../components/ui/button';
@@ -12,13 +12,14 @@ import {
   getPersonName,
 } from './types';
 import { TaskWorkspaceStat } from './TaskInfoWidgets';
+import { isOverdue as isTaskOverdue } from '../tasks-page/helpers';
 
 interface TaskOverviewCardProps {
   task: TaskDetails;
   users: TaskPerson[];
   showFullDescription: boolean;
   setShowFullDescription: React.Dispatch<React.SetStateAction<boolean>>;
-  onUpdateTask: (updates: Record<string, unknown>) => void;
+  onUpdateTask: (updates: Record<string, unknown>) => void | Promise<void>;
   onDeleteTask: () => void;
 }
 
@@ -30,11 +31,21 @@ export const TaskOverviewCard: React.FC<TaskOverviewCardProps> = ({
   onUpdateTask,
   onDeleteTask,
 }) => {
-  const isOverdue =
-    Boolean(task.dueDate) &&
-    new Date(task.dueDate as string) < new Date() &&
-    task.status !== "COMPLETED" &&
-    task.status !== "CANCELLED";
+  const isOverdue = isTaskOverdue(task.dueDate, task.status);
+
+  // Every save notifies the team, so dragging saves once, when the slider is let go.
+  const [draftProgress, setDraftProgress] = useState<number | null>(null);
+  const progress = draftProgress ?? task.progress;
+  const isSavingProgress = useRef(false);
+  const saveProgress = async () => {
+    if (draftProgress === null || isSavingProgress.current) return;
+    isSavingProgress.current = true;
+    if (draftProgress !== task.progress) {
+      await onUpdateTask({ progress: draftProgress });
+    }
+    isSavingProgress.current = false;
+    setDraftProgress(null);
+  };
 
   const taskDescription = task.description?.trim()
     ? task.description
@@ -134,7 +145,7 @@ export const TaskOverviewCard: React.FC<TaskOverviewCardProps> = ({
       <div className="rounded-[24px] border border-border/65 bg-background/70 px-4 py-4">
         <div className="mb-3 flex items-center justify-between text-sm">
           <span className="font-semibold text-foreground">التقدم</span>
-          <span className="font-semibold text-primary">{task.progress}%</span>
+          <span className="font-semibold text-primary">{progress}%</span>
         </div>
 
         <input
@@ -142,19 +153,20 @@ export const TaskOverviewCard: React.FC<TaskOverviewCardProps> = ({
           min="0"
           max="100"
           step="5"
-          value={task.progress}
-          onChange={(event) =>
-            void onUpdateTask({
-              progress: parseInt(event.target.value, 10),
-            })
-          }
+          value={progress}
+          // Counted tasks get their progress from the count, finished ones are at 100%.
+          disabled={task.measurementType !== "TIME" || task.status === "COMPLETED"}
+          onChange={(event) => setDraftProgress(parseInt(event.target.value, 10))}
+          onPointerUp={() => void saveProgress()}
+          onKeyUp={() => void saveProgress()}
+          onBlur={() => void saveProgress()}
           className="w-full accent-[var(--color-primary)]"
         />
 
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
           <div
             className="h-full rounded-full bg-primary transition-all"
-            style={{ width: `${task.progress}%` }}
+            style={{ width: `${progress}%` }}
           />
         </div>
       </div>

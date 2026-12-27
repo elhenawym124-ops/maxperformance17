@@ -13,8 +13,6 @@ import {
   CreateTemplateModal,
   EditTemplateModal,
   TaskTemplate,
-  Project,
-  Category,
   NewTemplatePayload,
 } from "../templates";
 
@@ -44,36 +42,19 @@ describe("TaskTemplates Modular Subcomponents", () => {
     id: "tpl-1",
     name: "مهمة مراجعة التصميم",
     description: "قالب لفحص تصاميم الواجهات",
-    taskTitle: "مراجعة شاشات UI",
-    taskDescription: "فحص ريسبونسيف الموبايل ومطابقة الديزاين",
-    priority: "high",
+    defaultPriority: "HIGH",
     type: "general",
     estimatedHours: 4,
     tags: ["تصميم", "موبايل"],
-    projectId: "proj-1",
-    categoryId: "cat-1",
-    usageCount: 12,
     createdAt: "2026-10-01",
-    updatedAt: "2026-10-15",
   };
-
-  const mockProjects: Project[] = [
-    { id: "proj-1", name: "منصة MaxP" },
-    { id: "proj-2", name: "متجر سوان" },
-  ];
-
-  const mockCategories: Category[] = [
-    { id: "cat-1", name: "تصميم" },
-    { id: "cat-2", name: "برمجة" },
-  ];
 
   describe("helpers", () => {
     it("returns correct priority colors", () => {
-      expect(getPriorityColor("urgent")).toContain("red");
-      expect(getPriorityColor("high")).toContain("orange");
-      expect(getPriorityColor("medium")).toContain("yellow");
-      expect(getPriorityColor("low")).toContain("green");
-      expect(getPriorityColor("unknown")).toContain("gray");
+      expect(getPriorityColor("urgent")).toContain("destructive");
+      expect(getPriorityColor("HIGH")).toContain("warning");
+      expect(getPriorityColor("low")).toContain("success");
+      expect(getPriorityColor("unknown")).toContain("muted");
     });
 
     it("returns correct priority text", () => {
@@ -116,7 +97,7 @@ describe("TaskTemplates Modular Subcomponents", () => {
   });
 
   describe("TaskTemplateCard", () => {
-    it("renders template info, tags, hours, usage count, and triggers actions", () => {
+    it("renders template info, tags, hours, and triggers actions", () => {
       const onUse = vi.fn();
       const onEdit = vi.fn();
       const onDelete = vi.fn();
@@ -132,10 +113,8 @@ describe("TaskTemplates Modular Subcomponents", () => {
 
       expect(screen.getByText("مهمة مراجعة التصميم")).toBeInTheDocument();
       expect(screen.getByText("قالب لفحص تصاميم الواجهات")).toBeInTheDocument();
-      expect(screen.getByText("مراجعة شاشات UI")).toBeInTheDocument();
       expect(screen.getByText("عالي")).toBeInTheDocument();
       expect(screen.getByText(/4 ساعة/)).toBeInTheDocument();
-      expect(screen.getByText(/استُخدم 12 مرة/)).toBeInTheDocument();
       expect(screen.getByText("تصميم")).toBeInTheDocument();
       expect(screen.getByText("موبايل")).toBeInTheDocument();
 
@@ -157,14 +136,10 @@ describe("TaskTemplates Modular Subcomponents", () => {
     const defaultPayload: NewTemplatePayload = {
       name: "",
       description: "",
-      taskTitle: "",
-      taskDescription: "",
-      priority: "medium",
+      defaultPriority: "medium",
       type: "general",
       estimatedHours: 0,
       tags: [],
-      projectId: "",
-      categoryId: "",
     };
 
     it("returns null when not open", () => {
@@ -174,8 +149,6 @@ describe("TaskTemplates Modular Subcomponents", () => {
           onClose={vi.fn()}
           newTemplate={defaultPayload}
           setNewTemplate={vi.fn()}
-          projects={mockProjects}
-          categories={mockCategories}
           tagInput=""
           setTagInput={vi.fn()}
           addTag={vi.fn()}
@@ -197,8 +170,6 @@ describe("TaskTemplates Modular Subcomponents", () => {
           onClose={onClose}
           newTemplate={{ ...defaultPayload, name: "قالب تجريبي", tags: ["تجربة"] }}
           setNewTemplate={setNewTemplate}
-          projects={mockProjects}
-          categories={mockCategories}
           tagInput=""
           setTagInput={vi.fn()}
           addTag={vi.fn()}
@@ -252,7 +223,7 @@ describe("TaskTemplates Modular Subcomponents", () => {
 
       expect(screen.getByText("تعديل القالب")).toBeInTheDocument();
       expect(screen.getByDisplayValue("مهمة مراجعة التصميم")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("مراجعة شاشات UI")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("قالب لفحص تصاميم الواجهات")).toBeInTheDocument();
 
       const cancelBtn = screen.getByRole("button", { name: /إلغاء/i });
       fireEvent.click(cancelBtn);

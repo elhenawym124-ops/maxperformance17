@@ -11,6 +11,8 @@ import type { TaskCategory } from "../types";
 
 export interface CategoriesTabProps {
   categories: TaskCategory[];
+  /** Only managers may change categories; the server refuses everyone else. */
+  canManage: boolean;
   setShowCategoryModal: (show: boolean) => void;
   setEditingCategory: (category: TaskCategory) => void;
   deleteCategory: (categoryId: string) => void;
@@ -21,6 +23,7 @@ const summaryChipClassName =
 
 export const CategoriesTab: React.FC<CategoriesTabProps> = ({
   categories,
+  canManage,
   setShowCategoryModal,
   setEditingCategory,
   deleteCategory,
@@ -47,7 +50,7 @@ export const CategoriesTab: React.FC<CategoriesTabProps> = ({
           ) : null}
         </div>
 
-        {categories.length > 0 ? (
+        {canManage && categories.length > 0 ? (
           <Button
             type="button"
             className="hidden h-10 rounded-xl md:inline-flex"
@@ -70,14 +73,16 @@ export const CategoriesTab: React.FC<CategoriesTabProps> = ({
               أنشئ أقسامًا واضحة مثل التشغيل أو الدعم حتى يصبح الفرز أسرع وأوضح.
             </p>
           </div>
-          <Button
-            type="button"
-            className="rounded-xl"
-            onClick={() => setShowCategoryModal(true)}
-          >
-            <PlusIcon className="size-4" />
-            إنشاء قسم
-          </Button>
+          {canManage ? (
+            <Button
+              type="button"
+              className="rounded-xl"
+              onClick={() => setShowCategoryModal(true)}
+            >
+              <PlusIcon className="size-4" />
+              إنشاء قسم
+            </Button>
+          ) : null}
         </div>
       ) : (
         <div className="space-y-3">
@@ -125,7 +130,7 @@ export const CategoriesTab: React.FC<CategoriesTabProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className={canManage ? "flex flex-wrap gap-2" : "hidden"}>
                   <Button
                     type="button"
                     variant="outline"
@@ -153,7 +158,7 @@ export const CategoriesTab: React.FC<CategoriesTabProps> = ({
         </div>
       )}
 
-      {categories.length > 0 ? (
+      {canManage && categories.length > 0 ? (
         <div className="fixed inset-x-3 bottom-3 z-30 md:hidden">
           <div className="business-page-panel rounded-[24px] border border-border/70 bg-card/95 px-3 py-3 shadow-[0_18px_42px_-28px_rgba(15,27,45,0.45)] backdrop-blur supports-[backdrop-filter]:bg-card/80">
             <div className="flex items-center gap-3">

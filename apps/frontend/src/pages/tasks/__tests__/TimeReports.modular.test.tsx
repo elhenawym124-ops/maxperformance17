@@ -49,13 +49,13 @@ describe("TimeReports Modular Subcomponents", () => {
     });
 
     it("formats dates and times or returns fallback for invalid inputs", () => {
-      expect(formatDate("")).toBe("—");
-      expect(formatDate("invalid-date")).toBe("—");
-      expect(formatDate("2026-10-28T09:00:00Z")).not.toBe("—");
+      expect(formatDate("")).toBe("…");
+      expect(formatDate("invalid-date")).toBe("…");
+      expect(formatDate("2026-10-28T09:00:00Z")).not.toBe("…");
 
-      expect(formatTime("")).toBe("—");
-      expect(formatTime("invalid-date")).toBe("—");
-      expect(formatTime("2026-10-28T09:00:00Z")).not.toBe("—");
+      expect(formatTime("")).toBe("…");
+      expect(formatTime("invalid-date")).toBe("…");
+      expect(formatTime("2026-10-28T09:00:00Z")).not.toBe("…");
     });
 
     it("handles CSV export trigger safely", () => {
@@ -228,12 +228,9 @@ describe("TimeReports Modular Subcomponents", () => {
           taskId: "t-1",
           title: "Build Checkout Flow",
           status: "IN_REVIEW",
-          assignedTo: "u-1",
           assigneeName: "Omar",
           projectName: "Swan Storefront",
-          estimatedMinutes: 120,
           estimatedHours: 2,
-          actualMinutes: 150,
           actualHours: 2.5,
           diffMinutes: 30,
           diffHours: 0.5,
@@ -241,7 +238,6 @@ describe("TimeReports Modular Subcomponents", () => {
           accuracyPct: 75,
           sessionsCount: 3,
           firstSession: "2026-10-20T10:00:00Z",
-          lastSession: "2026-10-21T10:00:00Z",
           reworkMinutes: 20,
           returnReasonType: "QUALITY",
           returnSeverity: 2,
@@ -252,7 +248,7 @@ describe("TimeReports Modular Subcomponents", () => {
 
       expect(screen.getByText("Build Checkout Flow")).toBeTruthy();
       expect(screen.getByText("Omar")).toBeTruthy();
-      expect(screen.getByText("IN_REVIEW")).toBeTruthy();
+      expect(screen.getByText("بانتظار الاعتماد")).toBeTruthy();
       expect(screen.getByText("2 س")).toBeTruthy();
       expect(screen.getByText("2.5 س")).toBeTruthy();
       expect(screen.getByText("جودة دون المستوى المطلوب")).toBeTruthy();

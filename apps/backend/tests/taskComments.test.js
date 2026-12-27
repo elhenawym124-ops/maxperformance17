@@ -1,6 +1,3 @@
-const taskController = require('../controller/taskController');
-const { getSharedPrismaClient } = require('../services/sharedDatabase');
-
 jest.mock('../services/sharedDatabase', () => {
   const mockPrisma = {
     task: {
@@ -33,6 +30,9 @@ jest.mock('../services/taskNotificationService', () => ({
     formatDate: jest.fn().mockReturnValue(''),
   },
 }));
+
+const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const taskController = require('../controller/taskController');
 
 describe('Task Comments Controller Tests', () => {
   let mockPrisma;

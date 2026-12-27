@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
+import { isOverdue as isTaskOverdue, toLocalDay } from "../tasks-page/helpers";
 import type { Task, TaskStatus } from "../types";
 
 export interface TodayTasksFocusStripProps {
@@ -35,13 +36,13 @@ export const TodayTasksFocusStrip: React.FC<TodayTasksFocusStripProps> = ({
   const [internalExpanded, setInternalExpanded] = React.useState(true);
   const activeExpanded = isExpanded !== undefined ? isExpanded : internalExpanded;
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = toLocalDay();
 
   // Filter tasks that are due today or overdue & still open
   const todayTasks = React.useMemo(() => {
     return tasks.filter((t) => {
       if (!t.dueDate) return false;
-      const due = t.dueDate.slice(0, 10);
+      const due = toLocalDay(t.dueDate);
       const isOpen = t.status !== "completed" && t.status !== "cancelled";
       return due === todayStr || (due < todayStr && isOpen);
     });
@@ -132,7 +133,7 @@ export const TodayTasksFocusStrip: React.FC<TodayTasksFocusStripProps> = ({
       <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
         {todayTasks.slice(0, 6).map((task) => {
           const isDone = task.status === "completed";
-          const isOverdue = task.dueDate && task.dueDate.slice(0, 10) < todayStr && !isDone;
+          const isOverdue = isTaskOverdue(task.dueDate, task.status);
 
           return (
             <div

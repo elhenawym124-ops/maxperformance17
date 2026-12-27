@@ -4,6 +4,9 @@ export interface TimeEntry {
   id: string;
   taskId: string;
   taskTitle: string;
+  taskStatus?: string | null;
+  taskPriority?: string | null;
+  taskTags?: string[];
   projectName: string;
   userId: string;
   userName: string;
@@ -38,20 +41,18 @@ export interface TimeEvaluationTask {
   taskId: string;
   title: string;
   status: string;
-  assignedTo: string | null;
+  priority?: string;
   assigneeName: string | null;
   projectName: string | null;
-  estimatedMinutes: number;
   estimatedHours: number;
-  actualMinutes: number;
   actualHours: number;
   diffMinutes: number;
   diffHours: number;
-  diffPct: number;
-  accuracyPct: number;
+  /** null when the task has no estimate or no tracked time to compare. */
+  diffPct: number | null;
+  accuracyPct: number | null;
   sessionsCount: number;
   firstSession: string | null;
-  lastSession: string | null;
   reworkMinutes: number;
   returnReasonType: string | null;
   returnSeverity: number | null;

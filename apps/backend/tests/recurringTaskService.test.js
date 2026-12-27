@@ -45,6 +45,17 @@ describe('RecurringTaskService unit tests', () => {
     expect(result.nextDueDate.getDate()).toBe(23);
   });
 
+  test('Monthly recurrence keeps the last day and never skips a short month', () => {
+    const next = (dayOfMonth) => recurringTaskService.calculateNextDates(
+      null,
+      new Date('2026-01-31T10:00:00Z'),
+      { enabled: true, frequency: 'monthly', interval: 1, dayOfMonth, endType: 'never' },
+    ).nextDueDate;
+
+    expect([next(-1).getMonth(), next(-1).getDate()]).toEqual([1, 28]);
+    expect([next(31).getMonth(), next(31).getDate()]).toEqual([1, 28]);
+  });
+
   test('EndType count terminates when reaching endCount', () => {
     const baseDate = new Date('2026-09-23T10:00:00Z');
     const rule = { enabled: true, frequency: 'daily', interval: 1, endType: 'count', endCount: 3, currentCount: 3 };

@@ -62,7 +62,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
       >
         <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-muted md:hidden" />
 
-        <SheetHeader className="gap-1 px-5 pb-3 pt-4 text-right">
+        <SheetHeader className="gap-1 pb-3 pe-5 ps-12 pt-4 text-right">
           <SheetTitle className="text-right">فلترة المهام</SheetTitle>
           <SheetDescription className="text-right">
             اختر المشروع أو القسم أو الحالة أو المسؤول لتضييق النتيجة.

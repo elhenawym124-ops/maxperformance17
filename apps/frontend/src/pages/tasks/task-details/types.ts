@@ -334,7 +334,7 @@ export const normalizeTaskDetails = (rawValue: unknown): TaskDetails => {
     activities: getArray(raw.activities || raw.taskActivities).map(
       toTaskActivity,
     ),
-    watchersList: getArray(raw.watchersList || raw.taskWatchers)
+    watchersList: getArray(raw.taskWatchers || raw.watchersList)
       .map((watcher) => toTaskPerson(watcher))
       .filter((watcher): watcher is TaskPerson => Boolean(watcher)),
     totalTimeMinutes: getNumber(raw.totalTimeMinutes),

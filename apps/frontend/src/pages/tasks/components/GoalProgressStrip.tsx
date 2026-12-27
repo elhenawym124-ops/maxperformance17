@@ -6,7 +6,8 @@ import type { GoalOption } from "../types";
 
 export interface GoalProgressStripProps {
   goals: GoalOption[];
-  onOpenCreateGoal: () => void;
+  /** Left out for people who may not create goals. */
+  onOpenCreateGoal?: () => void;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   collapsible?: boolean;
@@ -55,6 +56,7 @@ export const GoalProgressStrip: React.FC<GoalProgressStripProps> = ({
             type="button"
             size="sm"
             variant="outline"
+            hidden={!onOpenCreateGoal}
             onClick={onOpenCreateGoal}
             className="h-6.5 shrink-0 rounded-lg border-primary/30 bg-primary/5 px-2 text-[11px] font-medium text-primary hover:bg-primary/10"
           >
@@ -92,6 +94,7 @@ export const GoalProgressStrip: React.FC<GoalProgressStripProps> = ({
             type="button"
             variant="ghost"
             size="sm"
+            hidden={!onOpenCreateGoal}
             onClick={onOpenCreateGoal}
             className="h-6 gap-1 px-2 text-[11px] font-medium text-primary hover:bg-primary/10 hover:text-primary"
           >

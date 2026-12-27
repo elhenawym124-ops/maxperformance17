@@ -1,4 +1,35 @@
-import { computeTaskStats, type ServerTaskStatsPayload } from "../helpers";
+import {
+  computeTaskStats,
+  isOverdue,
+  toCsvCell,
+  toLocalDay,
+  type ServerTaskStatsPayload,
+} from "../helpers";
+import { normalizeTask } from "../types";
+import type { Task } from "../../types";
+
+describe("task list helpers", () => {
+  const today = toLocalDay();
+
+  it("a date-only due date is late only after its day is over", () => {
+    expect(isOverdue(`${today}T00:00:00.000Z`, "PENDING")).toBe(false);
+    expect(isOverdue("2020-01-01T00:00:00.000Z", "PENDING")).toBe(true);
+    expect(isOverdue(new Date(Date.now() - 60000).toISOString(), "in_progress")).toBe(true);
+    expect(isOverdue("2020-01-01T00:00:00.000Z", "COMPLETED")).toBe(false);
+    expect(isOverdue(null, "PENDING")).toBe(false);
+  });
+
+  it("compares statuses in small letters, whatever the server sends", () => {
+    const task = normalizeTask({ status: "IN_REVIEW", priority: "HIGH" } as unknown as Task);
+    expect([task.status, task.priority]).toEqual(["in_review", "high"]);
+  });
+
+  it("keeps commas, quotes and new lines inside one exported cell", () => {
+    expect(toCsvCell('a, "b"\nc')).toBe('"a, ""b""\nc"');
+    expect(toCsvCell("=1+1")).toBe(`"'=1+1"`);
+    expect(toCsvCell(null)).toBe('""');
+  });
+});
 
 describe("useTasksPageController taskStats mapping and pagination regression", () => {
   describe("stats-mapping unit test (given a stats payload → expected five numbers)", () => {

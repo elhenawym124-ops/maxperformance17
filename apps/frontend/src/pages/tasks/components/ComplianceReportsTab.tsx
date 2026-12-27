@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { buildApiUrl } from "../../../utils/urlHelper";
+import { tokenManager } from "../../../utils/tokenManager";
 import {
   ExclamationTriangleIcon,
   ClockIcon,
@@ -59,7 +61,8 @@ interface ComplianceData {
   members: MemberCompliance[];
 }
 
-export const ComplianceReportsTab: React.FC = () => {
+export const ComplianceReportsTab: React.FC<{ userRole?: string }> = ({ userRole }) => {
+  const canFlagLegacy = ["SUPER_ADMIN", "COMPANY_ADMIN", "OWNER"].includes(userRole || "");
   const [data, setData] = useState<ComplianceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,9 +75,9 @@ export const ComplianceReportsTab: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/tasks/reports/compliance?periodDays=${periodDays}`, {
+      const res = await fetch(buildApiUrl(`tasks/reports/compliance?periodDays=${periodDays}`), {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+          Authorization: `Bearer ${tokenManager.getAccessToken()}`,
         },
       });
       const json = await res.json();
@@ -99,10 +102,10 @@ export const ComplianceReportsTab: React.FC = () => {
     setLegacyFlagLoading(true);
     setLegacyFlagMsg(null);
     try {
-      const res = await fetch("/api/tasks/admin/flag-legacy-in-review", {
+      const res = await fetch(buildApiUrl("tasks/admin/flag-legacy-in-review"), {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+          Authorization: `Bearer ${tokenManager.getAccessToken()}`,
         },
       });
       const json = await res.json();
@@ -147,6 +150,7 @@ export const ComplianceReportsTab: React.FC = () => {
         <div className="flex items-center gap-2.5">
           <button
             type="button"
+            hidden={!canFlagLegacy}
             onClick={handleFlagLegacy}
             disabled={legacyFlagLoading}
             className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-warning dark:border-warning bg-warning/10 dark:bg-warning/15 text-warning dark:text-warning hover:bg-warning/20 transition flex items-center gap-1.5"
