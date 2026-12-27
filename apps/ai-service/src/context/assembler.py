@@ -1059,9 +1059,10 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         elif ctx.is_customer_channel and (ctx.customer_id or "").strip():
             # Without this the agent tells customers it "cannot reach" earlier chats, which reads as a fault.
             dynamic_sections.append(("relevant_memories", (
-                "\n<relevant_memories>\n  Nothing is stored about this customer from earlier conversations. "
-                "If they ask what we know about them, say nothing is recorded yet and ask what they need; "
-                "never say you cannot reach or access earlier conversations.\n</relevant_memories>"
+                "\n<relevant_memories>\n  No notes from earlier conversations are stored for this customer; "
+                "the customer record and this conversation still apply. If they ask what we know about them, "
+                "share what the customer record shows (such as their name), say nothing else is recorded yet and "
+                "ask what they need; never say you cannot reach or access earlier conversations.\n</relevant_memories>"
             )))
 
         # 8. Pristine Elliptical Query Resolution & Multi-Turn Blocker Reflection
