@@ -1,4 +1,4 @@
-import { getAccountMoneyLine, getAlertCheckProblem } from "../facebookAdsHelpers";
+import { getAccountMoneyLine, getAlertCheckProblem, getAlertLogAmount } from "../facebookAdsHelpers";
 
 describe("getAccountMoneyLine", () => {
   it("shows a card account's bill as owed, not as money left", () => {
@@ -42,5 +42,24 @@ describe("getAlertCheckProblem", () => {
   it("stays quiet when the check read an amount or never ran", () => {
     expect(getAlertCheckProblem("٧٥٫٥ EGP")).toBeNull();
     expect(getAlertCheckProblem(null)).toBeNull();
+  });
+});
+
+describe("getAlertLogAmount", () => {
+  const log = { metric: "ACCOUNT_BALANCE", observedValue: 75.5, currency: "EGP" };
+
+  it("shows the money left the alert was about", () => {
+    expect(getAlertLogAmount({ ...log, metadata: { observation: { billDue: 340 } } })).toBe("75.50 ج.م");
+    expect(getAlertLogAmount({ ...log, observedValue: 0, metadata: { observation: { billDue: null } } })).toBe("0.00 ج.م");
+    expect(getAlertLogAmount({ ...log, metric: "CAMPAIGN_BUDGET_REMAINING", metadata: {} })).toBe("75.50 ج.م");
+  });
+
+  it("hides the bill that older account alerts saved as money left", () => {
+    expect(getAlertLogAmount({ ...log, metadata: { observation: { balance: 75.5 } } })).toBeNull();
+    expect(getAlertLogAmount({ ...log, metric: "SPEND_CAP_REMAINING", observedValue: -9200, metadata: {} })).toBeNull();
+  });
+
+  it("shows nothing when the alert had no amount", () => {
+    expect(getAlertLogAmount({ ...log, observedValue: null, metadata: { observation: { billDue: 340 } } })).toBeNull();
   });
 });

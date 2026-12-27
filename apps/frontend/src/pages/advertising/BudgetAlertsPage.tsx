@@ -28,6 +28,7 @@ import {
   formatDate,
   getAccountMoneyLine,
   getAlertCheckProblem,
+  getAlertLogAmount,
   getApiErrorMessage,
 } from "../../utils/facebookAdsHelpers";
 
@@ -786,6 +787,7 @@ export const BudgetAlertsPage: React.FC = () => {
                 ) : (
                   budgetAlertLogs.slice(0, 8).map((log) => {
                     const isSuccess = log.status === "SENT";
+                    const amount = getAlertLogAmount(log);
                     return (
                       <div
                         key={log.id}
@@ -825,9 +827,7 @@ export const BudgetAlertsPage: React.FC = () => {
                         </div>
 
                         <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                          {log.currentValue != null && (
-                            <span>{isEn ? "Value: " : "القيمة: "}{formatCurrency(log.currentValue, log.currency)}</span>
-                          )}
+                          {amount && <span>{isEn ? "Value: " : "القيمة: "}{amount}</span>}
                           <span>{formatDate(log.createdAt)}</span>
                         </div>
                       </div>

@@ -234,6 +234,22 @@ export const getAlertCheckProblem = (
   }
 };
 
+/** The amount a sent alert was about, or null when none was saved. */
+export const getAlertLogAmount = (log: {
+  metric: string;
+  observedValue?: number | null;
+  currency?: string;
+  metadata?: Record<string, unknown>;
+}): string | null => {
+  if (log.observedValue === undefined || log.observedValue === null) return null;
+  // Account alerts used to save Meta's bill due as if it were the money left. Those that read the
+  // money left keep the bill beside it.
+  const isAccountAlert = log.metric === "ACCOUNT_BALANCE" || log.metric === "SPEND_CAP_REMAINING";
+  const observation = (log.metadata?.observation || {}) as Record<string, unknown>;
+  if (isAccountAlert && !("billDue" in observation)) return null;
+  return formatCurrency(log.observedValue, log.currency);
+};
+
 export interface PrimaryResultMeta {
   value: number;
   type: NonNullable<
