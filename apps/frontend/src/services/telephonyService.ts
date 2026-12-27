@@ -424,6 +424,21 @@ class TelephonyClientService {
           console.warn("Foreground telephony service failed to start:", svcErr);
         }
 
+        // The battery question is a separate screen that is not waited for. Asked first, it swallowed this one, which
+        // then appeared at some later moment, over whatever the employee was doing.
+        // طلب إذن الاتصال الهاتفي وقراءة الحالة لتمكين الاتصال التلقائي المباشر ACTION_CALL
+        try {
+          if (typeof (MaxPTelephony as any).checkPermissions === "function") {
+            const permStatus = await (MaxPTelephony as any).checkPermissions();
+            if ((permStatus?.phone !== "granted" || String(permStatus?.callLog).startsWith("prompt")) && typeof (MaxPTelephony as any).requestPermissions === "function") {
+              await (MaxPTelephony as any).requestPermissions();
+              this.logDiagnostic("PHONE_PERMISSIONS_REQUESTED");
+            }
+          }
+        } catch (permErr: any) {
+          console.warn("Phone permissions check/request warning:", permErr);
+        }
+
         const EXEMPTION_KEY = "maxp_battery_exemption_requested";
         try {
           if (!localStorage.getItem(EXEMPTION_KEY)) {
@@ -437,19 +452,6 @@ class TelephonyClientService {
         } catch (batteryErr: any) {
           this.logDiagnostic("BATTERY_EXEMPTION_ERROR", { error: batteryErr?.message || String(batteryErr) });
           console.warn("Battery exemption request failed:", batteryErr);
-        }
-
-        // طلب إذن الاتصال الهاتفي وقراءة الحالة لتمكين الاتصال التلقائي المباشر ACTION_CALL
-        try {
-          if (typeof (MaxPTelephony as any).checkPermissions === "function") {
-            const permStatus = await (MaxPTelephony as any).checkPermissions();
-            if ((permStatus?.phone !== "granted" || String(permStatus?.callLog).startsWith("prompt")) && typeof (MaxPTelephony as any).requestPermissions === "function") {
-              await (MaxPTelephony as any).requestPermissions();
-              this.logDiagnostic("PHONE_PERMISSIONS_REQUESTED");
-            }
-          }
-        } catch (permErr: any) {
-          console.warn("Phone permissions check/request warning:", permErr);
         }
 
         // فحص وطلب إذن الظهور فوق التطبيقات الأخرى (SYSTEM_ALERT_WINDOW) لتمكين إطلاق شاشة الاتصال في الخلفية
