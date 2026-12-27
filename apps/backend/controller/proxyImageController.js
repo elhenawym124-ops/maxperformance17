@@ -703,8 +703,24 @@ const archiveBufferToLocal = async (
       "audio/mpeg": ".mp3",
       "audio/ogg": ".ogg",
       "audio/mp4": ".m4a",
+      "audio/aac": ".aac",
+      "audio/wav": ".wav",
+      "audio/webm": ".webm",
+      "application/pdf": ".pdf",
+      "application/msword": ".doc",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+      "application/vnd.ms-excel": ".xls",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+      "application/vnd.ms-powerpoint": ".ppt",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+      "application/zip": ".zip",
     };
-    const ext = EXT_BY_MIME[contentType] || ".jpg";
+    const mimeType = String(contentType).split(";")[0].trim().toLowerCase();
+    const ext = EXT_BY_MIME[mimeType];
+    // Unknown types (HTML, SVG, scripts) keep their original link and never reach /uploads.
+    if (!ext) {
+      return null;
+    }
     const day = new Date().toISOString().slice(0, 10);
     const dayDir = path.join(CHAT_MEDIA_DIR, day);
     await fs.promises.mkdir(dayDir, { recursive: true });
@@ -724,7 +740,8 @@ const archiveBufferToLocal = async (
       };
       attachmentsUpdated = true;
     } else if (!attachments && idx === 0) {
-      attachments = [{ url: localUrl, type: "image", payload: { url: localUrl } }];
+      const type = mimeType.startsWith("application/") ? "file" : "image";
+      attachments = [{ url: localUrl, type, payload: { url: localUrl } }];
       attachmentsUpdated = true;
     }
     const isExpiringContent = isFacebookExpiringMediaUrl(message.content);

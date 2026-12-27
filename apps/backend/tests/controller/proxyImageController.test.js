@@ -606,3 +606,110 @@ describe("proxyImageController remote content types", () => {
     expect(res.body.toString()).toBe("PK document");
   });
 });
+
+describe("proxyImageController message archive", () => {
+  const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const mediaUrl = "https://cdn.fbsbx.com/v/t59.2708-21/file?oh=1";
+  let writeFile;
+  let mkdir;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    global.fetch = jest.fn();
+    // Nothing reaches the disk: the tests read the path the archive asked for.
+    writeFile = jest.spyOn(fs.promises, "writeFile").mockResolvedValue();
+    mkdir = jest.spyOn(fs.promises, "mkdir").mockResolvedValue();
+  });
+
+  afterEach(() => {
+    writeFile.mockRestore();
+    mkdir.mockRestore();
+    delete global.fetch;
+  });
+
+  const openMessage = async (contentType, body, attachments) => {
+    const message = {
+      id: "msg-archive",
+      content: mediaUrl,
+      attachments: attachments ? JSON.stringify(attachments) : null,
+      metadata: null,
+      conversation: { companyId: "company-1", metadata: null },
+    };
+    const update = jest.fn(async () => message);
+    mockGetSharedPrismaClient.mockReturnValue({
+      message: { findUnique: jest.fn(async () => message), update },
+    });
+    global.fetch.mockResolvedValue(
+      createRemoteImageResponse(Buffer.from(body), { "content-type": contentType }),
+    );
+
+    const res = createResponseMock();
+    await proxyImage(
+      { method: "GET", query: { url: mediaUrl, messageId: "msg-archive" } },
+      res,
+    );
+    // The archive runs after the answer is sent.
+    await new Promise(setImmediate);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.toString()).toBe(body);
+    return update;
+  };
+
+  test.each([
+    ["application/pdf", "%PDF-1.7", ".pdf"],
+    ["application/pdf; charset=binary", "%PDF-1.7", ".pdf"],
+    ["Application/PDF", "%PDF-1.7", ".pdf"],
+    ["application/msword", "word", ".doc"],
+    [DOCX, "PK word", ".docx"],
+    ["application/vnd.ms-excel", "excel", ".xls"],
+    [XLSX, "PK excel", ".xlsx"],
+    ["application/zip", "PK zip", ".zip"],
+    ["image/jpeg", "photo", ".jpg"],
+    ["image/png; charset=binary", "photo", ".png"],
+    ["audio/ogg; codecs=opus", "voice", ".ogg"],
+    ["audio/ogg", "OggS voice", ".ogg"],
+    ["audio/wav", "RIFF0000WAVE", ".wav"],
+    ["video/mp4", "clip", ".mp4"],
+  ])("archives %s with its own extension", async (contentType, body, ext) => {
+    const update = await openMessage(contentType, body, [
+      { type: "file", url: mediaUrl, payload: { url: mediaUrl } },
+    ]);
+
+    expect(writeFile).toHaveBeenCalledTimes(1);
+    expect(path.extname(writeFile.mock.calls[0][0])).toBe(ext);
+
+    const { content, attachments } = update.mock.calls[0][0].data;
+    expect(content).toMatch(/^\/uploads\/chat-media\//);
+    expect(path.extname(content)).toBe(ext);
+    expect(JSON.parse(attachments)).toEqual([
+      { type: "file", url: content, payload: { url: content } },
+    ]);
+  });
+
+  test.each([
+    "text/html",
+    "text/html; charset=utf-8",
+    "application/xhtml+xml",
+    "image/svg+xml",
+    "application/javascript",
+    "application/octet-stream",
+  ])("leaves the message as it is for %s", async (contentType) => {
+    const update = await openMessage(contentType, "<p>page</p>", [
+      { type: "file", url: mediaUrl },
+    ]);
+
+    expect(writeFile).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [DOCX, "file"],
+    ["image/jpeg", "image"],
+  ])("a message without attachments gets %s as %s", async (contentType, type) => {
+    const update = await openMessage(contentType, "data", null);
+
+    expect(JSON.parse(update.mock.calls[0][0].data.attachments)[0].type).toBe(type);
+  });
+});
