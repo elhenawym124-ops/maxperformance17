@@ -1,0 +1,1654 @@
+{
+ "company": {
+  "name": "عائشة",
+  "nameEn": "Aisha",
+  "slug": "ayishahijab",
+  "domain": "www.ayishahijab.com",
+  "phone": "+201027747675",
+  "whatsapp": "201027747675",
+  "logo": "https://files.easy-orders.net/1794795744061799437.webp",
+  "favicon": "https://files.easy-orders.net/1787546813254673717.png",
+  "primaryColor": "#a98b56",
+  "secondaryColor": "#000000",
+  "font": "IBM Plex Sans Arabic",
+  "currency": "EGP",
+  "shippingCost": 70,
+  "announcement": [
+   "معاينة عند الإستلام",
+   "خصومات تصل حتي 1000 ج.م",
+   "شحن مجاني من أول 3 قطع"
+  ],
+  "metaDescription": "مصنع الملكة لتصنيع العبايات النسائية الراقية بتصاميم كلاسيك وموديرن وخامات فاخرة. تسوقي أونلاين جملة وقطاعي مع توصيل لكل محافظات مصر.",
+  "footerAbout": "احتشام بذوق راقي. بنختار أقمشتنا وتفاصيلنا بعناية عشان تلاقي لبسك المحتشم بتصميم يليق بيكي في كل مناسبة.",
+  "facebookPixelId": "1054554357339084",
+  "social": {
+   "facebook": "https://www.facebook.com/share/1GFTkF3awG/",
+   "instagram": "https://www.instagram.com/aisha5_296",
+   "tiktok": null
+  }
+ },
+ "hero": {
+  "title": "خصومات عائشة بدأت، وفّري لحد 1000 جنيه",
+  "subtitle": "تصاميم محتشمة بخامات مختارة، وكل ما زادت قطعك زاد خصمك، مع شحن مجاني على طلبك.",
+  "cta": "تسوقي الآن",
+  "link": "/collections/edna-bantalon-jeb",
+  "image": "https://files.easy-orders.net/1794794605383022681.webp",
+  "mobileImage": "https://files.easy-orders.net/1794794890461509078.jpg"
+ },
+ "volumeOffers": [
+  {
+   "qty": 2,
+   "discount": 100,
+   "freeShipping": false
+  },
+  {
+   "qty": 3,
+   "discount": 300,
+   "freeShipping": true
+  },
+  {
+   "qty": 4,
+   "discount": 400,
+   "freeShipping": true
+  },
+  {
+   "qty": 5,
+   "discount": 600,
+   "freeShipping": true
+  },
+  {
+   "qty": 6,
+   "discount": 1000,
+   "freeShipping": true
+  }
+ ],
+ "reviews": [
+  {
+   "name": "ندي أشرف",
+   "date": "2026-10-03",
+   "rating": 5,
+   "text": "حابة أشكركم أوي علي العباية الجميلة دي شيك جدا في اللبس"
+  },
+  {
+   "name": "د. رشا سعيد",
+   "date": "2026-09-23",
+   "rating": 5,
+   "text": "استلمت الاوردر وبجد شكرا تحفة ماشاء الله خامة وتقفيل زي الفل ربنا يوفقكم ويسعدكم"
+  },
+  {
+   "name": "Samira Ali",
+   "date": "2026-10-24",
+   "rating": 5,
+   "text": "طلبتها وطلعت زي الفل بجد تحفة"
+  },
+  {
+   "name": "مي سعيد",
+   "date": "2026-10-08",
+   "rating": 5,
+   "text": "استلمت انهاردة ما شاء الله جميلة والخامة حلوه جدا أن شاء الله مش اخر تعامل"
+  },
+  {
+   "name": "مريم حسن",
+   "date": "2026-11-03",
+   "rating": 5,
+   "text": "عباياتكم حلوة وانتوا تعاملكم حلو"
+  }
+ ],
+ "categories": [
+  {
+   "name": "إدناء عائشة",
+   "nameEn": "Aisha Edna",
+   "slug": "edna-bantalon-jeb",
+   "image": "https://files.easy-orders.net/1794791094994849760.jpg",
+   "sortOrder": 0
+  },
+  {
+   "name": "عبايات",
+   "nameEn": "Abayas",
+   "slug": "womens-abayas",
+   "image": "https://files.easy-orders.net/1794840023865273259.webp",
+   "sortOrder": 1
+  },
+  {
+   "name": "إسدالات",
+   "nameEn": "Prayer Dresses",
+   "slug": "aisha-esdalls",
+   "image": "https://files.easy-orders.net/1794839754683964942.jpg",
+   "sortOrder": 2
+  }
+ ],
+ "products": [
+  {
+   "sku": "AYS-001",
+   "slug": "abayaaqueen",
+   "easyOrdersId": "debf87a6-178e-4ae7-98f1-8ed8fa5bcef7",
+   "name": "عباية عائشة",
+   "description": "<h2>عباية عائشة | كريب سعودي اصلي فاخر</h2><p>عباية بتجمع بين البساطة والرقي، مصممة عشان تطلّي بيها في كل يوم وكل مناسبة. خامة الكريب السعودي الاصلي الفاخر بتنزل على الجسم بشكل شيك وبتدّيكي راحة وثبات طول اليوم.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب سعودي الاصلي فاخر</li><li>قصّة أنيقة ومريحة تناسب كل يوم</li><li>مقاسات من 50كجم حتي 140كجم</li><li>متوفرة بألوان كتيرة</li><li>معاينة متاحة وقت الاستلام</li></ul><h4><strong>وفّري مع خصومات عائشة:</strong></h4><p>اطلبي أكتر من قطعة وخدي خصم على طلبك:</p><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul><h4><br></h4>",
+   "price": 800,
+   "comparePrice": 1200,
+   "images": [
+    "https://files.easy-orders.net/1797361260900374752.jpg",
+    "https://files.easy-orders.net/1797361291678545685.jpg",
+    "https://files.easy-orders.net/1797361347435971840.jpg",
+    "https://files.easy-orders.net/1797361435545736578.jpg",
+    "https://files.easy-orders.net/1797361321698691452.jpg",
+    "https://files.easy-orders.net/1797361482406165716.jpg"
+   ],
+   "category": "عبايات",
+   "options": [
+    {
+     "name": "اللون",
+     "type": "color",
+     "values": [
+      {
+       "name": "اسود",
+       "image": "https://files.easy-orders.net/1797361770587558277.jpg"
+      },
+      {
+       "name": "اخضر غامق",
+       "image": "https://files.easy-orders.net/1797362328176266327.jpg"
+      },
+      {
+       "name": "نبيتي",
+       "image": "https://files.easy-orders.net/1797362377719105003.jpg"
+      },
+      {
+       "name": "جملي",
+       "image": "https://files.easy-orders.net/1797362429594752038.jpg"
+      },
+      {
+       "name": "موف",
+       "image": "https://files.easy-orders.net/1797362477199691920.jpg"
+      },
+      {
+       "name": "بترولي",
+       "image": "https://files.easy-orders.net/1797362615587787934.jpg"
+      }
+     ]
+    },
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 50 لـ 85 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 85 لـ 100 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 3: من 100 لـ 140 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 85 كجم",
+      "color": "اسود"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 85 كجم",
+      "color": "اخضر غامق"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 85 كجم",
+      "color": "موف"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 85 كجم",
+      "color": "بترولي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 85 لـ 100 كجم",
+      "color": "اسود"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 85 لـ 100 كجم",
+      "color": "اخضر غامق"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 85 لـ 100 كجم",
+      "color": "نبيتي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 85 لـ 100 كجم",
+      "color": "جملي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 85 لـ 100 كجم",
+      "color": "موف"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 85 لـ 100 كجم",
+      "color": "بترولي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 100 لـ 140 كجم",
+      "color": "اسود"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 85 كجم",
+      "color": "نبيتي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 85 كجم",
+      "color": "جملي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 100 لـ 140 كجم",
+      "color": "اخضر غامق"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 100 لـ 140 كجم",
+      "color": "نبيتي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 100 لـ 140 كجم",
+      "color": "موف"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 100 لـ 140 كجم",
+      "color": "جملي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 100 لـ 140 كجم",
+      "color": "بترولي"
+     },
+     "price": 800,
+     "comparePrice": 1200
+    }
+   ],
+   "featured": true
+  },
+  {
+   "sku": "AYS-002",
+   "slug": "aisha-abaya-alamera",
+   "easyOrdersId": "b5eb00a0-76d0-40a2-bd2e-41cf226c9fd2",
+   "name": "عباية الأميرة",
+   "description": "<h2>عباية الأميرة | كريب تركي فاخر</h2><p>عباية بتفاصيل بتخليكي تحسّي إنك أميرة فعلاً. خامة الكريب التركي الفاخر بتدّيكي إطلالة راقية وفخمة، مناسبة للمناسبات واللمّات والخروجات المميزة.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب تركي فاخر</li><li>قصّة أنيقة ومريحة تناسب كل يوم</li><li>مقاسات من 50كجم حتي 140كجم</li><li>متوفرة بألوان كتيرة</li><li>معاينة متاحة وقت الاستلام</li></ul><h4><strong>وفّري مع خصومات عائشة:</strong></h4><p>اطلبي أكتر من قطعة وخدي خصم على طلبك:</p><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul><h4><br></h4>",
+   "price": 700,
+   "comparePrice": 1200,
+   "images": [
+    "https://files.easy-orders.net/1783041133986265489.png",
+    "https://files.easy-orders.net/1783041133992784964.png",
+    "https://files.easy-orders.net/1783041150328822779.png",
+    "https://files.easy-orders.net/1783044058553416155.png",
+    "https://files.easy-orders.net/1783041133978238980.png",
+    "https://files.easy-orders.net/1793038317735003581.jpeg"
+   ],
+   "category": "عبايات",
+   "options": [
+    {
+     "name": "اللون",
+     "type": "color",
+     "values": [
+      {
+       "name": "اسود",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771993940212677235.jpeg"
+      },
+      {
+       "name": "النبيتي",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771994222304562176.jpeg"
+      },
+      {
+       "name": "الجملي",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771994206126675687.jpeg"
+      },
+      {
+       "name": "الزيتي",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771994545719290066.jpeg"
+      },
+      {
+       "name": "بترولي",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771994305026740782.jpeg"
+      },
+      {
+       "name": "الموف",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771994311712788862.jpeg"
+      }
+     ]
+    },
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 50 لـ 70 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 70 لـ 80 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 3: من 80 لـ 95 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 4: من 90 لـ 125 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "النبيتي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "الجملي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "اسود"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "الجملي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "بترولي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "الموف"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "اسود"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "الجملي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "الجملي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "الزيتي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "بترولي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "الزيتي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "بترولي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "الموف"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "اسود"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "النبيتي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "النبيتي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "بترولي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "اسود"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "النبيتي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "الزيتي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "الموف"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "الزيتي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "الموف"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-003",
+   "slug": "aisha-fizon",
+   "easyOrdersId": "509d6f77-689f-4eee-84fa-a3fa744c31ee",
+   "name": "إسدال فيزون",
+   "description": "<h3><strong>إسدال فيزون | خامة فيزون مستورد</strong></h3><p>إسدال عملي وأنيق، مصمم عشان يريحك ويسترك في كل يوم وكل مناسبة. خامة الفيزون المستورد ناعمة على الجسم وبتنزل بشكل شيك، وما بتبينش اللي تحتها خالص.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة فيزون مستورد ناعمة ومريحة</li><li>لا تشف، ستر كامل</li><li>معالجة ضد الانكماش، يفضل بنفس مقاسه بعد الغسيل</li><li>مقاس فري سايز يناسب لحد 130 كيلو</li><li>الطول 160 سم</li><li>كابتشو متصل، سهل في اللبس وبيدي ثبات وراحة</li></ul><h4><strong>العناية بالإسدال:</strong></h4><ul><li>ما يتغسلش بماء ساخن</li><li>ما يتكويش</li></ul>",
+   "price": 500,
+   "comparePrice": 900,
+   "images": [
+    "https://files.easy-orders.net/1794789932607665129.webp",
+    "https://files.easy-orders.net/1794789932553663770.webp",
+    "https://files.easy-orders.net/1794789934401162536.webp",
+    "https://files.easy-orders.net/1794789934947043075.webp",
+    "https://files.easy-orders.net/1794789934828714930.webp",
+    "https://files.easy-orders.net/1794789934528892342.webp",
+    "https://files.easy-orders.net/1794789935018759318.webp",
+    "https://files.easy-orders.net/1794789934736913107.webp",
+    "https://files.easy-orders.net/1794789934916721506.webp",
+    "https://files.easy-orders.net/1794789934745648224.webp",
+    "https://files.easy-orders.net/1794789934707738697.webp",
+    "https://files.easy-orders.net/1794789934714818366.webp",
+    "https://files.easy-orders.net/1794914312336089336.jpg",
+    "https://files.easy-orders.net/1794914322355910983.jpg",
+    "https://files.easy-orders.net/1794914470128613971.jpg"
+   ],
+   "category": "إسدالات",
+   "options": [
+    {
+     "name": "اللون",
+     "type": "color",
+     "values": [
+      {
+       "name": "اسود",
+       "image": "https://files.easy-orders.net/1794790007902517097.webp"
+      },
+      {
+       "name": "جملي",
+       "image": "https://files.easy-orders.net/1794789998126080530.webp"
+      },
+      {
+       "name": "زيتي",
+       "image": "https://files.easy-orders.net/1794789983924776303.webp"
+      },
+      {
+       "name": "رصاصي غامق",
+       "image": "https://files.easy-orders.net/1794790670963470414.webp"
+      },
+      {
+       "name": "نبيتي",
+       "image": "https://files.easy-orders.net/1789215614397092761.jpg"
+      },
+      {
+       "name": "بترولي",
+       "image": "https://files.easy-orders.net/1794914511371245033.jpg"
+      },
+      {
+       "name": "رصاصي فاتح",
+       "image": "https://files.easy-orders.net/1794914496142084082.jpg"
+      }
+     ]
+    },
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس موحد حتى 140 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "color": "اسود",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "جملي",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "زيتي",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "نبيتي",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "بترولي",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "رصاصي غامق",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "رصاصي فاتح",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-004",
+   "slug": "aisha-khadija",
+   "easyOrdersId": "95797d62-d96a-4d77-973f-4a00e615133f",
+   "name": "إسدال خديجة",
+   "description": "<h3><strong>إسدال خديجة | خامة فيزون مستورد</strong></h3><p>إسدال عملي وأنيق، مصمم عشان يريحك ويسترك في كل يوم وكل مناسبة. خامة الفيزون المستورد ناعمة على الجسم وبتنزل بشكل شيك، وما بتبينش اللي تحتها خالص.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة سي واي ناعمة ومريحة</li><li>لا تشف، ستر كامل</li><li>معالجة ضد الانكماش، يفضل بنفس مقاسه بعد الغسيل</li><li>مقاس فري سايز يناسب لحد 130 كيلو</li><li>الطول 160 سم</li><li>كابتشو متصل، سهل في اللبس وبيدي ثبات وراحة</li></ul><h4><strong>العناية بالإسدال:</strong></h4><ul><li>ما يتغسلش بماء ساخن</li><li>ما يتكويش</li></ul>",
+   "price": 500,
+   "comparePrice": 900,
+   "images": [
+    "https://files.easy-orders.net/1794792149684041730.webp",
+    "https://files.easy-orders.net/1794792149699138457.webp",
+    "https://files.easy-orders.net/1794789934401162536.webp",
+    "https://files.easy-orders.net/1794792149721788354.webp",
+    "https://files.easy-orders.net/1794792149907264514.webp",
+    "https://files.easy-orders.net/1794792149886055888.webp",
+    "https://files.easy-orders.net/1794792149646078374.webp",
+    "https://files.easy-orders.net/1794792149782795046.webp",
+    "https://files.easy-orders.net/1794792149525969461.webp"
+   ],
+   "category": "إسدالات",
+   "options": [
+    {
+     "name": "اللون",
+     "type": "color",
+     "values": [
+      {
+       "name": "كحلي",
+       "image": "https://files.easy-orders.net/1794830703601024288.webp"
+      },
+      {
+       "name": "مينت جرين",
+       "image": "https://files.easy-orders.net/1794830721809864361.webp"
+      },
+      {
+       "name": "زيتي",
+       "image": "https://files.easy-orders.net/1794830729293295757.webp"
+      },
+      {
+       "name": "مشمشي",
+       "image": "https://files.easy-orders.net/1794830742660769274.webp"
+      },
+      {
+       "name": "بينك",
+       "image": "https://files.easy-orders.net/1794830752349175806.webp"
+      },
+      {
+       "name": "موف",
+       "image": "https://files.easy-orders.net/1794830765438138301.webp"
+      },
+      {
+       "name": "أبيض",
+       "image": "https://files.easy-orders.net/1794830776289627590.webp"
+      },
+      {
+       "name": "بيج",
+       "image": "https://files.easy-orders.net/1794830795132748801.webp"
+      }
+     ]
+    },
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس موحد حتى 140 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "color": "كحلي",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "مينت جرين",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "زيتي",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "مشمشي",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "بينك",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "موف",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "أبيض",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "بيج",
+      "size": "مقاس موحد حتى 140 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    }
+   ],
+   "featured": true
+  },
+  {
+   "sku": "AYS-005",
+   "slug": "aisha-soltana",
+   "easyOrdersId": "da2bcee4-376c-40cb-9afc-8eb4136f3e82",
+   "name": "عباية السلطانة",
+   "description": "<h2>عباية السلطانة | كريب تركي فاخر</h2><p>عباية بحضور وفخامة، للست اللي بتحب تبان بشياكة من غير مجهود. خامة الكريب التركي الفاخر بتدّيها نزول مميز وشكل متكامل يلفت الأنظار.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب تركي فاخر</li><li>قصّة أنيقة ومريحة تناسب كل يوم</li><li>مقاسات من 50كجم حتي 140كجم</li><li>متوفرة بألوان كتيرة</li><li>معاينة متاحة وقت الاستلام</li></ul><h4><strong>وفّري مع خصومات عائشة:</strong></h4><p>اطلبي أكتر من قطعة وخدي خصم على طلبك:</p><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul>",
+   "price": 700,
+   "comparePrice": 1200,
+   "images": [
+    "https://files.easy-orders.net/1793728030392665859.jpg",
+    "https://files.easy-orders.net/1782857074324239715.png",
+    "https://files.easy-orders.net/1782857074241193336.png",
+    "https://files.easy-orders.net/1782857074094793056.png"
+   ],
+   "category": "عبايات",
+   "options": [
+    {
+     "name": "اللون",
+     "type": "color",
+     "values": [
+      {
+       "name": "الجملي",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771997294502519321.jpeg"
+      },
+      {
+       "name": "كشمير",
+       "image": "https://files.easy-orders.net/1793728060953497595.jpg"
+      },
+      {
+       "name": "الاسود",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771997376139242191.jpeg"
+      },
+      {
+       "name": "بينك",
+       "image": "https://easyorders.fra1.digitaloceanspaces.com/1771997408808026147.jpeg"
+      }
+     ]
+    },
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 50 لـ 70 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 70 لـ 80 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 3: من 80 لـ 95 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 4: من 90 لـ 125 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "بينك"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "الاسود"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "الاسود"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "الجملي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "الاسود"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "الاسود"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "بينك"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "الجملي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "بينك"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "كشمير"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 70 لـ 80 كجم",
+      "color": "بينك"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "الجملي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "الجملي"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 4: من 90 لـ 125 كجم",
+      "color": "كشمير"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 50 لـ 70 كجم",
+      "color": "كشمير"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    },
+    {
+     "attrs": {
+      "size": "مقاس 3: من 80 لـ 95 كجم",
+      "color": "كشمير"
+     },
+     "price": 700,
+     "comparePrice": 1200
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-006",
+   "slug": "aisha-esdal",
+   "easyOrdersId": "1dd48f76-a927-4f69-8a37-61df140fbb67",
+   "name": "إسدال عائشة",
+   "description": "<h3><strong>إسدال عائشة | خامة فيزون مستورد</strong></h3><p>إسدال عملي وأنيق، مصمم عشان يريحك ويسترك في كل يوم وكل مناسبة. خامة الفيزون المستورد ناعمة على الجسم وبتنزل بشكل شيك، وما بتبينش اللي تحتها خالص.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة فيزون مستورد ناعمة ومريحة</li><li>لا تشف، ستر كامل</li><li>معالجة ضد الانكماش، يفضل بنفس مقاسه بعد الغسيل</li><li>مقاس فري سايز يناسب لحد 130 كيلو</li><li>الطول 160 سم</li><li>طرحه متصله، سهل في اللبس وبيدي ثبات وراحة</li></ul><h4><strong>العناية بالإسدال:</strong></h4><ul><li>ما يتغسلش بماء ساخن</li><li>ما يتكويش</li></ul>",
+   "price": 500,
+   "comparePrice": 900,
+   "images": [
+    "https://files.easy-orders.net/1794788401665948857.webp",
+    "https://files.easy-orders.net/1794788401675125971.webp",
+    "https://files.easy-orders.net/1794788402639538052.webp",
+    "https://files.easy-orders.net/1794788401916957076.webp",
+    "https://files.easy-orders.net/1794788403008034343.webp",
+    "https://files.easy-orders.net/1794788402558854690.webp",
+    "https://files.easy-orders.net/1794788403035063303.webp",
+    "https://files.easy-orders.net/1794788403035044427.webp",
+    "https://files.easy-orders.net/1794788403874020257.webp",
+    "https://files.easy-orders.net/1794788403941153831.webp",
+    "https://files.easy-orders.net/1794788404133060035.webp",
+    "https://files.easy-orders.net/1794788404147027502.webp",
+    "https://files.easy-orders.net/1794788404122172951.webp",
+    "https://files.easy-orders.net/1794788404157146581.webp",
+    "https://files.easy-orders.net/1794788404170377671.webp",
+    "https://files.easy-orders.net/1794788404158997809.webp"
+   ],
+   "category": "إسدالات",
+   "options": [
+    {
+     "name": "اللون",
+     "type": "color",
+     "values": [
+      {
+       "name": "أسود",
+       "image": "https://files.easy-orders.net/1794789344402862911.webp"
+      },
+      {
+       "name": "بترولي",
+       "image": "https://files.easy-orders.net/1794789359853909333.webp"
+      },
+      {
+       "name": "رصاصي فاتح",
+       "image": "https://files.easy-orders.net/1794790433538709346.jpg"
+      },
+      {
+       "name": "رصاصي غامق",
+       "image": "https://files.easy-orders.net/1794790478779778417.jpg"
+      },
+      {
+       "name": "جملي",
+       "image": "https://files.easy-orders.net/1794790506730240948.jpg"
+      },
+      {
+       "name": "زيتي",
+       "image": "https://files.easy-orders.net/1794790541340252036.jpg"
+      }
+     ]
+    },
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس موحد حتى 130 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "color": "أسود",
+      "size": "مقاس موحد حتى 130 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "بترولي",
+      "size": "مقاس موحد حتى 130 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "جملي",
+      "size": "مقاس موحد حتى 130 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "زيتي",
+      "size": "مقاس موحد حتى 130 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "رصاصي فاتح",
+      "size": "مقاس موحد حتى 130 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    },
+    {
+     "attrs": {
+      "color": "رصاصي غامق",
+      "size": "مقاس موحد حتى 130 كجم"
+     },
+     "price": 500,
+     "comparePrice": 900
+    }
+   ],
+   "featured": true
+  },
+  {
+   "sku": "AYS-007",
+   "slug": "edna-aisha-2",
+   "easyOrdersId": "c546ee42-6562-40b7-ac66-697d4cc1b266",
+   "name": "إدناء عائشة - نبيتي",
+   "description": "<h2>إدناء عائشة - نبيتي | قطعتين بإطلالات متعددة</h2><p>إدناء من عائشة بقطعتين منفصلتين، تدّيكي حرية إنك تنسّقي إطلالتك بطريقتك. قصّة واسعة وأنيقة بتجمع بين الاحتشام وراحة الحركة، بخامة كريب سعودي اصلي تقيل وناعم وعالي الجودة، بتنزل بشكل شيك وتناسب الشتا والصيف.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب سعودي اصلي تقيل وناعم وعالي الجودة</li><li>مناسب للشتا والصيف</li><li>تصميم قطعتين يمنحك مرونة أكبر في تنسيق إطلالاتك</li><li>ارتدي كل قطعة منفصلة مع قطع تانية من دولابك، وطلّي بإطلالات متنوعة</li><li>قصّة واسعة وأنيقة، تجمع بين الاحتشام وحرية الحركة</li><li>تصميم عملي ومتعدد الاستخدامات، يناسب يومك ويديكي مظهر أنيق من غير عناء</li><li>يناسب من 60 كجم لحد 140 كجم</li><li>متوفر بألوان كتير، اختاري اللي يعبّر عنكي</li></ul><h5><strong>وفّري مع خصومات عائشة:</strong></h5><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul>",
+   "price": 900,
+   "comparePrice": 1100,
+   "images": [
+    "https://files.easy-orders.net/1794349710262953299.jpg"
+   ],
+   "category": "إدناء عائشة",
+   "options": [
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 60 لـ 100 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 100 لـ 160 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-008",
+   "slug": "edna-aisha-3",
+   "easyOrdersId": "78d5904b-fd78-4b2f-add7-acfa3e943055",
+   "name": "إدناء عائشة - بترولي",
+   "description": "<h2>إدناء عائشة - بترولي | قطعتين بإطلالات متعددة</h2><p>إدناء من عائشة بقطعتين منفصلتين، تدّيكي حرية إنك تنسّقي إطلالتك بطريقتك. قصّة واسعة وأنيقة بتجمع بين الاحتشام وراحة الحركة، بخامة كريب سعودي الاصلي تقيل وناعم وعالي الجودة، بتنزل بشكل شيك وتناسب الشتا والصيف.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة سعودي الاصلي تقيل وناعم وعالي الجودة</li><li>مناسب للشتا والصيف</li><li>تصميم قطعتين يمنحك مرونة أكبر في تنسيق إطلالاتك</li><li>ارتدي كل قطعة منفصلة مع قطع تانية من دولابك، وطلّي بإطلالات متنوعة</li><li>قصّة واسعة وأنيقة، تجمع بين الاحتشام وحرية الحركة</li><li>تصميم عملي ومتعدد الاستخدامات، يناسب يومك ويديكي مظهر أنيق من غير عناء</li><li>يناسب من 60 كجم لحد 140 كجم</li><li>متوفر بألوان كتير، اختاري اللي يعبّر عنكي</li></ul><h5><strong>وفّري مع خصومات عائشة:</strong></h5><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul>",
+   "price": 900,
+   "comparePrice": 1100,
+   "images": [
+    "https://files.easy-orders.net/1794305509038888784.jpg"
+   ],
+   "category": "إدناء عائشة",
+   "options": [
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 60 لـ 100 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 100 لـ 160 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-009",
+   "slug": "edna-aisha-4",
+   "easyOrdersId": "ba7781f3-f484-4db3-8091-c990cadf56f8",
+   "name": "إدناء عائشة - جملي",
+   "description": "<h2>إدناء عائشة - جملي | قطعتين بإطلالات متعددة</h2><p>إدناء من عائشة بقطعتين منفصلتين، تدّيكي حرية إنك تنسّقي إطلالتك بطريقتك. قصّة واسعة وأنيقة بتجمع بين الاحتشام وراحة الحركة، بخامة كريب سعودي اصلي تقيل وناعم وعالي الجودة، بتنزل بشكل شيك وتناسب الشتا والصيف.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب سعودي الاصلي تقيل وناعم وعالي الجودة</li><li>مناسب للشتا والصيف</li><li>تصميم قطعتين يمنحك مرونة أكبر في تنسيق إطلالاتك</li><li>ارتدي كل قطعة منفصلة مع قطع تانية من دولابك، وطلّي بإطلالات متنوعة</li><li>قصّة واسعة وأنيقة، تجمع بين الاحتشام وحرية الحركة</li><li>تصميم عملي ومتعدد الاستخدامات، يناسب يومك ويديكي مظهر أنيق من غير عناء</li><li>يناسب من 60 كجم لحد 140 كجم</li><li>متوفر بألوان كتير، اختاري اللي يعبّر عنكي</li></ul><h5><strong>وفّري مع خصومات عائشة:</strong></h5><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul>",
+   "price": 900,
+   "comparePrice": 1100,
+   "images": [
+    "https://files.easy-orders.net/1794305535133200568.jpg"
+   ],
+   "category": "إدناء عائشة",
+   "options": [
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 60 لـ 100 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 100 لـ 160 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1600
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-010",
+   "slug": "edna-aisha-5",
+   "easyOrdersId": "9b11d9c0-a851-41b9-a2ad-fef43413768c",
+   "name": "إدناء عائشة - موف",
+   "description": "<h2>إدناء عائشة - موف | قطعتين بإطلالات متعددة</h2><p>إدناء من عائشة بقطعتين منفصلتين، تدّيكي حرية إنك تنسّقي إطلالتك بطريقتك. قصّة واسعة وأنيقة بتجمع بين الاحتشام وراحة الحركة، بخامة كريب سعودي الاصلي تقيل وناعم وعالي الجودة، بتنزل بشكل شيك وتناسب الشتا والصيف.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب سعودي الاصلي تقيل وناعم وعالي الجودة</li><li>مناسب للشتا والصيف</li><li>تصميم قطعتين يمنحك مرونة أكبر في تنسيق إطلالاتك</li><li>ارتدي كل قطعة منفصلة مع قطع تانية من دولابك، وطلّي بإطلالات متنوعة</li><li>قصّة واسعة وأنيقة، تجمع بين الاحتشام وحرية الحركة</li><li>تصميم عملي ومتعدد الاستخدامات، يناسب يومك ويديكي مظهر أنيق من غير عناء</li><li>يناسب من 60 كجم لحد 140 كجم</li><li>متوفر بألوان كتير، اختاري اللي يعبّر عنكي</li></ul><h5><strong>وفّري مع خصومات عائشة:</strong></h5><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul>",
+   "price": 900,
+   "comparePrice": 1100,
+   "images": [
+    "https://files.easy-orders.net/1794305551587308810.jpg"
+   ],
+   "category": "إدناء عائشة",
+   "options": [
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 60 لـ 100 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 100 لـ 160 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-011",
+   "slug": "edna-aisha-6",
+   "easyOrdersId": "aa9e40ce-3e77-4a26-97dc-0b5f3e1ceee0",
+   "name": "إدناء عائشة - زيتي",
+   "description": "<h2>إدناء عائشة - زيتي | قطعتين بإطلالات متعددة</h2><p>إدناء من عائشة بقطعتين منفصلتين، تدّيكي حرية إنك تنسّقي إطلالتك بطريقتك. قصّة واسعة وأنيقة بتجمع بين الاحتشام وراحة الحركة، بخامة كريب سعودي اصلي تقيل وناعم وعالي الجودة، بتنزل بشكل شيك وتناسب الشتا والصيف.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب سعودي اصلي تقيل وناعم وعالي الجودة</li><li>مناسب للشتا والصيف</li><li>تصميم قطعتين يمنحك مرونة أكبر في تنسيق إطلالاتك</li><li>ارتدي كل قطعة منفصلة مع قطع تانية من دولابك، وطلّي بإطلالات متنوعة</li><li>قصّة واسعة وأنيقة، تجمع بين الاحتشام وحرية الحركة</li><li>تصميم عملي ومتعدد الاستخدامات، يناسب يومك ويديكي مظهر أنيق من غير عناء</li><li>يناسب من 60 كجم لحد 140 كجم</li><li>متوفر بألوان كتير، اختاري اللي يعبّر عنكي</li></ul><h5><strong>وفّري مع خصومات عائشة:</strong></h5><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul>",
+   "price": 900,
+   "comparePrice": 1100,
+   "images": [
+    "https://files.easy-orders.net/1794349710658210166.jpg"
+   ],
+   "category": "إدناء عائشة",
+   "options": [
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 60 لـ 100 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 100 لـ 160 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-012",
+   "slug": "edna-aisha-black1",
+   "easyOrdersId": "11c7f5ad-575c-4def-809c-c5055424e60c",
+   "name": "إدناء عائشة - أسود",
+   "description": "<h2><strong>إدناء عائشة - أسود | قطعتين بإطلالات متعددة</strong></h2><p>إدناء من عائشة بقطعتين منفصلتين، تدّيكي حرية إنك تنسّقي إطلالتك بطريقتك. قصّة واسعة وأنيقة بتجمع بين الاحتشام وراحة الحركة، بخامة كريب سعودي اصلي تقيل وناعم وعالي الجودة، بتنزل بشكل شيك وتناسب الشتا والصيف.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب سعودي اصلي تقيل وناعم وعالي الجودة</li><li>مناسب للشتا والصيف</li><li>تصميم قطعتين يمنحك مرونة أكبر في تنسيق إطلالاتك</li><li>ارتدي كل قطعة منفصلة مع قطع تانية من دولابك، وطلّي بإطلالات متنوعة</li><li>قصّة واسعة وأنيقة، تجمع بين الاحتشام وحرية الحركة</li><li>تصميم عملي ومتعدد الاستخدامات، يناسب يومك ويديكي مظهر أنيق من غير عناء</li><li>يناسب من 60 كجم لحد 140 كجم</li><li>متوفر بألوان كتير، اختاري اللي يعبّر عنكي</li></ul><h5><strong>وفّري مع خصومات عائشة:</strong></h5><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul>",
+   "price": 900,
+   "comparePrice": 1100,
+   "images": [
+    "https://files.easy-orders.net/1792779235183483137.jpg"
+   ],
+   "category": "إدناء عائشة",
+   "options": [
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 60 لـ 100 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 100 لـ 160 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم"
+     },
+     "price": 900,
+     "comparePrice": 1600
+    }
+   ],
+   "featured": false
+  },
+  {
+   "sku": "AYS-013",
+   "slug": "edna-bantalon-jeb",
+   "easyOrdersId": "7a6cf0ab-9722-4f67-92f2-86b0c2128c0b",
+   "name": "إدناء عائشة",
+   "description": "<h2>إدناء عائشة | قطعتين بإطلالات متعددة</h2><p>إدناء من عائشة بقطعتين منفصلتين، تدّيكي حرية إنك تنسّقي إطلالتك بطريقتك. قصّة واسعة وأنيقة بتجمع بين الاحتشام وراحة الحركة، بخامة كريب سعودي اصلي تقيل وناعم وعالي الجودة، بتنزل بشكل شيك وتناسب الشتا والصيف.</p><h4><strong>المميزات:</strong></h4><ul><li>خامة كريب سعودي اصلي تقيل وناعم وعالي الجودة</li><li>مناسب للشتا والصيف</li><li>تصميم قطعتين يمنحك مرونة أكبر في تنسيق إطلالاتك</li><li>ارتدي كل قطعة منفصلة مع قطع تانية من دولابك، وطلّي بإطلالات متنوعة</li><li>قصّة واسعة وأنيقة، تجمع بين الاحتشام وحرية الحركة</li><li>تصميم عملي ومتعدد الاستخدامات، يناسب يومك ويديكي مظهر أنيق من غير عناء</li><li>يناسب من 60 كجم لحد 140 كجم</li><li>متوفر بألوان كتير، اختاري اللي يعبّر عنكي</li></ul><h5><strong>وفّري مع خصومات عائشة:</strong></h5><ul><li>قطعتين: خصم 100 جنيه</li><li>3 قطع: خصم 300 جنيه</li><li>4 قطع: خصم 400 جنيه</li><li>5 قطع: خصم 600 جنيه</li><li>6 قطع: خصم 1000 جنيه</li></ul>",
+   "price": 900,
+   "comparePrice": 1100,
+   "images": [
+    "https://files.easy-orders.net/1794305854042825379.webp",
+    "https://files.easy-orders.net/1792779235183483137.jpg",
+    "https://files.easy-orders.net/1794305509038888784.jpg",
+    "https://files.easy-orders.net/1794305535133200568.jpg",
+    "https://files.easy-orders.net/1794305551587308810.jpg",
+    "https://files.easy-orders.net/1794349710262953299.jpg",
+    "https://files.easy-orders.net/1794349710658210166.jpg"
+   ],
+   "category": "إدناء عائشة",
+   "options": [
+    {
+     "name": "اللون",
+     "type": "color",
+     "values": [
+      {
+       "name": "اسود",
+       "image": "https://files.easy-orders.net/1792780085445568618.jpg"
+      },
+      {
+       "name": "نبيتي",
+       "image": "https://files.easy-orders.net/1792780180068693462.jpg"
+      },
+      {
+       "name": "بترولي",
+       "image": "https://files.easy-orders.net/1792780199193362684.jpg"
+      },
+      {
+       "name": "جملي",
+       "image": "https://files.easy-orders.net/1792780220572945459.jpg"
+      },
+      {
+       "name": "موف",
+       "image": "https://files.easy-orders.net/1792780240077798392.jpg"
+      },
+      {
+       "name": "زيتي",
+       "image": "https://files.easy-orders.net/1792780263912462883.jpg"
+      }
+     ]
+    },
+    {
+     "name": "المقاس",
+     "type": "size",
+     "values": [
+      {
+       "name": "مقاس 1: من 60 لـ 100 كجم",
+       "image": null
+      },
+      {
+       "name": "مقاس 2: من 100 لـ 160 كجم",
+       "image": null
+      }
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم",
+      "color": "اسود"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم",
+      "color": "اسود"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم",
+      "color": "جملي"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم",
+      "color": "جملي"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم",
+      "color": "موف"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم",
+      "color": "موف"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم",
+      "color": "زيتي"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم",
+      "color": "زيتي"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم",
+      "color": "نبيتي"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم",
+      "color": "نبيتي"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 1: من 60 لـ 100 كجم",
+      "color": "بترولي"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    },
+    {
+     "attrs": {
+      "size": "مقاس 2: من 100 لـ 160 كجم",
+      "color": "بترولي"
+     },
+     "price": 900,
+     "comparePrice": 1100
+    }
+   ],
+   "featured": true
+  }
+ ],
+ "pages": [
+  {
+   "slug": "privacy-policy",
+   "title": "سياسات الخصوصية",
+   "content": "<h2>سياسة الخصوصية</h2><p>موقعنا يحترم خصوصيّتك ويسعى لحماية بياناتك الشخصية.&nbsp;</p><p>توضح سياسة الخصوصيّة كيفية جمع واستخدام بياناتك الشخصية (تحت ظروفٍ معينةٍ). كما تذكرُ أيضًا الإجراءات المتبعة لضمان خصوصية معلوماتك. وأخيرًا، تُحدّد هذه السياسة الخيارات المتاحة لكَ فيما يتعلَّق بجمع البيانات الشخصية واستخدامها والكشف عنها. ومن خلال زيارتك للموقع مباشرةً أو عن طريق موقعٍ آخر، فأنتَ توافق على الممارسات الموضحة في هذه السياسة.</p><p>إن حماية بياناتك أمرٌ هامٌ جدًّا بالنسبة إلينا. ومن ثم، يتم استخدام اسمك وغيره من المعلومات التي تتعلّق بك وفقًا للّنحو المبيّن في سياسة الخصوصيّة. وسنقوم بجمع المعلومات عند الضرورة أو إذا كانت ذات صلةٍ ضرورية مباشرةٍ بمعاملاتنا معكَ.</p><p>وسنقوم بالاحتفاظ ببياناتك وفقًا للقانون أو لاستخدامها للأغراض التي جُمعت لأجلها.</p><p>ويمكنك تصفح الموقع دون الحاجة إلى تقديم أيّة بيانات شخصيّة. وتبقى هويّتك الشخصية مجهولة طيلة زيارتك للموقع ولا يتم كشفها إلا إذا كنتَ تملك حسابًا إلكترونياً خاصًا على الموقع تدخل إليه بواسطة اسم المستخدم وكلمة السرّ.</p><h2>1 – البيانات التي نجمعها:</h2><p>قد نحتاج لجمع المعلومات الخاصة بكَ إذا أردت تسجيل طلب شراء لسلعة من موقعنا.</p><p>ونقوم بجمع وتخزين ومعالجة بياناتك الازمة لمتابعة شرائك من موقعنا لتأمين أية مطالب محتملة قد تظهر لاحقاً، ولتزويدكَ بالخدمات المتوفرة لدينا. وقد نقوم بجمع معلومات شخصية تتضمَّن، على سبيل المثال وليس الحصر، الاسم والجنس وتاريخ الميلاد وعنوان البريد الإلكتروني والعنوان البريدي وعنوان التسليم (إذا كان مختلفًا) ورقم الهاتف وتفاصيل الدفع وتفاصيل عن بطاقات الدفع.</p><p>ونستخدم المعلومات التي تقدِّمها لتمكننا من معالجة طلباتك ولتزويدكَ بخدمات ومعلومات معروضة على موقعنا والتي تطلبها أنت. وعلاوةً على ذلك، سنستخدم المعلومات التي تقدَّمها في إدارة حسابك معنا وللتحقّقَ من المعاملات المالية التي تُجريها على الإنترنت وعمليات تدقيق تحميل البيانات من الموقع وتحديد هويّة زائري الموقع وتطوير تصميمات صفحات الموقع و/أو محتوياته وتخصيصها للمستخدمين. ونقوم بأبحاث عديدة متعلقة بالتركيبة السكانية، ونُرسل المعلومات المفيدة أو المطلوبة إلى المستخدم، على سبيل المثال معلومات حول المنتجات والخدمات، وذلك في حالة عدم اعتراضك على التواصل معك بشأن ذلك. ويتم التواصل عبر البريد الإلكتروني لتزويدك ببعض التفاصيل حول المنتجات والخدمات الأخرى إذا كنت ترغب في ذلك، وإذا كنتَ تفضّل عدم تلقي أية اتصالات ترويجيّة وتسويقيّة، فيُرجى الانسحاب من هذا الخيار في أي وقتٍ من الأوقات.</p><p>وقد نعطي اسمك وعنوانك إلى طرفٍ ثالث بهدف تسليمكَ طلب شرائك (على سبيل المثال، عامل التسليم أو المورِّد(.</p><p>قد نتمكن من تخزين التفاصيل المتعلّقة بطلبك الحالي على موقعنا ولكن لا يمكننا استعادتها مباشرةً لأسبابٍ أمنيّة. وبتسجيل الدخول إلى حسابك على الموقع يمكنك الاطلاع على المعلومات وتفاصيل مشترياتك التي طلبتها أو التي ستتقدَّم بها قريبًا. وبمقدورك أيضاً إدارة تفاصيل عنوانك. كما يجدر بك التعهُّد بالتعامل بسريّة تامة عند الدخول إلى بياناتك الشخصيَّة فلا تجعلها متاحة لطرف ثالث غير مصرَّح به. ولا نتحمَّل أية مسؤولية ناتجة عن سوء استخدام كلمات السر إلا إذا كان سوء الاستخدام هذا ناشئ عن خطأ منّا.</p><h3>استخدامات أخرى لمعلوماتك الشخصيَّة</h3><p>قد نستخدم معلوماتك الشخصيَّة في استطلاعات الرأي وأبحاث التسويق، بناءً على رغبتك، لأغراضٍ إحصائية مع ضمان سريتها التامة، كما يحق لك الانسحاب في أيّ وقت. ولا نقوم بإرسال أي إجابات إلى أي طرف ثالث. ولا يتم الإفصاح عن عنوان بريدك الالكتروني إلا إذا رغبتَ في المشاركة في المسابقات. ونحتفظ بإجابات استطلاعات الرأي في مكانٍ منفصل تمامًا عن بريدك الإلكتروني الخاص.</p><p>وقد نقوم بإرسال معلومات عنَّا، أو عن الموقع أو مواقعنا الأخرى أو عن منتجاتنا أو مبيعاتنا أو عروض بيعنا أو نشراتنا وغير ذلك ممّا له علاقة بالشركات التابعة لمجموعتنا أو شُركائنا. وإذا كنت لا ترغب في الحصول على هذه المعلومات الإضافيّة (أو في أي جزءٍ منها)، فيُرجى الضغط على رابط “إلغاء الاشتراك” الموجود في أي بريد إلكتروني مرسل إليك، وسنتوقّف عن إرسال هذه المعلومات لك في غضون سبع أيام عمل (كل يوم عدا أيام السبت والأحد والأعياد الوطنيّة والدينية) من تلقي إخطارك. وسنتواصل معك للاستفسار عن المعلومات في حين عدم وضوحها.</p><p>وقد نستخدم بعض البيانات، مع الحفاظ التام على الخصوصيّة والسريّة على الموقع، لأغراض أخرى بما في ذلك التحقُّق من أماكن تواجد المستخدمين ومتابعة زيارتهم للموقع أو الروابط الواردة في البريد الإلكتروني في حين اشتراكهم لتلقيه، ولتزويد تلك البيانات مجهولة المصدر، التي لا تسمح بتحديد هويّتك الشخصيّة الفعليّة، إلى طرف ثالث كالنّاشرين على سبيل المثال. ومع ذلك، فتلك البيانات لن تؤدي إلى تحديد شخصيتك (لأنها غير محدّدة للهوية(</p><h3>المنافسات</h3><p>فيما يتعلق بأي منافسة، نستخدم البيانات لإخطار الفائزين وللإعلان عن عروضنا. ويمكنك العثور على مزيد من التفاصيل عن شروط المشاركة في كل منافسة على حدة.</p><h3>الأطراف الاخرى وروابط المواقع</h3><p>قد ننقل معلوماتك إلى شركات أخرى في مجموعتنا أو إلى وكلائنا والمتعاقدين معنا لمساعدتنا في المعاملات المتعلقة وفقا لبنود سياسة الخصوصية. وقد نلجأ على سبيل المثال إلى طرف ثالث لمعاونتنا في تسليم المنتجات إليك واستلام الدفعات منك واستخدامها لأغراض الإحصاءات وأبحاث التسويق أو لمساعدة فريق خدمة العملاء. وقد نحتاج لتبادل المعلومات مع طرف ثالث بهدف الحماية من الاحتيال والحد من مخاطر الائتمان. و في حال تمّ بيع شركتنا أو جزء منها، فقد نضطر لنقل قواعد بياناتنا التي تشمل معلوماتك الشخصيّة. وبخلاف ما هو منصوص عليه في سياسة الخصوصية، لن نقوم ببيع بياناتك الشخصية أو الإفصاح عنها لطرف ثالث دون الحصول على موافقة مسبقة منك إلّا إذا كان ذلك ضروريًا للأغراض المنصوص عليها في سياسة الخصوصيّة هذه، أو إذا طُلب منّا ذلك بحكم القانون. وقد يحتوي الموقع على إعلانات لطرف ثالث أو روابط تؤدِّي إلى مواقعٍ أخرى أو إطارات لمواقعٍ أخرى. ونحيطك علماً بأننا غير مسؤولين عن سياسة الخصوصيّة الخاصة بأي طرف ثالث أو محتوى تلك السياسات المطبّقة في المواقع الأخرى، فضلًا عن أنّنا غير مسؤولين إزاء أي طرف ثالث ننقل إليه بياناتك بما يتوافق مع سياسة الخصوصيّة.</p><h2>2 – ملفات تعريف الارتباط (COOKIES)</h2><p>لا يُعتبر قبول ملفات تعريف الارتباط شرطًا أساسيًا لزيارة الموقع. ولكنّنا نشير إلى أنّه لا يمكن استخدام وظائف “السلّة” على الموقع وطلب أي غرض من دون تفعيل ملفات تعريف الارتباط. وتُعتبر ملفات تعريف الارتباط ملفات نصيّة صغيرة تسمح لخادمنا بتحديد حاسوبك كمستخدم فريدٍ عند زيارة صفحات معينة من الموقع. ويخزِّن متصفّحك هذه الملفات على قرص حاسوبك الثابت. ويمكن استخدام ملفات تعريف الارتباط لاكتشاف عنوان بروتوكول الإنترنت (IP)، مما يوفّر لك الوقت عندما تكون على الموقع أو تريد زيارته. ونستخدم ملفات تعريف الارتباط لضمان راحتك عندما تتصفّح هذا الموقع (لنتذكر على سبيل المثال هويّتك عندما تريد تعديل سلّة تسوقك بدون الحاجة إلى إعادة إدخال عنوان بريدك الإلكتروني) وليس من أجل الحصول على معلومات أخرى عنك أو استخدامها (مثلاً لأغراض التسويق المستهدف). ويمكنك ضبط متصفحك حتى لا يقبل ملفات تعريف الارتباط ولكن هذا من شأنه أن يحدّ من استخدامك للموقع. ونرجو أن تتأكد من أنّ لجوءنا إلى ملفات تعريف الارتباط لا يحتوي على أية معلومات شخصية أو خاصة ويخلو من الفيروسات ويستخدم هذا الموقع خدمة تحليلات جوجل (Google Analytics) وهي خدمة تقدّمها شركة جوجل لتحليل صفحات شبكة الإنترنت. ولتحليل كيفية استخدام المستخدمين للموقع، ترتكز خدمة تحليلات جوجل على ملفات تعريف الارتباط وهي ملفات نصيّة وُضعت على حاسوبك. وستنقل شركة جوجل المعلومات التي تولّدها ملفات تعريف الارتباط عن استخدامك لهذا الموقع (بما في ذلك عنوان بروتوكول الإنترنت) إلى خوادم في الولايات المتحدة حيث سيتم تخزينها. وسوف تستخدم شركة جوجل هذه المعلومات لتقييم استخدامك للموقع، وإعداد تقارير لمشغلي الموقع عن نشاطه وتوفير خدمات أخرى مرتبطة بنشاط الموقع واستخدام الإنترنت. وقد تنقل جوجل أيضاً هذه المعلومات إلى طرف ثالث في حال طُلب منها ذلك بموجب القانون أو في حال عالج طرف ثالث المعلومات بالنيابة عن شركة جوجل. ولن تربط شركة جوجل عنوان بروتوكول الإنترنت خاصتكَ مع أيّة بيانات أخرى تحتفظ بها. ويمكنك رفض استخدام ملفات تعريف الارتباط وذلك عن طريق اختيار الإعدادات المناسبة على متصفحك ولكن ترجو أن تأخذ بعين الاعتبار أنّك عندئذ لن تستطيع الاستفادة من وظيفة الموقع الكاملة. ومن خلال استخدامك هذا الموقع، فأنت توافق على أن تستخدم شركة جوجل بياناتك على النحو المبين والأغراض المفصَّلة أعلاه.</p><h2>3- الأمان</h2><p>نستخدم تقنيات وإجراءات أمان ملائمة لمنع أي وصول غير مصرَّح به أو غير قانوني لمعلوماتك أو فقدانها أو تدميرها. فعندما نجمع البيانات من خلال الموقع، نقوم بتخزين معلوماتك الشخصية على قاعدة بيانات ضمن خادم إلكتروني آمن. فنستخدم أنظمة جدار الحماية على خوادمنا. وعندما نقوم بجمع تفاصيل بطاقات الدفع إلكترونيًا، فإننا نحميها من خلال استخدام التشفير، مثل طبقة مآخذ التوصيل الآمنة (SSL). فيصعب بالتّالي على أيّ متسلّلٍ فكّ تشفير معلوماتك بما أنّنا لا نستطيع ضمان الحماية بنسبة مئة في المئة. وننصحك بشدَّة بعدم إرسال كل تفاصيل بطاقة الائتمان أو بطاقة السحب الآلي عندما تتواصل معنا إلكترونيًا ومن دون تشفير. ونضع ضمانات ماديّة وإلكترونية وإجرائيّة مباشرة على عملية جمع معلوماتك وتخزينها والإفصاح عنها. وتتطلّب إجراءاتنا الأمنية أن نطلب منك أحياناً إثبات هويتك قبل أن نُفصِح لك عن معلوماتك الشخصية. وتقع على عاتقك مسؤولية حماية كلمتك السريّة وحاسوبك من أيّ استخدام غير مصرَّح به.</p><h2>4 – حقوق العميل</h2><p>في حال شعورك بالقلق على بياناتك، يحق لك طلب الوصول إلى البيانات الشخصيّة التي نحملها عنك أو سبق ونقلتها إلينا. ويحق لك أن تطلب منَّا تصحيح أي أخطاء في بياناتك الشخصيّة ويتم ذلك مجانًا. ولك الحق أيضًا في مطالبتنا، في أي وقت، بالتوقُّف عن استخدام بياناتك الشخصية لأغراض تسويقيّة مباشرة.</p>",
+   "type": "PRIVACY_POLICY"
+  },
+  {
+   "slug": "refund-policy",
+   "title": "سياسة الاستبدال و الاسترجاع",
+   "content": "<ul><li>الإستبدال والإسترجاع حق مضمون كل عملائنا وهو يشمل جميع المنتجات التي نعرضها على متجرنا.</li><li>جميع المنتجات المعروضة على متجرنا قابلة لسياسة الإستبدال والإسترجع وفق الشروط والأحكام المنصوص عليها في هذه الصحفة.</li><li>يمكن الإرجاع أو الإستبدال إذا كان المنتج بنفس حالته الأصلية عند الشراء ومغلفا بالغلاف الأصلي.</li><li>يتم الموافقة على طلب الاستبدال او الاسترجاع خلال 3 ايام عمل.</li><li>في حالة الموافقة على طلب <span style=\"color: rgb(65, 65, 65); background-color: rgb(255, 255, 255);\">الاسترجاع والاستبدال</span> المندوب يصل للعميل خلال 3-5 أيام عمل.</li><li>يرجى ارسال رسالة عبر تطبيق ال Whatsapp للرقم الموضح في بوليصة الشحن <span style=\"color: rgb(65, 65, 65); background-color: rgb(255, 255, 255);\">من أجل طلب الإسترجاع أو الإستبدال</span> او التواصل معنا عبر صفحة إتصل بنا من أجل طلب الإسترجاع أو الإستبدال.</li><li>يرجى تصوير المنتج وإرساله مع تحديد المدينة والعنوان ورقم الطلب ليتم إستبداله بمنتج اخر في حالة كان المنتج فاسدا أو به عيب معين، أو لا يستغل وفق المتفق عليه.</li><li>يتم إسترجاع المبلغ للعميل كاملا في حالة كان المنتج الذي توصل به مختلف تماما مع وصف المنتج في صفحة المنتج بموقعنا.</li><li>لسنا مسؤولين عن أي توقعات لإستعمال المنتجات من طرف العميل لم نذكرها بصفحة المنتج بموقعنا.</li></ul>",
+   "type": "RETURN_POLICY"
+  },
+  {
+   "slug": "shipping-policy",
+   "title": "سياسة الشحن",
+   "content": "<p>بعد تأكيد عملية الشراء، نقوم بشحن وإرسال المنتج عبر الطريقة التي قمتم بإختيارها، إما عبر مسؤول الشحن الخاص بنا أو عبر خدمة أمانة إكسبريس.</p><h4><strong>طرق الشحن:</strong></h4><p>أمانة إكسبريس: خدمة تضمن لكم تسليم الإرساليات إلى العنوان المطلوب في مدة تتراوح بين 3 أيام و 7 أيام نحوالإتجاهات الرئيسية.</p><p>مسؤول الشحن: متجرنا يتعاقد مع مجموعة من مسؤولي الشحن بمجموعة من المدن&nbsp;يقومون بإيصال المنتجات في مدة تتراوح بين يوم و3 أيام</p>",
+   "type": "SHIPPING_POLICY"
+  },
+  {
+   "slug": "terms-and-conditions",
+   "title": "شروط الاستخدام",
+   "content": "<p><strong>المقدمة</strong></p><p>تنطبق شروط الاستخدام على الموقع وعلى جميع أقسامها وفروعها ومواقع الإنترنت التابعة لها التي تُشير إلى هذه الشروط والأحكام كمرجعٍ لها.</p><p>عند زيارة الموقع، يقر العميل موافقته على الشروط والأحكام الحالية. وإن كنت لا توافق عليها، فعليك عدم استخدام هذا الموقع. ويحتفظ القائمون على الموقع بالحق في تغيير أجزاء من شروط الاستخدام والأحكام أو تعديلها أو إضافة معلومات إليها، أو إزالتها في أي وقت. وتصبح التغييرات سارية النفاذ عندما يتم نشرها على الموقع دون سابق إشعار. ويُرجى مراجعة شروط الاستخدام والأحكام بانتظام للاطلاع على أي تحديثات. ويشكِّل استخدامك المستمر للموقع ــ بعد نشر التغييرات الحادثة في هذه الشروط والأحكام الخاصة بالاستخدام ــ موافقتك التامة على تلك التغييرات.</p><p><strong>استخدام الموقع</strong></p><p>لزيارة هذا الموقع، يجب ألا يقل عمرك عن 18 عامًا أو أن تزور الموقع تحت إشراف أحد الوالدين أو الوصي القانوني.</p><p>ونمنحك ترخيصًا غير قابل للتحويل أو الإلغاء لكي تستخدم الموقع بموجب الشروط والأحكام المحدَّدة. وتكمن غاية هذا الترخيص في التسوُّق لشراء سلعٍ شخصية تُباع على الموقع. ويُحظر الاستخدام لأغراض تجارية أو الاستخدام باسم أي طرف ثالث، باستثناء ما تمَّ السماح به من قبلنا بوضوح وشفافية سلفًا. ويؤدِّي أي خرق لهذه الشروط والأحكام إلى إلغاء فوري للترخيص الممنوح في هذه الفقرة من دون أي سابق إنذار لك.</p><p>يتم عرض المحتوى الظاهر على هذا الموقع لأغراض إعلامية فقط. وتعود التوضيحات التي تخُص المنتجات والتي أُعرب عنها في هذا الموقع إلى البائعين أنفسهم وليس لنا فيها أي شأن. وترجع التعليقات أو الآراء الواردة على هذا الموقع إلى الجهة التي نشرتها وبالتالي لا تعكس آراءنا.</p><p>تتطلب بعض الخدمات والميزات ذات الصلة التي قد تكون متوفرة على الموقع التسجيل أو الاشتراك فيها. وباختيارك التسجيل أو الاشتراك في أيّ من هذه الخدمات أو الميزات ذات الصلة، فإنَّك توافق على تقديم معلومات دقيقة وحالية عن نفسك وعلى تحديثها في الوقت المناسب إذا طرأت أيّة تغييرات عليها. ويتحمَّل كُلّ مستخدم للموقع ــ وحده ــ مسؤولية حفظ كلمات السر وغيرها من أساليب تحديد حساب الاستخدام بطريقة سليمة. وتقع كامل المسؤولية على عاتق صاحب الحساب بالنسبة فيما يخص جميع الأنشطة التي تحدث باستخدام كلمة السر الخاصة به أو حسابه. بالإضافة إلى ذلك، عليك تبليغنا عن أي استخدام غير مصرَّح به لكلمة السر أو حسابك. ولا يُعد الموقع مسؤولاً في أي حال من الأحوال، بشكل مباشر أو غير مباشرٍ أو بأي شكل من الأشكال، عن أيّة خسارة أو أضرار من أي نوع، قد تنتُج عن تعثرك في الامتثال لهذا القِسم أو تتصل به.</p><p>وأثناء عملية التسجيل، يوافق العميل على تلقِّي رسائل إلكترونية ترويجية من قِبل الموقع. ويمكنك، في وقت لاحق، إلغاء هذا الخيار وعدم تلقي أي رسائل إلكترونية ترويجية من خلال الضغط على الرابط الموجود في الجزء السفلي من أية رسالة إلكترونية ترويجية.</p><p><strong>مشاركات المستخدم</strong></p><p>إنّ كلّ مشاركاتك على الموقع و/أو ما تقدمه لنا، بما في ذلك ــ على سبيل المثال وليس الحصرــ الأسئلة والانتقادات والتعليقات والاقتراحات (مجتمعين في لفظة “المشاركات”) تصبح ملكنا الوحيد والحصري، ولا تعود بأي حالٍ من الأحوال ملكاً لك. وفضلاً عن الحقوق التي تنطبق على أي نوع من المشاركات، وبمجرَّد أنَّك تشاركنا بتعليقاتك أو انتقاداتك على الموقع، فإنَّك تمنحنا أيضاً حقّ استخدام الاسم الذي تعرضه والمرتبط مباشرةً بهذا النقد أو التعليق أو أي محتوى آخر. ولا يحق لك استخدام عنوان مزيَّف للبريد الإلكتروني أو الادِّعاء بأنّك شخصٌ آخر أو محاولة تضليلنا أو أي طرف ثالث فيما يتعلَّق بأصالة وموثوقيّة أي من المشاركات. ويجوز لنا حذف أيّ من المشاركات أو تعديلها، غير أننا لسنا ملزمين بذلك.</p><p><strong>الموافقة على الطلبات وتفاصيل الأسعار</strong></p><p>يُرجى الملاحظة أنّه في بعض الحالات، قد لا تتم الموافقة على طلب ما لعدَّة أسباب. ويحتفظ القائمون على الموقع بالحقّ في رفض أو إلغاء أي طلب لأي سببٍ من الأسباب وفي أي وقت. وقبل أن نوافق على الطلب، قد نطلب منك تقديم معلومات إضافية أو بيانات أخرى للتحقق من شيء ما، بما في ذلك ــ على سبيل المثال وليس الحصر، رقم الهاتف والعنوان.</p><p>ونحرص على توفير أدق المعلومات المتعلقة بالأسعار لجميع المستخدمين الذين يزورون الموقع. إلّا أنَّ الأخطاء قد تَرِدُ في بعض الأحيان، كالحالات التي لا يتمّ فيها تحديد سعر المنتج بشكلٍ صحيحٍ على الموقع. ومن ثمّ، فنحتفظ بالحقّ في رفض أو إلغاء أي طلب من الطلبات. وفي حالة ما إذا لم يتم تحديد سعر المنتج بشكلٍ صحيح، فيحق لنا، وفقًا لتقديرنا الخاص، الاتصال بك للحصول على تعليماتٍ أو إلغاء طلبك وإبلاغك بهذا الإلغاء. ولنا الحق في رفض أو إلغاء أي طلبات سواء تمّ تأكيدها أو لا وبعد إضافة الرسوم على بطاقة الائتمان.</p><p><strong>العلامات التجارية وحقوق النشر</strong></p><p>إنَّ جميع حقوق الملكية الفكرية، سواء كانت مسجلَّة أو غير مسجلَّة، في الموقع، وجميع معلومات المحتوى والتصميمات الواردة على الموقع، تُعتبر ملكاً لنا، بما في ذلك على سبيل المثال وليس الحصر، النصوص والرسوم والبرامج والصور والفيديو والموسيقى والصوت، واختيارها وتنسيقها، فضلاً عن جميع مصنّفات البرمجيات ورموز المصادر والبرامج الرئيسية. وإنّ كلّ محتويات الموقع محميةٌ أيضًا بموجب حقوق النشر مجتمعة في صورة عمل واحد. جميع الحقوق محفوظة.</p><p><strong>&nbsp;القانون السائد والهيئات القضائية</strong></p><p>تُفسَّر هذه الشروط والأحكام وتُطبَّق بموجب القوانين السارية في البلد. وبموجب ذلك، يوافق كل طرف على المثول أمام هيئات المحاكم القضائية في البلد والتنازل عن أية اعتراضات تتعلق بالمكان.</p><p><strong>إلغاء الموافقة</strong></p><p>بالإضافة إلى أي أحكام قانونية أو إجراءات الإنصاف القضائي، يجوز لنا، فورًا ومن دون سابق إنذار لك، إنهاء هذه الشروط والأحكام أو نلغي أيا من حقوقك الممنوحة أو جميعها بموجب الشروط والأحكام. وفي أي حالة لإنهاء هذا التعاقد، يتعيّن عليك التوقّف فورًا عن زيارة الموقع واستخدامه، وفضلاً عن إصدار أحكام قانونية أو إجراءات منصفة قضائيًا، قد نُلغي فورًا جميع كلمات السرّ أو غيرها من أساليب تعريف الحساب الممنوحة لك، ونرفض أي زيارة أو استخدام لهذا الموقع كلّيًا أو جزئيًا. ولن يؤثِّر أي إبطال لهذا الاتفاق في جميع الحقوق والالتزامات (بما في ذلك ولكن ليس على سبيل الحصر، التزامات الدفع) الخاصة بالأطراف والصادرة قبل تاريخ إنهاء التعاقد. ومن ثمّ، فتوافق على أنَّ القائمين على الموقع لن يتحملوا المسؤولية عنك أو عن أيّ فرد آخر نتيجة لتعليق الخدمة أو إنهائها. وإذا كنتَ غير راضٍ عن هذا الموقع أو عن أي من الشروط أو الأحكام أو النظام أو السياسات أو المبادئ التوجيهية أو الممارسات الخاصة بمتجر في كيفيّة إدارة المتجر، فالإجراء الوحيد والحصري الذي عليك اتخاذه عندئذٍ هو التوقُّف عن استخدام الموقع.</p>",
+   "type": "TERMS_CONDITIONS"
+  }
+ ]
+}
