@@ -72,6 +72,25 @@ describe('kill switch', () => {
     expect(mockSetToolBlock).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ['lift', false],
+    ['take over', true],
+  ])('the company cannot %s a stop placed by the platform', async (_what, disableTool) => {
+    answerSql({ blocks: [{ companyId: 'c1', toolName: 'shipment_track', updatedBy: 'platform:sa' }] });
+    const res = await call(controller.toggleKillSwitch, { user: OWNER, body: { disableTool } });
+    expect(res.statusCode).toBe(403);
+    expect(mockSetToolBlock).not.toHaveBeenCalled();
+  });
+
+  test('the company still stops a tool, and lifts its own stop', async () => {
+    await call(controller.toggleKillSwitch, { user: OWNER, body: { disableTool: true } });
+    expect(mockSetToolBlock.mock.calls[0][1]).toMatchObject({ company_id: 'c1', blocked: true, updated_by: 'company:o1' });
+
+    answerSql({ blocks: [{ companyId: 'c1', toolName: 'shipment_track', updatedBy: 'company:o1' }] });
+    const res = await call(controller.toggleKillSwitch, { user: OWNER, body: { disableTool: false } });
+    expect(res.body).toMatchObject({ success: true, isIsolated: false });
+  });
+
   test('never claims success when nothing was stopped', async () => {
     mockSetToolBlock.mockRejectedValueOnce(Object.assign(new Error("Tool 'x' not found"), { statusCode: 404 }));
     expect((await call(controller.toggleKillSwitch, { user: SUPER, body: { disableTool: true } })).statusCode).toBe(404);

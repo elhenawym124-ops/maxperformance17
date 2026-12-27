@@ -436,6 +436,20 @@ async function notifyTenant(req, res) {
   }
 }
 
+/**
+ * A stop placed by the platform team belongs to them: the company may neither lift
+ * it nor take it over by stopping the tool again under its own name.
+ */
+async function refusedForCompany(req, res, { companyId, toolName, blocked }) {
+  if (isSuperAdminUser(req)) return false;
+  const blocks = await listToolBlocks(getSharedPrismaClient(), companyId);
+  const own = blocks.find((b) => b.companyId === companyId && b.toolName === toolName);
+  const byPlatform = String(own?.updatedBy || '').startsWith('platform:');
+  if (!byPlatform && (own || blocked)) return false;
+  res.status(403).json({ success: false, error: 'الأداة دي وقفها فريق المنصة، وهما اللي يرجعوها' });
+  return true;
+}
+
 /** Switches a tool off or on in the ai-service, and answers with what is now true. */
 async function applyToolBlock(req, res, { companyId, toolName, blocked, reason }) {
   try {
@@ -476,12 +490,14 @@ async function toggleKillSwitch(req, res) {
     if (allCompanies && !isSuperAdminUser(req)) {
       return res.status(403).json({ success: false, error: 'إيقاف الأداة عن كل الشركات للسوبر أدمن بس' });
     }
-    return await applyToolBlock(req, res, {
+    const change = {
       companyId: allCompanies ? ALL_COMPANIES : incident.companyId,
       toolName: canonicalToolName(parseContext(incident).toolName),
       blocked: Boolean(disableTool),
       reason: incident.errorMessage ? String(incident.errorMessage).slice(0, 500) : null,
-    });
+    };
+    if (await refusedForCompany(req, res, change)) return undefined;
+    return await applyToolBlock(req, res, change);
   } catch (error) {
     console.error('[AI-INCIDENTS] kill switch error:', error.message);
     return res.status(500).json({ success: false, error: 'تعذر تغيير حالة الأداة' });
@@ -502,14 +518,9 @@ async function liftToolBlock(req, res) {
     if (!toolName || !companyId) {
       return res.status(400).json({ success: false, error: 'الأداة والشركة مطلوبين' });
     }
-    if (!isSuperAdminUser(req)) {
-      const blocks = await listToolBlocks(getSharedPrismaClient(), companyId);
-      const own = blocks.find((b) => b.companyId === companyId && b.toolName === toolName);
-      if (!own || String(own.updatedBy || '').startsWith('platform:')) {
-        return res.status(403).json({ success: false, error: 'الأداة دي وقفها فريق المنصة، وهما اللي يرجعوها' });
-      }
-    }
-    return await applyToolBlock(req, res, { companyId, toolName, blocked: false, reason: null });
+    const change = { companyId, toolName, blocked: false, reason: null };
+    if (await refusedForCompany(req, res, change)) return undefined;
+    return await applyToolBlock(req, res, change);
   } catch (error) {
     console.error('[AI-INCIDENTS] lift tool block error:', error.message);
     return res.status(500).json({ success: false, error: 'تعذر تغيير حالة الأداة' });
