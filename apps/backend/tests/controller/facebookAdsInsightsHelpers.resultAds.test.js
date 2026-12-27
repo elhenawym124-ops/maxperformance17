@@ -71,33 +71,6 @@ describe("a messages ad", () => {
       message: "الإعلان صرف من غير ولا محادثة. راجع الكريتيف والجمهور وزرار الإعلان.",
       severity: "HIGH",
     });
-
-    const verdict = buildAdVerdict(summary, summaryOf("MESSAGES"), summaryOf("MESSAGES"), summaryOf("MESSAGES"), "MESSAGES");
-    expect(verdict).toEqual({
-      status: "FIX",
-      label: "يحتاج إصلاح",
-      tone: "red",
-      reason: "الإعلان صرف من غير ولا محادثة.",
-    });
-  });
-
-  test("is judged by the cost of a conversation", () => {
-    const empty = summaryOf("MESSAGES");
-    const summary = messagesSummary();
-    const cheaper = messagesSummary({ spend: 100 });
-    const dearer = messagesSummary({ spend: 400 });
-
-    expect(buildAdVerdict(summary, empty, dearer, empty, "MESSAGES")).toMatchObject({ status: "MONITOR", label: "مستقر مبدئياً", tone: "blue" });
-    expect(buildAdVerdict(dearer, empty, cheaper, empty, "MESSAGES")).toMatchObject({ status: "FIX", label: "أضعف من متوسط المجموعة", tone: "amber" });
-    expect(buildAdVerdict(dearer, cheaper, empty, empty, "MESSAGES")).toMatchObject({ status: "WATCH", label: "الأداء يتراجع", tone: "amber" });
-    expect(buildAdVerdict(dearer, cheaper, empty, empty, "MESSAGES").reason).toContain("تكلفة المحادثة");
-    expect(buildAdVerdict(summaryOf("MESSAGES"), empty, empty, empty, "MESSAGES").status).toBe("NO_DATA");
-  });
-
-  test("does not compare the cost with a summary of another result", () => {
-    const other = summaryOf("OUTCOME_TRAFFIC", { impressions: 1000, clicks: 100, linkClicks: 100, spend: 1 });
-    const verdict = buildAdVerdict(messagesSummary({ spend: 400 }), other, other, other, "MESSAGES");
-    expect(verdict.status).toBe("MONITOR");
   });
 
   test("gets recommendations without purchases, CPA or ROAS", () => {
@@ -165,13 +138,6 @@ describe("an awareness ad", () => {
     expect(recommendations.map((item) => item.title)).toEqual(["لا توجد مشكلة حادة الآن"]);
   });
 
-  test("is judged by the cost of a thousand reached", () => {
-    const empty = summaryOf("OUTCOME_AWARENESS");
-    const verdict = buildAdVerdict(awareness({ spend: 400 }), empty, awareness(), empty, "OUTCOME_AWARENESS");
-    expect(verdict).toMatchObject({ status: "FIX", label: "أضعف من متوسط المجموعة" });
-    expect(verdict.reason).toContain("تكلفة ألف وصول");
-    expect(textOf(verdict)).not.toMatch(/CPA|ROAS|مشتريات/);
-  });
 });
 
 describe("a traffic ad", () => {
@@ -221,7 +187,6 @@ describe("a sales ad", () => {
 
   test("gives the same output with and without the goal", () => {
     expect(buildAdFunnel(sales, "OUTCOME_SALES")).toEqual(buildAdFunnel(sales));
-    expect(buildAdVerdict(sales, empty, empty, empty, "OUTCOME_SALES")).toEqual(buildAdVerdict(sales, empty, empty, empty));
     const input = {
       summary: sales,
       previousSummary: empty,

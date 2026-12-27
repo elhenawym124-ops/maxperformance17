@@ -1114,59 +1114,7 @@ function buildAdFunnel(summary, goal) {
   return { steps, diagnosis };
 }
 
-function buildResultVerdict(summary, previousSummary, adSetSummary) {
-  const names = getResultNames(summary.primaryResultType);
-  const sameType = (other) =>
-    other?.primaryResultType === summary.primaryResultType;
-
-  if (summary.spend >= 100 && summary.primaryResult === 0) {
-    return {
-      status: "FIX",
-      label: "يحتاج إصلاح",
-      tone: "red",
-      reason: `الإعلان صرف من غير ${names.none}.`,
-    };
-  }
-
-  if (
-    sameType(adSetSummary) &&
-    adSetSummary.costPerResult > 0 &&
-    summary.costPerResult > adSetSummary.costPerResult * 1.25
-  ) {
-    return {
-      status: "FIX",
-      label: "أضعف من متوسط المجموعة",
-      tone: "amber",
-      reason: `تكلفة ${names.one} أعلى من متوسط المجموعة بأكثر من 25%. راجع الشرائح والكريتيف.`,
-    };
-  }
-
-  if (
-    sameType(previousSummary) &&
-    previousSummary.costPerResult > 0 &&
-    summary.costPerResult > previousSummary.costPerResult * 1.25
-  ) {
-    return {
-      status: "WATCH",
-      label: "الأداء يتراجع",
-      tone: "amber",
-      reason: `تكلفة ${names.one} ارتفعت مقارنة بالفترة السابقة. راقب التكرار والمواضع.`,
-    };
-  }
-
-  return {
-    status: "MONITOR",
-    label: "مستقر مبدئياً",
-    tone: "blue",
-    reason: `تكلفة ${names.one} لا تظهر مشكلة حادة. القرار القادم يعتمد على breakdowns والحجم الإحصائي.`,
-  };
-}
-
-function buildAdVerdict(summary, previousSummary, adSetSummary, campaignSummary, goal) {
-  if (goal && !isSalesGoal(goal) && summary.impressions !== 0) {
-    return buildResultVerdict(summary, previousSummary, adSetSummary);
-  }
-
+function buildAdVerdict(summary, previousSummary, adSetSummary, campaignSummary) {
   if (summary.impressions === 0) {
     return {
       status: "NO_DATA",
