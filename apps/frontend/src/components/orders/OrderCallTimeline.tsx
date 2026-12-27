@@ -30,6 +30,9 @@ interface OrderCallTimelineProps {
   className?: string;
 }
 
+/** Calls by staff and by the AI share this list, and an answered call does not confirm the order. */
+const OTHER_RESULTS: Record<string, string> = { unreached: "لم يتم الرد", callback: "طلب معاودة الاتصال" };
+
 export const OrderCallTimeline: React.FC<OrderCallTimelineProps> = ({ orderId, className = "" }) => {
   const [logs, setLogs] = useState<CallAttemptItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +78,7 @@ export const OrderCallTimeline: React.FC<OrderCallTimelineProps> = ({ orderId, c
     if (res === "reached") {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-success/10 dark:bg-success/15 text-success dark:text-success border border-success dark:border-success">
-          <CheckCircle2 className="w-3 h-3" /> تم الرد والتأكيد
+          <CheckCircle2 className="w-3 h-3" /> تم الرد
         </span>
       );
     }
@@ -102,7 +105,7 @@ export const OrderCallTimeline: React.FC<OrderCallTimelineProps> = ({ orderId, c
     }
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted dark:dark:bg-muted text-foreground border border-border dark:dark:border-border">
-        <PhoneForwarded className="w-3 h-3" /> لم يتم الرد ({res || "unreached"})
+        <PhoneForwarded className="w-3 h-3" /> {OTHER_RESULTS[res] || "النتيجة غير مسجلة"}
       </span>
     );
   };
@@ -113,7 +116,7 @@ export const OrderCallTimeline: React.FC<OrderCallTimelineProps> = ({ orderId, c
         <div className="flex items-center gap-2">
           <PhoneCall className="w-4 h-4 text-primary" />
           <h4 className="font-semibold text-xs text-foreground">
-            سجل مكالمات الذكاء الاصطناعي (AI Voice Confirmation)
+            سجل المكالمات
           </h4>
         </div>
         <span className="text-[11px] text-muted-foreground font-mono">
