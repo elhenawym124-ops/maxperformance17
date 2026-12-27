@@ -526,6 +526,16 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
       expect(where.status).toEqual({ notIn: ['DELIVERED', 'CLOSED'] });
     });
 
+    test.each(['dueDate', 'receivedDate'])('%s period covers both chosen days and nothing else', async (field) => {
+      const where = await listWhere({ [`${field}From`]: '2026-12-01', [`${field}To`]: '2026-12-15' });
+      const from = new Date('2026-12-01');
+      from.setHours(0, 0, 0, 0);
+      const to = new Date('2026-12-15');
+      to.setHours(23, 59, 59, 999);
+      expect(where[field]).toEqual({ gte: from, lte: to });
+      expect(where.AND).toBeUndefined();
+    });
+
     test('due-date filter stays a single day without includeOverdue', async () => {
       const where = await listWhere(dueQuery);
       expect(where.AND).toBeUndefined();

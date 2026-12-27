@@ -24,6 +24,7 @@ export interface DentalCasesFilterBarProps {
   technicianId: string;
   dateRangePreset: string;
   agendaDate: string;
+  agendaDateTo: string;
   agendaField: "receivedDate" | "dueDate";
   activeFiltersCount: number;
   doctors: DentalLabDoctor[];
@@ -38,6 +39,7 @@ export interface DentalCasesFilterBarProps {
   onOpenKiosk: () => void;
   onOpenQuickOrder: () => void;
   setAgendaDate: (val: string) => void;
+  setAgendaRange: (from: string, to: string) => void;
   setAgendaField: (field: "receivedDate" | "dueDate") => void;
   setDateRangePreset: (val: string) => void;
   setPriority: (val: string) => void;
@@ -64,6 +66,7 @@ export const DentalCasesFilterBar: React.FC<DentalCasesFilterBarProps> = ({
   technicianId,
   dateRangePreset,
   agendaDate,
+  agendaDateTo,
   agendaField,
   activeFiltersCount,
   doctors,
@@ -78,6 +81,7 @@ export const DentalCasesFilterBar: React.FC<DentalCasesFilterBarProps> = ({
   onOpenKiosk,
   onOpenQuickOrder,
   setAgendaDate,
+  setAgendaRange,
   setAgendaField,
   setDateRangePreset,
   setPriority,
@@ -149,6 +153,7 @@ export const DentalCasesFilterBar: React.FC<DentalCasesFilterBarProps> = ({
         technicianId={technicianId}
         dateRangePreset={dateRangePreset}
         agendaDate={agendaDate}
+        agendaDateTo={agendaDateTo}
         agendaField={agendaField}
         activeFiltersCount={activeFiltersCount}
         doctors={doctors}
@@ -157,6 +162,7 @@ export const DentalCasesFilterBar: React.FC<DentalCasesFilterBarProps> = ({
         applyFilter={applyFilter}
         clearAllFilters={clearAllFilters}
         setAgendaDate={setAgendaDate}
+        setAgendaRange={setAgendaRange}
         setAgendaField={setAgendaField}
         setDateRangePreset={setDateRangePreset}
         setPage={setPage}
