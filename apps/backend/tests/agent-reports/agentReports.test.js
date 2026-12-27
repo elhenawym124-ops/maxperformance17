@@ -580,7 +580,7 @@ describe('Ticket AR-1 — Agent Reports Acceptance Gates', () => {
     });
 
     test('export with unknown format -> 400', async () => {
-      const res = await request(app).get('/api/v1/agent-reports/reports/rep-1/export?format=pdf');
+      const res = await request(app).get('/api/v1/agent-reports/reports/rep-1/export?format=xml');
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
     });

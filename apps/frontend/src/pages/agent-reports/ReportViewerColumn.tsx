@@ -3,11 +3,9 @@ import {
   Download,
   ExternalLink,
   Copy,
-  Calendar,
-  HardDrive,
   FileText,
-  Clock,
-  ShieldAlert,
+  Image as ImageIcon,
+  Share2,
 } from 'lucide-react';
 import { AgentReportDetail } from '../../services/agentReportsService';
 
@@ -17,6 +15,9 @@ interface ReportViewerColumnProps {
   onCopyLink: (report: AgentReportDetail) => void;
   onDownload: (report: AgentReportDetail) => void;
   onOpenNewTab: (report: AgentReportDetail) => void;
+  onExportVisual?: (report: AgentReportDetail, format: 'png' | 'pdf') => void;
+  onShareReport?: (report: AgentReportDetail) => void;
+  exportingFormat?: 'png' | 'pdf' | 'share' | null;
 }
 
 const formatBytes = (bytes: number): string => {
@@ -32,6 +33,9 @@ export const ReportViewerColumn: React.FC<ReportViewerColumnProps> = ({
   onCopyLink,
   onDownload,
   onOpenNewTab,
+  onExportVisual,
+  onShareReport,
+  exportingFormat = null,
 }) => {
   if (loading) {
     return (
@@ -83,7 +87,40 @@ export const ReportViewerColumn: React.FC<ReportViewerColumnProps> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {onExportVisual && (
+            <>
+              <button
+                onClick={() => onExportVisual(report, 'png')}
+                disabled={exportingFormat !== null}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted rounded-lg transition-colors border border-border/80 shadow-2xs disabled:opacity-50"
+                title="تصدير كصورة PNG"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-primary" />
+                <span className="hidden sm:inline">{exportingFormat === 'png' ? 'جاري التجهيز…' : 'صورة PNG'}</span>
+              </button>
+              <button
+                onClick={() => onExportVisual(report, 'pdf')}
+                disabled={exportingFormat !== null}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted rounded-lg transition-colors border border-border/80 shadow-2xs disabled:opacity-50"
+                title="تصدير كملف PDF"
+              >
+                <FileText className="w-3.5 h-3.5 text-primary" />
+                <span className="hidden sm:inline">{exportingFormat === 'pdf' ? 'جاري التجهيز…' : 'ملف PDF'}</span>
+              </button>
+            </>
+          )}
+          {onShareReport && (
+            <button
+              onClick={() => onShareReport(report)}
+              disabled={exportingFormat !== null}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted rounded-lg transition-colors border border-border/80 shadow-2xs disabled:opacity-50"
+              title="إرسال لصندوق التاجر وتجهيز روابط المشاركة"
+            >
+              <Share2 className="w-3.5 h-3.5 text-primary" />
+              <span className="hidden sm:inline">{exportingFormat === 'share' ? 'جاري المشاركة…' : 'مشاركة'}</span>
+            </button>
+          )}
           <button
             onClick={() => onCopyLink(report)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors border border-border/80 shadow-2xs"

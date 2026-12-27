@@ -29,6 +29,8 @@ jest.mock('../../../services/agentReportsService', () => ({
     createReport: jest.fn(),
     deleteReport: jest.fn(),
     getReportHtmlUrl: (id: string) => `/api/v1/agent-reports/reports/${id}/html`,
+    downloadReportExport: jest.fn().mockResolvedValue(undefined),
+    shareReport: jest.fn().mockResolvedValue({ pngUrl: 'https://maxp.online/uploads/reports/a.png', sharedInbox: true }),
   },
 }));
 
@@ -393,5 +395,43 @@ describe('Agent Reports Frontend (Ticket AR-1 & AR-FIX-1)', () => {
 
     // Reset innerWidth to 1280
     Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1280 });
+  });
+
+  it('triggers PNG, PDF export and Inbox share from ReportViewerColumn toolbar', async () => {
+    render(
+      <MemoryRouter>
+        <AgentReportsPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTitle('تصدير كصورة PNG')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTitle('تصدير كصورة PNG'));
+    await waitFor(() => {
+      expect(agentReportsService.downloadReportExport).toHaveBeenCalledWith(
+        'rep-ai-2',
+        'png',
+        'ai-update-2026-11-03-ab12cd',
+      );
+    });
+
+    fireEvent.click(screen.getByTitle('تصدير كملف PDF'));
+    await waitFor(() => {
+      expect(agentReportsService.downloadReportExport).toHaveBeenCalledWith(
+        'rep-ai-2',
+        'pdf',
+        'ai-update-2026-11-03-ab12cd',
+      );
+    });
+
+    fireEvent.click(screen.getByTitle('إرسال لصندوق التاجر وتجهيز روابط المشاركة'));
+    await waitFor(() => {
+      expect(agentReportsService.shareReport).toHaveBeenCalledWith('rep-ai-2', {
+        format: 'both',
+        shareToInbox: true,
+      });
+    });
   });
 });

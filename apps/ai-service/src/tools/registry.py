@@ -178,6 +178,7 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "unified_inbox_manage",
     "unanswered_conversations_check",
     "facebook_pages_connected_list",
+    "export_report_visual",
     # Agency Cross-Client Ads Copilot (Read/Digest)
     "agency_portfolio_ads_digest",
     "agency_get_pending_actions",
@@ -545,6 +546,7 @@ facebook_ad_get_decision_tool = _registry.resolve("facebook_ad_get_decision")
 facebook_ad_record_learned_rule_tool = _registry.resolve("facebook_ad_record_learned_rule")
 facebook_ad_account_info_tool = _registry.resolve("facebook_ad_account_info")
 orders_campaign_attribution_report_tool = _registry.resolve("orders_campaign_attribution_report")
+export_report_visual_tool = _registry.resolve("export_report_visual")
 message_broadcast_tool = _registry.resolve("message_broadcast")
 agent_spawn_tool = _registry.resolve("agent_spawn")
 agent_handoff_to_tool = _registry.resolve("handoff_to_agent")
