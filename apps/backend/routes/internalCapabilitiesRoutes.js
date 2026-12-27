@@ -381,6 +381,74 @@ router.get('/customer-chat-history', requireServiceToken, async (req, res) => {
   }
 });
 
+/**
+ * Render a visual report card (PNG / PDF) from structured KPIs/tables, markdown, or reportId
+ * for AI agents (e.g., Media Buyer, CEO, Store Manager), optionally notifying the merchant
+ * inbox and/or sending to WhatsApp.
+ */
+router.post('/reports/export-visual', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.body?.companyId || req.get('x-company-id') || '').trim();
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId مطلوب' });
+
+    const {
+      reportId,
+      markdown,
+      title,
+      subtitle,
+      periodLabel,
+      summary,
+      kpis,
+      tables,
+      highlights,
+      format = 'both',
+      shareToInbox = true,
+      whatsappPhone = null,
+    } = req.body || {};
+
+    if (!reportId && !markdown && !title && !Array.isArray(tables) && !Array.isArray(kpis)) {
+      return res.status(400).json({
+        success: false,
+        error: 'بيانات التقرير مطلوبة (markdown أو kpis/tables أو reportId)',
+      });
+    }
+
+    const { exportAndShareReport } = require('../services/agentReports/reportVisualExportService');
+    const result = await exportAndShareReport({
+      companyId,
+      reportId,
+      markdown,
+      spec: { title, subtitle, periodLabel, summary, kpis, tables, highlights },
+      format,
+      shareToInbox: Boolean(shareToInbox),
+      whatsappPhone,
+      req,
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        title: result.title,
+        periodLabel: result.periodLabel,
+        generatedAt: result.generatedAt,
+        pngUrl: result.pngUrl,
+        pdfUrl: result.pdfUrl,
+        pngRelativeUrl: result.pngRelativeUrl,
+        pdfRelativeUrl: result.pdfRelativeUrl,
+        sharedInbox: result.sharedInbox,
+        whatsapp: result.whatsapp,
+      },
+    });
+  } catch (error) {
+    const status = error.statusCode || 500;
+    console.error('[internal][reports-export-visual] failed:', error.message);
+    return res.status(status).json({
+      success: false,
+      error: error.message || 'تعذر تصدير التقرير بصرياً',
+    });
+  }
+});
+
 module.exports = router;
 module.exports.buildCapabilityManifest = buildCapabilityManifest;
 module.exports.mountPathOf = mountPathOf;

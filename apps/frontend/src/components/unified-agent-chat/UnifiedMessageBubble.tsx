@@ -5,13 +5,16 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Download,
   FileDown,
   FileSpreadsheet,
   FileText,
+  Image as ImageIcon,
   ImageDown,
   Info,
   Loader2,
   Mic,
+  Send,
   ShieldCheck,
   Sparkles,
   ThumbsDown,
@@ -21,6 +24,11 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getAgentToolLabel } from "@/lib/agentLabels";
+import {
+  exportVisualReport,
+  exportVisualReportBinary,
+  isExportableReportMessage,
+} from "@/services/reportVisualExportService";
 import AgentChatMessageBody from "../../pages/admin/agent-profiles/AgentChatMessageBody";
 import { exportAgentReply } from "./exportAgentReply";
 import { LiveToolSteps } from "./LiveToolSteps";
@@ -56,6 +64,36 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   const [correctionText, setCorrectionText] = useState("");
   const [savingFeedback, setSavingFeedback] = useState(false);
   const [exporting, setExporting] = useState<"png" | "pdf" | null>(null);
+  const [exportingKind, setExportingKind] = useState<"png" | "pdf" | "inbox" | null>(null);
+
+  const canExportReport =
+    message.role === "agent" && !message.streaming && isExportableReportMessage(message.text);
+
+  const handleReportExport = async (kind: "png" | "pdf" | "inbox") => {
+    if (exportingKind) return;
+    setExportingKind(kind);
+    try {
+      if (kind === "inbox") {
+        await exportVisualReport({
+          markdown: message.text,
+          format: "both",
+          shareToInbox: true,
+        });
+        toast.success("تم حفظ التقرير (PNG و PDF) وإرساله إلى صندوق التاجر");
+      } else {
+        const stamp = new Date().toISOString().slice(0, 10);
+        await exportVisualReportBinary(
+          { markdown: message.text, format: kind },
+          `maxp-report-${stamp}.${kind}`,
+        );
+        toast.success(kind === "png" ? "تم تنزيل صورة التقرير (PNG)" : "تم تنزيل ملف التقرير (PDF)");
+      }
+    } catch {
+      toast.error("تعذر تصدير التقرير حالياً");
+    } finally {
+      setExportingKind(null);
+    }
+  };
 
   const quickActions = useMemo(
     () => (isLastAgentMessage && message.role === "agent" && !message.streaming ? extractQuickActions(message.text) : []),
@@ -247,28 +285,65 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
               <span>{copied ? "تم النسخ" : "نسخ"}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => void handleExport("png")}
-              disabled={exporting !== null}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-default"
-              aria-label="تصدير الرد كصورة"
-              title="تصدير كصورة"
-            >
-              {exporting === "png" ? <Loader2 className="size-3 animate-spin" /> : <ImageDown className="size-3" />}
-              <span>صورة</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleExport("pdf")}
-              disabled={exporting !== null}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-default"
-              aria-label="تصدير الرد PDF"
-              title="تصدير PDF"
-            >
-              {exporting === "pdf" ? <Loader2 className="size-3 animate-spin" /> : <FileDown className="size-3" />}
-              <span>PDF</span>
-            </button>
+            {canExportReport ? (
+              <>
+                <button
+                  type="button"
+                  disabled={exportingKind !== null}
+                  onClick={() => void handleReportExport("png")}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-primary disabled:opacity-50 cursor-pointer"
+                  aria-label="تصدير التقرير كصورة PNG"
+                >
+                  {exportingKind === "png" ? <Loader2 className="size-3 animate-spin" /> : <ImageIcon className="size-3" />}
+                  <span>صورة PNG</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={exportingKind !== null}
+                  onClick={() => void handleReportExport("pdf")}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-primary disabled:opacity-50 cursor-pointer"
+                  aria-label="تصدير التقرير كملف PDF"
+                >
+                  {exportingKind === "pdf" ? <Loader2 className="size-3 animate-spin" /> : <Download className="size-3" />}
+                  <span>ملف PDF</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={exportingKind !== null}
+                  onClick={() => void handleReportExport("inbox")}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-primary disabled:opacity-50 cursor-pointer"
+                  aria-label="إرسال التقرير إلى صندوق التاجر"
+                >
+                  {exportingKind === "inbox" ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}
+                  <span>صندوق التاجر</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleExport("png")}
+                  disabled={exporting !== null}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                  aria-label="تصدير الرد كصورة"
+                  title="تصدير كصورة"
+                >
+                  {exporting === "png" ? <Loader2 className="size-3 animate-spin" /> : <ImageDown className="size-3" />}
+                  <span>صورة</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleExport("pdf")}
+                  disabled={exporting !== null}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                  aria-label="تصدير الرد PDF"
+                  title="تصدير PDF"
+                >
+                  {exporting === "pdf" ? <Loader2 className="size-3 animate-spin" /> : <FileDown className="size-3" />}
+                  <span>PDF</span>
+                </button>
+              </>
+            )}
 
             {onFeedback && (
               <>

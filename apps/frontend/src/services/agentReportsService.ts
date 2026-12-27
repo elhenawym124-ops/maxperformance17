@@ -99,4 +99,47 @@ export const agentReportsService = {
   getReportHtmlUrl(id: string): string {
     return `/api/v1/agent-reports/reports/${id}/html`;
   },
+
+  async downloadReportExport(id: string, format: 'png' | 'pdf' | 'csv' | 'md', slug?: string): Promise<void> {
+    const res = await apiClient.get(`/api/v1/agent-reports/reports/${id}/export`, {
+      params: { format },
+      responseType: 'blob',
+    });
+    const mimeMap: Record<string, string> = {
+      png: 'image/png',
+      pdf: 'application/pdf',
+      csv: 'text/csv;charset=utf-8',
+      md: 'text/markdown;charset=utf-8',
+    };
+    const blob = new Blob([res.data], { type: mimeMap[format] || 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug || `agent-report-${id}`}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  async shareReport(
+    id: string,
+    options?: { format?: 'png' | 'pdf' | 'both'; shareToInbox?: boolean; whatsappPhone?: string },
+  ): Promise<{
+    pngUrl?: string | null;
+    pdfUrl?: string | null;
+    sharedInbox?: boolean;
+    whatsapp?: { sent?: boolean; error?: string | null };
+  }> {
+    const res = await apiClient.post<{
+      success: boolean;
+      data: {
+        pngUrl?: string | null;
+        pdfUrl?: string | null;
+        sharedInbox?: boolean;
+        whatsapp?: { sent?: boolean; error?: string | null };
+      };
+    }>(`/api/v1/agent-reports/reports/${id}/share`, options || { format: 'both', shareToInbox: true });
+    return res.data?.data;
+  },
 };
