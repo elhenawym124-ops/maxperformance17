@@ -79,7 +79,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     primaryActionLabel: "تحميل تطبيق المندوب (APK)",
     telemetry: {
       targetSystem: "Android 8.0+ (ARM64 & x86)",
-      primarySize: "3.8 MB",
+      primarySize: "4.4 MB",
       ramConsumption: "< 35 MB RAM",
     },
     files: [
@@ -154,7 +154,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     primaryActionLabel: "تحميل تطبيق الشحن والعملاء (APK)",
     telemetry: {
       targetSystem: "Android 8.0+ (ARM64 & x86)",
-      primarySize: "3.8 MB",
+      primarySize: "4.4 MB",
       ramConsumption: "< 30 MB RAM",
     },
     files: [
