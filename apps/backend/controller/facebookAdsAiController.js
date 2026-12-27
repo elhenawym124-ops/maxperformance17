@@ -613,6 +613,8 @@ class FacebookAdsAiController {
               'content_post_detail',
               'content_automation_performance',
               'content_publishing_readiness',
+              'web_search',
+              'web_fetch',
             ],
             allowedSkills: [
               'catalog-search',

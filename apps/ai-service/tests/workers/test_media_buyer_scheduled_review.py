@@ -171,3 +171,47 @@ async def test_media_buyer_scheduled_task_falls_back_to_default_review_prompt():
     outbox_calls = [p for sql, p in session.executed if "MEDIA_BUYER_REVIEW" in sql]
     assert len(outbox_calls) == 1
     assert outbox_calls[0]["payload"] == "تقرير المراجعة"
+
+
+@pytest.mark.asyncio
+async def test_media_buyer_meta_updates_scheduled_task_delivers_outbox_and_notification():
+    session = _FakeSession()
+    process_task = AsyncMock(
+        return_value={"status": "SUCCESS", "result": {"reply": "تحديثات ميتا الرسمية: تحديث Advantage+ والمصدر developers.facebook.com"}}
+    )
+    fake_agent = _FakeAgent(process_task)
+
+    with (
+        patch.object(agent_worker, "async_session", lambda: session),
+        patch.object(agent_worker, "AgentRepository", lambda s: _FakeRepo(s, _db_agent())),
+        patch.object(agent_worker, "_log_agent_run", AsyncMock()),
+        patch("src.agents.base.BaseAgent.from_template", AsyncMock(return_value=fake_agent)),
+    ):
+        await agent_worker.handle_scheduled_agent_task(
+            {
+                "id": "job_meta_1",
+                "payload": {
+                    "company_id": "c1",
+                    "agent_id": "agent_mb_1",
+                    "type": "MEDIA_BUYER_META_UPDATES",
+                    "schedule_id": "mb_meta_1",
+                    "task_id": "task_meta_1",
+                    "context": {},
+                },
+            }
+        )
+
+    task_arg = process_task.await_args.args[0]
+    assert "developers.facebook.com" in task_arg["current_message"]
+    assert "web_search" in task_arg["current_message"]
+    assert task_arg["channel"] == "dashboard"
+
+    outbox_calls = [p for sql, p in session.executed if "MEDIA_BUYER_META_UPDATES" in sql and "ai_delivery_outbox" in sql]
+    assert len(outbox_calls) == 1
+    assert outbox_calls[0]["key"].startswith("media_buyer_meta_updates:c1:mb_meta_1:")
+
+    notifications = [p for sql, p in session.executed if "INSERT INTO public.notifications " in sql]
+    assert len(notifications) == 1
+    assert notifications[0]["type"] == "MEDIA_BUYER_META_UPDATES"
+    assert notifications[0]["title"] == "ملخص تحديثات Meta الرسمية"
+    assert "mb_meta_updates_c1" in json.loads(notifications[0]["data"])["url"]

@@ -70,15 +70,20 @@ export function describeAdAction(call: ToolCall, known: KnownNames): AdAction {
       return { title: args.status === "ACTIVE" ? "تشغيل حملة" : "إيقاف حملة", rows: [campaign] };
     case "facebook_ad_update_budget":
       return { title: "تعديل ميزانية حملة", rows: [campaign, budgetRow("الميزانية اليومية الجديدة", args.daily_budget)] };
-    case "facebook_ad_schedule_review":
+    case "facebook_ad_schedule_review": {
+      const isMetaUpdates = String(args.focus ?? "").toUpperCase() === "META_UPDATES";
+      const title = isMetaUpdates
+        ? (args.enabled === false ? "إيقاف ملخص تحديثات Meta المجدول" : "جدولة ملخص تحديثات Meta الرسمية")
+        : (args.enabled === false ? "إيقاف مراجعة الحملات المجدولة" : "جدولة مراجعة الحملات");
       return {
-        title: args.enabled === false ? "إيقاف مراجعة الحملات المجدولة" : "جدولة مراجعة الحملات",
+        title,
         rows: [
           args.schedule_type === "INTERVAL"
             ? budgetRow("كل كام دقيقة", args.interval_minutes ?? 60)
             : { label: "كل يوم الساعة", value: String(args.target_time || "09:00"), numeric: true },
         ],
       };
+    }
     case "record_learned_rule":
     case "facebook_ad_record_learned_rule":
       return {

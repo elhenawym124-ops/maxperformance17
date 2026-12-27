@@ -265,6 +265,8 @@ def merge_role_shipping_tools(
         "google_ads_update_status",
         "google_ads_update_budget",
         "ads_cross_platform_summary",
+        "web_search",
+        "web_fetch",
     ):
         if media_buyer_shipped_tool in role_granted and media_buyer_shipped_tool not in canonical_set:
             _add(tools, media_buyer_shipped_tool)

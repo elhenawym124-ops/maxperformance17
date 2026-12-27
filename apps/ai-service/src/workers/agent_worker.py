@@ -846,6 +846,14 @@ _MEDIA_BUYER_DEFAULT_REVIEW_PROMPT = (
     "مع قرار واضح (SCALE / KILL / WATCH / FIX) وتوصية عملية واحدة. لو بيانات Insights قديمة (stale) نبه التاجر."
 )
 
+_MEDIA_BUYER_DEFAULT_META_UPDATES_PROMPT = (
+    "ابحث في مصادر Meta الرسمية فقط باستخدام web_search مع "
+    "allowed_domains=['developers.facebook.com', 'facebook.com', 'transparency.meta.com', 'about.fb.com'] "
+    "وweb_fetch عن أحدث تحديثات Meta Ads الرسمية (سياسات الإعلانات، Marketing API Changelog، ميزات Advantage+ والاستهداف والمزايدة). "
+    "قارن التحديثات المؤثرة مع حملات المتجر الحالية عبر facebook_ad.get_decision، وقدّم ملخصاً عملياً للتاجر بأبرز التغييرات، "
+    "روابط المصادر الرسمية الموثقة، وتوصية تطبيقية واحدة واضحة على الحساب الإعلاني."
+)
+
 
 async def _notify_scheduled_report(
     session: AsyncSession, task_type: str, company_id: str, report: str, schedule_id: str | None, task_id: str
@@ -858,10 +866,14 @@ async def _notify_scheduled_report(
     title, notification_type = "تقرير الرصد الدوري للمنافسين", "COMPETITOR_PRICE_ALERT"
     writes: list[tuple[Any, dict[str, Any]]] = []
 
-    if task_type == "MEDIA_BUYER":
-        title, notification_type = "مراجعة الحملات الإعلانية", "MEDIA_BUYER_REVIEW"
+    if task_type in ("MEDIA_BUYER", "MEDIA_BUYER_META_UPDATES"):
+        if task_type == "MEDIA_BUYER_META_UPDATES":
+            title, notification_type = "ملخص تحديثات Meta الرسمية", "MEDIA_BUYER_META_UPDATES"
+            chat_id = f"mb_meta_updates_{company_id}"
+        else:
+            title, notification_type = "مراجعة الحملات الإعلانية", "MEDIA_BUYER_REVIEW"
+            chat_id = f"mb_review_{company_id}"
         # The report is a conversation in the ads page chat, where the merchant can answer it.
-        chat_id = f"mb_review_{company_id}"
         data["url"] = f"/advertising/facebook-ads?copilot={chat_id}&at={int(now.timestamp())}&switchCompany={company_id}"
         writes += [
             (
@@ -1076,7 +1088,7 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
         select = None
         text = lambda x: x
 
-    role = "SALES" if task_type == "GENERAL" else task_type
+    role = "SALES" if task_type == "GENERAL" else ("MEDIA_BUYER" if task_type == "MEDIA_BUYER_META_UPDATES" else task_type)
     async with async_session() as session:
         # Tenant isolation check before running tools or constructing agent
         db_agent = None
@@ -1125,12 +1137,14 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
         context_instruction = str(task_context.get("instruction") or "").strip()
     if task_type == "MEDIA_BUYER" and not context_instruction:
         context_instruction = _MEDIA_BUYER_DEFAULT_REVIEW_PROMPT
+    elif task_type == "MEDIA_BUYER_META_UPDATES" and not context_instruction:
+        context_instruction = _MEDIA_BUYER_DEFAULT_META_UPDATES_PROMPT
     elif task_type == "COMPETITOR" and not context_instruction:
         from src.tools.definitions.competitor import _COMPETITOR_DEFAULT_TRACKING_INSTRUCTION
         context_instruction = _COMPETITOR_DEFAULT_TRACKING_INSTRUCTION
     task_description = context_instruction or f"Routine scheduled execution of type: {task_type}"
     task_channel = "chat"
-    if task_type in ("MEDIA_BUYER", "COMPETITOR"):
+    if task_type in ("MEDIA_BUYER", "MEDIA_BUYER_META_UPDATES", "COMPETITOR"):
         task_channel = (
             str(task_context.get("channel") or "dashboard")
             if isinstance(task_context, dict)
@@ -1202,13 +1216,16 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             )
 
             # 3.5 Deliver Media Buyer & Competitor scheduled reports to merchant outbox (idempotent per day)
-            if task_type in ("MEDIA_BUYER", "COMPETITOR") and status == "SUCCESS":
+            if task_type in ("MEDIA_BUYER", "MEDIA_BUYER_META_UPDATES", "COMPETITOR") and status == "SUCCESS":
                 reply_text = str(result_data.get("reply") or result_data.get("summary") or "").strip()
                 if reply_text:
                     review_day = datetime.utcnow().strftime("%Y-%m-%d")
                     if task_type == "MEDIA_BUYER":
                         outbox_key = f"media_buyer_review:{company_id}:{schedule_id or task_id}:{review_day}"
                         msg_type = "MEDIA_BUYER_REVIEW"
+                    elif task_type == "MEDIA_BUYER_META_UPDATES":
+                        outbox_key = f"media_buyer_meta_updates:{company_id}:{schedule_id or task_id}:{review_day}"
+                        msg_type = "MEDIA_BUYER_META_UPDATES"
                     else:
                         outbox_key = f"competitor_monitor:{company_id}:{schedule_id or task_id}:{review_day}"
                         msg_type = "COMPETITOR_MONITOR_REPORT"

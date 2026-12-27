@@ -2225,6 +2225,13 @@ class FacebookAdScheduleReviewInput(BaseModel):
         description="Minutes between runs for INTERVAL schedules (clamped 15-1440)",
     )
     timezone_name: str = Field(default="Africa/Cairo", description="IANA timezone name")
+    focus: Literal["CAMPAIGN_REVIEW", "META_UPDATES"] = Field(
+        default="CAMPAIGN_REVIEW",
+        description=(
+            "Schedule focus: 'CAMPAIGN_REVIEW' for daily/periodic campaign performance & real_roas review, "
+            "or 'META_UPDATES' for recurring official Meta Ads / Marketing API Changelog & policy digest."
+        ),
+    )
     prompt_instruction: str | None = Field(
         default=None,
         description="Optional custom instruction for the scheduled Media Buyer review run",
@@ -2241,6 +2248,14 @@ _MEDIA_BUYER_DEFAULT_REVIEW_INSTRUCTION = (
     "راجع أداء الحملات الإعلانية الحالية الآن: استدعِ facebook_ad.get_decision و orders.campaign_attribution_report، "
     "قارن أرقام Meta المعلنة بالعائد الحقيقي من أوردرات المتجر (real_roas)، ولخّص للتاجر أفضل وأسوأ الحملات "
     "مع قرار واضح (SCALE / KILL / WATCH / FIX) وتوصية عملية واحدة. لو بيانات Insights قديمة (stale) نبه التاجر."
+)
+
+_MEDIA_BUYER_META_UPDATES_INSTRUCTION = (
+    "ابحث في مصادر Meta الرسمية فقط باستخدام web_search مع "
+    "allowed_domains=['developers.facebook.com', 'facebook.com', 'transparency.meta.com', 'about.fb.com'] "
+    "وweb_fetch عن أحدث تحديثات Meta Ads الرسمية (سياسات الإعلانات، Marketing API Changelog، ميزات Advantage+ والاستهداف والمزايدة). "
+    "قارن التحديثات المؤثرة مع حملات المتجر الحالية عبر facebook_ad.get_decision، وقدّم ملخصاً عملياً للتاجر بأبرز التغييرات، "
+    "روابط المصادر الرسمية الموثقة، وتوصية تطبيقية واحدة واضحة على الحساب الإعلاني."
 )
 
 
@@ -2275,10 +2290,19 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
     from src.tools.definitions.growth_retention import _compute_next_run_utc
 
     next_run_at = _compute_next_run_utc(sched_type, interval_min, target_time, tz_name)
-    instruction = (input_data.prompt_instruction or "").strip()[:1000] or _MEDIA_BUYER_DEFAULT_REVIEW_INSTRUCTION
+    focus = (getattr(input_data, "focus", "CAMPAIGN_REVIEW") or "CAMPAIGN_REVIEW").upper()
+    if focus not in ("CAMPAIGN_REVIEW", "META_UPDATES"):
+        focus = "CAMPAIGN_REVIEW"
+    is_meta_updates = focus == "META_UPDATES"
+    task_type = "MEDIA_BUYER_META_UPDATES" if is_meta_updates else "MEDIA_BUYER"
+    default_instruction = (
+        _MEDIA_BUYER_META_UPDATES_INSTRUCTION if is_meta_updates else _MEDIA_BUYER_DEFAULT_REVIEW_INSTRUCTION
+    )
+    instruction = (input_data.prompt_instruction or "").strip()[:1000] or default_instruction
     context_json = json.dumps(
         {
             "source": "facebook_ad_schedule_review",
+            "focus": focus,
             "instruction": instruction,
             "channel": "dashboard",
         },
@@ -2305,7 +2329,7 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
             upd = await session.execute(
                 text("""
                     UPDATE ai_agent_schedules
-                    SET "taskType" = 'MEDIA_BUYER',
+                    SET "taskType" = :task_type,
                         "scheduleType" = :sched_type,
                         "targetTime" = :target_time,
                         "intervalMinutes" = :interval_min,
@@ -2321,6 +2345,7 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
                 {
                     "sid": input_data.schedule_id,
                     "cid": company_id,
+                    "task_type": task_type,
                     "sched_type": sched_type,
                     "target_time": target_time,
                     "interval_min": interval_min,
@@ -2336,7 +2361,7 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
                 return {"success": False, "error": "SCHEDULE_NOT_FOUND"}
             return {"success": True, "action": "UPDATE", "schedule": _serialize_schedule_row(row)}
 
-        new_id = f"mb_sched_{uuid.uuid4().hex[:16]}"
+        new_id = f"mb_meta_{uuid.uuid4().hex[:14]}" if is_meta_updates else f"mb_sched_{uuid.uuid4().hex[:16]}"
         ins = await session.execute(
             text("""
                 INSERT INTO ai_agent_schedules (
@@ -2344,7 +2369,7 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
                     "targetTime", "intervalMinutes", timezone, enabled,
                     "nextRunAt", context, "createdBy", "createdAt", "updatedAt"
                 ) VALUES (
-                    :id, :cid, :agent_id, 'MEDIA_BUYER', :sched_type,
+                    :id, :cid, :agent_id, :task_type, :sched_type,
                     :target_time, :interval_min, :tz_name, :enabled,
                     :next_run, CAST(:ctx AS jsonb), 'media_buyer', NOW(), NOW()
                 )
@@ -2364,6 +2389,7 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
                 "id": new_id,
                 "cid": company_id,
                 "agent_id": target_agent_id,
+                "task_type": task_type,
                 "sched_type": sched_type,
                 "target_time": target_time,
                 "interval_min": interval_min,
@@ -2391,15 +2417,21 @@ def _format_facebook_ad_schedule_review(result: dict[str, Any]) -> str:
     else:
         when = f"كل {sched.get('intervalMinutes') or 60} دقيقة"
     status = "مفعّلة" if sched.get("enabled", True) else "موقوفة"
-    return f"تم ضبط جدول مراجعة الحملات ({when}) — الحالة: {status}، معرف الجدول: {sched.get('id', '')}."
+    label = (
+        "ملخص تحديثات Meta الرسمية"
+        if (sched.get("taskType") or "") == "MEDIA_BUYER_META_UPDATES"
+        else "مراجعة الحملات"
+    )
+    return f"تم ضبط جدول {label} ({when}) — الحالة: {status}، معرف الجدول: {sched.get('id', '')}."
 
 
 facebook_ad_schedule_review_tool = FunctionTool(
     name="facebook_ad_schedule_review",
     description=(
-        "Create or update a recurring Media Buyer campaign review schedule (DAILY at HH:MM Africa/Cairo "
-        "or INTERVAL every N minutes) in ai_agent_schedules. Runs the tenant's MEDIA_BUYER agent automatically "
-        "and delivers the review to the merchant outbox. Requires merchant approval."
+        "Create or update a recurring Media Buyer schedule (DAILY at HH:MM Africa/Cairo "
+        "or INTERVAL every N minutes) in ai_agent_schedules. Supports focus='CAMPAIGN_REVIEW' (default) "
+        "or focus='META_UPDATES' for a recurring official Meta Ads / Marketing API Changelog digest. "
+        "Runs the tenant's MEDIA_BUYER agent automatically and delivers the report to the merchant outbox. Requires merchant approval."
     ),
     func=facebook_ad_schedule_review,
     input_model=FacebookAdScheduleReviewInput,
