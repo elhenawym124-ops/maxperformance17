@@ -77,6 +77,7 @@ describe("WhatsAppSyncService findOrCreateCustomer", () => {
         whatsappId: "201019046551",
         avatar: null,
         status: "LEAD",
+        leadSource: "WHATSAPP",
       },
     });
     expect(result.id).toBe("new");

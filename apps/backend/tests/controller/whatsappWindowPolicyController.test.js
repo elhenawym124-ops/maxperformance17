@@ -1,12 +1,13 @@
+// transform: {} disables babel-jest hoisting, so jest.mock must run before the requires.
+jest.mock('../../services/sms/smsGatewayService');
+jest.mock('../../services/whatsappInboxService');
+jest.mock('../../services/whatsapp/WhatsAppWindowPolicyService');
+
 const whatsappController = require('../../controller/whatsappController');
 const whatsappInboxController = require('../../controller/whatsappInboxController');
 const whatsappInboxService = require('../../services/whatsappInboxService');
 const smsGatewayService = require('../../services/sms/smsGatewayService');
 const WhatsAppWindowPolicyService = require('../../services/whatsapp/WhatsAppWindowPolicyService');
-
-jest.mock('../../services/sms/smsGatewayService');
-jest.mock('../../services/whatsappInboxService');
-jest.mock('../../services/whatsapp/WhatsAppWindowPolicyService');
 
 describe('WhatsApp Window Policy Controllers & Endpoints', () => {
   let req;
