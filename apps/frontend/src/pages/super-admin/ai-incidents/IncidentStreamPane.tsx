@@ -15,7 +15,7 @@ export interface AiIncident {
   arguments: Record<string, any>;
   userMessage?: string | null;
   agentId: string;
-  model: string;
+  model: string | null;
   latencyMs: number;
   stack?: string | null;
   resolved: boolean;
@@ -31,6 +31,7 @@ interface IncidentStreamPaneProps {
   activeCategory: string;
   onCategoryChange: (cat: string) => void;
   loading: boolean;
+  failed: boolean;
   onRefresh: () => void;
 }
 
@@ -66,6 +67,7 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
   activeCategory,
   onCategoryChange,
   loading,
+  failed,
   onRefresh,
 }) => {
   return (
@@ -121,12 +123,9 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
       <div className="flex-1 overflow-y-auto divide-y divide-border dark:divide-border">
         {incidents.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted-foreground dark:text-muted-foreground space-y-2">
-            <ShieldAlert className="h-6 w-6 mx-auto text-success opacity-70" />
+            <ShieldAlert className={`h-6 w-6 mx-auto opacity-70 ${failed ? 'text-destructive' : 'text-success'}`} />
             <p className="font-semibold text-foreground dark:text-muted-foreground">
-              لا توجد استثناءات أو أعطال مسجلة في هذه النافذة
-            </p>
-            <p className="text-[11px]">
-              جميع أدوات الوكلاء واستدعاءات الربط الخارجي تعمل بحالة مستقرة.
+              {loading ? 'جاري التحميل' : failed ? 'تعذر تحميل الأعطال' : 'لا توجد أعطال مسجلة في الفترة دي'}
             </p>
           </div>
         ) : (
@@ -158,7 +157,7 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
                     </span>
                     {inc.isolated && (
                       <span className="font-mono text-[9px] px-1.5 py-0.5 rounded border font-semibold bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive">
-                        معزولة (ISOLATED)
+                        موقوفة
                       </span>
                     )}
                   </div>

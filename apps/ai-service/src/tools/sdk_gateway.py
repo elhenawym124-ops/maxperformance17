@@ -6,6 +6,7 @@ from typing import Any
 from agent_framework import FunctionInvocationContext, FunctionTool
 from pydantic import BaseModel
 
+from src.tools.controls import TOOL_BLOCKED_MESSAGE, is_tool_blocked, tool_description
 from src.tools.gateway import ToolGateway
 from src.tools.names import canonical_tool_name
 from src.tools.registry import get_tool
@@ -60,6 +61,8 @@ def wrap_tool_for_gateway(
         async def _tenant_bound_func(input_data: Any, ctx: FunctionInvocationContext | None = None) -> Any:
             if allowed_set is not None and canonical_tool_name(tool.name).lower() not in allowed_set:
                 return {"status": "forbidden", "error": f"Tool '{tool.name}' is not permitted for this agent"}
+            if await is_tool_blocked(company_id, tool.name):
+                return {"status": "forbidden", "error": TOOL_BLOCKED_MESSAGE}
             if isinstance(input_data, BaseModel):
                 payload = input_data.model_dump()
                 if company_id and "company_id" in type(input_data).model_fields:
@@ -74,7 +77,7 @@ def wrap_tool_for_gateway(
 
         return FunctionTool(
             name=tool.name,
-            description=tool.description,
+            description=tool_description(tool.name, tool.description),
             func=_tenant_bound_func,
             input_model=tool.input_model,
             approval_mode=getattr(tool, "approval_mode", "never_require"),
@@ -106,7 +109,7 @@ def wrap_tool_for_gateway(
 
     return FunctionTool(
         name=tool.name,
-        description=tool.description,
+        description=tool_description(tool.name, tool.description),
         func=_gateway_func,
         input_model=tool.input_model,
         approval_mode="always_require" if needs_approval else "never_require",

@@ -8,6 +8,7 @@ from agent_framework import FunctionInvocationContext
 
 from src.mcp_integration.registry import get_mcp_registry
 from src.tools.app_bindings import app_slug_for_tool
+from src.tools.controls import TOOL_BLOCKED_ERROR, TOOL_BLOCKED_MESSAGE, is_tool_blocked
 from src.tools.names import canonical_tool_name, canonical_tool_set
 from src.tools.registry import get_tool
 
@@ -121,6 +122,13 @@ class ToolGateway:
             Execution result with status
         """
         requested_tool_name = canonical_tool_name(tool_name)
+        if await is_tool_blocked(company_id, requested_tool_name):
+            self._log.warning("tool blocked by platform switch", tool_name=tool_name, company_id=company_id)
+            return {
+                "status": ToolResultStatus.FORBIDDEN,
+                "error": TOOL_BLOCKED_MESSAGE,
+                "code": TOOL_BLOCKED_ERROR,
+            }
         if requested_tool_name.startswith("mcp_"):
             return await self._execute_mcp_tool(
                 tool_name=tool_name,

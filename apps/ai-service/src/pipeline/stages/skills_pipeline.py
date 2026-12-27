@@ -20,6 +20,13 @@ from src.pipeline.live_events import LiveReply, emit_live, live_listener
 from src.pipeline.provider_errors import provider_error_result
 from src.skills.integration import _iter_allowed_skills_meta as _iter_skill_meta, get_skills_block
 from src.skills.registry import get_skill_registry
+from src.tools.controls import (
+    TOOL_BLOCKED_ERROR,
+    TOOL_BLOCKED_MESSAGE,
+    is_tool_blocked,
+    refresh_controls,
+    tool_description,
+)
 from src.tools.names import canonical_tool_name
 
 logger = structlog.get_logger(__name__)
@@ -252,6 +259,15 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     if not tool:
         logger.warning("unknown_tool_called", name=func_name)
         return {"tool": func_name, "status": "unknown"}
+
+    if await is_tool_blocked(ctx.company_id, func_name):
+        logger.warning("tool_blocked_by_platform_switch", tool=func_name, company_id=ctx.company_id)
+        return {
+            "tool": func_name,
+            "status": "forbidden",
+            "error": TOOL_BLOCKED_MESSAGE,
+            "result": {"success": False, "error": TOOL_BLOCKED_ERROR},
+        }
 
     # Strict tool authorization: enforce agent's resolved allowlist on live chat
     # execution so prompt injection cannot invoke tools outside the agent scope.
@@ -1332,6 +1348,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             ctx.active_carrier_capabilities = await get_company_carrier_capabilities(ctx.company_id)
     else:
         ctx.active_app_slugs = set()
+    await refresh_controls()
 
     registry = get_skill_registry()
     skills = _filter_skills_for_agent(ctx, registry)
@@ -2359,7 +2376,16 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
     # Deterministic sort by tool name so DeepSeek / OpenAI KV cache prefix stays identical
     tool_dicts.sort(key=lambda t: str((t.get("function") or t).get("name") or "").lower())
 
-    return tool_dicts
+    return [_with_platform_wording(spec) for spec in tool_dicts]
+
+
+def _with_platform_wording(spec: dict) -> dict:
+    function = spec.get("function")
+    if not isinstance(function, dict):
+        return spec
+    current = function.get("description") or ""
+    wording = tool_description(function.get("name"), current)
+    return spec if wording == current else {**spec, "function": {**function, "description": wording}}
 
 
 # Documented last resort when even the synthesis call fails: one neutral

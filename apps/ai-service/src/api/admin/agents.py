@@ -11,6 +11,7 @@ from typing import Annotated, Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +20,15 @@ from sqlalchemy.orm import joinedload, selectinload
 from src.services.agent_registry import get_agent_registry
 
 from src.agents.base import BaseAgent
-from src.agents.loader import get_template, list_templates, own_rules, seed_templates
+from src.agents.loader import (
+    apply_admin_edits,
+    get_template,
+    has_template_file,
+    list_templates,
+    own_rules,
+    reset_to_file,
+    seed_templates,
+)
 from src.api.admin.agents_schemas import (
     AgentChatRequest,
     AgentChatStopRequest,
@@ -57,6 +66,8 @@ from src.llm.agent_client_factory import build_provider_client_async
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL
 from src.pipeline.agent_scope import agent_scope
 from src.pipeline.live_events import live_listener
+from src.tools.controls import ALL_COMPANIES, refresh_controls, set_control, tool_description
+from src.tools.names import canonical_tool_name
 from src.tools.registry import get_all_tools
 from src.services.model_resolver import resolver as model_resolver
 from src.workflows.approval import create_approval_draft
@@ -1609,6 +1620,7 @@ def _skill_group(skill_id: str) -> str:
 @router.get("/tools")
 async def list_tools() -> list[dict[str, Any]]:
     """List all available tools from the tool registry."""
+    await refresh_controls()
     tools = get_all_tools()
     result = []
     for t in tools:
@@ -1620,12 +1632,11 @@ async def list_tools() -> list[dict[str, Any]]:
                 schema = t.input_model
         result.append({
             "name": t.name,
-            "description": t.description,
+            "description": tool_description(t.name, t.description),
             "input_schema": schema,
             "group": _tool_group(t.name),
         })
-    from src.tools.overrides import merge_descriptions
-    return merge_descriptions(result)
+    return result
 
 
 @router.get("/skills")
@@ -1674,22 +1685,42 @@ async def list_skills(
     return skills
 
 
-@router.put("/tools/{name}")
-async def update_tool_description(name: str, body: dict[str, Any]) -> dict[str, bool]:
-    """Update a tool's description via local overrides file."""
-    from src.tools.overrides import set_override
-
-    description = (body or {}).get("description", "").strip()
-    if not description:
-        raise HTTPException(status_code=422, detail="description is required")
-
-    all_tools = get_all_tools()
-    tool_names = {t.name for t in all_tools}
-    if name not in tool_names:
+def _require_known_tool(name: str) -> None:
+    wanted = canonical_tool_name(name).lower()
+    if not any(canonical_tool_name(t.name).lower() == wanted for t in get_all_tools()):
         raise HTTPException(status_code=404, detail=f"Tool '{name}' not found")
 
-    set_override(name, description)
+
+@router.put("/tools/{name}")
+async def update_tool_description(name: str, body: dict[str, Any]) -> dict[str, bool]:
+    """Change how a tool is described to every agent."""
+    description = str((body or {}).get("description") or "").strip()
+    if not description:
+        raise HTTPException(status_code=422, detail="description is required")
+    if len(description) > 2000:
+        raise HTTPException(status_code=422, detail="description is longer than 2000 characters")
+    _require_known_tool(name)
+    await set_control(ALL_COMPANIES, name, description=description)
     return {"success": True}
+
+
+class ToolBlockRequest(BaseModel):
+    company_id: str = Field(min_length=1, description="A company id, or '*' for every company")
+    blocked: bool
+    reason: str | None = Field(default=None, max_length=500)
+    updated_by: str | None = Field(default=None, max_length=100)
+
+
+@router.put("/tools/{name}/block")
+async def set_tool_block(name: str, body: ToolBlockRequest) -> dict[str, Any]:
+    """Switch a tool off or on for one company, or for all of them."""
+    if body.blocked:
+        _require_known_tool(name)
+    await set_control(
+        body.company_id, name, blocked=body.blocked, reason=body.reason, updated_by=body.updated_by
+    )
+    logger.warning("tool_switch_changed", tool=name, company_id=body.company_id, blocked=body.blocked, by=body.updated_by)
+    return {"success": True, "tool": name, "blocked": body.blocked}
 
 
 @router.get("/agents/{agent_id}", response_model=AgentRead)
@@ -2317,13 +2348,55 @@ async def validate_agent_template_contract(
     return validate_contract(body, enabled_models=enabled_models)
 
 
+# Every spelling the screens and scripts send, per template column.
+_TEMPLATE_FIELD_NAMES: dict[str, tuple[str, ...]] = {
+    "name": (),
+    "role": (),
+    "version": (),
+    "model_policy": ("modelPolicy",),
+    "allowed_tools": ("allowedTools",),
+    "allowed_skills": ("allowedSkills",),
+    "channels": (),
+    "guardrails": (),
+    "persona_meta": ("personaMeta",),
+    "human_approval": ("humanApproval",),
+    "handoffs": (),
+    "mcp_servers": ("mcpServers",),
+    "budget": (),
+    "is_active": ("isActive",),
+    "config": (),
+    "instructions_soul": ("instructionsSoul", "soulInstructions"),
+    "instructions_persona": ("instructionsPersona", "personaInstructions"),
+    "instructions_tools": ("instructionsTools", "toolsInstructions"),
+    "instructions_agents": ("instructionsAgents", "agentInstructions"),
+}
+
+
+def _template_changes(body: dict[str, Any]) -> dict[str, Any]:
+    """The template columns a request sets. Null counts as absent for columns that cannot hold it."""
+    changes: dict[str, Any] = {}
+    for column, aliases in _TEMPLATE_FIELD_NAMES.items():
+        for key in (column, *aliases):
+            if key in body and (body[key] is not None or column.startswith("instructions_")):
+                changes[column] = body[key]
+                break
+    return changes
+
+
+def _refresh_prompts() -> None:
+    try:
+        from src.prompts.template_registry import reset_prompt_registry
+        reset_prompt_registry()
+    except Exception:
+        pass
+
+
 @router.post("/agent-templates")
 async def create_agent_template(
     body: dict[str, Any],
     session: SessionDep,
 ) -> dict[str, Any]:
     """Create a new agent template."""
-    from src.db.models.agent import AgentTemplate
     slug = body.get("slug", "")
     if not slug:
         raise HTTPException(status_code=400, detail="slug is required")
@@ -2332,28 +2405,13 @@ async def create_agent_template(
     )
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=409, detail=f"Template already exists: {slug}")
-    template = AgentTemplate(
-        slug=slug,
-        role=body.get("role", slug.upper()),
-        name=body.get("name", slug),
-        version=body.get("version", "1.0.0"),
-        model_policy=body.get("modelPolicy", {}),
-        allowed_tools=body.get("allowedTools", []),
-        allowed_skills=body.get("allowedSkills", []),
-        channels=body.get("channels", []),
-        guardrails=body.get("guardrails", {}),
-        persona_meta=body.get("personaMeta", {}),
-        instructions_soul=body.get("soulInstructions") or body.get("instructionsSoul"),
-        instructions_persona=body.get("personaInstructions") or body.get("instructionsPersona"),
-        instructions_tools=body.get("toolsInstructions") or body.get("instructionsTools"),
-        instructions_agents=body.get("agentInstructions") or body.get("instructionsAgents"),
-        human_approval=body.get("humanApproval", {}),
-        handoffs=body.get("handoffs", []),
-        mcp_servers=body.get("mcpServers", []),
-        budget=body.get("budget", {}),
-        is_active=body.get("isActive", body.get("is_active", True)),
-        config=body.get("config", {}),
-    )
+    template = AgentTemplate(**{
+        "slug": slug,
+        "role": slug.upper(),
+        "name": slug,
+        "version": "1.0.0",
+        **_template_changes(body),
+    })
     session.add(template)
     await session.commit()
     await session.refresh(template)
@@ -2367,47 +2425,27 @@ async def update_agent_template(
     session: SessionDep,
 ) -> dict[str, Any]:
     """Update an agent template."""
-    from src.agents.loader import get_template
     template = await get_template(slug, session)
     if not template:
         raise HTTPException(status_code=404, detail=f"Template not found: {slug}")
-    updatable = [
-        "name", "role", "version", "model_policy", "allowed_tools", "allowed_skills",
-        "channels", "guardrails", "persona_meta", "human_approval", "handoffs",
-        "mcp_servers", "budget", "is_active", "config",
-    ]
-    for field in updatable:
-        if field in body:
-            setattr(template, field, body[field])
-    # Handle instruction fields (camelCase API → snake_case model)
-    instruction_map = {
-        "soulInstructions": "instructions_soul",
-        "instructionsSoul": "instructions_soul",
-        "instructions_soul": "instructions_soul",
-        "personaInstructions": "instructions_persona",
-        "instructionsPersona": "instructions_persona",
-        "instructions_persona": "instructions_persona",
-        "toolsInstructions": "instructions_tools",
-        "instructionsTools": "instructions_tools",
-        "instructions_tools": "instructions_tools",
-        "agentInstructions": "instructions_agents",
-        "instructionsAgents": "instructions_agents",
-        "instructions_agents": "instructions_agents",
-    }
-    for api_key, model_key in instruction_map.items():
-        if api_key in body:
-            setattr(template, model_key, body[api_key])
-    # Handle allowedSkills list
-    if ("allowedSkills" in body or "rules" in body) and "allowedSkills" in body:
-        template.allowed_skills = body["allowedSkills"]
+    apply_admin_edits(template, _template_changes(body))
     await session.commit()
-    try:
-        from src.prompts.template_registry import reset_prompt_registry
-        reset_prompt_registry()
-    except Exception:
-        pass
+    _refresh_prompts()
     await session.refresh(template)
     return {"slug": template.slug, "name": template.name, "role": template.role}
+
+
+@router.post("/agent-templates/{slug}/reset")
+async def reset_agent_template(slug: str, session: SessionDep) -> dict[str, Any]:
+    """Return a template to its file, dropping the super admin's edits."""
+    template = await get_template(slug, session)
+    if not template:
+        raise HTTPException(status_code=404, detail=f"Template not found: {slug}")
+    if not reset_to_file(template):
+        raise HTTPException(status_code=409, detail="Template has no original file")
+    await session.commit()
+    _refresh_prompts()
+    return {"success": True, "slug": slug}
 
 
 @router.delete("/agent-templates/{slug}")
@@ -2416,10 +2454,15 @@ async def delete_agent_template(
     session: SessionDep,
 ) -> dict[str, Any]:
     """Delete an agent template."""
-    from src.agents.loader import get_template
     template = await get_template(slug, session)
     if not template:
         raise HTTPException(status_code=404, detail=f"Template not found: {slug}")
+    if has_template_file(slug):
+        # The next start would create it again from its file.
+        raise HTTPException(
+            status_code=409,
+            detail="القالب ده أساسي وبيرجع مع كل تشغيل للخدمة، أوقفه بدل ما تحذفه",
+        )
     # Check if any agents reference this template
     agents_using = await session.execute(
         select(AgentModel).where(AgentModel.template_slug == slug)
@@ -2427,7 +2470,7 @@ async def delete_agent_template(
     if agents_using.scalars().first():
         raise HTTPException(
             status_code=409,
-            detail="Cannot delete template: agents are using it",
+            detail="فيه وكلاء شغالين بالقالب ده، فمينفعش يتحذف",
         )
     await session.delete(template)
     await session.commit()

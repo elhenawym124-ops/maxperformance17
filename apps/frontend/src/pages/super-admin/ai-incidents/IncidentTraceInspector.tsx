@@ -12,24 +12,44 @@ import {
   Code2,
   Cpu,
 } from 'lucide-react';
-import { apiClient } from '../../../services/apiClient';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../../../components/ui/alert-dialog';
+import { Button } from '../../../components/ui/button';
 import type { AiIncident } from './IncidentStreamPane';
+import { errorText, incidentsApi, type ToolStatus } from './incidentsApi';
 
 interface IncidentTraceInspectorProps {
   incident: AiIncident | null;
+  isSuperAdmin: boolean;
   onRefresh: () => void;
 }
 
+const STATUS_VIEW: Record<ToolStatus['state'], { label: string; tone: string }> = {
+  working: { label: 'رجعت تشتغل', tone: 'bg-success/10 border-success/40 text-success' },
+  failing: { label: 'لسه بتفشل', tone: 'bg-destructive/10 border-destructive/40 text-destructive' },
+  unused: { label: 'محدش استخدمها من وقت العطل', tone: 'bg-muted border-border text-muted-foreground' },
+};
+
 export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
   incident,
+  isSuperAdmin,
   onRefresh,
 }) => {
-  const [retesting, setRetesting] = useState(false);
-  const [retestResult, setRetestResult] = useState<any>(null);
+  const [checking, setChecking] = useState(false);
+  const [toolStatus, setToolStatus] = useState<ToolStatus | null>(null);
   const [notifying, setNotifying] = useState(false);
-  const [notifySuccess, setNotifySuccess] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirmStop, setConfirmStop] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [killSwitching, setKillSwitching] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const api = incidentsApi(isSuperAdmin);
 
   if (!incident) {
     return (
@@ -61,63 +81,43 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleRetest = async () => {
-    setRetesting(true);
-    setRetestResult(null);
+  const handleCheck = async () => {
+    setChecking(true);
+    setNotice(null);
     try {
-      let res;
-      try {
-        res = await apiClient.post<any>(`/ai/chat/incidents/${incident.id}/retest`);
-      } catch {
-        res = await apiClient.post<any>(`/super-admin/ai/incidents/${incident.id}/retest`);
-      }
-      if (res.data?.success) {
-        setRetestResult(res.data.diagnostic);
-      }
-    } catch (err: any) {
-      setRetestResult({ passed: false, message: err.message || 'فشل الفحص التشخيصي' });
+      const { data } = await api.toolStatus(incident.id);
+      setToolStatus(data.status);
+    } catch (err) {
+      setToolStatus(null);
+      setNotice({ ok: false, text: errorText(err, 'تعذر قراءة حالة الأداة') });
     } finally {
-      setRetesting(false);
+      setChecking(false);
     }
   };
 
   const handleNotifyTenant = async () => {
     setNotifying(true);
-    setNotifySuccess(null);
     try {
-      let res;
-      try {
-        res = await apiClient.post<any>(`/ai/chat/incidents/${incident.id}/notify-tenant`);
-      } catch {
-        res = await apiClient.post<any>(`/super-admin/ai/incidents/${incident.id}/notify-tenant`);
-      }
-      if (res.data?.success) {
-        setNotifySuccess(res.data.message || 'تم إرسال التنبيه لإدارة المتجر.');
-      }
-    } catch (err: any) {
-      setNotifySuccess('تعذر إرسال التنبيه: ' + (err.message || 'خطأ غير معروف'));
+      const { data } = await api.notify(incident.id);
+      setNotice({ ok: true, text: data.message });
+    } catch (err) {
+      setNotice({ ok: false, text: errorText(err, 'تعذر إرسال التنبيه') });
     } finally {
       setNotifying(false);
     }
   };
 
-  const handleToggleKillSwitch = async () => {
-    setKillSwitching(true);
+  const handleStop = async (allCompanies: boolean) => {
+    setStopping(true);
     try {
-      try {
-        await apiClient.post(`/ai/chat/incidents/${incident.id}/kill-switch`, {
-          disableTool: !incident.isolated,
-        });
-      } catch {
-        await apiClient.post(`/super-admin/ai/incidents/${incident.id}/kill-switch`, {
-          disableTool: !incident.isolated,
-        });
-      }
+      const { data } = await api.stopTool(incident.id, allCompanies);
+      setNotice({ ok: true, text: data.message });
       onRefresh();
-    } catch (err: any) {
-      console.error(err);
+    } catch (err) {
+      setNotice({ ok: false, text: errorText(err, 'تعذر إيقاف الأداة') });
     } finally {
-      setKillSwitching(false);
+      setStopping(false);
+      setConfirmStop(false);
     }
   };
 
@@ -130,9 +130,11 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
             <span className="font-mono text-xs font-bold text-foreground dark:text-white">
               {incident.toolName}
             </span>
-            <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border">
-              {incident.model}
-            </span>
+            {incident.model && (
+              <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border">
+                {incident.model}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -152,12 +154,12 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
         <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border dark:border-border text-xs">
           <button
             type="button"
-            onClick={handleRetest}
-            disabled={retesting}
+            onClick={handleCheck}
+            disabled={checking}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 active:scale-[0.97] text-white font-medium shadow-2xs transition-all disabled:opacity-50 cursor-pointer"
           >
-            <Play className={`h-3 w-3 ${retesting ? 'animate-spin' : ''}`} />
-            <span>إعادة فحص الأداة</span>
+            <Play className={`h-3 w-3 ${checking ? 'animate-spin' : ''}`} />
+            <span>حالة الأداة بعد العطل</span>
           </button>
 
           <button
@@ -172,41 +174,62 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
 
           <button
             type="button"
-            onClick={handleToggleKillSwitch}
-            disabled={killSwitching}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all active:scale-[0.97] cursor-pointer ${
-              incident.isolated
-                ? 'bg-rose-50 border-destructive text-destructive dark:bg-destructive/15 dark:border-destructive dark:text-destructive'
-                : 'border-slate-200 dark:border-border bg-white dark:bg-muted text-foreground dark:text-muted-foreground hover:bg-muted'
-            }`}
+            onClick={() => setConfirmStop(true)}
+            disabled={stopping || incident.isolated}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-destructive/40 bg-card text-destructive text-xs font-medium transition-all active:scale-[0.97] cursor-pointer hover:bg-destructive/10 disabled:opacity-50 disabled:cursor-default"
           >
             <Shield className="h-3 w-3" />
-            <span>{incident.isolated ? 'إلغاء العزل' : 'عزل الأداة (Kill-Switch)'}</span>
+            <span>{incident.isolated ? 'الأداة موقوفة' : 'إيقاف الأداة'}</span>
           </button>
         </div>
 
-        {notifySuccess && (
-          <div className="p-2 rounded-lg bg-success/10 dark:bg-success/15 border border-success dark:border-success text-success dark:text-success text-[11px] leading-relaxed">
-            {notifySuccess}
+        {notice && (
+          <div
+            role="status"
+            className={`p-2 rounded-lg border text-[11px] leading-relaxed ${
+              notice.ok ? 'bg-success/10 border-success/40 text-success' : 'bg-destructive/10 border-destructive/40 text-destructive'
+            }`}
+          >
+            {notice.text}
           </div>
         )}
 
-        {retestResult && (
-          <div
-            className={`p-2.5 rounded-lg border text-xs space-y-1 ${
-              retestResult.passed
-                ? 'bg-emerald-50 dark:bg-success/15 border-success text-success dark:text-success'
-                : 'bg-rose-50 dark:bg-destructive/15 border-destructive text-destructive dark:text-destructive'
-            }`}
-          >
-            <div className="flex items-center justify-between font-bold">
-              <span>نتيجة فحص التشخيص: {retestResult.passed ? 'سليمة برمجياً' : 'فشل الفحص'}</span>
-              <span className="font-mono text-[10px] tabular-nums">{retestResult.latencyMs}ms</span>
-            </div>
-            <p className="text-[11px] leading-relaxed font-sans">{retestResult.message}</p>
+        {toolStatus && (
+          <div role="status" className={`p-2.5 rounded-lg border text-xs space-y-1 ${STATUS_VIEW[toolStatus.state].tone}`}>
+            <p className="font-bold">{STATUS_VIEW[toolStatus.state].label}</p>
+            {toolStatus.lastAt && (
+              <p className="text-[11px]">
+                نجحت <span className="font-mono tabular-nums">{toolStatus.okCount}</span> · فشلت{' '}
+                <span className="font-mono tabular-nums">{toolStatus.failedCount}</span> · آخر استخدام{' '}
+                {new Date(toolStatus.lastAt).toLocaleString('ar-EG')}
+              </p>
+            )}
+            {toolStatus.state === 'failing' && toolStatus.lastError && (
+              <p className="font-mono text-[11px] break-all" dir="ltr">{toolStatus.lastError}</p>
+            )}
           </div>
         )}
       </div>
+
+      <AlertDialog open={confirmStop} onOpenChange={setConfirmStop}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>إيقاف <span className="font-mono" dir="ltr">{incident.toolName}</span>؟</AlertDialogTitle>
+            <AlertDialogDescription>
+              الوكلاء مش هيقدروا يستخدموها لحد ما تتشغل تاني.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={stopping}>إلغاء</AlertDialogCancel>
+            {isSuperAdmin && (
+              <Button variant="outline" disabled={stopping} onClick={() => handleStop(true)}>عن كل الشركات</Button>
+            )}
+            <Button variant="destructive" disabled={stopping} onClick={() => handleStop(false)}>
+              {isSuperAdmin ? `عن ${incident.companyName} بس` : 'إيقاف'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Deep Inspection Body */}
       <div className="p-4 space-y-4 text-xs font-sans text-right">

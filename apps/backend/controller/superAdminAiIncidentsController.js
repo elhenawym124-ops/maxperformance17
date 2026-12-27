@@ -1,5 +1,73 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const inboxNotificationService = require('../services/inboxNotificationService');
+const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+
+const ALL_COMPANIES = '*';
+const COMPANY_ADMIN_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER']);
+
+const isSuperAdminUser = (req) => req.user?.role === 'SUPER_ADMIN';
+const canManageTools = (req) =>
+  isSuperAdminUser(req) || COMPANY_ADMIN_ROLES.has(String(req.user?.role || '').toUpperCase());
+
+/** The name agents know a tool by, whichever way it was written down. */
+const canonicalToolName = (name) => String(name || '').trim().replace(/\./g, '_').toLowerCase();
+
+const parseContext = (incident) => {
+  try {
+    return incident.context ? JSON.parse(incident.context) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** Tools that are really switched off, read from the table the agents obey. */
+async function listToolBlocks(prisma, companyId = null) {
+  try {
+    return await prisma.$queryRaw`
+      SELECT company_id AS "companyId", tool_name AS "toolName", updated_by AS "updatedBy", updated_at AS "updatedAt"
+      FROM ai.tool_controls
+      WHERE blocked AND (${companyId}::text IS NULL OR company_id IN ('*', ${companyId}::text))
+      ORDER BY updated_at DESC
+    `;
+  } catch (error) {
+    console.error('[AI-INCIDENTS] tool blocks read failed:', error.message);
+    return [];
+  }
+}
+
+/** Real 95th percentile of the failing tools' calls. Null when nothing was measured. */
+async function readToolP95(prisma, { companyIds, toolNames, since }) {
+  if (!companyIds.length || !toolNames.length) return null;
+  try {
+    const rows = await prisma.$queryRaw`
+      SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95
+      FROM ai.tool_calls
+      WHERE company_id = ANY(${companyIds}::text[])
+        AND created_at >= ${since}
+        AND replace(lower(tool_name), '.', '_') = ANY(${toolNames}::text[])
+        AND latency_ms IS NOT NULL
+    `;
+    const p95 = rows?.[0]?.p95;
+    return p95 === null || p95 === undefined ? null : Math.round(Number(p95));
+  } catch (error) {
+    console.error('[AI-INCIDENTS] tool latency read failed:', error.message);
+    return null;
+  }
+}
+
+/** The incident, if this user may act on it. Answers the request itself otherwise. */
+async function loadManagedIncident(req, res, prisma) {
+  const incident = await prisma.aiFailureLog.findUnique({ where: { id: req.params.id } });
+  if (!incident) {
+    res.status(404).json({ success: false, error: 'البلاغ غير موجود' });
+    return null;
+  }
+  if (!canManageTools(req) || (!isSuperAdminUser(req) && incident.companyId !== req.user?.companyId)) {
+    res.status(403).json({ success: false, error: 'غير مصرح بتعديل هذا البلاغ' });
+    return null;
+  }
+  return incident;
+}
 
 /**
  * Record an AI Agent / Tool incident into the persistent ledger
@@ -13,7 +81,7 @@ async function recordToolIncident({
   toolName = null,
   toolArguments = null,
   agentId = null,
-  model = 'DeepSeek-V3',
+  model = null,
   latencyMs = 0,
   userMessage = null,
   category = 'SYSTEM_ERROR',
@@ -29,7 +97,7 @@ async function recordToolIncident({
       userMessage: userMessage ? String(userMessage).slice(0, 500) : null,
       category: category || categorizeError(errorMessage),
       agentId: agentId || 'executive-assistant-agent',
-      model: model || 'DeepSeek-V3',
+      model: model || null,
       latencyMs: Number(latencyMs) || 0,
       stack: stack ? String(stack).slice(0, 1000) : null,
       resolved: false,
@@ -71,6 +139,22 @@ function categorizeError(message = '') {
     return 'POLICY_BLOCKED';
   }
   return 'SYSTEM_ERROR';
+}
+
+/** Adds the company name each switched-off tool belongs to. */
+async function nameToolBlocks(prisma, blocks, companyMap) {
+  const missing = [...new Set(blocks.map((b) => b.companyId))].filter((id) => id !== ALL_COMPANIES && !companyMap.has(id));
+  const extra = missing.length
+    ? await prisma.company.findMany({ where: { id: { in: missing } }, select: { id: true, name: true } })
+    : [];
+  const names = new Map([...companyMap, ...extra.map((c) => [c.id, c])]);
+  return blocks.map((b) => ({
+    companyId: b.companyId,
+    companyName: b.companyId === ALL_COMPANIES ? 'كل الشركات' : names.get(b.companyId)?.name || b.companyId,
+    toolName: b.toolName,
+    byPlatform: String(b.updatedBy || '').startsWith('platform:'),
+    updatedAt: b.updatedAt,
+  }));
 }
 
 /**
@@ -140,6 +224,9 @@ async function getIncidents(req, res) {
     });
     const companyMap = new Map(companies.map((c) => [c.id, c]));
 
+    const blocks = await listToolBlocks(prisma, isSuperAdmin ? null : String(userCompanyId));
+    const blockedKeys = new Set(blocks.map((b) => `${b.companyId}|${b.toolName}`));
+
     // Parse and structure telemetry
     const incidents = rawLogs.map((log) => {
       let parsedContext = {};
@@ -166,11 +253,12 @@ async function getIncidents(req, res) {
         arguments: parsedContext.arguments || {},
         userMessage: parsedContext.userMessage || null,
         agentId: parsedContext.agentId || 'executive-assistant-agent',
-        model: parsedContext.model || 'DeepSeek-V3',
+        model: parsedContext.model || null,
         latencyMs: parsedContext.latencyMs || 0,
         stack: parsedContext.stack || null,
         resolved: Boolean(parsedContext.resolved),
-        isolated: Boolean(parsedContext.isolated),
+        isolated: [ALL_COMPANIES, log.companyId].some((id) =>
+          blockedKeys.has(`${id}|${canonicalToolName(parsedContext.toolName)}`)),
       };
     });
 
@@ -196,8 +284,11 @@ async function getIncidents(req, res) {
     }
 
     // Telemetry Aggregate Calculations (Hard Telemetry for Cockpit Header)
-    const latencies = incidents.map((i) => i.latencyMs).filter((l) => l > 0).sort((a, b) => a - b);
-    const p95Latency = latencies.length > 0 ? latencies[Math.floor(latencies.length * 0.95)] || latencies[latencies.length - 1] : 620;
+    const p95Latency = await readToolP95(prisma, {
+      companyIds,
+      toolNames: [...new Set(incidents.map((i) => canonicalToolName(i.toolName)))],
+      since,
+    });
 
     const toolFrequencies = {};
     for (const inc of incidents) {
@@ -227,6 +318,7 @@ async function getIncidents(req, res) {
       success: true,
       data: {
         incidents: filteredIncidents,
+        toolBlocks: await nameToolBlocks(prisma, blocks, companyMap),
         pagination: {
           total: totalCount,
           page: pageNum,
@@ -250,72 +342,44 @@ async function getIncidents(req, res) {
 }
 
 /**
- * POST /api/v1/super-admin/ai/incidents/:id/retest
- * Run on-demand diagnostic test on the failed tool
+ * GET /api/v1/super-admin/ai/incidents/:id/tool-status
+ * How the tool has really behaved for this company since the incident.
  */
-async function retestIncident(req, res) {
+async function getToolStatus(req, res) {
   try {
-    const { id } = req.params;
     const prisma = getSharedPrismaClient();
+    const incident = await loadManagedIncident(req, res, prisma);
+    if (!incident) return undefined;
 
-    const incident = await prisma.aiFailureLog.findUnique({ where: { id } });
-    if (!incident) {
-      return res.status(404).json({ success: false, error: 'Incident not found' });
-    }
-
-    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
-    const userCompanyId = req.user?.companyId;
-    if (!isSuperAdmin && incident.companyId !== userCompanyId) {
-      return res.status(403).json({ success: false, error: 'غير مصرح بتعديل هذا البلاغ' });
-    }
-
-    let parsedContext = {};
-    try {
-      parsedContext = incident.context ? JSON.parse(incident.context) : {};
-    } catch {
-      parsedContext = {};
-    }
-
-    const toolName = parsedContext.toolName || 'unknown_tool';
-    const testArguments = parsedContext.arguments || {};
-    const startTime = Date.now();
-
-    // Call aiServiceAdminClient or mock diagnostic
-    const aiServiceAdminClient = require('../services/aiServiceAdminClient');
-    let diagnosticResult = null;
-    let success = false;
-    let diagnosticMessage = '';
-
-    try {
-      const toolsList = await aiServiceAdminClient.listTools();
-      const toolDef = Array.isArray(toolsList) ? toolsList.find((t) => t.name === toolName) : null;
-
-      if (!toolDef) {
-        diagnosticMessage = `الأداة [${toolName}] غير مسجلة حالياً في قائمة أدوات المنظومة النشطة.`;
-      } else {
-        diagnosticMessage = `الأداة [${toolName}] موجودة في مصفوفة الأدوات، واجتازت فحص المانيفست. يتطلب العطل التحقق من أذونات المتجر ومفاتيح الربط.`;
-        success = true;
-      }
-    } catch (testErr) {
-      diagnosticMessage = `فحص الأداة أرجع خطأ: ${testErr.message}`;
-    }
-
-    const elapsed = Date.now() - startTime;
+    const toolName = canonicalToolName(parseContext(incident).toolName);
+    const rows = await prisma.$queryRaw`
+      SELECT count(*) FILTER (WHERE status = 'success')::int AS "okCount",
+             count(*) FILTER (WHERE status <> 'success')::int AS "failedCount",
+             max(created_at) AS "lastAt",
+             (array_agg(status ORDER BY created_at DESC))[1] AS "lastStatus",
+             (array_agg(error_message ORDER BY created_at DESC))[1] AS "lastError"
+      FROM ai.tool_calls
+      WHERE company_id = ${incident.companyId}
+        AND created_at > ${incident.createdAt}
+        AND replace(lower(tool_name), '.', '_') = ${toolName}
+    `;
+    const row = rows?.[0] || {};
+    const used = Boolean(row.okCount || row.failedCount);
 
     return res.json({
       success: true,
-      diagnostic: {
+      status: {
         toolName,
-        passed: success,
-        latencyMs: elapsed,
-        message: diagnosticMessage,
-        retestedAt: new Date().toISOString(),
-        testedArguments: testArguments,
+        state: !used ? 'unused' : row.lastStatus === 'success' ? 'working' : 'failing',
+        okCount: row.okCount || 0,
+        failedCount: row.failedCount || 0,
+        lastAt: row.lastAt || null,
+        lastError: row.lastError || null,
       },
     });
   } catch (error) {
-    console.error('[AI-INCIDENTS] retest error:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('[AI-INCIDENTS] tool status error:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر قراءة حالة الأداة' });
   }
 }
 
@@ -329,30 +393,16 @@ async function notifyTenant(req, res) {
     const { note } = req.body;
     const prisma = getSharedPrismaClient();
 
-    const incident = await prisma.aiFailureLog.findUnique({ where: { id } });
-    if (!incident) {
-      return res.status(404).json({ success: false, error: 'Incident not found' });
-    }
+    const incident = await loadManagedIncident(req, res, prisma);
+    if (!incident) return undefined;
 
-    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
-    const userCompanyId = req.user?.companyId;
-    if (!isSuperAdmin && incident.companyId !== userCompanyId) {
-      return res.status(403).json({ success: false, error: 'غير مصرح بتعديل هذا البلاغ' });
-    }
-
-    let parsedContext = {};
-    try {
-      parsedContext = incident.context ? JSON.parse(incident.context) : {};
-    } catch {
-      parsedContext = {};
-    }
-
+    const parsedContext = parseContext(incident);
     const toolName = parsedContext.toolName || 'أداة تشغيلية';
     const category = parsedContext.category || 'SYSTEM_ERROR';
 
     // Find company admin user
     const companyAdmin = await prisma.user.findFirst({
-      where: { companyId: incident.companyId, role: { in: ['COMPANY_ADMIN', 'ADMIN'] } },
+      where: { companyId: incident.companyId, role: { in: ['OWNER', 'COMPANY_ADMIN', 'ADMIN'] } },
       select: { id: true, email: true, firstName: true, lastName: true },
     });
 
@@ -361,22 +411,23 @@ async function notifyTenant(req, res) {
       note ||
       `لاحظت منصة MaxP تعذر تنفيذ الوكيل الذكي للأداة (${toolName}) في متجرك بسبب (${category}). يرجى التحقق من صحة ربط الحساب وتجديد صلاحيات المفاتيح أو مراجعة الدعم الفني.`;
 
-    if (companyAdmin) {
-      await inboxNotificationService.createNotification(
-        incident.companyId,
-        companyAdmin.id,
-        'SYSTEM_ALERT',
-        alertTitle,
-        alertBody,
-        null,
-        null,
-        { incidentId: id, toolName, category }
-      );
+    if (!companyAdmin) {
+      return res.status(404).json({ success: false, error: 'الشركة دي مالهاش مدير مسجل، فالتنبيه ماتبعتش' });
     }
+    await inboxNotificationService.createNotification(
+      incident.companyId,
+      companyAdmin.id,
+      'SYSTEM_ALERT',
+      alertTitle,
+      alertBody,
+      null,
+      null,
+      { incidentId: id, toolName, category }
+    );
 
     return res.json({
       success: true,
-      notifiedUser: companyAdmin?.email || 'All Admins',
+      notifiedUser: companyAdmin.email,
       message: 'تم إرسال التنبيه التشغيلي لإدارة المتجر بنجاح.',
     });
   } catch (error) {
@@ -385,61 +436,91 @@ async function notifyTenant(req, res) {
   }
 }
 
+/** Switches a tool off or on in the ai-service, and answers with what is now true. */
+async function applyToolBlock(req, res, { companyId, toolName, blocked, reason }) {
+  try {
+    await aiServiceAdminClient.setToolBlock(toolName, {
+      company_id: companyId,
+      blocked,
+      reason,
+      updated_by: `${isSuperAdminUser(req) ? 'platform' : 'company'}:${req.user?.id || ''}`,
+    });
+  } catch (error) {
+    console.error('[AI-INCIDENTS] tool block failed:', error.message);
+    // A bare 404 is a service without this switch yet, not an unknown tool.
+    return error.statusCode === 404 && /^Tool /.test(error.message)
+      ? res.status(404).json({ success: false, error: 'العطل ده مش في أداة من أدوات الوكلاء، فمفيش حاجة تتوقف' })
+      : res.status(502).json({ success: false, error: 'خدمة الذكاء الاصطناعي ماردتش، وحالة الأداة زي ما هي' });
+  }
+  const scope = companyId === ALL_COMPANIES ? 'كل الشركات' : 'الشركة';
+  return res.json({
+    success: true,
+    toolName,
+    companyId,
+    isIsolated: blocked,
+    message: blocked
+      ? `الأداة ${toolName} اتوقفت عن ${scope}، والوكلاء هيلتزموا خلال 30 ثانية`
+      : `الأداة ${toolName} رجعت تشتغل لـ${scope}`,
+  });
+}
+
 /**
- * POST /api/v1/super-admin/ai/incidents/:id/toggle-kill-switch
+ * POST /api/v1/super-admin/ai/incidents/:id/kill-switch
+ * Body: { disableTool, allCompanies? } — only the platform may stop a tool for everyone.
  */
 async function toggleKillSwitch(req, res) {
   try {
-    const { id } = req.params;
-    const { disableTool } = req.body;
-    const prisma = getSharedPrismaClient();
-
-    const incident = await prisma.aiFailureLog.findUnique({ where: { id } });
-    if (!incident) {
-      return res.status(404).json({ success: false, error: 'Incident not found' });
+    const { disableTool, allCompanies } = req.body || {};
+    const incident = await loadManagedIncident(req, res, getSharedPrismaClient());
+    if (!incident) return undefined;
+    if (allCompanies && !isSuperAdminUser(req)) {
+      return res.status(403).json({ success: false, error: 'إيقاف الأداة عن كل الشركات للسوبر أدمن بس' });
     }
-
-    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
-    const userCompanyId = req.user?.companyId;
-    if (!isSuperAdmin && incident.companyId !== userCompanyId) {
-      return res.status(403).json({ success: false, error: 'غير مصرح بتعديل هذا البلاغ' });
-    }
-
-    let parsedContext = {};
-    try {
-      parsedContext = incident.context ? JSON.parse(incident.context) : {};
-    } catch {
-      parsedContext = {};
-    }
-
-    parsedContext.isolated = Boolean(disableTool);
-    parsedContext.killSwitchAppliedAt = new Date().toISOString();
-
-    await prisma.aiFailureLog.update({
-      where: { id },
-      data: {
-        context: JSON.stringify(parsedContext),
-      },
-    });
-
-    return res.json({
-      success: true,
-      toolName: parsedContext.toolName,
-      isIsolated: Boolean(disableTool),
-      message: disableTool
-        ? `تم تفعيل الـ Kill Switch وعزل الأداة [${parsedContext.toolName}] مؤقتاً لمنع تكرار الاستهلاك.`
-        : `تم رفع عزل الأداة [${parsedContext.toolName}] واستئناف الصلاحية.`,
+    return await applyToolBlock(req, res, {
+      companyId: allCompanies ? ALL_COMPANIES : incident.companyId,
+      toolName: canonicalToolName(parseContext(incident).toolName),
+      blocked: Boolean(disableTool),
+      reason: incident.errorMessage ? String(incident.errorMessage).slice(0, 500) : null,
     });
   } catch (error) {
     console.error('[AI-INCIDENTS] kill switch error:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: 'تعذر تغيير حالة الأداة' });
+  }
+}
+
+/**
+ * POST /api/v1/super-admin/ai/tool-blocks/lift
+ * Body: { toolName, companyId } — brings a tool back after its incident left the list.
+ */
+async function liftToolBlock(req, res) {
+  try {
+    if (!canManageTools(req)) {
+      return res.status(403).json({ success: false, error: 'غير مصرح بتشغيل الأداة' });
+    }
+    const toolName = canonicalToolName(req.body?.toolName);
+    const companyId = isSuperAdminUser(req) ? String(req.body?.companyId || '') : String(req.user?.companyId || '');
+    if (!toolName || !companyId) {
+      return res.status(400).json({ success: false, error: 'الأداة والشركة مطلوبين' });
+    }
+    if (!isSuperAdminUser(req)) {
+      const blocks = await listToolBlocks(getSharedPrismaClient(), companyId);
+      const own = blocks.find((b) => b.companyId === companyId && b.toolName === toolName);
+      if (!own || String(own.updatedBy || '').startsWith('platform:')) {
+        return res.status(403).json({ success: false, error: 'الأداة دي وقفها فريق المنصة، وهما اللي يرجعوها' });
+      }
+    }
+    return await applyToolBlock(req, res, { companyId, toolName, blocked: false, reason: null });
+  } catch (error) {
+    console.error('[AI-INCIDENTS] lift tool block error:', error.message);
+    return res.status(500).json({ success: false, error: 'تعذر تغيير حالة الأداة' });
   }
 }
 
 module.exports = {
   recordToolIncident,
   getIncidents,
-  retestIncident,
+  getToolStatus,
   notifyTenant,
   toggleKillSwitch,
+  liftToolBlock,
 };

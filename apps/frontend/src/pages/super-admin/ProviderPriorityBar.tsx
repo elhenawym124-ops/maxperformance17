@@ -3,8 +3,11 @@ import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { ArrowRight, Star, Loader2, ShieldCheck } from "lucide-react";
 import { useAiGlobalConfig } from "../../hooks/useAiAdminData";
-import { useSetProviderPriority } from "../../hooks/useKeyMutations";
+import { useSetProviderPriority, useUpdateGlobalConfig } from "../../hooks/useKeyMutations";
 import type { AiKey } from "../../types/ai-admin";
+
+// Read by the ai-service when a conversation is re-evaluated; it falls back to the next one on failure.
+const REVIEW_MODELS = ["deepseek-flash", "gemini-2.5-flash", "gpt-5.4-nano"];
 
 interface ProviderPriorityBarProps {
   keys: AiKey[];
@@ -13,6 +16,7 @@ interface ProviderPriorityBarProps {
 export function ProviderPriorityBar({ keys }: ProviderPriorityBarProps) {
   const { data: config } = useAiGlobalConfig();
   const setPriorityMutation = useSetProviderPriority();
+  const updateConfig = useUpdateGlobalConfig();
 
   const activeProvidersWithKeys = useMemo(() => {
     const counts = new Map<string, number>();
@@ -37,6 +41,15 @@ export function ProviderPriorityBar({ keys }: ProviderPriorityBarProps) {
   }, [config, activeProvidersWithKeys]);
 
   if (!config || orderedActiveProviders.length === 0) return null;
+
+  const reviewModel = String(config.settings?.["reviewModel"] || "");
+  const reviewModels = reviewModel && !REVIEW_MODELS.includes(reviewModel) ? [reviewModel, ...REVIEW_MODELS] : REVIEW_MODELS;
+
+  function changeReviewModel(model: string) {
+    const settings: Record<string, unknown> = { ...config?.settings };
+    delete settings["reviewModel"];
+    updateConfig.mutate({ settings: model ? { ...settings, reviewModel: model } : settings });
+  }
 
   function makePrimary(providerName: string) {
     const existing = Array.isArray(config?.provider_priority) ? config.provider_priority : [];
@@ -92,6 +105,21 @@ export function ProviderPriorityBar({ keys }: ProviderPriorityBarProps) {
           );
         })}
       </div>
+
+      <label className="flex items-center gap-2 text-xs">
+        <span className="text-muted-foreground">موديل إعادة تقييم المحادثات</span>
+        <select
+          value={reviewModel}
+          disabled={updateConfig.isPending}
+          onChange={(e) => changeReviewModel(e.target.value)}
+          className="h-7 rounded-md border border-border/70 bg-background px-2 text-xs"
+        >
+          <option value="">تلقائي</option>
+          {reviewModels.map((m) => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }

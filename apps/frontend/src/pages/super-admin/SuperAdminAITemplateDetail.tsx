@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { apiClient } from "../../services/apiClient";
+import { toast } from "sonner";
 import i18n from "../../i18n";
 import {
   ArrowRight, Pencil, Copy, Check, Send, Trash2, Edit3,
@@ -26,8 +27,16 @@ interface FullTemplate {
   instructions_tools: string | null; instructions_persona: string | null;
   human_approval: Record<string, any>; handoffs: any[]; mcp_servers: any[];
   budget: Record<string, any>; output_schema: Record<string, any> | null;
-  config: Record<string, any>; created_at: string; updated_at: string;
+  config: Record<string, any>; admin_fields?: string[] | null; created_at: string; updated_at: string;
 }
+
+const EDITED_FIELD_LABELS: Record<string, string> = {
+  name: "الاسم", role: "الدور", version: "الإصدار", model_policy: "الموديل", config: "الإعدادات", guardrails: "القواعد",
+  allowed_tools: "الأدوات", allowed_skills: "المهارات", channels: "القنوات", persona_meta: "بيانات الشخصية",
+  instructions_soul: "الشخصية", instructions_agents: "قواعد الوكيل", instructions_tools: "تعليمات الأدوات",
+  instructions_persona: "تعليمات الشخصية", budget: "الميزانية", human_approval: "الموافقات", handoffs: "التحويلات",
+  mcp_servers: "التكاملات",
+};
 
 const SuperAdminAITemplateDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -43,6 +52,8 @@ const SuperAdminAITemplateDetail: React.FC = () => {
   const [editCompanyTarget, setEditCompanyTarget] = useState<any>(null);
   const [reconcileTarget, setReconcileTarget] = useState<any>(null);
   const [reconcileOpen, setReconcileOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const doReconcile = async () => {
     if (!reconcileTarget || !slug) return;
@@ -66,6 +77,20 @@ const SuperAdminAITemplateDetail: React.FC = () => {
   }, [slug]);
 
   useEffect(() => { fetchTemplate(); }, [fetchTemplate]);
+
+  const doReset = async () => {
+    setResetting(true);
+    try {
+      const { data } = await apiClient.post<any>(`/super-admin/agents/${slug}/reset`);
+      toast.success(data.message);
+      setResetOpen(false);
+      await fetchTemplate();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || "فشل إرجاع القالب لأصله");
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const color = (role?: string) => ROLE_COLORS[role || ""] || "bg-gray-100 text-foreground";
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -120,6 +145,29 @@ const SuperAdminAITemplateDetail: React.FC = () => {
           <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}><Trash2 className="size-3.5 ms-1" /> حذف</Button>
         </div>
       </div>
+
+      {!!t.admin_fields?.length && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-4 py-2 text-xs shrink-0">
+          <span className="font-semibold text-foreground">معدّل يدويًا</span>
+          {t.admin_fields.map(f => <Badge key={f} variant="outline">{EDITED_FIELD_LABELS[f] || f}</Badge>)}
+          <Button variant="ghost" size="sm" className="ms-auto" onClick={() => setResetOpen(true)}>
+            <RotateCcw className="size-3.5" /> رجوع للأصل
+          </Button>
+        </div>
+      )}
+
+      <Dialog open={resetOpen} onOpenChange={setResetOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>رجوع «{t.name}» للأصل؟</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            تعديلاتك على {(t.admin_fields || []).map(f => EDITED_FIELD_LABELS[f] || f).join("، ")} هتتمسح.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResetOpen(false)} disabled={resetting}>إلغاء</Button>
+            <Button variant="destructive" onClick={doReset} disabled={resetting}>رجوع للأصل</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Stats cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 px-4 py-2 bg-muted/20 border-b border-border/60 shrink-0 font-mono">

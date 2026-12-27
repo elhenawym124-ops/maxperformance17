@@ -278,21 +278,9 @@ export const getSuperAdminMenuGroups = (
         groupLabel: "المفاتيح والـ API",
       },
       {
-        text: t("superAdmin.selfReview.sidebar") || "المراجعة الذاتية ومتابعة AI",
-        icon: ic(Activity, "h-4 w-4"),
-        path: "/super-admin/self-review", // path="/super-admin/self-review"
-        groupLabel: "المراجعة والجودة",
-      },
-      {
         text: t("superAdmin.sidebar.aiIncidents") || "رصد أعطال أدوات الوكلاء",
         icon: ic(ShieldAlert, "h-4 w-4 text-rose-500"),
         path: "/super-admin/ai-incidents", // path="/super-admin/ai-incidents"
-        groupLabel: "المراجعة والجودة",
-      },
-      {
-        text: "حارس الردود",
-        icon: ic(Shield, "h-4 w-4"),
-        path: "/super-admin/reply-guard", // path="/super-admin/reply-guard"
         groupLabel: "المراجعة والجودة",
       },
       {

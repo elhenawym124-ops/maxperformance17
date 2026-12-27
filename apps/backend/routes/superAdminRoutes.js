@@ -924,59 +924,12 @@ router.get("/agents/marketplace", async (req, res) => {
 // POST /agents/sync-templates — sync filesystem templates to ai-service and database
 router.post("/agents/sync-templates", async (req, res) => {
   try {
-    const diskTemplates = getDiskAgentTemplates();
-    const synced = [];
-    const errors = [];
-
-    for (const dt of diskTemplates) {
-      try {
-        const agentFolder = path.resolve(__dirname, '../agents', dt.slug);
-        const readMd = (name) => {
-          if (!name) return '';
-          const p = path.join(agentFolder, name);
-          return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
-        };
-
-        const payload = {
-          slug: dt.slug,
-          role: dt.role,
-          name: dt.name,
-          version: dt.version,
-          model_policy: dt.model_policy || { default: "deepseek-flash" },
-          allowed_tools: dt.allowed_tools || [],
-          allowed_skills: dt.allowed_skills || [],
-          channels: dt.channels || [],
-          guardrails: dt.guardrails || {},
-          persona_meta: dt.persona_meta || {},
-          instructions_soul: readMd('SOUL.md'),
-          instructions_agents: readMd('AGENTS.md'),
-          instructions_tools: readMd('TOOLS.md'),
-          instructions_persona: readMd('PERSONA.md'),
-          is_active: dt.is_active !== false,
-        };
-
-        try {
-          await aiServiceAdminClient.createAgentTemplate(payload);
-          synced.push(dt.slug);
-        } catch (postErr) {
-          try {
-            await aiServiceAdminClient.updateAgentTemplate(dt.slug, payload);
-            synced.push(dt.slug);
-          } catch (putErr) {
-            errors.push({ slug: dt.slug, error: putErr.message });
-          }
-        }
-      } catch (err) {
-        errors.push({ slug: dt.slug, error: err.message });
-      }
-    }
-
+    const { seeded = 0, slugs = [] } = await aiServiceAdminClient.seedAgentTemplates();
     return res.json({
       success: true,
-      message: `تمت مزامنة ${synced.length} قالب بنجاح`,
-      syncedCount: synced.length,
-      syncedSlugs: synced,
-      errors: errors.length > 0 ? errors : undefined,
+      message: `تمت مزامنة ${seeded} قالب، وتعديلاتك اليدوية زي ما هي`,
+      syncedCount: seeded,
+      syncedSlugs: slugs,
     });
   } catch (error) {
     console.error('[SA-AGENTS] POST sync-templates error:', error.message);
@@ -1314,6 +1267,19 @@ router.put("/agents/:id", async (req, res) => {
   }
 });
 
+// POST /agents/:id/reset — drop the super admin's edits and return to the template file
+router.post("/agents/:id/reset", async (req, res) => {
+  try {
+    await aiServiceAdminClient.resetAgentTemplate(req.params.id);
+    return res.json({ success: true, message: 'القالب رجع لأصله' });
+  } catch (error) {
+    console.error('[SA-AGENTS] reset error:', error.message);
+    return error.statusCode === 409
+      ? res.status(409).json({ success: false, error: 'القالب ده معمول من هنا، فمالوش أصل يرجعله' })
+      : res.status(500).json({ success: false, error: 'فشل إرجاع القالب لأصله' });
+  }
+});
+
 // PATCH /agents/bulk-status — bulk activate/deactivate templates
 router.patch("/agents/bulk-status", async (req, res) => {
   try {
@@ -1335,6 +1301,7 @@ router.delete("/agents/:id", async (req, res) => {
     return res.json({ success: true, message: 'تم حذف الوكيل' });
   } catch (error) {
     console.error('[SA-AGENTS] DELETE error:', error.message);
+    if (error.statusCode === 409) return res.status(409).json({ success: false, error: error.message });
     return res.status(500).json({ success: false, error: 'فشل حذف الوكيل' });
   }
 });
@@ -1950,7 +1917,8 @@ router.put('/ai-image-generator-settings/companies/:companyId', superAdminAIImag
 // ⚡ AI Agent & Tool Incidents Telemetry (2026 Observability Standard)
 const superAdminAiIncidentsController = require('../controller/superAdminAiIncidentsController');
 router.get('/ai/incidents', checkPermission('canViewReports'), superAdminAiIncidentsController.getIncidents);
-router.post('/ai/incidents/:id/retest', checkPermission('canManageSettings'), superAdminAiIncidentsController.retestIncident);
+router.get('/ai/incidents/:id/tool-status', checkPermission('canViewReports'), superAdminAiIncidentsController.getToolStatus);
+router.post('/ai/tool-blocks/lift', checkPermission('canManageSettings'), superAdminAiIncidentsController.liftToolBlock);
 router.post('/ai/incidents/:id/notify-tenant', checkPermission('canManageSettings'), superAdminAiIncidentsController.notifyTenant);
 router.post('/ai/incidents/:id/kill-switch', checkPermission('canManageSettings'), superAdminAiIncidentsController.toggleKillSwitch);
 

@@ -1245,9 +1245,6 @@ const SuperAdminCompanyDetailsRedirect: React.FC = () => {
   const { companyId } = useParams<{ companyId: string }>();
   return <Navigate to={`/super-admin/companies-v2/${companyId || ""}`} replace />;
 };
-const SuperAdminSelfReviewLogs = React.lazy(
-  () => import("./pages/super-admin/SuperAdminSelfReviewLogs"),
-);
 const SuperAdminFollowUp = React.lazy(
   () => import("./pages/SuperAdminFollowUp"),
 );
@@ -1329,9 +1326,6 @@ const SuperAdminSupportSettings = React.lazy(
 );
 const SuperAdminAIImageGeneratorSettings = React.lazy(
   () => import("./pages/super-admin/SuperAdminAIImageGeneratorSettings"),
-);
-const ReplyGuardPatternsPage = React.lazy(
-  () => import("./pages/admin/reply-guard/ReplyGuardPatternsPage"),
 );
 // Merchant AI Pages
 const AIHubLayout = React.lazy(
@@ -3355,13 +3349,7 @@ const AppContent = () => {
             />
             <Route
               path="/super-admin/self-review"
-              element={
-                <Layout fullWidth>
-                  <React.Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" /></div>}>
-                    <SuperAdminSelfReviewLogs />
-                  </React.Suspense>
-                </Layout>
-              }
+              element={<Navigate to="/super-admin/ai-incidents" replace />}
             />
             <Route
               path="/super-admin/visual-search-logs"
@@ -3395,13 +3383,7 @@ const AppContent = () => {
             />
             <Route
               path="/super-admin/reply-guard"
-              element={
-                <Layout>
-                  <React.Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
-                    <ReplyGuardPatternsPage />
-                  </React.Suspense>
-                </Layout>
-              }
+              element={<Navigate to="/super-admin/ai-incidents" replace />}
             />
             <Route
               path="/super-admin/ai-key-manager"

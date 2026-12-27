@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agents.loader import apply_admin_edits
 from src.api.admin.auth import verify_admin_jwt
 from src.db.models.agent import Agent, AgentTemplate
 from src.db.models.provider import AiKey, AiModelConfig, GlobalAiConfig
@@ -317,7 +318,7 @@ async def update_agent_routing(
             mp["default"] = target_model
             if payload.fallback_model is not None:
                 mp["fallback"] = payload.fallback_model.strip() or None
-            tpl.model_policy = mp
+            apply_admin_edits(tpl, {"model_policy": mp})
             updated += 1
         elif target.kind == "agent":
             ag = await session.get(Agent, target.id)

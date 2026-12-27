@@ -1,10 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ShieldAlert, Zap, Clock, Activity, Cpu, Layers } from 'lucide-react';
-import { apiClient } from '../../../services/apiClient';
+import { toast } from 'sonner';
+import { useAuth } from '../../../hooks/useAuthSimple';
 import { IncidentStreamPane, AiIncident } from './IncidentStreamPane';
 import { IncidentTraceInspector } from './IncidentTraceInspector';
+import { errorText, incidentsApi, type ToolBlock } from './incidentsApi';
 
 export default function SuperAdminAiIncidentsPage() {
+  const isSuperAdmin = useAuth().user?.role === 'SUPER_ADMIN';
+  const [toolBlocks, setToolBlocks] = useState<ToolBlock[]>([]);
+  const [liftingKey, setLiftingKey] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [incidents, setIncidents] = useState<AiIncident[]>([]);
   const [selectedIncident, setSelectedIncident] = useState<AiIncident | null>(null);
   const [loading, setLoading] = useState(true);
@@ -13,12 +19,12 @@ export default function SuperAdminAiIncidentsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [telemetry, setTelemetry] = useState<{
     totalIncidents: number;
-    p95LatencyMs: number;
+    p95LatencyMs: number | null;
     degradedToolsCount: number;
     topDegradedTools: Array<{ toolName: string; failureCount: number }>;
   }>({
     totalIncidents: 0,
-    p95LatencyMs: 0,
+    p95LatencyMs: null,
     degradedToolsCount: 0,
     topDegradedTools: [],
   });
@@ -26,40 +32,18 @@ export default function SuperAdminAiIncidentsPage() {
   const fetchIncidents = useCallback(async () => {
     setLoading(true);
     try {
-      let res;
-      try {
-        res = await apiClient.get<any>('/ai/chat/incidents', {
-          params: {
-            timeHorizon,
-            category: activeCategory !== 'ALL' ? activeCategory : undefined,
-            search: searchQuery.trim() || undefined,
-          },
-        });
-      } catch (err: any) {
-        if (err?.response?.status === 404 || err?.response?.status === 403) {
-          res = await apiClient.get<any>('/super-admin/ai/incidents', {
-            params: {
-              timeHorizon,
-              category: activeCategory !== 'ALL' ? activeCategory : undefined,
-              search: searchQuery.trim() || undefined,
-            },
-          });
-        } else {
-          throw err;
-        }
-      }
+      const res = await incidentsApi(isSuperAdmin).list({
+        timeHorizon,
+        category: activeCategory !== 'ALL' ? activeCategory : undefined,
+        search: searchQuery.trim() || undefined,
+      });
+      setFailed(!res?.data?.success);
 
       if (res?.data?.success) {
         const list: AiIncident[] = res.data.data?.incidents || [];
         setIncidents(list);
-        setTelemetry(
-          res.data.data?.telemetry || {
-            totalIncidents: list.length,
-            p95LatencyMs: 450,
-            degradedToolsCount: 0,
-            topDegradedTools: [],
-          }
-        );
+        setTelemetry(res.data.data.telemetry);
+        setToolBlocks(res.data.data.toolBlocks || []);
 
         // Keep current selection or select first
         setSelectedIncident((prev) => {
@@ -73,14 +57,28 @@ export default function SuperAdminAiIncidentsPage() {
       }
     } catch (err) {
       console.error('[AI-INCIDENTS-PAGE] fetch error:', err);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [timeHorizon, activeCategory, searchQuery]);
+  }, [isSuperAdmin, timeHorizon, activeCategory, searchQuery]);
 
   useEffect(() => {
     fetchIncidents();
   }, [fetchIncidents]);
+
+  const handleLift = async (block: ToolBlock) => {
+    setLiftingKey(`${block.companyId}|${block.toolName}`);
+    try {
+      const { data } = await incidentsApi(isSuperAdmin).liftBlock(block);
+      toast.success(data.message);
+      await fetchIncidents();
+    } catch (err) {
+      toast.error(errorText(err, 'تعذر تشغيل الأداة'));
+    } finally {
+      setLiftingKey(null);
+    }
+  };
 
   // Keyboard navigation (J/K and ArrowUp/ArrowDown like Linear)
   useEffect(() => {
@@ -146,7 +144,7 @@ export default function SuperAdminAiIncidentsPage() {
             <Zap className="h-3.5 w-3.5 text-warning" />
             <span className="text-slate-500 font-sans">P95:</span>
             <span className="font-bold tabular-nums text-foreground dark:text-white">
-              {telemetry.p95LatencyMs}ms
+              {telemetry.p95LatencyMs === null ? '—' : `${telemetry.p95LatencyMs}ms`}
             </span>
           </div>
 
@@ -178,6 +176,37 @@ export default function SuperAdminAiIncidentsPage() {
         </div>
       </header>
 
+      {failed && !loading && incidents.length > 0 && (
+        <div role="alert" className="border-b border-border bg-destructive/10 px-5 py-2 text-xs text-destructive">
+          تعذر تحميل الأعطال، الأرقام المعروضة ممكن تكون قديمة
+        </div>
+      )}
+
+      {toolBlocks.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none border-b border-border bg-card px-5 py-2 text-xs">
+          <span className="shrink-0 font-semibold text-destructive">أدوات موقوفة</span>
+          {toolBlocks.map((block) => {
+            const key = `${block.companyId}|${block.toolName}`;
+            return (
+              <span key={key} className="flex shrink-0 items-center gap-2 rounded-lg border border-border/70 px-2 py-1">
+                <span className="font-mono" dir="ltr">{block.toolName}</span>
+                <span className="text-muted-foreground">{block.companyName}</span>
+                {(isSuperAdmin || !block.byPlatform) && (
+                  <button
+                    type="button"
+                    disabled={liftingKey === key}
+                    onClick={() => handleLift(block)}
+                    className="cursor-pointer font-semibold text-primary transition-transform active:scale-[0.97] disabled:opacity-50"
+                  >
+                    تشغيل
+                  </button>
+                )}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {/* Main Split-Pane Surface (60:40 Master-Detail Chassis) */}
       <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 overflow-hidden bg-white dark:bg-muted">
         {/* Left Master Stream Pane (7 cols ~ 58%) */}
@@ -191,6 +220,7 @@ export default function SuperAdminAiIncidentsPage() {
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}
             loading={loading}
+            failed={failed}
             onRefresh={fetchIncidents}
           />
         </div>
@@ -198,7 +228,9 @@ export default function SuperAdminAiIncidentsPage() {
         {/* Right Detail Trace Inspector (5 cols ~ 42%) */}
         <div className="md:col-span-6 lg:col-span-5 h-full overflow-hidden min-h-0">
           <IncidentTraceInspector
+            key={selectedIncident?.id}
             incident={selectedIncident}
+            isSuperAdmin={isSuperAdmin}
             onRefresh={fetchIncidents}
           />
         </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { Building2, MessageSquare, RefreshCw, ShieldCheck } from "lucide-react";
 import { apiClient } from "../../services/apiClient";
 import AIChatPage from "../admin/AIChatPage";
@@ -9,36 +9,30 @@ interface Company {
   name: string;
 }
 
-const FALLBACK_COMPANIES: Company[] = [
-  { id: "comp-01", name: "مؤسسة الأناقة للأزياء والملابس" },
-  { id: "comp-02", name: "معمل الدقة الرقمي لطب الأسنان" },
-  { id: "comp-03", name: "سلسلة فروع الأوائل للتجزئة" },
-  { id: "comp-04", name: "أكاديمية المستقبل للغات والتدريب" },
-];
-
 const SuperAdminAIChatPage: React.FC = () => {
-  const [companies, setCompanies] = useState<Company[]>(FALLBACK_COMPANIES);
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string>("comp-01");
-  const [loading, setLoading] = useState(false);
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [selectedCompanyId, setSelectedCompanyId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        const { data } = await apiClient.get("/super-admin/companies/quick-list");
-        if (data.success && Array.isArray(data.companies) && data.companies.length > 0) {
-          setCompanies(data.companies);
-          setSelectedCompanyId(data.companies[0].id);
-        }
-      } catch {
-        // Fallback active
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const loadCompanies = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const { data } = await apiClient.get<any>("/super-admin/companies/quick-list");
+      if (!data.success || !Array.isArray(data.companies)) throw new Error("companies");
+      setCompanies(data.companies);
+      setSelectedCompanyId((current) => current || data.companies[0]?.id || "");
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const activeCompany = companies.find((c) => c.id === selectedCompanyId) || companies[0];
+  useEffect(() => { loadCompanies(); }, [loadCompanies]);
+
+  const activeCompany = companies.find((c) => c.id === selectedCompanyId);
 
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] overflow-hidden font-sans" dir={i18n.dir()}>
@@ -103,7 +97,12 @@ const SuperAdminAIChatPage: React.FC = () => {
         ) : (
           <div className="flex h-full flex-col items-center justify-center text-muted-foreground font-mono text-xs space-y-2">
             <Building2 className="size-8 text-muted-foreground/40" />
-            <span>يرجى اختيار شركة لعرض ومتابعة محادثات الذكاء الاصطناعي</span>
+            <span>{failed ? "تعذر تحميل الشركات" : loading ? "جاري تحميل الشركات" : "لا توجد شركات"}</span>
+            {failed && (
+              <button type="button" onClick={loadCompanies} className="cursor-pointer font-semibold text-primary active:scale-[0.97]">
+                إعادة المحاولة
+              </button>
+            )}
           </div>
         )}
       </div>

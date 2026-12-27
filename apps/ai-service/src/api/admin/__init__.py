@@ -16,7 +16,6 @@ from src.api.admin.playground import router as playground_router
 from src.api.admin.product_embeddings import router as product_embeddings_router
 from src.api.admin.providers import router as service_providers_router
 from src.api.admin.search import router as search_router
-from src.api.admin.self_review import router as self_review_router
 from src.api.admin.settings import router as settings_router
 from src.api.admin.tasks import router as tasks_router
 from src.api.admin.whatsapp_ai_ignore_list import (
@@ -36,7 +35,6 @@ router.include_router(keys_router)
 router.include_router(knowledge_embeddings_router)
 router.include_router(product_embeddings_router)
 router.include_router(service_providers_router)
-router.include_router(self_review_router)
 router.include_router(settings_router)
 router.include_router(playground_router)
 router.include_router(search_router)

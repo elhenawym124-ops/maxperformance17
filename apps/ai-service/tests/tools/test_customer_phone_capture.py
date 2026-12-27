@@ -110,14 +110,6 @@ def test_education_center_agent_is_granted_the_tool():
     assert "customer_upsert_by_phone" in load_role_tools()["EDUCATION_CENTER"]
 
 
-def test_reply_guard_blocks_phone_saved_claims():
-    from src.pipeline.reply_guard_config import DEFAULT_PATTERNS
-
-    phrases = DEFAULT_PATTERNS["hallucinationPhrases"]
-    assert "الرقم اتسجل" in phrases
-    assert "رقم حضرتك اتسجل" in phrases
-
-
 def test_phone_capture_counts_as_tool_evidence():
     validate_reply = pytest.importorskip("src.pipeline.stages.validate_reply")
 

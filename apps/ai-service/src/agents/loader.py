@@ -85,21 +85,21 @@ def _discover_templates(agents_root: Path | None = None) -> list[dict[str, Any]]
             "role": manifest.get("role", "").upper(),
             "name": manifest.get("name", entry.name),
             "version": manifest.get("version", "1.0.0"),
-            "model_policy": manifest.get("modelPolicy", {}),
-            "allowed_tools": manifest.get("allowedTools", []),
-            "forbidden_tools": manifest.get("forbiddenTools", []),
-            "allowed_skills": manifest.get("allowedSkills", []),
-            "channels": manifest.get("channels", []),
-            "guardrails": manifest.get("guardrails", {}),
-            "persona_meta": manifest.get("personaMeta", {}),
+            "model_policy": manifest.get("modelPolicy") or {},
+            "allowed_tools": manifest.get("allowedTools") or [],
+            "forbidden_tools": manifest.get("forbiddenTools") or [],
+            "allowed_skills": manifest.get("allowedSkills") or [],
+            "channels": manifest.get("channels") or [],
+            "guardrails": manifest.get("guardrails") or {},
+            "persona_meta": manifest.get("personaMeta") or {},
             "instructions_agents": _read_md(entry, instructions.get("agents")),
             "instructions_soul": _read_md(entry, instructions.get("soul")),
             "instructions_tools": _read_md(entry, instructions.get("tools")),
             "instructions_persona": _read_md(entry, instructions.get("persona")),
-            "human_approval": manifest.get("humanApproval", {}),
-            "handoffs": manifest.get("handoffs", []),
-            "mcp_servers": manifest.get("mcpServers", []),
-            "budget": manifest.get("budget", {}),
+            "human_approval": manifest.get("humanApproval") or {},
+            "handoffs": manifest.get("handoffs") or [],
+            "mcp_servers": manifest.get("mcpServers") or [],
+            "budget": manifest.get("budget") or {},
             "output_schema": manifest.get("outputSchema"),
             "is_active": manifest.get("isActive", True),
             "config": merged_config,
@@ -108,11 +108,63 @@ def _discover_templates(agents_root: Path | None = None) -> list[dict[str, Any]]
     return templates
 
 
-async def seed_templates(session: AsyncSession) -> list[AgentTemplate]:
-    """Upsert agent templates from files into the database.
-    
-    This is the 2026 approach: files are dev-time only, DB is source of truth.
+# Columns refreshed from the template files on every start. ``is_active`` is not
+# here: switching a template off belongs to the super admin.
+_FILE_FIELDS = (
+    "name", "role", "version", "model_policy", "allowed_tools", "forbidden_tools",
+    "allowed_skills", "channels", "guardrails", "persona_meta", "human_approval",
+    "handoffs", "mcp_servers", "budget", "output_schema", "config", "tool_choice",
+    "instructions_agents", "instructions_soul", "instructions_tools", "instructions_persona",
+)
+
+
+def _same_value(old: Any, new: Any) -> bool:
+    if isinstance(old, str) or isinstance(new, str):
+        return str(old or "").replace("\r\n", "\n").strip() == str(new or "").replace("\r\n", "\n").strip()
+    if isinstance(old, list) and isinstance(new, list) and all(isinstance(v, str) for v in (*old, *new)):
+        return sorted(old) == sorted(new)
+    return (old or None) == (new or None)
+
+
+def apply_admin_edits(template: AgentTemplate, changes: dict[str, Any]) -> None:
+    """Store what the super admin changed and remember which columns they own.
+
+    The template files are written over the table on every start, so an edit that
+    is not remembered here lasts only until the next deploy.
     """
+    edited = set(template.admin_fields or [])
+    for field, value in changes.items():
+        if _same_value(getattr(template, field), value):
+            continue
+        setattr(template, field, value)
+        if field in _FILE_FIELDS:
+            edited.add(field)
+    template.admin_fields = sorted(edited)
+
+
+def _apply_file(template: AgentTemplate, data: dict[str, Any]) -> None:
+    edited = set(template.admin_fields or [])
+    for field in _FILE_FIELDS:
+        if field not in edited:
+            setattr(template, field, data[field])
+
+
+def has_template_file(slug: str) -> bool:
+    return any(data["slug"] == slug for data in _discover_templates())
+
+
+def reset_to_file(template: AgentTemplate) -> bool:
+    """Drop the super admin's edits. False when the template has no file to return to."""
+    data = next((d for d in _discover_templates() if d["slug"] == template.slug), None)
+    if data is None:
+        return False
+    template.admin_fields = []
+    _apply_file(template, data)
+    return True
+
+
+async def seed_templates(session: AsyncSession) -> list[AgentTemplate]:
+    """Upsert the template files into the database, keeping the super admin's edits."""
     templates = _discover_templates()
     if not templates:
         logger.warning("No agent templates found to seed")
@@ -126,26 +178,7 @@ async def seed_templates(session: AsyncSession) -> list[AgentTemplate]:
         template = existing.scalar_one_or_none()
 
         if template:
-            template.name = data["name"]
-            template.role = data["role"]
-            template.version = data["version"]
-            template.model_policy = data["model_policy"]
-            template.allowed_tools = data["allowed_tools"]
-            template.forbidden_tools = data.get("forbidden_tools") or []
-            template.allowed_skills = data["allowed_skills"]
-            template.channels = data["channels"]
-            template.guardrails = data["guardrails"]
-            template.persona_meta = data.get("persona_meta") or {}
-            template.human_approval = data.get("human_approval") or {}
-            template.handoffs = data.get("handoffs") or []
-            template.mcp_servers = data.get("mcp_servers") or []
-            template.budget = data.get("budget") or {}
-            template.config = data.get("config") or {}
-            template.tool_choice = data.get("tool_choice")
-            template.instructions_agents = data.get("instructions_agents")
-            template.instructions_soul = data.get("instructions_soul")
-            template.instructions_tools = data.get("instructions_tools")
-            template.instructions_persona = data.get("instructions_persona")
+            _apply_file(template, data)
             seeded.append(template)
             logger.debug("Template exists, updated with file changes", slug=data["slug"])
         else:

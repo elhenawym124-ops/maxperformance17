@@ -602,7 +602,7 @@ async function sendMessage(req, res) {
               toolName: tc.name || tc.tool || tc.tool_name,
               toolArguments: tc.arguments,
               agentId: targetAgentId,
-              model: result.modelSelection?.model || 'DeepSeek-V3',
+              model: result.modelSelection?.model || null,
               userMessage: effectiveMessage,
             }).catch(() => {});
           } catch (_) {}

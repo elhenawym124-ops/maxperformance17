@@ -72,47 +72,6 @@ async function request(method, path, body, extraHeaders = {}) {
   });
 }
 
-async function requestText(method, path, extraHeaders = {}) {
-  return new Promise((resolve, reject) => {
-    const base = getBaseUrl();
-    const url = new URL(`${base}${path}`);
-    const isHttps = url.protocol === 'https:';
-    const lib = isHttps ? https : http;
-
-    const options = {
-      hostname: url.hostname,
-      port: url.port || (isHttps ? 443 : 80),
-      path: url.pathname + url.search,
-      method,
-      headers: {
-        'Authorization': `Bearer ${getToken()}`,
-        ...(extraHeaders || {}),
-      },
-    };
-
-    const req = lib.request(options, (res) => {
-      let data = '';
-      res.on('data', (chunk) => { data += chunk; });
-      res.on('end', () => {
-        if (res.statusCode >= 400) {
-          const err = new Error(`AI service error (${res.statusCode})`);
-          err.statusCode = res.statusCode;
-          return reject(err);
-        }
-        resolve(data);
-      });
-    });
-
-    req.on('error', reject);
-    const responseTimeoutMs = parseInt(process.env.AI_RESPONSE_TIMEOUT || '600000', 10) || 600000;
-    req.setTimeout(responseTimeoutMs, () => {
-      req.destroy();
-      reject(new Error('Request timeout'));
-    });
-    req.end();
-  });
-}
-
 async function listTools() {
   return request('GET', '/admin/tools') || [];
 }
@@ -123,6 +82,10 @@ async function listSkills() {
 
 async function updateToolMeta(toolName, data) {
   return request('PUT', `/admin/tools/${encodeURIComponent(toolName)}`, data);
+}
+
+async function setToolBlock(toolName, data) {
+  return request('PUT', `/admin/tools/${encodeURIComponent(toolName)}/block`, data);
 }
 
 async function listAgents(companyId, status) {
@@ -573,6 +536,14 @@ async function deleteAgentTemplate(slug) {
   return request('DELETE', `/admin/agent-templates/${encodeURIComponent(slug)}`);
 }
 
+async function resetAgentTemplate(slug) {
+  return request('POST', `/admin/agent-templates/${encodeURIComponent(slug)}/reset`);
+}
+
+async function seedAgentTemplates() {
+  return request('POST', '/admin/templates/seed');
+}
+
 async function bulkUpdateAgentTemplatesStatus(slugs, isActive) {
   return request('PATCH', '/admin/agent-templates/bulk-status', { slugs, is_active: isActive });
 }
@@ -678,30 +649,6 @@ async function playgroundChat({ provider, model, prompt, systemPrompt, temperatu
   });
 }
 
-async function getSelfReviewStats({ days, agent_id, status }) {
-  const params = { days: days || 7 };
-  if (agent_id) params.agent_id = agent_id;
-  if (status) params.status = status;
-  const qs = Object.entries(params).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
-  return request('GET', `/admin/self-review/stats?${qs}`);
-}
-
-async function listSelfReviewLogs({ days, page, limit, agent_id, status }) {
-  const params = { days: days || 7, page: page || 1, limit: limit || 20 };
-  if (agent_id) params.agent_id = agent_id;
-  if (status) params.status = status;
-  const qs = Object.entries(params).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
-  return request('GET', `/admin/self-review/logs?${qs}`);
-}
-
-async function exportSelfReviewCsv({ days, agent_id, status }) {
-  const params = { days: days || 7 };
-  if (agent_id) params.agent_id = agent_id;
-  if (status) params.status = status;
-  const qs = Object.entries(params).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
-  return requestText('GET', `/admin/self-review/logs/export?${qs}`);
-}
-
 async function listAgentGuardrails(agentId) {
   return request('GET', `/admin/agents/${encodeURIComponent(agentId)}/guardrails`);
 }
@@ -720,18 +667,6 @@ async function updateAgentGuardrail(agentId, ruleId, payload) {
 
 async function deleteAgentGuardrail(agentId, ruleId) {
   return request('DELETE', `/admin/agents/${encodeURIComponent(agentId)}/guardrails/${encodeURIComponent(ruleId)}`);
-}
-
-async function updateReviewModel(agentId, modelName) {
-  return request('PATCH', `/admin/self-review/agents/${encodeURIComponent(agentId)}/review-model`, { model: modelName });
-}
-
-async function getSelfReviewSettings() {
-  return request('GET', '/admin/self-review/settings');
-}
-
-async function updateSelfReviewSettings(data) {
-  return request('PATCH', '/admin/self-review/settings', data);
 }
 
 async function notifyOrderCreated(data) {
@@ -776,12 +711,15 @@ module.exports = {
   listTools,
   listSkills,
   updateToolMeta,
+  setToolBlock,
   listAgentTemplates,
   getTemplateCompanies,
   getAgentTemplate,
   createAgentTemplate,
   updateAgentTemplate,
   deleteAgentTemplate,
+  resetAgentTemplate,
+  seedAgentTemplates,
   bulkUpdateAgentTemplatesStatus,
   listDepartments,
   listAgents,
@@ -833,17 +771,11 @@ module.exports = {
   visualSearch,
   getGlobalFilterSettings,
   updateGlobalFilterSettings,
-  getSelfReviewStats,
-  listSelfReviewLogs,
-  exportSelfReviewCsv,
   listAgentGuardrails,
   checkAgentGuardrailConflict,
   createAgentGuardrail,
   updateAgentGuardrail,
   deleteAgentGuardrail,
-  updateReviewModel,
-  getSelfReviewSettings,
-  updateSelfReviewSettings,
   notifyOrderCreated,
   syncApp,
   reEvaluateConversation,

@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "../../components/ui/table";
 import {
-  Copy, FlaskConical, Zap, Info, Trash2, KeyRound, ArrowUp, ArrowDown, ArrowUpDown,
+  FlaskConical, Zap, Info, Trash2, KeyRound, ArrowUp, ArrowDown, ArrowUpDown,
 } from "lucide-react";
 import type { AiKey } from "../../types/ai-admin";
 
@@ -74,7 +74,6 @@ interface KeyTableProps {
   onToggleSelect: (id: string) => void;
   onToggleSelectAll: () => void;
   onToggleStatus: (k: AiKey) => void;
-  onCopyKey: (apiKey?: string, masked?: string) => void;
   onTest: (k: AiKey) => void;
   onEdit: (k: AiKey) => void;
   onDetail: (k: AiKey) => void;
@@ -92,7 +91,6 @@ export function KeyManagerTable({
   onToggleSelect,
   onToggleSelectAll,
   onToggleStatus,
-  onCopyKey,
   onTest,
   onEdit,
   onDetail,
@@ -226,9 +224,6 @@ export function KeyManagerTable({
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        <Button size="icon" variant="ghost" className="size-7" title="نسخ" onClick={() => onCopyKey(k.api_key, k.api_key_masked)}>
-                          <Copy className="size-3.5 text-muted-foreground" />
-                        </Button>
                         <Button size="icon" variant="ghost" className="size-7" title="اختبار" onClick={() => onTest(k)}>
                           <FlaskConical className="size-3.5 text-muted-foreground" />
                         </Button>
@@ -299,7 +294,6 @@ export function KeyManagerTable({
                     </div>
                   )}
                   <div className="flex items-center justify-end gap-1 pt-1 border-t border-border/60" onClick={(e) => e.stopPropagation()}>
-                    <Button size="icon" variant="ghost" className="size-7" onClick={() => onCopyKey(k.api_key, k.api_key_masked)}><Copy className="size-3.5 text-muted-foreground" /></Button>
                     <Button size="icon" variant="ghost" className="size-7" onClick={() => onTest(k)}><FlaskConical className="size-3.5 text-muted-foreground" /></Button>
                     <Button size="icon" variant="ghost" className="size-7" onClick={() => onEdit(k)}><Zap className="size-3.5 text-muted-foreground" /></Button>
                     <Button size="icon" variant="ghost" className="size-7 text-destructive hover:bg-destructive/10" onClick={() => onDelete(k)}><Trash2 className="size-3.5" /></Button>

@@ -22,6 +22,7 @@ from src.tools.capability_policy import (
     DEFAULT_FORBIDDEN_PREFIXES,
     filter_exposed_rows,
 )
+from src.tools.controls import TOOL_BLOCKED_MESSAGE, is_tool_blocked
 from src.tools.names import canonical_tool_name
 
 # The only risk levels an LLM may invoke directly through the index tool;
@@ -233,6 +234,8 @@ async def store_capability(
         row = next((r for r in rows if canonical_tool_name(r.name) == wanted), None)
         if row is None:
             return {"success": False, "error": f"Capability '{input_data.capability_name}' not found or not active"}
+        if await is_tool_blocked(company_id, row.name):
+            return {"success": False, "error": TOOL_BLOCKED_MESSAGE}
         if row.risk_level not in _INDEX_EXECUTABLE_RISKS:
             return {
                 "success": False,

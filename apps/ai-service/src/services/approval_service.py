@@ -8,6 +8,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.repo.approval_repo import APPROVAL_TTL_HOURS, ApprovalRepository
+from src.tools.controls import TOOL_BLOCKED_ERROR
 from src.tools.names import canonical_tool_name
 from src.tools.registry import get_tool
 
@@ -391,7 +392,13 @@ class ApprovalService:
                     or gateway_result.get("message")
                     or "Execution failed."
                 )
-                if gateway_status == ToolResultStatus.FORBIDDEN:
+                if gateway_result.get("code") == TOOL_BLOCKED_ERROR:
+                    # Switched off for a fault, not refused: the approval stays open
+                    # and can be approved again once the tool is back.
+                    terminal = "error"
+                    message = "الأداة متوقفة مؤقتًا من فريق المنصة، الطلب لسه مستني موافقتك"
+                    await self._repo.update_status(approval.draft_id, status="pending")
+                elif gateway_status == ToolResultStatus.FORBIDDEN:
                     from src.tools.app_scope import (
                         APP_INACTIVE_MESSAGE,
                         APP_LOOKUP_UNAVAILABLE_MESSAGE,

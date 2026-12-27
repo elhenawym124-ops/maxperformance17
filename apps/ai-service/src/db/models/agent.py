@@ -13,7 +13,8 @@ from src.db.base import Base
 class AgentTemplate(Base):
     """Single source of truth for agent templates.
 
-    Seeded from `backend/agents/*/agent.json` at deploy time.
+    Seeded from `backend/agents/*/agent.json` at deploy time and on every start;
+    columns listed in `admin_fields` keep the super admin's value.
     At runtime the prompt registry reads from DB first; file-based
     templates are only used as a dev fallback.
     """
@@ -48,6 +49,13 @@ class AgentTemplate(Base):
     tool_choice: Mapped[str | None] = mapped_column(String(20), nullable=True, default=None)
     is_active: Mapped[bool] = mapped_column(nullable=False, default=True)
     config: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    # Columns the super admin edited: the files no longer overwrite them.
+    admin_fields: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+    )
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         server_default=func.now(),

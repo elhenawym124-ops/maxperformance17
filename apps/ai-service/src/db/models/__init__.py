@@ -14,14 +14,13 @@ from src.db.models.platform_escalation import PlatformEscalation
 from src.db.models.policy import Policy
 from src.db.models.product import Product
 from src.db.models.provider import AiKey, AiModelConfig, GlobalAiConfig, Provider, ProviderLog
-from src.db.models.review_log import ReviewLog
 from src.db.models.conversation_audit import ConversationAuditFinding, ConversationAuditRun
 from src.db.models.conversation_review import ConversationReview
-from src.db.models.reply_guard_pattern import ReplyGuardPattern
 from src.db.models.skill import Skill
 from src.db.models.task import AiAgentRun, AiAgentTask
 from src.db.models.thread import Thread
 from src.db.models.tool_call import ToolCall
+from src.db.models.tool_control import ToolControl
 from src.db.models.usage import AiUsageEvent
 
 __all__ = [
@@ -48,12 +47,11 @@ __all__ = [
     "Product",
     "Provider",
     "ProviderLog",
-    "ReviewLog",
     "ConversationAuditFinding",
     "ConversationAuditRun",
     "ConversationReview",
-    "ReplyGuardPattern",
     "Skill",
     "Thread",
     "ToolCall",
+    "ToolControl",
 ]

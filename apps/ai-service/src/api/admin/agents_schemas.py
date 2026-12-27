@@ -30,6 +30,7 @@ class AgentTemplateRead(BaseModel):
     budget: dict[str, Any]
     output_schema: dict[str, Any] | None = None
     config: dict[str, Any]
+    admin_fields: list[str] | None = None
     created_at: datetime
     updated_at: datetime
 

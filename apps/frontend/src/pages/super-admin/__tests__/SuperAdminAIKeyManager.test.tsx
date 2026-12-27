@@ -53,6 +53,7 @@ vi.mock("../../../hooks/useKeyMutations", () => ({
   useTestKey: mockUseTestKey,
   useUpdateKey: mockUseUpdateKey,
   useSetProviderPriority: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateGlobalConfig: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("../../../services/aiAdminService", () => ({

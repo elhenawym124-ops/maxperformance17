@@ -204,15 +204,6 @@ function KeyManagerContent() {
     });
   }
 
-  function handleCopyKey(apiKey?: string, masked?: string) {
-    const keyToCopy = apiKey || masked;
-    if (!keyToCopy) { tToast.error("SuperAdminAIKeyManager.msg_d605"); return; }
-    navigator.clipboard.writeText(keyToCopy).then(
-      () => tToast.success("SuperAdminAIKeyManager.msg_6d70"),
-      () => tToast.error("super-admin_SuperAdminAIKeyManager.msg_332e")
-    );
-  }
-
   function handleRefresh() {
     queryClient.invalidateQueries({ queryKey: ["ai-admin"] });
     tToast.success("SuperAdminAIKeyManager.success_update_1f20");
@@ -329,7 +320,6 @@ function KeyManagerContent() {
         onToggleSelect={toggleSelect}
         onToggleSelectAll={toggleSelectAll}
         onToggleStatus={handleToggle}
-        onCopyKey={handleCopyKey}
         onTest={handleTest}
         onEdit={setEditTarget}
         onDetail={setDetailTarget}
