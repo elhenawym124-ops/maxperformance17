@@ -77,7 +77,8 @@ def pick_portal(label):
         choice = next((n for n in nodes if n["text"].strip() == label), None)
         if choice:
             left, top, right, bottom = map(int, re.findall(r"\d+", choice["bounds"]))
-            if right - left > 40 and bottom > top:
+            # Android reports a choice that is scrolled past the edge of the row too; the row starts about 90 px in.
+            if left >= 90 and right - left > 40 and bottom > top:
                 tap(choice)
                 time.sleep(2)
                 return True
