@@ -1,34 +1,22 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
-  Users,
-  UserPlus,
-  UserMinus,
-  TrendingUp,
-  Download,
-  RefreshCw,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
-import { Button } from "../../../components/ui/button";
-import { Label } from "../../../components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../../components/ui/select";
-import { Progress } from "../../../components/ui/progress";
-import api from "../../../services/api";
-import { toast } from "sonner";
-import { tToast } from "../../../utils/i18n-toast";
+  CsvRows,
+  MonthlyReport,
+  Row,
+  Section,
+  Stat,
+  StatGrid,
+} from "./MonthlyReport";
 
-interface TurnoverReport {
+interface TurnoverReportData {
   totalEmployees: number;
   newHires: number;
   resignations: number;
   terminations: number;
   turnoverRate: number;
-  retentionRate: number;
+  retentionRate: number | null;
+  averageTenure: number | null;
+  leftWithoutDate: number;
   byDepartment: {
     department: string;
     employees: number;
@@ -36,270 +24,78 @@ interface TurnoverReport {
     exits: number;
     turnoverRate: number;
   }[];
-  exitReasons: {
-    reason: string;
-    count: number;
-    percentage: number;
-  }[];
-  averageTenure: number;
+  exitReasons: { reason: string; count: number; percentage: number }[];
 }
 
-const months = [
-  "يناير",
-  "فبراير",
-  "مارس",
-  "أبريل",
-  "مايو",
-  "يونيو",
-  "يوليو",
-  "أغسطس",
-  "سبتمبر",
-  "أكتوبر",
-  "نوفمبر",
-  "ديسمبر",
+const orDash = (value: number | null, unit: string) => (value === null ? "—" : `${value}${unit}`);
+
+const toCsv = (r: TurnoverReportData): CsvRows => [
+  ["البند", "القيمة"],
+  ["معدل الدوران %", r.turnoverRate],
+  ["معدل الاحتفاظ %", r.retentionRate ?? "—"],
+  ["إجمالي الموظفين", r.totalEmployees],
+  ["موظفون جدد", r.newHires],
+  ["استقالات", r.resignations],
+  ["إنهاء خدمة", r.terminations],
+  ["متوسط مدة الخدمة (سنة)", r.averageTenure ?? "—"],
+  ["غير نشطين بدون تاريخ ترك", r.leftWithoutDate],
+  [],
+  ["القسم", "الموظفون", "جدد", "مغادرون", "معدل الدوران %"],
+  ...r.byDepartment.map((d) => [d.department, d.employees, d.newHires, d.exits, d.turnoverRate]),
+  [],
+  ["سبب المغادرة", "العدد", "النسبة %"],
+  ...r.exitReasons.map((e) => [e.reason, e.count, e.percentage]),
 ];
 
-const TurnoverReport: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(
-    currentDate.getMonth() + 1,
-  );
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
-  const [report, setReport] = useState<TurnoverReport | null>(null);
+const TurnoverReport: React.FC = () => (
+  <MonthlyReport<TurnoverReportData>
+    name="turnover"
+    emptyText="لا يوجد موظفون في هذا الشهر"
+    isEmpty={(r) => r.byDepartment.length === 0}
+    toCsv={toCsv}
+  >
+    {(r) => (
+      <>
+        <StatGrid>
+          <Stat label="معدل الدوران" value={`${r.turnoverRate}%`} tone="primary" />
+          <Stat label="موظفون جدد" value={r.newHires} tone="success" />
+          <Stat label="استقالات" value={r.resignations} tone="warning" />
+          <Stat label="إنهاء خدمة" value={r.terminations} tone="destructive" />
+          <Stat
+            label="إجمالي الموظفين"
+            value={r.totalEmployees}
+            note={r.leftWithoutDate > 0 && `بخلاف ${r.leftWithoutDate} غير نشط بدون تاريخ ترك`}
+          />
+          <Stat label="معدل الاحتفاظ" value={orDash(r.retentionRate, "%")} />
+          <Stat label="متوسط مدة الخدمة" value={orDash(r.averageTenure, " سنة")} />
+        </StatGrid>
 
-  useEffect(() => {
-    fetchReport();
-  }, [selectedMonth, selectedYear]);
+        <Section title="معدل الدوران حسب القسم">
+          {r.byDepartment.map((d) => (
+            <Row
+              key={d.department}
+              name={d.department}
+              value={`${d.employees} موظف • ${d.newHires} جديد • ${d.exits} مغادر • ${d.turnoverRate}%`}
+              percent={d.turnoverRate}
+            />
+          ))}
+        </Section>
 
-  const fetchReport = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({
-        month: selectedMonth.toString(),
-        year: selectedYear.toString(),
-      });
-
-      const response = await api.get(`/hr/reports/turnover?${params}`);
-      setReport(response.data?.report || null);
-    } catch (error) {
-      console.error("Error fetching report:", error);
-      tToast.error("TurnoverReport.failed_fetch_6374");
-      setReport(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleExport = async () => {
-    tToast.success("TurnoverReport.msg_d2ae");
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap gap-4 items-end">
-            <div className="space-y-2">
-              <Label>الشهر</Label>
-              <Select
-                value={selectedMonth.toString()}
-                onValueChange={(v) => setSelectedMonth(parseInt(v))}
-              >
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {months.map((month, index) => (
-                    <SelectItem key={index} value={(index + 1).toString()}>
-                      {month}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>السنة</Label>
-              <Select
-                value={selectedYear.toString()}
-                onValueChange={(v) => setSelectedYear(parseInt(v))}
-              >
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[2023, 2024, 2025, 2026].map((year) => (
-                    <SelectItem key={year} value={year.toString()}>
-                      {year}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex gap-2 me-auto">
-              <Button variant="outline" onClick={fetchReport}>
-                <RefreshCw className="h-4 w-4 ms-2" />
-                تحديث
-              </Button>
-              <Button variant="outline" onClick={handleExport}>
-                <Download className="h-4 w-4 ms-2" />
-                تصدير
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      ) : (
-        report && (
-          <>
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <Card className="bg-gradient-to-br from-primary to-primary text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-white/90 text-sm">معدل الدوران</p>
-                      <h3 className="text-3xl font-bold mt-1">
-                        {report.turnoverRate}%
-                      </h3>
-                    </div>
-                    <TrendingUp className="h-10 w-10 opacity-80" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">موظفون جدد</p>
-                      <h3 className="text-3xl font-bold mt-1 text-success">
-                        {report.newHires}
-                      </h3>
-                    </div>
-                    <UserPlus className="h-10 w-10 text-success" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">استقالات</p>
-                      <h3 className="text-3xl font-bold mt-1 text-warning">
-                        {report.resignations}
-                      </h3>
-                    </div>
-                    <UserMinus className="h-10 w-10 text-warning" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">معدل الاحتفاظ</p>
-                      <h3 className="text-3xl font-bold mt-1 text-primary">
-                        {report.retentionRate}%
-                      </h3>
-                    </div>
-                    <Users className="h-10 w-10 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
-                <CardContent className="p-5">
-                  <div className="text-center">
-                    <p className="text-muted-foreground text-xs font-medium">إجمالي الموظفين</p>
-                    <h3 className="text-2xl sm:text-3xl font-bold font-mono tabular-nums mt-1 text-foreground">
-                      {report.totalEmployees}
-                    </h3>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-xl border border-border/70 bg-card shadow-xs">
-                <CardContent className="p-5">
-                  <div className="text-center">
-                    <p className="text-muted-foreground text-xs font-medium">متوسط مدة الخدمة</p>
-                    <h3 className="text-2xl sm:text-3xl font-bold font-mono tabular-nums mt-1 text-foreground">
-                      {report.averageTenure} سنة
-                    </h3>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* By Department */}
-            <Card>
-              <CardHeader>
-                <CardTitle>معدل الدوران حسب القسم</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {report.byDepartment.map((dept, index) => (
-                    <div key={index} className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium">{dept.department}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {dept.employees} موظف • +{dept.newHires} -{dept.exits}{" "}
-                          • {dept.turnoverRate.toFixed(1)}%
-                        </span>
-                      </div>
-                      <Progress value={dept.turnoverRate} className="h-2" />
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Exit Reasons */}
-            <Card>
-              <CardHeader>
-                <CardTitle>أسباب المغادرة</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {report.exitReasons.map((reason, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between p-3 bg-muted dark:bg-muted rounded-lg"
-                    >
-                      <div>
-                        <p className="font-medium">{reason.reason}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {reason.count} حالة
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold">
-                          {reason.percentage}%
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </>
-        )
-      )}
-    </div>
-  );
-};
+        {r.exitReasons.length > 0 && (
+          <Section title="أسباب المغادرة">
+            {r.exitReasons.map((e) => (
+              <Row
+                key={e.reason}
+                name={e.reason}
+                value={`${e.count} حالة • ${e.percentage}%`}
+                percent={e.percentage}
+              />
+            ))}
+          </Section>
+        )}
+      </>
+    )}
+  </MonthlyReport>
+);
 
 export default TurnoverReport;

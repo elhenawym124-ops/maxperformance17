@@ -889,6 +889,9 @@ class PayrollService {
         totalTax: 0,
         totalGross: 0,
         totalNet: 0,
+        totalUnearnedSalary: 0,
+        totalUncollectedDeductions: 0,
+        salariedEmployees: 0,
         byStatus: {},
         byDepartment: {}
       };
@@ -906,6 +909,13 @@ class PayrollService {
         summary.totalTax += parseFloat(p.taxAmount) || 0;
         summary.totalGross += parseFloat(p.grossSalary) || 0;
         summary.totalNet += parseFloat(p.netSalary) || 0;
+
+        // ما يفسر الفرق بين الراتب الكامل والصافي: أيام لم تُستحق، وخصومات تجاوزت الراتب
+        summary.totalUnearnedSalary += Math.max(0, (fullBaseSalary || 0) - (parseFloat(p.baseSalary) || 0));
+        summary.totalUncollectedDeductions += Math.max(0,
+          (parseFloat(p.totalDeductions) || 0) + (parseFloat(p.socialInsurance) || 0) + (parseFloat(p.taxAmount) || 0)
+          - (parseFloat(p.grossSalary) || 0));
+        if (fullBaseSalary > 0) summary.salariedEmployees++;
 
         // حسب الحالة
         summary.byStatus[p.status] = (summary.byStatus[p.status] || 0) + 1;

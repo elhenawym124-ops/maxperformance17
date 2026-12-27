@@ -1,327 +1,94 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
-  Clock,
-  DollarSign,
-  TrendingUp,
-  Download,
-  RefreshCw,
-  Users,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
-import { Button } from "../../../components/ui/button";
-import { Label } from "../../../components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../../components/ui/select";
-import { Progress } from "../../../components/ui/progress";
-import api from "../../../services/api";
-import { toast } from "sonner";
-import { tToast } from "../../../utils/i18n-toast";
+  CsvRows,
+  MonthlyReport,
+  Row,
+  Section,
+  Stat,
+  StatGrid,
+  formatCurrency,
+  percentOf,
+} from "./MonthlyReport";
 
-interface OvertimeReport {
+interface OvertimeReportData {
   totalOvertimeHours: number;
   totalOvertimeCost: number;
+  unpricedEmployees: number;
   employeesWithOvertime: number;
   averageOvertimePerEmployee: number;
-  byDepartment: {
-    department: string;
-    hours: number;
-    cost: number;
-    employees: number;
-  }[];
-  topOvertimeEmployees: {
-    name: string;
-    hours: number;
-    cost: number;
-    department: string;
-  }[];
-  byWeek: {
-    week: string;
-    hours: number;
-  }[];
+  byDepartment: { department: string; hours: number; cost: number; employees: number }[];
+  /** cost is null until payroll has calculated it */
+  employees: { id: string; name: string; department: string; hours: number; cost: number | null }[];
+  byWeek: { week: string; hours: number }[];
 }
 
-const months = [
-  "يناير",
-  "فبراير",
-  "مارس",
-  "أبريل",
-  "مايو",
-  "يونيو",
-  "يوليو",
-  "أغسطس",
-  "سبتمبر",
-  "أكتوبر",
-  "نوفمبر",
-  "ديسمبر",
+const TOP = 10;
+
+const toCsv = (r: OvertimeReportData): CsvRows => [
+  ["الموظف", "القسم", "الساعات", "التكلفة"],
+  ...r.employees.map((e) => [e.name, e.department, e.hours, e.cost?.toFixed(2) ?? "لم تُحسب"]),
+  ["الإجمالي", "", r.totalOvertimeHours, r.totalOvertimeCost.toFixed(2)],
+  [],
+  ["أيام الشهر", "الساعات"],
+  ...r.byWeek.map((w) => [w.week, w.hours]),
 ];
 
-const OvertimeReport: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(
-    currentDate.getMonth() + 1,
-  );
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
-  const [report, setReport] = useState<OvertimeReport | null>(null);
+const OvertimeReport: React.FC = () => (
+  <MonthlyReport<OvertimeReportData>
+    name="overtime"
+    emptyText="لا يوجد عمل إضافي في هذا الشهر"
+    isEmpty={(r) => r.employees.length === 0}
+    toCsv={toCsv}
+  >
+    {(r) => (
+      <>
+        <StatGrid>
+          <Stat label="إجمالي الساعات" value={r.totalOvertimeHours} tone="warning" />
+          <Stat
+            label="التكلفة الإجمالية"
+            value={formatCurrency(r.totalOvertimeCost)}
+            tone="success"
+            note={r.unpricedEmployees > 0 && `${r.unpricedEmployees} موظف لم تُحسب تكلفته في الرواتب`}
+          />
+          <Stat label="عدد الموظفين" value={r.employeesWithOvertime} />
+          <Stat label="متوسط الساعات للموظف" value={r.averageOvertimePerEmployee} />
+        </StatGrid>
 
-  useEffect(() => {
-    fetchReport();
-  }, [selectedMonth, selectedYear]);
+        <Section title="العمل الإضافي حسب القسم">
+          {r.byDepartment.map((d) => (
+            <Row
+              key={d.department}
+              name={d.department}
+              value={`${d.employees} موظف • ${d.hours} ساعة • ${formatCurrency(d.cost)}`}
+              percent={percentOf(d.hours, r.totalOvertimeHours)}
+            />
+          ))}
+        </Section>
 
-  const fetchReport = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({
-        month: selectedMonth.toString(),
-        year: selectedYear.toString(),
-      });
+        <Section title="الموظفون الأكثر عملاً إضافياً">
+          {r.employees.slice(0, TOP).map((e) => (
+            <Row
+              key={e.id}
+              name={e.name}
+              detail={e.department}
+              value={`${e.hours} ساعة • ${e.cost === null ? "لم تُحسب" : formatCurrency(e.cost)}`}
+            />
+          ))}
+        </Section>
 
-      const response = await api.get(`/hr/reports/overtime?${params}`);
-      setReport(response.data?.report || null);
-    } catch (error) {
-      console.error("Error fetching report:", error);
-      tToast.error("OvertimeReport.failed_fetch_b96c");
-      setReport(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleExport = async () => {
-    tToast.success("OvertimeReport.msg_9613");
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("ar-EG", {
-      style: "currency",
-      currency: "EGP",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap gap-4 items-end">
-            <div className="space-y-2">
-              <Label>الشهر</Label>
-              <Select
-                value={selectedMonth.toString()}
-                onValueChange={(v) => setSelectedMonth(parseInt(v))}
-              >
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {months.map((month, index) => (
-                    <SelectItem key={index} value={(index + 1).toString()}>
-                      {month}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>السنة</Label>
-              <Select
-                value={selectedYear.toString()}
-                onValueChange={(v) => setSelectedYear(parseInt(v))}
-              >
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[2023, 2024, 2025, 2026].map((year) => (
-                    <SelectItem key={year} value={year.toString()}>
-                      {year}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex gap-2 me-auto">
-              <Button variant="outline" onClick={fetchReport}>
-                <RefreshCw className="h-4 w-4 ms-2" />
-                تحديث
-              </Button>
-              <Button variant="outline" onClick={handleExport}>
-                <Download className="h-4 w-4 ms-2" />
-                تصدير
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      ) : (
-        report && (
-          <>
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <Card className="bg-gradient-to-br from-warning to-warning text-warning-foreground">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-warning-foreground text-sm">إجمالي الساعات</p>
-                      <h3 className="text-3xl font-bold mt-1">
-                        {report.totalOvertimeHours}
-                      </h3>
-                    </div>
-                    <Clock className="h-10 w-10 opacity-80" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">التكلفة الإجمالية</p>
-                      <h3 className="text-xl font-bold mt-1 text-success">
-                        {formatCurrency(report.totalOvertimeCost)}
-                      </h3>
-                    </div>
-                    <DollarSign className="h-10 w-10 text-success" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">عدد الموظفين</p>
-                      <h3 className="text-3xl font-bold mt-1 text-primary">
-                        {report.employeesWithOvertime}
-                      </h3>
-                    </div>
-                    <Users className="h-10 w-10 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">متوسط الساعات</p>
-                      <h3 className="text-3xl font-bold mt-1 text-primary">
-                        {report.averageOvertimePerEmployee.toFixed(1)}
-                      </h3>
-                    </div>
-                    <TrendingUp className="h-10 w-10 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* By Department */}
-            <Card>
-              <CardHeader>
-                <CardTitle>العمل الإضافي حسب القسم</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {report.byDepartment.map((dept, index) => {
-                    const percentage =
-                      (dept.hours / report.totalOvertimeHours) * 100;
-                    return (
-                      <div key={index} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium">{dept.department}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {dept.hours} ساعة • {formatCurrency(dept.cost)} •{" "}
-                            {dept.employees} موظف
-                          </span>
-                        </div>
-                        <Progress value={percentage} className="h-2" />
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Top Overtime Employees */}
-            <Card>
-              <CardHeader>
-                <CardTitle>الموظفون الأكثر عملاً إضافياً</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {report.topOvertimeEmployees.map((employee, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between p-3 bg-muted dark:bg-muted rounded-lg"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-gradient-to-br from-warning to-warning rounded-full flex items-center justify-center text-white font-bold">
-                          {index + 1}
-                        </div>
-                        <div>
-                          <p className="font-medium">{employee.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {employee.department}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-warning">
-                          {employee.hours} ساعة
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {formatCurrency(employee.cost)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* By Week */}
-            <Card>
-              <CardHeader>
-                <CardTitle>توزيع العمل الإضافي الأسبوعي</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {report.byWeek.map((week, index) => {
-                    const percentage =
-                      (week.hours / report.totalOvertimeHours) * 100;
-                    return (
-                      <div key={index} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium">{week.week}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {week.hours} ساعة
-                          </span>
-                        </div>
-                        <Progress value={percentage} className="h-2" />
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          </>
-        )
-      )}
-    </div>
-  );
-};
+        <Section title="توزيع الساعات على الشهر">
+          {r.byWeek.map((w) => (
+            <Row
+              key={w.week}
+              name={w.week}
+              value={`${w.hours} ساعة`}
+              percent={percentOf(w.hours, r.totalOvertimeHours)}
+            />
+          ))}
+        </Section>
+      </>
+    )}
+  </MonthlyReport>
+);
 
 export default OvertimeReport;
