@@ -1,5 +1,5 @@
 const FacebookAdsService = require("./facebookAdsService");
-const WhatsAppNotificationService = require("./whatsapp/WhatsAppNotificationService");
+const { deliverAgentAlert } = require("./whatsapp/agentAlertTemplate");
 const { getSharedPrismaClient, safeQuery } = require("./sharedDatabase");
 const { resolveSystemUserDirectToken } = require("./facebookSystemUserTokenService");
 const { readMoneyLeft } = require("../utils/facebookAdMoneyLeft");
@@ -589,7 +589,6 @@ async function recordAlertLog({ rule, observation, recipientPhone, status, messa
         observedValue: toNullableNumber(observation.observedValue),
         currency: observation.currency || rule.currency || "EGP",
         recipientPhone,
-        whatsappNotificationLogId: result?.notificationId || null,
         status,
         message,
         failureReason: result?.reason || result?.error || null,
@@ -604,26 +603,36 @@ async function recordAlertLog({ rule, observation, recipientPhone, status, messa
   );
 }
 
-async function sendToRecipients(rule, observation, message) {
-  const results = [];
-  for (const recipientPhone of parseRecipientPhones(rule.recipientPhones)) {
-    const result = await WhatsAppNotificationService.sendNotification({
-      companyId: rule.companyId,
-      recipientPhone,
-      recipientName: "مسؤول الإعلانات",
-      recipientType: "ADMIN",
-      category: "SYSTEM",
-      eventType: "ANNOUNCEMENT",
-      contentOverride: message,
-      variables: {
-        targetName: observation.targetName,
-        remainingAmount: describeAmount(observation),
-        thresholdAmount: formatMoney(rule.thresholdAmount, observation.currency),
-        currency: observation.currency,
-      },
-      priority: 1,
-    });
+/** The alert in one line, for the approved template that carries it outside Meta's 24h window. */
+function buildAlertSummary(rule, observation) {
+  const target = `${observation.targetKind}: ${observation.targetName}`;
+  if (rule.metric === ALERT_METRICS.CAMPAIGN_FINISHED) {
+    return `${observation.metricLabel}. ${target}`;
+  }
+  const threshold = formatMoney(rule.thresholdAmount, observation.currency);
+  return `${observation.metricLabel}: ${describeAmount(observation)} (حد التنبيه ${threshold}). ${target}`;
+}
 
+async function sendToRecipients(rule, observation, message, summary) {
+  const recipientPhones = parseRecipientPhones(rule.recipientPhones);
+  const [title, ...lines] = message.split("\n");
+  const delivery = await deliverAgentAlert({
+    companyId: rule.companyId,
+    title,
+    content: lines.join("\n"),
+    summary,
+    standalone: true,
+    recipients: recipientPhones.map((phone) => ({ phone, name: "مسؤول الإعلانات" })),
+  });
+
+  const results = [];
+  for (const recipientPhone of recipientPhones) {
+    const sent = delivery.results?.find((item) => item.recipient === recipientPhone);
+    const result = {
+      recipientPhone,
+      success: Boolean(sent?.ok),
+      reason: sent?.ok ? null : sent?.reason || delivery.reason,
+    };
     await recordAlertLog({
       rule,
       observation,
@@ -632,8 +641,7 @@ async function sendToRecipients(rule, observation, message) {
       message,
       result,
     });
-
-    results.push({ recipientPhone, ...result });
+    results.push(result);
   }
   return results;
 }
@@ -653,15 +661,21 @@ async function notifyCannotMeasure(rule, observation) {
   const triedRecently = Date.now() - Date.parse(last?.at) < rule.cooldownMinutes * 60 * 1000;
   if (last?.subject === subject && (last.sent || triedRecently)) return;
 
+  const title = "⚠️ تنبيه الإعلانات لا يعمل حاليًا";
   const message = [
-    "⚠️ تنبيه الإعلانات لا يعمل حاليًا",
+    title,
     "",
     `${observation.targetKind}: ${observation.targetName}`,
     `${observation.metricLabel}: ${describeAmount(observation)}`,
     "",
     "لن يصلك تنبيه من هذه القاعدة ما دام المبلغ غير متاح، ولن نكرر هذه الرسالة.",
   ].join("\n");
-  const results = await sendToRecipients(rule, observation, message);
+  const results = await sendToRecipients(
+    rule,
+    observation,
+    message,
+    `${title}. ${describeAmount(observation)}. ${observation.targetKind}: ${observation.targetName}`,
+  );
 
   await safeQuery(() =>
     getSharedPrismaClient().facebookAdsBudgetAlertRule.update({
@@ -729,7 +743,12 @@ async function deliverAlert(rule, observation, { force = false } = {}) {
     };
   }
 
-  const results = await sendToRecipients(rule, observation, message);
+  const results = await sendToRecipients(
+    rule,
+    observation,
+    message,
+    buildAlertSummary(rule, observation),
+  );
 
   if (!force) {
     await markRuleTriggered(rule, observation, force);

@@ -3,8 +3,8 @@ jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: jest.fn(),
   safeQuery: jest.fn((operation) => operation()),
 }));
-jest.mock('../../services/whatsapp/WhatsAppNotificationService', () => ({
-  sendNotification: jest.fn(),
+jest.mock('../../services/whatsapp/agentAlertTemplate', () => ({
+  deliverAgentAlert: jest.fn(),
 }));
 
 const facebookAdsBudgetAlertService = require('../../services/facebookAdsBudgetAlertService');

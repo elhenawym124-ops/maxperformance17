@@ -1,5 +1,6 @@
 const mockGetAdAccounts = jest.fn();
 const mockUpdateRule = jest.fn().mockResolvedValue({});
+const mockCreateLog = jest.fn().mockResolvedValue({});
 
 jest.mock("../../services/facebookAdsService", () =>
   jest.fn(() => ({ getAdAccounts: mockGetAdAccounts })),
@@ -11,12 +12,14 @@ jest.mock("../../services/sharedDatabase", () => ({
   getSharedPrismaClient: () => ({
     company: { findUnique: jest.fn().mockResolvedValue({}) },
     facebookAdsBudgetAlertRule: { update: mockUpdateRule },
-    facebookAdsBudgetAlertLog: { create: jest.fn().mockResolvedValue({}) },
+    facebookAdsBudgetAlertLog: { create: mockCreateLog },
   }),
   safeQuery: (operation) => operation(),
 }));
-jest.mock("../../services/whatsapp/WhatsAppNotificationService", () => ({
-  sendNotification: jest.fn().mockResolvedValue({ success: true }),
+jest.mock("../../services/whatsapp/agentAlertTemplate", () => ({
+  deliverAgentAlert: jest.fn(async ({ recipients }) => ({
+    results: recipients.map(({ phone }) => ({ recipient: phone, ok: true })),
+  })),
 }));
 jest.mock("../../services/systemIncidentAlertService", () => ({
   INCIDENT_TYPES: {},
@@ -24,7 +27,7 @@ jest.mock("../../services/systemIncidentAlertService", () => ({
   dispatchIncident: jest.fn().mockResolvedValue({}),
 }));
 
-const { sendNotification } = require("../../services/whatsapp/WhatsAppNotificationService");
+const { deliverAgentAlert } = require("../../services/whatsapp/agentAlertTemplate");
 const { evaluateRule } = require("../../services/facebookAdsBudgetAlertService");
 
 const CARD = { type: 1, display_string: "VISA *4242" };
@@ -68,7 +71,7 @@ describe("money left alert", () => {
 
     expect(result).toMatchObject({ triggered: true, delivered: true });
     expect(result.observation.observedValue).toBe(75.5);
-    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(deliverAgentAlert).toHaveBeenCalledTimes(1);
   });
 
   it("stays quiet on a prepaid account with enough left, though its bill is 0", async () => {
@@ -93,7 +96,7 @@ describe("money left alert", () => {
 
     expect(result).toMatchObject({ triggered: false, reason: "NOTHING_LEFT_TO_MEASURE" });
     expect(savedLabel()).toBe("NOTHING_LEFT_TO_MEASURE");
-    expect(sendNotification).not.toHaveBeenCalled();
+    expect(deliverAgentAlert).not.toHaveBeenCalled();
   });
 
   it("watches the spending limit of a card account", async () => {
@@ -159,36 +162,38 @@ describe("notice that an alert cannot measure", () => {
 
   it("waits for a second check, then tells the rule's numbers once", async () => {
     await check(card);
-    expect(sendNotification).not.toHaveBeenCalled();
+    expect(deliverAgentAlert).not.toHaveBeenCalled();
 
     const result = await check(card, { rule: seenBefore });
     expect(result.triggered).toBe(false);
-    expect(sendNotification).toHaveBeenCalledTimes(1);
-    expect(sendNotification.mock.calls[0][0]).toMatchObject({
-      recipientPhone: "01000000000",
-      contentOverride: expect.stringContaining("الحساب يدفع بعد الصرف وبدون حد إنفاق"),
+    expect(deliverAgentAlert).toHaveBeenCalledTimes(1);
+    expect(deliverAgentAlert.mock.calls[0][0]).toMatchObject({
+      standalone: true,
+      recipients: [{ phone: "01000000000" }],
+      content: expect.stringContaining("الحساب يدفع بعد الصرف وبدون حد إنفاق"),
+      summary: expect.stringContaining("لا يعمل حاليًا"),
     });
 
     await check(card, { rule: { ...seenBefore, settings: savedSettings() } });
-    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(deliverAgentAlert).toHaveBeenCalledTimes(1);
   });
 
   it("tells again when the rule moves to another account", async () => {
     await check(card, { rule: seenBefore });
     await check(card, { rule: { ...seenBefore, settings: savedSettings(), adAccountId: "account-2" } });
-    expect(sendNotification).toHaveBeenCalledTimes(2);
+    expect(deliverAgentAlert).toHaveBeenCalledTimes(2);
   });
 
   it("tries again after the cooldown when WhatsApp did not take it", async () => {
-    sendNotification.mockResolvedValueOnce({ success: false, reason: "no_session" });
+    deliverAgentAlert.mockResolvedValueOnce({ success: false, reason: "no_session" });
     await check(card, { rule: seenBefore });
     const settings = savedSettings();
 
     await check(card, { rule: { ...seenBefore, settings } });
-    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(deliverAgentAlert).toHaveBeenCalledTimes(1);
 
     await check(card, { rule: { ...seenBefore, settings, cooldownMinutes: 0 } });
-    expect(sendNotification).toHaveBeenCalledTimes(2);
+    expect(deliverAgentAlert).toHaveBeenCalledTimes(2);
   });
 
   it("stays quiet when the whole Meta request failed, which is not about this account", async () => {
@@ -204,6 +209,39 @@ describe("notice that an alert cannot measure", () => {
       adAccount: { id: "account-1", accountId: "1" },
     });
     expect(result.reason).toBe("FACEBOOK_API_ERROR");
-    expect(sendNotification).not.toHaveBeenCalled();
+    expect(deliverAgentAlert).not.toHaveBeenCalled();
+  });
+});
+
+describe("delivery", () => {
+  const low = {
+    spend_cap: "0",
+    amount_spent: "0",
+    funding_source_details: prepaid("Available Balance (EGP 75 EGP)"),
+  };
+
+  it("puts the amount, the limit and the account in the template's one line", async () => {
+    await check(low);
+    const { title, content, summary } = deliverAgentAlert.mock.calls[0][0];
+
+    expect(title).toBe("⚠️ تنبيه رصيد الإعلانات");
+    expect(content).toContain("الحساب الإعلاني: Ads");
+    expect(summary).toMatch(/المتبقي للصرف: ٧٥ EGP \(حد التنبيه ١٠٠ EGP\)\. الحساب الإعلاني: Ads/);
+  });
+
+  it("logs each number with its own result", async () => {
+    deliverAgentAlert.mockResolvedValueOnce({
+      results: [
+        { recipient: "01000000000", ok: true },
+        { recipient: "01000000001", ok: false, reason: "no_template_configured" },
+      ],
+    });
+    const result = await check(low, { rule: { recipientPhones: '["01000000000","01000000001"]' } });
+
+    expect(result.delivered).toBe(true);
+    expect(mockCreateLog.mock.calls.map(([{ data }]) => [data.recipientPhone, data.status, data.failureReason])).toEqual([
+      ["01000000000", "SENT", null],
+      ["01000000001", "FAILED", "no_template_configured"],
+    ]);
   });
 });

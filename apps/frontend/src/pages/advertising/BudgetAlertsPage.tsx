@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import {
   BellRing,
   Clock,
@@ -807,6 +808,11 @@ export const BudgetAlertsPage: React.FC = () => {
                           <span className="text-muted-foreground dark:text-muted-foreground">
                             {metricLabels[log.metric] || log.metric}
                           </span>
+                          {log.failureReason === "no_template_configured" && (
+                            <Link to="/admin/ai-hub?tab=handover" className="text-primary underline underline-offset-2">
+                              {isEn ? "Needs an approved WhatsApp template" : "يحتاج قالب واتساب معتمد"}
+                            </Link>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-2 text-[11px] text-muted-foreground">

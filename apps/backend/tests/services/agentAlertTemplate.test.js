@@ -146,6 +146,41 @@ for (const [name, tapped, over] of [
   });
 }
 
+const sendStandalone = (prisma) => {
+  texts.length = 0;
+  templates.length = 0;
+  return alertTemplate.deliverAgentAlert({ companyId: 'c1', title: 'تنبيه رصيد', content: 'الحساب: Swan', summary: 'المتبقي 75', standalone: true, recipients: [OWNER], prisma });
+};
+
+test('a standalone alert does not wait behind the hourly template', async () => {
+  const result = await sendStandalone(db({ recentTemplate: true, logs: [log('a', 'تصعيد: طلب مكالمة')], conversations: [conv('a', true)] }));
+  assert.equal(result.success, true);
+  assert.deepEqual(templates[0].params.components[0].parameters.map((p) => p.text), ['المتبقي 75', '2']);
+  assert.equal(templates[0].options.metadata.details, 'تنبيه رصيد\nالحساب: Swan');
+});
+
+test('a standalone alert without an approved template is not reported as sent', async () => {
+  for (const status of ['PENDING', null]) {
+    const result = await sendStandalone(db({ status }));
+    assert.deepEqual([texts.length, templates.length, result.success, result.reason], [0, 0, false, 'no_template_configured']);
+  }
+});
+
+test('a standalone alert goes as text in an open window or from a QR-linked number', async () => {
+  for (const options of [{ status: null, lastWrote: ago(2 * HOUR) }, { provider: 'BAILEYS', status: null }]) {
+    const result = await sendStandalone(db(options));
+    assert.deepEqual([texts, templates.length, result.success], [[OWNER.phone], 0, true]);
+  }
+});
+
+test('the button on a standalone alert shows its own details, then whatever else is open', async () => {
+  const tapped = { ...TAPPED, metadata: JSON.stringify({ source: alertTemplate.ALERT_SOURCE, details: 'تنبيه رصيد\nالحساب: Swan' }) };
+  await tap(db({ tapped }));
+  assert.equal(texts[0].text, 'تنبيه رصيد\nالحساب: Swan');
+  await tap(db({ tapped, logs: [log('a', 'تصعيد: طلب مكالمة')], conversations: [conv('a', true)] }));
+  assert.match(texts[0].text, /الحساب: Swan\n\nمحادثات محتاجة رد: 1/);
+});
+
 test('submitting saves the template Meta accepted; a dropped button is refused', async () => {
   nextCreate = { metaName: 'ai_alert_9', result: { id: 55, status: 'PENDING' }, variableOrder: '[]', buttonsDropped: false };
   const prisma = db({ status: null });

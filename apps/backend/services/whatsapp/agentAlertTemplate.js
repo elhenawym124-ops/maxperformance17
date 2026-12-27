@@ -22,6 +22,7 @@ const MAX_CONVERSATIONS = 8;
 const MAX_QUESTIONS = 5;
 const ALERT_ACTIONS = ['AI_KNOWLEDGE_QUESTION_NOTIFIED', 'AI_HANDOVER_ESCALATED'];
 const HELD = 'waiting_for_recipient';
+const NO_TEMPLATE = 'no_template_configured';
 
 const TEMPLATE_CONTENT = [
   'تنبيه متابعة من نظام محادثات الشركة.',
@@ -132,9 +133,9 @@ function buildOpenAlertsMessage({ conversations, questions }) {
   return parts.join('\n\n');
 }
 
-async function sendToClosedWindow({ companyId, sessionId, recipient, jid, template, title, prisma, now }) {
+async function sendToClosedWindow({ companyId, sessionId, recipient, jid, template, summary, details, prisma, now }) {
   const base = { recipient: recipient.phone, name: recipient.name, sessionId };
-  const recent = await prisma.whatsAppMessage.findFirst({
+  const recent = details ? null : await prisma.whatsAppMessage.findFirst({
     where: {
       sessionId,
       remoteJid: jid,
@@ -148,10 +149,11 @@ async function sendToClosedWindow({ companyId, sessionId, recipient, jid, templa
   if (recent) return { ...base, ok: false, reason: HELD };
 
   const open = await loadOpenAlerts({ companyId, phone: recipient.phone, prisma, now });
+  const listed = open.conversations.length + open.questions.length;
   const values = [
-    oneLine(String(title || '').replace(/^تصعيد:\s*/, ''), 200) || 'محادثة محتاجة متابعة',
-    // The alert being sent is not in the log yet.
-    String(Math.max(1, open.conversations.length + open.questions.length)),
+    oneLine(String(summary || '').replace(/^تصعيد:\s*/, ''), 200) || 'محادثة محتاجة متابعة',
+    // The alert being sent is not in the log yet, and one with its own details never will be.
+    String(details ? listed + 1 : Math.max(1, listed)),
   ];
   const { sendTemplateMessage } = require('./WhatsAppMessageHandler');
   const sent = await sendTemplateMessage(
@@ -164,15 +166,22 @@ async function sendToClosedWindow({ companyId, sessionId, recipient, jid, templa
       components: [{ type: 'BODY', parameters: values.map((text) => ({ type: 'text', text })) }],
     },
     {
-      metadata: { source: ALERT_SOURCE },
+      metadata: { source: ALERT_SOURCE, ...(details ? { details } : {}) },
       templateBody: TEMPLATE_CONTENT.replace('{alertSummary}', () => values[0]).replace('{openCount}', values[1]),
     }
   );
   return { ...base, ok: true, reason: null, via: 'template', messageId: sent?.messageId || null };
 }
 
-/** Same result shape as `dispatchWhatsAppAlert`. */
-async function deliverAgentAlert({ companyId, title, content, recipients, prisma: prismaOverride = null, now = Date.now() }) {
+/**
+ * Same result shape as `dispatchWhatsAppAlert`.
+ *
+ * `summary` is the template's one line when it should say more than the title.
+ * `standalone` is for a rare alert that is on no list of open items: it does not wait behind the
+ * hourly template, the button shows its own text, and without an approved template it is reported as
+ * not sent instead of being tried as free text that Meta accepts first and refuses later.
+ */
+async function deliverAgentAlert({ companyId, title, content, summary = title, standalone = false, recipients, prisma: prismaOverride = null, now = Date.now() }) {
   const prisma = prismaOverride || getSharedPrismaClient();
   const asText = (list) => dispatchWhatsAppAlert({
     companyId, title, content, recipients: list, messageMetadata: { source: ALERT_SOURCE }, prisma,
@@ -185,7 +194,9 @@ async function deliverAgentAlert({ companyId, title, content, recipients, prisma
   } catch (error) {
     console.warn('[AGENT-ALERT] template lookup failed:', error.message);
   }
-  if (!session || String(template?.metaTemplateStatus || '').toUpperCase() !== 'APPROVED') return asText(recipients);
+  const approved = String(template?.metaTemplateStatus || '').toUpperCase() === 'APPROVED';
+  if (!session || (!approved && !standalone)) return asText(recipients);
+  const details = standalone ? `${title}\n${content}` : null;
 
   const open = [];
   const results = [];
@@ -197,7 +208,8 @@ async function deliverAgentAlert({ companyId, title, content, recipients, prisma
         select: { lastCustomerMessageAt: true },
       });
       if (computeWindowStatus(contact).isOpen) open.push(recipient);
-      else results.push(await sendToClosedWindow({ companyId, sessionId: session.id, recipient, jid, template, title, prisma, now }));
+      else if (!approved) results.push({ recipient: recipient.phone, name: recipient.name, sessionId: session.id, ok: false, reason: NO_TEMPLATE });
+      else results.push(await sendToClosedWindow({ companyId, sessionId: session.id, recipient, jid, template, summary, details, prisma, now }));
     } catch (error) {
       console.warn('[AGENT-ALERT] template send failed:', error.message);
       results.push({ recipient: recipient.phone, name: recipient.name, sessionId: session.id, ok: false, reason: String(error.message || 'send_failed').slice(0, 200) });
@@ -232,8 +244,14 @@ async function handleAlertsButton({ companyId, sessionId, remoteJid, payload, co
   if (!isTheirAlert) return { handled: false };
 
   const open = await loadOpenAlerts({ companyId, phone: digits(remoteJid), prisma });
+  const { details } = parse(tapped.metadata);
+  const hasOthers = open.conversations.length + open.questions.length > 0;
   const { sendText } = require('./WhatsAppMessageHandler');
-  await sendText(sessionId, remoteJid, buildOpenAlertsMessage(open));
+  await sendText(
+    sessionId,
+    remoteJid,
+    [details, !details || hasOthers ? buildOpenAlertsMessage(open) : null].filter(Boolean).join('\n\n')
+  );
   return { handled: true, action: 'agent_alerts_listed' };
 }
 
