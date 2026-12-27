@@ -791,7 +791,7 @@ export const BudgetAlertsPage: React.FC = () => {
                         key={log.id}
                         className="flex flex-col gap-1 rounded-xl bg-muted p-2 text-xs font-bold dark:bg-muted sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
                               isSuccess
@@ -799,7 +799,11 @@ export const BudgetAlertsPage: React.FC = () => {
                                 : "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive"
                             }`}
                           >
-                            {isSuccess ? (isEn ? "Sent" : "تم الإرسال") : log.status}
+                            {isSuccess
+                              ? (isEn ? "Sent" : "تم الإرسال")
+                              : log.status === "FAILED"
+                                ? (isEn ? "Not delivered" : "لم يصل")
+                                : log.status}
                           </span>
                           <span className="text-foreground dark:text-muted-foreground">
                             {log.recipientPhone}
@@ -812,6 +816,11 @@ export const BudgetAlertsPage: React.FC = () => {
                             <Link to="/admin/ai-hub?tab=handover" className="text-primary underline underline-offset-2">
                               {isEn ? "Needs an approved WhatsApp template" : "يحتاج قالب واتساب معتمد"}
                             </Link>
+                          )}
+                          {log.failureReason?.startsWith("131049") && (
+                            <span className="text-muted-foreground">
+                              {isEn ? "Meta's marketing message limit" : "حد Meta للرسائل التسويقية"}
+                            </span>
                           )}
                         </div>
 

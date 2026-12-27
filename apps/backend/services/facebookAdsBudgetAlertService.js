@@ -42,6 +42,13 @@ const NO_AMOUNT_REASONS = {
   NO_SPEND_CAP: "لا يوجد حد إنفاق على الحساب",
 };
 
+const ALERT_TITLE = "⚠️ تنبيه رصيد الإعلانات";
+const CANNOT_MEASURE_TITLE = "⚠️ تنبيه الإعلانات لا يعمل حاليًا";
+
+const DAY_MINUTES = 24 * 60;
+/** Meta's limit on marketing messages per person. It asks for 24 hours before another try. */
+const PERSON_LIMIT_ERROR = /\b131049\b/;
+
 function normalizeAdAccountId(adAccountId) {
   return String(adAccountId || "")
     .replace(/^act_/i, "")
@@ -506,12 +513,13 @@ function isObservationTriggered(rule, observation) {
   return observedValue !== null && threshold !== null && observedValue <= threshold;
 }
 
-function isWithinCooldown(rule) {
-  if (!rule.lastTriggeredAt || !rule.cooldownMinutes) return false;
+function isWithinCooldown(rule, minimumMinutes = 0) {
+  const waitMinutes = Math.max(rule.cooldownMinutes || 0, minimumMinutes);
+  if (!rule.lastTriggeredAt || !waitMinutes) return false;
   const lastTriggeredAt = new Date(rule.lastTriggeredAt).getTime();
   if (Number.isNaN(lastTriggeredAt)) return false;
 
-  return Date.now() - lastTriggeredAt < rule.cooldownMinutes * 60 * 1000;
+  return Date.now() - lastTriggeredAt < waitMinutes * 60 * 1000;
 }
 
 function describeAmount(observation) {
@@ -528,7 +536,7 @@ function buildAlertMessage(rule, observation, checkedAt = new Date()) {
       : `حد التنبيه: ${formatMoney(rule.thresholdAmount, observation.currency)}`;
 
   return [
-    "⚠️ تنبيه رصيد الإعلانات",
+    ALERT_TITLE,
     "",
     `${observation.targetKind}: ${observation.targetName}`,
     `${observation.metricLabel}: ${describeAmount(observation)}`,
@@ -596,11 +604,66 @@ async function recordAlertLog({ rule, observation, recipientPhone, status, messa
           targetName: observation.targetName,
           targetKind: observation.targetKind,
           metricLabel: observation.metricLabel,
+          messageId: result?.messageId || undefined,
           observation: observation.metadata || {},
         }),
       },
     }),
   );
+}
+
+/**
+ * WhatsApp accepts a message first and Meta may refuse it seconds later, when the log already says
+ * sent. Correct those logs before the rules are checked.
+ */
+async function recordRefusedAlerts(companyId) {
+  const prisma = getSharedPrismaClient();
+  const logs = await prisma.facebookAdsBudgetAlertLog.findMany({
+    where: {
+      ...(companyId ? { companyId } : {}),
+      status: "SENT",
+      createdAt: { gte: new Date(Date.now() - 2 * DAY_MINUTES * 60 * 1000) },
+    },
+    select: { id: true, metadata: true },
+  });
+  const logIdByMessage = new Map(
+    logs
+      .map((log) => [parseJsonObject(log.metadata).messageId, log.id])
+      .filter(([messageId]) => messageId),
+  );
+  if (logIdByMessage.size === 0) return;
+
+  const refused = await prisma.whatsAppMessage.findMany({
+    where: { messageId: { in: [...logIdByMessage.keys()] }, status: "FAILED" },
+    select: { messageId: true, metadata: true },
+  });
+  for (const { messageId, metadata } of refused) {
+    const error = parseJsonObject(metadata).errors?.[0] || {};
+    await prisma.facebookAdsBudgetAlertLog.update({
+      where: { id: logIdByMessage.get(messageId) },
+      data: {
+        status: "FAILED",
+        failureReason: [error.code, error.title].filter(Boolean).join(" ") || "send_failed",
+      },
+    });
+  }
+}
+
+/** Set when the rule's last message with this title reached none of its numbers. */
+async function findUnreached(rule, title) {
+  const logs = await safeQuery(() =>
+    getSharedPrismaClient().facebookAdsBudgetAlertLog.findMany({
+      where: { ruleId: rule.id, message: { startsWith: title } },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: { message: true, status: true, failureReason: true },
+    }),
+  );
+  const last = (logs || []).filter((log) => log.message === logs[0].message);
+  if (last.length === 0 || last.some((log) => log.status === "SENT")) return null;
+  return {
+    waitMinutes: last.some((log) => PERSON_LIMIT_ERROR.test(log.failureReason)) ? DAY_MINUTES : 0,
+  };
 }
 
 /** The alert in one line, for the approved template that carries it outside Meta's 24h window. */
@@ -632,6 +695,7 @@ async function sendToRecipients(rule, observation, message, summary) {
       recipientPhone,
       success: Boolean(sent?.ok),
       reason: sent?.ok ? null : sent?.reason || delivery.reason,
+      messageId: sent?.messageId,
     };
     await recordAlertLog({
       rule,
@@ -649,6 +713,7 @@ async function sendToRecipients(rule, observation, message, summary) {
 /**
  * Tells the rule's numbers, once, that this alert has no amount to watch. The reason must hold for
  * two checks in a row: Meta sometimes leaves the billing fields out of a single answer.
+ * A notice that reached nobody is sent again after the wait.
  */
 async function notifyCannotMeasure(rule, observation) {
   if (!NO_AMOUNT_REASONS[observation.reason] || rule.lastObservedLabel !== observation.reason) {
@@ -658,12 +723,15 @@ async function notifyCannotMeasure(rule, observation) {
   const settings = parseJsonObject(rule.settings);
   const subject = `${rule.metric}:${rule.adAccountId}`;
   const last = settings.cannotMeasureNotice;
-  const triedRecently = Date.now() - Date.parse(last?.at) < rule.cooldownMinutes * 60 * 1000;
-  if (last?.subject === subject && (last.sent || triedRecently)) return;
+  if (last?.subject === subject) {
+    const unreached = await findUnreached(rule, CANNOT_MEASURE_TITLE);
+    if (last.sent && !unreached) return;
+    const waitMinutes = Math.max(rule.cooldownMinutes, unreached?.waitMinutes || 0);
+    if (Date.now() - Date.parse(last.at) < waitMinutes * 60 * 1000) return;
+  }
 
-  const title = "⚠️ تنبيه الإعلانات لا يعمل حاليًا";
   const message = [
-    title,
+    CANNOT_MEASURE_TITLE,
     "",
     `${observation.targetKind}: ${observation.targetName}`,
     `${observation.metricLabel}: ${describeAmount(observation)}`,
@@ -674,7 +742,7 @@ async function notifyCannotMeasure(rule, observation) {
     rule,
     observation,
     message,
-    `${title}. ${describeAmount(observation)}. ${observation.targetKind}: ${observation.targetName}`,
+    `${CANNOT_MEASURE_TITLE}. ${describeAmount(observation)}. ${observation.targetKind}: ${observation.targetName}`,
   );
 
   await safeQuery(() =>
@@ -694,10 +762,7 @@ async function notifyCannotMeasure(rule, observation) {
   );
 }
 
-async function deliverAlert(rule, observation, { force = false } = {}) {
-  const recipientPhones = parseRecipientPhones(rule.recipientPhones);
-  const message = buildAlertMessage(rule, observation);
-
+async function announceIncident(rule, observation, message) {
   // 🚨 بث إشعار فوري عبر محرك حوادث السيستم (Socket + InApp + Web Push + Telegram)
   try {
     const systemIncidentAlertService = require("./systemIncidentAlertService");
@@ -725,6 +790,14 @@ async function deliverAlert(rule, observation, { force = false } = {}) {
   } catch (incErr) {
     console.warn("⚠️ [ADS-BUDGET-ALERT] Failed to dispatch incident:", incErr.message);
   }
+}
+
+async function deliverAlert(rule, observation, { force = false, retry = false } = {}) {
+  const recipientPhones = parseRecipientPhones(rule.recipientPhones);
+  const message = buildAlertMessage(rule, observation);
+
+  // A retry is for WhatsApp only: the first try already showed this one inside the platform.
+  if (!retry) await announceIncident(rule, observation, message);
 
   if (recipientPhones.length === 0) {
     const failedResult = { success: false, reason: "no_recipients" };
@@ -779,7 +852,9 @@ async function evaluateRule(rule, options = {}) {
     };
   }
 
-  if (!force && rule.lastState === ALERT_STATES.TRIGGERED) {
+  const alreadyTriggered = !force && rule.lastState === ALERT_STATES.TRIGGERED;
+  const unreached = alreadyTriggered ? await findUnreached(rule, ALERT_TITLE) : null;
+  if (alreadyTriggered && !unreached) {
     await updateRuleCheckState(rule, observation, true, force);
     return {
       ruleId: rule.id,
@@ -790,7 +865,7 @@ async function evaluateRule(rule, options = {}) {
     };
   }
 
-  if (!force && isWithinCooldown(rule)) {
+  if (!force && isWithinCooldown(rule, unreached?.waitMinutes)) {
     await updateRuleCheckState(rule, observation, true, force);
     return {
       ruleId: rule.id,
@@ -801,7 +876,7 @@ async function evaluateRule(rule, options = {}) {
     };
   }
 
-  const delivery = await deliverAlert(rule, observation, { force });
+  const delivery = await deliverAlert(rule, observation, { force, retry: Boolean(unreached) });
   if (!delivery.success && !force) {
     await safeQuery(() =>
       getSharedPrismaClient().facebookAdsBudgetAlertRule.update({
@@ -1077,6 +1152,12 @@ async function runDueRules(options = {}) {
     orderBy: { updatedAt: "asc" },
     take: Math.min(Math.max(Number(options.limit) || 100, 1), 250),
   });
+
+  try {
+    await recordRefusedAlerts(options.companyId);
+  } catch (error) {
+    console.warn("⚠️ [ADS-BUDGET-ALERT] Refused messages not recorded:", error.message);
+  }
 
   const results = [];
   for (const rule of rules) {

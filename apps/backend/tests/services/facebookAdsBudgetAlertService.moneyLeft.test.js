@@ -12,7 +12,7 @@ jest.mock("../../services/sharedDatabase", () => ({
   getSharedPrismaClient: () => ({
     company: { findUnique: jest.fn().mockResolvedValue({}) },
     facebookAdsBudgetAlertRule: { update: mockUpdateRule },
-    facebookAdsBudgetAlertLog: { create: mockCreateLog },
+    facebookAdsBudgetAlertLog: { create: mockCreateLog, findMany: jest.fn().mockResolvedValue([]) },
   }),
   safeQuery: (operation) => operation(),
 }));
