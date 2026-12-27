@@ -28,6 +28,7 @@ from contextvars import ContextVar
 _current_agent: ContextVar[tuple[str, str, str]] = ContextVar(
     "maxp_current_agent", default=("", "", "")
 )
+_asking_user: ContextVar[tuple[str, str]] = ContextVar("maxp_asking_user", default=("", ""))
 _NAME_SPLIT_RE = re.compile(r"\s*[—|]\s*|\s+-\s+")
 
 
@@ -49,6 +50,25 @@ def agent_scope(
         yield
     finally:
         _current_agent.reset(token)
+
+
+@contextmanager
+def asking_user_scope(user_id: str | None, company_id: str | None) -> Iterator[None]:
+    """Bind the signed-in person a tool runs for and the company they have open.
+
+    Set only by the chat pipeline, for dashboard chats.
+    """
+    token = _asking_user.set((str(user_id or "").strip(), str(company_id or "").strip()))
+    try:
+        yield
+    finally:
+        _asking_user.reset(token)
+
+
+def asking_user() -> tuple[str, str] | None:
+    """(user id, open company id) of this tool call; None on every other path (customers, API keys, scheduled runs)."""
+    user_id, company_id = _asking_user.get()
+    return (user_id, company_id) if user_id and company_id else None
 
 
 def current_agent_id() -> str | None:

@@ -59,6 +59,21 @@ async def session_search(input_data: SessionSearchInput) -> dict[str, Any]:
                 where_clauses = ['s."companyId" = :company_id', "s.status != 'DELETED'", '(m."isDeleted" IS FALSE OR m."isDeleted" IS NULL)', "m.role IN ('user', 'assistant', 'agent')"]
                 params = {"company_id": company_id, "limit": limit}
 
+                # The same rule as the chat list: each person finds their own chats, an owner or admin finds all.
+                # An owner's chat may hold figures of their other companies.
+                from src.pipeline.agent_scope import asking_user
+
+                asker = asking_user()
+                if asker:
+                    where_clauses.append(
+                        """(s."userId" = :asker OR EXISTS (
+                            SELECT 1 FROM public.user_companies uc
+                            LEFT JOIN public.roles r ON r.id = uc."roleId"
+                            WHERE uc."userId" = :asker AND uc."companyId" = :company_id AND uc."isActive" = TRUE
+                              AND UPPER(COALESCE(r.key, uc.role::text)) IN ('OWNER', 'COMPANY_ADMIN')))"""
+                    )
+                    params["asker"] = asker[0]
+
                 if is_browse_all:
                     pass
                 elif search_keywords:

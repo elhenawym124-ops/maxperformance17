@@ -28,6 +28,7 @@
   },
   "allowedTools": [
     "company.snapshot",
+    "my.companies.read",
     "sales.revenue",
     "customer.top.buyers",
     "order.summary",

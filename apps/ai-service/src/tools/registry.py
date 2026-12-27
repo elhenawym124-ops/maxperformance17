@@ -101,6 +101,7 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "order_recent_list",
     "sales_revenue",
     "company_snapshot",
+    "my_companies_read",
     "competitor_search",
     "competitor_get_products",
     "competitor_price_compare",

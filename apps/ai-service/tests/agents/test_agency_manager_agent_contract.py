@@ -121,6 +121,8 @@ def test_every_agency_input_accepts_company_id():
     """The approval executor injects company_id; a model without it breaks post-approval."""
     checked = 0
     for name in _manifest()["allowedTools"]:
+        if name == "my.companies.read":
+            continue  # Takes the company and the person from the sign-in; an input could be forged.
         tool = get_tool(canonical_tool_name(name))
         if tool is None or getattr(tool, "input_model", None) is None:
             continue

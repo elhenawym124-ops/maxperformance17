@@ -404,6 +404,10 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "الطلبات المتأخرة",
     description: "ترصد الطلبات المتأخرة عن موعد التسليم.",
   },
+  my_companies_read: {
+    label: "قراءة كل شركاتك",
+    description: "تقرأ مبيعات وطلبات ومحادثات عملاء شركاتك دون أي تعديل.",
+  },
   sales_revenue: {
     label: "تقرير المبيعات",
     description: "تحلل إيرادات المتجر والطلبات خلال الفترة.",

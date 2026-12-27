@@ -102,6 +102,20 @@ OWNER_WHATSAPP_CHANNEL = "whatsapp_admin"
 OWNER_WHATSAPP_TOOLS: frozenset[str] = frozenset({"save_owner_knowledge"})
 
 
+# Read what the asking person may see in their other companies, so they are offered only where that person is
+# signed in: the dashboard and the apps. An allowlist, as above.
+SIGNED_IN_CHANNELS: frozenset[str] = frozenset({"dashboard", "merchant"})
+SIGNED_IN_USER_TOOLS: frozenset[str] = frozenset({"my_companies_read"})
+
+
+def signed_in_user(channel: Any, customer_id: Any) -> str | None:
+    """The staff member talking to the agent, or None. On these channels the backend sends their user id."""
+    if str(channel or "").strip().lower() not in SIGNED_IN_CHANNELS:
+        return None
+    user_id = str(customer_id or "").strip()
+    return user_id if user_id and user_id not in {"anonymous", "merchant_admin", "merchant"} else None
+
+
 def is_owner_whatsapp(channel: Any) -> bool:
     return str(channel or "").strip().lower() == OWNER_WHATSAPP_CHANNEL
 
@@ -295,6 +309,9 @@ def merge_role_shipping_tools(
     # Persisted EXECUTIVE_ASSISTANT agents keep their spawn-time allowed_tools snapshot too.
     if "email_send" in role_granted and "email_send" not in canonical_set:
         _add(tools, "email_send")
+    # The same for the roles that answer for all of the user's companies.
+    if "my_companies_read" in role_granted and "my_companies_read" not in canonical_set:
+        _add(tools, "my_companies_read")
 
     return tools
 

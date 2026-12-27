@@ -289,7 +289,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         if getattr(ctx.agent, "allowed_skills", None):
             _allowed_runtime_tools.update(_SKILL_LOADER_TOOLS)
 
-    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, is_owner_whatsapp
+    from src.pipeline.agent_scope import asking_user_scope
+    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, is_owner_whatsapp, signed_in_user
 
     _is_owner_tool = canonical_tool_name(func_name).lower() in OWNER_WHATSAPP_TOOLS
     if _is_owner_tool:
@@ -774,7 +775,9 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     _recorded_error: str | None = None
     try:
         validated = tool.input_model(**arguments)
-        result = await tool.func(validated)
+        _asker = None if _is_customer_or_preview(ctx) else signed_in_user(ctx.channel, ctx.customer_id)
+        with asking_user_scope(_asker, ctx.company_id):
+            result = await tool.func(validated)
         tool_status = "success"
         if isinstance(result, dict) and (
             result.get("success") is False
@@ -1293,7 +1296,11 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
 
     # Every agent the owner writes to on WhatsApp can store what they say,
     # whatever its role; no other conversation is even offered the tool.
-    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, is_owner_whatsapp
+    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, SIGNED_IN_USER_TOOLS, is_owner_whatsapp, signed_in_user
+
+    if _is_customer_or_preview(ctx) or not signed_in_user(getattr(ctx, "channel", None), getattr(ctx, "customer_id", None)):
+        allowed_names -= SIGNED_IN_USER_TOOLS
+        all_available = [s for s in all_available if s.name.lower() not in SIGNED_IN_USER_TOOLS]
 
     if is_owner_whatsapp(getattr(ctx, "channel", None)) and not _is_customer_or_preview(ctx):
         if allowed_names:

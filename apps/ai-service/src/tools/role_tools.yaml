@@ -5,6 +5,7 @@
 roles:
   EXECUTIVE_ASSISTANT:
     - company_snapshot
+    - my_companies_read
     - sales_revenue
     - customer_top_buyers
     - order_summary
@@ -956,6 +957,7 @@ roles:
 
   AGENCY_MANAGER:
     - agency_overview
+    - my_companies_read
     - agency_clients_list
     - agency_client_report
     - agency_invoices_list

@@ -23,6 +23,7 @@
   "channels": ["dashboard"],
   "allowedTools": [
     "agency.overview",
+    "my.companies.read",
     "agency.clients.list",
     "agency.client.report",
     "agency.invoices.list",
