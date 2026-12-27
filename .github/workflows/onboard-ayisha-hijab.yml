@@ -1,0 +1,72 @@
+name: Onboard Ayisha Hijab Store
+
+# Creates (or fills) the client's tenant from apps/backend/scripts/data/ayisha_hijab_store.json.
+# Runs on the server, which already holds the production .env. Safe to re-run.
+# This repo is public, so the owner email comes from a secret, never from an input.
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'check (read-only) | apply'
+        required: true
+        default: 'check'
+        type: choice
+        options:
+          - check
+          - apply
+      company_id:
+        description: 'Fill this existing company instead of creating one'
+        required: false
+        default: ''
+
+jobs:
+  onboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Copy script to server
+        shell: bash
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_PORT: ${{ secrets.SERVER_PORT || '22' }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SERVER_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/maxp_deploy_key"
+          chmod 600 "$HOME/.ssh/maxp_deploy_key"
+          SSH_OPTS=(-i "$HOME/.ssh/maxp_deploy_key" -o StrictHostKeyChecking=accept-new)
+          ssh "${SSH_OPTS[@]}" -p "$SERVER_SSH_PORT" "$SERVER_USER@$SERVER_HOST" "mkdir -p /var/www/backend2/scripts/data"
+          scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/onboard_ayisha_hijab_store.js \
+            "$SERVER_USER@$SERVER_HOST:/var/www/backend2/scripts/"
+          scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/data/ayisha_hijab_store.json \
+            "$SERVER_USER@$SERVER_HOST:/var/www/backend2/scripts/data/"
+
+      - name: Run on server
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MODE: ${{ inputs.mode }}
+          OWNER_EMAIL: ${{ secrets.AYISHA_OWNER_EMAIL }}
+          TARGET_COMPANY: ${{ inputs.company_id }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          timeout: 120s
+          command_timeout: 10m
+          envs: MODE,OWNER_EMAIL,TARGET_COMPANY
+          script: |
+            set -e
+            export NODE_ENV=production
+            cd /var/www/backend2
+            if [ "$MODE" = "apply" ]; then
+              node scripts/onboard_ayisha_hijab_store.js --email="$OWNER_EMAIL" --company-id="$TARGET_COMPANY"
+            else
+              node scripts/onboard_ayisha_hijab_store.js --check
+            fi
