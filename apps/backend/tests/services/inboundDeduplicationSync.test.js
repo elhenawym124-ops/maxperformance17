@@ -186,7 +186,11 @@ describe('inboundDeduplicationSync integration', () => {
       messageData,
       true
     );
-    expect(firstAttempt).toBeNull();
+    expect(firstAttempt).toEqual({
+      error: true,
+      wasCreated: false,
+      reason: 'Transient DB write failure',
+    });
     expect(mockPrisma.messageInboundDedupe.delete).toHaveBeenCalledTimes(1);
 
     const retryAttempt = await WhatsAppSyncService.syncMessage(

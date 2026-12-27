@@ -365,10 +365,7 @@ const WhatsAppSyncService = {
           });
           return { customer, conversation, message: null, wasCreated: false, duplicateLogged: true };
         }
-        if (claim?.id) {
-          await releaseInboundClaim(claim.id, prisma);
-        }
-        throw createErr;
+        throw createErr; // the outer catch releases the claim
       }
 
       // إعادة إرسال (isNewMessage=false بس الـ CRM ملقاش الصف) → نكتب بس من غير
