@@ -21,6 +21,7 @@
 
 const crypto = require('crypto');
 const { getSharedPrismaClient } = require('../sharedDatabase');
+const { isDevCopy } = require('../../utils/processOwnership');
 
 const QUEUE_NAME = 'ai-reply';
 const SWEEP_INTERVAL_MS = 30000;
@@ -49,6 +50,9 @@ function getRedisConfig() {
 }
 
 function isQueueEnabled() {
+  // The sweeper picks up pending events from the shared database: on the
+  // development copy it would answer real customers.
+  if (isDevCopy()) return false;
   return Boolean(getRedisConfig());
 }
 
