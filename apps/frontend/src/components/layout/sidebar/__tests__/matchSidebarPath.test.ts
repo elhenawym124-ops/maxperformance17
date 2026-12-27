@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSidebarPathActive } from "../matchSidebarPath";
+import { findClosestSidebarSectionId, isSidebarPathActive } from "../matchSidebarPath";
 
 describe("isSidebarPathActive helper", () => {
   it("returns true on exact path matches", () => {
@@ -47,5 +47,23 @@ describe("isSidebarPathActive helper", () => {
     expect(isSidebarPathActive("/agency/invoices", "/agency?tab=invoices")).toBe(true);
     expect(isSidebarPathActive("/agency/invoices", "/agency")).toBe(false);
     expect(isSidebarPathActive("/agency", "/agency")).toBe(true);
+  });
+});
+
+describe("findClosestSidebarSectionId", () => {
+  const sections = [
+    { id: "home", visibleItems: [{ to: "/" }, { to: "/admin/help" }] },
+    { id: "orders", visibleItems: [{ to: "/admin/orders" }] },
+    { id: "education", visibleItems: [{ to: "/admin/education/dashboard" }, { to: "/admin/education/rooms" }] },
+  ];
+
+  it("keeps an unlisted module page in its module", () => {
+    expect(findClosestSidebarSectionId(sections, "/admin/education/exams")).toBe("education");
+    expect(findClosestSidebarSectionId(sections, "/admin/education/rooms/availability?date=1")).toBe("education");
+  });
+
+  it("does not decide on a shared /admin alone", () => {
+    expect(findClosestSidebarSectionId(sections, "/admin/unknown/page")).toBe("");
+    expect(findClosestSidebarSectionId(sections, "/somewhere")).toBe("");
   });
 });

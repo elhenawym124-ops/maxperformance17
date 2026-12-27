@@ -31,6 +31,38 @@ const normalizeAgencyRoute = (route: { pathname: string; search: string }) => {
   return route;
 };
 
+const pathSegments = (value: string) =>
+  normalizeSidebarPath(value).pathname.split("/").filter(Boolean);
+
+/**
+ * Last-resort match for a page that has no menu entry of its own (hidden or
+ * unlisted, e.g. /admin/education/exams): the section whose items share the
+ * longest path prefix with it, counting at least two segments so a bare
+ * /admin never decides. Returns "" when nothing is close enough.
+ */
+export const findClosestSidebarSectionId = (
+  sections: Array<{ id: string; visibleItems: Array<{ to: string }> }>,
+  currentPath: string,
+): string => {
+  const current = pathSegments(currentPath);
+  let bestId = "";
+  let bestDepth = 1;
+  for (const section of sections) {
+    for (const item of section.visibleItems) {
+      const target = pathSegments(item.to);
+      let depth = 0;
+      while (depth < current.length && depth < target.length && current[depth] === target[depth]) {
+        depth += 1;
+      }
+      if (depth > bestDepth) {
+        bestDepth = depth;
+        bestId = section.id;
+      }
+    }
+  }
+  return bestId;
+};
+
 export const isSidebarPathActive = (
   currentPath: string,
   targetPath: string,

@@ -9,7 +9,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { SidebarSection } from "../../../types/layout";
 import { useAuth } from "../../../hooks/useAuthSimple";
-import { isSidebarPathActive } from "./matchSidebarPath";
+import { findClosestSidebarSectionId, isSidebarPathActive } from "./matchSidebarPath";
 import { CompanyLogo } from "../../ui/CompanyLogo";
 import { useRoutePrefetch } from "../../../hooks/useRoutePrefetch";
 import { useSidebarNavLink } from "./useSidebarNavLink";
@@ -91,6 +91,8 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
           isSidebarPathActive(currentPath, item.to),
         ),
       )?.id ||
+      // 4. A page with no menu entry of its own stays in its module.
+      findClosestSidebarSectionId(visibleSectionsWithItems, currentPath) ||
       visibleSectionsWithItems[0]?.id ||
       ""
     );
@@ -124,7 +126,10 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
         section.visibleItems.some((item) =>
           isSidebarPathActive(currentPath, item.to),
         ),
-      )?.id || ""
+      )?.id ||
+      // 4. A page with no menu entry of its own stays in its module.
+      findClosestSidebarSectionId(visibleSectionsWithItems, currentPath) ||
+      ""
     );
   }, [visibleSectionsWithItems, currentPath]);
 

@@ -41,11 +41,12 @@ export default function EducationFlowsPage() {
     let mounted = true;
     const loadCloudFlows = async () => {
       try {
+        // fetchJson already unwraps the envelope: res is { flows, nodes } or null.
         const res = await fetchJson(api('notifications/flows'));
-        if (mounted && res?.success && res?.data?.flows) {
-          setFlows(res.data.flows);
-          if (Array.isArray(res.data.nodes) && res.data.nodes.length > 0) {
-            setNodes(res.data.nodes);
+        if (mounted && Array.isArray(res?.flows)) {
+          setFlows(res.flows);
+          if (Array.isArray(res.nodes) && res.nodes.length > 0) {
+            setNodes(res.nodes);
           }
         }
       } catch (_) {
@@ -78,7 +79,12 @@ export default function EducationFlowsPage() {
         method: 'PATCH',
       });
       toast.success('تم تحديث حالة تفعيل المسار بنجاح');
-    } catch (_) {}
+    } catch (e: any) {
+      setFlows((prev) =>
+        prev.map((f) => (f.id === flowId ? { ...f, isEnabled: !f.isEnabled } : f))
+      );
+      toast.error(e?.message || 'تعذر تحديث حالة المسار');
+    }
   };
 
   const handleOpenCanvas = (flowId: string, category: FlowCategory) => {
@@ -89,15 +95,12 @@ export default function EducationFlowsPage() {
   const handleSaveCloud = async () => {
     setIsSavingCloud(true);
     try {
-      const res = await fetchJson(api('notifications/flows'), {
+      // fetchJson throws when the server reports a failure.
+      await fetchJson(api('notifications/flows'), {
         method: 'PUT',
         body: JSON.stringify({ flows, nodes }),
       });
-      if (res?.success) {
-        toast.success('تم حفظ وتحديث مسارات الأتمتة سحابياً بنجاح');
-      } else {
-        toast.error('تعذر حفظ المسارات، يرجى المحاولة لاحقاً');
-      }
+      toast.success('تم حفظ وتحديث مسارات الأتمتة سحابياً بنجاح');
     } catch (e: any) {
       toast.error(e?.message || 'حدث خطأ في حفظ المسارات');
     } finally {

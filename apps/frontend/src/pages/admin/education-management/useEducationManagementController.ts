@@ -284,6 +284,10 @@ export function useEducationManagementController() {
       Promise.all([fetchSessions(), fetchEnrollments(), fetchTeachers()])
         .catch((e: any) => setError(e.message || "فشل تحميل البيانات"))
         .finally(() => setLoading(false));
+    } else {
+      // Tabs such as exams load their own data; without this the shell
+      // spinner from the initial `loading = true` never went away.
+      setLoading(false);
     }
   }, [activeTab]);
 
