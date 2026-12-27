@@ -1,4 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
+import { toast } from "sonner";
 import { apiClient } from "./apiClient";
 import { socketService } from "./socketService";
 import { isCapacitorNative } from "../config/environment";
@@ -457,9 +458,16 @@ class TelephonyClientService {
           if (typeof MaxPTelephony.isOverlayPermissionGranted === "function") {
             const res = await MaxPTelephony.isOverlayPermissionGranted();
             if (res && !res.granted && !localStorage.getItem(OVERLAY_KEY)) {
-              await MaxPTelephony.requestOverlayPermission?.();
+              // The setting is a bare list of every app, so say what to do there before opening it.
+              toast("لاستقبال أمر الاتصال من الكمبيوتر، فعّل MaxP في صفحة «الظهور فوق التطبيقات»", {
+                duration: 20000,
+                action: {
+                  label: "فتح الصفحة",
+                  onClick: () => void MaxPTelephony.requestOverlayPermission?.(),
+                },
+              });
               localStorage.setItem(OVERLAY_KEY, "1");
-              this.logDiagnostic("OVERLAY_PERMISSION_REQUESTED");
+              this.logDiagnostic("OVERLAY_PERMISSION_EXPLAINED");
             }
           }
         } catch (overlayErr: any) {

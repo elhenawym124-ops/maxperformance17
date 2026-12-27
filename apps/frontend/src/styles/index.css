@@ -1206,6 +1206,13 @@ h6 {
   );
 }
 
+/* Phones scroll by touch: the desktop bar only covers the edge of the page. */
+@media (hover: none) and (pointer: coarse) {
+  ::-webkit-scrollbar {
+    display: none !important;
+  }
+}
+
 /* Firefox scrollbar */
 * {
   scrollbar-width: thin;
