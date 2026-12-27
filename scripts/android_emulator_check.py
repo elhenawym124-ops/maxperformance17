@@ -1,0 +1,154 @@
+"""Opens the published Android apps on an emulator and saves a screenshot of every step.
+
+The repository is public, so this never signs in and never prints a push token.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APPS = {
+    "employee": "online.maxp.app",
+    "courier": "online.maxp.courier",
+    "customer": "online.maxp.customer",
+    "parent": "online.maxp.parent",
+    "portal": "online.maxp.portal",
+}
+ALLOW_IDS = ("permission_allow_button", "permission_allow_foreground_only_button")
+OUT = Path("emulator-report")
+
+
+def adb(*args, binary=False):
+    done = subprocess.run(["adb", *args], capture_output=True, timeout=120)
+    return done.stdout if binary else (done.stdout + done.stderr).decode("utf8", "replace")
+
+
+def shell(command):
+    return adb("shell", command)
+
+
+def shot(name):
+    (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", binary=True))
+
+
+def screen():
+    shell("uiautomator dump /sdcard/ui.xml")
+    try:
+        return [n.attrib for n in ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml", binary=True)).iter("node")]
+    except ET.ParseError:
+        return []
+
+
+def tap(node):
+    left, top, right, bottom = map(int, re.findall(r"\d+", node["bounds"]))
+    shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
+
+
+def texts(nodes):
+    return " | ".join(dict.fromkeys(n["text"].strip() for n in nodes if n.get("text", "").strip()))[:600]
+
+
+def launch(package):
+    shell(f"monkey -p {package} -c android.intent.category.LAUNCHER 1")
+
+
+def allow_permissions(app):
+    asked = []
+    for _ in range(8):
+        nodes = screen()
+        button = next((n for n in nodes if n["resource-id"].endswith(ALLOW_IDS)), None)
+        if not button:
+            break
+        asked.append(next((n["text"] for n in nodes if n["resource-id"].endswith("permission_message")), "?"))
+        shot(f"{app}-permission-{len(asked)}")
+        tap(button)
+        time.sleep(3)
+    return asked
+
+
+def installed(package):
+    info = shell(f"dumpsys package {package}")
+    pick = lambda key: (re.search(rf"{key}=(.+)", info) or [None, "?"])[1].strip()
+    return pick("versionName"), pick("firstInstallTime")
+
+
+def check(app, package):
+    result = {}
+    old, new = Path(f"apks/old/{app}.apk"), Path(f"apks/{app}.apk")
+    if old.exists():
+        adb("install", str(old))
+        launch(package)
+        time.sleep(20)
+        allow_permissions(f"{app}-old")
+        shot(f"{app}-0-old-version")
+        before = installed(package)
+        outcome = adb("install", "-r", str(new)).strip().splitlines()[-1]
+        after = installed(package)
+        result["update"] = f"{outcome}: {before[0]} -> {after[0]}, data kept: {before[1] == after[1]}"
+        shell(f"pm clear {package}")
+    else:
+        result["install"] = adb("install", str(new)).strip().splitlines()[-1] + ": " + installed(package)[0]
+
+    adb("logcat", "-c")
+    launch(package)
+    time.sleep(3)
+    shot(f"{app}-1-start")
+    time.sleep(22)
+    result["permissions asked"] = allow_permissions(app)
+    shot(f"{app}-2-open")
+    nodes = screen()
+    result["first screen"] = texts(nodes)
+    button = next((n for n in nodes if "فتح البوابة مباشرة" in n.get("text", "")), None)
+    if button:
+        tap(button)
+        time.sleep(15)
+        result["permissions asked"] += allow_permissions(f"{app}-portal")
+        shot(f"{app}-3-portal")
+        result["portal screen"] = texts(screen())
+    time.sleep(10)
+    prefs = shell(f"cat /data/data/{package}/shared_prefs/com.google.android.gms.appid.xml")
+    result["push token received"] = "|T|" in prefs
+
+    shell("cmd connectivity airplane-mode enable")
+    shell(f"am force-stop {package}")
+    launch(package)
+    time.sleep(15)
+    shot(f"{app}-4-offline")
+    result["offline screen"] = texts(screen())
+    shell("cmd connectivity airplane-mode disable")
+    time.sleep(30)
+    shot(f"{app}-5-back-online")
+    result["back online"] = texts(screen())
+
+    result["still running"] = bool(shell(f"pidof {package}").strip())
+    crashes = adb("logcat", "-d", "-b", "crash")
+    result["crash"] = crashes[crashes.find("FATAL"):][:800] if package in crashes else "none"
+    shell(f"am force-stop {package}")
+    return result
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    adb("root")
+    time.sleep(5)
+    adb("wait-for-device")
+    webview = re.search(r"Current WebView package.*", shell("dumpsys webviewupdate"))
+    lines = [f"## Android {shell('getprop ro.build.version.release').strip()}", "", webview[0] if webview else "", ""]
+    failed = False
+    for app, package in APPS.items():
+        lines.append(f"### {app}")
+        try:
+            result = check(app, package)
+            failed |= result["crash"] != "none" or not result["still running"]
+        except Exception as error:  # one broken app must not hide the others
+            result, failed = {"error": repr(error)}, True
+        lines += [f"- **{key}:** {value}" for key, value in result.items()] + [""]
+        print("\n".join(lines[-len(result) - 2:]), flush=True)
+    (OUT / "report.md").write_text("\n".join(lines), encoding="utf8")
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(main())
