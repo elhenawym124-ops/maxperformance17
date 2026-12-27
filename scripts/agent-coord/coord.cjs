@@ -394,7 +394,8 @@ if (cmd === 'status') {
     process.exit(5);
   }
 } else if (cmd === 'go-live') {
-  // Ships everything on `dev` to the live site. Without --push it only lists it.
+  // Lists what is on `dev` and not live. `--push <commit>` ships the list that ended at
+  // that commit, so work that reached dev after the user approved waits for the next one.
   const agent = flags.agent || defaultAgent();
   const git = (...args) => {
     const r = runGit(args, root);
@@ -405,28 +406,41 @@ if (cmd === 'status') {
     return r.stdout.trim();
   };
   git('fetch', 'origin', 'main', 'dev');
-  const pending = git('log', '--no-merges', '--format=%h %an: %s', 'origin/main..origin/dev');
+  const tip = git('rev-parse', 'origin/dev');
+  if (flags.push === true) {
+    console.error('GO-LIVE REFUSED: name the commit the user approved: --push <commit>. Run go-live without --push to see it.');
+    process.exit(2);
+  }
+  let target = tip;
+  if (flags.push) {
+    target = git('rev-parse', '--verify', `${flags.push}^{commit}`);
+    if (runGit(['merge-base', '--is-ancestor', target, tip], root).status !== 0) {
+      console.error(`GO-LIVE REFUSED: ${flags.push} is not on dev.`);
+      process.exit(4);
+    }
+  }
+  const pending = git('log', '--no-merges', '--format=%h %an: %s', `origin/main..${target}`);
   if (!pending) {
     console.log('GO-LIVE: nothing to ship, the live site already has everything on dev.');
     process.exit(0);
   }
-  console.log(`On dev and not live yet:\n${pending}`);
+  console.log(`${flags.push ? 'Shipping' : 'On dev and not live yet'}:\n${pending}`);
   if (!flags.push) {
-    console.log('\nAfter the user approves: node scripts/agent-coord/coord.cjs go-live --agent <name> --push');
+    console.log(`\nAfter the user approves this list: node scripts/agent-coord/coord.cjs go-live --agent <name> --push ${tip.slice(0, 10)}`);
     process.exit(0);
   }
-  let target = git('rev-parse', 'origin/dev');
-  if (runGit(['merge-base', '--is-ancestor', 'origin/main', 'origin/dev'], root).status !== 0) {
+  const wholeDev = target === tip;
+  if (runGit(['merge-base', '--is-ancestor', 'origin/main', target], root).status !== 0) {
     // A hotfix went straight to main: join both without touching the working tree.
-    const merged = runGit(['merge-tree', '--write-tree', 'origin/dev', 'origin/main'], root);
+    const merged = runGit(['merge-tree', '--write-tree', target, 'origin/main'], root);
     if (merged.status !== 0) {
       console.error(`GO-LIVE REFUSED: dev and main conflict. Merge origin/main into dev first.\n${merged.stdout}`);
       process.exit(4);
     }
-    target = git('commit-tree', merged.stdout.trim().split('\n')[0], '-p', 'origin/dev', '-p', 'origin/main', '-m', 'Merge main into dev before going live');
+    target = git('commit-tree', merged.stdout.trim().split('\n')[0], '-p', target, '-p', 'origin/main', '-m', 'Merge main into dev before going live');
   }
-  // Both branches or neither, so the next go-live starts from the same point.
-  git('push', '--atomic', 'origin', `${target}:refs/heads/dev`, `${target}:refs/heads/main`);
+  // Both branches or neither. When newer work waits on dev, dev stays where it is.
+  git('push', '--atomic', 'origin', ...(wholeDev ? [`${target}:refs/heads/dev`] : []), `${target}:refs/heads/main`);
   logEvent({ agent, event: 'go-live', repo: root, branch: 'main', commit: target.slice(0, 10) });
   console.log(`GO-LIVE OK: main is now at ${target.slice(0, 10)}. Watch deploy.yml until it finishes.`);
 } else if (cmd === 'log') {

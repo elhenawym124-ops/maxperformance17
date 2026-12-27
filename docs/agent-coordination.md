@@ -17,7 +17,7 @@ node scripts/agent-coord/coord.cjs status                     # القفل ال�
 node scripts/agent-coord/coord.cjs claim --agent <name> --task "<مهمة>" [--scope "<ملفات>"] [--ttl 90]
 node scripts/agent-coord/coord.cjs heartbeat --agent <name>   # للتاسكات الطويلة (>60 دقيقة)
 node scripts/agent-coord/coord.cjs guard --agent <name> --push   # → dev → https://dev.maxp.online
-node scripts/agent-coord/coord.cjs go-live --agent <name>        # يعرض اللي لسه منزلش الموقع؛ --push بعد موافقة المستخدم
+node scripts/agent-coord/coord.cjs go-live --agent <name>        # يعرض اللي لسه منزلش الموقع؛ --push <commit> بعد موافقة المستخدم
 node scripts/agent-coord/coord.cjs release --agent <name> --commit <hash> --note "<ملخص>"
 node scripts/agent-coord/coord.cjs log -n 20                  # عرض السجل
 ```
