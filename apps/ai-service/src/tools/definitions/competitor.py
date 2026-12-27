@@ -143,7 +143,7 @@ class CompetitorAdLibrarySearchInput(BaseModel):
     search_terms: str | None = Field(default=None, description="Brand name or keyword to search in Meta Ad Library")
     page_ids: list[str] | None = Field(default=None, max_length=10, description="Up to 10 Facebook Page IDs to check live ads for")
     countries: list[str] = Field(default_factory=lambda: ["EG"], description="ISO country codes, e.g. ['EG'] or ['EG', 'SA']")
-    ad_active_status: Literal["ACTIVE", "INACTIVE", "ALL"] = Field(default="ACTIVE", description="Filter by live status in Meta Ad Library")
+    ad_active_status: Literal["ACTIVE", "INACTIVE", "ALL"] = Field(default="ACTIVE", description="Filter by live status in Meta Ad Library. A sync always reads every status")
     sync: bool = Field(default=False, description="When competitor_id is set, sync live Meta Ad Library statuses into competitor_ads and emit new/stopped ad alerts")
     limit: int = Field(default=15, ge=1, le=50, description="Maximum number of ads to return")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
@@ -898,6 +898,25 @@ async def competitor_auto_discover(input_data: CompetitorAutoDiscoverInput) -> d
     return result
 
 
+_AD_LIBRARY_EU_COUNTRIES = {
+    "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT",
+    "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB", "UK",
+}
+
+
+def _ad_library_access_message(problem: str, countries: list[str]) -> str:
+    """What to do next. Outside the EU/UK Meta's API returns no commercial ads, so fixing its access is no help there."""
+    if all(c in _AD_LIBRARY_EU_COUNTRIES for c in countries):
+        return (
+            f"{problem} اربط حساب إعلانات فيسبوك من لوحة التحكم، وفعّل Ad Library API من "
+            "https://www.facebook.com/ads/library/api، أو افتح الرابط في adLibraryWebUrl."
+        )
+    return (
+        f"{problem} إصلاح ذلك لا يُظهر الإعلانات التجارية خارج أوروبا (ومنها مصر) لأن واجهة Meta الرسمية لا ترجعها. "
+        "افتح الرابط في adLibraryWebUrl مع إضافة كروم MaxP، أو فعّل SearchApi أو Apify في إعدادات رادار المنافسين."
+    )
+
+
 async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInput) -> dict[str, Any]:
     """Query live Meta Ad Library (/ads_archive) via the platform's official Graph API endpoint."""
     from src.tools.backend_client import BackendAPIError, get_backend_client
@@ -931,11 +950,10 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
                 f"/api/v1/competitors/ads/sync/{competitor_id}",
                 json_body={
                     "companyId": company_id,
-                    "searchTerms": search_terms or None,
+                    # The backend knows the competitor's name and page; our fallback name would narrow its search.
+                    "searchTerms": (input_data.search_terms or "").strip() or None,
                     "pageIds": page_ids or None,
                     "countries": countries_norm,
-                    "adActiveStatus": input_data.ad_active_status,
-                    "limit": input_data.limit,
                 },
             )
             return {
@@ -964,7 +982,7 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
                     "source": "meta_ad_library_live",
                     "synced": False,
                     "status": "META_ADS_TOKEN_REQUIRED",
-                    "message": "حساب إعلانات فيسبوك غير مربوط حالياً. للبحث الحي ومزامنة مكتبة إعلانات Meta، اربط حساب إعلانات فيسبوك من صفحة الإعلانات في لوحة التحكم.",
+                    "message": _ad_library_access_message("حساب إعلانات فيسبوك غير مربوط حالياً.", countries_norm),
                     "adLibraryWebUrl": ad_library_web_url,
                     "savedAds": saved_for_competitor[:5],
                     "savedAdsCount": len(saved_for_competitor),
@@ -977,10 +995,7 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
                     "synced": False,
                     "status": "META_AD_LIBRARY_PERMISSION_REQUIRED",
                     "metaError": msg_str,
-                    "message": (
-                        "تطبيق فيسبوك المربوط لا يملك بعد صلاحية Meta Ad Library API (/ads_archive) — "
-                        "تتطلب Meta توثيق الهوية وتفعيل Ad Library API على التطبيق من https://www.facebook.com/ads/library/api."
-                    ),
+                    "message": _ad_library_access_message("تطبيق فيسبوك المربوط لا يملك صلاحية Meta Ad Library API.", countries_norm),
                     "adLibraryWebUrl": ad_library_web_url,
                     "savedAds": saved_for_competitor[:5],
                     "savedAdsCount": len(saved_for_competitor),
@@ -1035,7 +1050,7 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
                 "success": True,
                 "source": "meta_ad_library_live",
                 "status": "META_ADS_TOKEN_REQUIRED",
-                "message": "حساب إعلانات فيسبوك غير مربوط حالياً. للبحث الحي في مكتبة إعلانات Meta، اربط حساب إعلانات فيسبوك من صفحة الإعلانات في لوحة التحكم، أو افتح رابط مكتبة الإعلانات المباشر أدناه.",
+                "message": _ad_library_access_message("حساب إعلانات فيسبوك غير مربوط حالياً.", countries_norm),
                 "adLibraryWebUrl": ad_library_web_url,
                 "ads": [],
                 "savedAds": saved_ads,
@@ -1049,11 +1064,7 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
                 "source": "meta_ad_library_live",
                 "status": "META_AD_LIBRARY_PERMISSION_REQUIRED",
                 "metaError": msg_str,
-                "message": (
-                    "تطبيق فيسبوك المربوط لا يملك بعد صلاحية Meta Ad Library API (/ads_archive) — "
-                    "تتطلب Meta توثيق الهوية وتفعيل Ad Library API على التطبيق من https://www.facebook.com/ads/library/api "
-                    "(صلاحية ads_read العادية لا تكفي). يمكنك فتح إعلانات المنافس مباشرة عبر الرابط في adLibraryWebUrl."
-                ),
+                "message": _ad_library_access_message("تطبيق فيسبوك المربوط لا يملك صلاحية Meta Ad Library API.", countries_norm),
                 "adLibraryWebUrl": ad_library_web_url,
                 "ads": [],
                 "savedAds": saved_ads,
@@ -1120,7 +1131,8 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
         still_active = sum(1 for a in ads if a["isActive"])
         payload["diff"] = {
             "newAdsCount": new_count,
-            "stoppedAdsCount": stopped_count,
+            # An ACTIVE search never returns a stopped ad, so it cannot count them.
+            "stoppedAdsCount": None if input_data.ad_active_status == "ACTIVE" else stopped_count,
             "activeCount": still_active,
         }
     return payload

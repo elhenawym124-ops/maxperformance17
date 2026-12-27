@@ -69,6 +69,7 @@ const ACTION_LABELS: Record<string, { ar: string; en: string }> = {
   FACEBOOK_ACCOUNT_SWITCHED: { ar: "تبديل حساب", en: "Account switched" },
   FACEBOOK_PRIMARY_ACCOUNT_SWITCHED: { ar: "تغيير الحساب الأساسي", en: "Primary account changed" },
   FACEBOOK_ACCOUNT_DISCONNECTED: { ar: "فصل حساب", en: "Account disconnected" },
+  FACEBOOK_ACCOUNT_DELETED: { ar: "حذف حساب", en: "Account deleted" },
   FACEBOOK_PAGES_DISCONNECTED: { ar: "فصل صفحات", en: "Pages disconnected" },
   FACEBOOK_PAGES_DELETED: { ar: "حذف صفحات", en: "Pages deleted" },
   FACEBOOK_PAGES_RECONNECTED: { ar: "إعادة ربط صفحات", en: "Pages reconnected" },

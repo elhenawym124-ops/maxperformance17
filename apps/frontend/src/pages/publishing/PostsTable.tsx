@@ -8,6 +8,7 @@ import {
   STATUS_FILTERS,
   actionLabelByStatus,
   formatDateTime,
+  postStatusLabel,
 } from "./publishingUtils";
 import { PostStatusPill } from "./StatusPill";
 
@@ -100,7 +101,10 @@ export default function PostsTable({
                   {post.body || "بدون نص"}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                  <PostStatusPill status={post.status} />
+                  <PostStatusPill
+                    status={post.status}
+                    label={postStatusLabel(post)}
+                  />
                   <span>
                     <span className="font-mono tabular-nums">
                       {post.targets.length}

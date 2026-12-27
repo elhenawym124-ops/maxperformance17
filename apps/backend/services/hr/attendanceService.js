@@ -42,6 +42,7 @@ const {
 } = require("./shiftAssignmentResolver");
 // تفعيل بعد تحويل autoDeductionService لاستخدام Prisma
 const autoDeductionService = require("./autoDeductionService");
+const attendanceReports = require("./attendanceReports");
 const whatsAppNotificationService = require("../whatsapp/WhatsAppNotificationService");
 const socketService = require("../socketService");
 const hrNotificationService = require("./hrNotificationService");
@@ -53,6 +54,17 @@ const AUTO_CLOSE_REVIEW_STATUSES = [
   "ADJUSTED",
   "DISMISSED",
 ];
+
+// "ALL" (any case) means no filter. OVERTIME is a UI-only label: attendance on a
+// rest day is stored as WEEKEND with a check-in (see resolveRestDayMetrics).
+function buildStatusWhere(status) {
+  const value = String(status || "ALL").toUpperCase();
+  if (value === "ALL") return {};
+  if (value === "OVERTIME") {
+    return { status: "WEEKEND", checkIn: { not: null } };
+  }
+  return { status: value };
+}
 
 function parseDbDateInput(value, timezone = "Africa/Cairo") {
   if (!value) return null;
@@ -1729,7 +1741,8 @@ class AttendanceService {
       where.companyId = companyId;
 
       if (employeeId) where.userId = employeeId;
-      if (status) where.status = status;
+      const statusWhere = buildStatusWhere(status);
+      Object.assign(where, statusWhere);
 
       const timezone = await this.getCompanyTimezone(companyId);
       const normalizedAutoCloseReviewStatus =
@@ -1853,6 +1866,7 @@ class AttendanceService {
       }
 
       // Map to frontend format (record.employee instead of record.user)
+      let missingCount = 0;
       let mappedRecords = records.map((record) => {
         const { user, autoCloseAudit, ...rest } = record;
         return {
@@ -1882,10 +1896,9 @@ class AttendanceService {
         isSingleDay &&
         isTodayDate &&
         !employeeId &&
-        (!status || status === "ABSENT") &&
+        (!statusWhere.status || statusWhere.status === "ABSENT") &&
         !autoClosedFilterEnabled &&
         !normalizedAutoCloseReviewStatus &&
-        pageNum === 1 &&
         companyId
       ) {
         const activeUserIds =
@@ -1893,21 +1906,33 @@ class AttendanceService {
             ? validUserIds
             : await this.getActiveCompanyUserIds(companyId);
 
-        const allUsers = await executeWithRetry(async () => {
-          return await this.prisma.user.findMany({
-            where: {
-              id: { in: activeUserIds },
-              isActive: true,
-              employeeNumber: { not: null },
-            },
-            include: {
-              departmentRelation: { select: { name: true } },
-            },
-          });
+        // نقارن بكل سجلات اليوم، لا بالصفحة المعروضة ولا بفلتر الحالة،
+        // وإلا ظهر الموظف الحاضر غائبًا.
+        const [allUsers, dayAttendance] = await executeWithRetry(async () => {
+          return await Promise.all([
+            this.prisma.user.findMany({
+              where: {
+                id: { in: activeUserIds },
+                isActive: true,
+                employeeNumber: { not: null },
+              },
+              include: {
+                departmentRelation: { select: { name: true } },
+              },
+            }),
+            this.prisma.attendance.findMany({
+              where: {
+                companyId,
+                date: where.date,
+                userId: { in: activeUserIds },
+              },
+              select: { userId: true },
+            }),
+          ]);
         });
 
         // دمج الموظفين اللي مسجلوش حضور
-        const hasAttendanceIds = new Set(mappedRecords.map((r) => r.userId));
+        const hasAttendanceIds = new Set(dayAttendance.map((r) => r.userId));
         const missingUserRecords = allUsers
           .filter((u) => !hasAttendanceIds.has(u.id))
           .map((user) => ({
@@ -1928,7 +1953,10 @@ class AttendanceService {
             },
           }));
 
-        mappedRecords = [...mappedRecords, ...missingUserRecords];
+        missingCount = missingUserRecords.length;
+        if (pageNum === 1) {
+          mappedRecords = [...mappedRecords, ...missingUserRecords];
+        }
       }
 
       const autoCloseSummary = autoCloseAuditTableAvailable
@@ -1944,8 +1972,6 @@ class AttendanceService {
           )
         : this.getDefaultAutoCloseSummary();
 
-      const calculatedTotal = Math.max(total, mappedRecords.length);
-
       return {
         records: mappedRecords,
         timezone,
@@ -1953,8 +1979,9 @@ class AttendanceService {
         pagination: {
           page: pageNum,
           limit: limitNum,
-          total: calculatedTotal,
-          totalPages: Math.ceil(calculatedTotal / limitNum),
+          total: total + missingCount,
+          // الغائبون بلا سجل يُعرضون كلهم في الصفحة الأولى، فلا يضيفون صفحات
+          totalPages: Math.ceil(total / limitNum) || (missingCount ? 1 : 0),
         },
       };
     } catch (error) {
@@ -2885,57 +2912,14 @@ class AttendanceService {
       const startDate = new Date(year, month - 1, 1);
       const endDate = new Date(year, month, 0, 23, 59, 59);
 
-      const userWhere = {
-        employeeNumber: { not: null },
-        OR: [
-          { companyId },
-          { userCompanies: { some: { companyId, isActive: true } } },
-        ],
-      };
-
-      if (employeeId) userWhere.id = employeeId;
-      if (departmentId) userWhere.departmentId = departmentId;
-
-      // 1. Get all relevant employees (from User table)
-      const activeEmployees = await this.prisma.user.findMany({
-        where: userWhere,
-        include: {
-          departmentRelation: {
-            select: { id: true, name: true },
-          },
-          positionRelation: {
-            select: { title: true },
-          },
-        },
-      });
-
-      const totalEmployeesCount = activeEmployees.length;
-      if (totalEmployeesCount === 0) {
-        return {
-          totalEmployees: 0,
-          presentDays: 0,
-          absentDays: 0,
-          lateDays: 0,
-          averageWorkHours: 0,
-          attendanceRate: 0,
-          totalOvertimeHours: 0,
-          byDepartment: [],
-          employees: [],
-        };
-      }
-
-      // 2. Get attendance records for the period
-      const attendance = await this.prisma.attendance.findMany({
-        where: {
-          companyId,
-          date: {
-            gte: startDate,
-            lte: endDate,
-          },
-          userId: employeeId
-            ? employeeId
-            : { in: activeEmployees.map((e) => e.id) },
-        },
+      const timezone = await this.getCompanyTimezone(companyId);
+      const { employees } = await attendanceReports.loadMonth(this.prisma, {
+        companyId,
+        year,
+        month,
+        timezone,
+        employeeId,
+        departmentId,
       });
 
       let overtimeRows = [];
@@ -2948,7 +2932,7 @@ class AttendanceService {
               startedAt: { gte: startDate, lte: endDate },
               userId: employeeId
                 ? employeeId
-                : { in: activeEmployees.map((e) => e.id) },
+                : { in: employees.map((e) => e.id) },
             },
           });
         }
@@ -2982,57 +2966,24 @@ class AttendanceService {
 
       // 3. Process data per employee
       const employeeStats = {};
-      activeEmployees.forEach((emp) => {
+      employees.forEach((emp) => {
         employeeStats[emp.id] = {
           id: emp.id,
           userId: emp.id,
-          name: `${emp.firstName} ${emp.lastName}`,
+          name: emp.name,
           employeeNumber: emp.employeeNumber,
-          department: emp.departmentRelation?.name || "بدون قسم",
-          departmentId: emp.departmentRelation?.id,
-          position: emp.positionRelation?.title || "-",
-          presentDays: 0,
-          lateDays: 0,
-          absentDays: 0,
-          totalWorkHours: 0,
-          totalLateMinutes: 0,
-          attendanceRate: 0,
+          department: emp.department,
+          departmentId: emp.departmentId,
+          position: emp.position,
+          presentDays: emp.totals.present + emp.totals.late,
+          lateDays: emp.totals.late,
+          absentDays: emp.totals.absent,
+          totalWorkHours: emp.workHours,
+          totalLateMinutes: emp.lateMinutes,
+          attendanceRate: attendanceReports.attendanceRate(emp.totals),
           overtimeHours: 0,
           overtimeSessions: [],
         };
-      });
-
-      // Track occurrences for global stats
-      let totalPresent = 0;
-      let totalLate = 0;
-      let totalAbsent = 0;
-      let totalWorkHoursSum = 0;
-
-      attendance.forEach((record) => {
-        const stats = employeeStats[record.userId];
-        if (!stats) return;
-
-        if (
-          record.status === "PRESENT" ||
-          record.status === "LATE" ||
-          record.status === "REMOTE"
-        ) {
-          stats.presentDays++;
-          totalPresent++;
-        } else if (record.status === "ABSENT") {
-          stats.absentDays++;
-          totalAbsent++;
-        }
-
-        if (record.status === "LATE") {
-          stats.lateDays++;
-          totalLate++;
-        }
-
-        const workH = parseFloat(record.workHours) || 0;
-        stats.totalWorkHours += workH;
-        totalWorkHoursSum += workH;
-        stats.totalLateMinutes += record.lateMinutes || 0;
       });
 
       let totalOvertimeHours = 0;
@@ -3057,62 +3008,41 @@ class AttendanceService {
         });
       });
 
-      // Calculate rates per employee (assuming 22 working days if month is not full yet or using month total days)
-      const daysInMonth = endDate.getDate();
       Object.values(employeeStats).forEach((stats) => {
-        stats.attendanceRate =
-          daysInMonth > 0
-            ? parseFloat(((stats.presentDays / daysInMonth) * 100).toFixed(1))
-            : 0;
         stats.overtimeHours = Math.round(stats.overtimeHours * 100) / 100;
-        // If they have 0 present but it's middle of month, maybe handle differently, but this is a simple report
       });
 
-      // 4. Calculate Department Breakdown
-      const departmentData = {};
-      Object.values(employeeStats).forEach((stats) => {
-        const deptName = stats.department;
-        if (!departmentData[deptName]) {
-          departmentData[deptName] = {
-            department: deptName,
-            employees: 0,
-            totalPresent: 0,
-            totalDays: 0,
-          };
-        }
-        departmentData[deptName].employees++;
-        departmentData[deptName].totalPresent += stats.presentDays;
-        departmentData[deptName].totalDays += daysInMonth;
+      // 4. Department breakdown
+      const departments = new Map();
+      employees.forEach((emp) => {
+        departments.set(emp.department, [
+          ...(departments.get(emp.department) || []),
+          emp,
+        ]);
       });
-
-      const byDepartment = Object.values(departmentData).map((dept) => ({
-        department: dept.department,
-        employees: dept.employees,
-        rate:
-          dept.totalDays > 0
-            ? parseFloat(
-                ((dept.totalPresent / dept.totalDays) * 100).toFixed(1),
-              )
-            : 0,
+      const rateOf = (group) =>
+        attendanceReports.attendanceRate(attendanceReports.sumTotals(group)) ?? 0;
+      const byDepartment = [...departments].map(([department, group]) => ({
+        department,
+        employees: group.length,
+        rate: rateOf(group),
       }));
 
-      // 5. Global Aggregates
-      const totalPotentialDays = totalEmployeesCount * daysInMonth;
-      const globalAttendanceRate =
-        totalPotentialDays > 0
-          ? parseFloat(((totalPresent / totalPotentialDays) * 100).toFixed(1))
-          : 0;
+      // 5. Global aggregates
+      const totals = attendanceReports.sumTotals(employees);
+      const totalWorkHours = employees.reduce((sum, e) => sum + e.workHours, 0);
+      const totalDaysWorked = employees.reduce((sum, e) => sum + e.daysWorked, 0);
 
       return {
-        totalEmployees: totalEmployeesCount,
-        presentDays: totalPresent,
-        absentDays: totalAbsent,
-        lateDays: totalLate,
+        totalEmployees: employees.length,
+        presentDays: totals.present + totals.late,
+        absentDays: totals.absent,
+        lateDays: totals.late,
         averageWorkHours:
-          totalPresent > 0
-            ? parseFloat((totalWorkHoursSum / totalPresent).toFixed(1))
+          totalDaysWorked > 0
+            ? parseFloat((totalWorkHours / totalDaysWorked).toFixed(1))
             : 0,
-        attendanceRate: globalAttendanceRate,
+        attendanceRate: rateOf(employees),
         totalOvertimeHours: Math.round(totalOvertimeHours * 100) / 100,
         byDepartment,
         employees: Object.values(employeeStats),
@@ -3124,8 +3054,60 @@ class AttendanceService {
   }
 
   /**
+   * تقرير أيام الغياب المعروض في شاشة التقارير
+   */
+  async getAbsentDaysScreenReport(
+    companyId,
+    year,
+    month,
+    employeeId = null,
+    departmentId = null,
+  ) {
+    try {
+      const timezone = await this.getCompanyTimezone(companyId);
+      const { days, employees } = await attendanceReports.loadMonth(this.prisma, {
+        companyId,
+        year,
+        month,
+        timezone,
+        employeeId,
+        departmentId,
+      });
+      const totals = attendanceReports.sumTotals(employees);
+
+      return {
+        month,
+        year,
+        totalEmployees: employees.length,
+        totalAbsentDays: totals.absent,
+        totalWorkingDays: days.filter((d) => d.isWorkingDay && !d.isHoliday).length,
+        attendanceRate: attendanceReports.attendanceRate(totals) ?? 0,
+        employees: employees
+          .map((emp) => ({
+            id: emp.id,
+            userId: emp.id,
+            name: emp.name,
+            employeeNumber: emp.employeeNumber,
+            department: emp.department,
+            departmentId: emp.departmentId,
+            position: emp.position,
+            absentDays: emp.totals.absent,
+            absentDates: emp.absentDates,
+            halfDayDates: emp.halfDayDates,
+            attendanceRate: attendanceReports.attendanceRate(emp.totals),
+          }))
+          .sort((a, b) => b.absentDays - a.absentDays),
+      };
+    } catch (error) {
+      console.error("❌ Error getting absent days screen report:", error);
+      throw error;
+    }
+  }
+
+  /**
    * تقرير أيام الغياب التفصيلي لكل موظف
    * يعرض التواريخ الفعلية لأيام الغياب في الشهر
+   * Rewards eligibility is decided from this one: the screen uses getAbsentDaysScreenReport.
    */
   async getAbsentDaysReport(
     companyId,
@@ -3341,241 +3323,47 @@ class AttendanceService {
   ) {
     try {
       const timezone = await this.getCompanyTimezone(companyId);
-
-      const settings = await this.prisma.hRSettings.findUnique({
-        where: { companyId },
-        select: { workDays: true, publicHolidays: true },
+      const { days, employees } = await attendanceReports.loadMonth(this.prisma, {
+        companyId,
+        year,
+        month,
+        timezone,
+        employeeId,
+        departmentId,
       });
-
-      let workDaysConfig = [1, 2, 3, 4, 5];
-      try {
-        if (settings?.workDays) {
-          workDaysConfig =
-            typeof settings.workDays === "string"
-              ? JSON.parse(settings.workDays)
-              : settings.workDays;
-        }
-      } catch (e) {
-        console.error("⚠️ [Sheet] Error parsing workDays:", e);
-      }
-
-      let publicHolidays = [];
-      try {
-        if (settings?.publicHolidays) {
-          publicHolidays = JSON.parse(settings.publicHolidays);
-        }
-      } catch (e) {
-        console.error("⚠️ [Sheet] Error parsing publicHolidays:", e);
-      }
-
-      const holidaySet = new Set(
-        (Array.isArray(publicHolidays) ? publicHolidays : []).map((h) =>
-          String(h).split("T")[0],
-        ),
-      );
-
-      const dateKeyOf = (d) => getDateStringInTimezone(new Date(d), timezone);
-      const timeOf = (d) => {
-        if (!d) return null;
-        return new Intl.DateTimeFormat("en-GB", {
-          timeZone: timezone,
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        }).format(new Date(d));
-      };
-
-      const now = new Date();
-      const isCurrentMonth =
-        now.getFullYear() === year && now.getMonth() + 1 === month;
-      const daysInMonth = new Date(year, month, 0).getDate();
-      const limitDay = isCurrentMonth ? now.getDate() : daysInMonth;
-
-      const days = [];
-      for (let day = 1; day <= limitDay; day++) {
-        const date = new Date(year, month - 1, day);
-        const key = dateKeyOf(date);
-        days.push({
-          day,
-          date: key,
-          weekday: new Intl.DateTimeFormat("ar-EG", {
-            weekday: "short",
-          }).format(date),
-          isWorkingDay: workDaysConfig.includes(date.getDay()),
-          isHoliday: holidaySet.has(key),
-        });
-      }
-
-      const userWhere = {
-        employeeNumber: { not: null },
-        OR: [
-          { companyId },
-          { userCompanies: { some: { companyId, isActive: true } } },
-        ],
-      };
-      if (employeeId) userWhere.id = employeeId;
-      if (departmentId) userWhere.departmentId = departmentId;
-
-      const activeEmployees = await this.prisma.user.findMany({
-        where: userWhere,
-        include: {
-          departmentRelation: { select: { id: true, name: true } },
-          positionRelation: { select: { title: true } },
-        },
+      const timeFormat = new Intl.DateTimeFormat("en-GB", {
+        timeZone: timezone,
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
       });
-
-      if (activeEmployees.length === 0) {
-        return {
-          month,
-          year,
-          days,
-          totalEmployees: 0,
-          totals: { present: 0, late: 0, absent: 0, leave: 0 },
-          employees: [],
-        };
-      }
-
-      const startDate = new Date(year, month - 1, 1);
-      const endDate = new Date(year, month, 0, 23, 59, 59);
-
-      const attendanceRecords = await this.prisma.attendance.findMany({
-        where: {
-          companyId,
-          date: { gte: startDate, lte: endDate },
-          userId: employeeId
-            ? employeeId
-            : { in: activeEmployees.map((e) => e.id) },
-        },
-        select: {
-          userId: true,
-          date: true,
-          status: true,
-          checkIn: true,
-          checkOut: true,
-          lateMinutes: true,
-          earlyLeaveMinutes: true,
-          workHours: true,
-        },
-      });
-
-      const attendanceByUser = {};
-      attendanceRecords.forEach((r) => {
-        if (!attendanceByUser[r.userId]) attendanceByUser[r.userId] = {};
-        attendanceByUser[r.userId][dateKeyOf(r.date)] = r;
-      });
-
-      const approvedLeaves = await this.prisma.leaveRequest.findMany({
-        where: {
-          companyId,
-          status: "APPROVED",
-          userId: employeeId
-            ? employeeId
-            : { in: activeEmployees.map((e) => e.id) },
-          startDate: { lte: endDate },
-          endDate: { gte: startDate },
-        },
-        select: { userId: true, startDate: true, endDate: true },
-      });
-
-      const leaveByUser = {};
-      approvedLeaves.forEach((l) => {
-        if (!leaveByUser[l.userId]) leaveByUser[l.userId] = new Set();
-        let cur = new Date(l.startDate);
-        const last = new Date(l.endDate);
-        while (cur <= last) {
-          leaveByUser[l.userId].add(dateKeyOf(cur));
-          cur.setDate(cur.getDate() + 1);
-        }
-      });
-
-      let totalPresent = 0;
-      let totalLate = 0;
-      let totalAbsent = 0;
-      let totalLeave = 0;
-
-      const employees = activeEmployees
-        .map((emp) => {
-          const hireDate = emp.hireDate ? dateKeyOf(emp.hireDate) : null;
-          const attended = attendanceByUser[emp.id] || {};
-          const leaves = leaveByUser[emp.id] || new Set();
-
-          let present = 0;
-          let late = 0;
-          let absent = 0;
-          let leaveDays = 0;
-
-          const cells = days.map((d) => {
-            if (hireDate && d.date < hireDate) {
-              return {
-                status: "BEFORE_HIRE",
-                checkIn: null,
-                checkOut: null,
-                lateMinutes: 0,
-              };
-            }
-            if (d.isHoliday) {
-              return { status: "HOLIDAY", checkIn: null, checkOut: null, lateMinutes: 0 };
-            }
-            if (!d.isWorkingDay) {
-              return { status: "WEEKEND", checkIn: null, checkOut: null, lateMinutes: 0 };
-            }
-            if (leaves.has(d.date)) {
-              leaveDays++;
-              return { status: "LEAVE", checkIn: null, checkOut: null, lateMinutes: 0 };
-            }
-
-            const rec = attended[d.date];
-            if (!rec || rec.status === "ABSENT") {
-              absent++;
-              return {
-                status: "ABSENT",
-                checkIn: rec ? timeOf(rec.checkIn) : null,
-                checkOut: rec ? timeOf(rec.checkOut) : null,
-                lateMinutes: rec?.lateMinutes || 0,
-              };
-            }
-
-            const st =
-              rec.status === "LATE"
-                ? "LATE"
-                : rec.status === "REMOTE"
-                  ? "REMOTE"
-                  : "PRESENT";
-            if (st === "LATE") late++;
-            else present++;
-
-            return {
-              status: st,
-              checkIn: timeOf(rec.checkIn),
-              checkOut: timeOf(rec.checkOut),
-              lateMinutes: rec.lateMinutes || 0,
-            };
-          });
-
-          totalPresent += present;
-          totalLate += late;
-          totalAbsent += absent;
-          totalLeave += leaveDays;
-
-          return {
-            id: emp.id,
-            name: `${emp.firstName} ${emp.lastName}`,
-            employeeNumber: emp.employeeNumber,
-            department: emp.departmentRelation?.name || "بدون قسم",
-            position: emp.positionRelation?.title || "-",
-            totals: { present, late, absent, leave: leaveDays },
-            cells,
-          };
-        })
-        .sort((a, b) => a.department.localeCompare(b.department, "ar") || a.name.localeCompare(b.name, "ar"));
+      const timeOf = (d) => (d ? timeFormat.format(new Date(d)) : null);
 
       return {
         month,
         year,
         days,
         totalEmployees: employees.length,
-        totals: { present: totalPresent, late: totalLate, absent: totalAbsent, leave: totalLeave },
-        employees,
+        totals: attendanceReports.sumTotals(employees),
+        employees: employees
+          .map((emp) => ({
+            id: emp.id,
+            name: emp.name,
+            employeeNumber: emp.employeeNumber,
+            department: emp.department,
+            position: emp.position,
+            totals: emp.totals,
+            cells: emp.cells.map((cell) => ({
+              ...cell,
+              checkIn: timeOf(cell.checkIn),
+              checkOut: timeOf(cell.checkOut),
+            })),
+          }))
+          .sort(
+            (a, b) =>
+              a.department.localeCompare(b.department, "ar") ||
+              a.name.localeCompare(b.name, "ar"),
+          ),
       };
     } catch (error) {
       console.error("❌ Error getting monthly attendance sheet:", error);
@@ -3608,7 +3396,7 @@ class AttendanceService {
         autoClosedOnly === true || autoClosedOnly === "true";
 
       if (employeeId) where.userId = employeeId;
-      if (status && status !== "ALL") where.status = status;
+      Object.assign(where, buildStatusWhere(status));
 
       if (startDate || endDate) {
         where.date = {};

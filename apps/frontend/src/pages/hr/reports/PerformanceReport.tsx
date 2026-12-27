@@ -1,43 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
-  Award,
-  TrendingUp,
-  Target,
-  Download,
-  RefreshCw,
-  Users,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
-import { Button } from "../../../components/ui/button";
-import { Label } from "../../../components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../../components/ui/select";
-import { Progress } from "../../../components/ui/progress";
-import api from "../../../services/api";
-import { toast } from "sonner";
-import { tToast } from "../../../utils/i18n-toast";
+  CsvRows,
+  MonthlyReport,
+  Row,
+  Section,
+  Stat,
+  StatGrid,
+  percentOf,
+} from "./MonthlyReport";
 
-interface PerformanceReport {
+interface PerformanceReportData {
   totalReviews: number;
   averageScore: number;
   excellentCount: number;
   goodCount: number;
+  acceptableCount: number;
   needsImprovementCount: number;
-  byDepartment: {
-    department: string;
-    avgScore: number;
-    reviews: number;
-  }[];
-  topPerformers: {
-    name: string;
-    score: number;
-    department: string;
-  }[];
+  byDepartment: { department: string; avgScore: number; reviews: number }[];
+  topPerformers: { name: string; score: number; department: string }[];
   goalsAchievement: {
     total: number;
     completed: number;
@@ -46,302 +26,98 @@ interface PerformanceReport {
   };
 }
 
-const months = [
-  "يناير",
-  "فبراير",
-  "مارس",
-  "أبريل",
-  "مايو",
-  "يونيو",
-  "يوليو",
-  "أغسطس",
-  "سبتمبر",
-  "أكتوبر",
-  "نوفمبر",
-  "ديسمبر",
+const levels = (r: PerformanceReportData): Array<[string, number]> => [
+  ["ممتاز", r.excellentCount],
+  ["جيد", r.goodCount],
+  ["مقبول", r.acceptableCount],
+  ["يحتاج تحسين", r.needsImprovementCount],
 ];
 
-const PerformanceReport: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(
-    currentDate.getMonth() + 1,
-  );
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
-  const [report, setReport] = useState<PerformanceReport | null>(null);
+const goals = ({ goalsAchievement: g }: PerformanceReportData): Array<[string, number]> => [
+  ["مكتملة", g.completed],
+  ["قيد التنفيذ", g.inProgress],
+  ["لم تبدأ", g.notStarted],
+];
 
-  useEffect(() => {
-    fetchReport();
-  }, [selectedMonth, selectedYear]);
+const toCsv = (r: PerformanceReportData): CsvRows => [
+  ["التقييم", "العدد"],
+  ...levels(r),
+  ["متوسط الأداء من 5", r.totalReviews > 0 ? r.averageScore.toFixed(1) : "—"],
+  [],
+  ["الأهداف", "العدد"],
+  ...goals(r),
+  ["الإجمالي", r.goalsAchievement.total],
+  [],
+  ["القسم", "عدد التقييمات", "المتوسط من 5"],
+  ...r.byDepartment.map((d) => [d.department, d.reviews, d.avgScore.toFixed(1)]),
+  [],
+  ["أفضل الموظفين", "القسم", "المتوسط من 5"],
+  ...r.topPerformers.map((p) => [p.name, p.department, p.score.toFixed(1)]),
+];
 
-  const fetchReport = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({
-        month: selectedMonth.toString(),
-        year: selectedYear.toString(),
-      });
-
-      const response = await api.get(`/hr/reports/performance?${params}`);
-      setReport(response.data?.report || null);
-    } catch (error) {
-      console.error("Error fetching report:", error);
-      tToast.error("PerformanceReport.failed_fetch_78fc");
-      setReport(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleExport = async () => {
-    tToast.success("PerformanceReport.msg_bbfd");
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap gap-4 items-end">
-            <div className="space-y-2">
-              <Label>الشهر</Label>
-              <Select
-                value={selectedMonth.toString()}
-                onValueChange={(v) => setSelectedMonth(parseInt(v))}
-              >
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {months.map((month, index) => (
-                    <SelectItem key={index} value={(index + 1).toString()}>
-                      {month}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>السنة</Label>
-              <Select
-                value={selectedYear.toString()}
-                onValueChange={(v) => setSelectedYear(parseInt(v))}
-              >
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[2023, 2024, 2025, 2026].map((year) => (
-                    <SelectItem key={year} value={year.toString()}>
-                      {year}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex gap-2 me-auto">
-              <Button variant="outline" onClick={fetchReport}>
-                <RefreshCw className="h-4 w-4 ms-2" />
-                تحديث
-              </Button>
-              <Button variant="outline" onClick={handleExport}>
-                <Download className="h-4 w-4 ms-2" />
-                تصدير
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      ) : (
-        report && (
+const PerformanceReport: React.FC = () => (
+  <MonthlyReport<PerformanceReportData>
+    name="performance"
+    emptyText="لا توجد تقييمات أو أهداف في هذا الشهر"
+    isEmpty={(r) => r.totalReviews === 0 && r.goalsAchievement.total === 0}
+    toCsv={toCsv}
+  >
+    {(r) => (
+      <>
+        {r.totalReviews > 0 && (
           <>
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <Card className="bg-gradient-to-br from-primary to-primary text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-white/90 text-sm">متوسط الأداء</p>
-                      <h3 className="text-3xl font-bold mt-1">
-                        {report.averageScore.toFixed(1)}/5
-                      </h3>
-                    </div>
-                    <Award className="h-10 w-10 opacity-80" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">ممتاز</p>
-                      <h3 className="text-3xl font-bold mt-1 text-success">
-                        {report.excellentCount}
-                      </h3>
-                    </div>
-                    <TrendingUp className="h-10 w-10 text-success" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">جيد</p>
-                      <h3 className="text-3xl font-bold mt-1 text-primary">
-                        {report.goodCount}
-                      </h3>
-                    </div>
-                    <Users className="h-10 w-10 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">يحتاج تحسين</p>
-                      <h3 className="text-3xl font-bold mt-1 text-warning">
-                        {report.needsImprovementCount}
-                      </h3>
-                    </div>
-                    <Target className="h-10 w-10 text-warning" />
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Goals Achievement */}
-            <Card>
-              <CardHeader>
-                <CardTitle>إنجاز الأهداف</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="text-center p-4 bg-muted dark:bg-muted rounded-lg">
-                    <p className="text-sm text-muted-foreground">إجمالي الأهداف</p>
-                    <h4 className="text-2xl font-bold mt-1">
-                      {report.goalsAchievement.total}
-                    </h4>
-                  </div>
-                  <div className="text-center p-4 bg-success/10 dark:bg-success/20 rounded-lg">
-                    <p className="text-sm text-success dark:text-success">
-                      مكتملة
-                    </p>
-                    <h4 className="text-2xl font-bold mt-1 text-success">
-                      {report.goalsAchievement.completed}
-                    </h4>
-                  </div>
-                  <div className="text-center p-4 bg-primary/10 dark:bg-primary/20 rounded-lg">
-                    <p className="text-sm text-primary dark:text-primary">
-                      قيد التنفيذ
-                    </p>
-                    <h4 className="text-2xl font-bold mt-1 text-primary">
-                      {report.goalsAchievement.inProgress}
-                    </h4>
-                  </div>
-                  <div className="text-center p-4 bg-muted dark:bg-muted rounded-lg">
-                    <p className="text-sm text-muted-foreground">لم تبدأ</p>
-                    <h4 className="text-2xl font-bold mt-1">
-                      {report.goalsAchievement.notStarted}
-                    </h4>
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <Progress
-                    value={
-                      (report.goalsAchievement.completed /
-                        report.goalsAchievement.total) *
-                      100
-                    }
-                    className="h-3"
-                  />
-                  <p className="text-sm text-muted-foreground mt-2 text-center">
-                    نسبة الإنجاز:{" "}
-                    {(
-                      (report.goalsAchievement.completed /
-                        report.goalsAchievement.total) *
-                      100
-                    ).toFixed(1)}
-                    %
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* By Department */}
-            <Card>
-              <CardHeader>
-                <CardTitle>الأداء حسب القسم</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {report.byDepartment.map((dept, index) => (
-                    <div key={index} className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium">{dept.department}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {dept.reviews} تقييم • {dept.avgScore.toFixed(1)}/5
-                        </span>
-                      </div>
-                      <Progress
-                        value={(dept.avgScore / 5) * 100}
-                        className="h-2"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Top Performers */}
-            <Card>
-              <CardHeader>
-                <CardTitle>أفضل الموظفين أداءً</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {report.topPerformers.map((performer, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between p-3 bg-muted dark:bg-muted rounded-lg"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-gradient-to-br from-warning to-warning rounded-full flex items-center justify-center text-white font-bold">
-                          {index + 1}
-                        </div>
-                        <div>
-                          <p className="font-medium">{performer.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {performer.department}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-success">
-                          {performer.score.toFixed(1)}/5
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+            <StatGrid>
+              <Stat label="متوسط الأداء" value={`${r.averageScore.toFixed(1)} من 5`} tone="primary" />
+              <Stat label="عدد التقييمات" value={r.totalReviews} />
+            </StatGrid>
+            <Section title="مستويات التقييم">
+              {levels(r).map(([label, count]) => (
+                <Row key={label} name={label} value={count} percent={percentOf(count, r.totalReviews)} />
+              ))}
+            </Section>
           </>
-        )
-      )}
-    </div>
-  );
-};
+        )}
+
+        {r.goalsAchievement.total > 0 && (
+          <Section title="إنجاز الأهداف">
+            {goals(r).map(([label, count]) => (
+              <Row
+                key={label}
+                name={label}
+                value={`${count} من ${r.goalsAchievement.total}`}
+                percent={percentOf(count, r.goalsAchievement.total)}
+              />
+            ))}
+          </Section>
+        )}
+
+        {r.totalReviews > 0 && (
+          <>
+            <Section title="الأداء حسب القسم">
+              {r.byDepartment.map((d) => (
+                <Row
+                  key={d.department}
+                  name={d.department}
+                  value={`${d.reviews} تقييم • ${d.avgScore.toFixed(1)} من 5`}
+                  percent={percentOf(d.avgScore, 5)}
+                />
+              ))}
+            </Section>
+            <Section title="أفضل الموظفين أداءً">
+              {r.topPerformers.map((p, index) => (
+                <Row
+                  key={index}
+                  name={p.name}
+                  detail={p.department}
+                  value={<strong className="text-success">{p.score.toFixed(1)} من 5</strong>}
+                />
+              ))}
+            </Section>
+          </>
+        )}
+      </>
+    )}
+  </MonthlyReport>
+);
 
 export default PerformanceReport;

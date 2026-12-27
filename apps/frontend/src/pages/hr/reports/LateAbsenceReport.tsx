@@ -1,28 +1,24 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
-  AlertTriangle,
-  Clock,
-  UserX,
-  Download,
-  RefreshCw,
-  TrendingDown,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
-import { Button } from "../../../components/ui/button";
-import { Label } from "../../../components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../../components/ui/select";
-import { Progress } from "../../../components/ui/progress";
-import api from "../../../services/api";
-import { toast } from "sonner";
-import { tToast } from "../../../utils/i18n-toast";
+  CsvRows,
+  MonthlyReport,
+  Row,
+  Section,
+  Stat,
+  StatGrid,
+  percentOf,
+} from "./MonthlyReport";
 
-interface LateAbsenceReport {
+interface LateAbsenceEmployee {
+  id: string;
+  name: string;
+  department: string;
+  lateCount: number;
+  totalMinutes: number;
+  absenceCount: number;
+}
+
+interface LateAbsenceReportData {
   totalLateArrivals: number;
   totalAbsences: number;
   totalLateMinutes: number;
@@ -33,337 +29,93 @@ interface LateAbsenceReport {
     absenceCount: number;
     avgLateMinutes: number;
   }[];
-  frequentLateEmployees: {
-    name: string;
-    lateCount: number;
-    totalMinutes: number;
-    department: string;
-  }[];
-  frequentAbsentEmployees: {
-    name: string;
-    absenceCount: number;
-    department: string;
-  }[];
-  byDayOfWeek: {
-    day: string;
-    lateCount: number;
-    absenceCount: number;
-  }[];
+  employees: LateAbsenceEmployee[];
+  byDayOfWeek: { day: string; lateCount: number; absenceCount: number }[];
 }
 
-const months = [
-  "يناير",
-  "فبراير",
-  "مارس",
-  "أبريل",
-  "مايو",
-  "يونيو",
-  "يوليو",
-  "أغسطس",
-  "سبتمبر",
-  "أكتوبر",
-  "نوفمبر",
-  "ديسمبر",
+const TOP = 5;
+
+const most = (employees: LateAbsenceEmployee[], key: "lateCount" | "absenceCount") =>
+  employees
+    .filter((e) => e[key] > 0)
+    .sort((a, b) => b[key] - a[key] || b.totalMinutes - a.totalMinutes)
+    .slice(0, TOP);
+
+const toCsv = (r: LateAbsenceReportData): CsvRows => [
+  ["الموظف", "القسم", "مرات التأخير", "دقائق التأخير", "أيام الغياب"],
+  ...r.employees.map((e) => [e.name, e.department, e.lateCount, e.totalMinutes, e.absenceCount]),
+  ["الإجمالي", "", r.totalLateArrivals, r.totalLateMinutes, r.totalAbsences],
+  [],
+  ["اليوم", "مرات التأخير", "أيام الغياب"],
+  ...r.byDayOfWeek.map((d) => [d.day, d.lateCount, d.absenceCount]),
 ];
 
-const LateAbsenceReport: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(
-    currentDate.getMonth() + 1,
-  );
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
-  const [report, setReport] = useState<LateAbsenceReport | null>(null);
+const LateAbsenceReport: React.FC = () => (
+  <MonthlyReport<LateAbsenceReportData>
+    name="late-absence"
+    emptyText="لا يوجد تأخير أو غياب في هذا الشهر"
+    isEmpty={(r) => r.employees.length === 0}
+    toCsv={toCsv}
+  >
+    {(r) => {
+      const busiest = Math.max(...r.byDayOfWeek.map((d) => d.lateCount + d.absenceCount));
+      const late = most(r.employees, "lateCount");
+      const absent = most(r.employees, "absenceCount");
+      return (
+        <>
+          <StatGrid>
+            <Stat label="مرات التأخير" value={r.totalLateArrivals} tone="destructive" />
+            <Stat label="أيام الغياب" value={r.totalAbsences} tone="warning" />
+            <Stat label="إجمالي دقائق التأخير" value={r.totalLateMinutes} />
+            <Stat label="متوسط التأخير" value={`${r.averageLateMinutes} دقيقة`} />
+          </StatGrid>
 
-  useEffect(() => {
-    fetchReport();
-  }, [selectedMonth, selectedYear]);
+          <Section title="التأخير والغياب حسب القسم">
+            {r.byDepartment.map((d) => (
+              <Row
+                key={d.department}
+                name={d.department}
+                value={`${d.lateCount} تأخير • ${d.absenceCount} يوم غياب • متوسط ${d.avgLateMinutes} دقيقة`}
+              />
+            ))}
+          </Section>
 
-  const fetchReport = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({
-        month: selectedMonth.toString(),
-        year: selectedYear.toString(),
-      });
-
-      const response = await api.get(`/hr/reports/late-absence?${params}`);
-      setReport(response.data?.report || null);
-    } catch (error) {
-      console.error("Error fetching report:", error);
-      tToast.error("LateAbsenceReport.failed_fetch_c08d");
-      setReport(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleExport = async () => {
-    tToast.success("LateAbsenceReport.msg_fffa");
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap gap-4 items-end">
-            <div className="space-y-2">
-              <Label>الشهر</Label>
-              <Select
-                value={selectedMonth.toString()}
-                onValueChange={(v) => setSelectedMonth(parseInt(v))}
-              >
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {months.map((month, index) => (
-                    <SelectItem key={index} value={(index + 1).toString()}>
-                      {month}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>السنة</Label>
-              <Select
-                value={selectedYear.toString()}
-                onValueChange={(v) => setSelectedYear(parseInt(v))}
-              >
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[2023, 2024, 2025, 2026].map((year) => (
-                    <SelectItem key={year} value={year.toString()}>
-                      {year}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex gap-2 me-auto">
-              <Button variant="outline" onClick={fetchReport}>
-                <RefreshCw className="h-4 w-4 ms-2" />
-                تحديث
-              </Button>
-              <Button variant="outline" onClick={handleExport}>
-                <Download className="h-4 w-4 ms-2" />
-                تصدير
-              </Button>
-            </div>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+            {late.length > 0 && (
+              <Section title="الموظفون الأكثر تأخيراً">
+                {late.map((e) => (
+                  <Row
+                    key={e.id}
+                    name={e.name}
+                    detail={e.department}
+                    value={`${e.lateCount} مرة • ${e.totalMinutes} دقيقة`}
+                  />
+                ))}
+              </Section>
+            )}
+            {absent.length > 0 && (
+              <Section title="الموظفون الأكثر غياباً">
+                {absent.map((e) => (
+                  <Row key={e.id} name={e.name} detail={e.department} value={`${e.absenceCount} يوم`} />
+                ))}
+              </Section>
+            )}
           </div>
-        </CardContent>
-      </Card>
 
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      ) : (
-        report && (
-          <>
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <Card className="bg-gradient-to-br from-destructive to-destructive text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-white/90 text-sm">حالات التأخير</p>
-                      <h3 className="text-3xl font-bold mt-1">
-                        {report.totalLateArrivals}
-                      </h3>
-                    </div>
-                    <Clock className="h-10 w-10 opacity-80" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">حالات الغياب</p>
-                      <h3 className="text-3xl font-bold mt-1 text-warning">
-                        {report.totalAbsences}
-                      </h3>
-                    </div>
-                    <UserX className="h-10 w-10 text-warning" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">
-                        إجمالي دقائق التأخير
-                      </p>
-                      <h3 className="text-3xl font-bold mt-1 text-destructive">
-                        {report.totalLateMinutes}
-                      </h3>
-                    </div>
-                    <TrendingDown className="h-10 w-10 text-destructive" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-muted-foreground text-sm">متوسط التأخير</p>
-                      <h3 className="text-3xl font-bold mt-1 text-primary">
-                        {report.averageLateMinutes} د
-                      </h3>
-                    </div>
-                    <AlertTriangle className="h-10 w-10 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* By Department */}
-            <Card>
-              <CardHeader>
-                <CardTitle>التأخير والغياب حسب القسم</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {report.byDepartment.map((dept, index) => (
-                    <div
-                      key={index}
-                      className="p-4 bg-muted dark:bg-muted rounded-lg"
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-medium">{dept.department}</span>
-                        <span className="text-sm text-muted-foreground">
-                          متوسط التأخير: {dept.avgLateMinutes} دقيقة
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div>
-                          <p className="text-muted-foreground">حالات التأخير</p>
-                          <p className="text-lg font-bold text-destructive">
-                            {dept.lateCount}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground">حالات الغياب</p>
-                          <p className="text-lg font-bold text-warning">
-                            {dept.absenceCount}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Frequent Late Employees */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>الموظفون الأكثر تأخيراً</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {report.frequentLateEmployees.map((employee, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between p-3 bg-destructive/10 dark:bg-destructive/20 rounded-lg"
-                      >
-                        <div>
-                          <p className="font-medium">{employee.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {employee.department}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-lg font-bold text-destructive">
-                            {employee.lateCount} مرة
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {employee.totalMinutes} دقيقة
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Frequent Absent Employees */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>الموظفون الأكثر غياباً</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {report.frequentAbsentEmployees.map((employee, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between p-3 bg-warning/10 dark:bg-warning/20 rounded-lg"
-                      >
-                        <div>
-                          <p className="font-medium">{employee.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {employee.department}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-lg font-bold text-warning">
-                            {employee.absenceCount} يوم
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* By Day of Week */}
-            <Card>
-              <CardHeader>
-                <CardTitle>التوزيع حسب أيام الأسبوع</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {report.byDayOfWeek.map((day, index) => {
-                    const total = day.lateCount + day.absenceCount;
-                    const maxTotal = Math.max(
-                      ...report.byDayOfWeek.map(
-                        (d) => d.lateCount + d.absenceCount,
-                      ),
-                    );
-                    const percentage = (total / maxTotal) * 100;
-                    return (
-                      <div key={index} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium">{day.day}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {day.lateCount} تأخير • {day.absenceCount} غياب
-                          </span>
-                        </div>
-                        <Progress value={percentage} className="h-2" />
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          </>
-        )
-      )}
-    </div>
-  );
-};
+          <Section title="التوزيع حسب أيام الأسبوع">
+            {r.byDayOfWeek.map((d) => (
+              <Row
+                key={d.day}
+                name={d.day}
+                value={`${d.lateCount} تأخير • ${d.absenceCount} غياب`}
+                percent={percentOf(d.lateCount + d.absenceCount, busiest)}
+              />
+            ))}
+          </Section>
+        </>
+      );
+    }}
+  </MonthlyReport>
+);
 
 export default LateAbsenceReport;

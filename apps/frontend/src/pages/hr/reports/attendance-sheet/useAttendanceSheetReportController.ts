@@ -40,12 +40,15 @@ export const useAttendanceSheetReportController = () => {
   }, [fetchReport]);
 
   const handleExport = () => {
-    if (!report || report.employees.length === 0) {
+    if (!report || filteredEmployees.length === 0) {
       toast.error("لا توجد بيانات للتصدير");
       return;
     }
 
-    const csv = buildAttendanceSheetCsv(report);
+    const csv = buildAttendanceSheetCsv({
+      ...report,
+      employees: filteredEmployees,
+    });
     const blob = new Blob(["\uFEFF" + csv], {
       type: "text/csv;charset=utf-8",
     });
@@ -69,12 +72,16 @@ export const useAttendanceSheetReportController = () => {
     );
   }, [report, search]);
 
-  const totals = report?.totals || {
-    present: 0,
-    late: 0,
-    absent: 0,
-    leave: 0,
-  };
+  // The cards describe the rows on screen, so they follow the search
+  const totals = filteredEmployees.reduce(
+    (sum, { totals: own }) => ({
+      present: sum.present + own.present,
+      late: sum.late + own.late,
+      absent: sum.absent + own.absent,
+      leave: sum.leave + own.leave,
+    }),
+    { present: 0, late: 0, absent: 0, leave: 0 },
+  );
   const attendanceRate = calculateAttendanceRate(totals);
 
   return {

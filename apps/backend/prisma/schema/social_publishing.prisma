@@ -65,6 +65,7 @@ model SocialPostTarget {
   targetName   String?
   status       SocialTargetStatus @default(PENDING)
   privacyLevel String? // TikTok per-post privacy_level from creator_info(privacy_level_options)
+  publishOptions Json? // TikTok per-post post_info booleans (comments/duet/stitch/brand toggles)
   externalId   String?
   permalink    String?            @db.Text
   errorMessage String?            @db.Text

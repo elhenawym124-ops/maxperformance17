@@ -25,6 +25,9 @@ import type {
 /** التقدم بيتم سؤاله كل 1.5 ثانية، وبنسيب فرصة 3 دقايق كحد أقصى. */
 const IMPORT_POLL_INTERVAL_MS = 1500;
 const IMPORT_POLL_MAX_DURATION_MS = 3 * 60 * 1000;
+/** Pages per reconnect request, so each one answers well inside the edge timeout. */
+const RECONNECT_CHUNK_SIZE = 25;
+const MAX_FAILED_NAMES = 5;
 
 const getAuthHeaders = (additionalHeaders: Record<string, string> = {}) =>
   tokenManager.createAuthHeaders(additionalHeaders);
@@ -67,11 +70,14 @@ export function useFacebookOAuthController() {
   const [selectedPageIds, setSelectedPageIds] = useState<string[]>([]);
   const [switchingAccountId, setSwitchingAccountId] = useState<string | null>(null);
   const [disconnectingAccountId, setDisconnectingAccountId] = useState<string | null>(null);
+  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
   const [auditLogsOpen, setAuditLogsOpen] = useState(false);
   const [importProgress, setImportProgress] = useState<FacebookImportProgress | null>(null);
   /** 0 = مفيش polling شغّال؛ أي رقم = معرّف جلسة polling (بيتيح restart نظيف). */
   const [importPollRunId, setImportPollRunId] = useState(0);
   const popupRef = useRef<Window | null>(null);
+  /** Server time of the import being followed; an older result belongs to a previous attempt. */
+  const importQueuedAtRef = useRef("");
 
   const applyImportProgress = useCallback(
     (progress: FacebookImportProgress | null) => {
@@ -81,9 +87,29 @@ export function useFacebookOAuthController() {
     [],
   );
 
-  const startImportPolling = useCallback(() => {
+  const startImportPolling = useCallback((queuedAt?: string | null) => {
+    importQueuedAtRef.current = queuedAt || "";
     setImportPollRunId(Date.now());
   }, []);
+
+  /** The popup, the redirect and the import report failures as codes. */
+  const describeOAuthError = useCallback(
+    (code: string): string => {
+      const messages: Record<string, string> = {
+        missing_code_or_state: String(t("facebookOAuth.missingCodeOrState" as any)),
+        invalid_state: String(t("facebookOAuth.invalidState" as any)),
+        state_expired: "انتهت مهلة الربط (10 دقايق). حاول مرة أخرى.",
+        no_company_id: String(t("facebookOAuth.noCompanyId" as any)),
+        no_pages_found: String(t("facebookOAuth.noPagesFound" as any)),
+        facebook_oauth_access_denied: String(t("facebookOAuth.accessDenied" as any)),
+        account_identity_failed: String(t("facebookOAuth.accountIdentityFailed" as any)),
+        account_link_failed: String(t("facebookOAuth.accountLinkFailed" as any)),
+        missing_user_token: "اربط حساب فيسبوك مرة أخرى.",
+      };
+      return messages[code] || String(t("facebookOAuth.connectError" as any, { error: code }));
+    },
+    [t],
+  );
 
   const loadOAuthStatus = useCallback(async () => {
     if (!user?.companyId) {
@@ -192,9 +218,13 @@ export function useFacebookOAuthController() {
           { headers: getAuthHeaders({ "Content-Type": "application/json" }) },
         );
         const data = await response.json();
-        const progress = data?.success
+        const latest = data?.success
           ? normalizeFacebookImportProgress(data.importProgress)
           : null;
+        // The server runs two processes, each with its own progress. The one that
+        // answers may still hold the result of an earlier attempt.
+        const progress =
+          latest?.queuedAt && latest.queuedAt < importQueuedAtRef.current ? null : latest;
 
         if (cancelled) return;
 
@@ -212,6 +242,9 @@ export function useFacebookOAuthController() {
               );
             }
             await loadOAuthStatus();
+            if (progress.failed > 0) {
+              setError(`تعذّر ربط ${progress.failed} صفحة من ${progress.total}. حاول مرة أخرى.`);
+            }
             void loadSkippedPages();
             emitFacebookPageSync(companyId);
             return;
@@ -219,14 +252,9 @@ export function useFacebookOAuthController() {
 
           if (progress.status === "failed") {
             setImportPollRunId(0);
-            setError(
-              String(
-                t("facebookOAuth.importFailedWithError" as any, {
-                  error: progress.lastError || "",
-                }),
-              ),
-            );
+            // loadOAuthStatus clears the error, so set it afterwards.
             await loadOAuthStatus();
+            setError(describeOAuthError(progress.lastError || ""));
             return;
           }
         } else if (data?.success) {
@@ -260,6 +288,7 @@ export function useFacebookOAuthController() {
     applyImportProgress,
     loadOAuthStatus,
     loadSkippedPages,
+    describeOAuthError,
     t,
   ]);
 
@@ -291,7 +320,7 @@ export function useFacebookOAuthController() {
           normalizeFacebookImportProgress(data.importProgress) ||
             createQueuedImportProgress(),
         );
-        startImportPolling();
+        startImportPolling(data.importProgress?.queuedAt);
       } else {
         setError(
           data?.message ||
@@ -347,7 +376,7 @@ export function useFacebookOAuthController() {
       setNoPageGrants(false);
       setSuccess(null);
       applyImportProgress(createQueuedImportProgress());
-      startImportPolling();
+      startImportPolling(urlParams.get("importQueuedAt"));
       window.history.replaceState({}, document.title, window.location.pathname);
       return;
     }
@@ -397,20 +426,7 @@ export function useFacebookOAuthController() {
     }
 
     if (errorParam) {
-      const errorTranslations: Record<string, string> = {
-        missing_code_or_state: String(t("facebookOAuth.missingCodeOrState" as any)),
-        invalid_state: String(t("facebookOAuth.invalidState" as any)),
-        no_company_id: String(t("facebookOAuth.noCompanyId" as any)),
-        no_pages_found: String(t("facebookOAuth.noPagesFound" as any)),
-        facebook_oauth_access_denied: String(t("facebookOAuth.accessDenied" as any)),
-        account_identity_failed: String(t("facebookOAuth.accountIdentityFailed" as any)),
-        account_link_failed: String(t("facebookOAuth.accountLinkFailed" as any)),
-      };
-
-      setError(
-        errorTranslations[errorParam] ||
-          String(t("facebookOAuth.connectError" as any, { error: decodeURIComponent(errorParam) })),
-      );
+      setError(describeOAuthError(errorParam));
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, [
@@ -420,6 +436,7 @@ export function useFacebookOAuthController() {
     t,
     applyImportProgress,
     startImportPolling,
+    describeOAuthError,
   ]);
 
   useEffect(() => {
@@ -434,7 +451,7 @@ export function useFacebookOAuthController() {
             setNoPageGrants(false);
             setSuccess(null);
             applyImportProgress(createQueuedImportProgress());
-            startImportPolling();
+            startImportPolling(data.importQueuedAt);
             if (data.skippedPages) {
               setSkippedPages(data.skippedPages);
             }
@@ -466,7 +483,7 @@ export function useFacebookOAuthController() {
             emitFacebookPageSync(user?.companyId || null);
           }, 2000);
         } else if (data.error) {
-          setError(data.error);
+          setError(describeOAuthError(data.error));
         }
         if (popupRef.current && !popupRef.current.closed) {
           popupRef.current.close();
@@ -484,6 +501,7 @@ export function useFacebookOAuthController() {
     t,
     applyImportProgress,
     startImportPolling,
+    describeOAuthError,
   ]);
 
   useEffect(() => {
@@ -745,43 +763,69 @@ export function useFacebookOAuthController() {
   const handleReconnectPages = async (pageIds: string[]) => {
     if (pageIds.length === 0 || !user?.companyId) return;
 
+    let reconnectedCount = 0;
+    let failure: string | null = null;
+    let message = "";
+    const failedPages: Array<{
+      pageName?: string | null;
+      pageId?: string | null;
+      message?: string;
+    }> = [];
+
     try {
       setLoading(true);
+      setError(null);
 
-      const response = await fetch(
-        `${envConfig.apiUrl}/facebook-oauth/reconnect?companyId=${user.companyId}`,
-        {
-          method: "POST",
-          headers: getAuthHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ pageIds }),
-        },
-      );
-
-      const data = await response.json();
-      if (data.reconnectedCount > 0) {
-        setSelectedPageIds((current) =>
-          current.filter((pageId) => !pageIds.includes(pageId)),
+      for (let i = 0; i < pageIds.length && !failure; i += RECONNECT_CHUNK_SIZE) {
+        const response = await fetch(
+          `${envConfig.apiUrl}/facebook-oauth/reconnect?companyId=${user.companyId}`,
+          {
+            method: "POST",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ pageIds: pageIds.slice(i, i + RECONNECT_CHUNK_SIZE) }),
+          },
         );
-        setSuccess(data.message || t("facebookOAuth.reconnectSuccess"));
-        await loadOAuthStatus();
-        emitFacebookPageSync(user.companyId);
-      }
-
-      if (data.failedPages?.length) {
-        const failedNames = data.failedPages
-          .map((p: { pageName?: string | null; pageId?: string | null }) =>
-            p.pageName || p.pageId || t("facebookOAuth.unknownPage"),
-          )
-          .join("، ");
-        setError(t("facebookOAuth.reconnectSomeFailed", { failedNames }));
-      } else if (!data.success && !data.reconnectedCount) {
-        setError(data.message || t("facebookOAuth.reconnectFailed"));
+        const data = await response.json();
+        reconnectedCount += data.reconnectedCount || 0;
+        message = data.message || "";
+        failedPages.push(...(data.failedPages || []));
+        if (!data.success && !data.failedPages?.length) {
+          failure = data.message || t("facebookOAuth.reconnectFailed");
+        }
       }
     } catch {
-      setError(t("facebookOAuth.reconnectError"));
-    } finally {
-      setLoading(false);
+      failure = t("facebookOAuth.reconnectError");
     }
+
+    if (reconnectedCount > 0) {
+      setSelectedPageIds((current) =>
+        current.filter((pageId) => !pageIds.includes(pageId)),
+      );
+      setSuccess(
+        pageIds.length > RECONNECT_CHUNK_SIZE || !message
+          ? `تمت إعادة ربط ${reconnectedCount} صفحة`
+          : message,
+      );
+      await loadOAuthStatus();
+      emitFacebookPageSync(user.companyId);
+    }
+
+    if (failedPages.length > 0) {
+      const names = failedPages
+        .slice(0, MAX_FAILED_NAMES)
+        .map((p) => p.pageName || p.pageId || t("facebookOAuth.unknownPage"));
+      const rest = failedPages.length - names.length;
+      const failedNames = names.join("، ") + (rest > 0 ? ` و${rest} صفحة أخرى` : "");
+      const reasons = Array.from(new Set(failedPages.map((p) => p.message).filter(Boolean)));
+      setError(
+        [t("facebookOAuth.reconnectSomeFailed", { failedNames }), ...reasons, failure]
+          .filter(Boolean)
+          .join("\n"),
+      );
+    } else if (failure) {
+      setError(failure);
+    }
+    setLoading(false);
   };
 
   const handleTogglePageSelection = (pageId: string) => {
@@ -852,6 +896,34 @@ export function useFacebookOAuthController() {
       setError("فشل فصل الحساب");
     } finally {
       setDisconnectingAccountId(null);
+    }
+  };
+
+  const handleDeleteAccount = async (accountId: string) => {
+    if (!user?.companyId || !accountId) return;
+
+    try {
+      setDeletingAccountId(accountId);
+      setError(null);
+      const response = await fetch(
+        `${envConfig.apiUrl}/facebook-oauth/accounts/${accountId}?companyId=${user.companyId}&permanent=true`,
+        {
+          method: "DELETE",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        },
+      );
+      const data = await response.json();
+      if (data.success) {
+        setSuccess(data.message || "تم حذف الحساب بنجاح");
+        await loadOAuthStatus();
+        emitFacebookPageSync(user.companyId);
+      } else {
+        setError(data.message || "فشل حذف الحساب");
+      }
+    } catch {
+      setError("فشل حذف الحساب");
+    } finally {
+      setDeletingAccountId(null);
     }
   };
 
@@ -938,6 +1010,7 @@ export function useFacebookOAuthController() {
     importProgress,
     switchingAccountId,
     disconnectingAccountId,
+    deletingAccountId,
     auditLogsOpen,
     setAuditLogsOpen,
     loadOAuthStatus,
@@ -952,6 +1025,7 @@ export function useFacebookOAuthController() {
     handleReconnectPages,
     handleSetPrimaryAccount,
     handleDisconnectAccount,
+    handleDeleteAccount,
     handleTogglePageSelection,
     handleToggleSelectAll,
   };

@@ -471,25 +471,15 @@ class PerformanceService {
     try {
       const { month, year } = options;
 
-      const where = { companyId };
-
-      if (month && year) {
-        const startDate = new Date(year, month - 1, 1);
-        const endDate = new Date(year, month, 0, 23, 59, 59);
-        where.createdAt = {
-          gte: startDate,
-          lte: endDate
-        };
-      } else if (year) {
-        where.createdAt = {
-          gte: new Date(`${year}-01-01`),
-          lte: new Date(`${year}-12-31T23:59:59`)
-        };
-      }
+      // أعمدة الفترات من نوع DATE، فحدود الشهر بتوقيت UTC
+      const firstDay = new Date(Date.UTC(year, month ? month - 1 : 0, 1));
+      const lastDay = new Date(Date.UTC(year, month || 12, 0));
 
       // تُحتسب التقييمات المُرسلة (SUBMITTED) أيضًا — كانت تُستبعد فيظهر التقرير صفرًا
+      // والتقييم يخص الشهر الذي تنتهي فيه فترته، لا يوم تسجيله
       const statsWhere = {
-        ...where,
+        companyId,
+        periodEnd: { gte: firstDay, lte: lastDay },
         status: { in: ['SUBMITTED', 'COMPLETED', 'REVIEWED'] }
       };
 
@@ -508,13 +498,26 @@ class PerformanceService {
         }
       });
 
+      // تقييم موظف بلا ملف HR يحمل userId فقط
+      const users = await this.prisma.user.findMany({
+        where: { id: { in: [...new Set(reviews.map(r => r.userId).filter(Boolean))] } },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          departmentRelation: { select: { name: true } }
+        }
+      });
+      const usersMap = new Map(users.map(u => [u.id, u]));
+
       const totalReviews = reviews.length;
       let totalRatingSum = 0;
       let excellentCount = 0;
       let goodCount = 0;
+      let acceptableCount = 0;
       let needsImprovementCount = 0;
       const deptMap = {};
-      const performers = [];
+      const performers = new Map();
 
       reviews.forEach(review => {
         const rating = Number(review.overallRating) || 0;
@@ -522,20 +525,26 @@ class PerformanceService {
 
         if (rating >= 4.5) excellentCount++;
         else if (rating >= 3.5) goodCount++;
-        else if (rating < 3.0) needsImprovementCount++;
+        else if (rating >= 3) acceptableCount++;
+        else needsImprovementCount++;
 
-        const deptName = review.employeeEmployeeReviews?.department?.name || 'بدون قسم';
+        const user = usersMap.get(review.userId);
+        const person = review.employeeEmployeeReviews || user;
+        const deptName = review.employeeEmployeeReviews?.department?.name || user?.departmentRelation?.name || 'بدون قسم';
         if (!deptMap[deptName]) {
           deptMap[deptName] = { totalRating: 0, count: 0 };
         }
         deptMap[deptName].totalRating += rating;
         deptMap[deptName].count++;
 
-        performers.push({
-          name: `${review.employeeEmployeeReviews?.firstName || ''} ${review.employeeEmployeeReviews?.lastName || ''}`.trim() || 'موظف مجهول',
-          score: rating,
-          department: deptName
-        });
+        const personKey = review.userId || review.employeeEmployeeReviewsId || review.id;
+        const performer = performers.get(personKey) || {
+          name: `${person?.firstName || ''} ${person?.lastName || ''}`.trim() || 'موظف مجهول',
+          department: deptName,
+          ratings: []
+        };
+        performer.ratings.push(rating);
+        performers.set(personKey, performer);
       });
 
       const averageScore = totalReviews > 0 ? totalRatingSum / totalReviews : 0;
@@ -546,28 +555,39 @@ class PerformanceService {
         reviews: stats.count
       }));
 
-      const topPerformers = performers
+      // كل موظف مرة واحدة بمتوسط تقييماته
+      const topPerformers = [...performers.values()]
+        .map(({ ratings, ...person }) => ({
+          ...person,
+          score: ratings.reduce((sum, r) => sum + r, 0) / ratings.length
+        }))
         .sort((a, b) => b.score - a.score)
         .slice(0, 5);
 
-      // Goals Achievement
-      const goalsWhere = { companyId };
-      if (where.createdAt) goalsWhere.createdAt = where.createdAt;
+      // الأهداف الجارية خلال الفترة، كما في صفحة الأهداف: بدون اليومية المولدة ولا الملغاة
+      const goalGrouped = await this.prisma.goal.groupBy({
+        by: ['status'],
+        where: {
+          companyId,
+          goalType: { not: 'DAILY' },
+          status: { not: 'CANCELLED' },
+          startDate: { lte: lastDay },
+          endDate: { gte: firstDay }
+        },
+        _count: true
+      });
+      const goalsWith = (...statuses) => goalGrouped
+        .filter(g => statuses.includes(g.status))
+        .reduce((sum, g) => sum + g._count, 0);
 
-      const [totalGoals, goalGrouped] = await Promise.all([
-        this.prisma.goal.count({ where: goalsWhere }),
-        this.prisma.goal.groupBy({
-          by: ['status'],
-          where: goalsWhere,
-          _count: true
-        })
-      ]);
-
+      const completed = goalsWith('COMPLETED');
+      const notStarted = goalsWith('NOT_STARTED', 'PENDING');
+      const total = goalGrouped.reduce((sum, g) => sum + g._count, 0);
       const goalsAchievement = {
-        total: totalGoals,
-        completed: goalGrouped.find(g => g.status === 'COMPLETED')?._count || 0,
-        inProgress: goalGrouped.find(g => g.status === 'IN_PROGRESS' || g.status === 'ACTIVE')?._count || 0,
-        notStarted: goalGrouped.find(g => g.status === 'NOT_STARTED' || g.status === 'PENDING')?._count || 0,
+        total,
+        completed,
+        inProgress: total - completed - notStarted,
+        notStarted
       };
 
 
@@ -576,6 +596,7 @@ class PerformanceService {
         averageScore,
         excellentCount,
         goodCount,
+        acceptableCount,
         needsImprovementCount,
         byDepartment,
         topPerformers,

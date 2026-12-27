@@ -1655,7 +1655,7 @@ try {
 
     dreamerWorker.start({ companyIds, runOnStart: true });
     console.log(
-      `✅ [DREAMER] Memory consolidation scheduled for ${companyIds.length} companies (every 6h)`,
+      `✅ [DREAMER] Memory consolidation scheduled for ${companyIds.length} companies (hourly)`,
     );
   } catch (error) {
     console.error("❌ [DREAMER] Failed to start Dreamer Worker:", error.message);

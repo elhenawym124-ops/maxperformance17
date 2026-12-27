@@ -78,6 +78,8 @@ function normalizeDreamerResponse(payload = {}, conversations = []) {
         facts: (Array.isArray(row.facts) ? row.facts : [])
           .map(normalizeDreamerFact)
           .filter(Boolean),
+        // Ids of stored facts the conversation made outdated (customer_facts consolidation).
+        outdatedIds: (Array.isArray(row.outdated_ids) ? row.outdated_ids : []).map(String),
         summary: row.summary || '',
         keyTopics,
         sentiment: row.sentiment || 'NEUTRAL',

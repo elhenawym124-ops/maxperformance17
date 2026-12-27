@@ -225,6 +225,7 @@ const AttendanceBoard: React.FC = () => {
         setAutoClosedOnly={setAutoClosedOnly}
         autoCloseReviewStatus={autoCloseReviewStatus}
         setAutoCloseReviewStatus={setAutoCloseReviewStatus}
+        setPagination={setPagination}
       />
 
       {/* طلبات استثناء البصمة */}
@@ -261,6 +262,7 @@ const AttendanceBoard: React.FC = () => {
         setAutoClosedOnly={setAutoClosedOnly}
         autoCloseReviewStatus={autoCloseReviewStatus}
         setAutoCloseReviewStatus={setAutoCloseReviewStatus}
+        setPagination={setPagination}
       />
 
       {/* Main Attendance Table */}

@@ -3719,7 +3719,7 @@ async function getAbsentDaysReport(req, res) {
     const employeeId = req.query.employeeId;
     const departmentId = req.query.departmentId;
 
-    const report = await attendanceService.getAbsentDaysReport(
+    const report = await attendanceService.getAbsentDaysScreenReport(
       companyId,
       parseInt(year),
       parseInt(month),
@@ -3885,11 +3885,21 @@ async function getPayrollReport(req, res) {
       totalPayroll: summary.totalNet, // Total paid out
       totalBaseSalary: summary.totalBaseSalary,
       totalAllowances: summary.totalAllowances,
-      totalDeductions: summary.totalDeductions,
+      // Same total as the payroll table, which counts unearned days as a deduction
+      totalDeductions:
+        summary.totalDeductions + (summary.totalUnearnedSalary || 0),
+      totalPenalties: summary.totalDeductions,
+      totalUnearnedSalary: summary.totalUnearnedSalary || 0,
+      totalUncollectedDeductions: summary.totalUncollectedDeductions || 0,
       totalOvertime: summary.totalOvertime,
+      totalBonuses: summary.totalBonuses,
+      totalSocialInsurance: summary.totalSocialInsurance,
+      totalTax: summary.totalTax,
+      totalEmployees: summary.totalEmployees,
+      draftCount: summary.byStatus.DRAFT || 0,
       averageSalary:
-        summary.totalEmployees > 0
-          ? summary.totalNet / summary.totalEmployees
+        summary.salariedEmployees > 0
+          ? summary.totalNet / summary.salariedEmployees
           : 0,
 
       // Transform byDepartment object to array
@@ -8449,8 +8459,12 @@ async function getEmployeeReport(req, res) {
       employee: {
         id: user.id,
         name: `${user.firstName} ${user.lastName}`,
+        // The number in this company's HR file first, as on the employees page
         employeeNumber:
-          user.employeeNumber || user.employees?.employeeNumber || "N/A",
+          (user.employees?.companyId === companyId &&
+            user.employees.employeeNumber) ||
+          user.employeeNumber ||
+          "N/A",
         department:
           user.departmentRelation?.name ||
           user.employees?.department?.name ||

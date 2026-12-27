@@ -1998,9 +1998,6 @@ const Deductions = React.lazy(() =>
 );
 const HRSettings = React.lazy(() => import("./pages/hr/HRSettings"));
 const HRApiIntegrations = React.lazy(() => import("./pages/hr/HRApiIntegrations"));
-const HRReports = React.lazy(() =>
-  import("./pages/hr").then((m) => ({ default: m.HRReports })),
-);
 const HRReportsHub = React.lazy(() =>
   import("./pages/hr").then((m) => ({ default: m.HRReportsHub })),
 );
@@ -9238,11 +9235,7 @@ const AppContent = () => {
                 />
                 <Route
                   path="/hr/reports"
-                  element={
-                    <Layout>
-                      <HRReports />
-                    </Layout>
-                  }
+                  element={<Navigate to="/hr/reports-hub" replace />}
                 />
                 <Route
                   path="/hr/reports-hub"

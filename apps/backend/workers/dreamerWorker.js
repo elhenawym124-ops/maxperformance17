@@ -18,6 +18,10 @@ const MAX_FACT_CHARS = 300;
 // The ai-service reads customer memory by this marker (retrieve_episodic.py); older rows
 // came from a word-matching fallback and are left out on purpose.
 const FACT_SOURCE = 'DREAMER_V2';
+const FACT_MARKER = `"source":"${FACT_SOURCE}"`;
+// The whole memory of one customer; it is read into every prompt, so it stays small.
+const MAX_FACTS_PER_CUSTOMER = 20;
+const MAX_SUMMARIES = 5;
 
 function parseMeta(raw) {
   if (!raw) return {};
@@ -87,8 +91,29 @@ class DreamerWorker {
       meta.summary = summaryData.summary;
       meta.keyTopics = summaryData.keyTopics || [];
       meta.sentiment = summaryData.sentiment || 'NEUTRAL';
+      // The agent sees only the last messages of a long conversation; these short notes
+      // (read by retrieve_episodic.py) tell it what happened before them.
+      const earlier = Array.isArray(meta.dreamerSummaries) ? meta.dreamerSummaries : [];
+      meta.dreamerSummaries = [...earlier, { at: readAt.toISOString(), summary: summaryData.summary }]
+        .slice(-MAX_SUMMARIES);
     }
     await prisma.conversation.update({ where: { id: convId }, data: { metadata: JSON.stringify(meta) } });
+  }
+
+  /** Keeps a customer's memory bounded: beyond the newest facts, the oldest stop being read. */
+  async trimCustomerFacts(companyId, customerId, readAt) {
+    const prisma = this._getPrisma();
+    const overflow = await prisma.agenticMemoryFact.findMany({
+      where: { companyId, customerId, validTo: null, metadata: { contains: FACT_MARKER } },
+      orderBy: { createdAt: 'desc' },
+      skip: MAX_FACTS_PER_CUSTOMER,
+      select: { id: true },
+    });
+    if (overflow.length === 0) return;
+    await prisma.agenticMemoryFact.updateMany({
+      where: { id: { in: overflow.map(f => f.id) } },
+      data: { validTo: readAt },
+    });
   }
 
   /**
@@ -134,7 +159,15 @@ class DreamerWorker {
           continue;
         }
 
-        payloads.push({ conv, readAt, messages });
+        // What we already remember, so the ai-service adds only what is new and names what changed.
+        const knownFacts = await prisma.agenticMemoryFact.findMany({
+          where: { companyId, customerId: conv.customerId, validTo: null, metadata: { contains: FACT_MARKER } },
+          orderBy: { createdAt: 'desc' },
+          take: MAX_FACTS_PER_CUSTOMER,
+          select: { id: true, content: true },
+        });
+
+        payloads.push({ conv, readAt, messages, knownFacts });
       } catch (error) {
         result.errors.push(`Conv ${conv.id}: ${error.message}`);
       }
@@ -147,7 +180,11 @@ class DreamerWorker {
       try {
         const pyResponse = await aiSdkClient.consolidateDreamer({
           companyId,
-          conversations: batch.map(p => ({ conversation_id: p.conv.id, messages: p.messages })),
+          conversations: batch.map(p => ({
+            conversation_id: p.conv.id,
+            known_facts: p.knownFacts,
+            messages: p.messages,
+          })),
           // Not 'facts': an ai-service that does not know this type refuses, and the batch is retried.
           consolidationType: 'customer_facts',
         });
@@ -159,17 +196,30 @@ class DreamerWorker {
       }
 
       // 3. Store new facts and stamp each answered conversation
-      for (const { conv, readAt } of batch) {
+      for (const { conv, readAt, knownFacts } of batch) {
         const answer = answers.get(conv.id);
         if (!answer) continue;
         try {
+          // A fact the customer corrected (new city, new size) stops being read; the row stays.
+          const knownIds = new Set(knownFacts.map(f => f.id));
+          const outdated = (answer.outdatedIds || []).filter(id => knownIds.has(id));
+          if (outdated.length > 0) {
+            await prisma.agenticMemoryFact.updateMany({
+              where: { id: { in: outdated }, companyId, customerId: conv.customerId },
+              data: { validTo: readAt },
+            });
+          }
+
           const seen = new Set();
           for (const fact of (answer.facts || []).slice(0, MAX_FACTS_PER_CONVERSATION)) {
             const content = String(fact.content || '').trim();
             if (content.length < 3 || content.length > MAX_FACT_CHARS || seen.has(content)) continue;
+            // Phone, card and ID numbers do not belong in memory, whatever the model returned:
+            // 9+ digits, also when written with single spaces, dots or dashes (+20 10 1234 5678).
+            if (/[\d٠-٩](?:[\s.\-]?[\d٠-٩]){8,}/.test(content)) continue;
             seen.add(content);
             const known = await prisma.agenticMemoryFact.findFirst({
-              where: { companyId, customerId: conv.customerId, content },
+              where: { companyId, customerId: conv.customerId, content, validTo: null },
               select: { id: true },
             });
             if (known) continue;
@@ -190,6 +240,7 @@ class DreamerWorker {
             });
             result.factsCreated++;
           }
+          await this.trimCustomerFacts(companyId, conv.customerId, readAt);
           await this.markProcessed(conv.id, readAt, answer);
           result.processed++;
         } catch (error) {
@@ -217,7 +268,9 @@ class DreamerWorker {
   /**
    * Starts the background scheduler, running consolidateMemory for each companyId.
    */
-  start({ intervalMs = 6 * 60 * 60 * 1000, runOnStart = false, companyIds = [] } = {}) {
+  // Hourly: a run only sends conversations it has not read, so a shorter interval costs the
+  // same per conversation and gets what a customer said into memory within about an hour.
+  start({ intervalMs = 60 * 60 * 1000, runOnStart = false, companyIds = [] } = {}) {
     if (this.interval) return this.interval;
 
     const runScheduled = async () => {

@@ -131,6 +131,7 @@ const electronAPI: ElectronAPI = {
     savePage: (name, html) => invoke(IPC.OS_SAVE_PAGE, name, html),
     savePdf: (name, html) => invoke(IPC.OS_SAVE_PDF, name, html),
     saveCsv: (name, headers, rows) => invoke(IPC.OS_SAVE_CSV, name, headers, rows),
+    saveExport: (name, extension, dataUrl) => invoke(IPC.OS_SAVE_EXPORT, name, extension, dataUrl),
     onNotificationClicked: (callback) => subscribe(IPC_EVENTS.NOTIFICATION_CLICKED, callback),
   },
   localWorkspace: {

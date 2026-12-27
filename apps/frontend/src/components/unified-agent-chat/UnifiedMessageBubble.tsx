@@ -5,9 +5,12 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  FileDown,
   FileSpreadsheet,
   FileText,
+  ImageDown,
   Info,
+  Loader2,
   Mic,
   ShieldCheck,
   Sparkles,
@@ -15,9 +18,11 @@ import {
   ThumbsUp,
   Wrench,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import AgentChatMessageBody from "../../pages/admin/agent-profiles/AgentChatMessageBody";
+import { exportAgentReply } from "./exportAgentReply";
 import { LiveToolSteps } from "./LiveToolSteps";
 import { extractQuickActions } from "./roleStarters";
 import type { UnifiedChatMessage } from "./types";
@@ -50,6 +55,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   const [correcting, setCorrecting] = useState(false);
   const [correctionText, setCorrectionText] = useState("");
   const [savingFeedback, setSavingFeedback] = useState(false);
+  const [exporting, setExporting] = useState<"png" | "pdf" | null>(null);
 
   const quickActions = useMemo(
     () => (isLastAgentMessage && message.role === "agent" && !message.streaming ? extractQuickActions(message.text) : []),
@@ -102,6 +108,19 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
       setCorrectionText("");
     } finally {
       setSavingFeedback(false);
+    }
+  };
+
+  const handleExport = async (format: "png" | "pdf") => {
+    if (exporting) return;
+    setExporting(format);
+    try {
+      const result = await exportAgentReply({ agentName, text: message.text, at: message.at }, format);
+      if (result === "saved") toast.success(format === "png" ? "تم حفظ الرد كصورة" : "تم حفظ الرد PDF");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تصدير الرد");
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -226,6 +245,29 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
             >
               {copied ? <Check className="size-3 text-primary" /> : <Copy className="size-3" />}
               <span>{copied ? "تم النسخ" : "نسخ"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleExport("png")}
+              disabled={exporting !== null}
+              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              aria-label="تصدير الرد كصورة"
+              title="تصدير كصورة"
+            >
+              {exporting === "png" ? <Loader2 className="size-3 animate-spin" /> : <ImageDown className="size-3" />}
+              <span>صورة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleExport("pdf")}
+              disabled={exporting !== null}
+              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              aria-label="تصدير الرد PDF"
+              title="تصدير PDF"
+            >
+              {exporting === "pdf" ? <Loader2 className="size-3 animate-spin" /> : <FileDown className="size-3" />}
+              <span>PDF</span>
             </button>
 
             {onFeedback && (

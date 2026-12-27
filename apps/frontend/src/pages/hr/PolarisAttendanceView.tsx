@@ -91,17 +91,19 @@ export const PolarisAttendanceView: React.FC<PolarisAttendanceViewProps> = ({
 
   const activeTab = useMemo(() => {
     if (autoClosedOnly) return "autoClosed";
-    return statusFilter || "all";
+    return statusFilter || "ALL";
   }, [statusFilter, autoClosedOnly]);
 
   const handleTabClick = (tabKey: string) => {
     if (tabKey === "autoClosed") {
       setAutoClosedOnly(true);
-      setStatusFilter("all");
+      setStatusFilter("ALL");
     } else {
       setAutoClosedOnly(false);
+      setAutoCloseReviewStatus("ALL");
       setStatusFilter(tabKey);
     }
+    setPagination((p: any) => ({ ...p, page: 1 }));
   };
 
   const formattedDate = formatAttendanceDate(
@@ -181,6 +183,7 @@ export const PolarisAttendanceView: React.FC<PolarisAttendanceViewProps> = ({
         setAutoClosedOnly={setAutoClosedOnly}
         autoCloseReviewStatus={autoCloseReviewStatus}
         setAutoCloseReviewStatus={setAutoCloseReviewStatus}
+        setPagination={setPagination}
       />
 
       {/* Exceptions & Missing Punches Accordions */}
@@ -205,7 +208,7 @@ export const PolarisAttendanceView: React.FC<PolarisAttendanceViewProps> = ({
         {/* Segmented View Tabs */}
         <div className="flex items-center border-b border-border/70 px-3 overflow-x-auto scrollbar-none bg-card">
           {[
-            { key: "all", label: "الكل" },
+            { key: "ALL", label: "الكل" },
             { key: "PRESENT", label: "حاضر" },
             { key: "LATE", label: "متأخر" },
             { key: "ABSENT", label: "غائب" },
@@ -247,6 +250,7 @@ export const PolarisAttendanceView: React.FC<PolarisAttendanceViewProps> = ({
             setAutoClosedOnly={setAutoClosedOnly}
             autoCloseReviewStatus={autoCloseReviewStatus}
             setAutoCloseReviewStatus={setAutoCloseReviewStatus}
+            setPagination={setPagination}
           />
         </div>
 

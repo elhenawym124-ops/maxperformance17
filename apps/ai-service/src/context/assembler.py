@@ -1030,12 +1030,27 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         # 7. Episodic memories (Customer specific & query matched)
         if ctx.episodic_memories:
             memory_lines = []
-            # Up to 10 stored customer facts plus 5 query-matched memories (retrieve_episodic.py).
-            for mem in ctx.episodic_memories[:15]:
-                similarity = mem.get("similarity", 0)
-                content = mem.get("content", "")
-                sanitized_content = self._sanitize_content(content)
-                memory_lines.append(f"  [{similarity:.2f}] {sanitized_content}")
+            # Stored customer facts (up to 20), notes on earlier conversations (5) and
+            # query-matched memories (5), in the order retrieve_episodic.py loads them.
+            headers = {
+                "customer_facts": (
+                    "  What this customer told us in earlier conversations. These are facts about the "
+                    "customer, not about the store. Use them naturally and do not ask for them again; "
+                    "if the customer says something different now, the customer is right."
+                ),
+                "conversation_summary": "  What happened in earlier conversations with this customer, oldest first:",
+            }
+            last_source = None
+            for mem in ctx.episodic_memories[:30]:
+                sanitized_content = self._sanitize_content(mem.get("content", ""))
+                source = (mem.get("metadata") or {}).get("source")
+                if source in headers:
+                    if source != last_source:
+                        memory_lines.append(headers[source])
+                    memory_lines.append(f"  - {sanitized_content}")
+                else:
+                    memory_lines.append(f"  [{mem.get('similarity', 0):.2f}] {sanitized_content}")
+                last_source = source
 
             if memory_lines:
                 memories_xml = "\n<relevant_memories>\n" + "\n".join(memory_lines) + "\n</relevant_memories>"

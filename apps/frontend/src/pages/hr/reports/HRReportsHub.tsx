@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Clock,
   Calendar,
@@ -63,8 +63,18 @@ const HRReportsHub: React.FC = () => {
 
   const handleTabChange = (tabId: TabId) => {
     setActiveTab(tabId);
-    setSearchParams({ tab: tabId });
+    // keep the chosen month
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set("tab", tabId);
+      return next;
+    });
   };
+
+  const activeTabRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  }, [activeTab]);
 
   const tabs: Tab[] = [
     {
@@ -177,17 +187,18 @@ const HRReportsHub: React.FC = () => {
           {/* Sidebar Tabs */}
           <div className="lg:w-64 shrink-0 print:hidden">
             <div className="bg-card text-card-foreground rounded-xl border border-border/70 overflow-hidden lg:sticky lg:top-4">
-              <div className="p-3 border-b border-border/70">
+              <div className="hidden lg:block p-3 border-b border-border/70">
                 <h2 className="font-medium text-sm text-foreground">
                   التقارير المتاحة
                 </h2>
               </div>
-              <nav className="p-1.5 max-h-[calc(100vh-220px)] overflow-y-auto">
+              <nav className="flex gap-1 p-1.5 overflow-x-auto scrollbar-none lg:block lg:max-h-[calc(100vh-220px)] lg:overflow-y-auto">
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
+                    ref={activeTab === tab.id ? activeTabRef : undefined}
                     onClick={() => handleTabChange(tab.id)}
-                    className={`w-full flex items-start gap-2.5 px-3 py-2.5 rounded-lg text-right transition-colors ${
+                    className={`shrink-0 whitespace-nowrap lg:w-full lg:whitespace-normal flex items-start gap-2.5 px-3 py-2.5 rounded-lg text-right transition-colors ${
                       activeTab === tab.id
                         ? "bg-primary/10 text-primary"
                         : "text-foreground/80 hover:bg-muted"
@@ -202,7 +213,7 @@ const HRReportsHub: React.FC = () => {
                     />
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-sm">{tab.label}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2 text-right">
+                      <div className="hidden text-xs text-muted-foreground mt-0.5 text-right lg:line-clamp-2">
                         {tab.description}
                       </div>
                     </div>

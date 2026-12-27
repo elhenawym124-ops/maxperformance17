@@ -31,6 +31,7 @@ import {
   TableRow,
 } from "../../../components/ui/table";
 import { Badge } from "../../../components/ui/badge";
+import { downloadCsv, reportYears } from "./reportUtils";
 
 interface AttendanceReport {
   totalEmployees: number;
@@ -56,7 +57,7 @@ interface AttendanceReport {
     absentDays: number;
     totalWorkHours: number;
     totalLateMinutes: number;
-    attendanceRate: number;
+    attendanceRate: number | null;
     overtimeHours?: number;
     overtimeSessions?: {
       id: string;
@@ -124,8 +125,36 @@ const AttendanceReport: React.FC = () => {
     }
   };
 
-  const handleExport = async () => {
-    tToast.success("AttendanceReport.msg_74cd");
+  const handleExport = () => {
+    if (!report || report.employees.length === 0) {
+      toast.error("لا توجد بيانات للتصدير");
+      return;
+    }
+
+    downloadCsv(`attendance-${selectedYear}-${selectedMonth}.csv`, [
+      [
+        "الموظف",
+        "رقم الموظف",
+        "القسم",
+        "حضور",
+        "غياب",
+        "تأخير",
+        "الساعات",
+        "إضافي معتمد (س)",
+        "النسبة %",
+      ],
+      ...report.employees.map((emp) => [
+        emp.name,
+        emp.employeeNumber,
+        emp.department,
+        emp.presentDays,
+        emp.absentDays,
+        emp.lateDays,
+        emp.totalWorkHours.toFixed(1),
+        (emp.overtimeHours ?? 0).toFixed(1),
+        emp.attendanceRate ?? "—",
+      ]),
+    ]);
   };
 
   return (
@@ -167,7 +196,7 @@ const AttendanceReport: React.FC = () => {
                   <SelectValue className="" />
                 </SelectTrigger>
                 <SelectContent className=" dark:border-border">
-                  {[2023, 2024, 2025, 2026].map((year) => (
+                  {reportYears().map((year) => (
                     <SelectItem
                       key={year}
                       value={year.toString()}
@@ -401,7 +430,9 @@ const AttendanceReport: React.FC = () => {
                               <TableCell>
                                 <div className="flex items-center gap-2">
                                   <span className="font-semibold text-sm">
-                                    {emp.attendanceRate}%
+                                    {emp.attendanceRate === null
+                                      ? "—"
+                                      : `${emp.attendanceRate}%`}
                                   </span>
                                 </div>
                               </TableCell>

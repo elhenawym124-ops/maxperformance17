@@ -28,6 +28,20 @@ async function publish({ companyId, target, post }) {
     throw new Error('تيك توك يحتاج فيديو برابط عام للتحميل');
   }
 
+  if (target?.publishOptions?.mode === 'DRAFT') {
+    const draft = await tiktokPublishService.initDraft({
+      companyId,
+      account,
+      videoUrl,
+      caption: post.body || '',
+    });
+    return {
+      externalId: draft?.publishId || draft?.id || null,
+      permalink: null,
+      pending: true,
+    };
+  }
+
   const privacyLevel =
     target?.privacyLevel && String(target.privacyLevel).trim()
       ? String(target.privacyLevel).trim()
@@ -41,11 +55,14 @@ async function publish({ companyId, target, post }) {
     // Per-post value chosen from creator_info(privacy_level_options).
     // Legacy posts without a stored value keep the old env/SELF_ONLY fallback.
     privacyLevel,
+    publishOptions: target?.publishOptions || undefined,
   });
 
   return {
     externalId: row?.publishId || row?.id || null,
     permalink: account.displayName ? `https://www.tiktok.com/@${account.displayName}` : null,
+    // Direct Post is asynchronous: status cron confirms the real result.
+    pending: true,
   };
 }
 
