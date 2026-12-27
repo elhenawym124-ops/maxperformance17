@@ -2,11 +2,12 @@
 /**
  * Pre-push gate — فحص ثابت وسريع قبل أي رفع.
  *
- * بيمنع 4 حالات كسرت النشر قبل كده:
+ * بيمنع 5 حالات كسرت النشر قبل كده:
  *   1. ملف مطلوب بـ require موجود على الديسك وغير مرفوع في git → 500 فوري بعد النشر.
  *   2. راوت بيشاور على handler مش موجود في الكنترولر → 404/500 صامت.
  *   3. require لملف مش موجود خالص.
  *   4. باسورد/سر مكتوب في ملف داخل الرفع.
+ *   5. جدول أو عمود بيتعمل بـ SQL وقت التشغيل ومش متعرّف في prisma/schema → النشر بيترفض.
  *
  * الاستخدام:
  *   node scripts/prepush-gate.cjs            # فحص كامل
@@ -19,6 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { checkCommit } = require('./runtime-ddl-check.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const QUIET = process.argv.includes('--quiet');
@@ -88,6 +90,7 @@ function checkRequires(files, tracked, untrackedSet) {
   const problems = [];
   for (const rel of files) {
     if (!/\.(js|cjs|mjs)$/.test(rel)) continue;
+    if (rel === 'scripts/prepush-gate.cjs') continue; // أمثلة require جوه الـ selftest نصوص، مش ملفات
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) continue;
     const source = fs.readFileSync(abs, 'utf-8');
@@ -399,6 +402,21 @@ function main() {
   }
   out(push.staged.length === 0 ? '— مفيش staged (الرفع هيبعت كوميتات موجودة)' : `${push.staged.length} ملف / ${areas.size} منطقة`);
 
+  header('[5] جداول وقت التشغيل ↔ prisma/schema');
+  if (push.files.some((f) => f.startsWith('apps/backend/'))) {
+    const undeclared = checkCommit(ROOT);
+    const hasBase = Boolean(runGit(['rev-parse', '--verify', '--quiet', 'origin/main']));
+    const alreadyOnMain = new Set(undeclared.length && hasBase ? checkCommit(ROOT, 'origin/main').map((p) => p.name) : []);
+    const touchesSchema = push.files.some((f) => f.startsWith('apps/backend/prisma/schema/'));
+    for (const p of undeclared) {
+      const text = `${p.kind === 'table' ? 'جدول' : 'عمود'} مش متعرّف في prisma/schema: ${p.name}  ←  ${p.file}:${p.line}`;
+      if (touchesSchema || !alreadyOnMain.has(p.name)) {
+        blocks.push(`${text} (عرّفه بنفس النوع الموجود في الـ SQL، وما تشيلش الباقي من الـ schema)`);
+      } else warns.push(`(موجود على main) ${text}`);
+    }
+    out(undeclared.length ? `❌ ${undeclared.length} مشكلة` : '✅ سليم');
+  } else out('— الرفع مفيهوش باك إند');
+
   if (warns.length) {
     console.log('\n⚠️  تحذيرات (مش مانعة):');
     warns.slice(0, MAX_REPORT).forEach((w) => console.log(`   • ${w}`));
@@ -409,7 +427,7 @@ function main() {
     console.log('\n❌ PREPUSH GATE — الرفع متوقف:');
     blocks.slice(0, 30).forEach((b) => console.log(`   • ${b}`));
     if (blocks.length > 30) console.log(`   … و${blocks.length - 30} كمان`);
-    console.log('\n   إصلاح: ارجع الملف الناقص للـ staging، أو صلّح الـ handler، أو شيل السر من الملف.');
+    console.log('\n   إصلاح: ارجع الملف الناقص للـ staging، أو صلّح الـ handler، أو شيل السر من الملف، أو عرّف الجدول في prisma/schema.');
     console.log('   تجاوز طارئ فقط: git push --no-verify\n');
     process.exit(1);
   }
