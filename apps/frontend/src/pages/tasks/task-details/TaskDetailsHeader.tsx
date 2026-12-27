@@ -28,10 +28,12 @@ import {
   getPersonName,
 } from './types';
 import { TaskWorkspaceStat } from './TaskInfoWidgets';
+import { isOverdue as isTaskOverdue } from '../tasks-page/helpers';
 
 interface TaskDetailsHeaderProps {
   task: TaskDetails;
   runningTimer: TaskRunningTimer | null;
+  currentUserId: string;
   isApprover: boolean;
   onStartTimer: () => void;
   onStopTimer: () => void;
@@ -43,6 +45,7 @@ interface TaskDetailsHeaderProps {
 export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
   task,
   runningTimer,
+  currentUserId,
   isApprover,
   onStartTimer,
   onStopTimer,
@@ -51,18 +54,13 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
   onDeleteTask,
 }) => {
   const navigate = useNavigate();
-  const currentUserId = localStorage.getItem("userId") || "";
   const isWatching = task.watchersList.some(
     (watcher) => watcher.id === currentUserId,
   );
   const timerOnThisTask = runningTimer?.taskId === task.id;
   const hasOtherRunningTimer =
     Boolean(runningTimer) && runningTimer?.taskId !== task.id;
-  const isOverdue =
-    Boolean(task.dueDate) &&
-    new Date(task.dueDate as string) < new Date() &&
-    task.status !== "COMPLETED" &&
-    task.status !== "CANCELLED";
+  const isOverdue = isTaskOverdue(task.dueDate, task.status);
   const isTaskClosed =
     task.status === "COMPLETED" || task.status === "CANCELLED";
 

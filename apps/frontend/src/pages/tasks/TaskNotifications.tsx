@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
 import {
@@ -75,10 +76,14 @@ const TaskNotifications: React.FC = () => {
       });
       const data = await response.json();
       if (data.success) {
+        toast.success(data.message);
         fetchNotifications();
+      } else {
+        toast.error(data.error || "لم يتم إرسال رسالة واتساب");
       }
     } catch (error) {
       console.error("Error resending notification:", error);
+      toast.error("تعذر الاتصال بالخادم");
     }
   };
 
@@ -113,10 +118,16 @@ const TaskNotifications: React.FC = () => {
       case "task_assigned":
         return <UserPlus className="h-4 w-4 text-primary" />;
       case "due_soon":
+      case "deadline_approaching":
         return <Clock className="h-4 w-4 text-warning" />;
       case "overdue":
+      case "task_overdue":
+      case "task_escalation_l1":
+      case "task_escalation_l2":
+      case "task_escalation_l3":
         return <AlertTriangle className="h-4 w-4 text-destructive" />;
       case "comment":
+      case "comment_added":
       case "mention":
         return <MessageSquare className="h-4 w-4 text-primary" />;
       case "status_changed":

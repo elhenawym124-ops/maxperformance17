@@ -10,7 +10,52 @@ const taskEvidenceService = require("../services/taskEvidenceService");
 const taskComplianceService = require("../services/taskComplianceService");
 const taskBacklogService = require("../services/taskBacklogService");
 
+const {
+  getStartOfDayInEgypt,
+  getEndOfDayInEgypt,
+  normalizeDateForDb,
+} = require("../utils/dateUtils");
+
 let legacyTaskColumnsCache = null;
+
+const TASK_MANAGER_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "OWNER", "MANAGER"];
+const isTaskManager = (req) =>
+  TASK_MANAGER_ROLES.includes(String(req.user?.role || "").toUpperCase());
+const canReadTeamTime = (req) =>
+  isTaskManager(req) || String(req.user?.role || "").toUpperCase() === "HR_MANAGER";
+const getActorId = (req) => req.user?.userId || req.user?.id;
+
+// The company's own users, plus people who joined it from another company.
+const companyMemberWhere = (companyId) => ({
+  isActive: true,
+  OR: [
+    { companyId },
+    { userCompanies: { some: { companyId, isActive: true } } },
+  ],
+});
+
+const isCompanyMember = async (companyId, userId) =>
+  Boolean(
+    userId &&
+      (await getSharedPrismaClient().user.findFirst({
+        where: { id: userId, ...companyMemberWhere(companyId) },
+        select: { id: true },
+      })),
+  );
+
+const findCompanyTask = (companyId, taskId) =>
+  taskId
+    ? getSharedPrismaClient().task.findFirst({ where: { id: taskId, companyId } })
+    : null;
+
+// Employees see what is assigned to them, created by them or watched by them.
+const ownTasksWhere = (userId) => ({
+  OR: [
+    { assignedTo: userId },
+    { createdBy: userId },
+    { taskWatchers: { some: { userId } } },
+  ],
+});
 
 // Helper function to convert status to uppercase
 const normalizeStatus = (status) => {
@@ -36,9 +81,10 @@ const normalizeStatusFilter = (status) => {
 };
 
 // Helper function to convert priority to uppercase
+const TASK_PRIORITY_VALUES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 const normalizePriority = (priority) => {
-  if (!priority) return "MEDIUM";
-  return priority.toUpperCase();
+  const normalized = String(priority || "").toUpperCase();
+  return TASK_PRIORITY_VALUES.includes(normalized) ? normalized : "MEDIUM";
 };
 
 const normalizeMeasurementType = (measurementType) => {
@@ -90,6 +136,9 @@ const toNumberValue = (value, fallback = null) => {
   return Number.isFinite(numericValue) ? numericValue : fallback;
 };
 
+// Hours are stored as whole numbers; a decimal or a string makes Prisma throw.
+const toWholeHours = (value) => Math.max(0, Math.round(Number(value) || 0));
+
 const clampProgress = (value) => {
   const numericValue = Number(value);
   if (!Number.isFinite(numericValue)) {
@@ -135,6 +184,62 @@ const parseSafeDate = (dateStr, isEndOfDay = false) => {
   return isNaN(d.getTime()) ? null : d;
 };
 
+// A due date without a time means "until the end of that day", not its first minute.
+const parseDueDate = (value) => {
+  if (!value) return null;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+    const endOfDay = getEndOfDayInEgypt(value.trim());
+    return Number.isNaN(endOfDay.getTime()) ? null : endOfDay;
+  }
+  return parseSafeDate(value);
+};
+
+// Older tasks keep a date-only due date at 00:00 UTC, so the one due today is not late yet.
+const buildOverdueWhere = (now = new Date()) => ({
+  dueDate: { lt: now, not: normalizeDateForDb(now) },
+  status: { notIn: ["COMPLETED", "CANCELLED"] },
+});
+
+const TASK_SORT_COLUMNS = ["createdAt", "updatedAt", "dueDate", "priority", "status", "title"];
+const buildTaskOrderBy = (sortBy, sortOrder) => {
+  const column = Array.isArray(sortBy) ? sortBy[0] : sortBy;
+  const direction = Array.isArray(sortOrder) ? sortOrder[0] : sortOrder;
+  return {
+    [TASK_SORT_COLUMNS.includes(column) ? column : "createdAt"]:
+      String(direction || "").toLowerCase() === "asc" ? "asc" : "desc",
+  };
+};
+
+// In-app notification type -> the WhatsApp template it is sent with.
+const WHATSAPP_TEMPLATE_BY_TYPE = {
+  task_assigned: "TASK_CREATED",
+  task_created: "TASK_CREATED",
+  task_updated: "TASK_UPDATED",
+  task_reopened: "TASK_STATUS_CHANGED",
+  status_changed: "TASK_STATUS_CHANGED",
+  comment_added: "TASK_COMMENTED",
+  subtask_created: "TASK_SUBTASK_CREATED",
+  time_entry_added: "TASK_TIME_ENTRY_ADDED",
+  watcher_added: "TASK_WATCHER_ADDED",
+  attachment_added: "TASK_ATTACHMENT_ADDED",
+  checklist_item_completed: "TASK_CHECKLIST_ITEM_COMPLETED",
+  deadline_approaching: "TASK_DEADLINE_REMINDER",
+  task_overdue: "TASK_OVERDUE",
+  task_deleted: "TASK_DELETED",
+  execution_check: "TASK_EXECUTION_CHECK",
+  execution_check_sent: "TASK_EXECUTION_CHECK_SENT",
+  execution_response: "TASK_EXECUTION_RESPONSE",
+};
+const getWhatsAppTemplateForType = (type) =>
+  WHATSAPP_TEMPLATE_BY_TYPE[type] ||
+  (String(type || "").startsWith("task_escalation") ? "TASK_OVERDUE" : "TASK_UPDATED");
+const toWhatsAppDeliveryState = (status) =>
+  ["SENT", "DELIVERED", "READ"].includes(status)
+    ? "sent"
+    : status === "FAILED"
+      ? "failed"
+      : "pending";
+
 const buildTaskUpdateChangeSummary = (existingTask, input) => {
   const changes = [];
 
@@ -152,7 +257,7 @@ const buildTaskUpdateChangeSummary = (existingTask, input) => {
 
   if (
     input.dueDate !== undefined &&
-    dateComparableValue(input.dueDate) !== dateComparableValue(existingTask.dueDate)
+    dateComparableValue(parseDueDate(input.dueDate)) !== dateComparableValue(existingTask.dueDate)
   ) {
     changes.push(`موعد التسليم إلى ${taskNotificationHelpers.formatDate(input.dueDate)}`);
   }
@@ -689,6 +794,27 @@ const computeTaskProgress = ({
   return clampProgress(progress);
 };
 
+const checklistInclude = {
+  taskChecklistItems: {
+    orderBy: { position: "asc" },
+    include: { user: { select: { id: true, firstName: true, lastName: true } } },
+  },
+};
+
+const formatChecklist = ({ taskChecklistItems = [], ...checklist }) => ({
+  ...checklist,
+  items: taskChecklistItems,
+  completedCount: taskChecklistItems.filter((item) => item.isCompleted).length,
+  totalCount: taskChecklistItems.length,
+});
+
+// Items have no company of their own, so ownership is checked through the checklist.
+const findChecklistItem = (companyId, itemId) =>
+  getSharedPrismaClient().taskChecklistItem.findFirst({
+    where: { id: itemId, taskChecklist: { companyId } },
+    include: { taskChecklist: { include: { task: true } } },
+  });
+
 const buildTaskSummaryInclude = () => ({
   project: {
     select: {
@@ -895,6 +1021,9 @@ const formatTaskSummary = (task) => {
     })(),
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
+    completedDate: task.completedDate || null,
+    isRecurring: Boolean(task.isRecurring),
+    recurringRule: task.recurringRule || null,
     hasEvidence: Boolean(task.hasEvidence),
     missingEvidence: Boolean(task.missingEvidence),
     evidence: typeof task.evidence === "string" ? (() => { try { return JSON.parse(task.evidence); } catch { return null; } })() : (task.evidence || null),
@@ -905,6 +1034,7 @@ const formatTaskSummary = (task) => {
     criteriaChecklist: typeof task.criteriaChecklist === "string" ? (() => { try { return JSON.parse(task.criteriaChecklist); } catch { return null; } })() : (task.criteriaChecklist || null),
     returnCount: Number(task.returnCount || 0),
     lastReturnReason: task.lastReturnReason || null,
+    returnReasonType: task.returnReasonType || null,
     submittedForReviewAt: task.submittedForReviewAt || null,
     approvedAt: task.approvedAt || null,
     approvedBy: task.approvedBy || null,
@@ -1066,12 +1196,7 @@ const taskController = {
       const andClauses = [];
 
       if (!isManagerOrAdmin && currentUserId) {
-        andClauses.push({
-          OR: [
-            { assignedTo: currentUserId },
-            { createdBy: currentUserId },
-          ],
-        });
+        andClauses.push(ownTasksWhere(currentUserId));
       }
 
       if (search && String(search).trim()) {
@@ -1099,20 +1224,7 @@ const taskController = {
       // Honour the sortBy/sortOrder the client already sends. The UI exposes sorting
       // (taskWorkspaceSettings.defaultSortBy) but this endpoint ignored it and always
       // returned createdAt desc. Column names are whitelisted, never interpolated.
-      const rawSortBy = Array.isArray(sortBy) ? sortBy[0] : sortBy;
-      const rawSortOrder = Array.isArray(sortOrder) ? sortOrder[0] : sortOrder;
-      const sortableColumns = {
-        createdAt: "createdAt",
-        updatedAt: "updatedAt",
-        dueDate: "dueDate",
-        priority: "priority",
-        status: "status",
-        title: "title",
-      };
-      const orderBy = {
-        [sortableColumns[rawSortBy] || "createdAt"]:
-          String(rawSortOrder || "").toLowerCase() === "asc" ? "asc" : "desc",
-      };
+      const orderBy = buildTaskOrderBy(sortBy, sortOrder);
 
       // Get tasks with project and user information
       const [tasks, totalTasks] = await Promise.all([
@@ -1208,15 +1320,7 @@ const taskController = {
       const parsedMetricTargetValue = toNumberValue(metricTargetValue, null);
       const parsedMetricCurrentValue = toNumberValue(metricCurrentValue, 0);
       if (finalAssignedTo !== createdBy) {
-        const assignedUser = await getSharedPrismaClient().user.findFirst({
-          where: {
-            id: finalAssignedTo,
-            companyId: companyId,
-            isActive: true,
-          },
-        });
-
-        if (!assignedUser) {
+        if (!(await isCompanyMember(companyId, finalAssignedTo))) {
           return res.status(400).json({
             success: false,
             error: "المستخدم المحدد غير موجود أو غير نشط في الشركة",
@@ -1238,10 +1342,9 @@ const taskController = {
       }
 
       const taskId = uuidv4();
-      const startDateValue = startDate ? new Date(startDate) : null;
-      const dueDateValue = dueDate
-        ? new Date(dueDate)
-        : new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const startDateValue = parseSafeDate(startDate);
+      const dueDateValue =
+        parseDueDate(dueDate) || new Date(Date.now() + 24 * 60 * 60 * 1000);
       const safeEstimatedHours = Math.max(
         0,
         Math.round(
@@ -1364,7 +1467,11 @@ const taskController = {
       // حفظ المتابعين إن وجدوا
       if (watchers && Array.isArray(watchers) && watchers.length > 0) {
         for (const wUserId of watchers) {
-          if (wUserId && wUserId !== finalAssignedTo) {
+          if (
+            wUserId &&
+            wUserId !== finalAssignedTo &&
+            (await isCompanyMember(companyId, wUserId))
+          ) {
             await getSharedPrismaClient().taskWatcher.create({
               data: {
                 taskId: newTask.id,
@@ -1529,15 +1636,7 @@ const taskController = {
 
       // التحقق من أن المستخدم المحدد موجود في نفس الشركة (إذا تم تحديث assignedTo)
       if (assignedTo && assignedTo !== existingTask.assignedTo) {
-        const assignedUser = await getSharedPrismaClient().user.findFirst({
-          where: {
-            id: assignedTo,
-            companyId: companyId,
-            isActive: true,
-          },
-        });
-
-        if (!assignedUser) {
+        if (!(await isCompanyMember(companyId, assignedTo))) {
           return res.status(400).json({
             success: false,
             error: "المستخدم المحدد غير موجود أو غير نشط في الشركة",
@@ -1604,16 +1703,20 @@ const taskController = {
           ...(type && { type }),
           ...(assignedTo && { assignedTo }),
           ...(dueDate !== undefined
-            ? { dueDate: dueDate ? new Date(dueDate) : null }
+            ? { dueDate: parseDueDate(dueDate) }
             : {}),
-          ...(estimatedHours !== undefined && { estimatedHours }),
-          ...(actualHours !== undefined && { actualHours }),
+          ...(estimatedHours !== undefined && {
+            estimatedHours: toWholeHours(estimatedHours),
+          }),
+          ...(actualHours !== undefined && {
+            actualHours: toWholeHours(actualHours),
+          }),
           ...(tags !== undefined && {
             tags: Array.isArray(tags) ? JSON.stringify(tags) : tags,
           }),
           ...(categoryId !== undefined && { categoryId: categoryId || null }),
           ...(startDate !== undefined
-            ? { startDate: startDate ? new Date(startDate) : null }
+            ? { startDate: parseSafeDate(startDate) }
             : {}),
           ...(goalId !== undefined ? { goalId: goalId || null } : {}),
           ...(measurementType !== undefined
@@ -1655,7 +1758,11 @@ const taskController = {
           where: { taskId: id, companyId },
         });
         for (const wUserId of req.body.watchers) {
-          if (wUserId && wUserId !== (assignedTo || existingTask.assignedTo)) {
+          if (
+            wUserId &&
+            wUserId !== (assignedTo || existingTask.assignedTo) &&
+            (await isCompanyMember(companyId, wUserId))
+          ) {
             await getSharedPrismaClient().taskWatcher.create({
               data: {
                 taskId: id,
@@ -1777,6 +1884,13 @@ const taskController = {
       const { status, progress, revisionReason } = req.body;
       const companyId = await resolveCompanyContext(req);
 
+      if (!normalizeStatusFilter(status)) {
+        return res.status(400).json({
+          success: false,
+          error: "حالة المهمة غير صحيحة",
+        });
+      }
+
       const userRole = String(req.user?.role || "").toUpperCase();
       const isManagerOrAdmin = ["SUPER_ADMIN", "COMPANY_ADMIN", "OWNER", "MANAGER"].includes(userRole);
       const currentUserId = req.user?.userId || req.user?.id;
@@ -1786,23 +1900,6 @@ const taskController = {
         if (companyId) {
           existingTask = await fetchLegacyTaskById(companyId, id);
         }
-
-      if (!existingTask) {
-        const fallbackTask = await getSharedPrismaClient().task.findUnique({
-          where: { id },
-        });
-        if (fallbackTask) {
-          const canAccess =
-            isManagerOrAdmin ||
-            fallbackTask.assignedTo === currentUserId ||
-            fallbackTask.createdBy === currentUserId ||
-            req.user?.companyId === fallbackTask.companyId;
-          if (canAccess) {
-            companyId = fallbackTask.companyId;
-            existingTask = await fetchLegacyTaskById(companyId, id);
-          }
-        }
-      }
 
       if (!existingTask) {
         return res.status(404).json({
@@ -2149,23 +2246,6 @@ const taskController = {
       }
 
       if (!existingTask) {
-        const fallbackTask = await getSharedPrismaClient().task.findUnique({
-          where: { id },
-        });
-        if (fallbackTask) {
-          const canAccess =
-            isManagerOrAdmin ||
-            fallbackTask.assignedTo === currentUserId ||
-            fallbackTask.createdBy === currentUserId ||
-            req.user?.companyId === fallbackTask.companyId;
-          if (canAccess) {
-            companyId = fallbackTask.companyId;
-            existingTask = fallbackTask;
-          }
-        }
-      }
-
-      if (!existingTask) {
         return res.status(404).json({
           success: false,
           error: "المهمة غير موجودة",
@@ -2369,7 +2449,7 @@ const taskController = {
             taskId: id,
             companyId,
             userId: currentUserId,
-            action: 'RETURNED_FOR_REVISION',
+            action: 'returned_for_revision',
             field: 'status',
             oldValue: existingTask.status,
             newValue: normalizedStatus,
@@ -2422,6 +2502,20 @@ const taskController = {
         });
       }
 
+      // 🎯 GOAL-METRIC-ENGINE: Auto-advance goals on task completion
+      if (isApproving) {
+        require("../services/goalMetricEngine")
+          .recordGoalMetricEvent({
+            companyId,
+            userId: task.assignedTo,
+            projectId: task.projectId || null,
+            metricKey: "TASK_COMPLETED",
+            incrementValue: 1,
+            metadata: { taskId: task.id, title: task.title },
+          })
+          .catch((err) => console.warn("⚠️ [GOAL-HOOK] Task completion error:", err.message));
+      }
+
       let successMsg = "تم تحديث حالة المهمة بنجاح";
       let notifTitle = "تحديث حالة المهمة";
       let notifMsg = `تم تغيير حالة المهمة "${task.title}" إلى ${taskNotificationHelpers.normalizeStatusLabel(normalizedStatus)}`;
@@ -2446,24 +2540,6 @@ const taskController = {
         successMsg = "تم إنجاز المهمة بنجاح";
         notifTitle = "إنجاز المهمة";
         notifMsg = `أنجز ${req.user.firstName || "مستخدم"} المهمة "${task.title}"`;
-
-        // 🎯 GOAL-METRIC-ENGINE: Auto-advance goals on task completion
-        if (existingTask.status !== "COMPLETED") {
-          try {
-            const goalMetricEngine = require("../services/goalMetricEngine");
-            goalMetricEngine.recordGoalMetricEvent({
-              companyId,
-              userId: task.assignedTo || existingTask.assignedTo || req.user.userId || req.user.id,
-              departmentId: task.departmentId || existingTask.departmentId || null,
-              projectId: task.projectId || existingTask.projectId || null,
-              metricKey: "TASK_COMPLETED",
-              incrementValue: 1,
-              metadata: { taskId: task.id || id, title: task.title },
-            }).catch(err => console.warn("⚠️ [GOAL-HOOK] Fallback task completion error:", err.message));
-          } catch (goalHookErr) {
-            console.warn("⚠️ [GOAL-HOOK] Fallback task goal error:", goalHookErr.message);
-          }
-        }
       }
 
       res.json({
@@ -2472,34 +2548,7 @@ const taskController = {
         message: successMsg,
       });
 
-      if (isReturning) {
-        try {
-          await getSharedPrismaClient().taskActivity.create({
-            data: {
-              taskId: id,
-              userId: currentUserId,
-              action: "returned_for_revision",
-              field: "status",
-              oldValue: existingTask.status,
-              newValue: normalizedStatus,
-              description: revisionReason ? `طلب تعديلات: ${revisionReason}` : "تمت إعادة المهمة للعمل مع طلب تعديلات",
-              companyId: companyId || existingTask.companyId,
-            },
-          });
-          if (revisionReason && String(revisionReason).trim()) {
-            await getSharedPrismaClient().taskComment.create({
-              data: {
-                taskId: id,
-                userId: currentUserId,
-                content: `⚠️ [طلب تعديلات ومراجعة]: ${String(revisionReason).trim()}`,
-                companyId: companyId || existingTask.companyId,
-              },
-            });
-          }
-        } catch (actErr) {
-          console.warn("[taskController] Failed to record return activity/comment:", actErr.message);
-        }
-      } else if (isSubmittingForReview) {
+      if (isSubmittingForReview) {
         try {
           await getSharedPrismaClient().taskActivity.create({
             data: {
@@ -2659,6 +2708,10 @@ const taskController = {
         },
       );
 
+      if (existingTask.isRecurring) {
+        await recurringTaskService.detachFromSeries(existingTask);
+      }
+
       const deletedTask = await getSharedPrismaClient().task.deleteMany({
         where: {
           id,
@@ -2716,6 +2769,7 @@ const taskController = {
     try {
       const {
         projectId,
+        categoryId,
         status,
         priority,
         search,
@@ -2774,6 +2828,7 @@ const taskController = {
       const where = {
         companyId,
         ...(projectId && { projectId }),
+        ...(categoryId && { categoryId }),
         ...(normalizeStatusFilter(status)
           ? { status: normalizeStatusFilter(status) }
           : excludeCompleted === "true"
@@ -2833,9 +2888,7 @@ const taskController = {
         getSharedPrismaClient().task.findMany({
           where,
           include: buildTaskSummaryInclude(),
-          orderBy: {
-            createdAt: "desc",
-          },
+          orderBy: buildTaskOrderBy(sortBy, sortOrder),
           skip,
           take: parsedLimit,
         }),
@@ -2870,6 +2923,7 @@ const taskController = {
     try {
       const {
         projectId,
+        categoryId,
         status,
         priority,
         assignedTo,
@@ -2931,6 +2985,7 @@ const taskController = {
         companyId,
         createdBy: userId,
         ...(projectId && { projectId }),
+        ...(categoryId && { categoryId }),
         ...(normalizeStatusFilter(status)
           ? { status: normalizeStatusFilter(status) }
           : excludeCompleted === "true"
@@ -2974,9 +3029,7 @@ const taskController = {
         getSharedPrismaClient().task.findMany({
           where,
           include: buildTaskSummaryInclude(),
-          orderBy: {
-            createdAt: "desc",
-          },
+          orderBy: buildTaskOrderBy(sortBy, sortOrder),
           skip,
           take: parsedLimit,
         }),
@@ -3019,10 +3072,7 @@ const taskController = {
 
       // Get all active users in the company
       const users = await getSharedPrismaClient().user.findMany({
-        where: {
-          companyId: companyId,
-          isActive: true,
-        },
+        where: companyMemberWhere(companyId),
         select: {
           id: true,
           firstName: true,
@@ -3040,7 +3090,7 @@ const taskController = {
       // Format response
       const formattedUsers = users.map((user) => ({
         id: user.id,
-        name: `${user.firstName} ${user.lastName}`,
+        name: makePersonName(user),
         firstName: user.firstName,
         lastName: user.lastName,
         email: user.email,
@@ -3078,14 +3128,10 @@ const taskController = {
         tag,
         scope,
       } = req.query;
-      let effectiveAssignedTo = (assignedTo && assignedTo !== "all") ? assignedTo : null;
-      let effectiveCreatedBy = null;
-
-      if (scope === "my-tasks" && !effectiveAssignedTo) {
-        effectiveAssignedTo = userId;
-      } else if (scope === "assigned-by-me") {
-        effectiveCreatedBy = userId;
-      }
+      const isMyTasksScope = scope === "my-tasks";
+      const effectiveAssignedTo =
+        !isMyTasksScope && assignedTo && assignedTo !== "all" ? assignedTo : null;
+      const effectiveCreatedBy = scope === "assigned-by-me" ? userId : null;
 
       const prisma = getSharedPrismaClient();
 
@@ -3104,8 +3150,18 @@ const taskController = {
         ...(projectId && { projectId }),
         ...(categoryId && { categoryId }),
         ...(priority && priority !== "all" && { priority: normalizePriority(priority) }),
-        ...(status && status !== "all" && { status: normalizeStatusFilter(status) }),
+        ...(normalizeStatusFilter(status) && { status: normalizeStatusFilter(status) }),
       };
+
+      // The numbers cover the same tasks the list shows.
+      const andClauses = [];
+      if (isMyTasksScope) {
+        andClauses.push({
+          OR: [{ assignedTo: userId }, { taskWatchers: { some: { userId } } }],
+        });
+      } else if (!isTaskManager(req)) {
+        andClauses.push(ownTasksWhere(userId));
+      }
 
       if (dueDateFrom || dueDateTo) {
         baseTaskWhere.dueDate = {};
@@ -3122,18 +3178,33 @@ const taskController = {
 
       if (search && String(search).trim()) {
         const tokens = String(search).trim().split(/\s+/).filter(Boolean);
-        const searchClauses = tokens.map((token) => ({
-          OR: [
-            { id: { contains: token, mode: "insensitive" } },
-            { title: { contains: token, mode: "insensitive" } },
-            { description: { contains: token, mode: "insensitive" } },
-            { tags: { contains: token, mode: "insensitive" } },
-          ],
-        }));
-        if (searchClauses.length > 0) {
-          baseTaskWhere.AND = searchClauses;
-        }
+        andClauses.push(
+          ...tokens.map((token) => ({
+            OR: [
+              { id: { contains: token, mode: "insensitive" } },
+              { title: { contains: token, mode: "insensitive" } },
+              { description: { contains: token, mode: "insensitive" } },
+              { tags: { contains: token, mode: "insensitive" } },
+              { assignee: { firstName: { contains: token, mode: "insensitive" } } },
+              { assignee: { lastName: { contains: token, mode: "insensitive" } } },
+              { creator: { firstName: { contains: token, mode: "insensitive" } } },
+              { creator: { lastName: { contains: token, mode: "insensitive" } } },
+            ],
+          })),
+        );
       }
+
+      if (andClauses.length > 0) {
+        baseTaskWhere.AND = andClauses;
+      }
+
+      const myTaskWhere = isMyTasksScope
+        ? baseTaskWhere
+        : { ...baseTaskWhere, assignedTo: userId };
+      const overdueOf = (where) => ({
+        companyId,
+        AND: [where, buildOverdueWhere(now)],
+      });
 
       const [
         taskStatusCounts,
@@ -3152,7 +3223,7 @@ const taskController = {
         }),
         prisma.task.groupBy({
           by: ["status"],
-          where: { ...baseTaskWhere, assignedTo: userId },
+          where: myTaskWhere,
           _count: { _all: true },
         }),
         prisma.task.groupBy({
@@ -3160,21 +3231,8 @@ const taskController = {
           where: baseTaskWhere,
           _count: { _all: true },
         }),
-        prisma.task.count({
-          where: {
-            ...baseTaskWhere,
-            dueDate: { lt: now },
-            status: { notIn: ["COMPLETED", "CANCELLED"] },
-          },
-        }),
-        prisma.task.count({
-          where: {
-            ...baseTaskWhere,
-            assignedTo: userId,
-            dueDate: { lt: now },
-            status: { notIn: ["COMPLETED", "CANCELLED"] },
-          },
-        }),
+        prisma.task.count({ where: overdueOf(baseTaskWhere) }),
+        prisma.task.count({ where: overdueOf(myTaskWhere) }),
         prisma.project.groupBy({
           by: ["status"],
           where: { companyId },
@@ -3335,6 +3393,12 @@ const taskController = {
       const companyId = req.user.companyId;
       const createdBy = req.user.userId;
 
+      if (!title || !String(title).trim()) {
+        return res
+          .status(400)
+          .json({ success: false, error: "عنوان المهمة الفرعية مطلوب" });
+      }
+
       const parentTask = await getSharedPrismaClient().task.findFirst({
         where: { id: parentTaskId, companyId },
       });
@@ -3343,6 +3407,13 @@ const taskController = {
         return res
           .status(404)
           .json({ success: false, error: "المهمة الأب غير موجودة" });
+      }
+
+      if (assignedTo && !(await isCompanyMember(companyId, assignedTo))) {
+        return res.status(400).json({
+          success: false,
+          error: "المستخدم المحدد غير موجود أو غير نشط في الشركة",
+        });
       }
 
       const subtask = await getSharedPrismaClient().task.create({
@@ -3358,8 +3429,8 @@ const taskController = {
           type: "general",
           assignedTo: assignedTo || createdBy,
           createdBy,
-          dueDate: dueDate ? new Date(dueDate) : null,
-          estimatedHours: estimatedHours || 0,
+          dueDate: parseDueDate(dueDate),
+          estimatedHours: toWholeHours(estimatedHours),
           actualHours: 0,
           progress: 0,
           tags: null,
@@ -3516,9 +3587,14 @@ const taskController = {
 
       // 🔔 ارسال اشعارات للمتابعين أو المسند إليهم والمذكورين (باستثناء صاحب التعليق)
       try {
-        const mentionedUserIds = Array.isArray(mentions)
-          ? mentions
-          : parseStringArray(mentions);
+        const mentionedMembers = await getSharedPrismaClient().user.findMany({
+          where: {
+            id: { in: parseStringArray(mentions) },
+            ...companyMemberWhere(companyId),
+          },
+          select: { id: true },
+        });
+        const mentionedUserIds = mentionedMembers.map((member) => member.id);
 
         await taskNotificationService.notifyTaskStakeholders({
           companyId,
@@ -3877,16 +3953,34 @@ const taskController = {
       const companyId = req.user.companyId;
       const userId = req.user.userId;
 
-      const calculatedDuration =
-        duration ||
-        Math.round((new Date(endTime) - new Date(startTime)) / 60000);
+      const task = await findCompanyTask(companyId, taskId);
+      if (!task) {
+        return res.status(404).json({ success: false, error: "المهمة غير موجودة" });
+      }
+
+      if (!isTaskManager(req) && task.assignedTo !== userId) {
+        return res.status(403).json({
+          success: false,
+          error: "لا يمكنك تسجيل وقت على مهمة غير موكلة إليك",
+        });
+      }
+
+      const startedAt = parseSafeDate(startTime);
+      const endedAt = parseSafeDate(endTime);
+      const calculatedDuration = Math.round(
+        Number(duration) || (endedAt - startedAt) / 60000,
+      );
+
+      if (!startedAt || !Number.isFinite(calculatedDuration) || calculatedDuration <= 0) {
+        return res.status(400).json({ success: false, error: "أدخل مدة صحيحة" });
+      }
 
       const timeEntry = await getSharedPrismaClient().timeEntry.create({
         data: {
           taskId,
           userId,
-          startTime: new Date(startTime),
-          endTime: endTime ? new Date(endTime) : null,
+          startTime: startedAt,
+          endTime: endedAt,
           duration: calculatedDuration,
           description: description || "",
           isBillable: isBillable || false,
@@ -3897,11 +3991,13 @@ const taskController = {
         include: { task: { select: { title: true } } },
       });
 
-      await getSharedPrismaClient().task.update({
-        where: { id: taskId },
-        data: {
-          actualHours: { increment: Math.round(calculatedDuration / 60) },
-        },
+      const tracked = await getSharedPrismaClient().timeEntry.aggregate({
+        where: { taskId, companyId },
+        _sum: { duration: true },
+      });
+      await getSharedPrismaClient().task.updateMany({
+        where: { id: taskId, companyId },
+        data: { actualHours: toWholeHours((tracked._sum.duration || 0) / 60) },
       });
 
       res.json({
@@ -3952,7 +4048,7 @@ const taskController = {
 
       const timeEntries = await getSharedPrismaClient().timeEntry.findMany({
         where: { taskId, companyId },
-        include: { users: { select: { firstName: true, lastName: true } } },
+        include: { user: { select: { id: true, firstName: true, lastName: true } } },
         orderBy: { startTime: "desc" },
       });
 
@@ -3987,20 +4083,22 @@ const taskController = {
         });
       }
 
+      // Employees read their own hours; the team's hours are for its managers.
+      const visibleUserId = canReadTeamTime(req) ? userId : getActorId(req);
       const where = {
         companyId,
-        ...(userId && { userId }),
+        ...(visibleUserId && { userId: visibleUserId }),
       };
 
       if (startDate || endDate) {
         where.startTime = {};
 
         if (startDate) {
-          where.startTime.gte = new Date(`${startDate}T00:00:00.000Z`);
+          where.startTime.gte = getStartOfDayInEgypt(startDate);
         }
 
         if (endDate) {
-          where.startTime.lte = new Date(`${endDate}T23:59:59.999Z`);
+          where.startTime.lte = getEndOfDayInEgypt(endDate);
         }
       }
 
@@ -4017,6 +4115,9 @@ const taskController = {
             select: {
               id: true,
               title: true,
+              status: true,
+              priority: true,
+              tags: true,
               project: {
                 select: {
                   id: true,
@@ -4040,6 +4141,9 @@ const taskController = {
         id: entry.id,
         taskId: entry.taskId,
         taskTitle: entry.task?.title || "مهمة بدون عنوان",
+        taskStatus: entry.task?.status || null,
+        taskPriority: entry.task?.priority || null,
+        taskTags: parseStringArray(entry.task?.tags),
         projectId: entry.task?.project?.id || null,
         projectName: entry.task?.project?.name || "بدون مشروع",
         userId: entry.userId,
@@ -4209,16 +4313,16 @@ const taskController = {
         const elapsedSeconds = !isNaN(startMs) && now > startMs ? Math.floor((now - startMs) / 1000) : 0;
 
         if (["COMPLETED", "CANCELLED"].includes(taskStatus)) {
-          cleanupList.push({ id: entry.id, taskId: entry.taskId, stopTime: new Date(), reason: 'TASK_COMPLETED_OR_CANCELLED' });
+          cleanupList.push({ id: entry.id, userId: entry.userId, stopTime: new Date(), reason: 'TASK_COMPLETED_OR_CANCELLED' });
         } else if (latestAttendance?.checkOut) {
           // الموظف سجل انصرافه بالفعل، يتم تنظيف المؤقت فوراً وتعيين وقت الانتهاء عند لحظة الانصراف
           const checkoutDate = new Date(latestAttendance.checkOut);
           const validStopTime = checkoutDate.getTime() > startMs ? checkoutDate : new Date(startMs + 60000);
-          cleanupList.push({ id: entry.id, taskId: entry.taskId, stopTime: validStopTime, reason: 'AUTO_CLEANUP_EMPLOYEE_CHECKED_OUT' });
+          cleanupList.push({ id: entry.id, userId: entry.userId, stopTime: validStopTime, reason: 'AUTO_CLEANUP_EMPLOYEE_CHECKED_OUT' });
         } else if (elapsedSeconds > 6 * 3600) {
           // سقف أمان حتمي: مؤقت تخطى 6 ساعات متواصلة دون إيقاف
           const cappedStopTime = new Date(startMs + 6 * 3600 * 1000);
-          cleanupList.push({ id: entry.id, taskId: entry.taskId, stopTime: cappedStopTime, reason: 'AUTO_CLEANUP_EXCEEDED_6_HOURS' });
+          cleanupList.push({ id: entry.id, userId: entry.userId, stopTime: cappedStopTime, reason: 'AUTO_CLEANUP_EXCEEDED_6_HOURS' });
         } else {
           const fullName = [entry.user?.firstName, entry.user?.lastName].filter(Boolean).join(" ").trim() || entry.user?.email || "عضو الفريق";
 
@@ -4245,18 +4349,19 @@ const taskController = {
 
       if (cleanupList.length > 0) {
         (async () => {
+          const taskTimerService = require("../services/taskTimerService");
           for (const item of cleanupList) {
-            try {
-              const durMin = Math.max(1, Math.round((new Date(item.stopTime).getTime() - new Date().getTime()) / 60000));
-              await getSharedPrismaClient().timeEntry.update({
-                where: { id: item.id },
-                data: {
-                  endTime: item.stopTime,
-                  isRunning: false,
-                  description: `[تنظيف تلقائي للنظام: ${item.reason}]`,
-                },
-              });
-            } catch {}
+            await taskTimerService
+              .stopTimerById({
+                entryId: item.id,
+                companyId,
+                actingUserId: item.userId,
+                customEndTime: item.stopTime,
+                reason: item.reason,
+              })
+              .catch((err) =>
+                console.warn("[taskController] Timer cleanup failed:", err.message),
+              );
           }
         })().catch((err) => console.warn("[taskController] Auto cleanup error:", err.message));
       }
@@ -4335,6 +4440,15 @@ const taskController = {
       const { userId: watcherUserId } = req.body;
       const companyId = req.user.companyId;
 
+      if (
+        !(await findCompanyTask(companyId, taskId)) ||
+        !(await isCompanyMember(companyId, watcherUserId))
+      ) {
+        return res
+          .status(404)
+          .json({ success: false, error: "المهمة أو المستخدم غير موجود" });
+      }
+
       const watcher = await getSharedPrismaClient().taskWatcher.create({
         data: { taskId, userId: watcherUserId, companyId },
         include: { user: { select: { id: true, firstName: true, lastName: true, email: true } } },
@@ -4350,7 +4464,7 @@ const taskController = {
         where: { id: taskId, companyId },
       });
 
-      if (task) {
+      if (task && watcherUserId !== getActorId(req)) {
         await taskNotificationService.notify({
           companyId,
           taskId,
@@ -4440,34 +4554,44 @@ const taskController = {
 
       let enrichedNotifications = notifications;
       if (includeWhatsapp === "true") {
-        const phone = req.user.phone;
-        if (phone) {
-          const normalizedPhone = phone.replace(/\D/g, "");
+        const recipient = await getSharedPrismaClient().user.findUnique({
+          where: { id: userId },
+          select: { phone: true },
+        });
+        const normalizedPhone = String(recipient?.phone || "").replace(/\D/g, "");
+        if (normalizedPhone) {
           const logs = await getSharedPrismaClient().whatsAppNotificationLog.findMany({
             where: {
               companyId,
               recipientPhone: { contains: normalizedPhone.slice(-10) },
-              eventType: { in: notifications.map((n) => `TASK_${n.type.toUpperCase().replace(/-/g, "_")}`) },
+              // The log keeps a general event type; the task one is in rawEventType.
+              rawEventType: {
+                in: [
+                  ...new Set(notifications.map((n) => getWhatsAppTemplateForType(n.type))),
+                ],
+              },
               createdAt: {
                 gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
               },
             },
             orderBy: { createdAt: "desc" },
-            select: { id: true, status: true, eventType: true, createdAt: true },
+            select: { id: true, status: true, rawEventType: true, createdAt: true },
           });
 
-          const logMap = new Map();
-          for (const log of logs) {
-            const key = log.eventType.replace("TASK_", "").toLowerCase();
-            if (!logMap.has(key) || log.createdAt > logMap.get(key).createdAt) {
-              logMap.set(key, { whatsappLogId: log.id, whatsappStatus: log.status === "SENT" ? "sent" : log.status === "FAILED" ? "failed" : "pending" });
-            }
-          }
-
-          enrichedNotifications = notifications.map((n) => ({
-            ...n,
-            ...(logMap.get(n.type) || { whatsappStatus: null, whatsappLogId: null }),
-          }));
+          // The message of a notification is the one of its kind sent right after it.
+          enrichedNotifications = notifications.map((n) => {
+            const eventType = getWhatsAppTemplateForType(n.type);
+            const sentAt = new Date(n.createdAt).getTime();
+            const log = logs.find((entry) => {
+              const delay = new Date(entry.createdAt).getTime() - sentAt;
+              return entry.rawEventType === eventType && delay >= -5000 && delay < 120000;
+            });
+            return {
+              ...n,
+              whatsappLogId: log?.id || null,
+              whatsappStatus: log ? toWhatsAppDeliveryState(log.status) : null,
+            };
+          });
         }
       }
 
@@ -4486,41 +4610,52 @@ const taskController = {
 
       const notification = await getSharedPrismaClient().taskNotification.findFirst({
         where: { id: notificationId, userId, companyId },
-        include: { task: { select: { id: true, title: true } } },
       });
 
       if (!notification) {
         return res.status(404).json({ success: false, error: "الإشعار غير موجود" });
       }
 
-      const task = notification.task || await getSharedPrismaClient().task.findFirst({
-        where: { id: notification.taskId, companyId },
-        select: { id: true, title: true },
-      });
+      const [task, recipient] = await Promise.all([
+        findCompanyTask(companyId, notification.taskId),
+        getSharedPrismaClient().user.findUnique({
+          where: { id: userId },
+          select: { phone: true, firstName: true, lastName: true },
+        }),
+      ]);
 
-      const result = await taskNotificationService.notify({
+      if (!recipient?.phone) {
+        return res
+          .status(400)
+          .json({ success: false, error: "أضف رقم واتساب لحسابك أولًا" });
+      }
+
+      const taskTitle = task?.title || "مهمة";
+      const WhatsAppNotificationService = require("../services/whatsapp/WhatsAppNotificationService");
+      const result = await WhatsAppNotificationService.sendNotification({
         companyId,
-        taskId: notification.taskId,
-        userId,
-        type: notification.type,
-        title: notification.title,
-        message: notification.message,
-        link: notification.link,
-        whatsappData: {
-          templateName: `TASK_${notification.type.toUpperCase().replace(/-/g, "_")}`,
-          taskTitle: task?.title || "مهمة",
-          variables: taskNotificationHelpers.buildTaskVariables(task || { id: notification.taskId, title: task?.title || "مهمة" }),
+        recipientPhone: recipient.phone,
+        recipientName: makePersonName(recipient),
+        recipientType: "EMPLOYEE",
+        category: "TASKS",
+        eventType: getWhatsAppTemplateForType(notification.type),
+        variables: {
+          userName: recipient.firstName || makePersonName(recipient),
+          ...taskNotificationHelpers.buildTaskVariables(
+            task || { id: notification.taskId, title: taskTitle },
+          ),
         },
-        actorUserId: userId,
-        logActivity: true,
-        activityDescription: "إعادة إرسال إشعار واتساب يدويًا",
       });
 
-      res.json({
-        success: true,
-        data: result,
-        message: result?.whatsappResult?.success ? "تم إعادة إرسال الإشعار" : "تم إنشاء الإشعار",
-      });
+      if (!result?.success) {
+        return res.status(400).json({
+          success: false,
+          error: "لم يتم إرسال رسالة واتساب. راجع ربط واتساب وإعدادات الإشعارات.",
+          reason: result?.reason || null,
+        });
+      }
+
+      res.json({ success: true, message: "تم إعادة إرسال الإشعار" });
     } catch (error) {
       console.error("Error resending notification:", error);
       res.status(500).json({ success: false, error: "فشل في إعادة إرسال الإشعار" });
@@ -4579,10 +4714,11 @@ const taskController = {
       const companyId = req.user.companyId;
 
       const where = { companyId };
+      if (!isTaskManager(req)) Object.assign(where, ownTasksWhere(getActorId(req)));
       if (projectId) where.projectId = projectId;
       if (assignedTo && assignedTo !== "all") where.assignedTo = assignedTo;
       if (priority && priority !== "all") where.priority = normalizePriority(priority);
-      if (status && status !== "all") where.status = normalizeStatusFilter(status);
+      if (normalizeStatusFilter(status)) where.status = normalizeStatusFilter(status);
 
       if (dueDateFrom || dueDateTo) {
         where.dueDate = {};
@@ -4615,7 +4751,7 @@ const taskController = {
         where,
         include: {
           assignee: {
-            select: { firstName: true, lastName: true, avatar: true },
+            select: { id: true, firstName: true, lastName: true, avatar: true },
           },
           other_tasks: { select: { id: true, status: true } },
           _count: { select: { taskComments: true, taskAttachments: true } },
@@ -4623,12 +4759,9 @@ const taskController = {
         orderBy: { createdAt: "desc" },
       });
 
-      const kanbanData = {
-        PENDING: [],
-        IN_PROGRESS: [],
-        COMPLETED: [],
-        CANCELLED: [],
-      };
+      const kanbanData = Object.fromEntries(
+        TASK_STATUS_VALUES.map((value) => [value, []]),
+      );
 
       tasks.forEach((task) => {
         const formattedTask = {
@@ -4654,92 +4787,40 @@ const taskController = {
     }
   },
 
+  // Moving a card on the board: a new column follows the same rules as any status change.
   updateTaskOrder: async (req, res) => {
     try {
-      const { taskId } = req.params;
       const { newStatus, newOrder } = req.body;
       const companyId = req.user.companyId;
-      const userId = req.user.userId;
+      const userId = getActorId(req);
 
-      const task = await getSharedPrismaClient().task.findFirst({
-        where: { id: taskId, companyId },
-      });
+      const task = await findCompanyTask(companyId, req.params.id);
       if (!task) {
         return res
           .status(404)
           .json({ success: false, error: "المهمة غير موجودة" });
       }
 
-      const oldStatus = task.status;
-
-      const updatedTask = await getSharedPrismaClient().task.update({
-        where: { id: taskId },
-        data: {
-          status: newStatus,
-          order: newOrder,
-          ...(newStatus === "COMPLETED" && {
-            completedDate: new Date(),
-            progress: 100,
-          }),
-          ...(newStatus !== "COMPLETED" &&
-            oldStatus === "COMPLETED" && { completedDate: null }),
-        },
-      });
-
-      if (oldStatus !== newStatus) {
-        await getSharedPrismaClient().taskActivity.create({
-          data: {
-            taskId,
-            userId,
-            action: "status_changed",
-            field: "status",
-            oldValue: oldStatus,
-            newValue: newStatus,
-            companyId,
-          },
+      if (!isTaskManager(req) && ![task.assignedTo, task.createdBy].includes(userId)) {
+        return res.status(403).json({
+          success: false,
+          error: "ليس لديك صلاحية نقل هذه المهمة",
         });
       }
 
-      res.json({
-        success: true,
-        data: updatedTask,
-        message: "تم تحديث ترتيب المهمة",
-      });
-
-      if (oldStatus !== newStatus) {
-        const taskForOrderNotif = await getSharedPrismaClient().task.findFirst({
-          where: { id: taskId, companyId },
-          include: {
-            assignee: { select: { id: true, firstName: true, lastName: true } },
-            creator: { select: { id: true, firstName: true, lastName: true } },
-            taskWatchers: { select: { userId: true } },
-          },
+      if (Number.isInteger(newOrder)) {
+        await getSharedPrismaClient().task.updateMany({
+          where: { id: task.id, companyId },
+          data: { order: newOrder },
         });
-
-        if (taskForOrderNotif) {
-          await taskNotificationService.notifyTaskStakeholders({
-            companyId,
-            task: taskForOrderNotif,
-            actorUserId: userId,
-            type: "status_changed",
-            title: "تحديث حالة المهمة",
-            message: `تم تغيير حالة المهمة "${updatedTask.title}" إلى ${taskNotificationHelpers.normalizeStatusLabel(newStatus)}`,
-            includeAssignee: true,
-            includeCreator: true,
-            includeWatchers: true,
-            whatsappData: {
-              templateName: "TASK_STATUS_CHANGED",
-              taskTitle: updatedTask.title,
-              variables: taskNotificationHelpers.buildTaskVariables(taskForOrderNotif, {
-                oldStatus: taskNotificationHelpers.normalizeStatusLabel(oldStatus),
-                newStatus: taskNotificationHelpers.normalizeStatusLabel(newStatus),
-              }),
-            },
-            logActivity: true,
-            activityDescription: `تم إرسال إشعار تغيير حالة من Kanban: ${oldStatus} ← ${newStatus}`,
-          });
-        }
       }
+
+      if (newStatus && normalizeStatus(newStatus) !== task.status) {
+        req.body.status = newStatus;
+        return taskController.updateTaskStatus(req, res);
+      }
+
+      res.json({ success: true, message: "تم تحديث ترتيب المهمة" });
     } catch (error) {
       console.error("Error updating task order:", error);
       res
@@ -4760,6 +4841,17 @@ const taskController = {
         include: {
           goal: { select: { id: true, title: true, goalType: true } },
           project: { select: { id: true, name: true } },
+          taskCategory: { select: { id: true, name: true } },
+          time_entries: {
+            select: {
+              id: true,
+              duration: true,
+              isRunning: true,
+              startTime: true,
+              endTime: true,
+              createdAt: true,
+            },
+          },
           assignee: {
             select: { id: true, firstName: true, lastName: true, avatar: true },
           },
@@ -4826,29 +4918,19 @@ const taskController = {
           .json({ success: false, error: "المهمة غير موجودة" });
       }
 
-      // Fetch time entries separately if the model exists
-      let timeEntries = [];
-      let totalMinutes = 0;
-      try {
-        timeEntries = await getSharedPrismaClient().timeEntry.findMany({
-          where: { taskId: id, companyId },
-          include: { user: { select: { firstName: true, lastName: true } } },
-          orderBy: { startTime: "desc" },
-          take: 10,
-        });
-        totalMinutes = timeEntries.reduce(
-          (sum, entry) => sum + (entry.duration || 0),
-          0,
-        );
-      } catch (timeErr) {
-        // time entries model may not exist in this schema — skip silently
-      }
+      const timeEntries = await getSharedPrismaClient().timeEntry.findMany({
+        where: { taskId: id, companyId },
+        include: { user: { select: { id: true, firstName: true, lastName: true } } },
+        orderBy: { startTime: "desc" },
+        take: 50,
+      });
+      const summary = formatTaskSummary(task);
 
       res.json({
         success: true,
         data: {
           ...task,
-          ...formatTaskSummary(task),
+          ...summary,
           parentTask: task.task || null,
           subtasks: task.other_tasks || [],
           subTasks: task.other_tasks || [],
@@ -4856,11 +4938,8 @@ const taskController = {
           attachments: task.taskAttachments || [],
           activities: task.taskActivities || [],
           timeEntries: timeEntries,
-          totalTimeMinutes: totalMinutes,
-          totalTimeHours: Math.round((totalMinutes / 60) * 100) / 100,
-          watchersList: task.taskWatchers
-            ? task.taskWatchers.map((w) => w.users).filter(Boolean)
-            : [],
+          totalTimeHours: Math.round((summary.totalTimeMinutes / 60) * 100) / 100,
+          watchersList: (task.taskWatchers || []).map((w) => w.user).filter(Boolean),
         },
       });
     } catch (error) {
@@ -4936,6 +5015,10 @@ const taskController = {
         } catch (saveErr) {
           console.error('[taskController] Failed to save base64 attachment to disk:', saveErr);
         }
+      }
+
+      if (!finalFilePath || !finalFileName) {
+        return res.status(400).json({ success: false, error: "لم يتم رفع الملف" });
       }
 
       const attachment = await getSharedPrismaClient().taskAttachment.create({
@@ -5016,8 +5099,8 @@ const taskController = {
           .json({ success: false, error: "المرفق غير موجود" });
       }
 
-      // التحقق من صلاحية الحذف (صاحب المرفق فقط)
-      if (attachment.userId !== userId) {
+      // التحقق من صلاحية الحذف (صاحب المرفق أو المدير)
+      if (attachment.userId !== userId && !isTaskManager(req)) {
         return res
           .status(403)
           .json({ success: false, error: "لا يمكنك حذف هذا المرفق" });
@@ -5194,7 +5277,7 @@ const taskController = {
 
       // إزالة القسم من المهام المرتبطة
       await getSharedPrismaClient().task.updateMany({
-        where: { categoryId: id },
+        where: { categoryId: id, companyId },
         data: { categoryId: null },
       });
 
@@ -5224,7 +5307,13 @@ const taskController = {
         },
         orderBy: { createdAt: "desc" },
       });
-      res.json({ success: true, data: templates });
+      res.json({
+        success: true,
+        data: templates.map((template) => ({
+          ...template,
+          tags: parseStringArray(template.tags),
+        })),
+      });
     } catch (error) {
       console.error("Error fetching templates:", error);
       res.status(500).json({ success: false, error: "فشل في جلب القوالب" });
@@ -5235,7 +5324,7 @@ const taskController = {
   createTemplate: async (req, res) => {
     try {
       const companyId = req.user.companyId;
-      const userId = req.user.id;
+      const userId = getActorId(req);
       const {
         name,
         description,
@@ -5247,14 +5336,20 @@ const taskController = {
         isPublic,
       } = req.body;
 
+      if (!name || !String(name).trim()) {
+        return res
+          .status(400)
+          .json({ success: false, error: "اسم القالب مطلوب" });
+      }
+
       const template = await getSharedPrismaClient().taskTemplate.create({
         data: {
           id: uuidv4(),
-          name,
+          name: String(name).trim(),
           description,
           defaultPriority: normalizePriority(defaultPriority),
           type: type || "general",
-          estimatedHours: estimatedHours || 0,
+          estimatedHours: toWholeHours(estimatedHours),
           tags:
             tags && Array.isArray(tags) && tags.length > 0
               ? JSON.stringify(tags)
@@ -5299,7 +5394,9 @@ const taskController = {
           defaultPriority: normalizePriority(defaultPriority),
         }),
         ...(type && { type }),
-        ...(estimatedHours !== undefined && { estimatedHours }),
+        ...(estimatedHours !== undefined && {
+          estimatedHours: toWholeHours(estimatedHours),
+        }),
         ...(isPublic !== undefined && { isPublic }),
         ...(tags !== undefined && {
           tags:
@@ -5352,19 +5449,10 @@ const taskController = {
 
       const checklists = await getSharedPrismaClient().taskChecklist.findMany({
         where: { taskId, companyId },
-        include: {
-          items: {
-            orderBy: { position: "asc" },
-            include: {
-              completedUser: {
-                select: { id: true, firstName: true, lastName: true },
-              },
-            },
-          },
-        },
+        include: checklistInclude,
         orderBy: { position: "asc" },
       });
-      res.json({ success: true, data: checklists });
+      res.json({ success: true, data: checklists.map(formatChecklist) });
     } catch (error) {
       console.error("Error fetching checklists:", error);
       res
@@ -5378,15 +5466,25 @@ const taskController = {
     try {
       const companyId = req.user.companyId;
       const { taskId } = req.params;
-      const { title } = req.body;
+      const title = String(req.body.title || "").trim();
 
-      // Get max position
-      const maxPosition = await getSharedPrismaClient().taskChecklist.aggregate(
-        {
-          where: { taskId, companyId },
-          _max: { position: true },
-        },
-      );
+      if (!title) {
+        return res
+          .status(400)
+          .json({ success: false, error: "عنوان قائمة التحقق مطلوب" });
+      }
+
+      const task = await findCompanyTask(companyId, taskId);
+      if (!task) {
+        return res
+          .status(404)
+          .json({ success: false, error: "المهمة غير موجودة" });
+      }
+
+      const maxPosition = await getSharedPrismaClient().taskChecklist.aggregate({
+        where: { taskId, companyId },
+        _max: { position: true },
+      });
 
       const checklist = await getSharedPrismaClient().taskChecklist.create({
         data: {
@@ -5395,33 +5493,23 @@ const taskController = {
           position: (maxPosition._max.position || 0) + 1,
           companyId,
         },
-        include: { items: true },
+        include: checklistInclude,
       });
-      res.json({ success: true, data: checklist });
+      res.json({ success: true, data: formatChecklist(checklist) });
 
-      const taskForChecklist = await getSharedPrismaClient().task.findFirst({
-        where: { id: taskId, companyId },
-        select: { id: true, title: true, assignedTo: true, createdBy: true },
+      await taskNotificationService.notifyTaskStakeholders({
+        companyId,
+        task,
+        actorUserId: getActorId(req),
+        type: "checklist_created",
+        title: "قائمة تحقق جديدة",
+        message: `تم إنشاء قائمة تحقق "${title}" في المهمة "${task.title}"`,
+        logActivity: true,
+        activityDescription: `تم إرسال إشعار قائمة تحقق جديدة: ${title}`,
       });
-
-      if (taskForChecklist) {
-        await taskNotificationService.notifyTaskStakeholders({
-          companyId,
-          task: taskForChecklist,
-          actorUserId: req.user.userId,
-          type: "checklist_created",
-          title: "قائمة تحقق جديدة",
-          message: `تم إنشاء قائمة تحقق "${title}" في المهمة "${taskForChecklist.title}"`,
-          includeAssignee: true,
-          includeCreator: true,
-          includeWatchers: true,
-          excludeUserIds: [req.user.userId],
-          logActivity: true,
-          activityDescription: `تم إرسال إشعار قائمة تحقق جديدة: ${title}`,
-        });
-      }
     } catch (error) {
       console.error("Error creating checklist:", error);
+      if (res.headersSent) return;
       res
         .status(500)
         .json({ success: false, error: "فشل في إنشاء قائمة التحقق" });
@@ -5449,10 +5537,25 @@ const taskController = {
   // إضافة عنصر لقائمة التحقق
   addChecklistItem: async (req, res) => {
     try {
+      const companyId = req.user.companyId;
       const { checklistId } = req.params;
-      const { content } = req.body;
+      // The desktop app sends the same value as `text`.
+      const content = String(req.body.content ?? req.body.text ?? "").trim();
 
-      // Get max position
+      if (!content) {
+        return res.status(400).json({ success: false, error: "اكتب نص العنصر" });
+      }
+
+      const checklist = await getSharedPrismaClient().taskChecklist.findFirst({
+        where: { id: checklistId, companyId },
+        select: { id: true },
+      });
+      if (!checklist) {
+        return res
+          .status(404)
+          .json({ success: false, error: "قائمة التحقق غير موجودة" });
+      }
+
       const maxPosition =
         await getSharedPrismaClient().taskChecklistItem.aggregate({
           where: { checklistId },
@@ -5476,14 +5579,23 @@ const taskController = {
   // تحديث عنصر قائمة التحقق
   updateChecklistItem: async (req, res) => {
     try {
+      const companyId = req.user.companyId;
+      const userId = getActorId(req);
       const { itemId } = req.params;
-      const { content, isCompleted } = req.body;
-      const userId = req.user.id;
+      const { isCompleted } = req.body;
+      const content = req.body.content ?? req.body.text;
+
+      const existing = await findChecklistItem(companyId, itemId);
+      if (!existing) {
+        return res.status(404).json({ success: false, error: "العنصر غير موجود" });
+      }
 
       const updateData = {};
-      if (content !== undefined) updateData.content = content;
+      if (content !== undefined && String(content).trim()) {
+        updateData.content = String(content).trim();
+      }
       if (isCompleted !== undefined) {
-        updateData.isCompleted = isCompleted;
+        updateData.isCompleted = Boolean(isCompleted);
         updateData.completedAt = isCompleted ? new Date() : null;
         updateData.completedBy = isCompleted ? userId : null;
       }
@@ -5494,46 +5606,33 @@ const taskController = {
       });
       res.json({ success: true, data: item });
 
-      if (isCompleted !== undefined && item.isCompleted !== undefined) {
-        const checklistItemTask = await getSharedPrismaClient().taskChecklist.findUnique({
-          where: { id: item.checklistId },
-          select: { taskId: true, title: true, companyId: true },
-        });
-
-        if (checklistItemTask) {
-          const parentTask = await getSharedPrismaClient().task.findFirst({
-            where: { id: checklistItemTask.taskId, companyId },
-            select: { id: true, title: true, assignedTo: true, createdBy: true, companyId: true },
-          });
-
-          if (parentTask) {
-            await taskNotificationService.notifyTaskStakeholders({
-              companyId,
-              task: parentTask,
-              actorUserId: userId,
-              type: "checklist_item_completed",
-              title: item.isCompleted ? "تم إتمام عنصر" : "تم إعادة فتح عنصر",
-              message: `${item.isCompleted ? "تم إتمام" : "تم إعادة فتح"} العنصر "${item.content}" في قائمة "${checklistItemTask.title}" بالمهمة "${parentTask.title}"`,
-              includeAssignee: true,
-              includeCreator: true,
-              includeWatchers: true,
-              excludeUserIds: [userId],
-              whatsappData: {
-                templateName: "TASK_CHECKLIST_ITEM_COMPLETED",
-                taskTitle: parentTask.title,
-                variables: taskNotificationHelpers.buildTaskVariables(parentTask, {
-                  itemContent: item.content,
-                  completedBy: req.user.firstName || "مستخدم",
-                }),
-              },
-              logActivity: true,
-              activityDescription: `تم إرسال إشعار إتمام عنصر: ${item.content}`,
-            });
-          }
-        }
+      if (isCompleted === undefined || Boolean(isCompleted) === existing.isCompleted) {
+        return;
       }
+
+      const { title: checklistTitle, task } = existing.taskChecklist;
+      const action = item.isCompleted ? "تم إتمام" : "تم إعادة فتح";
+      await taskNotificationService.notifyTaskStakeholders({
+        companyId,
+        task,
+        actorUserId: userId,
+        type: "checklist_item_completed",
+        title: `${action} عنصر`,
+        message: `${action} العنصر "${item.content}" في قائمة "${checklistTitle}" بالمهمة "${task.title}"`,
+        whatsappData: {
+          templateName: "TASK_CHECKLIST_ITEM_COMPLETED",
+          taskTitle: task.title,
+          variables: taskNotificationHelpers.buildTaskVariables(task, {
+            itemContent: item.content,
+            completedBy: req.user.firstName || "مستخدم",
+          }),
+        },
+        logActivity: true,
+        activityDescription: `تم إرسال إشعار إتمام عنصر: ${item.content}`,
+      });
     } catch (error) {
       console.error("Error updating checklist item:", error);
+      if (res.headersSent) return;
       res.status(500).json({ success: false, error: "فشل في تحديث العنصر" });
     }
   },
@@ -5542,6 +5641,10 @@ const taskController = {
   deleteChecklistItem: async (req, res) => {
     try {
       const { itemId } = req.params;
+
+      if (!(await findChecklistItem(req.user.companyId, itemId))) {
+        return res.status(404).json({ success: false, error: "العنصر غير موجود" });
+      }
 
       await getSharedPrismaClient().taskChecklistItem.delete({
         where: { id: itemId },
@@ -5596,6 +5699,32 @@ const taskController = {
       const companyId = req.user.companyId;
       const { taskId } = req.params;
       const { dependsOnId, type } = req.body;
+
+      if (!dependsOnId || dependsOnId === taskId) {
+        return res
+          .status(400)
+          .json({ success: false, error: "اختر مهمة أخرى" });
+      }
+
+      const linkedTasks = await getSharedPrismaClient().task.count({
+        where: { id: { in: [taskId, dependsOnId] }, companyId },
+      });
+      if (linkedTasks !== 2) {
+        return res
+          .status(404)
+          .json({ success: false, error: "المهمة غير موجودة" });
+      }
+
+      const reversed = await getSharedPrismaClient().taskDependency.findFirst({
+        where: { taskId: dependsOnId, dependsOnId: taskId, companyId },
+        select: { id: true },
+      });
+      if (reversed) {
+        return res.status(400).json({
+          success: false,
+          error: "المهمتان مرتبطتان بالفعل في الاتجاه العكسي",
+        });
+      }
 
       // Check if dependency already exists
       const existing = await getSharedPrismaClient().taskDependency.findFirst({
@@ -5706,7 +5835,7 @@ const taskController = {
       const companyId = await resolveCompanyContext(req);
       const { memberId, userId, periodDays = 30 } = req.query;
       const report = await taskComplianceService.computeTaskComplianceReport(companyId, {
-        userId: memberId || userId || null,
+        userId: isTaskManager(req) ? memberId || userId || null : getActorId(req),
         periodDays: Number(periodDays) || 30,
       });
       res.json({ success: true, data: report });
@@ -5719,11 +5848,12 @@ const taskController = {
   getTimeEvaluationReport: async (req, res) => {
     try {
       const companyId = await resolveCompanyContext(req);
-      const { from, to, assignedTo } = req.query;
+      const { from, to, assignedTo, projectId } = req.query;
       const report = await taskComplianceService.computeTimeEvaluationReport(companyId, {
         from: from || null,
         to: to || null,
-        assignedTo: assignedTo || null,
+        assignedTo: isTaskManager(req) ? assignedTo || null : getActorId(req),
+        projectId: projectId || null,
       });
       res.json({ success: true, data: report });
     } catch (error) {

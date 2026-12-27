@@ -1,5 +1,3 @@
-const taskExternalController = require('../../controller/taskExternalController');
-
 // Mock sharedDatabase to isolate controller testing
 const mockPrisma = {
   user: {
@@ -43,6 +41,8 @@ jest.mock('../../services/taskWebhookService', () => ({
 jest.mock('../../workers/webhookWorker', () => ({
   queueTaskWebhook: jest.fn(),
 }));
+
+const taskExternalController = require('../../controller/taskExternalController');
 
 const createMockRes = () => {
   const res = {};

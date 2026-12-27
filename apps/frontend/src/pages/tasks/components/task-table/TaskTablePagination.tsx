@@ -102,7 +102,7 @@ export const TaskTablePagination: React.FC<TaskTablePaginationProps> = ({
           disabled={currentPage === 1}
           title="الصفحة السابقة"
         >
-          <ChevronLeftIcon className="size-4" />
+          <ChevronRightIcon className="size-4" />
           <span className="sr-only">السابق</span>
         </Button>
 
@@ -134,7 +134,7 @@ export const TaskTablePagination: React.FC<TaskTablePaginationProps> = ({
           disabled={currentPage === totalPages}
           title="الصفحة التالية"
         >
-          <ChevronRightIcon className="size-4" />
+          <ChevronLeftIcon className="size-4" />
           <span className="sr-only">التالي</span>
         </Button>
         <Button

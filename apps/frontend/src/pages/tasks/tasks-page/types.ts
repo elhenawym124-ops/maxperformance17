@@ -1,4 +1,4 @@
-import type { TaskPageTab, TaskDraft } from "../types";
+import type { Project, Task, TaskPageTab, TaskDraft } from "../types";
 
 export const TASK_PAGE_ROUTES: Record<TaskPageTab, string> = {
   tasks: "/tasks",
@@ -37,6 +37,24 @@ export const ensureArray = <T,>(value: unknown): T[] =>
 
 export const normalizeTaskStatus = (status: string | null | undefined): string =>
   String(status || "").toLowerCase();
+
+const lower = (value: unknown) => String(value || "").toLowerCase();
+
+// The server sends statuses and priorities in capitals; every screen here compares small letters.
+export const normalizeTask = (
+  task: Task & { taskAttachments?: Task["attachments"] },
+): Task => ({
+  ...task,
+  attachments: task.taskAttachments || task.attachments,
+  status: lower(task.status) as Task["status"],
+  priority: lower(task.priority) as Task["priority"],
+});
+
+export const normalizeProject = (project: Project): Project => ({
+  ...project,
+  status: lower(project.status) as Project["status"],
+  priority: lower(project.priority) as Project["priority"],
+});
 
 export const createInitialTaskDraft = (
   userId: string,

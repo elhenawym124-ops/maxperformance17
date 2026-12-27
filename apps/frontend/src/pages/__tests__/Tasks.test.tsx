@@ -4,7 +4,13 @@ import React from "react";
 import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import { toast } from "sonner";
 import TasksPage from "../tasks/Tasks";
+import { getTaskWorkspaceSettingsStorageKey } from "../tasks/taskWorkspaceSettings";
+
+vi.mock("sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
+}));
 
 vi.mock("../../hooks/useAuthSimple", () => ({
   useAuth: () => ({
@@ -45,8 +51,8 @@ const mockTasks = [
     id: "task-1",
     title: "تفكيك الشاشات الضخمة",
     description: "تفكيك Tasks.tsx إلى مكونات معيارية",
-    status: "in_progress",
-    priority: "high",
+    status: "COMPLETED",
+    priority: "HIGH",
     type: "manual",
     progress: 70,
     dueDate: "2026-10-30T10:00:00Z",
@@ -61,8 +67,8 @@ const mockTasks = [
     id: "task-2",
     title: "مراجعة اختبارات الوحدة",
     description: "كتابة اختبارات Vitest للشاشات المعاد هيكلتها",
-    status: "pending",
-    priority: "medium",
+    status: "IN_REVIEW",
+    priority: "MEDIUM",
     type: "manual",
     progress: 0,
     dueDate: "2026-11-05T10:00:00Z",
@@ -80,10 +86,12 @@ const mockProjects = [
     id: "proj-1",
     name: "مشروع ماكس بي",
     description: "تطوير وبناء منصة ماكس بي",
-    priority: "high",
-    status: "in_progress",
+    priority: "HIGH",
+    status: "ACTIVE",
     budget: 50000,
     progress: 60,
+    totalTasks: 4,
+    completedTasks: 1,
   },
 ];
 
@@ -112,8 +120,17 @@ const mockUsers = [
   },
 ];
 
+let listedTasks = mockTasks;
+
 describe("Tasks Page (Modular)", () => {
   beforeEach(() => {
+    listedTasks = mockTasks;
+    localStorage.clear();
+    // Finished tasks are hidden by default; these tests look at one.
+    localStorage.setItem(
+      getTaskWorkspaceSettingsStorageKey("comp-1", "user-1"),
+      JSON.stringify({ hideCompletedByDefault: false })
+    );
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string) => {
@@ -145,7 +162,13 @@ describe("Tasks Page (Modular)", () => {
         if (urlStr.includes("projects")) {
           return Promise.resolve({
             ok: true,
-            json: async () => ({ success: true, data: { projects: mockProjects } }),
+            json: async () => ({ success: true, data: mockProjects }),
+          });
+        }
+        if (urlStr.includes("/status")) {
+          return Promise.resolve({
+            ok: false,
+            json: async () => ({ success: false, error: "ليس لديك صلاحية" }),
           });
         }
         if (urlStr.includes("tasks")) {
@@ -153,8 +176,8 @@ describe("Tasks Page (Modular)", () => {
             ok: true,
             json: async () => ({
               success: true,
-              data: { tasks: mockTasks },
-              pagination: { total: 2, totalPages: 1 },
+              data: listedTasks,
+              pagination: { total: listedTasks.length, totalPages: 1 },
             }),
           });
         }
@@ -174,7 +197,7 @@ describe("Tasks Page (Modular)", () => {
   it("renders workspace tabs correctly", async () => {
     render(
       <MemoryRouter initialEntries={["/tasks"]}>
-        <TasksPage />
+        <TasksPage embeddedInModal />
       </MemoryRouter>
     );
 
@@ -198,6 +221,45 @@ describe("Tasks Page (Modular)", () => {
     });
 
     expect(screen.getAllByText("مراجعة اختبارات الوحدة").length).toBeGreaterThan(0);
+  });
+
+  it("shows each task's own status and the project's real progress", async () => {
+    render(
+      <MemoryRouter initialEntries={["/tasks"]}>
+        <TasksPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("مكتمل")).toBeDefined();
+    expect(screen.getAllByText("قيد المراجعة", { selector: "span" }).length).toBeGreaterThan(0);
+    expect(screen.queryByText("في الانتظار", { selector: "span" })).toBeNull();
+    expect(screen.getByText("25%")).toBeDefined();
+  });
+
+  it("opens the create form from an empty workspace", async () => {
+    listedTasks = [];
+    localStorage.clear();
+    render(
+      <MemoryRouter initialEntries={["/tasks"]}>
+        <TasksPage />
+      </MemoryRouter>
+    );
+
+    await screen.findByText("قوالب جاهزة للاستخدام المباشر");
+    const buttons = screen.getAllByRole("button", { name: "مهمة جديدة" });
+    fireEvent.click(buttons[buttons.length - 1]!);
+    expect(await screen.findByTestId("task-title-input")).toBeDefined();
+  });
+
+  it("says why a status change was refused", async () => {
+    render(
+      <MemoryRouter initialEntries={["/tasks"]}>
+        <TasksPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByTitle("إنجاز المهمة"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("ليس لديك صلاحية"));
   });
 
   it("toggles view mode between grouped and flat list", async () => {
@@ -256,7 +318,7 @@ describe("Tasks Page (Modular)", () => {
   it("switches to projects tab when clicked", async () => {
     render(
       <MemoryRouter initialEntries={["/tasks"]}>
-        <TasksPage />
+        <TasksPage embeddedInModal />
       </MemoryRouter>
     );
 

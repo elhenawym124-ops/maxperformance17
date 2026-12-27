@@ -36,6 +36,7 @@ import {
   toWebhookFormProviderConfig,
   TASK_WEBHOOK_EVENTS,
   prettifyJson,
+  toDateTimeInputValue,
 } from '../utils/taskIntegrationConstants';
 
 export const useTaskIntegrationsData = (
@@ -308,9 +309,7 @@ export const useTaskIntegrationsData = (
           ? credential.userId || ''
           : credential.defaultActingUserId || '',
       scopes: credential.scopes,
-      expiresAt: credential.expiresAt
-        ? new Date(credential.expiresAt).toISOString().slice(0, 16)
-        : '',
+      expiresAt: toDateTimeInputValue(credential.expiresAt),
       isActive: credential.isActive,
     });
     setShowCredentialForm(true);

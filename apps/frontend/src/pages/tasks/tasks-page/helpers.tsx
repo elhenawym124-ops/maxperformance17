@@ -96,15 +96,36 @@ export const getPriorityText = (priority: string) => {
   }
 };
 
+// The calendar day as the user sees it. toISOString() gives the UTC day, which is
+// still yesterday during the first hours after midnight in Egypt.
+export const toLocalDay = (value: string | Date = new Date()): string => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+// Quotes keep commas and new lines inside one cell; the leading ' stops Excel from running a formula.
+export const toCsvCell = (value: unknown): string => {
+  const text = String(value ?? "");
+  const safe = /^[=+\-@\t]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
 export const isOverdue = (dueDate: string | null, status: string) => {
-  if (!dueDate) {
+  if (
+    !dueDate ||
+    ["completed", "cancelled"].includes(normalizeTaskStatus(status))
+  ) {
     return false;
   }
 
-  return (
-    new Date(dueDate) < new Date() &&
-    !["completed", "cancelled"].includes(normalizeTaskStatus(status))
-  );
+  // Older tasks keep a date without a time as 00:00 UTC: late only once that day is over.
+  const isDateOnly = /T00:00:00(\.000)?Z$/.test(dueDate) || !dueDate.includes("T");
+  return isDateOnly
+    ? dueDate.slice(0, 10) < toLocalDay()
+    : new Date(dueDate) < new Date();
 };
 
 export interface ServerTaskStatsPayload {

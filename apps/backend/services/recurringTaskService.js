@@ -63,12 +63,15 @@ const recurringTaskService = {
         break;
       }
 
-      case "monthly":
+      case "monthly": {
+        // -1 is the form's "last day of the month". Short months take their last day, not the next month.
+        const wantedDay = Number(rule.dayOfMonth) || baseDueDate.getDate();
+        nextDueDate.setDate(1);
         nextDueDate.setMonth(nextDueDate.getMonth() + interval);
-        if (rule.dayOfMonth && Number(rule.dayOfMonth) >= 1 && Number(rule.dayOfMonth) <= 31) {
-          nextDueDate.setDate(Number(rule.dayOfMonth));
-        }
+        const lastDay = new Date(nextDueDate.getFullYear(), nextDueDate.getMonth() + 1, 0).getDate();
+        nextDueDate.setDate(wantedDay < 1 ? lastDay : Math.min(wantedDay, lastDay));
         break;
+      }
 
       case "yearly":
         nextDueDate.setFullYear(nextDueDate.getFullYear() + interval);
@@ -109,6 +112,37 @@ const recurringTaskService = {
       nextDueDate,
       nextCount: currentCount + 1,
     };
+  },
+
+  /**
+   * Before a recurring task is deleted. Deleting an open occurrence ends the series: without this the
+   * nightly scan finds the finished occurrence before it with nothing after it and creates it again.
+   * Deleting the first occurrence hands its place to the next one, or every later one looks like the
+   * last of its own series and gets a copy.
+   */
+  detachFromSeries: async (task) => {
+    const prisma = getSharedPrismaClient();
+    const { id, companyId, title } = task;
+    const rootId = task.parentTaskId || id;
+
+    if (!["COMPLETED", "CANCELLED"].includes(task.status)) {
+      await prisma.task.updateMany({
+        where: { companyId, title, OR: [{ id: rootId }, { parentTaskId: rootId }] },
+        data: { isRecurring: false },
+      });
+    }
+
+    const nextRoot = await prisma.task.findFirst({
+      where: { companyId, title, parentTaskId: id },
+      orderBy: { createdAt: "asc" },
+      select: { id: true },
+    });
+    if (nextRoot) {
+      await prisma.task.updateMany({
+        where: { companyId, title, parentTaskId: id, id: { not: nextRoot.id } },
+        data: { parentTaskId: nextRoot.id },
+      });
+    }
   },
 
   /**
@@ -217,7 +251,7 @@ const recurringTaskService = {
           includeCreator: true,
           includeWatchers: true,
           whatsappData: {
-            templateName: "TASK_ASSIGNED",
+            templateName: "TASK_CREATED",
             taskTitle: nextTask.title,
             variables: {
               taskTitle: nextTask.title,

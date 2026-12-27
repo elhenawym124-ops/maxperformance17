@@ -4,6 +4,7 @@ import { buildApiUrl } from "../../../../utils/urlHelper";
 import { tokenManager } from "../../../../utils/tokenManager";
 import type { Task } from "../../types";
 import type { DeliveryEvidencePayload, DeliveryGateFiles } from "../DeliveryGateModal";
+import { uploadTaskAttachment } from "../../uploadTaskAttachment";
 
 interface UseTaskGateModalsOptions {
   onReloadTasks?: () => void;
@@ -40,35 +41,15 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
       }
 
       if (beforeFileToUpload) {
-        const formData = new FormData();
-        formData.append("file", beforeFileToUpload);
-        formData.append("taskId", deliveryGateTask.id);
-        const uploadRes = await fetch(buildApiUrl("tasks/attachments"), {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        const uploadData = await uploadRes.json();
-        if (uploadData.success && uploadData.data?.id) {
-          beforeAttachmentId = uploadData.data.id;
-          beforeAttachmentUrl = uploadData.data.filePath;
-        }
+        const attachment = await uploadTaskAttachment(deliveryGateTask.id, beforeFileToUpload);
+        beforeAttachmentId = attachment.id;
+        beforeAttachmentUrl = attachment.filePath;
       }
 
       if (afterFileToUpload) {
-        const formData = new FormData();
-        formData.append("file", afterFileToUpload);
-        formData.append("taskId", deliveryGateTask.id);
-        const uploadRes = await fetch(buildApiUrl("tasks/attachments"), {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        const uploadData = await uploadRes.json();
-        if (uploadData.success && uploadData.data?.id) {
-          afterAttachmentId = uploadData.data.id;
-          afterAttachmentUrl = uploadData.data.filePath;
-        }
+        const attachment = await uploadTaskAttachment(deliveryGateTask.id, afterFileToUpload);
+        afterAttachmentId = attachment.id;
+        afterAttachmentUrl = attachment.filePath;
       }
 
       const proofAttachmentId = afterAttachmentId || beforeAttachmentId || payload.proofAttachmentId;

@@ -105,16 +105,12 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
     const hasLinkOrCommit = Boolean(pageUrl.trim() || commitOrPath.trim());
     const hasNumbers = Boolean(numbersBeforeAfter.trim() && numbersBeforeAfter.trim().length >= 3);
     const hasNotTested = Boolean(notTestedScope.trim() && notTestedScope.trim().length >= 3);
-    const hasBefore = Boolean(beforeFile || beforeAttachmentId);
-    const hasAfter = Boolean(afterFile || afterAttachmentId);
 
     if (normalizedPriority === "HIGH") {
       if (!hasChangeType) list.push("نوع التغيير");
       if (!hasLinkOrCommit) list.push("لينك الصفحة أو الكوميت/مسار الملفات");
       if (!hasNumbers) list.push("الأرقام قبل / بعد");
       if (!hasNotTested) list.push("إيه اللي ما اختبرتهوش");
-      if (!hasBefore) list.push("صورة قبل");
-      if (!hasAfter) list.push("صورة بعد");
     } else if (normalizedPriority === "MEDIUM") {
       if (!hasChangeType) list.push("نوع التغيير");
       if (!hasLinkOrCommit) list.push("لينك الصفحة أو الكوميت/مسار الملفات");
@@ -351,7 +347,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
             <div className="flex items-center justify-between">
               <label className="font-semibold text-foreground dark:text-muted-foreground flex items-center gap-1.5">
                 <PhotoIcon className="size-4 text-primary" />
-                مرفقات الإثبات: «صورة قبل» و «صورة بعد» {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
+                مرفقات الإثبات: «صورة قبل» و «صورة بعد» (اختياري)
               </label>
               {task.attachments && task.attachments.length > 0 && (
                 <span className="text-xs text-muted-foreground">
@@ -366,7 +362,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-xs text-foreground dark:text-muted-foreground flex items-center gap-1">
                     <span className="size-2 rounded-full bg-warning" />
-                    صورة قبل (Before) {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
+                    صورة قبل
                   </span>
                   {(beforeFile || beforeAttachmentId) && (
                     <button
@@ -427,7 +423,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-xs text-foreground dark:text-muted-foreground flex items-center gap-1">
                     <span className="size-2 rounded-full bg-success" />
-                    صورة بعد (After) {normalizedPriority === "HIGH" && <span className="text-destructive">*</span>}
+                    صورة بعد
                   </span>
                   {(afterFile || afterAttachmentId) && (
                     <button

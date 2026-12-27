@@ -2,11 +2,13 @@ import React from "react";
 import { DocumentDuplicateIcon, PlusIcon } from "@heroicons/react/24/outline";
 
 interface TaskTemplatesEmptyStateProps {
+  canManage?: boolean;
   onCreate?: () => void;
   onOpenCreateModal?: () => void;
 }
 
 export const TaskTemplatesEmptyState: React.FC<TaskTemplatesEmptyStateProps> = ({
+  canManage = true,
   onCreate,
   onOpenCreateModal,
 }) => {
@@ -19,6 +21,7 @@ export const TaskTemplatesEmptyState: React.FC<TaskTemplatesEmptyStateProps> = (
         لا توجد قوالب بعد
       </p>
       <button
+        hidden={!canManage}
         onClick={handleClick}
         className="inline-flex items-center px-4 py-2 bg-primary text-white rounded-md hover:bg-primary cursor-pointer"
       >

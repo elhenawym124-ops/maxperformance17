@@ -47,7 +47,7 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState("");
   const [dependencyType, setDependencyType] = useState<
-    "blocks" | "blocked_by" | "related"
+    "blocks" | "blocked_by"
   >("blocked_by");
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -59,7 +59,7 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
 
   const fetchAllTasks = async () => {
     try {
-      const response = await fetch(buildApiUrl("tasks"), {
+      const response = await fetch(buildApiUrl("tasks?limit=1000"), {
         headers: getAuthHeaders(),
       });
       const data = await response.json();
@@ -82,8 +82,29 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
       );
       const data = await response.json();
       if (data.success) {
-        setTaskDependencies(data.data?.blocks || []);
-        setBlockedByTasks(data.data?.blockedBy || []);
+        const links = (data.data || []) as Array<{
+          id: string;
+          taskId: string;
+          type: Dependency["type"];
+          task: Task;
+          dependsOn: Task;
+        }>;
+        const toDependency = (id: string, type: Dependency["type"], other: Task) => ({
+          id,
+          type,
+          dependsOnTaskId: other.id,
+          dependsOnTask: other,
+        });
+        setTaskDependencies(
+          links
+            .filter((link) => link.taskId !== taskId)
+            .map((link) => toDependency(link.id, link.type, link.task)),
+        );
+        setBlockedByTasks(
+          links
+            .filter((link) => link.taskId === taskId)
+            .map((link) => toDependency(link.id, link.type, link.dependsOn)),
+        );
       }
     } catch (error) {
       console.error("Error fetching dependencies:", error);
@@ -95,15 +116,17 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
 
     try {
       setLoading(true);
+      // "This task blocks the other" is stored as "the other waits for this one".
+      const [waitingId, blockerId] =
+        dependencyType === "blocks"
+          ? [selectedTaskId, taskId]
+          : [taskId, selectedTaskId];
       const response = await fetch(
-        buildApiUrl(`tasks/${taskId}/dependencies`),
+        buildApiUrl(`tasks/${waitingId}/dependencies`),
         {
           method: "POST",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({
-            dependsOnId: selectedTaskId,
-            type: dependencyType,
-          }),
+          body: JSON.stringify({ dependsOnId: blockerId, type: "blocked_by" }),
         },
       );
 
@@ -140,6 +163,8 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
       if (data.success) {
         fetchDependencies();
         onUpdate?.();
+      } else {
+        alert(data.error || "تعذر إزالة التبعية");
       }
     } catch (error) {
       console.error("Error removing dependency:", error);
@@ -167,6 +192,10 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
         return "قيد التنفيذ";
       case "pending":
         return "في الانتظار";
+      case "in_review":
+        return "بانتظار الاعتماد";
+      case "on_hold":
+        return "معلّقة";
       case "cancelled":
         return "ملغي";
       default:
@@ -327,7 +356,6 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
                   <option value="blocks">
                     تحظر (المهمة المحددة تنتظر إكمال هذه المهمة)
                   </option>
-                  <option value="related">مرتبطة بـ</option>
                 </select>
               </div>
 

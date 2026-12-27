@@ -215,7 +215,7 @@ export const TaskIntegrationsTab: React.FC<TaskIntegrationsTabProps> = ({
         <TaskSecretRevealModal
           revealedSecret={revealedSecret}
           onCopySecret={copySecret}
-          onClose={() => setRevealedSecret(null)}
+          onDismissSecret={() => setRevealedSecret(null)}
         />
       )}
 

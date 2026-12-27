@@ -84,6 +84,9 @@ export interface TaskWorkspaceControlBarProps {
   sortOrder: "asc" | "desc";
   setSortOrder: (val: "asc" | "desc") => void;
 
+  /** Opens the panel with the date range. */
+  onOpenFilters?: () => void;
+
   // Strips
   todayTasksCount?: number;
   showTodayStrip?: boolean;
@@ -133,6 +136,7 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
   filters,
   setFilters,
   projects = [],
+  categories = [],
   users = [],
   hideCompleted,
   setHideCompleted,
@@ -143,6 +147,7 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
   setSortBy,
   sortOrder,
   setSortOrder,
+  onOpenFilters,
   todayTasksCount,
   showTodayStrip,
   onToggleTodayStrip,
@@ -160,6 +165,7 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
     if (searchQuery.trim().length > 0) count++;
     if (taskFilter !== "all") count++;
     if (filters.projectId) count++;
+    if (filters.categoryId) count++;
     if (filters.status) count++;
     if (filters.priority) count++;
     if (filters.assignedTo) count++;
@@ -384,8 +390,20 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
             setFilters={setFilters}
             setCurrentPage={setCurrentPage}
             projects={projects}
+            categories={categories}
             users={users}
           />
+
+          {onOpenFilters ? (
+            <button
+              type="button"
+              onClick={onOpenFilters}
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border/60 bg-muted/20 px-2 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/40 active:scale-[0.98]"
+            >
+              <SlidersHorizontal className="size-3" />
+              من تاريخ إلى تاريخ
+            </button>
+          ) : null}
 
           {/* Hide Completed Toggle Pill */}
           <button
@@ -450,6 +468,7 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
             setFilters={setFilters}
             setCurrentPage={setCurrentPage}
             projects={projects}
+            categories={categories}
             users={users}
             isMobileGrid
           />

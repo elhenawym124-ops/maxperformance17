@@ -16,6 +16,7 @@ import { CreateGoalModal } from "../components/CreateGoalModal";
 import { CreateTaskModal } from "../components/CreateTaskModal";
 import { TaskDetailsModal } from "../components/TaskDetailsModal";
 import { EditTaskModal } from "../components/EditTaskModal";
+import { DeliveryGateModal } from "../components/DeliveryGateModal";
 import { CreateProjectModal } from "../components/CreateProjectModal";
 import { ProjectDetailsModal } from "../components/ProjectDetailsModal";
 import { EditProjectModal } from "../components/EditProjectModal";
@@ -96,10 +97,21 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
     setFilters,
     confirmState,
     setConfirmState,
+    taskGate,
   } = controller;
 
   return (
     <>
+      {taskGate.deliveryGateTask && (
+        <DeliveryGateModal
+          isOpen
+          onClose={() => taskGate.setDeliveryGateTask(null)}
+          task={taskGate.deliveryGateTask}
+          onSubmit={taskGate.handleDeliverySubmit}
+          isSubmitting={taskGate.isSubmittingGate}
+        />
+      )}
+
       {showCategoryModal && (
         <CategoryModal
           show={showCategoryModal}

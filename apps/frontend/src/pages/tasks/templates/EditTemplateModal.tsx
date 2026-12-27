@@ -38,7 +38,7 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <label className="block text-sm font-medium text-foreground mb-1">
-                اسم القالب *
+                اسم القالب (عنوان المهمة) *
               </label>
               <input
                 type="text"
@@ -55,48 +55,14 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
 
             <div className="col-span-2">
               <label className="block text-sm font-medium text-foreground mb-1">
-                وصف القالب
+                وصف المهمة
               </label>
-              <input
-                type="text"
+              <textarea
                 value={editingTemplate.description || ""}
                 onChange={(e) =>
                   setEditingTemplate({
                     ...editingTemplate,
                     description: e.target.value,
-                  })
-                }
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
-              />
-            </div>
-
-            <div className="col-span-2">
-              <label className="block text-sm font-medium text-foreground mb-1">
-                عنوان المهمة *
-              </label>
-              <input
-                type="text"
-                value={editingTemplate.taskTitle}
-                onChange={(e) =>
-                  setEditingTemplate({
-                    ...editingTemplate,
-                    taskTitle: e.target.value,
-                  })
-                }
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
-              />
-            </div>
-
-            <div className="col-span-2">
-              <label className="block text-sm font-medium text-foreground mb-1">
-                وصف المهمة
-              </label>
-              <textarea
-                value={editingTemplate.taskDescription || ""}
-                onChange={(e) =>
-                  setEditingTemplate({
-                    ...editingTemplate,
-                    taskDescription: e.target.value,
                   })
                 }
                 rows={3}
@@ -109,11 +75,11 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
                 الأولوية
               </label>
               <select
-                value={editingTemplate.priority}
+                value={editingTemplate.defaultPriority.toLowerCase()}
                 onChange={(e) =>
                   setEditingTemplate({
                     ...editingTemplate,
-                    priority: e.target.value,
+                    defaultPriority: e.target.value,
                   })
                 }
                 className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary"

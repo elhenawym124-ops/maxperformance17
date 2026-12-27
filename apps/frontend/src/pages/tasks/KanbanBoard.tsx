@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
 import {
@@ -21,6 +22,7 @@ import {
   parseUnifiedFiltersFromUrl,
   filterTasksWithUnifiedEngine,
 } from "../../components/tasks/taskFilterEngine";
+import { isOverdue } from "./tasks-page/helpers";
 
 interface Task {
   id: string;
@@ -28,11 +30,12 @@ interface Task {
   description: string;
   status: string;
   priority: string;
-  assignedUser: {
+  assignee: {
+    id: string;
     firstName: string;
     lastName: string;
     avatar?: string;
-  };
+  } | null;
   dueDate: string | null;
   subtasksCount: number;
   completedSubtasks: number;
@@ -42,12 +45,7 @@ interface Task {
   projectId?: string;
 }
 
-interface KanbanData {
-  PENDING: Task[];
-  IN_PROGRESS: Task[];
-  COMPLETED: Task[];
-  CANCELLED: Task[];
-}
+type KanbanData = Record<string, Task[]>;
 
 interface Project {
   id: string;
@@ -63,13 +61,10 @@ interface RunningTimer {
 }
 
 const KanbanBoard: React.FC = () => {
-  const [kanbanData, setKanbanData] = useState<KanbanData>({
-    PENDING: [],
-    IN_PROGRESS: [],
-    COMPLETED: [],
-    CANCELLED: [],
-  });
+  const [kanbanData, setKanbanData] = useState<KanbanData>({});
   const [loading, setLoading] = useState(true);
+  // Only the first load replaces the page; later ones would throw the user out of the search box.
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState<string>("");
   const [draggedTask, setDraggedTask] = useState<Task | null>(null);
@@ -90,6 +85,18 @@ const KanbanBoard: React.FC = () => {
       title: "قيد التنفيذ",
       color: "bg-primary",
       bgColor: "bg-primary/10 dark:bg-primary/20",
+    },
+    {
+      id: "IN_REVIEW",
+      title: "بانتظار الاعتماد",
+      color: "bg-info",
+      bgColor: "bg-info/10 dark:bg-info/20",
+    },
+    {
+      id: "ON_HOLD",
+      title: "معلّقة",
+      color: "bg-muted-foreground",
+      bgColor: "bg-muted dark:bg-muted",
     },
     {
       id: "COMPLETED",
@@ -129,9 +136,13 @@ const KanbanBoard: React.FC = () => {
       const data = await response.json();
       if (data.success) {
         setKanbanData(data.data);
+        setHasLoaded(true);
+      } else {
+        toast.error(data.error || "تعذر تحميل اللوحة");
       }
     } catch (error) {
       console.error("Error fetching kanban tasks:", error);
+      toast.error("تعذر الاتصال بالخادم");
     } finally {
       setLoading(false);
     }
@@ -161,8 +172,8 @@ const KanbanBoard: React.FC = () => {
       });
 
       const data = await response.json();
-      if (data.success && data.data) {
-        setRunningTimer(data.data);
+      if (data.success) {
+        setRunningTimer(data.data || null);
       }
     } catch (error) {
       console.error("Error fetching running timer:", error);
@@ -171,9 +182,12 @@ const KanbanBoard: React.FC = () => {
 
   useEffect(() => {
     void fetchKanbanTasks();
+  }, [fetchKanbanTasks]);
+
+  useEffect(() => {
     void fetchProjects();
     void fetchRunningTimer();
-  }, [fetchKanbanTasks, fetchProjects, fetchRunningTimer]);
+  }, [fetchProjects, fetchRunningTimer]);
 
   const handleDragStart = (e: React.DragEvent, task: Task) => {
     setDraggedTask(task);
@@ -204,35 +218,22 @@ const KanbanBoard: React.FC = () => {
           },
           body: JSON.stringify({
             newStatus,
-            newOrder: kanbanData[newStatus as keyof KanbanData].length,
+            newOrder: (kanbanData[newStatus] || []).length,
           }),
         },
       );
 
       const data = await response.json();
       if (data.success) {
-        // Update local state
-        setKanbanData((prev) => {
-          const oldStatus = draggedTask.status as keyof KanbanData;
-          const newKanban = { ...prev };
-
-          // Remove from old column
-          newKanban[oldStatus] = prev[oldStatus].filter(
-            (t) => t.id !== draggedTask.id,
-          );
-
-          // Add to new column
-          const updatedTask = { ...draggedTask, status: newStatus };
-          newKanban[newStatus as keyof KanbanData] = [
-            ...prev[newStatus as keyof KanbanData],
-            updatedTask,
-          ];
-
-          return newKanban;
-        });
+        toast.success(data.message);
+        // The server decides the final column: finishing may need approval first.
+        await fetchKanbanTasks();
+      } else {
+        toast.error(data.error || "تعذر نقل المهمة");
       }
     } catch (error) {
       console.error("Error updating task status:", error);
+      toast.error("تعذر الاتصال بالخادم");
     }
 
     setDraggedTask(null);
@@ -257,7 +258,7 @@ const KanbanBoard: React.FC = () => {
       if (data.success) {
         setRunningTimer(data.data);
       } else {
-        alert(data.error || "فشل في بدء المؤقت");
+        toast.error(data.error || "فشل في بدء المؤقت");
       }
     } catch (error) {
       console.error("Error starting timer:", error);
@@ -283,7 +284,10 @@ const KanbanBoard: React.FC = () => {
       const data = await response.json();
       if (data.success) {
         setRunningTimer(null);
-        alert(data.message);
+        toast.success(data.message);
+      } else {
+        toast.error(data.error || "تعذر إيقاف المؤقت");
+        void fetchRunningTimer();
       }
     } catch (error) {
       console.error("Error stopping timer:", error);
@@ -328,15 +332,7 @@ const KanbanBoard: React.FC = () => {
     );
   };
 
-  // A closed task can never be overdue - keep this in sync with Tasks.tsx isOverdue().
-  const isOverdue = (dueDate: string | null, status?: string | null) => {
-    if (!dueDate) return false;
-    const normalized = String(status || "").toLowerCase();
-    if (normalized === "completed" || normalized === "cancelled") return false;
-    return new Date(dueDate) < new Date();
-  };
-
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary dark:border-primary"></div>
@@ -399,6 +395,7 @@ const KanbanBoard: React.FC = () => {
 
             <Link
               to="/tasks"
+              state={{ openCreateModal: true }}
               className="inline-flex items-center px-4 py-2 bg-primary dark:bg-primary text-white rounded-md hover:bg-primary dark:hover:bg-primary"
             >
               <PlusIcon className="h-5 w-5 ms-2" />
@@ -420,7 +417,7 @@ const KanbanBoard: React.FC = () => {
             (sum, col) =>
               sum +
               filterTasksWithUnifiedEngine(
-                kanbanData[col.id as keyof KanbanData] || [],
+                kanbanData[col.id] || [],
                 unifiedFilters
               ).length,
             0
@@ -433,7 +430,7 @@ const KanbanBoard: React.FC = () => {
         <div className="flex space-x-4 space-x-reverse h-full min-w-max">
           {columns.map((column) => {
             const columnTasks = filterTasksWithUnifiedEngine(
-              kanbanData[column.id as keyof KanbanData] || [],
+              kanbanData[column.id] || [],
               unifiedFilters
             );
             return (
@@ -523,9 +520,9 @@ const KanbanBoard: React.FC = () => {
                     <div className="flex items-center justify-between pt-2 border-t border-border dark:border-border">
                       {/* Assigned User */}
                       <div className="flex items-center">
-                        {task.assignedUser?.avatar ? (
+                        {task.assignee?.avatar ? (
                           <img
-                            src={task.assignedUser.avatar}
+                            src={task.assignee.avatar}
                             alt=""
                             className="h-6 w-6 rounded-full"
                           />
@@ -533,7 +530,7 @@ const KanbanBoard: React.FC = () => {
                           <UserCircleIcon className="h-6 w-6 text-muted-foreground/80" />
                         )}
                         <span className="text-xs text-muted-foreground me-1">
-                          {task.assignedUser?.firstName}
+                          {task.assignee?.firstName}
                         </span>
                       </div>
 
@@ -587,7 +584,7 @@ const KanbanBoard: React.FC = () => {
                 ))}
 
                 {/* Empty State */}
-                {kanbanData[column.id as keyof KanbanData].length === 0 && (
+                {columnTasks.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground/80">
                     <p className="text-sm">لا توجد مهام</p>
                   </div>

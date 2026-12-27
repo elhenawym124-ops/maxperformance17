@@ -3,6 +3,8 @@ import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 import {
   UnifiedTaskFilters,
+  defaultUnifiedTaskFilters,
+  matchesUnifiedFilter,
   parseUnifiedFiltersFromUrl,
 } from "../../../components/tasks/taskFilterEngine";
 import type {
@@ -15,6 +17,36 @@ import type {
   DailyStats,
 } from "./types";
 import { exportToCSV } from "./helpers";
+import { toLocalDay } from "../tasks-page/helpers";
+
+type EvaluationRow = Record<string, unknown>;
+const toNumber = (value: unknown) => Number(value) || 0;
+// The server writes "—" where it has no value.
+const toText = (value: unknown) =>
+  typeof value === "string" && value !== "—" ? value : null;
+
+const toEvaluationTask = (row: EvaluationRow): TimeEvaluationTask => {
+  const diffMinutes = toNumber(row.diffMinutes);
+  return {
+    taskId: String(row.id),
+    title: String(row.title || ""),
+    status: String(row.status || ""),
+    priority: String(row.priority || ""),
+    assigneeName: toText(row.assignedToName),
+    projectName: toText(row.projectName),
+    estimatedHours: toNumber(row.estimatedHours),
+    actualHours: toNumber(row.actualHours),
+    diffMinutes,
+    diffHours: Math.round((diffMinutes / 60) * 10) / 10,
+    diffPct: typeof row.diffPct === "number" ? row.diffPct : null,
+    accuracyPct: typeof row.diffPct === "number" ? toNumber(row.accuracyPct) : null,
+    sessionsCount: toNumber(row.sessionsCount),
+    firstSession: toText(row.firstSession),
+    reworkMinutes: toNumber(row.reworkMinutes),
+    returnReasonType: toText(row.returnReasonType),
+    returnSeverity: toNumber(row.returnSeverity) || null,
+  };
+};
 
 export function useTimeReports() {
   const [unifiedFilters, setUnifiedFilters] = useState<UnifiedTaskFilters>(() =>
@@ -30,10 +62,8 @@ export function useTimeReports() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TimeReportsTab>("entries");
   const [dateRange, setDateRange] = useState({
-    startDate: new Date(new Date().setDate(new Date().getDate() - 30))
-      .toISOString()
-      .split("T")[0],
-    endDate: new Date().toISOString().split("T")[0],
+    startDate: toLocalDay(new Date(new Date().setDate(new Date().getDate() - 30))),
+    endDate: toLocalDay(),
   });
   const [selectedUser, setSelectedUser] = useState("");
   const [selectedProject, setSelectedProject] = useState("");
@@ -47,12 +77,12 @@ export function useTimeReports() {
       const token = tokenManager.getAccessToken();
       const startDate = unifiedFilters.dueDateFrom || dateRange.startDate;
       const endDate = unifiedFilters.dueDateTo || dateRange.endDate;
-      let url = `tasks/reports/time-evaluation?startDate=${startDate}&endDate=${endDate}`;
+      let url = `tasks/reports/time-evaluation?from=${startDate}&to=${endDate}`;
       const effectiveUser =
         unifiedFilters.assignedTo && unifiedFilters.assignedTo !== "all"
           ? unifiedFilters.assignedTo
           : selectedUser;
-      if (effectiveUser) url += `&userId=${effectiveUser}`;
+      if (effectiveUser) url += `&assignedTo=${effectiveUser}`;
       if (selectedProject) url += `&projectId=${selectedProject}`;
 
       const response = await fetch(buildApiUrl(url), {
@@ -60,7 +90,10 @@ export function useTimeReports() {
       });
       const data = await response.json();
       if (data.success && data.data) {
-        setTimeEvaluation(data.data);
+        setTimeEvaluation({
+          summary: data.data.summary,
+          tasks: (data.data.tasks || []).map(toEvaluationTask),
+        });
       }
     } catch (error) {
       console.error("Error fetching time evaluation report:", error);
@@ -150,7 +183,20 @@ export function useTimeReports() {
   }, [fetchTimeEntries, fetchTimeEvaluation]);
 
   const filteredTimeEntries = useMemo(() => {
+    // Dates and people are applied by the server; these belong to the task itself.
+    const taskFilters: UnifiedTaskFilters = {
+      ...defaultUnifiedTaskFilters,
+      status: unifiedFilters.status,
+      priority: unifiedFilters.priority,
+      tag: unifiedFilters.tag,
+    };
     return timeEntries.filter((entry) => {
+      const task = {
+        status: entry.taskStatus,
+        priority: entry.taskPriority,
+        tags: entry.taskTags,
+      };
+      if (!matchesUnifiedFilter(task, taskFilters)) return false;
       if (unifiedFilters.search) {
         const query = unifiedFilters.search.toLowerCase();
         const matchesSearch =
@@ -167,6 +213,22 @@ export function useTimeReports() {
     });
   }, [timeEntries, unifiedFilters]);
 
+  const filteredEvaluation = useMemo(
+    () =>
+      timeEvaluation && {
+        ...timeEvaluation,
+        tasks: timeEvaluation.tasks.filter((task) =>
+          matchesUnifiedFilter(task, {
+            ...defaultUnifiedTaskFilters,
+            search: unifiedFilters.search,
+            status: unifiedFilters.status,
+            priority: unifiedFilters.priority,
+          }),
+        ),
+      },
+    [timeEvaluation, unifiedFilters],
+  );
+
   const totalMinutes = useMemo(() => {
     return filteredTimeEntries.reduce(
       (sum, entry) => sum + (entry.duration || 0),
@@ -175,6 +237,7 @@ export function useTimeReports() {
   }, [filteredTimeEntries]);
 
   const userStats: UserTimeStats[] = useMemo(() => {
+    const countedTasks = new Set<string>();
     return Object.values(
       filteredTimeEntries.reduce(
         (acc, entry) => {
@@ -187,7 +250,11 @@ export function useTimeReports() {
             };
           }
           acc[entry.userId]!.totalMinutes += entry.duration || 0;
-          acc[entry.userId]!.tasksCount += 1;
+          const taskKey = `${entry.userId}:${entry.taskId}`;
+          if (!countedTasks.has(taskKey)) {
+            countedTasks.add(taskKey);
+            acc[entry.userId]!.tasksCount += 1;
+          }
           return acc;
         },
         {} as Record<string, UserTimeStats>
@@ -196,6 +263,7 @@ export function useTimeReports() {
   }, [filteredTimeEntries]);
 
   const projectStats: ProjectTimeStats[] = useMemo(() => {
+    const countedTasks = new Set<string>();
     return Object.values(
       filteredTimeEntries.reduce(
         (acc, entry) => {
@@ -210,7 +278,10 @@ export function useTimeReports() {
           }
           const projectStatsEntry = acc[projectId]!;
           projectStatsEntry.totalMinutes += entry.duration || 0;
-          projectStatsEntry.tasksCount += 1;
+          if (!countedTasks.has(entry.taskId)) {
+            countedTasks.add(entry.taskId);
+            projectStatsEntry.tasksCount += 1;
+          }
           return acc;
         },
         {} as Record<string, ProjectTimeStats>
@@ -222,7 +293,7 @@ export function useTimeReports() {
     return Object.values(
       filteredTimeEntries.reduce(
         (acc, entry) => {
-          const date = entry.startTime?.split("T")[0] || "";
+          const date = entry.startTime ? toLocalDay(entry.startTime) : "";
           if (!date) return acc;
           if (!acc[date]) {
             acc[date] = {
@@ -251,7 +322,7 @@ export function useTimeReports() {
     unifiedFilters,
     setUnifiedFilters,
     timeEntries,
-    timeEvaluation,
+    timeEvaluation: filteredEvaluation,
     loading,
     activeTab,
     setActiveTab,

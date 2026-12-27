@@ -42,11 +42,16 @@ import {
   TASK_PAGE_ROUTES,
   getTaskPageTabFromPathname,
   ensureArray,
+  normalizeTask,
+  normalizeProject,
   normalizeTaskStatus,
   createInitialTaskDraft,
 } from "./types";
+import { useTaskGateModals } from "../components/task-table/useTaskGateModals";
 import {
   isOverdue,
+  toLocalDay,
+  toCsvCell,
   getStatusText,
   getPriorityText,
   computeTaskStats,
@@ -73,9 +78,8 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     user?.companies?.[0]?.id ||
     (typeof window !== "undefined" ? localStorage.getItem("companyId") : null) ||
     null;
-  const activeUserId =
-    (user?.id ? String(user.id) : null) ||
-    (typeof window !== "undefined" ? localStorage.getItem("userId") : null);
+  const activeUserId = user?.id ? String(user.id) : null;
+  const activeUserName = `${user?.firstName || ""} ${user?.lastName || ""}`.trim();
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -121,6 +125,8 @@ export function useTasksPageController(embeddedInModal?: boolean) {
   const [serverTotalTasks, setServerTotalTasks] = useState(0);
   const [serverStats, setServerStats] = useState<ServerTaskStatsPayload | null>(null);
   const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
+  const latestTasksRequestRef = useRef(0);
+  const isCreatingTaskRef = useRef(false);
 
   // Users state
   const [users, setUsers] = useState<TaskUser[]>([]);
@@ -174,10 +180,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
   });
 
   const [newTask, setNewTask] = useState<TaskDraft>(() =>
-    createInitialTaskDraft(
-      typeof window !== "undefined" ? localStorage.getItem("userId") || "" : "",
-      typeof window !== "undefined" ? localStorage.getItem("userName") || "" : ""
-    )
+    createInitialTaskDraft(activeUserId || "", activeUserName)
   );
 
   // Recurring task state
@@ -208,7 +211,6 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     "OWNER",
     "MANAGER",
   ].includes(user?.role || "");
-  const isApprover = isManagerOrAdmin;
 
   useEffect(() => {
     if (activeTab === "integrations" && !canManageIntegrations) {
@@ -228,6 +230,19 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
+  const applyWorkspaceSettings = (settings: TaskWorkspaceSettings) => {
+    setWorkspaceSettings(settings);
+    setTaskFilter(settings.defaultScope);
+    setSortBy(settings.defaultSortBy);
+    setSortOrder(settings.defaultSortOrder);
+    setItemsPerPage(settings.pageSize);
+    setHideCompleted(settings.hideCompletedByDefault);
+    if (settings.viewMode) {
+      setViewMode(settings.viewMode);
+    }
+    setCurrentPage(1);
+  };
+
   useEffect(() => {
     const nextSettings = loadTaskWorkspaceSettings(
       typeof window !== "undefined" ? window.localStorage : null,
@@ -235,36 +250,14 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       activeUserId
     );
 
-    setWorkspaceSettings(nextSettings);
-    if (nextSettings.viewMode) {
-      setViewMode(nextSettings.viewMode);
-    }
+    applyWorkspaceSettings(nextSettings);
   }, [activeCompanyId, activeUserId]);
 
-  const settingsAppliedRef = useRef(false);
-
-  useEffect(() => {
-    if (!settingsAppliedRef.current) {
-      settingsAppliedRef.current = true;
+  const handleViewModeChange = (nextMode: TaskViewMode | "kanban") => {
+    if (nextMode === "kanban") {
+      navigate("/tasks/kanban");
       return;
     }
-    setTaskFilter(workspaceSettings.defaultScope);
-    setSortBy(workspaceSettings.defaultSortBy);
-    setSortOrder(workspaceSettings.defaultSortOrder);
-    setItemsPerPage(workspaceSettings.pageSize);
-    setHideCompleted(workspaceSettings.hideCompletedByDefault);
-    if (workspaceSettings.viewMode) {
-      setViewMode(workspaceSettings.viewMode);
-    }
-    setCurrentPage(1);
-  }, [workspaceSettings]);
-
-  useEffect(() => {
-    settingsAppliedRef.current = false;
-  }, [activeCompanyId, activeUserId]);
-
-  const handleToggleViewMode = () => {
-    const nextMode: TaskViewMode = viewMode === "grouped" ? "flat" : "grouped";
     setViewMode(nextMode);
     const updatedSettings: TaskWorkspaceSettings = {
       ...workspaceSettings,
@@ -280,9 +273,10 @@ export function useTasksPageController(embeddedInModal?: boolean) {
   };
 
   // Sync active project workspace from URL search params (?projectId=...)
+  const urlParams = new URLSearchParams(location.search);
+  const workspaceProjectId = urlParams.get("projectId") || urlParams.get("project");
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const pid = params.get("projectId") || params.get("project");
+    const pid = workspaceProjectId;
     if (pid && projects.length > 0) {
       const match = projects.find((p) => p.id === pid);
       if (match) {
@@ -327,29 +321,29 @@ export function useTasksPageController(embeddedInModal?: boolean) {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          name: template.name,
+          name: template.title,
           description: template.description,
           priority: "high",
-          status: "in_progress",
-          tags: [template.category],
+          tags: [template.categoryName],
         }),
       });
 
       const projData = await projRes.json();
-      const createdProject = projData.data?.project || projData.data;
+      const createdProject = projData.data;
       const createdProjectId = createdProject?.id;
 
       if (!createdProjectId) {
-        toast.error("فشل إنشاء المشروع من القالب");
+        toast.error(projData.error || "فشل إنشاء المشروع من القالب");
         return;
       }
 
       let createdCount = 0;
-      for (const t of template.tasks) {
+      for (const [index, t] of template.tasks.entries()) {
+        // One step a day, so the plan does not become late all at once tomorrow.
         const dueDate = new Date();
-        dueDate.setDate(dueDate.getDate() + (t.daysFromNow || 1));
+        dueDate.setDate(dueDate.getDate() + index + 1);
 
-        await fetch(buildApiUrl("tasks"), {
+        const taskRes = await fetch(buildApiUrl("tasks"), {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -357,24 +351,23 @@ export function useTasksPageController(embeddedInModal?: boolean) {
           },
           body: JSON.stringify({
             title: t.title,
-            description: t.description || "",
+            description: t.description,
             priority: t.priority,
+            estimatedHours: t.estimatedHours,
+            tags: t.tags,
             projectId: createdProjectId,
-            dueDate: dueDate.toISOString(),
-            status: "pending",
+            dueDate: toLocalDay(dueDate),
           }),
         });
-        createdCount++;
+        if (taskRes.ok) createdCount++;
       }
 
-      toast.success(
-        `تم إنشاء مشروع «${template.name}» و ${createdCount} مهام بنجاح!`
-      );
+      const summary = `تم إنشاء مشروع «${template.title}» و ${createdCount} من ${template.tasks.length} مهام`;
+      if (createdCount === template.tasks.length) toast.success(summary);
+      else toast.warning(summary);
+
       await fetchProjects();
-      await fetchTasks();
-      if (createdProject) {
-        setActiveProjectWorkspace(createdProject);
-      }
+      handleOpenProjectWorkspace(createdProject);
     } catch (err) {
       console.error("Error applying preset template:", err);
       toast.error("حدث خطأ أثناء تطبيق القالب");
@@ -414,16 +407,32 @@ export function useTasksPageController(embeddedInModal?: boolean) {
   };
 
   const applyTemplate = (template: TaskTemplate) => {
-    setNewTask({
-      ...newTask,
-      title: template.title,
+    setNewTask((draft) => ({
+      ...draft,
+      title: template.name,
       description: template.description || "",
-      priority: template.priority || "medium",
+      priority: normalizeTaskStatus(
+        template.defaultPriority || "medium"
+      ) as TaskDraft["priority"],
       estimatedHours: template.estimatedHours || 0,
       tags: template.tags || [],
-    });
+    }));
     setShowTemplateSelector(false);
   };
+
+  // Other pages open the create form through navigation state (calendar, board, templates).
+  useEffect(() => {
+    const state = location.state as
+      | { openCreateModal?: boolean; template?: TaskTemplate }
+      | null;
+    if (!state?.openCreateModal) return;
+    if (state.template) applyTemplate(state.template);
+    setShowCreateTaskModal(true);
+    navigate(
+      { pathname: location.pathname, search: location.search },
+      { replace: true, state: null }
+    );
+  }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchUsers = async () => {
     try {
@@ -449,7 +458,8 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       const data = await response.json();
       if (data.success) {
         setUsers(data.data || []);
-        const firstCompanyUser = data.data?.[0];
+        const firstCompanyUser =
+          data.data?.find((u: TaskUser) => u.id === activeUserId) || data.data?.[0];
         if (firstCompanyUser) {
           setNewTask((prev) =>
             prev.assignedTo
@@ -578,77 +588,91 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     });
   };
 
+  // The path of the current list; the export asks for the same list without pages.
+  const buildTaskListPath = (page: number, limit: number) => {
+    if (workspaceProjectId) {
+      return `tasks?${new URLSearchParams({
+        projectId: workspaceProjectId,
+        limit: "500",
+        sortBy,
+        sortOrder,
+      })}`;
+    }
+
+    let url = "tasks";
+    if (taskFilter === "my-tasks") {
+      url = "tasks/my-tasks";
+    } else if (taskFilter === "assigned-by-me") {
+      url = "tasks/assigned-by-me";
+    }
+
+    const queryParams = buildFilterParams();
+    if (
+      hideCompleted &&
+      !filters.status &&
+      (!unifiedFilters.status || unifiedFilters.status === "all")
+    ) {
+      queryParams.append("excludeCompleted", "true");
+    }
+    queryParams.append("page", page.toString());
+    queryParams.append("limit", limit.toString());
+    queryParams.append("sortBy", sortBy);
+    queryParams.append("sortOrder", sortOrder);
+    return `${url}?${queryParams.toString()}`;
+  };
+
+  const buildFilterParams = () => {
+    const queryParams = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) queryParams.set(key, value);
+    });
+    const search = unifiedFilters.search || debouncedSearch;
+    if (search) queryParams.set("search", search);
+    if (unifiedFilters.assignedTo && unifiedFilters.assignedTo !== "all") {
+      queryParams.set("assignedTo", unifiedFilters.assignedTo);
+    }
+    if (unifiedFilters.status && unifiedFilters.status !== "all") {
+      queryParams.set("status", unifiedFilters.status);
+    }
+    if (unifiedFilters.priority && unifiedFilters.priority !== "all") {
+      queryParams.set("priority", unifiedFilters.priority);
+    }
+    if (unifiedFilters.dueDateFrom) {
+      queryParams.set("dueDateFrom", unifiedFilters.dueDateFrom);
+    }
+    if (unifiedFilters.dueDateTo) {
+      queryParams.set("dueDateTo", unifiedFilters.dueDateTo);
+    }
+    if (unifiedFilters.tag && unifiedFilters.tag !== "all") {
+      queryParams.set("tag", unifiedFilters.tag);
+    }
+    return queryParams;
+  };
+
   const fetchTasks = async () => {
+    // A slow answer to an older filter must not replace the newer list.
+    const requestId = ++latestTasksRequestRef.current;
+    const isStale = () => requestId !== latestTasksRequestRef.current;
     try {
       setLoading(true);
       setLoadError(null);
       const token = getAccessToken();
 
       if (!token) {
-        setLoading(false);
         setLoadError(
           "لم يتم العثور على جلسة تسجيل دخول صالحة. يرجى تسجيل الدخول مجدداً."
         );
         return;
       }
 
-      let url = "tasks";
-      if (taskFilter === "my-tasks") {
-        url = "tasks/my-tasks";
-      } else if (taskFilter === "assigned-by-me") {
-        url = "tasks/assigned-by-me";
-      }
-
-      const queryParams = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value) queryParams.append(key, value);
-      });
-      if (unifiedFilters.search) {
-        queryParams.append("search", unifiedFilters.search);
-      } else if (debouncedSearch) {
-        queryParams.append("search", debouncedSearch);
-      }
-      if (unifiedFilters.assignedTo && unifiedFilters.assignedTo !== "all") {
-        queryParams.append("assignedTo", unifiedFilters.assignedTo);
-      }
-      if (unifiedFilters.status && unifiedFilters.status !== "all") {
-        queryParams.append("status", unifiedFilters.status);
-      }
-      if (unifiedFilters.priority && unifiedFilters.priority !== "all") {
-        queryParams.append("priority", unifiedFilters.priority);
-      }
-      if (unifiedFilters.dueDateFrom) {
-        queryParams.append("dueDateFrom", unifiedFilters.dueDateFrom);
-      }
-      if (unifiedFilters.dueDateTo) {
-        queryParams.append("dueDateTo", unifiedFilters.dueDateTo);
-      }
-      if (unifiedFilters.tag && unifiedFilters.tag !== "all") {
-        queryParams.append("tag", unifiedFilters.tag);
-      }
-      if (
-        hideCompleted &&
-        !filters.status &&
-        (!unifiedFilters.status || unifiedFilters.status === "all")
-      ) {
-        queryParams.append("excludeCompleted", "true");
-      }
-      queryParams.append("page", currentPage.toString());
-      queryParams.append("limit", itemsPerPage.toString());
-      queryParams.append("sortBy", sortBy);
-      queryParams.append("sortOrder", sortOrder);
-
-      const queryString = queryParams.toString();
-      const fullUrl = queryString ? `${url}?${queryString}` : url;
-
-      const response = await fetch(buildApiUrl(fullUrl), {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(
+        buildApiUrl(buildTaskListPath(currentPage, itemsPerPage)),
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (isStale()) return;
 
       if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 401) {
           tToast.error("tasks.expired_session_please_5957");
           setLoadError("انتهت جلستك الحالية. يرجى إعادة تسجيل الدخول.");
         } else {
@@ -661,26 +685,25 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       }
 
       const data = await response.json();
-      if (data.success) {
-        const nextTasks = ensureArray<Task>(
-          data.data?.tasks || data.data?.items || data.data || data.tasks
-        );
-        setTasks(nextTasks);
-        if (data.pagination) {
-          setServerTotalPages(data.pagination.totalPages);
-          setServerTotalTasks(data.pagination.total);
-        } else {
-          setServerTotalPages(1);
-          setServerTotalTasks(nextTasks.length);
-        }
+      if (isStale() || !data.success) return;
+
+      const nextTasks = ensureArray<Task>(data.data).map(normalizeTask);
+      const nextTotalPages = Math.max(1, data.pagination?.totalPages || 1);
+      setTasks(nextTasks);
+      setServerTotalPages(nextTotalPages);
+      setServerTotalTasks(data.pagination?.total ?? nextTasks.length);
+      // The last task of the last page was removed: step back instead of showing an empty page.
+      if (!workspaceProjectId && currentPage > nextTotalPages) {
+        setCurrentPage(nextTotalPages);
       }
     } catch (error) {
+      if (isStale()) return;
       tToast.error("tasks.unable_connect_check_ccf9");
       setLoadError(
         "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى."
       );
     } finally {
-      setLoading(false);
+      if (!isStale()) setLoading(false);
     }
   };
 
@@ -689,38 +712,9 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       const token = getAccessToken();
       if (!token) return;
 
-      const queryParams = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value) queryParams.append(key, value);
-      });
-      if (unifiedFilters.search) {
-        queryParams.append("search", unifiedFilters.search);
-      } else if (debouncedSearch) {
-        queryParams.append("search", debouncedSearch);
-      }
-      if (unifiedFilters.assignedTo && unifiedFilters.assignedTo !== "all") {
-        queryParams.append("assignedTo", unifiedFilters.assignedTo);
-      }
-      if (unifiedFilters.status && unifiedFilters.status !== "all") {
-        queryParams.append("status", unifiedFilters.status);
-      }
-      if (unifiedFilters.priority && unifiedFilters.priority !== "all") {
-        queryParams.append("priority", unifiedFilters.priority);
-      }
-      if (unifiedFilters.dueDateFrom) {
-        queryParams.append("dueDateFrom", unifiedFilters.dueDateFrom);
-      }
-      if (unifiedFilters.dueDateTo) {
-        queryParams.append("dueDateTo", unifiedFilters.dueDateTo);
-      }
-      if (unifiedFilters.tag && unifiedFilters.tag !== "all") {
-        queryParams.append("tag", unifiedFilters.tag);
-      }
+      const queryParams = buildFilterParams();
       if (taskFilter && taskFilter !== "all") {
         queryParams.append("scope", taskFilter);
-        if (taskFilter === "my-tasks" && activeUserId) {
-          queryParams.append("assignedTo", activeUserId);
-        }
       }
 
       const queryString = queryParams.toString();
@@ -749,6 +743,11 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     await Promise.all([fetchTasks(), fetchTaskStats()]);
   };
 
+  // A changed task also changes its project's counters.
+  const reloadAfterChange = async () => {
+    await Promise.all([reloadAll(), fetchProjects()]);
+  };
+
   const fetchProjects = async () => {
     try {
       const token = getAccessToken();
@@ -768,9 +767,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       const data = await response.json();
       if (data.success) {
         setProjects(
-          ensureArray<Project>(
-            data.data?.projects || data.data || data.projects
-          )
+          ensureArray<Project>(data.data).map(normalizeProject)
         );
       }
     } catch (error) {
@@ -801,6 +798,8 @@ export function useTasksPageController(embeddedInModal?: boolean) {
   };
 
   const createTask = async () => {
+    if (isCreatingTaskRef.current) return;
+    isCreatingTaskRef.current = true;
     try {
       const token = getAccessToken();
       if (!token) {
@@ -836,14 +835,9 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       }
 
       if (data.success) {
-        await reloadAll();
+        await reloadAfterChange();
         setShowCreateTaskModal(false);
-        setNewTask(
-          createInitialTaskDraft(
-            typeof window !== "undefined" ? localStorage.getItem("userId") || "" : "",
-            typeof window !== "undefined" ? localStorage.getItem("userName") || "" : ""
-          )
-        );
+        setNewTask(createInitialTaskDraft(activeUserId || "", activeUserName));
         setRecurringConfig({
           enabled: false,
           frequency: "weekly",
@@ -860,6 +854,8 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       }
     } catch (error) {
       tToast.error("tasks.failed_create_608b");
+    } finally {
+      isCreatingTaskRef.current = false;
     }
   };
 
@@ -867,7 +863,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     taskId: string,
     status: string,
     progress?: number
-  ) => {
+  ): Promise<boolean> => {
     try {
       const token = getAccessToken();
       const response = await fetch(buildApiUrl(`tasks/${taskId}/status`), {
@@ -881,16 +877,32 @@ export function useTasksPageController(embeddedInModal?: boolean) {
 
       const data = await response.json();
       if (data.success) {
-        await reloadAll();
+        await reloadAfterChange();
         if (selectedTask && selectedTask.id === taskId) {
-          setSelectedTask(data.data);
+          setSelectedTask(normalizeTask(data.data));
         }
-        tToast.success("tasks.success_update_ea66");
+        toast.success(data.message || i18n.t("tasks.success_update_ea66"));
+        return true;
+      }
+
+      // The task needs its delivery details first: open the form that collects them.
+      const task = safeTasks.find((t) => t.id === taskId) || selectedTask;
+      if (data.missingFields?.length && task?.id === taskId) {
+        setShowTaskModal(false);
+        taskGate.setDeliveryGateTask(task);
+      } else {
+        toast.error(data.error || i18n.t("tasks.failed_update_0068"));
       }
     } catch (error) {
       tToast.error("tasks.failed_update_0068");
     }
+    return false;
   };
+
+  const taskGate = useTaskGateModals({
+    onReloadTasks: reloadAfterChange,
+    updateTaskStatus,
+  });
 
   const createProject = async () => {
     try {
@@ -942,13 +954,15 @@ export function useTasksPageController(embeddedInModal?: boolean) {
           projectId: editingTask.projectId || null,
           title: editingTask.title,
           description: editingTask.description,
+          aiDescription: editingTask.aiDescription,
+          acceptanceCriteria: editingTask.acceptanceCriteria,
+          pageUrl: editingTask.pageUrl,
           priority: editingTask.priority,
           type: editingTask.type,
           assignedTo: editingTask.assignedTo,
           dueDate: editingTask.dueDate || null,
           startDate: editingTask.startDate || null,
           estimatedHours: editingTask.estimatedHours,
-          actualHours: editingTask.actualHours,
           progress: editingTask.progress,
           tags: editingTask.tags,
           categoryId: editingTask.categoryId || null,
@@ -964,8 +978,16 @@ export function useTasksPageController(embeddedInModal?: boolean) {
 
       const data = await response.json();
       if (data.success) {
-        await reloadAll();
         closeEditModal();
+        // The status has its own rules on the server, so it is saved on its own.
+        if (
+          normalizeTaskStatus(editingTask.status) !==
+          normalizeTaskStatus(data.data?.status)
+        ) {
+          await updateTaskStatus(editingTask.id, editingTask.status);
+          return;
+        }
+        await reloadAfterChange();
         tToast.success("tasks.success_update_b5ad");
       } else {
         toast.error(data.error || i18n.t("tasks.msg_3840"));
@@ -1011,7 +1033,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
 
       const data = await response.json();
       if (data.success) {
-        await reloadAll();
+        await reloadAfterChange();
         tToast.success("tasks.msg_178a");
       } else {
         toast.error(data.error || i18n.t("tasks.msg_bbd2"));
@@ -1022,7 +1044,13 @@ export function useTasksPageController(embeddedInModal?: boolean) {
   };
 
   const deleteTask = async (taskId: string) => {
-    requestConfirm("هل أنت متأكد من حذف هذه المهمة؟", async () => {
+    const task = safeTasks.find((t) => t.id === taskId);
+    const stopsSeries =
+      task?.isRecurring && !["completed", "cancelled"].includes(task.status);
+    const question = stopsSeries
+      ? "هذه مهمة متكررة. حذفها يوقف تكرارها. هل تريد الحذف؟"
+      : "هل أنت متأكد من حذف هذه المهمة؟";
+    requestConfirm(question, async () => {
       try {
         const token = getAccessToken();
         const response = await fetch(buildApiUrl(`tasks/${taskId}`), {
@@ -1032,7 +1060,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
 
         const data = await response.json();
         if (data.success) {
-          await reloadAll();
+          await reloadAfterChange();
           setShowTaskModal(false);
           setSelectedTask(null);
           tToast.success("tasks.success_delete_04cd");
@@ -1116,45 +1144,30 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     ) {
       return false;
     }
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      if (
-        !task.title.toLowerCase().includes(query) &&
-        !task.description.toLowerCase().includes(query)
-      ) {
-        return false;
-      }
-    }
     return true;
   });
 
   const quickFilteredTasks = useMemo(() => {
     if (quickFilter === "all") return filteredAndSortedTasks;
 
-    const todayStr = new Date().toISOString().split("T")[0];
-    const now = new Date();
+    const today = toLocalDay();
     const oneWeekLater = new Date();
     oneWeekLater.setDate(oneWeekLater.getDate() + 7);
 
     return filteredAndSortedTasks.filter((t) => {
-      const isDone = ["completed", "cancelled"].includes(
-        normalizeTaskStatus(t.status)
-      );
       if (!t.dueDate) {
         return false;
       }
 
-      const due = new Date(t.dueDate);
-      const dueStr = due.toISOString().split("T")[0];
-
+      const dueDay = toLocalDay(t.dueDate);
       if (quickFilter === "today") {
-        return dueStr === todayStr;
+        return dueDay === today;
       }
       if (quickFilter === "week") {
-        return due >= now && due <= oneWeekLater;
+        return dueDay >= today && dueDay <= toLocalDay(oneWeekLater);
       }
       if (quickFilter === "overdue") {
-        return !isDone && due < now && dueStr !== todayStr;
+        return isOverdue(t.dueDate, t.status);
       }
       return true;
     });
@@ -1210,48 +1223,77 @@ export function useTasksPageController(embeddedInModal?: boolean) {
 
     if (tasksToProcess.length === 0) return;
 
-    for (const taskId of tasksToProcess) {
-      await fetch(buildApiUrl(`tasks/${taskId}/status`), {
+    await runBulk(tasksToProcess, "tasks.success_update_selectedTaskslength_task_4e85", (taskId) =>
+      fetch(buildApiUrl(`tasks/${taskId}/status`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ status: newStatus }),
-      });
-    }
-    const count = tasksToProcess.length;
-    await reloadAll();
-    setSelectedTasks([]);
-    toast.success(
-      i18n.t("tasks.success_update_selectedTaskslength_task_4e85", {
-        length: count,
       })
     );
+  };
+
+  const runBulk = async (
+    taskIds: string[],
+    successKey: string,
+    send: (taskId: string) => Promise<Response>
+  ) => {
+    const failed: string[] = [];
+    let firstError = "";
+    for (const taskId of taskIds) {
+      try {
+        const response = await send(taskId);
+        const data = await response.json();
+        if (data.success) continue;
+        firstError = firstError || data.error;
+      } catch (error) {
+        firstError = firstError || "تعذر الاتصال بالخادم";
+      }
+      failed.push(taskId);
+    }
+
+    await reloadAfterChange();
+    // Whatever failed stays selected, so it can be retried.
+    setSelectedTasks(failed);
+    const done = taskIds.length - failed.length;
+    if (done > 0) toast.success(i18n.t(successKey, { length: done }));
+    if (failed.length > 0) {
+      toast.error(`تعذر تنفيذ الإجراء على ${failed.length} مهمة: ${firstError}`);
+    }
   };
 
   const handleBulkDelete = async () => {
     if (selectedTasks.length === 0) return;
-    if (!confirm(`هل أنت متأكد من حذف ${selectedTasks.length} مهمة؟`)) return;
-
-    const token = getAccessToken();
-    for (const taskId of selectedTasks) {
-      await fetch(buildApiUrl(`tasks/${taskId}`), {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    }
-    const count = selectedTasks.length;
-    await reloadAll();
-    setSelectedTasks([]);
-    toast.success(
-      i18n.t("tasks.success_delete_selectedTaskslength_task_9484", {
-        length: count,
-      })
-    );
+    requestConfirm(`هل أنت متأكد من حذف ${selectedTasks.length} مهمة؟`, async () => {
+      const token = getAccessToken();
+      await runBulk(selectedTasks, "tasks.success_delete_selectedTaskslength_task_9484", (taskId) =>
+        fetch(buildApiUrl(`tasks/${taskId}`), {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      );
+    });
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
+    let exportedTasks = filteredAndSortedTasks;
+    if (serverTotalPages > 1) {
+      try {
+        const response = await fetch(
+          buildApiUrl(buildTaskListPath(1, serverTotalTasks)),
+          { headers: { Authorization: `Bearer ${getAccessToken()}` } }
+        );
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+        exportedTasks = ensureArray<Task>(data.data).map(normalizeTask);
+      } catch (error) {
+        toast.error("تعذر تصدير كل المهام. حاول مرة أخرى.");
+        return;
+      }
+    }
+
     const headers = [
       "العنوان",
       "الوصف",
@@ -1262,7 +1304,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       "التقدم",
       "تاريخ الاستحقاق",
     ];
-    const rows = filteredAndSortedTasks.map((task) => [
+    const rows = exportedTasks.map((task) => [
       task.title,
       task.description,
       task.projectName,
@@ -1274,11 +1316,12 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     ]);
 
     const csvContent =
-      "\uFEFF" + [headers, ...rows].map((row) => row.join(",")).join("\n");
+      "\uFEFF" +
+      [headers, ...rows].map((row) => row.map(toCsvCell).join(",")).join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `tasks_${new Date().toISOString().split("T")[0]}.csv`;
+    link.download = `tasks_${toLocalDay()}.csv`;
     link.click();
   };
 
@@ -1321,7 +1364,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       nextSettings
     );
 
-    setWorkspaceSettings(persisted);
+    applyWorkspaceSettings(persisted);
     tToast.success("tasks.success_save_36c3");
   };
 
@@ -1333,7 +1376,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       DEFAULT_TASK_WORKSPACE_SETTINGS
     );
 
-    setWorkspaceSettings(persisted);
+    applyWorkspaceSettings(persisted);
     tToast.success("tasks.msg_c991");
   };
 
@@ -1362,8 +1405,11 @@ export function useTasksPageController(embeddedInModal?: boolean) {
 
     const existing = tasks.find((t) => t.id === editTaskId);
     if (existing) {
-      setEditingTask(existing);
-      setShowEditTaskModal(true);
+      // The list reloads in the background; do not wipe what is being typed.
+      if (!showEditTaskModal) {
+        setEditingTask(existing);
+        setShowEditTaskModal(true);
+      }
       return;
     }
 
@@ -1376,7 +1422,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data) {
-          setEditingTask(data.data);
+          setEditingTask(normalizeTask(data.data));
           setShowEditTaskModal(true);
         }
       })
@@ -1414,6 +1460,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     debouncedSearch,
     sortBy,
     sortOrder,
+    workspaceProjectId,
   ]);
 
   // Auxiliary data on mount/company change
@@ -1468,6 +1515,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     setActiveTab,
     canManageIntegrations,
     isApprover: canBulkApprove,
+    isManagerOrAdmin,
     activeUserId,
     // Data
     tasks,
@@ -1488,7 +1536,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     setIsTodayStripOpen,
     isGoalsStripOpen,
     setIsGoalsStripOpen,
-    handleToggleViewMode,
+    handleViewModeChange,
     activeProjectWorkspace,
     handleOpenProjectWorkspace,
     handleCloseProjectWorkspace,
@@ -1586,7 +1634,8 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     deleteCategory,
     fetchTasks,
     fetchTaskStats,
-    reloadAll,
+    reloadAll: reloadAfterChange,
+    taskGate,
     fetchProjects,
     fetchGoals,
     createTask,

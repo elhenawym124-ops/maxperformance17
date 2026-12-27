@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
+import { getStatusText, isOverdue as isTaskOverdue } from "../tasks-page/helpers";
 import type { Project, Task, TaskStatus } from "../types";
 
 interface ProjectWorkspaceViewProps {
@@ -43,6 +44,7 @@ const KANBAN_COLUMNS: Array<{ id: TaskStatus; title: string; color: string }> = 
   { id: "pending", title: "في الانتظار", color: "bg-warning/10 text-warning dark:text-warning border-warning/20" },
   { id: "in_progress", title: "قيد التنفيذ", color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
   { id: "in_review", title: "قيد المراجعة", color: "bg-primary/10 text-primary dark:text-primary border-primary/20" },
+  { id: "on_hold", title: "معلّقة", color: "bg-warning/10 text-warning dark:text-warning border-warning/20" },
   { id: "completed", title: "مكتمل", color: "bg-success/10 text-success dark:text-success border-success/20" },
 ];
 
@@ -59,7 +61,6 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
   formatPrice,
 }) => {
   const [activeTab, setActiveTab] = useState<ProjectTab>("list");
-  const todayStr = new Date().toISOString().slice(0, 10);
 
   const safeFormatDate = (dateVal: string | null | undefined): string => {
     if (!dateVal) return "";
@@ -97,9 +98,7 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
   const completedTasks = projectTasks.filter((t) => t.status === "completed").length;
   const inProgressTasks = projectTasks.filter((t) => t.status === "in_progress").length;
   const pendingTasks = projectTasks.filter((t) => t.status === "pending").length;
-  const overdueTasks = projectTasks.filter(
-    (t) => t.dueDate && t.dueDate.slice(0, 10) < todayStr && t.status !== "completed" && t.status !== "cancelled"
-  ).length;
+  const overdueTasks = projectTasks.filter((t) => isTaskOverdue(t.dueDate, t.status)).length;
 
   const progressPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : (project.progress || 0);
 
@@ -286,11 +285,7 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
           ) : (
             projectTasks.map((task) => {
               const isDone = task.status === "completed";
-              const isOverdue =
-                task.dueDate &&
-                task.dueDate.slice(0, 10) < todayStr &&
-                !isDone &&
-                task.status !== "cancelled";
+              const isOverdue = isTaskOverdue(task.dueDate, task.status);
 
               return (
                 <div
@@ -355,13 +350,7 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
                       variant="outline"
                       className="text-[10px] rounded-full border-border/60"
                     >
-                      {task.status === "completed"
-                        ? "مكتمل"
-                        : task.status === "in_progress"
-                        ? "قيد التنفيذ"
-                        : task.status === "in_review"
-                        ? "قيد المراجعة"
-                        : "في الانتظار"}
+                      {getStatusText(task.status)}
                     </Badge>
                   </div>
                 </div>
@@ -373,7 +362,7 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
 
       {/* Tab 2: Project Kanban Board */}
       {activeTab === "kanban" ? (
-        <section className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <section className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
           {KANBAN_COLUMNS.map((col) => {
             const colTasks = projectTasks.filter((t) => t.status === col.id);
 
@@ -443,10 +432,7 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
               </div>
             ) : (
               nextUpTasks.map((task, index) => {
-                const isOverdue =
-                  task.dueDate &&
-                  task.dueDate.slice(0, 10) < todayStr &&
-                  task.status !== "completed";
+                const isOverdue = isTaskOverdue(task.dueDate, task.status);
 
                 return (
                   <div
