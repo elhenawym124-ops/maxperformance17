@@ -20,6 +20,7 @@ export const AdMetricsGrid: React.FC<AdMetricsGridProps> = ({
   formatPercent,
 }) => {
   const renderChange = (value?: number, inverse = false) => {
+    if (value === undefined) return null;
     const change = getSafeNumber(value);
     const isGood = inverse ? change <= 0 : change >= 0;
     const className = isGood ? "text-success" : "text-destructive";

@@ -16,6 +16,7 @@ import {
   getSafeNumber,
   getCreativePayload,
   getPreviewHtml,
+  getResultLabels,
 } from "./helpers";
 
 export function useAdDetails() {
@@ -207,62 +208,121 @@ export function useAdDetails() {
       ? "border-success bg-success/10 text-success"
       : "border-border bg-muted text-foreground";
 
+  const byResults = details?.decision?.judgedBy === "RESULTS";
+
   const bestSibling = useMemo(() => {
     const siblings = details?.siblingAds || [];
+    if (byResults) {
+      return siblings
+        .filter((sibling) => (sibling.metrics.primaryResult ?? 0) > 0)
+        .sort(
+          (a, b) => (a.metrics.costPerResult ?? 0) - (b.metrics.costPerResult ?? 0),
+        )[0];
+    }
     return [...siblings].sort((a, b) => b.metrics.roas - a.metrics.roas)[0];
-  }, [details?.siblingAds]);
+  }, [byResults, details?.siblingAds]);
 
   const metricSummary = details?.summary;
-  const metricCards = useMemo(
-    () => [
+  const hasPrevious = Number(details?.previousSummary?.spend) > 0;
+  const metricCards = useMemo(() => {
+    const change = (key: string) =>
+      hasPrevious ? details?.comparisons.previousPeriod[key] : undefined;
+    const resultLabels = getResultLabels(metricSummary?.primaryResultType, isEn);
+
+    if (byResults) {
+      return [
+        {
+          label: isEn ? "Spend" : "الإنفاق",
+          value: formatCurrency(metricSummary?.spend),
+          comparison: change("spend"),
+        },
+        {
+          label: resultLabels.title,
+          value: formatNumber(metricSummary?.primaryResult),
+          comparison: change("primaryResult"),
+        },
+        {
+          label: resultLabels.cost,
+          value: metricSummary?.primaryResult ? formatCurrency(metricSummary.costPerResult) : "—",
+          comparison: metricSummary?.primaryResult ? change("costPerResult") : undefined,
+          inverse: true,
+        },
+        metricSummary?.primaryResultType === "REACH"
+          ? { label: isEn ? "Impressions" : "الظهور", value: formatNumber(metricSummary?.impressions) }
+          : {
+              label: isEn ? "Reach" : "الوصول",
+              value: formatNumber(metricSummary?.reach),
+              comparison: change("reach"),
+            },
+        {
+          label: "CTR",
+          value: formatPercent(metricSummary?.ctr),
+          comparison: change("ctr"),
+        },
+        {
+          label: "Frequency",
+          value: formatDecimal(metricSummary?.frequency),
+          comparison: change("frequency"),
+          inverse: true,
+        },
+      ];
+    }
+
+    return [
       {
         label: isEn ? "Spend" : "الإنفاق",
         value: formatCurrency(metricSummary?.spend),
-        comparison: details?.comparisons.previousPeriod["spend"],
+        comparison: change("spend"),
       },
       {
         label: isEn ? "Purchases" : "المشتريات",
         value: formatNumber(metricSummary?.purchases),
-        comparison: details?.comparisons.previousPeriod["purchases"],
+        comparison: change("purchases"),
       },
       {
         label: "ROAS",
         value: `${formatDecimal(metricSummary?.roas)}x`,
-        comparison: details?.comparisons.previousPeriod["roas"],
+        comparison: change("roas"),
       },
       {
         label: "CPA",
         value: formatCurrency(metricSummary?.cpa),
-        comparison: details?.comparisons.previousPeriod["cpa"],
+        comparison: change("cpa"),
         inverse: true,
       },
       {
         label: "CTR",
         value: formatPercent(metricSummary?.ctr),
-        comparison: details?.comparisons.previousPeriod["ctr"],
+        comparison: change("ctr"),
       },
       {
         label: "Frequency",
         value: formatDecimal(metricSummary?.frequency),
-        comparison: details?.comparisons.previousPeriod["frequency"],
+        comparison: change("frequency"),
         inverse: true,
       },
-    ],
-    [
-      details?.comparisons.previousPeriod,
-      formatCurrency,
-      formatDecimal,
-      formatNumber,
-      formatPercent,
-      isEn,
-      metricSummary?.cpa,
-      metricSummary?.ctr,
-      metricSummary?.frequency,
-      metricSummary?.purchases,
-      metricSummary?.roas,
-      metricSummary?.spend,
-    ],
-  );
+    ];
+  }, [
+    byResults,
+    details?.comparisons.previousPeriod,
+    formatCurrency,
+    formatDecimal,
+    formatNumber,
+    formatPercent,
+    hasPrevious,
+    isEn,
+    metricSummary?.cpa,
+    metricSummary?.costPerResult,
+    metricSummary?.ctr,
+    metricSummary?.frequency,
+    metricSummary?.impressions,
+    metricSummary?.primaryResult,
+    metricSummary?.primaryResultType,
+    metricSummary?.purchases,
+    metricSummary?.reach,
+    metricSummary?.roas,
+    metricSummary?.spend,
+  ]);
 
   return {
     isEn,

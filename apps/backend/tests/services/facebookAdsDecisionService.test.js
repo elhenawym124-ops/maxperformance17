@@ -307,3 +307,184 @@ describe("facebookAdsDecisionService", () => {
     });
   });
 });
+
+describe("facebookAdsDecisionService ads judged by their result", () => {
+  const messagesAd = (overrides = {}) =>
+    buildAd({
+      facebookAdset: {
+        id: "local_adset_1",
+        facebookAdSetId: "meta_adset_1",
+        optimizationGoal: "CONVERSATIONS",
+        facebookCampaign: {
+          id: "local_campaign_1",
+          facebookCampaignId: "meta_campaign_1",
+          objective: "OUTCOME_ENGAGEMENT",
+        },
+      },
+      ...overrides,
+    });
+
+  const result = (overrides = {}) => ({
+    impressions: 5000,
+    clicks: 200,
+    linkClicks: 150,
+    spend: 300,
+    ctr: 4,
+    frequency: 1.5,
+    purchases: 0,
+    purchaseValue: 0,
+    primaryResult: 30,
+    primaryResultType: "MESSAGE",
+    costPerResult: 10,
+    ...overrides,
+  });
+
+  const decide = (input = {}) =>
+    buildAdDecisionForAd({
+      prisma: buildPrisma({ orders: input.orders }),
+      companyId: "company_1",
+      ad: input.ad || messagesAd(),
+      dateRange,
+      deliveryRate: null,
+      summary: result(),
+      ...input,
+    });
+
+  test("has no data without impressions and spend", async () => {
+    const decision = await decide({ summary: result({ impressions: 0, spend: 0, primaryResult: 0, costPerResult: 0 }) });
+    expect(decision.status).toBe("NO_DATA");
+    expect(decision.judgedBy).toBe("RESULTS");
+  });
+
+  test("asks for a new creative when the click rate is low, except for reach and video views", async () => {
+    const weak = { impressions: 2000, ctr: 0.5, spend: 50, primaryResult: 2, costPerResult: 25 };
+    const decision = await decide({ summary: result(weak) });
+    expect(decision.status).toBe("FIX_CREATIVE");
+    expect(decision.reason).toBe("CTR الحالي 0.5% أقل من الحد الصحي المبدئي 1%.");
+
+    const reach = await decide({ summary: result({ ...weak, primaryResultType: "REACH" }) });
+    expect(reach.status).toBe("LEARNING");
+  });
+
+  test("fixes an ad that spent without a result, and says what to check", async () => {
+    const messages = await decide({ summary: result({ spend: 150, primaryResult: 0, costPerResult: 0 }) });
+    expect(messages).toMatchObject({
+      status: "FIX_OFFER",
+      label: "أصلح الإعلان",
+      reason: "صرف 150 من غير ولا محادثة.",
+      nextAction: "راجع زرار المحادثة والعرض ورسالة الترحيب.",
+    });
+
+    const leads = await decide({ summary: result({ spend: 150, primaryResult: 0, costPerResult: 0, primaryResultType: "LEAD" }) });
+    expect(leads.reason).toBe("صرف 150 من غير ولا عميل محتمل.");
+    expect(leads.nextAction).toBe("راجع الكريتيف والجمهور.");
+  });
+
+  test("lets a small spend learn", async () => {
+    const decision = await decide({ summary: result({ spend: 60, primaryResult: 3, costPerResult: 20 }) });
+    expect(decision.status).toBe("LEARNING");
+  });
+
+  test("scales an ad cheaper than the campaign", async () => {
+    const decision = await decide({
+      campaignSummary: result({ primaryResult: 60, costPerResult: 20 }),
+    });
+    expect(decision.status).toBe("SCALE");
+    expect(decision.reason).toBe("تكلفة المحادثة 10 أقل من متوسط الحملة 20.");
+    expect(decision.nextAction).toBe("ارفع الميزانية 15-20% وراقب تكلفة المحادثة لمدة 24-48 ساعة.");
+    expect(decision.metrics).toMatchObject({ results: 30, resultType: "MESSAGE", costPerResult: 10, campaignCostPerResult: 20, previousCostPerResult: 0 });
+  });
+
+  test("watches an ad dearer than the campaign", async () => {
+    const decision = await decide({
+      summary: result({ costPerResult: 30, primaryResult: 10 }),
+      campaignSummary: result({ primaryResult: 60, costPerResult: 20 }),
+    });
+    expect(decision.status).toBe("WATCH");
+    expect(decision.reason).toBe("تكلفة المحادثة 30 أعلى من متوسط الحملة 20.");
+    expect(decision.nextAction).toBe("جرّب كريتيف أو جمهور جديد قبل زيادة الميزانية.");
+  });
+
+  test("uses the previous period when the ad is the whole campaign", async () => {
+    const decision = await decide({
+      campaignSummary: result(),
+      previousSummary: result({ costPerResult: 11 }),
+    });
+    expect(decision).toMatchObject({ status: "WATCH", label: "مستقر", tone: "blue", priority: "LOW" });
+    expect(decision.reason).toBe("تكلفة المحادثة 10 قريبة من الفترة السابقة.");
+    expect(decision.nextAction).toBe("كمّل وراقب التكلفة.");
+    expect(decision.metrics.previousCostPerResult).toBe(11);
+  });
+
+  test("compares costs only when they are of the same result", async () => {
+    const decision = await decide({
+      campaignSummary: result({ primaryResult: 60, costPerResult: 2, primaryResultType: "LEAD" }),
+      previousSummary: result({ costPerResult: 2, primaryResultType: "CLICK" }),
+    });
+    expect(decision.status).toBe("WATCH");
+    expect(decision.reason).toBe("تكلفة المحادثة 10.");
+    expect(decision.metrics.campaignCostPerResult).toBe(0);
+    expect(decision.metrics.previousCostPerResult).toBe(0);
+  });
+
+  test("never returns KILL", async () => {
+    const summaries = [
+      result({ spend: 5000, primaryResult: 0, costPerResult: 0 }),
+      result({ spend: 5000, primaryResult: 1, costPerResult: 5000 }),
+      result({ spend: 5000, ctr: 0.1 }),
+    ];
+    for (const summary of summaries) {
+      const decision = await decide({ summary, campaignSummary: result({ primaryResult: 90, costPerResult: 1 }) });
+      expect(decision.status).not.toBe("KILL");
+    }
+  });
+
+  test("scores confidence from spend and results", async () => {
+    expect((await decide({ summary: result({ spend: 60, primaryResult: 3 }) })).confidence).toEqual({ score: 40, level: "LOW" });
+    expect((await decide()).confidence).toEqual({ score: 70, level: "MEDIUM" });
+    expect((await decide({ summary: result({ primaryResult: 80 }) })).confidence).toEqual({ score: 80, level: "HIGH" });
+  });
+
+  test("has no profit when the ad has no purchases and no orders", async () => {
+    const decision = await decide();
+    expect(decision.metrics.estimatedProfit).toBeNull();
+    expect(decision.metrics.deliveredProfit).toBeNull();
+  });
+
+  test("shows no profit from the few sales of a messages ad that are known", async () => {
+    const seenByMeta = await decide({ summary: result({ purchases: 2, purchaseValue: 1000 }) });
+    expect(seenByMeta.metrics.estimatedProfit).toBeNull();
+    const tiedOrder = await decide({ orders: [buildOrder()] });
+    expect(tiedOrder.metrics).toMatchObject({ estimatedProfit: null, deliveredProfit: null });
+    expect(tiedOrder.attribution.exactOrders).toBe(1);
+  });
+
+  test("keeps the profit of a messages ad that also sold", async () => {
+    const decision = await decide({
+      summary: result({ purchases: 2, purchaseValue: 1000 }),
+      orders: [buildOrder(), buildOrder()],
+    });
+    expect(decision.judgedBy).toBe("RESULTS");
+    expect(typeof decision.metrics.estimatedProfit).toBe("number");
+    expect(typeof decision.metrics.deliveredProfit).toBe("number");
+  });
+
+  test("judges a CONVERSATIONS ad set inside a sales campaign by its result", async () => {
+    const ad = messagesAd();
+    ad.facebookAdset.facebookCampaign.objective = "OUTCOME_SALES";
+    ad.facebookAdset.facebookCampaign.pixelId = "pixel_1";
+    const decision = await decide({ ad, summary: result({ spend: 150, primaryResult: 0, costPerResult: 0 }) });
+    expect(decision.judgedBy).toBe("RESULTS");
+    expect(decision.status).toBe("FIX_OFFER");
+  });
+
+  test("still judges a CONVERSIONS ad set by purchases", async () => {
+    const ad = messagesAd();
+    ad.facebookAdset.optimizationGoal = "OFFSITE_CONVERSIONS";
+    ad.facebookAdset.facebookCampaign.objective = "OUTCOME_SALES";
+    ad.facebookAdset.facebookCampaign.pixelId = "pixel_1";
+    const decision = await decide({ ad, summary: { impressions: 5000, clicks: 250, linkClicks: 220, landingPageViews: 200, spend: 150, purchases: 0, purchaseValue: 0, ctr: 5, frequency: 1.7 } });
+    expect(decision.judgedBy).toBe("PURCHASES");
+    expect(decision.status).toBe("FIX_OFFER");
+  });
+});

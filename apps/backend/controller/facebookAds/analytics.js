@@ -3,6 +3,7 @@
  */
 const { isHiddenAdAccount } = require("../../utils/facebookAdAccountVisibility");
 const { lastDays, replaceDailyInsights } = require("../../services/facebookAdInsightsSyncService");
+const { getAdGoal } = require("../../services/facebookAdGoal");
 const {
   crypto,
   axios,
@@ -384,19 +385,20 @@ const getAdDetails = async (req, res) => {
       performanceSource = "META";
     }
 
+    const goal = getAdGoal(campaign, adSet);
     const summary = hasLiveMetaInsights
-      ? aggregateMetaInsights(metaInsights)
-      : aggregatePersistedInsights(ad.facebookAdInsights);
+      ? aggregateMetaInsights(metaInsights, goal)
+      : aggregatePersistedInsights(ad.facebookAdInsights, goal);
     const previousSummary = Array.isArray(previousMetaInsights)
-      ? aggregateMetaInsights(previousMetaInsights)
-      : aggregatePersistedInsights(previousInsights);
+      ? aggregateMetaInsights(previousMetaInsights, goal)
+      : aggregatePersistedInsights(previousInsights, goal);
     const adSetSummary = Array.isArray(adSetMetaInsights)
-      ? aggregateMetaInsights(adSetMetaInsights)
-      : aggregatePersistedInsights(adSetInsights);
+      ? aggregateMetaInsights(adSetMetaInsights, goal)
+      : aggregatePersistedInsights(adSetInsights, goal);
     const campaignSummary = Array.isArray(campaignMetaInsights)
-      ? aggregateMetaInsights(campaignMetaInsights)
-      : aggregatePersistedInsights(campaignInsights);
-    const funnel = buildAdFunnel(summary);
+      ? aggregateMetaInsights(campaignMetaInsights, goal)
+      : aggregatePersistedInsights(campaignInsights, goal);
+    const funnel = buildAdFunnel(summary, goal);
     const siblingPerformance = siblingAds.map((siblingAd) => ({
       id: siblingAd.id,
       name: siblingAd.name,
@@ -404,14 +406,15 @@ const getAdDetails = async (req, res) => {
       effectiveStatus: buildAdClientPayload(siblingAd).effectiveStatus,
       facebookAdId: siblingAd.facebookAdId,
       metrics: siblingMetaInsightsByAdId.has(siblingAd.id)
-        ? aggregateMetaInsights(siblingMetaInsightsByAdId.get(siblingAd.id))
-        : aggregatePersistedInsights(siblingAd.facebookAdInsights || []),
+        ? aggregateMetaInsights(siblingMetaInsightsByAdId.get(siblingAd.id), goal)
+        : aggregatePersistedInsights(siblingAd.facebookAdInsights || [], goal),
     }));
     const verdict = buildAdVerdict(
       summary,
       previousSummary,
       adSetSummary,
       campaignSummary,
+      goal,
     );
     const recommendations = buildAdDetailRecommendations({
       summary,
@@ -421,6 +424,7 @@ const getAdDetails = async (req, res) => {
       funnel,
       ad,
       campaign,
+      goal,
     });
     const decision = await facebookAdsDecisionService.buildAdDecisionForAd({
       prisma,
@@ -609,7 +613,10 @@ const getDecisionSummary = async (req, res) => {
 
     const rows = await Promise.all(
       ads.map(async (ad) => {
-        const summary = aggregatePersistedInsights(ad.facebookAdInsights || []);
+        const summary = aggregatePersistedInsights(
+          ad.facebookAdInsights || [],
+          getAdGoal(ad.facebookAdset?.facebookCampaign, ad.facebookAdset),
+        );
         const decision = await facebookAdsDecisionService.buildAdDecisionForAd({
           prisma,
           companyId,
@@ -712,6 +719,8 @@ const getAdPerformanceBreakdown = async (req, res) => {
       });
     }
 
+    const goal = getAdGoal(ad.facebookAdset?.facebookCampaign, ad.facebookAdset);
+
     if (!ad.facebookAdId) {
       return res.json({
         success: true,
@@ -723,8 +732,8 @@ const getAdPerformanceBreakdown = async (req, res) => {
           breakdown,
           dimensions: breakdownMap[breakdown],
           rows: [],
-          totals: withDerivedPerformance(createEmptyPerformanceTotals()),
-          recommendations: buildAdBreakdownRecommendations([], breakdown),
+          totals: withDerivedPerformance(createEmptyPerformanceTotals(), goal),
+          recommendations: buildAdBreakdownRecommendations([], breakdown, goal),
           meta: {
             source: "LOCAL",
             rawRows: 0,
@@ -780,7 +789,7 @@ const getAdPerformanceBreakdown = async (req, res) => {
         breakdown: row.breakdown,
         key: row.key,
         label: row.label,
-        metrics: withDerivedPerformance(row.totals),
+        metrics: withDerivedPerformance(row.totals, goal),
       }))
       .sort((a, b) => b.metrics.spend - a.metrics.spend);
 
@@ -794,8 +803,8 @@ const getAdPerformanceBreakdown = async (req, res) => {
         breakdown,
         dimensions: breakdownMap[breakdown],
         rows,
-        totals: withDerivedPerformance(totals),
-        recommendations: buildAdBreakdownRecommendations(rows, breakdown),
+        totals: withDerivedPerformance(totals, goal),
+        recommendations: buildAdBreakdownRecommendations(rows, breakdown, goal),
         meta: {
           source: "META",
           rawRows: result.data?.length || 0,

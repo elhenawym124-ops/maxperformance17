@@ -48,3 +48,66 @@ test("names where the cost comes from in words", () => {
   expect(cell("تكلفة المنتج")).toContain("300 ج.م");
   expect(cell("تكلفة المنتج")).toContain("تقديرية: 60% من السعر");
 });
+
+const showDecision = (decision: object) =>
+  render(
+    <AdDecisionBanner
+      isEn={false}
+      formatCurrency={(value) => `${value} ج.م`}
+      formatNumber={(value) => String(value)}
+      formatDecimal={(value) => String(value)}
+      decision={{ label: "راقب", tone: "amber", confidence: { score: 50 }, attribution: {}, economics: {}, ...decision } as any}
+    />,
+  );
+
+test("a messages ad shows the campaign and previous cost of a conversation, and no sales boxes", () => {
+  const { container } = showDecision({
+    judgedBy: "RESULTS",
+    metrics: { resultType: "MESSAGE", campaignCostPerResult: 20, previousCostPerResult: 0, estimatedProfit: null, deliveredProfit: null },
+    economics: { costSource: "ESTIMATED_60_PERCENT", unitCost: 0, targetCpa: 99, breakEvenRoas: 2 },
+  });
+  expect(cell("متوسط الحملة")).toContain("20 ج.م");
+  expect(cell("متوسط الحملة")).toContain("تكلفة المحادثة");
+  expect(cell("الفترة السابقة")).toContain("—");
+  expect(cell("الفترة السابقة")).toContain("تكلفة المحادثة");
+  for (const text of ["هدف CPA", "Break-even ROAS", "تكلفة المنتج", "ربح تقديري", "اتسلّم من أوردرات الإعلان"]) {
+    expect(screen.queryByText(text)).toBeNull();
+  }
+  expect(container.querySelector(".grid")?.className).toContain("repeat(2,minmax(0,1fr))");
+});
+
+test("a messages ad that also sold keeps its profit and delivered orders boxes", () => {
+  const { container } = showDecision({
+    judgedBy: "RESULTS",
+    metrics: { resultType: "MESSAGE", campaignCostPerResult: 20, previousCostPerResult: 15, estimatedProfit: 300, deliveredProfit: null },
+    attribution: { exactOrders: 3, exactDeliveredOrders: 2 },
+  });
+  expect(cell("ربح تقديري")).toContain("300 ج.م");
+  expect(cell("اتسلّم من أوردرات الإعلان")).toContain("2 من 3");
+  expect(cell("الفترة السابقة")).toContain("15 ج.م");
+  expect(screen.queryByText("هدف CPA")).toBeNull();
+  expect(container.querySelector(".grid")?.className).toContain("repeat(4,minmax(0,1fr))");
+});
+
+test("a messages ad with tied orders and no known profit shows only the orders", () => {
+  const { container } = showDecision({
+    judgedBy: "RESULTS",
+    metrics: { resultType: "MESSAGE", estimatedProfit: null, deliveredProfit: null },
+    attribution: { exactOrders: 3, exactDeliveredOrders: 1 },
+  });
+  expect(cell("اتسلّم من أوردرات الإعلان")).toContain("1 من 3");
+  expect(screen.queryByText("ربح تقديري")).toBeNull();
+  expect(container.querySelector(".grid")?.className).toContain("repeat(3,minmax(0,1fr))");
+});
+
+test("a sales ad with no recorded product cost says it is not available", () => {
+  const { container } = showDecision({
+    judgedBy: "PURCHASES",
+    metrics: { estimatedProfit: 10 },
+    economics: { costSource: "ESTIMATED_60_PERCENT", unitCost: 0, targetCpa: 99, breakEvenRoas: 2 },
+  });
+  expect(cell("تكلفة المنتج")).toContain("غير متاح");
+  expect(cell("تكلفة المنتج")).not.toContain("تقديرية");
+  expect(screen.getByText("هدف CPA")).toBeTruthy();
+  expect(container.querySelector(".grid")?.className).toContain("repeat(5,minmax(0,1fr))");
+});

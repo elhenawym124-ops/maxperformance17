@@ -21,6 +21,7 @@ export const AdPreviewTrackingPanel: React.FC<AdPreviewTrackingPanelProps> = ({
   formatNumber,
 }) => {
   const summary = details.summary;
+  const byResults = details.decision?.judgedBy === "RESULTS";
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -71,27 +72,31 @@ export const AdPreviewTrackingPanel: React.FC<AdPreviewTrackingPanelProps> = ({
             label="Facebook Ad ID"
             value={details.ad.facebookAdId || (isEn ? "Not connected" : "غير مربوط")}
           />
-          <HealthLine
-            ok={Boolean(details.campaign.pixelId)}
-            label="Pixel"
-            value={
-              details.campaign.pixelId ||
-              (isEn ? "Not registered locally" : "غير مسجل محلياً")
-            }
-          />
-          <HealthLine
-            ok={summary.purchases > 0 || summary.spend === 0}
-            label="Purchase Event"
-            value={
-              summary.purchases > 0
-                ? `${formatNumber(summary.purchases)} ${
-                    isEn ? "purchases" : "حدث شراء"
-                  }`
-                : isEn
-                  ? "No Purchases in period"
-                  : "لا يوجد Purchase في الفترة"
-            }
-          />
+          {!byResults && (
+            <>
+              <HealthLine
+                ok={Boolean(details.campaign.pixelId)}
+                label="Pixel"
+                value={
+                  details.campaign.pixelId ||
+                  (isEn ? "Not registered locally" : "غير مسجل محلياً")
+                }
+              />
+              <HealthLine
+                ok={summary.purchases > 0 || summary.spend === 0}
+                label="Purchase Event"
+                value={
+                  summary.purchases > 0
+                    ? `${formatNumber(summary.purchases)} ${
+                        isEn ? "purchases" : "حدث شراء"
+                      }`
+                    : isEn
+                      ? "No Purchases in period"
+                      : "لا يوجد Purchase في الفترة"
+                }
+              />
+            </>
+          )}
           <HealthLine
             ok={Boolean(details.ad.lastSyncAt)}
             label={isEn ? "Last Sync" : "آخر مزامنة"}
@@ -106,11 +111,13 @@ export const AdPreviewTrackingPanel: React.FC<AdPreviewTrackingPanelProps> = ({
             }
           />
         </div>
-        <div className="mt-3 rounded-lg border border-warning bg-warning/10 p-3 text-xs leading-5 text-warning">
-          {isEn
-            ? "Scaling/pausing decisions rely on accurate Purchase & CAPI tracking; if tracking is incomplete, ROAS & CPA may mislead decisions."
-            : "أي قرار إيقاف/توسيع يعتمد على صحة Purchase وCAPI؛ لو التتبع ناقص، ROAS وCPA ممكن يضللوا القرار."}
-        </div>
+        {!byResults && (
+          <div className="mt-3 rounded-lg border border-warning bg-warning/10 p-3 text-xs leading-5 text-warning">
+            {isEn
+              ? "Scaling/pausing decisions rely on accurate Purchase & CAPI tracking; if tracking is incomplete, ROAS & CPA may mislead decisions."
+              : "أي قرار إيقاف/توسيع يعتمد على صحة Purchase وCAPI؛ لو التتبع ناقص، ROAS وCPA ممكن يضللوا القرار."}
+          </div>
+        )}
       </div>
     </div>
   );

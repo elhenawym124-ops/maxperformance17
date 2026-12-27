@@ -6,6 +6,7 @@ const {
   CONVERSION_ACTION_TYPES,
 } = require("./constants");
 const { toNullableNumber, toFiniteNumber, safeParseJson } = require("./utils");
+const { isSalesGoal, getResultNames } = require("../../../services/facebookAdGoal");
 
 const MESSAGE_ACTION_TYPES = [
   "onsite_conversion.messaging_conversation_started_7d",
@@ -180,10 +181,10 @@ function getInsightActionValue(rows, actionTypes) {
   return toFiniteNumber(match?.value);
 }
 
-function aggregateMetaInsights(insights = []) {
+function aggregateMetaInsights(insights = [], objective = null) {
   const totals = createEmptyPerformanceTotals();
   insights.forEach((insight) => addMetaInsightToTotals(totals, insight));
-  return withDerivedPerformance(totals);
+  return withDerivedPerformance(totals, objective);
 }
 
 function getPurchaseRoas(insight, spend, purchaseValue) {
@@ -870,10 +871,10 @@ function getPreviousDateRange(rangeStart, rangeEnd) {
   };
 }
 
-function aggregatePersistedInsights(insights = []) {
+function aggregatePersistedInsights(insights = [], objective = null) {
   const totals = createEmptyPerformanceTotals();
   insights.forEach((insight) => addInsightToTotals(totals, insight));
-  return withDerivedPerformance(totals);
+  return withDerivedPerformance(totals, objective);
 }
 
 async function getMetaInsightsOrNull(adsService, metaNodeId, dateRange) {
@@ -903,12 +904,114 @@ function buildAdComparison(current, baseline) {
     purchases: percentChange(current.purchases, baseline.purchases),
     roas: percentChange(current.roas, baseline.roas),
     cpa: percentChange(current.cpa, baseline.cpa),
+    primaryResult: percentChange(current.primaryResult, baseline.primaryResult),
+    costPerResult: percentChange(current.costPerResult, baseline.costPerResult),
+    reach: percentChange(current.reach, baseline.reach),
     ctr: percentChange(current.ctr, baseline.ctr),
     frequency: percentChange(current.frequency, baseline.frequency),
   };
 }
 
-function buildAdFunnel(summary) {
+const RESULT_STEP_LABELS = {
+  MESSAGE: "المحادثات",
+  LEAD: "العملاء المحتملون",
+  ENGAGEMENT: "التفاعل",
+  VIDEO_VIEW: "مشاهدات الفيديو",
+  LANDING_PAGE_VIEW: "زيارات الصفحة",
+};
+
+function buildResultFunnel(summary, goal) {
+  const clicks = summary.linkClicks || summary.clicks;
+  const type = summary.primaryResultType;
+  const names = getResultNames(type);
+  const steps = [
+    {
+      key: "impressions",
+      label: "الظهور",
+      value: summary.impressions,
+      rate: 100,
+    },
+    {
+      key: "linkClicks",
+      label: "ضغطات الرابط",
+      value: clicks,
+      rate: summary.impressions > 0 ? (clicks / summary.impressions) * 100 : 0,
+    },
+  ];
+  if (RESULT_STEP_LABELS[type]) {
+    steps.push({
+      key: "results",
+      label: RESULT_STEP_LABELS[type],
+      value: summary.primaryResult,
+      rate: clicks > 0 ? (summary.primaryResult / clicks) * 100 : 0,
+    });
+  }
+
+  let diagnosis = {
+    key: "stable",
+    title: "لا توجد نقطة تسريب حادة",
+    message:
+      "الفانل لا يظهر كسر واضح حالياً. راقب الحجم الإحصائي وقارن الشرائح قبل القرار.",
+    severity: "LOW",
+  };
+
+  if (summary.impressions === 0) {
+    diagnosis = {
+      key: "no_delivery",
+      title: "لا يوجد Delivery كافٍ",
+      message:
+        "الإعلان لم يجمع ظهوراً كافياً في الفترة الحالية. افحص الحالة والميزانية والـ ad set.",
+      severity: "HIGH",
+    };
+  } else if (
+    summary.ctr > 0 &&
+    summary.ctr < 1 &&
+    type !== "REACH" &&
+    type !== "VIDEO_VIEW"
+  ) {
+    diagnosis = {
+      key: "creative",
+      title: "المشكلة غالباً في الكريتيف أو أول Hook",
+      message:
+        "CTR أقل من 1%؛ الجمهور يرى الإعلان لكن لا يضغط بما يكفي. اختبر صورة/فيديو ونص افتتاحي جديد.",
+      severity: "MEDIUM",
+    };
+  } else if (
+    /TRAFFIC|LINK_CLICK/i.test(goal) &&
+    clicks > 0 &&
+    summary.landingPageViews / clicks < 0.65
+  ) {
+    diagnosis = {
+      key: "landing_page_load",
+      title: "تسريب بين الضغط وصفحة الهبوط",
+      message:
+        "نسبة Landing Page Views من الضغطات ضعيفة. راجع سرعة الصفحة، الرابط، والـ Pixel/PageView.",
+      severity: "HIGH",
+    };
+  } else if (summary.spend >= 100 && summary.primaryResult === 0) {
+    diagnosis = {
+      key: "no_results",
+      title: "إنفاق بدون نتائج",
+      message: `الإعلان صرف من غير ${names.none}. راجع الكريتيف والجمهور وزرار الإعلان.`,
+      severity: "HIGH",
+    };
+  } else if (summary.frequency > 3.5 && summary.ctr < 1.5) {
+    diagnosis = {
+      key: "fatigue",
+      title: "احتمال إرهاق إعلاني",
+      message:
+        "التكرار مرتفع والضغط ضعيف نسبياً. جهز نسخة كريتيف جديدة أو وسع الجمهور.",
+      severity: "MEDIUM",
+    };
+  }
+
+  return { steps, diagnosis };
+}
+
+function buildAdFunnel(summary, goal) {
+  if (goal && !isSalesGoal(goal)) {
+    return buildResultFunnel(summary, goal);
+  }
   const steps = [
     {
       key: "impressions",
@@ -1011,7 +1114,59 @@ function buildAdFunnel(summary) {
   return { steps, diagnosis };
 }
 
-function buildAdVerdict(summary, previousSummary, adSetSummary, campaignSummary) {
+function buildResultVerdict(summary, previousSummary, adSetSummary) {
+  const names = getResultNames(summary.primaryResultType);
+  const sameType = (other) =>
+    other?.primaryResultType === summary.primaryResultType;
+
+  if (summary.spend >= 100 && summary.primaryResult === 0) {
+    return {
+      status: "FIX",
+      label: "يحتاج إصلاح",
+      tone: "red",
+      reason: `الإعلان صرف من غير ${names.none}.`,
+    };
+  }
+
+  if (
+    sameType(adSetSummary) &&
+    adSetSummary.costPerResult > 0 &&
+    summary.costPerResult > adSetSummary.costPerResult * 1.25
+  ) {
+    return {
+      status: "FIX",
+      label: "أضعف من متوسط المجموعة",
+      tone: "amber",
+      reason: `تكلفة ${names.one} أعلى من متوسط المجموعة بأكثر من 25%. راجع الشرائح والكريتيف.`,
+    };
+  }
+
+  if (
+    sameType(previousSummary) &&
+    previousSummary.costPerResult > 0 &&
+    summary.costPerResult > previousSummary.costPerResult * 1.25
+  ) {
+    return {
+      status: "WATCH",
+      label: "الأداء يتراجع",
+      tone: "amber",
+      reason: `تكلفة ${names.one} ارتفعت مقارنة بالفترة السابقة. راقب التكرار والمواضع.`,
+    };
+  }
+
+  return {
+    status: "MONITOR",
+    label: "مستقر مبدئياً",
+    tone: "blue",
+    reason: `تكلفة ${names.one} لا تظهر مشكلة حادة. القرار القادم يعتمد على breakdowns والحجم الإحصائي.`,
+  };
+}
+
+function buildAdVerdict(summary, previousSummary, adSetSummary, campaignSummary, goal) {
+  if (goal && !isSalesGoal(goal) && summary.impressions !== 0) {
+    return buildResultVerdict(summary, previousSummary, adSetSummary);
+  }
+
   if (summary.impressions === 0) {
     return {
       status: "NO_DATA",
@@ -1082,8 +1237,10 @@ function buildAdDetailRecommendations({
   funnel,
   ad,
   campaign,
+  goal,
 }) {
   const recommendations = [];
+  const byResults = Boolean(goal) && !isSalesGoal(goal);
 
   if (summary.impressions === 0) {
     recommendations.push({
@@ -1094,7 +1251,7 @@ function buildAdDetailRecommendations({
     });
   }
 
-  if (summary.spend >= 100 && summary.purchases === 0) {
+  if (!byResults && summary.spend >= 100 && summary.purchases === 0) {
     recommendations.push({
       priority: "HIGH",
       title: "لا تزود الميزانية الآن",
@@ -1103,7 +1260,8 @@ function buildAdDetailRecommendations({
     });
   }
 
-  if (summary.ctr > 0 && summary.ctr < 1) {
+  const needsClicks = !byResults || !["REACH", "VIDEO_VIEW"].includes(summary.primaryResultType);
+  if (needsClicks && summary.ctr > 0 && summary.ctr < 1) {
     recommendations.push({
       priority: "MEDIUM",
       title: "اختبر Hook وكريتيف جديد",
@@ -1116,12 +1274,13 @@ function buildAdDetailRecommendations({
     recommendations.push({
       priority: "MEDIUM",
       title: "راجع إرهاق الجمهور",
-      message:
-        "Frequency مرتفعة. جهز إعلان جديد أو وسّع الجمهور قبل ما CPA يزيد أكثر.",
+      message: byResults
+        ? "Frequency مرتفعة. جهز إعلان جديد أو وسّع الجمهور قبل ما الأداء يتراجع أكثر."
+        : "Frequency مرتفعة. جهز إعلان جديد أو وسّع الجمهور قبل ما CPA يزيد أكثر.",
     });
   }
 
-  if (adSetSummary.cpa > 0 && summary.cpa > adSetSummary.cpa * 1.25) {
+  if (!byResults && adSetSummary.cpa > 0 && summary.cpa > adSetSummary.cpa * 1.25) {
     recommendations.push({
       priority: "HIGH",
       title: "قارنه بباقي إعلانات المجموعة",
@@ -1130,7 +1289,7 @@ function buildAdDetailRecommendations({
     });
   }
 
-  if (campaignSummary.roas > 0 && summary.roas > campaignSummary.roas * 1.25) {
+  if (!byResults && campaignSummary.roas > 0 && summary.roas > campaignSummary.roas * 1.25) {
     recommendations.push({
       priority: "MEDIUM",
       title: "مرشح لتوسيع تدريجي",
@@ -1139,7 +1298,7 @@ function buildAdDetailRecommendations({
     });
   }
 
-  if (previousSummary.spend > 0 && summary.roas < previousSummary.roas * 0.75) {
+  if (!byResults && previousSummary.spend > 0 && summary.roas < previousSummary.roas * 0.75) {
     recommendations.push({
       priority: "MEDIUM",
       title: "راجع سبب التراجع",
@@ -1148,7 +1307,7 @@ function buildAdDetailRecommendations({
     });
   }
 
-  if (/SALES|CONVERSIONS/i.test(campaign?.objective || "") && !campaign?.pixelId) {
+  if (!byResults && /SALES|CONVERSIONS/i.test(campaign?.objective || "") && !campaign?.pixelId) {
     recommendations.push({
       priority: "HIGH",
       title: "Pixel غير واضح على حملة مبيعات",
@@ -1186,7 +1345,8 @@ function buildAdDetailRecommendations({
       ];
 }
 
-function buildAdBreakdownRecommendations(rows, breakdown) {
+function buildAdBreakdownRecommendations(rows, breakdown, goal) {
+  const byResults = Boolean(goal) && !isSalesGoal(goal);
   if (rows.length === 0) {
     return [
       {
@@ -1199,10 +1359,19 @@ function buildAdBreakdownRecommendations(rows, breakdown) {
   }
 
   const recommendations = [];
-  const wasteRow = rows.find(
-    (row) => row.metrics.spend >= 50 && row.metrics.purchases === 0,
+  const wasteRow = rows.find((row) =>
+    byResults
+      ? row.metrics.spend >= 50 && row.metrics.primaryResult === 0
+      : row.metrics.spend >= 50 && row.metrics.purchases === 0,
   );
-  if (wasteRow) {
+  if (wasteRow && byResults) {
+    recommendations.push({
+      priority: "HIGH",
+      title: `إنفاق بدون نتائج: ${wasteRow.label}`,
+      message:
+        "هذه الشريحة تسحب من الميزانية دون نتائج. اختبر استبعادها أو افصل لها كريتيف/عرض مختلف.",
+    });
+  } else if (wasteRow) {
     recommendations.push({
       priority: "HIGH",
       title: `إنفاق بدون مشتريات: ${wasteRow.label}`,
@@ -1211,7 +1380,9 @@ function buildAdBreakdownRecommendations(rows, breakdown) {
     });
   }
 
-  const bestRow = rows.find((row) => row.metrics.purchases > 0);
+  const bestRow = rows.find((row) =>
+    byResults ? row.metrics.primaryResult > 0 : row.metrics.purchases > 0,
+  );
   if (bestRow) {
     recommendations.push({
       priority: "MEDIUM",

@@ -308,3 +308,116 @@ describe("AdDetails Page Modular Component", () => {
     expect(screen.getByText("pix-888")).toBeInTheDocument();
   });
 });
+
+describe("AdDetails page for ads judged by their result", () => {
+  const messagesData = {
+    ...mockAdDetailsData,
+    verdict: { label: "مستقر مبدئياً", tone: "blue", reason: "تكلفة المحادثة لا تظهر مشكلة حادة." },
+    decision: {
+      status: "WATCH",
+      label: "مستقر",
+      tone: "blue",
+      reason: "تكلفة المحادثة 10.",
+      nextAction: "كمّل وراقب التكلفة.",
+      judgedBy: "RESULTS",
+      confidence: { score: 70 },
+      economics: { costSource: "ESTIMATED_60_PERCENT", unitCost: 0, targetCpa: 0, breakEvenRoas: 0 },
+      metrics: { resultType: "MESSAGE", results: 30, costPerResult: 10, campaignCostPerResult: 20, previousCostPerResult: 12, estimatedProfit: null, deliveredProfit: null },
+      attribution: { exactOrders: 0, exactDeliveredOrders: 0 },
+    },
+    summary: { spend: 300, reach: 8000, ctr: 3, frequency: 1.4, primaryResult: 30, primaryResultType: "MESSAGE", costPerResult: 10, purchases: 0, roas: 0, cpa: 0 },
+    previousSummary: { spend: 200 },
+    comparisons: { previousPeriod: { spend: 50, primaryResult: 10, costPerResult: -5, reach: 4, ctr: 2, frequency: 1 } },
+    funnel: {
+      diagnosis: { title: "لا توجد نقطة تسريب حادة", severity: "LOW", message: "راقب الحجم الإحصائي." },
+      steps: [
+        { key: "impressions", label: "الظهور", value: 10000, rate: 100 },
+        { key: "linkClicks", label: "ضغطات الرابط", value: 250, rate: 2.5 },
+      ],
+    },
+    recommendations: [{ priority: "LOW", title: "لا توجد مشكلة حادة الآن", message: "راقب الأداء يومياً." }],
+    siblingAds: [
+      { id: "ad-001", name: "إعلان رسائل أ", metrics: { spend: 300, primaryResult: 30, primaryResultType: "MESSAGE", costPerResult: 10 } },
+      { id: "ad-002", name: "إعلان رسائل ب", metrics: { spend: 200, primaryResult: 10, primaryResultType: "MESSAGE", costPerResult: 20 } },
+      { id: "ad-003", name: "إعلان رسائل ج", metrics: { spend: 100, primaryResult: 0, primaryResultType: "MESSAGE", costPerResult: 0 } },
+    ],
+  };
+  const messagesBreakdown = {
+    rows: [
+      { key: "f", label: "إناث 25-34", metrics: { spend: 200, primaryResult: 20, primaryResultType: "MESSAGE", costPerResult: 10 } },
+    ],
+  };
+
+  const renderPage = () =>
+    render(
+      <MemoryRouter initialEntries={["/advertising/facebook-ads/ads/ad-001"]}>
+        <Routes>
+          <Route path="/advertising/facebook-ads/ads/:adId" element={<AdDetails />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (facebookAdsService.getAdPerformanceBreakdown as any).mockResolvedValue(messagesBreakdown);
+  });
+
+  afterEach(cleanup);
+
+  it("shows the cards, banner boxes and siblings of a messages ad without sales words", async () => {
+    (facebookAdsService.getAdDetails as any).mockResolvedValue(messagesData);
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("مقارنة داخل المجموعة")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("المحادثات")).toBeInTheDocument();
+    expect(screen.getAllByText("تكلفة المحادثة").length).toBe(3);
+    expect(screen.getByText("الوصول")).toBeInTheDocument();
+    expect(screen.getByText("متوسط الحملة")).toBeInTheDocument();
+    expect(screen.getByText("الفترة السابقة")).toBeInTheDocument();
+    expect(screen.getByText("الأقل في تكلفة المحادثة: إعلان رسائل أ")).toBeInTheDocument();
+    expect(screen.getAllByText(/٢٠ محادثة/)).toHaveLength(3);
+
+    // The ad with no conversations has no cost, rather than the lowest one.
+    expect(screen.getByRole("button", { name: /إعلان رسائل ج/ })).toHaveTextContent("—");
+
+    const page = document.body.textContent || "";
+    expect(page).not.toMatch(/ROAS|CPA|Purchase|المشتريات|شراء/);
+    expect(screen.queryByText("Pixel")).toBeNull();
+  });
+
+  it("shows no comparison line when the previous period had no spend", async () => {
+    (facebookAdsService.getAdDetails as any).mockResolvedValue({
+      ...messagesData,
+      previousSummary: { spend: 0 },
+    });
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("المحادثات")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/عن الفترة السابقة/)).toBeNull();
+  });
+
+  it("keeps a sales ad with no recorded product cost on its sales cards", async () => {
+    (facebookAdsService.getAdDetails as any).mockResolvedValue({
+      ...mockAdDetailsData,
+      decision: {
+        ...mockAdDetailsData.decision,
+        judgedBy: "PURCHASES",
+        economics: { targetCpa: 120, breakEvenRoas: 2.2, costSource: "ESTIMATED_60_PERCENT", unitCost: 0 },
+      },
+    });
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("ROAS")).toBeInTheDocument();
+    });
+    expect(screen.getByText("المشتريات")).toBeInTheDocument();
+    expect(screen.getByText("Pixel")).toBeInTheDocument();
+    expect(screen.queryByText("تقديرية: 60% من السعر")).toBeNull();
+    expect(screen.getByText("تكلفة المنتج").parentElement?.textContent).toContain("غير متاح");
+  });
+});

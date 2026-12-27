@@ -350,6 +350,7 @@ export interface FacebookAdDecision {
   priority: "HIGH" | "MEDIUM" | "LOW" | string;
   reason: string;
   nextAction: string;
+  judgedBy?: "RESULTS" | "PURCHASES";
   confidence: {
     score: number;
     level: "HIGH" | "MEDIUM" | "LOW" | string;
@@ -358,11 +359,15 @@ export interface FacebookAdDecision {
     estimatedCogs?: number;
     estimatedShipping?: number;
     /** Once every order of the ad has ended. */
-    estimatedProfit?: number;
+    estimatedProfit?: number | null;
     /** From the orders delivered so far. Null when the store cannot tie enough orders to the ad. */
     deliveredProfit?: number | null;
     /** The share of the store's orders that reach the customer. Null when it does not record deliveries. */
     deliveryRate?: number | null;
+    results?: number;
+    resultType?: string | null;
+    campaignCostPerResult?: number;
+    previousCostPerResult?: number;
   };
   economics: {
     productId?: string | null;

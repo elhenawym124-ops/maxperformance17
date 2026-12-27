@@ -49,6 +49,24 @@ export const getApiErrorMessage = (error: unknown, fallback: string) => {
 export const getSafeNumber = (value?: number) =>
   Number.isFinite(Number(value)) ? Number(value) : 0;
 
+type ResultLabels = { title: [string, string]; cost: [string, string] };
+const CLICK_LABELS: ResultLabels = { title: ["النقرات", "Clicks"], cost: ["تكلفة النقرة", "Cost per click"] };
+const RESULT_LABELS: Record<string, ResultLabels> = {
+  MESSAGE: { title: ["المحادثات", "Conversations"], cost: ["تكلفة المحادثة", "Cost per conversation"] },
+  LEAD: { title: ["العملاء المحتملون", "Leads"], cost: ["تكلفة العميل المحتمل", "Cost per lead"] },
+  ENGAGEMENT: { title: ["التفاعل", "Engagement"], cost: ["تكلفة التفاعل", "Cost per engagement"] },
+  VIDEO_VIEW: { title: ["مشاهدات الفيديو", "Video views"], cost: ["تكلفة المشاهدة", "Cost per view"] },
+  LANDING_PAGE_VIEW: { title: ["زيارات الصفحة", "Page visits"], cost: ["تكلفة الزيارة", "Cost per visit"] },
+  LINK_CLICK: { title: ["نقرات الرابط", "Link clicks"], cost: ["تكلفة نقرة الرابط", "Cost per link click"] },
+  REACH: { title: ["الوصول", "Reach"], cost: ["تكلفة ألف وصول", "Cost per 1,000 reach"] },
+};
+
+export const getResultLabels = (type?: string | null, isEn = false) => {
+  const labels = RESULT_LABELS[type || ""] || CLICK_LABELS;
+  const index = isEn ? 1 : 0;
+  return { title: labels.title[index], cost: labels.cost[index] };
+};
+
 export const getCreativePayload = (creative: unknown): Record<string, unknown> => {
   if (!creative) return {};
   if (typeof creative === "object") return creative as Record<string, unknown>;

@@ -2,7 +2,8 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { LinkIcon } from "@heroicons/react/24/outline";
 import { FacebookAdDetailResponse } from "../../../services/facebookAdsService";
-import { InfoLine, QualityLine } from "./helpers";
+import { getPrimaryResultMeta } from "../../../utils/facebookAdsHelpers";
+import { InfoLine, QualityLine, getResultLabels } from "./helpers";
 
 interface AdCreativeQualityPanelProps {
   details: FacebookAdDetailResponse;
@@ -25,6 +26,10 @@ export const AdCreativeQualityPanel: React.FC<AdCreativeQualityPanelProps> = ({
 }) => {
   const navigate = useNavigate();
   const qualityMetrics = details.quality.metrics || {};
+  const byResults = details.decision?.judgedBy === "RESULTS";
+  const costLabel = getResultLabels(details.summary.primaryResultType, isEn).cost;
+  const getResultCount = (metrics: FacebookAdDetailResponse["summary"]) =>
+    `${formatNumber(metrics.primaryResult)} ${getPrimaryResultMeta(metrics, null, isEn).label}`;
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -122,11 +127,22 @@ export const AdCreativeQualityPanel: React.FC<AdCreativeQualityPanelProps> = ({
           {bestSibling && (
             <div className="rounded-lg border border-success bg-success/10 p-3 text-sm text-success">
               <p className="font-black">
-                {isEn ? "Best ROAS:" : "أفضل ROAS:"} {bestSibling.name}
+                {byResults
+                  ? `${isEn ? "Lowest" : "الأقل في"} ${isEn ? costLabel.toLowerCase() : costLabel}:`
+                  : isEn ? "Best ROAS:" : "أفضل ROAS:"} {bestSibling.name}
               </p>
               <p className="mt-1 text-xs tabular-nums">
-                ROAS {formatDecimal(bestSibling.metrics.roas)}x · CPA{" "}
-                {formatCurrency(bestSibling.metrics.cpa)}
+                {byResults ? (
+                  <>
+                    {getResultCount(bestSibling.metrics)} ·{" "}
+                    {formatCurrency(bestSibling.metrics.costPerResult)}
+                  </>
+                ) : (
+                  <>
+                    ROAS {formatDecimal(bestSibling.metrics.roas)}x · CPA{" "}
+                    {formatCurrency(bestSibling.metrics.cpa)}
+                  </>
+                )}
               </p>
             </div>
           )}
@@ -149,13 +165,18 @@ export const AdCreativeQualityPanel: React.FC<AdCreativeQualityPanelProps> = ({
                   {sibling.name}
                 </span>
                 <span className="text-xs font-bold text-muted-foreground tabular-nums">
-                  {formatDecimal(sibling.metrics.roas)}x
+                  {byResults
+                    ? sibling.metrics.primaryResult
+                      ? formatCurrency(sibling.metrics.costPerResult)
+                      : "—"
+                    : `${formatDecimal(sibling.metrics.roas)}x`}
                 </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                 {formatCurrency(sibling.metrics.spend)} ·{" "}
-                {formatNumber(sibling.metrics.purchases)}{" "}
-                {isEn ? "purchases" : "شراء"}
+                {byResults
+                  ? getResultCount(sibling.metrics)
+                  : `${formatNumber(sibling.metrics.purchases)} ${isEn ? "purchases" : "شراء"}`}
               </p>
             </button>
           ))}

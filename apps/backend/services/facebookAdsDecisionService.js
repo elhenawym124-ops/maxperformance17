@@ -1,3 +1,5 @@
+const { getAdGoal, isSalesGoal, getResultNames } = require("./facebookAdGoal");
+
 const DECISION_STATUS = {
   NO_DATA: "NO_DATA",
   LEARNING: "LEARNING",
@@ -435,6 +437,98 @@ function chooseDecision({ summary, economics, exactOrders, relatedOrders, campai
   });
 }
 
+function getUsualCost({ summary, campaignSummary, previousSummary }) {
+  const fromCampaign = toNumber(campaignSummary?.primaryResult) > toNumber(summary.primaryResult);
+  const source = fromCampaign ? campaignSummary : previousSummary;
+  const isSameType = source?.primaryResultType === summary.primaryResultType;
+  return {
+    cost: isSameType ? toNumber(source?.costPerResult) : 0,
+    whose: fromCampaign ? "متوسط الحملة" : "الفترة السابقة",
+  };
+}
+
+function getKnownCost(source, summary) {
+  return source?.primaryResultType === summary.primaryResultType
+    ? round(toNumber(source?.costPerResult))
+    : 0;
+}
+
+function getResultConfidence(summary) {
+  const results = toNumber(summary.primaryResult);
+  let score = 40;
+  if (toNumber(summary.spend) >= 100) score += 20;
+  if (results >= 50) score += 20;
+  else if (results >= 10) score += 10;
+  return {
+    score,
+    level: score >= 75 ? "HIGH" : score >= 50 ? "MEDIUM" : "LOW",
+  };
+}
+
+function chooseResultDecision({ summary, campaignSummary, previousSummary }) {
+  const spend = toNumber(summary.spend);
+  const impressions = toNumber(summary.impressions);
+  const ctr = toNumber(summary.ctr);
+  const results = toNumber(summary.primaryResult);
+  const cost = toNumber(summary.costPerResult);
+  const type = summary.primaryResultType;
+  const names = getResultNames(type);
+
+  if (impressions === 0 && spend === 0) {
+    return buildDecisionPayload(DECISION_STATUS.NO_DATA);
+  }
+
+  if (type !== "REACH" && type !== "VIDEO_VIEW" && impressions >= 1000 && ctr > 0 && ctr < 1) {
+    return buildDecisionPayload(DECISION_STATUS.FIX_CREATIVE, {
+      reason: `CTR الحالي ${round(summary.ctr)}% أقل من الحد الصحي المبدئي 1%.`,
+    });
+  }
+
+  if (results === 0 && spend >= 100) {
+    return buildDecisionPayload(DECISION_STATUS.FIX_OFFER, {
+      label: "أصلح الإعلان",
+      reason: `صرف ${round(spend)} من غير ${names.none}.`,
+      nextAction:
+        type === "MESSAGE"
+          ? "راجع زرار المحادثة والعرض ورسالة الترحيب."
+          : "راجع الكريتيف والجمهور.",
+    });
+  }
+
+  if (spend < 100) {
+    return buildDecisionPayload(DECISION_STATUS.LEARNING);
+  }
+
+  const { cost: usual, whose } = getUsualCost({ summary, campaignSummary, previousSummary });
+  const sentence = (comparison) =>
+    `تكلفة ${names.one} ${round(cost)} ${comparison} ${whose} ${round(usual)}.`;
+
+  if (usual > 0 && results >= 10 && cost <= usual * 0.8) {
+    return buildDecisionPayload(DECISION_STATUS.SCALE, {
+      reason: sentence("أقل من"),
+      nextAction: `ارفع الميزانية 15-20% وراقب تكلفة ${names.one} لمدة 24-48 ساعة.`,
+    });
+  }
+
+  if (usual > 0 && cost >= usual * 1.25) {
+    return buildDecisionPayload(DECISION_STATUS.WATCH, {
+      reason: sentence("أعلى من"),
+      nextAction: "جرّب كريتيف أو جمهور جديد قبل زيادة الميزانية.",
+    });
+  }
+
+  return buildDecisionPayload(DECISION_STATUS.WATCH, {
+    label: "مستقر",
+    tone: "blue",
+    priority: "LOW",
+    reason:
+      usual > 0
+        ? `تكلفة ${names.one} ${round(cost)} قريبة من ${whose}.`
+        : `تكلفة ${names.one} ${round(cost)}.`,
+    nextAction: "كمّل وراقب التكلفة.",
+  });
+}
+
 async function resolveProduct(prisma, companyId, ad, preFetchedProductMap) {
   if (preFetchedProductMap) {
     const byId = preFetchedProductMap.get(ad?.productId);
@@ -528,6 +622,7 @@ async function buildAdDecisionForAd({
   ad,
   summary,
   campaignSummary,
+  previousSummary,
   dateRange,
   preFetchedOrders,
   preFetchedProductMap,
@@ -557,22 +652,31 @@ async function buildAdDecisionForAd({
   const storeRate =
     deliveryRate === undefined ? await getStoreDeliveryRate(prisma, companyId) : deliveryRate;
   const expected = expectDeliveries(summary || {}, exactOrders, storeRate);
-  const baseDecision = chooseDecision({
-    summary: summary || {},
-    economics,
-    exactOrders,
-    relatedOrders,
-    campaign,
-    campaignSummary,
-    expected,
-  });
-  const confidence = getConfidence({
-    economics,
-    exactOrders,
-    relatedOrders,
-    summary: summary || {},
-    campaign,
-  });
+  const judgedByResults = !isSalesGoal(getAdGoal(campaign, ad?.facebookAdset));
+  const baseDecision = judgedByResults
+    ? chooseResultDecision({ summary: summary || {}, campaignSummary, previousSummary })
+    : chooseDecision({
+        summary: summary || {},
+        economics,
+        exactOrders,
+        relatedOrders,
+        campaign,
+        campaignSummary,
+        expected,
+      });
+  const confidence = judgedByResults
+    ? getResultConfidence(summary || {})
+    : getConfidence({
+        economics,
+        exactOrders,
+        relatedOrders,
+        summary: summary || {},
+        campaign,
+      });
+  // Most sales of a messages ad are closed in the chat, unseen by Meta. A profit from the few it
+  // knows would be a loss that is not there.
+  const knowsProfit =
+    !judgedByResults || (toNumber(summary?.purchases) > 0 && expected.hasOwnOrders);
   const spend = toNumber(summary?.spend);
   const { delivered, placed } = exactOrders;
   const costPerOrder = expected.hasOwnOrders
@@ -584,6 +688,7 @@ async function buildAdDecisionForAd({
   return {
     ...baseDecision,
     confidence,
+    judgedBy: judgedByResults ? "RESULTS" : "PURCHASES",
     metrics: {
       spend: round(spend),
       purchases: round(expected.purchases, 0),
@@ -593,14 +698,21 @@ async function buildAdDecisionForAd({
       roas: spend > 0 ? round(expected.deliveredValue / spend, 3) : 0,
       estimatedCogs: round(cogs),
       estimatedShipping: round(shipping),
-      estimatedProfit: round(expected.deliveredValue - cogs - shipping - spend),
+      estimatedProfit: knowsProfit
+        ? round(expected.deliveredValue - cogs - shipping - spend)
+        : null,
       // What the delivered orders alone have brought so far. Null when the ad's orders are not known.
-      deliveredProfit: expected.hasOwnOrders
+      deliveredProfit: expected.hasOwnOrders && knowsProfit
         ? round(delivered.revenue - delivered.cogs - delivered.shipping - spend)
         : null,
       deliveryRate: storeRate === null ? null : round(storeRate, 3),
       ctr: round(summary?.ctr),
       frequency: round(summary?.frequency),
+      results: round(summary?.primaryResult, 0),
+      resultType: summary?.primaryResultType || null,
+      costPerResult: round(summary?.costPerResult),
+      campaignCostPerResult: getKnownCost(campaignSummary, summary || {}),
+      previousCostPerResult: getKnownCost(previousSummary, summary || {}),
     },
     economics,
     attribution: {

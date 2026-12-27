@@ -9,6 +9,8 @@ import {
   FacebookPerformanceBreakdown,
   FacebookPerformanceBreakdownRow,
 } from "../../../services/facebookAdsService";
+import { getPrimaryResultMeta } from "../../../utils/facebookAdsHelpers";
+import { getResultLabels } from "./helpers";
 
 interface AdBreakdownsGridProps {
   breakdowns: Partial<
@@ -44,36 +46,51 @@ export const AdBreakdownsGrid: React.FC<AdBreakdownsGridProps> = ({
 
     return (
       <div className="space-y-2">
-        {rows.slice(0, 5).map((row: FacebookPerformanceBreakdownRow) => (
-          <div
-            key={row.key}
-            className="rounded-lg border border-border bg-card px-3 py-2"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-foreground">
-                  {row.label}
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-                  {formatCurrency(row.metrics.spend)} · ROAS{" "}
-                  {formatDecimal(row.metrics.roas)}x · CPA{" "}
-                  {formatCurrency(row.metrics.cpa)}
-                </p>
+        {rows.slice(0, 5).map((row: FacebookPerformanceBreakdownRow) => {
+          const resultType = row.metrics.primaryResultType;
+          const byResult = Boolean(resultType) && resultType !== "PURCHASE";
+          return (
+            <div
+              key={row.key}
+              className="rounded-lg border border-border bg-card px-3 py-2"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-foreground">
+                    {row.label}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                    {byResult ? (
+                      <>
+                        {formatCurrency(row.metrics.spend)} · {getResultLabels(resultType, isEn).cost}{" "}
+                        {row.metrics.primaryResult ? formatCurrency(row.metrics.costPerResult) : "—"}
+                      </>
+                    ) : (
+                      <>
+                        {formatCurrency(row.metrics.spend)} · ROAS{" "}
+                        {formatDecimal(row.metrics.roas)}x · CPA{" "}
+                        {formatCurrency(row.metrics.cpa)}
+                      </>
+                    )}
+                  </p>
+                </div>
+                <span className="shrink-0 text-xs font-bold text-foreground tabular-nums">
+                  {byResult
+                    ? `${formatNumber(row.metrics.primaryResult)} ${getPrimaryResultMeta(row.metrics, null, isEn).label}`
+                    : `${formatNumber(row.metrics.purchases)} ${isEn ? "purchases" : "شراء"}`}
+                </span>
               </div>
-              <span className="shrink-0 text-xs font-bold text-foreground tabular-nums">
-                {formatNumber(row.metrics.purchases)} {isEn ? "purchases" : "شراء"}
-              </span>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{
+                    width: `${Math.max(4, (row.metrics.spend / maxSpend) * 100)}%`,
+                  }}
+                />
+              </div>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{
-                  width: `${Math.max(4, (row.metrics.spend / maxSpend) * 100)}%`,
-                }}
-              />
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     );
   };
