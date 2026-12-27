@@ -1,5 +1,6 @@
 // Eligible staff listing and availability enrichment.
 const sharedDatabase = require('../sharedDatabase');
+const { upcomingEventSql } = require('./openLeads');
 const { ensureTablesExist } = require('../educationDemoDayService');
 const { DEFAULT_TIMEZONE, EXCLUDED_STAFF_ROLES } = require('./constants');
 const { getDayStartInTimeZone, isTimeWithinWindow, isWithinWorkingHours } = require('./time');
@@ -110,6 +111,7 @@ async function listEligibleStaff(companyId, prismaClient = null, options = {}) {
          WHERE "companyId" = $1
            AND "assignedToId" IS NOT NULL
            AND COALESCE("attendanceStatus", 'REGISTERED') IN ('REGISTERED', 'CONFIRMED')
+           AND ${upcomingEventSql('"education_demo_attendees"')}
        ) sub
        GROUP BY "assignedToId"`,
       companyId
@@ -127,7 +129,7 @@ async function listEligibleStaff(companyId, prismaClient = null, options = {}) {
        FROM (
          SELECT "assignedToId", COALESCE("leadAssignedAt", "assignedAt", "createdAt") AS "assignedTs"
          FROM "education_demo_requests"
-         WHERE "companyId" = $1 AND "assignedToId" IS NOT NULL
+         WHERE "companyId" = $1 AND "assignedToId" IS NOT NULL AND "assignedAttendeeId" IS NULL
          UNION ALL
          SELECT "assignedToId", COALESCE("leadAssignedAt", "assignedAt", "createdAt") AS "assignedTs"
          FROM "education_demo_attendees"

@@ -111,6 +111,10 @@ function queueAudit(effects, auditArgs) {
   pushEffect(effects, { type: 'audit', args: auditArgs });
 }
 
+function queueSocketEvent(effects, { companyId, event, data }) {
+  pushEffect(effects, { type: 'socket', companyId, event, data });
+}
+
 async function performNotification(payload) {
   try {
     if (notificationService?.createNotification) {
@@ -167,5 +171,6 @@ module.exports = {
   queueSupervisorUnassignedAlert,
   queueBulkAssignedEffects,
   queueAudit,
+  queueSocketEvent,
   runEffects,
 };

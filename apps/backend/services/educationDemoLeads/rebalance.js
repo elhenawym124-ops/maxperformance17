@@ -1,5 +1,6 @@
 // Rebalance open leads from an unavailable employee across active targets.
 const sharedDatabase = require('../sharedDatabase');
+const { upcomingEventSql } = require('./openLeads');
 const { ensureTablesExist } = require('../educationDemoDayService');
 const { getDistributionConfig, normalizeIdList } = require('./config');
 const { listEligibleStaff, enrichStaffAvailability } = require('./staff');
@@ -75,6 +76,7 @@ async function rebalanceAgentLeads(companyId, fromUserId, options = {}, prismaCl
          LEFT JOIN "education_demo_days" d ON d.id = a."demoDayId" AND d."companyId" = a."companyId"
          WHERE a."companyId" = $1 AND a."assignedToId" = $2
            AND COALESCE(a."attendanceStatus", 'REGISTERED') IN ('REGISTERED', 'CONFIRMED')
+           AND ${upcomingEventSql('a')}
          ORDER BY a."createdAt" ASC`,
         companyId,
         fromId

@@ -12,6 +12,9 @@ const distribute = require('./educationDemoLeads/distribute');
 const simulate = require('./educationDemoLeads/simulate');
 const bulkAssign = require('./educationDemoLeads/bulkAssign');
 const rebalance = require('./educationDemoLeads/rebalance');
+const callCycle = require('./educationDemoLeads/callCycle');
+const queue = require('./educationDemoLeads/queue');
+const reports = require('./educationDemoLeads/reports');
 
 module.exports = {
   STRATEGIES: constants.STRATEGIES,
@@ -37,4 +40,11 @@ module.exports = {
   getDayStartInTimeZone: time.getDayStartInTimeZone,
   findStickyOwner: leads.findStickyOwner,
   applyPointerUpdate: leads.applyPointerUpdate,
+  logLeadCall: callCycle.logLeadCall,
+  confirmLead: callCycle.confirmLead,
+  cancelLead: callCycle.cancelLead,
+  getConfirmationQueue: queue.getConfirmationQueue,
+  getLeadHistory: queue.getLeadHistory,
+  getWorkload: reports.getWorkload,
+  getConfirmationStats: reports.getConfirmationStats,
 };

@@ -46,14 +46,24 @@ async function applyAssignmentToRecord({
   previousOwnerId = previousOwnerId || null;
 
   let updatedCount = 0;
+  const assignmentUpdateSet = `
+       SET "assignedToId" = $1,
+           "assignedToName" = $2,
+           "leadAssignedAt" = CASE
+             WHEN $1::text IS NULL THEN NULL
+             WHEN "assignedToId" IS NOT DISTINCT FROM $1::text THEN COALESCE("leadAssignedAt", NOW())
+             ELSE NOW()
+           END,
+           "slaEscalatedAt" = CASE
+             WHEN "assignedToId" IS DISTINCT FROM $1::text THEN NULL
+             ELSE "slaEscalatedAt"
+           END,
+           "assignmentStrategy" = $5,
+           "updatedAt" = NOW()`;
   if (normalizedKind === 'DEMO_REQUEST') {
     updatedCount = await prisma.$executeRawUnsafe(
       `UPDATE "education_demo_requests"
-       SET "assignedToId" = $1,
-           "assignedToName" = $2,
-           "leadAssignedAt" = CASE WHEN $1::text IS NOT NULL THEN NOW() ELSE NULL END,
-           "assignmentStrategy" = $5,
-           "updatedAt" = NOW()
+       ${assignmentUpdateSet}
        WHERE "id" = $3 AND "companyId" = $4`,
       assignedToId,
       assignedToName,
@@ -64,11 +74,7 @@ async function applyAssignmentToRecord({
   } else {
     updatedCount = await prisma.$executeRawUnsafe(
       `UPDATE "education_demo_attendees"
-       SET "assignedToId" = $1,
-           "assignedToName" = $2,
-           "leadAssignedAt" = CASE WHEN $1::text IS NOT NULL THEN NOW() ELSE NULL END,
-           "assignmentStrategy" = $5,
-           "updatedAt" = NOW()
+       ${assignmentUpdateSet}
        WHERE "id" = $3 AND "companyId" = $4`,
       assignedToId,
       assignedToName,

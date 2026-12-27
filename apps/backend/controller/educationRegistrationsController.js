@@ -803,18 +803,23 @@ const updateRegistrationFollowUpStatus = async (req, res) => {
     await ensureTablesExist(prisma);
 
     let updatedCount = 0;
+    const confirmedBy = req.user?.id || null;
     if (kind === 'DEMO_REQUEST') {
       updatedCount = await prisma.$executeRawUnsafe(
         `UPDATE "education_demo_requests"
          SET "followUpStatus" = $1,
              "notes" = CASE WHEN $2::boolean THEN $3 ELSE "notes" END,
+             "confirmedAt" = CASE WHEN $1 = 'PHONE_CONFIRMED' THEN COALESCE("confirmedAt", NOW()) ELSE "confirmedAt" END,
+             "firstContactAt" = CASE WHEN $1 = 'PHONE_CONFIRMED' THEN COALESCE("firstContactAt", NOW()) ELSE "firstContactAt" END,
+             "confirmedBy" = CASE WHEN $1 = 'PHONE_CONFIRMED' THEN COALESCE("confirmedBy", $6) ELSE "confirmedBy" END,
              "updatedAt" = NOW()
          WHERE "id" = $4 AND "companyId" = $5`,
         nextStatus,
         notesProvided,
         cleanNotes ?? null,
         id,
-        companyId
+        companyId,
+        confirmedBy
       );
     } else if (kind === 'DEMO_BOOKING') {
       const attendanceStatus = FOLLOW_UP_TO_ATTENDANCE[nextStatus] || 'REGISTERED';
@@ -822,13 +827,17 @@ const updateRegistrationFollowUpStatus = async (req, res) => {
         `UPDATE "education_demo_attendees"
          SET "attendanceStatus" = $1,
              "notes" = CASE WHEN $2::boolean THEN $3 ELSE "notes" END,
+             "confirmedAt" = CASE WHEN $1 = 'CONFIRMED' THEN COALESCE("confirmedAt", NOW()) ELSE "confirmedAt" END,
+             "firstContactAt" = CASE WHEN $1 = 'CONFIRMED' THEN COALESCE("firstContactAt", NOW()) ELSE "firstContactAt" END,
+             "confirmedBy" = CASE WHEN $1 = 'CONFIRMED' THEN COALESCE("confirmedBy", $6) ELSE "confirmedBy" END,
              "updatedAt" = NOW()
          WHERE "id" = $4 AND "companyId" = $5`,
         attendanceStatus,
         notesProvided,
         cleanNotes ?? null,
         id,
-        companyId
+        companyId,
+        confirmedBy
       );
     } else if (kind === 'ENROLLMENT') {
       updatedCount = await prisma.$executeRawUnsafe(
@@ -983,6 +992,9 @@ const assignDemoDayRequests = async (req, res) => {
           "branchId", "notes", "conversationId",
           "registeredByType", "registeredByName", "sourceChannel",
           "assignedToId", "assignedToName", "assignedAt",
+          "leadAssignedAt", "assignmentStrategy", "firstContactAt", "lastCallAttemptAt",
+          "callAttempts", "lastCallResult", "nextCallbackAt", "slaEscalatedAt",
+          "slaReassignedCount", "confirmedAt", "confirmedBy",
           "createdAt", "updatedAt"
         ) VALUES (
           $1, $2, $3, $4, $5, $6,
@@ -990,6 +1002,9 @@ const assignDemoDayRequests = async (req, res) => {
           $11, $12, $13,
           $14, $15, $16,
           $17, $18, CASE WHEN $17::text IS NOT NULL THEN COALESCE($19, NOW()) ELSE NULL END,
+          $20, $21, $22, $23,
+          $24, $25, $26, $27,
+          $28, $29, $30,
           NOW(), NOW()
         )`,
         attendeeId,
@@ -1010,7 +1025,18 @@ const assignDemoDayRequests = async (req, res) => {
         item.sourceChannel || 'OTHER',
         item.assignedToId || null,
         item.assignedToName || null,
-        item.assignedAt || null
+        item.assignedAt || null,
+        item.leadAssignedAt || null,
+        item.assignmentStrategy || null,
+        item.firstContactAt || null,
+        item.lastCallAttemptAt || null,
+        Number(item.callAttempts || 0),
+        item.lastCallResult || null,
+        item.nextCallbackAt || null,
+        item.slaEscalatedAt || null,
+        Number(item.slaReassignedCount || 0),
+        item.confirmedAt || null,
+        item.confirmedBy || null
       );
 
       if (!item.assignedToId) {
@@ -1358,6 +1384,7 @@ const assignRegistrationAssignee = async (req, res) => {
 };
 
 module.exports = {
+  getCompanyId,
   FOLLOW_UP_STATUSES,
   ATTENDANCE_TO_FOLLOW_UP,
   FOLLOW_UP_TO_ATTENDANCE,

@@ -1,5 +1,6 @@
 // On-demand distribution of all unassigned Demo Day leads.
 const sharedDatabase = require('../sharedDatabase');
+const { upcomingEventSql } = require('./openLeads');
 const { ensureTablesExist } = require('../educationDemoDayService');
 const { getDistributionConfig, saveDistributionConfig } = require('./config');
 const { listEligibleStaff, enrichStaffAvailability } = require('./staff');
@@ -49,6 +50,7 @@ async function distributeUnassignedLeads(companyId, prismaClient = null) {
          WHERE a."companyId" = $1
            AND a."assignedToId" IS NULL
            AND COALESCE(a."attendanceStatus", 'REGISTERED') IN ('REGISTERED', 'CONFIRMED')
+           AND ${upcomingEventSql('a')}
          ORDER BY a."createdAt" ASC
          LIMIT 200`,
         companyId
