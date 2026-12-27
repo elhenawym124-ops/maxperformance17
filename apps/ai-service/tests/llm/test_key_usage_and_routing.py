@@ -421,3 +421,14 @@ async def test_record_usage_and_failure_attach_agent_id_metadata(monkeypatch):
     assert len(captured) == 2
     assert captured[0].event_metadata["agent_id"] == "agent_ctx_123"
     assert captured[1].event_metadata["agent_id"] == "agent_explicit_456"
+
+
+def test_ai_key_schemas_default_to_unlimited_daily_limit():
+    from src.api.admin.schemas import AiKeyCreate, AiKeyUpdate
+
+    created = AiKeyCreate(name="OpenCode Unlimited", provider="OPENCODE", api_key="sk-test")
+    assert created.max_requests_per_day == 0
+
+    updated = AiKeyUpdate(max_requests_per_day=0)
+    assert updated.max_requests_per_day == 0
+    assert updated.model_dump(exclude_unset=True) == {"max_requests_per_day": 0}

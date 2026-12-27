@@ -28,7 +28,7 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
   const [showKey, setShowKey] = useState(false);
   const [keyType, setKeyType] = useState("CENTRAL");
   const [companyId, setCompanyId] = useState("");
-  const [maxRequests, setMaxRequests] = useState("1500");
+  const [maxRequests, setMaxRequests] = useState("");
   const [priority, setPriority] = useState("1");
   const [initialBalance, setInitialBalance] = useState("");
   const [testing, setTesting] = useState(false);
@@ -87,6 +87,7 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
       tToast.error("SuperAdminAIKeyManager.msg_a104");
       return;
     }
+    const parsedMaxRequests = parseInt(maxRequests, 10);
     createKeyMutation.mutate(
       {
         provider,
@@ -96,7 +97,7 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
         models: selectedModels.length > 0 ? selectedModels : undefined,
         key_type: keyType,
         company_id: keyType === "COMPANY" ? companyId.trim() : undefined,
-        max_requests_per_day: parseInt(maxRequests, 10) || 1500,
+        max_requests_per_day: Number.isFinite(parsedMaxRequests) && parsedMaxRequests > 0 ? parsedMaxRequests : 0,
         priority: parseInt(priority, 10) || 1,
         initial_balance_usd: initialBalance.trim() !== "" ? parseFloat(initialBalance) : undefined,
       } as CreateAiKeyPayload,
@@ -251,7 +252,7 @@ export function AddKeyDialog({ providers, onClose, onCreated, createKeyMutation 
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground mb-1.5 block">حد الطلبات / اليوم</label>
-                <Input type="number" value={maxRequests} onChange={(e) => setMaxRequests(e.target.value)} min={1} className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
+                <Input type="number" value={maxRequests} onChange={(e) => setMaxRequests(e.target.value)} min={0} placeholder="مفتوح (بلا حد)" className="h-8 text-xs font-mono tabular-nums" dir="ltr" />
               </div>
               <div>
                 <label className="text-xs font-medium text-foreground mb-1.5 block">الأولوية</label>

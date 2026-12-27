@@ -268,6 +268,28 @@ describe("SuperAdminAIKeyManager", () => {
       expect(screen.getByText("200ms")).toBeInTheDocument();
     });
   });
+
+  it("renders unlimited badge when max_requests_per_day is 0 and defaults AddKeyDialog to unlimited", async () => {
+    mockDataState(mockProviders, [
+      {
+        ...mockKeys[0],
+        id: "k_unlim",
+        name: "OpenCode Unlimited",
+        provider: "OPENCODE",
+        max_requests_per_day: 0,
+        current_usage: 0,
+      },
+    ]);
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getAllByText("مفتوح").length).toBeGreaterThan(0);
+    });
+
+    await userEvent.click(screen.getByText("إضافة مفتاح"));
+    const limitInput = await screen.findByPlaceholderText("مفتوح (بلا حد)");
+    expect(limitInput).toHaveValue(null);
+  });
 });
 
 describe("ProviderModelPicker", () => {

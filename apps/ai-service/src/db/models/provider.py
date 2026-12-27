@@ -56,7 +56,7 @@ class AiKey(Base):
         nullable=False, default="CENTRAL",
     )
     company_id: Mapped[str | None] = mapped_column("companyId", String(100), nullable=True, index=True)
-    max_requests_per_day: Mapped[int] = mapped_column("maxRequestsPerDay", Integer, nullable=False, default=1500)
+    max_requests_per_day: Mapped[int] = mapped_column("maxRequestsPerDay", Integer, nullable=False, default=0)
     current_usage: Mapped[int] = mapped_column("currentUsage", Integer, nullable=False, default=0)
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     usage: Mapped[str] = mapped_column(Text, nullable=False, default="{}")

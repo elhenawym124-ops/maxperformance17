@@ -190,12 +190,21 @@ export function KeyManagerTable({
                     </TableCell>
                     <TableCell className="min-w-[140px]">
                       <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 h-1.5 bg-muted/60 rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full transition-all duration-300 ${usageBarColor(up)}`} style={{ width: `${Math.min(up, 100)}%` }} />
+                        {k.max_requests_per_day > 0 ? (
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 bg-muted/60 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full transition-all duration-300 ${usageBarColor(up)}`} style={{ width: `${Math.min(up, 100)}%` }} />
+                            </div>
+                            <span className="text-[10px] font-mono tabular-nums text-muted-foreground">{up}%</span>
                           </div>
-                          <span className="text-[10px] font-mono tabular-nums text-muted-foreground">{up}%</span>
-                        </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground font-medium">مفتوح</span>
+                            {k.current_usage > 0 && (
+                              <span className="text-[10px] font-mono tabular-nums text-muted-foreground">{k.current_usage}</span>
+                            )}
+                          </div>
+                        )}
                         {(k.usage_summary?.total_cost_usd || k.usage_summary?.total_allowance_usd || k.usage_summary?.initial_balance_usd != null || k.usage_summary?.billing_source) ? (
                           <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-muted-foreground" dir="ltr">
                             {k.usage_summary.billing_source === "go" && k.usage_summary.total_allowance_usd && k.usage_summary.total_allowance_usd > 0 ? (
@@ -276,12 +285,19 @@ export function KeyManagerTable({
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 h-1.5 bg-muted/60 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full ${usageBarColor(up)}`} style={{ width: `${Math.min(up, 100)}%` }} />
+                  {k.max_requests_per_day > 0 ? (
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-1.5 bg-muted/60 rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full ${usageBarColor(up)}`} style={{ width: `${Math.min(up, 100)}%` }} />
+                      </div>
+                      <span className="text-[10px] font-mono tabular-nums text-muted-foreground">{k.current_usage}/{k.max_requests_per_day}</span>
                     </div>
-                    <span className="text-[10px] font-mono tabular-nums text-muted-foreground">{k.current_usage}/{k.max_requests_per_day}</span>
-                  </div>
+                  ) : (
+                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                      <span>الحد اليومي: مفتوح</span>
+                      <span className="font-mono tabular-nums">{k.current_usage} طلب</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-end gap-1 pt-1 border-t border-border/60" onClick={(e) => e.stopPropagation()}>
                     <Button size="icon" variant="ghost" className="size-7" onClick={() => onCopyKey(k.api_key, k.api_key_masked)}><Copy className="size-3.5 text-muted-foreground" /></Button>
                     <Button size="icon" variant="ghost" className="size-7" onClick={() => onTest(k)}><FlaskConical className="size-3.5 text-muted-foreground" /></Button>

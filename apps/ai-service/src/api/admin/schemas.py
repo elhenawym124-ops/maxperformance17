@@ -24,7 +24,7 @@ class AiKeyBase(BaseModel):
     base_url: str | None = None
     key_type: Literal["CENTRAL", "COMPANY"] = "CENTRAL"
     company_id: str | None = None
-    max_requests_per_day: int = Field(default=1500, ge=1)
+    max_requests_per_day: int = Field(default=0, ge=0)
     priority: int = Field(default=1, ge=1)
     is_active: bool = True
 
@@ -40,7 +40,7 @@ class AiKeyUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     api_key: str | None = Field(default=None, min_length=1)
     base_url: str | None = None
-    max_requests_per_day: int | None = Field(default=None, ge=1)
+    max_requests_per_day: int | None = Field(default=None, ge=0)
     priority: int | None = Field(default=None, ge=1)
     is_active: bool | None = None
     key_type: Literal["CENTRAL", "COMPANY"] | None = None

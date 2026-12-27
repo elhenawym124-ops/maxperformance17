@@ -114,14 +114,26 @@ export function KeyDetailDrawer({ keyData, open, onClose }: { keyData: AiKey; op
               <div className="p-2.5 rounded-lg bg-muted/20 border border-border/50">
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[11px] text-muted-foreground">الاستخدام اليومي</span>
-                  <span className={`text-xs font-bold font-mono tabular-nums ${usageColor}`}>{usagePct}%</span>
+                  {keyData.max_requests_per_day > 0 ? (
+                    <span className={`text-xs font-bold font-mono tabular-nums ${usageColor}`}>{usagePct}%</span>
+                  ) : (
+                    <span className="text-[11px] font-medium text-success">مفتوح (بلا حد)</span>
+                  )}
                 </div>
-                <div className="h-1.5 bg-muted rounded-full overflow-hidden" dir="ltr">
-                  <div className={`h-full rounded-full transition-all duration-500 ${usageBarColor}`} style={{ width: `${Math.min(usagePct, 100)}%` }} />
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1 font-mono tabular-nums" dir="ltr">
-                  {keyData.current_usage} / {keyData.max_requests_per_day}
-                </p>
+                {keyData.max_requests_per_day > 0 ? (
+                  <>
+                    <div className="h-1.5 bg-muted rounded-full overflow-hidden" dir="ltr">
+                      <div className={`h-full rounded-full transition-all duration-500 ${usageBarColor}`} style={{ width: `${Math.min(usagePct, 100)}%` }} />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-1 font-mono tabular-nums" dir="ltr">
+                      {keyData.current_usage} / {keyData.max_requests_per_day}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground mt-1 font-mono tabular-nums" dir="ltr">
+                    {keyData.current_usage} / ∞
+                  </p>
+                )}
               </div>
 
               {keyData.usage_summary && (
