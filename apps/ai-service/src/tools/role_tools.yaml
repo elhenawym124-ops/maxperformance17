@@ -145,6 +145,7 @@ roles:
     # Capability index (progressive disclosure) — sees only this role's
     # capabilities on the company's ACTIVE apps (src/tools/capability_policy.py)
     - store_capability
+    - export_report_visual
 
   BROWSER_COPILOT:
     - product_search
@@ -391,6 +392,7 @@ roles:
     - content_automation_performance
     - content_publishing_readiness
     - facebook_pages_connected_list
+    - export_report_visual
 
   MEDIA_BUYER:
     - product_search
@@ -469,6 +471,7 @@ roles:
     - content_publishing_readiness
     - web_search
     - web_fetch
+    - export_report_visual
 
 
 
@@ -673,6 +676,7 @@ roles:
     - facebook_pages_connected_list
     - payment_settings_read
     - payment_methods_configure
+    - export_report_visual
 
   STORE_MANAGER:
     - product_search
@@ -735,6 +739,7 @@ roles:
     - content_automation_performance
     - content_publishing_readiness
     - facebook_pages_connected_list
+    - export_report_visual
     - payment_settings_read
     - payment_methods_configure
     - session_search
@@ -946,6 +951,7 @@ roles:
     - agency_performance_record
     - agency_payment_record
     - agency_invoice_share_link
+    - export_report_visual
 
   GROWTH_DIRECTOR:
     - company_snapshot
@@ -976,6 +982,7 @@ roles:
     - manage_agent_skill
     - workspace_apps_list
     - workspace_app_manage
+    - export_report_visual
 
   CONTENT_ANALYST:
     - content_analytics_overview
@@ -997,3 +1004,4 @@ roles:
     - session_search
     - manage_todo
     - handoff_to_agent
+    - export_report_visual

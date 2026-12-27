@@ -865,8 +865,8 @@ function safeFilenamePart(value, fallback = 'report') {
 }
 
 /**
- * GET /api/v1/agent-reports/reports/:id/export?format=csv|md
- * `:id = all` exports every report matching the same list filters.
+ * GET /api/v1/agent-reports/reports/:id/export?format=csv|md|png|pdf
+ * `:id = all` exports every report matching the same list filters (csv|md only).
  */
 async function exportReport(req, res) {
   try {
@@ -878,15 +878,57 @@ async function exportReport(req, res) {
     const format = String(req.query?.format || 'csv')
       .trim()
       .toLowerCase();
-    if (format !== 'csv' && format !== 'md') {
+    if (!['csv', 'md', 'png', 'pdf'].includes(format)) {
       return res.status(400).json({
         success: false,
-        message: 'صيغة التصدير غير مدعومة — استخدم csv أو md',
+        message: 'صيغة التصدير غير مدعومة — استخدم csv أو md أو png أو pdf',
       });
     }
 
     const { id } = req.params;
     const isCollection = id === 'all';
+
+    if (isCollection && (format === 'png' || format === 'pdf')) {
+      return res.status(400).json({
+        success: false,
+        message: 'التصدير البصري (PNG / PDF) متاح لتقرير واحد محدد فقط',
+      });
+    }
+
+    if (format === 'png' || format === 'pdf') {
+      const prisma = getPrisma();
+      const report = await prisma.agentReport.findFirst({
+        where: { id, companyId },
+        include: { type: { select: { id: true, slug: true, name: true } } },
+      });
+      if (!report) {
+        return res.status(404).json({ success: false, message: 'التقرير غير موجود' });
+      }
+      const company = prisma?.company?.findUnique
+        ? await prisma.company
+            .findUnique({
+              where: { id: companyId },
+              select: { id: true, name: true, currency: true, timezone: true },
+            })
+            .catch(() => null)
+        : null;
+
+      const {
+        extractReportSpecFromAgentReport,
+        renderReportVisualPng,
+        renderReportVisualPdf,
+      } = require('../services/agentReports/reportVisualExportService');
+
+      const spec = extractReportSpecFromAgentReport(report, company || {});
+      const buffer =
+        format === 'png' ? await renderReportVisualPng(spec) : await renderReportVisualPdf(spec);
+      const filenameBase = `agent-report-${safeFilenamePart(report.slug, report.id)}`;
+
+      res.setHeader('Content-Type', format === 'png' ? 'image/png' : 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filenameBase}.${format}"`);
+      return res.send(buffer);
+    }
+
     let reports;
     let filenameBase;
 
@@ -1112,6 +1154,50 @@ async function backfillReports(req, res) {
   }
 }
 
+/**
+ * POST /api/v1/agent-reports/reports/:id/share
+ * Render PNG/PDF for a saved report and share it to merchant inbox and/or WhatsApp.
+ */
+async function shareReport(req, res) {
+  try {
+    const companyId = resolveCompanyId(req);
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
+    }
+    const { id } = req.params;
+    const { format = 'both', shareToInbox = true, whatsappPhone = null } = req.body || {};
+    const { exportAndShareReport } = require('../services/agentReports/reportVisualExportService');
+
+    const result = await exportAndShareReport({
+      companyId,
+      reportId: id,
+      format,
+      shareToInbox: Boolean(shareToInbox),
+      whatsappPhone,
+      req,
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        pngUrl: result.pngUrl,
+        pdfUrl: result.pdfUrl,
+        pngRelativeUrl: result.pngRelativeUrl,
+        pdfRelativeUrl: result.pdfRelativeUrl,
+        sharedInbox: result.sharedInbox,
+        whatsapp: result.whatsapp,
+        generatedAt: result.generatedAt,
+      },
+    });
+  } catch (error) {
+    const status = error.statusCode || 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'فشل في مشاركة التقرير',
+    });
+  }
+}
+
 module.exports = {
   getTypes,
   createType,
@@ -1125,6 +1211,7 @@ module.exports = {
   deleteReport,
   getChanges,
   exportReport,
+  shareReport,
   getRuns,
   triggerRun,
   backfillReports,
