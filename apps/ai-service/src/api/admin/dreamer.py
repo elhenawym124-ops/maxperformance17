@@ -66,14 +66,20 @@ From each conversation below, keep only durable facts about the CUSTOMER that wi
 
 Keep: the customer's name, city or address, sizes, colours or products they prefer, standing delivery or contact preferences, constraints (allergies, budget, working hours), a complaint they repeat, family or business details they stated.
 Do NOT keep: greetings, questions the customer asked, prices, stock, shipping or order status, one-off requests that were handled, anything the agent said, guesses.
+NEVER keep: phone numbers, e-mail addresses, national ID, card or bank numbers, passwords or codes.
 
 Use only what the customer wrote (messages with "is_from_customer": true). Most conversations hold nothing durable: return an empty "facts" list for them.
 Write each fact as one short sentence in the customer's own language, at most 150 characters.
 
+Each conversation may carry "known_facts": what is already remembered about this customer, each with an "id".
+- Do not repeat a known fact, even in other words.
+- When the customer now says something that replaces a known fact (moved to another city, a different size, changed their mind), put the new fact in "facts" and the id of the old one in "outdated_ids".
+
 For EACH conversation return an object with:
 - "conversation_id": copied exactly from the input
-- "facts": a list of objects {{"type": "FACT" or "PREFERENCE", "content": "..."}}
-- "summary": 1-2 sentences on what the conversation was about and how it ended
+- "facts": a list of objects {{"type": "FACT" or "PREFERENCE", "content": "..."}} with new facts only
+- "outdated_ids": ids of known facts that are no longer true (usually empty)
+- "summary": 1-2 sentences, in the customer's language, on what the customer wanted and how it ended (ordered, asked and left, complained, waiting for something)
 - "sentiment": "POSITIVE", "NEGATIVE" or "NEUTRAL"
 
 Return ONLY a JSON object with a "conversations" key holding these objects, one per input conversation, in the same order.

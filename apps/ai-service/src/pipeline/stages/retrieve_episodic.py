@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from contextlib import suppress
 
 import structlog
@@ -15,7 +16,9 @@ SIMILARITY_THRESHOLD = 0.65
 TOP_K = 5
 # Rows written by the backend dreamer since it asks for durable customer facts only.
 CUSTOMER_FACTS_SOURCE = "DREAMER_V2"
-CUSTOMER_FACTS_LIMIT = 10
+# The dreamer keeps at most this many live facts per customer (MAX_FACTS_PER_CUSTOMER).
+CUSTOMER_FACTS_LIMIT = 20
+CONVERSATION_SUMMARIES_LIMIT = 5
 
 
 def resolve_episodic_entity_id(ctx: PipelineContext) -> str | None:
@@ -49,7 +52,7 @@ async def fetch_customer_facts(ctx: PipelineContext) -> list[dict]:
             text(
                 'SELECT id, content FROM public.agentic_memory_facts '
                 'WHERE "companyId" = :company_id AND "customerId" = :customer_id '
-                "AND metadata LIKE :source "
+                'AND metadata LIKE :source AND "validTo" IS NULL '
                 'ORDER BY "createdAt" DESC LIMIT :limit'
             ),
             {
@@ -72,6 +75,49 @@ async def fetch_customer_facts(ctx: PipelineContext) -> list[dict]:
         return []
 
 
+async def fetch_conversation_summaries(ctx: PipelineContext) -> list[dict]:
+    """Short notes on this customer's earlier conversations, oldest first.
+
+    The prompt carries only the last messages of a conversation. The dreamer leaves a
+    note per pass in conversations.metadata ("dreamerSummaries"); they stand in for
+    what is older than that window or happened on another channel.
+    """
+    customer_id = (ctx.customer_id or "").strip()
+    if not customer_id or not ctx.is_customer_channel:
+        return []
+    try:
+        result = await ctx.session.execute(
+            text(
+                'SELECT metadata FROM public.conversations '
+                'WHERE "companyId" = :company_id AND "customerId" = :customer_id '
+                "AND metadata LIKE :marker "
+                'ORDER BY "lastMessageAt" DESC NULLS LAST LIMIT 3'
+            ),
+            {"company_id": ctx.company_id, "customer_id": customer_id, "marker": "%dreamerSummaries%"},
+        )
+        notes: list[tuple[str, str]] = []
+        for (raw,) in result.fetchall():
+            for item in (json.loads(raw) if isinstance(raw, str) else raw or {}).get("dreamerSummaries") or []:
+                summary = str(item.get("summary") or "").strip()
+                if summary:
+                    notes.append((str(item.get("at") or ""), summary))
+        notes.sort()
+        return [
+            {
+                "id": f"summary:{at}",
+                "content": f"{at[:10]}: {summary}",
+                "similarity": 1.0,
+                "metadata": {"source": "conversation_summary"},
+            }
+            for at, summary in notes[-CONVERSATION_SUMMARIES_LIMIT:]
+        ]
+    except Exception as exc:
+        logger.warning("conversation_summaries_fetch_failed", error=str(exc), company_id=ctx.company_id)
+        with suppress(Exception):
+            await ctx.session.rollback()
+        return []
+
+
 async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
     """Retrieve relevant episodic memories for the current customer or merchant.
 
@@ -84,7 +130,7 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
         return ctx
 
     # Customer facts need no embedding, so they load even when vector retrieval is off.
-    customer_facts = await fetch_customer_facts(ctx)
+    customer_facts = await fetch_customer_facts(ctx) + await fetch_conversation_summaries(ctx)
     if customer_facts:
         ctx.episodic_memories = customer_facts
 

@@ -2376,7 +2376,8 @@ const deleteCustomer = async (req, res) => {
         'whatsappNotificationLog', // case variation handle
         'affiliateReferral',
         'customerNote',
-        'aiInteraction'
+        'aiInteraction',
+        'agenticMemoryFact' // what the agents remember about this customer
       ];
       
       for (const model of relatedModels) {
