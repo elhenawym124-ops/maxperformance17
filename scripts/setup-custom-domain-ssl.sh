@@ -89,6 +89,19 @@ server {
     }
 
     location ^~ /uploads/ {
+        # Private folders: the backend checks who is asking and sets the headers.
+        # Keep this list equal to apps/backend/utils/privateUploadAccess.js.
+        location ~ ^/uploads/(hr|payment-receipts|affiliate-documents|affiliate-payouts|courier-documents|dental-lab|support|shipping-proof)/ {
+            proxy_pass http://maxp_backend;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host \$host;
+            proxy_set_header X-Real-IP \$remote_addr;
+            proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto \$scheme;
+            add_header X-Content-Type-Options "nosniff" always;
+        }
+
         alias /var/www/backend2/uploads/;
         access_log off;
         add_header Cache-Control "public, max-age=2592000" always;

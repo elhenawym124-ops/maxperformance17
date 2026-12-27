@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, Menu, nativeImage, Notification, ipcMain, desktopCapturer, screen, safeStorage, powerMonitor, shell, dialog, clipboard } from 'electron';
+import { app, BrowserWindow, Tray, Menu, nativeImage, Notification, ipcMain, desktopCapturer, screen, safeStorage, powerMonitor, session, shell, dialog, clipboard } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
@@ -207,11 +207,27 @@ if (!gotTheLock) {
 
 // ── App Lifecycle ─────────────────────────────────────────────
 
+/** The address of the server this app is signed in to. */
+function serverBase(): string {
+  const base = (store.get('serverUrl') || apiClient.server || 'https://maxp.online').trim().replace(/\/$/, '');
+  return /^https?:\/\//.test(base) ? base : `https://${base}`;
+}
+
+/** The sign-in goes to our own server only: an attachment can be a link to any site. */
+function attachmentHeaders(url: string): Record<string, string> {
+  return apiClient.token && new URL(url).origin === new URL(serverBase()).origin ? taskCompanies.current.getAuthHeaders() : {};
+}
+
 app.whenReady().then(async () => {
   console.log('[Main] App ready! Initializing...');
   store.init();
   // Initialize local database
   localDb.init();
+
+  // The task screens draw attachments with <img>, which sends no sign-in of its own.
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['*://*/uploads/*'] }, ({ url, requestHeaders }, callback) => {
+    callback({ requestHeaders: { ...requestHeaders, ...attachmentHeaders(url) } });
+  });
 
   // Enable auto-launch at Windows boot per saved preference (default: on)
   try {
@@ -1857,24 +1873,17 @@ function registerIpcHandlers(): void {
       }
 
       let targetUrl = url.trim();
-      let base = (store.get('serverUrl') || apiClient.server || 'https://maxp.online').trim().replace(/\/$/, '');
-      if (!base.startsWith('http://') && !base.startsWith('https://')) {
-        base = `https://${base}`;
-      }
       if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
         if (!targetUrl.startsWith('/')) {
           targetUrl = `/${targetUrl}`;
         }
-        targetUrl = `${base}${targetUrl}`;
+        targetUrl = `${serverBase()}${targetUrl}`;
       }
 
       const headers: Record<string, string> = {
         'User-Agent': 'MaxP-Desktop-Workspace',
+        ...attachmentHeaders(targetUrl),
       };
-      // The sign-in goes to our own server only: an attachment can be a link to any site.
-      if (apiClient.token && new URL(targetUrl).origin === new URL(base).origin) {
-        Object.assign(headers, taskCompanies.current.getAuthHeaders());
-      }
 
       const res = await axios.get(targetUrl, {
         responseType: 'arraybuffer',

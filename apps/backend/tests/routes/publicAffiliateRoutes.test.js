@@ -1,6 +1,5 @@
 const express = require("express");
 const request = require("supertest");
-const affiliateService = require("../../services/affiliateService");
 let mockUploadedIdentityDocumentFile = null;
 
 const mockPrisma = {
@@ -37,8 +36,10 @@ jest.mock("jsonwebtoken", () => ({
 }));
 jest.mock("../../utils/jwtSecret", () => ({
   getJwtSecret: jest.fn(() => "test-secret"),
+  getJwtRefreshSecret: jest.fn(() => "test-refresh-secret"),
 }));
 
+const affiliateService = require("../../services/affiliateService");
 const publicAffiliateRoutes = require("../../routes/publicAffiliateRoutes");
 
 describe("publicAffiliateRoutes", () => {

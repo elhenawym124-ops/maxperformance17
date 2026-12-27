@@ -128,6 +128,21 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
+// 🔧 FIX: Platform admins come from an explicit allowlist. Company roles
+// (even legacy names like "Team Lead"/"Developer") must never be treated
+// as platform admins.
+const getPlatformAdminRoles = async () => {
+  try {
+    const settings = await devSettingsService.getSettings();
+    if (Array.isArray(settings.platformAdminRoles)) {
+      return ['SUPER_ADMIN', ...settings.platformAdminRoles];
+    }
+  } catch (settingsError) {
+    console.warn('⚠️ [SUPER-ADMIN-MIDDLEWARE] Could not load platform admin roles, using defaults:', settingsError.message);
+  }
+  return ['SUPER_ADMIN'];
+};
+
 // Super Admin access control middleware - Now with dynamic roles!
 const requireSuperAdmin = async (req, res, next) => {
   try {
@@ -140,19 +155,7 @@ const requireSuperAdmin = async (req, res, next) => {
       });
     }
 
-    // 🔧 FIX: Platform admins come from an explicit allowlist. Company roles
-    // (even legacy names like "Team Lead"/"Developer") must never be treated
-    // as platform admins.
-    let systemRoles = ['SUPER_ADMIN'];
-
-    try {
-      const settings = await devSettingsService.getSettings();
-      if (Array.isArray(settings.platformAdminRoles)) {
-        systemRoles = ['SUPER_ADMIN', ...settings.platformAdminRoles];
-      }
-    } catch (settingsError) {
-      console.warn('⚠️ [SUPER-ADMIN-MIDDLEWARE] Could not load platform admin roles, using defaults:', settingsError.message);
-    }
+    const systemRoles = await getPlatformAdminRoles();
 
     // Check if the user has a system role
     const hasSystemRole = systemRoles.includes(req.user.role);
@@ -380,6 +383,7 @@ const logPermissionChange = async (action, actorId, targetId, details) => {
 };
 
 module.exports = {
+  getPlatformAdminRoles,
   authenticateToken,
   requireSuperAdmin,
   checkPermission,

@@ -147,33 +147,20 @@ const upload = multer({
   }
 });
 
-// Create tasks attachments directory
-const tasksDir = path.join(uploadsDir, 'tasks');
-if (!fs.existsSync(tasksDir)) {
-  fs.mkdirSync(tasksDir, { recursive: true });
-}
+// Uploads of any file type, up to 25MB, each in its own folder
+const anyFileUpload = (folder, prefix) => {
+  const directory = path.join(uploadsDir, folder);
+  fs.mkdirSync(directory, { recursive: true });
+  return multer({
+    storage: multer.diskStorage({
+      destination: (req, file, cb) => cb(null, directory),
+      filename: (req, file, cb) => cb(null, `${prefix}-${uuidv4()}${path.extname(file.originalname)}`),
+    }),
+    limits: { fileSize: 25 * 1024 * 1024 },
+  }).single('file');
+};
 
-// Configure multer for task attachments (any file type)
-const taskStorage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, tasksDir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = uuidv4();
-    const extension = path.extname(file.originalname);
-    cb(null, `task-${uniqueSuffix}${extension}`);
-  }
-});
-
-const taskUpload = multer({
-  storage: taskStorage,
-  limits: {
-    fileSize: 25 * 1024 * 1024, // 25MB limit for task attachments
-  }
-});
-
-// General upload endpoint (for task attachments)
-router.post('/', taskUpload.single('file'), (req, res) => {
+const answerWithFile = (folder) => (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -182,8 +169,8 @@ router.post('/', taskUpload.single('file'), (req, res) => {
       });
     }
 
-    const fileUrl = `/uploads/tasks/${req.file.filename}`;
-    
+    const fileUrl = `/uploads/${folder}/${req.file.filename}`;
+
     res.json({
       success: true,
       fileName: req.file.filename,
@@ -199,7 +186,13 @@ router.post('/', taskUpload.single('file'), (req, res) => {
       error: 'Failed to upload file'
     });
   }
-});
+};
+
+// General upload endpoint (for task attachments)
+router.post('/', anyFileUpload('tasks', 'task'), answerWithFile('tasks'));
+
+// Files sent to customers from the inbox: Meta fetches them by their address, so they must open without a sign-in
+router.post('/chat-file', anyFileUpload('conversations/files', 'chat'), answerWithFile('conversations/files'));
 
 // Upload single image
 router.post('/single', upload.single('image'), async (req, res) => {

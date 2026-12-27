@@ -1,5 +1,5 @@
 /**
- * Task attachments: images and PDFs open in the browser, other types are sent as a download.
+ * Task attachments and chat files: images and PDFs open in the browser, other types are sent as a download.
  * Uses the real upload router, the real /uploads handler cut out of server.js (the file itself
  * starts the whole platform) and the maps nginx uses for the same folders.
  */
@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const request = require('supertest');
+const { mountUploadsHandler } = require('../fixtures/uploadsHandler');
 
 jest.mock('../../utils/verifyToken', () => ({
   authenticateToken: (req, _res, next) => {
@@ -24,21 +25,6 @@ const PNG = Buffer.from(
 );
 const DOWNLOADED = ['html', 'HTM', 'xhtml', 'shtml', 'svg', 'xml', 'js', 'mjs', 'docx', 'xlsx', 'zip', 'unknown'];
 const INLINE = ['png', 'JPG', 'webp', 'gif', 'pdf', 'txt', 'mp4', 'mp3'];
-
-const mountUploadsHandler = (app) => {
-  const source = fs.readFileSync(path.join(backendRoot, 'server.js'), 'utf8');
-  const cut = (from, to) => {
-    const start = source.indexOf(from);
-    const end = source.indexOf(to, start);
-    if (start < 0 || end < 0) throw new Error(`server.js no longer contains: ${from}`);
-    return source.slice(start, end);
-  };
-  const code =
-    cut('const uploadRoots = [', '// FAST STARTUP') +
-    cut('const PRIVATE_UPLOAD_PREFIXES', '// 📖 App Explanations');
-  const requireFromServer = (id) => require(id.startsWith('.') ? path.join(backendRoot, id) : id);
-  new Function('app', 'require', 'path', 'fs', '__dirname', code)(app, requireFromServer, path, fs, backendRoot);
-};
 
 describe('task attachment headers', () => {
   const created = [];
@@ -90,7 +76,20 @@ describe('task attachment headers', () => {
     expect(res.body.equals(PNG)).toBe(true);
   });
 
-  test.each(['tasks', 'dev-tasks'])('files in %s follow the same rule', async (folder) => {
+  test('a file sent from the inbox goes to the chat folder and opens without a sign-in', async () => {
+    const upload = await request(app)
+      .post('/api/v1/upload/chat-file')
+      .attach('file', PNG, { filename: 'photo.png', contentType: 'image/png' });
+    expect(upload.body.filePath).toMatch(/^\/uploads\/conversations\/files\/chat-/);
+    expect(upload.body.fullUrl).toMatch(/^http.*\/uploads\/conversations\/files\/chat-/);
+    created.push(path.join(backendRoot, 'uploads/conversations/files', upload.body.fileName));
+
+    const res = await request(app).get(upload.body.filePath);
+    expect(res.status).toBe(200);
+    expect(res.body.equals(PNG)).toBe(true);
+  });
+
+  test.each(['tasks', 'dev-tasks', 'conversations/files'])('files in %s follow the same rule', async (folder) => {
     for (const ext of DOWNLOADED) {
       const res = await request(app).get(`/uploads/${folder}/${place(folder, ext)}`);
       expect([ext, res.status, res.headers['content-disposition']]).toEqual([ext, 200, 'attachment']);
@@ -143,7 +142,7 @@ describe('task attachment headers', () => {
     const headerFor = (uri) => (rules.find(([re]) => re.test(uri)) || [null, ''])[1];
 
     expect(conf.split(`add_header Content-Disposition $${variable} always;`)).toHaveLength(uses + 1);
-    for (const folder of ['tasks', 'dev-tasks']) {
+    for (const folder of ['tasks', 'dev-tasks', 'conversations/files']) {
       DOWNLOADED.forEach((ext) => expect(headerFor(`/uploads/${folder}/a.${ext}`)).toBe('attachment'));
       INLINE.forEach((ext) => expect(headerFor(`/uploads/${folder}/a.${ext}`)).toBe(''));
     }

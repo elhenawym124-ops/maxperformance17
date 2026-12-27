@@ -9,6 +9,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { getJwtSecret } = require('../utils/jwtSecret');
+const { startSession } = require('../utils/sessionCookie');
 
 /**
  * إنشاء رابط دعوة جديد لموظف (Admin)
@@ -679,7 +680,7 @@ const acceptEmployeeInvitation = async (req, res) => {
     };
 
     const accessToken = jwt.sign(tokenPayload, jwtSecret, { expiresIn: '24h' });
-    const refreshToken = jwt.sign(tokenPayload, process.env.REFRESH_TOKEN_SECRET || jwtSecret, { expiresIn: '7d' });
+    const refreshToken = startSession(res, user, invitation.companyId);
 
     console.log(`✅ [EMPLOYEE-ONBOARDED] Employee ${cleanFirstName} ${cleanLastName} (${normalizedEmail}) joined company ${invitation.companyId}`);
 

@@ -2,6 +2,7 @@ const { getSharedPrismaClient, initializeSharedDatabase, executeWithRetry } = re
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { startSession } = require('../utils/sessionCookie');
 
 const verifyInvitationToken = async (req, res) => {
     try {
@@ -256,6 +257,7 @@ const acceptInvitation = async (req, res) => {
             process.env.JWT_SECRET,
             { expiresIn: '24h' }
         );
+        startSession(res, user, invitation.companyId);
 
         res.status(201).json({
             success: true,

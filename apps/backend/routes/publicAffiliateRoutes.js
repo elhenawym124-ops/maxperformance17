@@ -6,6 +6,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { getJwtSecret } = require('../utils/jwtSecret');
+const { startSession } = require('../utils/sessionCookie');
 const uploadAffiliateIdentityDocument = require('../middleware/affiliateIdentityDocumentUpload');
 
 const handleAffiliateIdentityDocumentUpload = (req, res, next) => {
@@ -358,6 +359,7 @@ router.post('/register', handleAffiliateIdentityDocumentUpload, async (req, res)
       getJwtSecret(),
       { expiresIn: '7d' }
     );
+    startSession(res, user, companyId);
 
     res.json({
       success: true,

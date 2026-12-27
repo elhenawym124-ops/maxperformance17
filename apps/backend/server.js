@@ -964,20 +964,9 @@ app.use("/api/v1/funnels", funnelRoutes);
   app.use("/api/v1/admin-api", superAdminApiRoutes);
 
 // Static User Content Surface
-// 2026-08 security: sensitive upload folders (HR, payments, affiliate, dental-lab,
-// tasks, support) are gated behind the logged-in refreshToken cookie and never
-// cached. Public-but-shareable folders (conversations/whatsapp/companies) are
+// Private folders are checked in utils/privateUploadAccess.js.
+// Public-but-shareable folders (conversations/whatsapp/companies) are
 // served no-store so Cloudflare never retains a copy of possibly private media.
-const PRIVATE_UPLOAD_PREFIXES = [
-  '/hr/',
-  '/payment-receipts/',
-  '/affiliate-documents/',
-  '/affiliate-payouts/',
-  '/courier-documents/',
-  '/dental-lab/',
-  '/support/',
-  '/shipping-proof/',
-];
 const NO_CACHE_UPLOAD_PREFIXES = ['/conversations/', '/whatsapp/', '/companies/', '/tasks/', '/dev-tasks/', '/reports/'];
 
 app.use("/uploads", async (req, res, next) => {
@@ -985,10 +974,7 @@ app.use("/uploads", async (req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     const uploadPathname = req.path;
-    const isPrivateUpload =
-      PRIVATE_UPLOAD_PREFIXES.some((prefix) => uploadPathname.startsWith(prefix));
     const isNoCacheUpload =
-      isPrivateUpload ||
       NO_CACHE_UPLOAD_PREFIXES.some((prefix) => uploadPathname.startsWith(prefix));
 
     const { resolveOptimizedUploadVariant } = require("./utils/uploadImageOptimizer");
@@ -1003,20 +989,9 @@ app.use("/uploads", async (req, res, next) => {
       });
     }
 
-    // Private folders: require a logged-in dashboard session (refreshToken cookie, Authorization header, or token query param).
-    // 404 (not 403) to avoid revealing that the file exists.
-    const hasAuth =
-      Boolean(req.cookies?.refreshToken) ||
-      Boolean(req.headers.authorization) ||
-      Boolean(req.query?.token);
-
-    if (isPrivateUpload && !hasAuth) {
-      return res.status(404).json({
-        success: false,
-        error: "Asset Not Found",
-        message: "الملف المطلوب غير موجود",
-        path: `/uploads${req.path}`,
-      });
+    const { isPrivateUpload, sendPrivateUpload } = require("./utils/privateUploadAccess");
+    if (isPrivateUpload(resolvedUploadFile)) {
+      return await sendPrivateUpload(req, res, resolvedUploadFile);
     }
 
     require("./utils/taskUploadHeaders").setTaskUploadHeaders(res, resolvedUploadFile);

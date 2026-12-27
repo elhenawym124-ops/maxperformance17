@@ -248,7 +248,7 @@ export const useUnifiedInboxComposer = (
         const formData = new FormData();
         formData.append('file', file);
         const response = await apiClient.post<UploadResponse>(
-          '/api/v1/upload',
+          '/api/v1/upload/chat-file',
           formData,
           { headers: { 'Content-Type': 'multipart/form-data' }, ...inCompany(companyId) },
         );
