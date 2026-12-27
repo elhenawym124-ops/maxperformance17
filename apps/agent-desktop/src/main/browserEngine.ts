@@ -13,7 +13,9 @@
  * - Sandboxed renderer (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`).
  * - Bounded text extraction, element list size, and wait timeouts.
  */
-import { BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
+import { readdir, rm } from 'fs/promises';
+import path from 'path';
 import { guardBrowserSession, validateBrowserUrl } from './browserGuard';
 import type { DesktopBrowserProfileInfo } from '../shared/contract';
 
@@ -420,6 +422,14 @@ function closeProfileWindow(key: string): boolean {
 
 export function closeBrowserProfile(scope: string, rawProfileId: string): boolean {
   return closeProfileWindow(keyOf(scope, sanitizeProfileId(rawProfileId)));
+}
+
+/** Sites signed in to before profiles were kept per person and company: nothing opens them any more. */
+export async function deleteOldProfiles(): Promise<void> {
+  const folder = path.join(app.getPath('userData'), 'Partitions');
+  const names = await readdir(folder).catch(() => []);
+  const old = names.filter((name) => name.startsWith('maxp-client-'));
+  await Promise.allSettled(old.map((name) => rm(path.join(folder, name), { recursive: true, force: true })));
 }
 
 export function closeAllBrowserProfiles(): void {

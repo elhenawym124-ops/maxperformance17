@@ -17,12 +17,12 @@ import {
 import { notify } from './notifier';
 import { continueInMainWindow, dismissQuickWindow } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
-import { restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
+import { followCompanies, restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
 import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
 import { closeAllBrowserProfiles, closeBrowserProfile, listBrowserProfiles, openBrowserUrl } from './browserEngine';
-import { registerDesktopBridge } from './desktopBridge';
+import { registerDesktopBridge, unregisterDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
 import type { NotifyPayload } from '../shared/bridge';
@@ -241,13 +241,18 @@ export function registerIpcHandlers(): void {
   });
   handle(IPC.AUTH_LOGOUT, () => {
     endAgentAccess();
+    unregisterDesktopBridge();
     clearOfflineCache();
     dismissQuickWindow(false);
     session.clear();
   });
   handle(IPC.AUTH_GET_STATE, () => api.getAuthState());
 
-  handle(IPC.COMPANIES_LIST, async () => ({ success: true, companies: await api.listCompanies() }));
+  handle(IPC.COMPANIES_LIST, async () => {
+    const companies = await api.listCompanies();
+    followCompanies();
+    return { success: true, companies };
+  });
   handle(IPC.COMPANIES_SWITCH, async (companyId: string) => {
     const user = await api.switchCompany(String(companyId));
     // Agents at work carry on: their replies are kept in that company's conversations.

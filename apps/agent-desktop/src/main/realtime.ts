@@ -20,6 +20,10 @@ let controller: AbortController | null = null;
 let reconnectTimer: NodeJS.Timeout | null = null;
 let running = false;
 let backoffMs = 2_000;
+/** The companies the open connection listens to. */
+let followed = '';
+
+const companyIds = () => [...new Set([session.user?.companyId, ...companiesCache.get().map((c) => c.id)].filter(Boolean))].sort();
 
 function clearReconnect() {
   if (reconnectTimer) clearTimeout(reconnectTimer);
@@ -73,8 +77,8 @@ async function connectLoop() {
   const serverUrl = session.serverUrl;
   if (!token || !serverUrl) return;
 
-  const companyIds = [...new Set([session.user?.companyId, ...companiesCache.get().map((c) => c.id)].filter(Boolean))];
-  const qs = companyIds.length ? `?companyIds=${encodeURIComponent(companyIds.join(','))}` : '';
+  followed = companyIds().join(',');
+  const qs = followed ? `?companyIds=${encodeURIComponent(followed)}` : '';
   const url = `${serverUrl.replace(/\/+$/, '')}/api/v1/agent/events/stream${qs}`;
 
   const current = new AbortController();
@@ -142,4 +146,9 @@ export function stopRealtimeClient(): void {
 export function restartRealtimeClient(): void {
   stopRealtimeClient();
   if (session.isAuthenticated) startRealtimeClient();
+}
+
+/** On a first sign-in the connection opens before the person's other companies are known. */
+export function followCompanies(): void {
+  if (running && companyIds().join(',') !== followed) restartRealtimeClient();
 }
