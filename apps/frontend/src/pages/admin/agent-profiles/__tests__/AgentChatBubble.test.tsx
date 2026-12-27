@@ -176,4 +176,21 @@ describe("AgentChatMessageBody blocks", () => {
     const { container } = render(<AgentChatMessageBody text="2026. سنة جديدة" />);
     expect(container.querySelector("ol")).toBeNull();
   });
+
+  test("markdown links and report images render safely while javascript links are ignored", () => {
+    const { container } = render(
+      <AgentChatMessageBody
+        text={
+          "![تقرير سوان](https://maxp.online/uploads/reports/swan.png)\n" +
+          "[تحميل PDF](https://maxp.online/uploads/reports/swan.pdf)\n" +
+          "[خطر](javascript:alert(1))"
+        }
+      />,
+    );
+    const img = container.querySelector("img");
+    expect(img).toHaveAttribute("src", "https://maxp.online/uploads/reports/swan.png");
+    const links = Array.from(container.querySelectorAll("a"));
+    expect(links.some((a) => a.getAttribute("href") === "https://maxp.online/uploads/reports/swan.pdf")).toBe(true);
+    expect(links.some((a) => (a.getAttribute("href") || "").startsWith("javascript:"))).toBe(false);
+  });
 });

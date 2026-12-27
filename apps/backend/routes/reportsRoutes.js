@@ -30,4 +30,92 @@ router.get('/inventory-detailed', reportsController.getDetailedInventoryReport);
 router.get('/profit-loss', reportsController.getProfitLossReport);
 router.get('/products-delivery-returns', productDeliveryReturnsController.getProductDeliveryReturnsReport);
 
+/**
+ * POST /api/v1/reports/export-visual
+ * Render any report (from chat markdown, structured kpis/tables, or reportId) to PNG / PDF
+ * and optionally deliver to merchant inbox or WhatsApp.
+ */
+router.post('/export-visual', express.json({ limit: '5mb' }), async (req, res) => {
+  try {
+    const companyId =
+      req.user?.companyId ||
+      req.user?.effectiveCompanyId ||
+      (req.user?.role === 'SUPER_ADMIN' ? req.body?.companyId : null);
+
+    if (!companyId) {
+      return res.status(403).json({ success: false, message: 'معرف الشركة غير متوفر' });
+    }
+
+    const {
+      reportId,
+      markdown,
+      title,
+      subtitle,
+      periodLabel,
+      summary,
+      kpis,
+      tables,
+      highlights,
+      format = 'both',
+      shareToInbox = false,
+      whatsappPhone = null,
+      download = false,
+    } = req.body || {};
+
+    if (!reportId && !markdown && !title && !Array.isArray(tables) && !Array.isArray(kpis)) {
+      return res.status(400).json({
+        success: false,
+        message: 'بيانات التقرير مطلوبة للتصدير (markdown أو kpis/tables أو reportId)',
+      });
+    }
+
+    const { exportAndShareReport } = require('../services/agentReports/reportVisualExportService');
+    const result = await exportAndShareReport({
+      companyId,
+      reportId,
+      markdown,
+      spec: { title, subtitle, periodLabel, summary, kpis, tables, highlights },
+      format,
+      shareToInbox: Boolean(shareToInbox),
+      whatsappPhone,
+      req,
+    });
+
+    if (download && (format === 'png' || format === 'pdf')) {
+      const fs = require('fs');
+      const filePath = format === 'png' ? result.pngPath : result.pdfPath;
+      if (filePath && fs.existsSync(filePath)) {
+        res.setHeader('Content-Type', format === 'png' ? 'image/png' : 'application/pdf');
+        res.setHeader(
+          'Content-Disposition',
+          `attachment; filename="${result.filenameBase}.${format}"`,
+        );
+        return res.sendFile(filePath);
+      }
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        title: result.title,
+        periodLabel: result.periodLabel,
+        generatedAt: result.generatedAt,
+        pngUrl: result.pngUrl,
+        pdfUrl: result.pdfUrl,
+        pngRelativeUrl: result.pngRelativeUrl,
+        pdfRelativeUrl: result.pdfRelativeUrl,
+        sharedInbox: result.sharedInbox,
+        whatsapp: result.whatsapp,
+      },
+    });
+  } catch (error) {
+    const status = error.statusCode || 500;
+    console.error('❌ [Reports] export-visual error:', error.message);
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'تعذر تصدير التقرير بصرياً',
+    });
+  }
+});
+
 module.exports = router;

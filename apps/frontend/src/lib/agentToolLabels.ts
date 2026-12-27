@@ -118,6 +118,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   facebook_ad_update_status: "تشغيل أو إيقاف حملة",
   generate_marketing_video: "إنشاء فيديو تسويقي",
   generate_social_image: "إنشاء صورة",
+  export_report_visual: "تصدير تقرير كصورة أو PDF",
   check_video_status: "حالة إنشاء الفيديو",
   competitor_ad_creative_analyze: "تحليل إعلانات وHooks المنافس",
   competitor_ad_library_search: "البحث الحي في مكتبة إعلانات Meta",

@@ -8459,8 +8459,12 @@ async function getEmployeeReport(req, res) {
       employee: {
         id: user.id,
         name: `${user.firstName} ${user.lastName}`,
+        // The number in this company's HR file first, as on the employees page
         employeeNumber:
-          user.employeeNumber || user.employees?.employeeNumber || "N/A",
+          (user.employees?.companyId === companyId &&
+            user.employees.employeeNumber) ||
+          user.employeeNumber ||
+          "N/A",
         department:
           user.departmentRelation?.name ||
           user.employees?.department?.name ||

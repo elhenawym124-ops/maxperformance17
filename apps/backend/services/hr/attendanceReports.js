@@ -238,7 +238,7 @@ async function loadMonth(
       hasLeft,
       id: user.id,
       name: `${user.firstName} ${user.lastName}`,
-      employeeNumber: user.employeeNumber || hrFile?.employeeNumber || "-",
+      employeeNumber: hrFile?.employeeNumber || user.employeeNumber || "-", // as on the employees page
       department: user.departmentRelation?.name || "بدون قسم",
       departmentId: user.departmentRelation?.id,
       position: user.positionRelation?.title || "-",

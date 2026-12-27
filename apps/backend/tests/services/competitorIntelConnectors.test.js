@@ -245,4 +245,56 @@ describe('Competitor Intel Platform vs BYOK Caching, YouTube RSS & Quota Guard',
     expect(res.activeCount).toBe(1);
     expect(res.newAdsCount).toBe(1);
   });
+
+  describe('an ad that is no longer in the library (Egypt)', () => {
+    const syncTarget = JSON.stringify([['EG'], [], 'ellen stores']);
+    const savedAd = (id, metadata) => ({ id: `db-${id}`, adId: id, status: 'active', headline: id, copy: '', metadata });
+    const runningAd = { ad_archive_id: 'ad-running', page_id: '1', is_active: true, start_date: '2026-12-01T08:00:00Z', end_date: '2026-12-26T08:00:00Z' };
+
+    const sync = async (body, { gone = { syncTarget, missingSince: '2026-12-25T09:00:00.000Z' }, keepCache = false } = {}) => {
+      if (!keepCache) mockCache.clear();
+      process.env.SEARCHAPI_API_KEY = 'platform-searchapi-key';
+      mockPrisma.competitorAd.update.mockClear();
+      mockPrisma.competitorAd.update.mockResolvedValue({});
+      mockPrisma.competitorAd.create.mockResolvedValue({});
+      mockPrisma.competitor.update.mockResolvedValue({});
+      mockPrisma.competitor.findFirst.mockResolvedValue({
+        id: 'comp-eg', companyId: 'co-eg', name: 'Ellen Stores', metadata: {}, socialProfiles: [],
+        ads: [savedAd('ad-running', { syncTarget }), savedAd('ad-gone', gone), savedAd('ad-by-hand', {})],
+      });
+      if (!keepCache) axios.get.mockResolvedValueOnce({ data: body });
+      const res = await competitorAdService.syncMetaAdLibrary('co-eg', 'comp-eg', { adActiveStatus: 'ACTIVE', limit: 1 });
+      const saved = Object.fromEntries(mockPrisma.competitorAd.update.mock.calls.map(([c]) => [c.where.id, c.data]));
+      return { res, saved };
+    };
+
+    it('is recorded as stopped the second time it is missing, while a running ad with an end date stays active', async () => {
+      const first = await sync({ ads: [runningAd] }, { gone: { syncTarget } });
+      const missingSince = first.saved['db-ad-gone'].metadata.missingSince;
+      expect(missingSince).toBeTruthy();
+      expect(first.saved['db-ad-gone'].status).toBeUndefined();
+      expect(first.res.stoppedAdsCount).toBe(0);
+
+      const sameCachedAnswer = await sync(null, { gone: { syncTarget, missingSince }, keepCache: true });
+      expect(sameCachedAnswer.res.stoppedAdsCount).toBe(0);
+
+      const { res, saved } = await sync({ ads: [runningAd] });
+      expect(saved['db-ad-running'].status).toBe('active');
+      expect(saved['db-ad-running'].metadata.missingSince).toBeNull();
+      expect(saved['db-ad-gone'].status).toBe('inactive');
+      expect(saved['db-ad-by-hand']).toBeUndefined();
+      expect(res.stoppedAds).toEqual([{ adId: 'ad-gone', headline: 'ad-gone', stoppedAt: '2026-12-25T09:00:00.000Z' }]);
+      expect(res.activeCount).toBe(1);
+      expect(axios.get.mock.calls.at(-1)[1].params.active_status).toBe('all');
+    });
+
+    it.each([
+      ['more pages exist', { ads: [runningAd], pagination: { next_page_token: 'next' } }],
+      ['the provider sent no list', { error: 'temporary problem' }],
+    ])('is left alone when %s', async (_, body) => {
+      const { res, saved } = await sync(body);
+      expect(saved['db-ad-gone']).toBeUndefined();
+      expect(res.stoppedAdsCount).toBe(0);
+    });
+  });
 });

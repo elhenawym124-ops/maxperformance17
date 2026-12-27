@@ -891,7 +891,7 @@ async def create_package(
     Supports any custom age range (age_from..age_to), independent seasonal programs
     (level_number=None, duration_months=None), and auto-resolving or creating a
     named subject/program track via ``subject_name`` when ``subject_id`` is omitted.
-    Owner-approved write tool; idempotent on active package name.
+    Owner-approved write tool; idempotent on active package name + ages + level.
     """
     if not company_id:
         return {"success": False, "error": "no company_id"}
@@ -995,6 +995,12 @@ async def create_package(
         if str(row.get("name") or "").strip().lower() != clean_name.lower():
             continue
         if resolved_subject_id and str(row.get("subjectId") or "") != resolved_subject_id:
+            continue
+        # One camp has a package per age group (or level) under the same name.
+        if any(
+            wanted is not None and str(row.get(field)) != str(wanted)
+            for field, wanted in (("ageFrom", parsed_age_from), ("ageTo", parsed_age_to), ("levelNumber", parsed_level_number))
+        ):
             continue
         return {
             "success": True,

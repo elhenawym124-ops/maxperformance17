@@ -502,7 +502,9 @@ async function ensureCompanyAppInstalled(tx, {
   if (recordAutoInstall) {
     autoInstalledApps.push({
       slug: app.slug,
-      name: app.name
+      name: app.name,
+      pricingModel: requestedPricingModel,
+      monthlyPrice: Number(app.monthlyPrice || 0)
     });
   }
 
@@ -1712,7 +1714,7 @@ exports.installApp = async (req, res) => {
         message: 'ÙŠØ¬Ø¨ ØªØ­Ø¯ÙŠØ¯ Ø§Ù„Ø´Ø±ÙƒØ© Ù„Ø¥ØªÙ…Ø§Ù… Ø§Ù„Ø¹Ù…Ù„ÙŠØ©'
       });
     }
-    const { pricingModel, billingCycle } = req.body;
+    const { pricingModel, billingCycle, maxCost } = req.body;
     const normalizedBillingCycle = String(billingCycle || '').toLowerCase() === 'yearly' ? 'yearly' : 'monthly';
     const isYearly = normalizedBillingCycle === 'yearly';
 
@@ -1809,6 +1811,18 @@ exports.installApp = async (req, res) => {
         // أثناء التجربة المجانية: لا يُخصم أي مبلغ (التثبيت مجاني بالكامل)
         const effectiveCost = isTrialActive ? 0 : cost;
 
+        // The caller (an agent acting from chat) states the most it may spend.
+        // Usage-billed apps, and paid apps this one brings along, cost nothing now but are charged later.
+        const chargedLater = requestedPricingModel === 'PAY_PER_USE' || autoInstalledApps.some((extra) =>
+          extra.pricingModel === 'PAY_PER_USE' || (!isTrialActive && extra.pricingModel === 'SUBSCRIPTION' && extra.monthlyPrice > 0)
+        );
+        if (maxCost != null && (chargedLater || !(effectiveCost <= Number(maxCost)))) {
+          const err = new Error(`تفعيل ${app.name} له تكلفة، وتأكيدها يكون من متجر التطبيقات. لم يُخصم أي مبلغ.`);
+          err.code = 'PRICE_CONFIRMATION_REQUIRED';
+          err.requiredAmount = effectiveCost;
+          throw err;
+        }
+
         if (effectiveCost > 0 && Number(wallet.balance) < effectiveCost) {
           const err = new Error(
             `رصيد المحفظة غير كافٍ. المطلوب: ${effectiveCost} ${wallet.currency}، المتوفر: ${wallet.balance} ${wallet.currency}`
@@ -1847,7 +1861,7 @@ exports.installApp = async (req, res) => {
 
         return {
           installation: appInst,
-          autoInstalledApps
+          autoInstalledApps: autoInstalledApps.map(({ slug: requiredSlug, name }) => ({ slug: requiredSlug, name }))
         };
       });
     });
@@ -1927,6 +1941,15 @@ exports.installApp = async (req, res) => {
         success: false,
         message: error.code === 'REQUIRED_APPS_MISSING' ? 'التطبيقات المطلوبة غير مثبتة' : error.message,
         requiredApps: error.requiredApps
+      });
+    }
+
+    if (error.code === 'PRICE_CONFIRMATION_REQUIRED') {
+      return res.status(400).json({
+        success: false,
+        code: error.code,
+        message: error.message,
+        requiredAmount: error.requiredAmount
       });
     }
 

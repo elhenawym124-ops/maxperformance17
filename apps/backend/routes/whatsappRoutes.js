@@ -271,8 +271,21 @@ router.post('/whatsapp', requireLocalBridgeSecret, async (req, res) => {
                 await WhatsAppMessageHandler.sendText(session.id, jid, message);
             }
         } else if (mediaUrl) {
-            console.log(`🔗 [LOCAL-BRIDGE] Sending image to ${jid}`);
-            result = await WhatsAppMessageHandler.sendImage(session.id, jid, { url: mediaUrl }, message || '', { isAIResponse: true });
+            const isPdf = /\.pdf(?:$|\?)/i.test(String(mediaUrl));
+            if (isPdf) {
+                console.log(`🔗 [LOCAL-BRIDGE] Sending PDF document to ${jid}`);
+                const urlBase = String(mediaUrl).split('?')[0];
+                const fileName = decodeURIComponent(urlBase.split('/').pop() || 'report.pdf');
+                result = await WhatsAppMessageHandler.sendDocument(
+                    session.id,
+                    jid,
+                    { url: mediaUrl, mimetype: 'application/pdf', fileName },
+                    { caption: message || '' }
+                );
+            } else {
+                console.log(`🔗 [LOCAL-BRIDGE] Sending image to ${jid}`);
+                result = await WhatsAppMessageHandler.sendImage(session.id, jid, { url: mediaUrl }, message || '', { isAIResponse: true });
+            }
         } else if (buttons && Array.isArray(buttons) && buttons.length > 0) {
             console.log(`🔗 [LOCAL-BRIDGE] Sending buttons message to ${jid}`);
             result = await WhatsAppMessageHandler.sendButtons(session.id, jid, message, buttons);

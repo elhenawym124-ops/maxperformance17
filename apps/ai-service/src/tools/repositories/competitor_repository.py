@@ -368,7 +368,7 @@ class CompetitorRepository(BaseRepository):
         return [_ad_row(dict(r._mapping)) for r in rows]
 
     async def get_competitors_for_monitoring(
-        self, company_id: str, competitor_id: str | None = None, limit: int = 5
+        self, company_id: str, competitor_id: str | None = None, limit: int = 200
     ) -> list[dict[str, Any]]:
         """Return tracked competitors with URLs + metadata for page snapshot diffing."""
         if not company_id:
