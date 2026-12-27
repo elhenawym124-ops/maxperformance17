@@ -194,6 +194,7 @@ def main():
     adb("root")
     time.sleep(5)
     adb("wait-for-device")
+    shell("settings put global hide_error_dialogs 1")  # a slow launcher must not cover the app
     webview = re.search(r"Current WebView package.*", shell("dumpsys webviewupdate"))
     lines = [f"## Android {shell('getprop ro.build.version.release').strip()}", "", webview[0] if webview else "", ""]
     failed = False
