@@ -1941,6 +1941,47 @@ async function deleteBranch(req, res) {
   }
 }
 
+function parseOptionalBool(value) {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'boolean') return value;
+  const normalized = String(value).trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') return true;
+  if (normalized === 'false' || normalized === '0') return false;
+  return undefined;
+}
+
+async function resolveCompanyPrintDisplayOptions(prisma, companyId, overrides = {}) {
+  let saved = null;
+  try {
+    if (prisma?.orderInvoiceSettings && typeof prisma.orderInvoiceSettings.findUnique === 'function') {
+      saved = await prisma.orderInvoiceSettings.findUnique({
+        where: { companyId },
+        select: {
+          showOrderDate: true,
+          showPrintDate: true,
+          showDateTime: true,
+          splitItemQuantityRows: true,
+        },
+      });
+    }
+  } catch (err) {
+    console.warn('[ShippingPortal] Could not load print display options:', err.message);
+  }
+
+  const pick = (key) => {
+    const override = parseOptionalBool(overrides?.[key]);
+    if (override !== undefined) return override;
+    return Boolean(saved?.[key]);
+  };
+
+  return {
+    showOrderDate: pick('showOrderDate'),
+    showPrintDate: pick('showPrintDate'),
+    showDateTime: pick('showDateTime'),
+    splitItemQuantityRows: pick('splitItemQuantityRows'),
+  };
+}
+
 /**
  * GET /api/v1/shipping-portal/shipments/:id/print
  * GET /api/v1/shipping-portal/shipments/:id/label
@@ -2013,9 +2054,12 @@ async function printShipmentPdf(req, res) {
       console.warn('[ShippingPortal] Print fee deduction warning:', printFeeErr.message);
     }
 
+    const displayOptions = await resolveCompanyPrintDisplayOptions(prisma, companyId, req.query);
+
     const pdfBuffer = await generateShipmentPdf(shipment, {
       template: String(template).toUpperCase(),
       copies: parseInt(copies, 10) || 1,
+      displayOptions,
     });
 
     const filePrefix = String(template).toLowerCase();
@@ -2134,9 +2178,12 @@ async function printBatchShipmentsPdf(req, res) {
       console.warn('[ShippingPortal] Batch print fee deduction warning:', batchFeeErr.message);
     }
 
+    const displayOptions = await resolveCompanyPrintDisplayOptions(prisma, companyId, req.body);
+
     const pdfBuffer = await generateBatchPdf(orderedShipments, {
       template: String(template).toUpperCase(),
       copies: parseInt(copies, 10) || 1,
+      displayOptions,
     });
 
     const filePrefix = String(template).toLowerCase();

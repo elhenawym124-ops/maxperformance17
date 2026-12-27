@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { X, Printer, FileText } from "lucide-react";
 import InvoiceContent from "./InvoiceContent";
+import { WaybillDisplayQuickControls } from "./WaybillDisplayQuickControls";
 import { useInvoiceSettings } from "../../hooks/useInvoiceSettings";
 import { printClean } from "../../utils/printClean";
+import type { OrderDocumentDisplayOptions } from "../../utils/orderDocumentFormatting";
 
 interface InvoiceModalProps {
   invoice: Record<string, unknown>;
@@ -11,6 +13,12 @@ interface InvoiceModalProps {
 
 const InvoiceModal: React.FC<InvoiceModalProps> = ({ invoice, onClose }) => {
   const { settings } = useInvoiceSettings();
+  const [displayOverrides, setDisplayOverrides] = useState<OrderDocumentDisplayOptions>({});
+  const effectiveSettings = useMemo(
+    () => ({ ...settings, ...displayOverrides }),
+    [settings, displayOverrides],
+  );
+  const printedAt = useMemo(() => new Date(), []);
 
   const handlePrint = () => {
     printClean();
@@ -32,7 +40,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ invoice, onClose }) => {
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted sm:hidden print:hidden" />
 
         {/* Header bar */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/60 bg-card px-4 py-3 backdrop-blur-md print:hidden sm:px-5">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card px-4 py-3 backdrop-blur-md print:hidden sm:px-5">
           <div className="flex items-center gap-2.5">
             <div className="flex size-8 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
               <FileText className="size-4" />
@@ -43,7 +51,15 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ invoice, onClose }) => {
               </h2>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <WaybillDisplayQuickControls
+              compact
+              idPrefix="modal-invoice"
+              value={effectiveSettings}
+              onChange={(patch) =>
+                setDisplayOverrides((prev) => ({ ...prev, ...patch }))
+              }
+            />
             <button
               type="button"
               onClick={handlePrint}
@@ -98,11 +114,13 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ invoice, onClose }) => {
               discountReason: (invoice as any).discountReason as string | null,
               totalAmount: invoice.totalAmount as number,
               invoiceNumber: invoice.invoiceNumber as string,
+              issueDate: (invoice.issueDate as string | null) || null,
               notes: (invoice.notes || (invoice.order as any)?.notes) as string | null,
               metadata: invoice.metadata || (invoice.order as any)?.metadata,
               order: {
                 ...((invoice.order as any) || {}),
                 orderNumber: (invoice.order as any)?.orderNumber as string,
+                createdAt: ((invoice.order as any)?.createdAt || invoice.issueDate || null) as string | null,
                 total: (invoice.order as any)?.total,
                 subtotal: (invoice.order as any)?.subtotal,
                 shipping: (invoice.order as any)?.shipping,
@@ -120,7 +138,8 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ invoice, onClose }) => {
                 }>,
               },
             }}
-            settings={settings}
+            settings={effectiveSettings}
+            printedAt={printedAt}
           />
         </div>
       </div>

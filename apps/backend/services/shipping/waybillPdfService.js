@@ -51,6 +51,10 @@ function resolveTemplates(templateParam) {
 async function generateShipmentPdf(shipment, options = {}) {
   const templateList = resolveTemplates(options.template);
   const copies = Math.max(1, Math.min(10, parseInt(options.copies, 10) || 1));
+  const renderOptions = {
+    displayOptions: options.displayOptions || {},
+    printedAt: options.printedAt || new Date(),
+  };
 
   const trackingNumber = shipment.trackingNumber || `TRK-${shipment.id?.slice(-8).toUpperCase() || 'UNKNOWN'}`;
   const qrBuffer = await generateQrBuffer(trackingNumber);
@@ -83,14 +87,14 @@ async function generateShipmentPdf(shipment, options = {}) {
 
         switch (tmpl) {
           case 'INVOICE':
-            renderInvoicePage(doc, shipment, qrBuffer);
+            renderInvoicePage(doc, shipment, qrBuffer, renderOptions);
             break;
           case 'PICKUP_SLIP':
-            renderPickupSlipPage(doc, shipment, qrBuffer);
+            renderPickupSlipPage(doc, shipment, qrBuffer, renderOptions);
             break;
           case 'WAYBILL':
           default:
-            renderWaybillPage(doc, shipment, qrBuffer);
+            renderWaybillPage(doc, shipment, qrBuffer, renderOptions);
             break;
         }
       }
@@ -110,6 +114,8 @@ async function generateWaybillPdf(shipment, options = {}) {
   return generateShipmentPdf(shipment, {
     template: options.template || 'WAYBILL',
     copies: options.copies || 1,
+    displayOptions: options.displayOptions,
+    printedAt: options.printedAt,
   });
 }
 
@@ -134,6 +140,10 @@ async function generateBatchPdf(shipments, options = {}) {
 
   const templateList = resolveTemplates(options.template);
   const copies = Math.max(1, Math.min(10, parseInt(options.copies, 10) || 1));
+  const renderOptions = {
+    displayOptions: options.displayOptions || {},
+    printedAt: options.printedAt || new Date(),
+  };
 
   // Pre-generate QR buffers for all shipments in parallel
   const qrMap = new Map();
@@ -176,14 +186,14 @@ async function generateBatchPdf(shipments, options = {}) {
 
           switch (tmpl) {
             case 'INVOICE':
-              renderInvoicePage(doc, shipment, qrBuf);
+              renderInvoicePage(doc, shipment, qrBuf, renderOptions);
               break;
             case 'PICKUP_SLIP':
-              renderPickupSlipPage(doc, shipment, qrBuf);
+              renderPickupSlipPage(doc, shipment, qrBuf, renderOptions);
               break;
             case 'WAYBILL':
             default:
-              renderWaybillPage(doc, shipment, qrBuf);
+              renderWaybillPage(doc, shipment, qrBuf, renderOptions);
               break;
           }
         }

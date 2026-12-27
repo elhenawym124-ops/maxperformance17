@@ -14,5 +14,7 @@
   "orderCode": "كود الطلب",
   "shippingCode": "كود الشحن",
   "shippingCost": "تكلفة الشحن",
-  "amountToCollect": "المبلغ المحصل"
+  "amountToCollect": "المبلغ المحصل",
+  "orderDate": "تاريخ الطلب",
+  "printDate": "تاريخ الطباعة"
 }

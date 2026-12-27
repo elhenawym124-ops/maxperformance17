@@ -5,6 +5,10 @@ import JsBarcode from "jsbarcode";
 import { resolveCustomFieldsForDisplay } from "./orderCustomFields";
 import { isPersonalDevice } from "./deviceFingerprint";
 import { getCarrierLabel } from "./carrierDisplay";
+import {
+  expandOrderDocumentItems,
+  resolveOrderDocumentDates,
+} from "./orderDocumentFormatting";
 
 export interface SimpleOrderForLabel {
   id: string;
@@ -183,6 +187,10 @@ export function toOrderDetailsType(order: SimpleOrderForLabel): OrderDetailsType
 
 export interface ShippingLabelSettings {
   showCustomFields?: boolean;
+  showOrderDate?: boolean;
+  showPrintDate?: boolean;
+  showDateTime?: boolean;
+  splitItemQuantityRows?: boolean;
   [key: string]: unknown;
 }
 
@@ -192,6 +200,7 @@ export interface PrintShippingLabelOptions {
   companyLogoUrl?: string | null;
   printWindow?: Window | null;
   settings?: ShippingLabelSettings;
+  printedAt?: Date | string;
 }
 
 const escapeHtml = (value: unknown): string =>
@@ -308,8 +317,12 @@ const getStatusLabel = (status?: string) => {
   return labels[String(status || "").toUpperCase()] || normalizeText(status);
 };
 
-function resolveLabelContext(order: OrderDetailsType) {
+function resolveLabelContext(
+  order: OrderDetailsType,
+  settings?: ShippingLabelSettings,
+) {
   const currency = order.currency || "EGP";
+  const splitRows = Boolean(settings?.splitItemQuantityRows);
   const subtotal = order.subtotal != null
     ? Number(order.subtotal)
     : (Array.isArray(order.items)
@@ -329,6 +342,11 @@ function resolveLabelContext(order: OrderDetailsType) {
     Array.isArray(order.items) ? order.items : [],
   );
 
+  const renderPieceBadge = (pieceIndex?: number, pieceCount?: number) =>
+    pieceCount && pieceCount > 1
+      ? ` <span style="font-size:11px;font-weight:800;color:inherit;white-space:nowrap">(${escapeHtml(String(pieceIndex))}/${escapeHtml(String(pieceCount))})</span>`
+      : "";
+
   const itemsRows = [
     ...groupedOrderItems.groups.flatMap((group) => {
       const summaryRow = `
@@ -345,31 +363,32 @@ function resolveLabelContext(order: OrderDetailsType) {
           <td style="padding:4px 6px;text-align:center;font-size:14px;font-weight:900">${escapeHtml(fm(group.total))}</td>
         </tr>
       `;
-      const itemRows = group.items.map(({ item, slotIndex }, itemIndex) => {
+      const itemRows = group.items.flatMap(({ item, slotIndex }, itemIndex) => {
         const slotLabel = `القطعة ${slotIndex || itemIndex + 1}`;
         const resolvedName = `${slotLabel} - ${normalizeText(item.productName) || "منتج"}`;
         const extraDetails = buildItemDetailsText(item);
-        return `
+        const expandedPieces = expandOrderDocumentItems([item], splitRows);
+        return expandedPieces.map((piece) => `
           <tr>
             <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:right">
-              <div style="font-size:13px;font-weight:700;line-height:1.2">${escapeHtml(resolvedName)}</div>
+              <div style="font-size:13px;font-weight:700;line-height:1.2">${escapeHtml(resolvedName)}${renderPieceBadge(piece.__pieceIndex, piece.__pieceCount)}</div>
               ${extraDetails ? `<div style="font-size:12px;font-weight:700;color:#000;margin-top:2px">${escapeHtml(extraDetails)}</div>` : ""}
             </td>
-            <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:center;font-family:monospace;font-size:12px;font-weight:900">${item.productSku ? escapeHtml(item.productSku) : "—"}</td>
-            <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:center;font-size:14px;font-weight:800">${escapeHtml(String(item.quantity))}</td>
-            <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:center;font-size:12px;font-weight:700">${escapeHtml(fm(Number(item.price) || 0))}</td>
-            <td style="padding:4px 6px;text-align:center;font-size:14px;font-weight:900">${escapeHtml(fm(getItemTotal(item)))}</td>
+            <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:center;font-family:monospace;font-size:12px;font-weight:900">${piece.productSku ? escapeHtml(piece.productSku) : "—"}</td>
+            <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:center;font-size:14px;font-weight:800">${escapeHtml(String(piece.quantity))}</td>
+            <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:center;font-size:12px;font-weight:700">${escapeHtml(fm(Number(piece.price) || 0))}</td>
+            <td style="padding:4px 6px;text-align:center;font-size:14px;font-weight:900">${escapeHtml(fm(getItemTotal(piece)))}</td>
           </tr>
-        `;
+        `);
       });
       return [summaryRow, ...itemRows];
     }),
-    ...groupedOrderItems.singles.map((item) => {
+    ...expandOrderDocumentItems(groupedOrderItems.singles, splitRows).map((item) => {
       const extraDetails = buildItemDetailsText(item);
       return `
         <tr>
           <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:right">
-            <div style="font-size:13px;font-weight:700;line-height:1.2">${escapeHtml(normalizeText(item.productName) || "منتج")}</div>
+            <div style="font-size:13px;font-weight:700;line-height:1.2">${escapeHtml(normalizeText(item.productName) || "منتج")}${renderPieceBadge(item.__pieceIndex, item.__pieceCount)}</div>
             ${extraDetails ? `<div style="font-size:12px;font-weight:700;color:#000;margin-top:2px">${escapeHtml(extraDetails)}</div>` : ""}
           </td>
           <td style="padding:4px 6px;border-left:1.5px solid #000;text-align:center;font-family:monospace;font-size:12px;font-weight:900">${item.productSku ? escapeHtml(item.productSku) : "—"}</td>
@@ -390,6 +409,7 @@ function resolveLabelContext(order: OrderDetailsType) {
     total,
     addressText,
     governorate,
+    city,
     curLabel,
     fm,
     itemsRows,
@@ -456,6 +476,15 @@ function buildShippingLabelStyle(): string {
         max-height: 40px;
         max-width: 120px;
         object-fit: contain;
+      }
+      .label-header .sender .label-dates {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: inherit;
+        line-height: 1.25;
       }
       .label-header .barcodes {
         display: flex;
@@ -654,8 +683,23 @@ function buildShippingLabelPageMarkup(
   companyName?: string,
   companyLogoUrl?: string | null,
   settings?: ShippingLabelSettings,
+  printedAt?: Date | string,
 ): string {
-  const ctx = resolveLabelContext(order);
+  const ctx = resolveLabelContext(order, settings);
+  const dateEntries = resolveOrderDocumentDates({
+    orderDate: order.createdAt,
+    printedAt: printedAt ?? new Date(),
+    settings,
+  });
+  const datesMarkup =
+    dateEntries.length > 0
+      ? `<div class="label-dates">${dateEntries
+          .map(
+            (entry) =>
+              `<span data-date-kind="${escapeHtml(entry.kind)}">${escapeHtml(entry.label)}: <span dir="ltr" style="unicode-bidi:embed">${escapeHtml(entry.value)}</span></span>`,
+          )
+          .join("")}</div>`
+      : "";
   const { customFields, displayNotes } = resolveCustomFieldsForDisplay(order, {
     showCustomFields:
       typeof settings?.showCustomFields === "boolean"
@@ -697,6 +741,7 @@ function buildShippingLabelPageMarkup(
           <div class="sender">
             ${companyLogoUrl ? `<img class="company-logo" src="${escapeHtml(companyLogoUrl)}" alt="" />` : ""}
             <div class="company-name">مرسل: ${escapeHtml(companyName || "منصة MaxP")}</div>
+            ${datesMarkup}
           </div>
           <div class="barcodes">
             ${shippingBarcode}
@@ -804,6 +849,7 @@ export function buildSingleLabelDocument(
   companyName?: string,
   companyLogoUrl?: string | null,
   settings?: ShippingLabelSettings,
+  printedAt?: Date | string,
 ): string {
   return `
     <!DOCTYPE html>
@@ -815,7 +861,7 @@ export function buildSingleLabelDocument(
         ${buildShippingLabelStyle()}
       </head>
       <body>
-        ${buildShippingLabelPageMarkup(order, companyName, companyLogoUrl, settings)}
+        ${buildShippingLabelPageMarkup(order, companyName, companyLogoUrl, settings, printedAt)}
       </body>
     </html>
   `;
@@ -826,9 +872,11 @@ function buildMultiLabelDocument(
   companyName?: string,
   companyLogoUrl?: string | null,
   settings?: ShippingLabelSettings,
+  printedAt?: Date | string,
 ): string {
+  const frozenPrintTime = printedAt ?? new Date();
   const pages = orders.map((order) => {
-    return `<div class="page-break">${buildShippingLabelPageMarkup(order, companyName, companyLogoUrl, settings)}</div>`;
+    return `<div class="page-break">${buildShippingLabelPageMarkup(order, companyName, companyLogoUrl, settings, frozenPrintTime)}</div>`;
   }).join("\n");
 
   return `
@@ -864,11 +912,12 @@ export const printSingleShippingLabel = async ({
   companyLogoUrl,
   printWindow,
   settings,
+  printedAt,
 }: PrintShippingLabelOptions) => {
   const targetWindow = printWindow || window.open("", "_blank");
   if (!targetWindow) throw new Error("فشل في فتح نافذة جديدة للطباعة");
 
-  writeAndPrint(targetWindow, buildSingleLabelDocument(order, companyName, companyLogoUrl, settings));
+  writeAndPrint(targetWindow, buildSingleLabelDocument(order, companyName, companyLogoUrl, settings, printedAt));
   return true;
 };
 
@@ -878,6 +927,7 @@ export interface PrintMultipleShippingLabelsOptions {
   companyLogoUrl?: string | null;
   printWindow?: Window | null;
   settings?: ShippingLabelSettings;
+  printedAt?: Date | string;
 }
 
 export const printMultipleShippingLabels = async ({
@@ -886,10 +936,11 @@ export const printMultipleShippingLabels = async ({
   companyLogoUrl,
   printWindow,
   settings,
+  printedAt,
 }: PrintMultipleShippingLabelsOptions) => {
   const targetWindow = printWindow || window.open("", "_blank");
   if (!targetWindow) throw new Error("فشل في فتح نافذة جديدة للطباعة");
 
-  writeAndPrint(targetWindow, buildMultiLabelDocument(orders, companyName, companyLogoUrl, settings));
+  writeAndPrint(targetWindow, buildMultiLabelDocument(orders, companyName, companyLogoUrl, settings, printedAt));
   return true;
 };

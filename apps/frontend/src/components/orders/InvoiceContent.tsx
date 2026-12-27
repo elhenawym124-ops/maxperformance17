@@ -1,8 +1,13 @@
-import React from "react";
+import React, { useMemo } from "react";
 import i18n from "../../i18n";
 import InvoiceBarcode from "./InvoiceBarcode";
 import { resolveCustomFieldsForDisplay } from "../../utils/orderCustomFields";
 import { isPostPurchaseOfferItem } from "../../utils/postPurchaseOfferBadge";
+import {
+  expandOrderDocumentItems,
+  resolveOrderDocumentDates,
+  type ExpandedDocumentItem,
+} from "../../utils/orderDocumentFormatting";
 
 export type { InvoicePrintSettings } from "../../types/invoiceSettings";
 export { DEFAULT_INVOICE_SETTINGS } from "../../types/invoiceSettings";
@@ -52,6 +57,7 @@ const resolveItemCode = (item: InvoiceItem): string | null => {
 export interface InvoiceData {
   id?: string;
   invoiceNumber?: string;
+  issueDate?: string | null;
   companyName: string;
   companyPhone?: string | null;
   companyLogo?: string | null;
@@ -74,6 +80,7 @@ export interface InvoiceData {
   metadata?: any;
   order?: {
     orderNumber?: string;
+    createdAt?: string | null;
     status?: string;
     trackingNumber?: string | null;
     turboTrackingNumber?: string | null;
@@ -91,7 +98,7 @@ export interface InvoicePageInfo {
   totalPages: number;
   isFirst: boolean;
   isLast: boolean;
-  chunkItems: InvoiceItem[];
+  chunkItems: Array<ExpandedDocumentItem<InvoiceItem>>;
 }
 
 interface InvoiceContentProps {
@@ -101,6 +108,7 @@ interface InvoiceContentProps {
   page?: InvoicePageInfo;
   /** Products-table density for tight labels — 1 keeps the default sizing. */
   fitScale?: number;
+  printedAt?: Date | string;
 }
 
 const parseNumber = (v: number | string | null | undefined): number => Number(v || 0);
@@ -136,8 +144,15 @@ export const ITEMS_PER_PAGE = 7;
  * The print cell has a fixed height with `overflow: hidden`, so anything above
  * `itemsPerPage` rows would be silently clipped instead of printed.
  */
-export function getInvoicePages(invoice: InvoiceData, itemsPerPage: number = ITEMS_PER_PAGE): InvoicePageInfo[] {
-  const all = invoice.order?.orderItems || [];
+export function getInvoicePages(
+  invoice: InvoiceData,
+  itemsPerPage: number = ITEMS_PER_PAGE,
+  options?: { splitItemQuantityRows?: boolean },
+): InvoicePageInfo[] {
+  const all = expandOrderDocumentItems(
+    invoice.order?.orderItems || [],
+    Boolean(options?.splitItemQuantityRows),
+  );
   const perSlot = Number.isFinite(itemsPerPage) && itemsPerPage > 0 ? Math.floor(itemsPerPage) : all.length;
   if (perSlot <= 0 || all.length <= perSlot) {
     return [{ pageIndex: 0, totalPages: 1, isFirst: true, isLast: true, chunkItems: all }];
@@ -152,19 +167,34 @@ export function getInvoicePages(invoice: InvoiceData, itemsPerPage: number = ITE
   }));
 }
 
-const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, compact = false, page, fitScale = 1 }) => {
+const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, compact = false, page, fitScale = 1, printedAt }) => {
   const s: InvoicePrintSettings = { ...DEFAULT_INVOICE_SETTINGS, ...(ps || {}) };
   const currency = invoice.currency || "EGP";
   // Product rows shrink (never grow) so a tight label can still hold every item.
   const k = compact ? Math.min(1, Math.max(0.4, fitScale)) : 1;
   const rowPad = compact ? `${4 * k}px ${6 * k}px` : "4px 6px";
   const cellFs = (base: number) => (compact ? `${Math.round(base * k * 10) / 10}px` : undefined);
-  
-  // Total calculation
-  const items = page?.chunkItems ?? (invoice.order?.orderItems || []);
-  const calculatedItemsSubtotal = items.length > 0
-    ? items.reduce((sum, item) => sum + getItemTotal(item), 0)
+  const resolvedPrintedAt = useMemo(() => printedAt ?? new Date(), [printedAt]);
+
+  // Total calculation (always based on the full order items list, never only one page chunk)
+  const allOrderItems = invoice.order?.orderItems || [];
+  const items: Array<ExpandedDocumentItem<InvoiceItem>> =
+    page?.chunkItems ?? expandOrderDocumentItems(allOrderItems, Boolean(s.splitItemQuantityRows));
+  const calculatedItemsSubtotal = allOrderItems.length > 0
+    ? allOrderItems.reduce((sum, item) => sum + getItemTotal(item), 0)
     : parseNumber(invoice.subtotal);
+
+  const isEn = Boolean(i18n.language && i18n.language.startsWith("en"));
+  const dateEntries = resolveOrderDocumentDates({
+    orderDate: invoice.order?.createdAt || invoice.issueDate,
+    printedAt: resolvedPrintedAt,
+    settings: s,
+    labels: {
+      orderDate: i18n.t("invoiceContent.orderDate", { defaultValue: "تاريخ الطلب" }),
+      printDate: i18n.t("invoiceContent.printDate", { defaultValue: "تاريخ الطباعة" }),
+    },
+    isEnglish: isEn,
+  });
 
   const rawOrder = invoice.order as any;
   const orderSubtotal = rawOrder?.subtotal != null ? parseNumber(rawOrder.subtotal) : null;
@@ -291,6 +321,29 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
               >
                 شركة الشحن: {invoice.order?.carrierName || (invoice.order?.carrierProviderKey ? invoice.order.carrierProviderKey : "غير محددة")}
               </div>
+              {dateEntries.length > 0 && (
+                <div
+                  data-testid="invoice-dates-bar"
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: compact ? "2px 8px" : "2px 12px",
+                    fontSize: compact ? "10px" : "11.5px",
+                    fontWeight: 700,
+                    color: "inherit",
+                    lineHeight: 1.25,
+                  }}
+                >
+                  {dateEntries.map((entry) => (
+                    <span key={entry.kind} data-testid={`invoice-date-${entry.kind}`}>
+                      {entry.label}:{" "}
+                      <span dir="ltr" style={{ unicodeBidi: "embed" }}>
+                        {entry.value}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              )}
            </div>
            <div style={{ display: "flex", gap: "12px", alignItems: "center", justifyContent: "center" }}>
              {showOrderBarcode && (
@@ -410,6 +463,20 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                            : {}),
                        }}>
                          {item.productName}
+                         {item.__pieceCount && item.__pieceCount > 1 && (
+                           <span
+                             data-testid="item-piece-badge"
+                             style={{
+                               fontSize: compact ? "10px" : "11px",
+                               fontWeight: 800,
+                               color: "inherit",
+                               marginInlineStart: "4px",
+                               whiteSpace: "nowrap",
+                             }}
+                           >
+                             ({item.__pieceIndex}/{item.__pieceCount})
+                           </span>
+                         )}
                          {compact && (item.productColor || item.productSize) && (
                            <span style={{ fontSize: `${Math.round(10 * k * 10) / 10}px`, fontWeight: 700 }}>
                              {" · "}

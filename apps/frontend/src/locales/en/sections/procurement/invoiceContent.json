@@ -14,5 +14,7 @@
   "orderCode": "Order Code",
   "shippingCode": "Shipping Code",
   "shippingCost": "Shipping Cost",
-  "amountToCollect": "Amount to Collect"
+  "amountToCollect": "Amount to Collect",
+  "orderDate": "Order Date",
+  "printDate": "Print Date"
 }

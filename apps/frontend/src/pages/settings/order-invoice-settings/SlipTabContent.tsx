@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
+  CalendarClock,
   FileSpreadsheet,
   PackageCheck,
   ScanText,
@@ -17,6 +18,13 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { SettingsSection } from "../components/SettingsPagePrimitives";
 import { ToggleCard } from "./ToggleCard";
+import {
+  dateModeToFlags,
+  getDocumentDateMode,
+  getItemQuantityMode,
+  type DocumentDateDisplayMode,
+  type ItemQuantityDisplayMode,
+} from "../../../utils/orderDocumentFormatting";
 import type { SlipSettings } from "./types";
 
 export interface SlipTabContentProps {
@@ -33,6 +41,9 @@ export function SlipTabContent({
   onUpdateSlip,
 }: SlipTabContentProps) {
   const { t } = useTranslation();
+  const dateMode = getDocumentDateMode(slip);
+  const quantityMode = getItemQuantityMode(slip);
+  const hasDateEnabled = dateMode !== "none";
 
   return (
     <div className="space-y-5 pt-0">
@@ -181,6 +192,130 @@ export function SlipTabContent({
           </div>
         </SettingsSection>
       </div>
+
+      {/* Waybill Dates & Quantity Display */}
+      <SettingsSection
+        icon={CalendarClock}
+        title={t(
+          "orderInvoiceSettings.waybillOptionsTitle",
+          "خيارات التاريخ والكميات في بوليصة التجهيز والشحن"
+        )}
+        description=""
+        accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/15 dark:text-primary"
+        surfaceClassName="bg-white/90 dark:bg-muted"
+      >
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <div className="min-w-0 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="slip-date-mode">
+                {t(
+                  "orderInvoiceSettings.dateDisplayLabel",
+                  "التاريخ الظاهر على البوليصة"
+                )}
+              </Label>
+              <Select
+                value={dateMode}
+                onValueChange={(value) =>
+                  onUpdateSlip(dateModeToFlags(value as DocumentDateDisplayMode))
+                }
+              >
+                <SelectTrigger
+                  id="slip-date-mode"
+                  aria-label={t(
+                    "orderInvoiceSettings.dateDisplayLabel",
+                    "التاريخ الظاهر على البوليصة"
+                  )}
+                  className="h-11 w-full min-w-0 rounded-xl"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">
+                    {t("orderInvoiceSettings.dateDisplayNone", "بدون تاريخ")}
+                  </SelectItem>
+                  <SelectItem value="order">
+                    {t(
+                      "orderInvoiceSettings.dateDisplayOrder",
+                      "تاريخ الطلب فقط"
+                    )}
+                  </SelectItem>
+                  <SelectItem value="print">
+                    {t(
+                      "orderInvoiceSettings.dateDisplayPrint",
+                      "تاريخ الطباعة فقط"
+                    )}
+                  </SelectItem>
+                  <SelectItem value="both">
+                    {t(
+                      "orderInvoiceSettings.dateDisplayBoth",
+                      "تاريخ الطلب وتاريخ الطباعة معاً"
+                    )}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className={hasDateEnabled ? "" : "opacity-55 pointer-events-none"}>
+              <ToggleCard
+                title={t(
+                  "orderInvoiceSettings.showDateTimeLabel",
+                  "تضمين الوقت مع التاريخ"
+                )}
+                description=""
+                checked={Boolean(slip.showDateTime)}
+                onCheckedChange={(checked) =>
+                  onUpdateSlip({ showDateTime: checked })
+                }
+              />
+            </div>
+          </div>
+
+          <div className="min-w-0 space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="slip-quantity-mode">
+                {t(
+                  "orderInvoiceSettings.quantityDisplayLabel",
+                  "طريقة عرض عدد القطع في الجدول"
+                )}
+              </Label>
+              <Select
+                value={quantityMode}
+                onValueChange={(value) =>
+                  onUpdateSlip({
+                    splitItemQuantityRows:
+                      (value as ItemQuantityDisplayMode) === "split",
+                  })
+                }
+              >
+                <SelectTrigger
+                  id="slip-quantity-mode"
+                  aria-label={t(
+                    "orderInvoiceSettings.quantityDisplayLabel",
+                    "طريقة عرض عدد القطع في الجدول"
+                  )}
+                  className="h-11 w-full min-w-0 rounded-xl"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="grouped">
+                    {t(
+                      "orderInvoiceSettings.quantityDisplayGrouped",
+                      "صف واحد مكتوب فيه العدد (الافتراضي)"
+                    )}
+                  </SelectItem>
+                  <SelectItem value="split">
+                    {t(
+                      "orderInvoiceSettings.quantityDisplaySplit",
+                      "كل قطعة في صف منفصل (العدد = 1 لكل صف)"
+                    )}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+      </SettingsSection>
 
       {/* Instructions & Notes */}
       <SettingsSection

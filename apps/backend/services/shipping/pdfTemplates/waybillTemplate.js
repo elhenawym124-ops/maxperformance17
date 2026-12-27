@@ -13,6 +13,8 @@ const {
   drawOuterBorder,
   drawBanner,
   drawDivider,
+  fitLine,
+  resolvePdfDateEntries,
 } = require('./pdfShared');
 const { getCarrierLabel } = require('../../../utils/carrierLabels');
 
@@ -21,8 +23,9 @@ const { getCarrierLabel } = require('../../../utils/carrierLabels');
  * @param {PDFDocument} doc
  * @param {Object} shipment
  * @param {Buffer|null} qrBuffer
+ * @param {Object} [options]
  */
-function renderWaybillPage(doc, shipment, qrBuffer) {
+function renderWaybillPage(doc, shipment, qrBuffer, options = {}) {
   ensureArabicFont(doc);
   drawOuterBorder(doc);
 
@@ -63,18 +66,12 @@ function renderWaybillPage(doc, shipment, qrBuffer) {
 
   // Right half: Governorate (Destination)
   ensureArabicFont(doc);
-  doc.fontSize(10).fillColor('#0f172a')
-    .text(`${AR('الوجهة / Dest:')} ${AR(govText + cityText)}`, MARGIN + CONTENT_WIDTH / 2, divY1 + 6, {
-      align: 'right',
-      width: CONTENT_WIDTH / 2 - 6,
-    });
+  doc.fillColor('#0f172a');
+  fitLine(doc, AR(`الوجهة / Dest: ${govText + cityText}`), MARGIN + CONTENT_WIDTH / 2, divY1 + 6, { width: CONTENT_WIDTH / 2 - 6, size: 10 });
 
   // Left half: Order reference
-  doc.fontSize(8.5).fillColor('#334155')
-    .text(`${AR('الطلب / Order:')} ${orderRef}`, MARGIN + 6, divY1 + 7, {
-      align: 'left',
-      width: CONTENT_WIDTH / 2 - 10,
-    });
+  doc.fillColor('#334155');
+  fitLine(doc, AR(`الطلب / Order: ${orderRef}`), MARGIN + 6, divY1 + 7, { width: CONTENT_WIDTH / 2 - 10, size: 8.5, align: 'left' });
 
   // Divider 2
   const divY2 = divY1 + 24;
@@ -92,15 +89,15 @@ function renderWaybillPage(doc, shipment, qrBuffer) {
   const recAddress = `${shipment.destinationAddress || '—'}${shipment.destinationCity ? ` - ${shipment.destinationCity}` : ''}`;
 
   doc.fontSize(9.5).fillColor('#09090b')
-    .text(`${AR('الاسم / Name:')} ${AR(recName)}`, MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
+    .text(AR(`الاسم / Name: ${recName}`), MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
 
   curY += 13;
   doc.fontSize(9).fillColor('#09090b')
-    .text(`${AR('الهاتف / Phone:')} ${recPhone}${recPhone2}`, MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
+    .text(AR(`الهاتف / Phone: ${recPhone}${recPhone2}`), MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
 
   curY += 13;
   doc.fontSize(8.5).fillColor('#1e293b')
-    .text(`${AR('العنوان / Address:')} ${AR(recAddress)}`, MARGIN + 6, curY, {
+    .text(AR(`العنوان / Address: ${recAddress}`), MARGIN + 6, curY, {
       align: 'right',
       width: CONTENT_WIDTH - 12,
       lineGap: 2,
@@ -121,7 +118,7 @@ function renderWaybillPage(doc, shipment, qrBuffer) {
   const sndAddress = shipment.senderAddress || shipment.company?.address || '—';
 
   doc.fontSize(8).fillColor('#1e293b')
-    .text(`${AR(sndName)} | ${sndPhone} | ${AR(sndAddress)}`, MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
+    .text(AR(`${sndName} | ${sndPhone} | ${sndAddress}`), MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
 
   // Divider 4
   curY += 18;
@@ -131,17 +128,17 @@ function renderWaybillPage(doc, shipment, qrBuffer) {
   curY += 4;
   const weightVal = shipment.actualWeight || shipment.weight || 1;
   const piecesVal = shipment.pieces || 1;
-  const fragileText = shipment.isFragile ? AR('قابل للكسر (Fragile) ⚠️') : AR('طبيعي (Standard)');
-  const openText = shipment.allowOpenPackage ? AR('مسموح الفتح (Open Allowed)') : AR('ممنوع الفتح (No Open)');
+  const fragileText = shipment.isFragile ? 'قابل للكسر (Fragile) ⚠️' : 'طبيعي (Standard)';
+  const openText = shipment.allowOpenPackage ? 'مسموح الفتح (Open Allowed)' : 'ممنوع الفتح (No Open)';
 
   doc.fontSize(7.5).fillColor('#475569')
-    .text(`${AR('الوزن:')} ${weightVal} kg | ${AR('القطع:')} ${piecesVal} | ${fragileText} | ${openText}`,
+    .text(AR(`الوزن: ${weightVal} kg | القطع: ${piecesVal} | ${fragileText} | ${openText}`),
       MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
 
   if (shipment.contentDescription) {
     curY += 12;
     doc.fontSize(7).fillColor('#64748b')
-      .text(`${AR('الوصف / Description:')} ${AR(shipment.contentDescription)}`, MARGIN + 6, curY, {
+      .text(AR(`الوصف / Description: ${shipment.contentDescription}`), MARGIN + 6, curY, {
         align: 'right',
         width: CONTENT_WIDTH - 12,
       });
@@ -151,7 +148,25 @@ function renderWaybillPage(doc, shipment, qrBuffer) {
   if (shipment.branch) {
     curY += 11;
     doc.fontSize(7).fillColor('#0284c7')
-      .text(`${AR('الفرع / Hub:')} ${AR(shipment.branch.name)} (${shipment.branch.code || ''})`, MARGIN + 6, curY, {
+      .text(AR(`الفرع / Hub: ${shipment.branch.name} (${shipment.branch.code || ''})`), MARGIN + 6, curY, {
+        align: 'right',
+        width: CONTENT_WIDTH - 12,
+      });
+  }
+
+  // Optional Order Date & Print Date line
+  const dateEntries = resolvePdfDateEntries(
+    shipment,
+    options.displayOptions,
+    options.printedAt,
+  );
+  if (dateEntries.length > 0) {
+    curY += 12;
+    const dateLine = dateEntries
+      .map((entry) => `${entry.labelAr} ${entry.value}`)
+      .join('  |  ');
+    doc.fontSize(7).fillColor('#334155')
+      .text(AR(dateLine), MARGIN + 6, curY, {
         align: 'right',
         width: CONTENT_WIDTH - 12,
       });

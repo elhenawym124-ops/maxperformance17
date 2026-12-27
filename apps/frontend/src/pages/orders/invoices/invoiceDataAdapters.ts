@@ -9,6 +9,7 @@ import {
 export interface ApiInvoice {
   id: string;
   invoiceNumber: string;
+  issueDate?: string | null;
   subtotal: number;
   tax: number;
   shipping: number;
@@ -30,6 +31,7 @@ export interface ApiInvoice {
   metadata?: any;
   order: {
     orderNumber: string;
+    createdAt?: string | null;
     trackingNumber?: string | null;
     providerKey?: string | null;
     shippingCompanyId?: string | null;
@@ -90,6 +92,7 @@ export function toInvoiceData(inv: ApiInvoice): InvoiceData {
   return {
     id: inv.id,
     invoiceNumber: inv.invoiceNumber,
+    issueDate: inv.issueDate || null,
     companyName: inv.companyName,
     companyPhone: inv.companyPhone,
     companyLogo: inv.companyLogo,
@@ -117,6 +120,7 @@ export function toInvoiceData(inv: ApiInvoice): InvoiceData {
     metadata: inv.order?.metadata || inv.metadata || null,
     order: {
       orderNumber: inv.order?.orderNumber,
+      createdAt: inv.order?.createdAt || inv.issueDate || null,
       total: (inv.order as any)?.total != null ? (inv.order as any).total : inv.totalAmount,
       subtotal: (inv.order as any)?.subtotal != null ? (inv.order as any).subtotal : inv.subtotal,
       shipping: (inv.order as any)?.shipping != null ? (inv.order as any).shipping : inv.shipping,
@@ -218,6 +222,7 @@ export function guestOrderToInvoiceData(guest: GuestOrderPrint, company: GuestPr
   return {
     id: guest.id,
     invoiceNumber: guest.orderNumber,
+    issueDate: guest.createdAt || null,
     companyName: company.companyName,
     companyPhone: company.companyPhone,
     companyLogo: company.companyLogo,
@@ -239,6 +244,7 @@ export function guestOrderToInvoiceData(guest: GuestOrderPrint, company: GuestPr
     metadata: guest.metadata || null,
     order: {
       orderNumber: guest.orderNumber,
+      createdAt: guest.createdAt || null,
       trackingNumber: guest.trackingNumber || guest.turboTrackingNumber || null,
       turboTrackingNumber: guest.turboTrackingNumber,
       carrierName: guestCarrierName,

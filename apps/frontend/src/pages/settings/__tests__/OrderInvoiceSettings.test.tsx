@@ -64,6 +64,10 @@ const mockInvoiceData = {
   showBarcodeOrderCode: true,
   showBarcodeShippingCode: true,
   showCustomFields: false,
+  showOrderDate: false,
+  showPrintDate: false,
+  showDateTime: false,
+  splitItemQuantityRows: false,
 };
 
 const mockCompanyData = {
@@ -177,13 +181,24 @@ describe("OrderInvoiceSettings Component", () => {
       expect(screen.getByText("orderInvoiceSettings.k_96")).toBeTruthy();
     });
 
+    expect(
+      screen.getByText("خيارات التاريخ والكميات في بوليصة التجهيز والشحن")
+    ).toBeTruthy();
+    expect(screen.getByLabelText("التاريخ الظاهر على البوليصة")).toBeTruthy();
+    expect(screen.getByLabelText("طريقة عرض عدد القطع في الجدول")).toBeTruthy();
+
     const saveBtn = screen.getByText("orderInvoiceSettings.k_96");
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
       expect(apiClient.put).toHaveBeenCalledWith(
         "/order-invoice-settings",
-        expect.any(Object)
+        expect.objectContaining({
+          showOrderDate: false,
+          showPrintDate: false,
+          showDateTime: false,
+          splitItemQuantityRows: false,
+        })
       );
       expect(apiClient.put).toHaveBeenCalledWith(
         "/companies/c-123",

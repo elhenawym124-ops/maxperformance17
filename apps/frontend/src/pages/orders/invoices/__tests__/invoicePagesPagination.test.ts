@@ -55,4 +55,28 @@ describe("getInvoicePages", () => {
     expect(pages).toHaveLength(1);
     expect(pages[0].chunkItems).toHaveLength(0);
   });
+
+  it("paginates expanded per-piece rows when splitItemQuantityRows is enabled", () => {
+    const multiQtyInvoice: InvoiceData = {
+      companyName: "سوان",
+      customerName: "عميل",
+      paymentStatus: "PENDING",
+      order: {
+        orderNumber: "ORD-QTY",
+        orderItems: [
+          { id: "item-a", productName: "منتج أ", quantity: 3, price: 100, total: 300 },
+          { id: "item-b", productName: "منتج ب", quantity: 3, price: 200, total: 600 },
+        ],
+      },
+    };
+
+    const groupedPages = getInvoicePages(multiQtyInvoice, 4, { splitItemQuantityRows: false });
+    expect(groupedPages).toHaveLength(1);
+    expect(groupedPages[0].chunkItems).toHaveLength(2);
+
+    const splitPages = getInvoicePages(multiQtyInvoice, 4, { splitItemQuantityRows: true });
+    expect(splitPages).toHaveLength(2);
+    expect(splitPages.map((p) => p.chunkItems.length)).toEqual([4, 2]);
+    expect(splitPages.flatMap((p) => p.chunkItems).every((item) => item.quantity === 1)).toBe(true);
+  });
 });

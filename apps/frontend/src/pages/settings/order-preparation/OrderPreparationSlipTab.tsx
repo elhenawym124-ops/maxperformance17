@@ -20,6 +20,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ToggleRow } from "./ToggleRow";
 import { OrderPreparationSlipLivePreview } from "./OrderPreparationSlipLivePreview";
+import {
+  dateModeToFlags,
+  getDocumentDateMode,
+  getItemQuantityMode,
+  type DocumentDateDisplayMode,
+  type ItemQuantityDisplayMode,
+} from "../../../utils/orderDocumentFormatting";
 import type { PreparationSlipDocumentSettings } from "./types";
 
 export interface OrderPreparationSlipTabProps {
@@ -72,6 +79,16 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
   slipDocument,
   onUpdateSlip,
 }) => {
+  const dateMode = getDocumentDateMode(slipDocument);
+  const quantityMode = getItemQuantityMode(slipDocument);
+  const hasDateEnabled = dateMode !== "none";
+
+  const handleDateModeChange = (mode: DocumentDateDisplayMode) => {
+    const flags = dateModeToFlags(mode);
+    onUpdateSlip("showOrderDate", flags.showOrderDate);
+    onUpdateSlip("showPrintDate", flags.showPrintDate);
+  };
+
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       {/* Settings Form Column */}
@@ -204,6 +221,70 @@ export const OrderPreparationSlipTab: React.FC<OrderPreparationSlipTabProps> = (
                   <span>{item.label}</span>
                 </label>
               ))}
+            </div>
+          </div>
+
+          <Separator className="border-border/80 dark:border-border" />
+
+          {/* Dates & Quantity Row Display */}
+          <div className="space-y-4">
+            <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">
+              التاريخ والكميات
+            </Label>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-foreground dark:text-muted-foreground">
+                  التاريخ الظاهر على البوليصة
+                </Label>
+                <Select
+                  value={dateMode}
+                  onValueChange={(v) =>
+                    handleDateModeChange(v as DocumentDateDisplayMode)
+                  }
+                >
+                  <SelectTrigger className="border-border dark:border-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">بدون تاريخ</SelectItem>
+                    <SelectItem value="order">تاريخ الطلب فقط</SelectItem>
+                    <SelectItem value="print">تاريخ الطباعة فقط</SelectItem>
+                    <SelectItem value="both">تاريخ الطلب وتاريخ الطباعة معاً</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-foreground dark:text-muted-foreground">
+                  طريقة عرض عدد القطع في الجدول
+                </Label>
+                <Select
+                  value={quantityMode}
+                  onValueChange={(v) =>
+                    onUpdateSlip(
+                      "splitItemQuantityRows",
+                      (v as ItemQuantityDisplayMode) === "split",
+                    )
+                  }
+                >
+                  <SelectTrigger className="border-border dark:border-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="grouped">صف واحد مكتوب فيه العدد</SelectItem>
+                    <SelectItem value="split">كل قطعة في صف منفصل (العدد = 1)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className={hasDateEnabled ? "" : "opacity-55 pointer-events-none"}>
+              <ToggleRow
+                title="تضمين الوقت"
+                checked={Boolean(slipDocument.showDateTime)}
+                onChange={(v) => onUpdateSlip("showDateTime", v)}
+              />
             </div>
           </div>
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
+  CalendarClock,
   Mail,
   Palette,
   ScanText,
@@ -13,10 +14,18 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { SettingsSection } from "../components/SettingsPagePrimitives";
 import { ToggleCard } from "./ToggleCard";
+import {
+  dateModeToFlags,
+  getDocumentDateMode,
+  getItemQuantityMode,
+  type DocumentDateDisplayMode,
+  type ItemQuantityDisplayMode,
+} from "../../../utils/orderDocumentFormatting";
 import {
   statuses,
   type InvoiceSettings,
@@ -38,6 +47,9 @@ export function InvoiceTabContent({
   onUpdateInvoice,
 }: InvoiceTabContentProps) {
   const { t } = useTranslation();
+  const dateMode = getDocumentDateMode(invoice);
+  const quantityMode = getItemQuantityMode(invoice);
+  const hasDateEnabled = dateMode !== "none";
 
   return (
     <div className="space-y-5 pt-0">
@@ -296,6 +308,134 @@ export function InvoiceTabContent({
           </div>
         </SettingsSection>
       </div>
+
+      {/* Waybill / Preparation Slip Dates & Quantity Display */}
+      <SettingsSection
+        icon={CalendarClock}
+        title={t(
+          "orderInvoiceSettings.waybillOptionsTitle",
+          "خيارات التاريخ والكميات في بوليصة التجهيز والشحن"
+        )}
+        description=""
+        accentClassName="bg-primary/10 text-primary ring-primary/70 dark:bg-primary/15 dark:text-primary"
+        surfaceClassName="bg-white/90 dark:bg-muted"
+      >
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          {/* Date display options */}
+          <div className="min-w-0 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="waybill-date-mode">
+                {t(
+                  "orderInvoiceSettings.dateDisplayLabel",
+                  "التاريخ الظاهر على البوليصة"
+                )}
+              </Label>
+              <Select
+                value={dateMode}
+                onValueChange={(value) =>
+                  onUpdateInvoice(
+                    dateModeToFlags(value as DocumentDateDisplayMode)
+                  )
+                }
+              >
+                <SelectTrigger
+                  id="waybill-date-mode"
+                  aria-label={t(
+                    "orderInvoiceSettings.dateDisplayLabel",
+                    "التاريخ الظاهر على البوليصة"
+                  )}
+                  className="h-11 w-full min-w-0 rounded-xl"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">
+                    {t("orderInvoiceSettings.dateDisplayNone", "بدون تاريخ")}
+                  </SelectItem>
+                  <SelectItem value="order">
+                    {t(
+                      "orderInvoiceSettings.dateDisplayOrder",
+                      "تاريخ الطلب فقط"
+                    )}
+                  </SelectItem>
+                  <SelectItem value="print">
+                    {t(
+                      "orderInvoiceSettings.dateDisplayPrint",
+                      "تاريخ الطباعة فقط"
+                    )}
+                  </SelectItem>
+                  <SelectItem value="both">
+                    {t(
+                      "orderInvoiceSettings.dateDisplayBoth",
+                      "تاريخ الطلب وتاريخ الطباعة معاً"
+                    )}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className={hasDateEnabled ? "" : "opacity-55 pointer-events-none"}>
+              <ToggleCard
+                title={t(
+                  "orderInvoiceSettings.showDateTimeLabel",
+                  "تضمين الوقت مع التاريخ"
+                )}
+                description=""
+                checked={Boolean(invoice.showDateTime)}
+                onCheckedChange={(checked) =>
+                  onUpdateInvoice({ showDateTime: checked })
+                }
+              />
+            </div>
+          </div>
+
+          {/* Quantity row display options */}
+          <div className="min-w-0 space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="waybill-quantity-mode">
+                {t(
+                  "orderInvoiceSettings.quantityDisplayLabel",
+                  "طريقة عرض عدد القطع في الجدول"
+                )}
+              </Label>
+              <Select
+                value={quantityMode}
+                onValueChange={(value) =>
+                  onUpdateInvoice({
+                    splitItemQuantityRows:
+                      (value as ItemQuantityDisplayMode) === "split",
+                  })
+                }
+              >
+                <SelectTrigger
+                  id="waybill-quantity-mode"
+                  aria-label={t(
+                    "orderInvoiceSettings.quantityDisplayLabel",
+                    "طريقة عرض عدد القطع في الجدول"
+                  )}
+                  className="h-11 w-full min-w-0 rounded-xl"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="grouped">
+                    {t(
+                      "orderInvoiceSettings.quantityDisplayGrouped",
+                      "صف واحد مكتوب فيه العدد (الافتراضي)"
+                    )}
+                  </SelectItem>
+                  <SelectItem value="split">
+                    {t(
+                      "orderInvoiceSettings.quantityDisplaySplit",
+                      "كل قطعة في صف منفصل (العدد = 1 لكل صف)"
+                    )}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+      </SettingsSection>
     </div>
   );
 }

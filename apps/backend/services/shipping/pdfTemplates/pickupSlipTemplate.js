@@ -8,6 +8,7 @@ const {
   CONTENT_WIDTH,
   CONTENT_HEIGHT,
   AR,
+  formatPdfDate,
   ensureArabicFont,
   drawCode128,
   drawOuterBorder,
@@ -35,7 +36,7 @@ function renderPickupSlipPage(doc, shipment, qrBuffer) {
 
   const trackingNumber = shipment.trackingNumber || `TRK-${shipment.id.slice(-8).toUpperCase()}`;
   const barcodeValue = shipment.barcode || trackingNumber;
-  const pickupDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const pickupDate = formatPdfDate(new Date(), true);
 
   // Top Barcode Section
   let curY = MARGIN + 28;
@@ -48,12 +49,12 @@ function renderPickupSlipPage(doc, shipment, qrBuffer) {
   curY += 4;
   doc.rect(MARGIN, curY, CONTENT_WIDTH, 20).fill('#f1f5f9');
   doc.fontSize(7.5).fillColor('#0f172a')
-    .text(`${AR('الفرع / المحطة:')} ${AR(shipment.branch?.name || 'الفرع الرئيسي')}`, MARGIN + CONTENT_WIDTH / 2, curY + 5, {
+    .text(AR(`الفرع / المحطة: ${shipment.branch?.name || 'الفرع الرئيسي'}`), MARGIN + CONTENT_WIDTH / 2, curY + 5, {
       align: 'right',
       width: CONTENT_WIDTH / 2 - 6,
     });
   doc.fontSize(7.5).fillColor('#334155')
-    .text(`${AR('التوقيت:')} ${pickupDate}`, MARGIN + 6, curY + 5, {
+    .text(AR(`التوقيت: ${pickupDate}`), MARGIN + 6, curY + 5, {
       align: 'left',
       width: CONTENT_WIDTH / 2 - 10,
     });
@@ -72,10 +73,10 @@ function renderPickupSlipPage(doc, shipment, qrBuffer) {
   const sndAddress = shipment.senderAddress || shipment.company?.address || '—';
 
   doc.fontSize(8.5).fillColor('#0f172a')
-    .text(`${AR('المتجر:')} ${AR(sndName)} | ${AR('الهاتف:')} ${sndPhone}`, MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
+    .text(AR(`المتجر: ${sndName} | الهاتف: ${sndPhone}`), MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
   curY += 12;
   doc.fontSize(7.5).fillColor('#475569')
-    .text(`${AR('عنوان الاستلام:')} ${AR(sndAddress)}`, MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
+    .text(AR(`عنوان الاستلام: ${sndAddress}`), MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
 
   curY += 14;
   drawDivider(doc, curY);
@@ -90,7 +91,7 @@ function renderPickupSlipPage(doc, shipment, qrBuffer) {
   const govCity = `${shipment.destinationGovernorate || 'القاهرة'}${shipment.destinationCity ? ` - ${shipment.destinationCity}` : ''}`;
 
   doc.fontSize(8.5).fillColor('#0f172a')
-    .text(`${AR('المستلم:')} ${AR(recName)} | ${AR('المحافظة والمدينة:')} ${AR(govCity)}`, MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
+    .text(AR(`المستلم: ${recName} | المحافظة والمدينة: ${govCity}`), MARGIN + 6, curY, { align: 'right', width: CONTENT_WIDTH - 12 });
 
   curY += 14;
   drawDivider(doc, curY);
@@ -107,7 +108,7 @@ function renderPickupSlipPage(doc, shipment, qrBuffer) {
     .fill('#fafafa');
 
   doc.fontSize(8).fillColor('#1e293b')
-    .text(`${AR('عدد القطع:')} ${piecesVal} | ${AR('الوزن المسجل:')} ${weightVal} kg | ${AR('مبلغ التحصيل:')} ${codAmount.toFixed(2)} EGP`,
+    .text(AR(`عدد القطع: ${piecesVal} | الوزن المسجل: ${weightVal} kg | مبلغ التحصيل: ${codAmount.toFixed(2)} EGP`),
       MARGIN + 8, curY + 6, { align: 'right', width: CONTENT_WIDTH - 16 });
 
   // Checklist items

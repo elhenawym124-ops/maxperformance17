@@ -4,6 +4,7 @@ import { apiClient } from "../../../services/apiClient";
 import { getInvoicePages, type InvoiceData } from "../../../components/orders/InvoiceContent";
 import { useInvoiceSettings } from "../../../hooks/useInvoiceSettings";
 import { printClean } from "../../../utils/printClean";
+import type { OrderDocumentDisplayOptions } from "../../../utils/orderDocumentFormatting";
 import {
   GuestPrintPayload,
 } from "./guestPrintPayload";
@@ -29,6 +30,23 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
   const { settings, loading: settingsLoading } = useInvoiceSettings();
   const [printLayout, setPrintLayout] = useState<PrintLayout>("grid");
   const [autoLayout, setAutoLayout] = useState(true);
+  const [displayOverrides, setDisplayOverrides] = useState<OrderDocumentDisplayOptions>({});
+  const batchPrintedAt = useMemo(() => new Date(), []);
+
+  const effectiveSettings = useMemo(
+    () => ({
+      ...settings,
+      ...displayOverrides,
+    }),
+    [settings, displayOverrides],
+  );
+
+  const handleDisplayOptionsChange = useCallback(
+    (patch: Partial<OrderDocumentDisplayOptions>) => {
+      setDisplayOverrides((prev) => ({ ...prev, ...patch }));
+    },
+    [],
+  );
 
   const fetchInvoices = useCallback(async () => {
     try {
@@ -104,9 +122,10 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
   const fitReady = invoiceCount > 0 && invoiceKeys.every((key) => labelFit[key]?.capacity != null);
   const allSlots: PageSlot[] = useMemo(() => {
     const slots: PageSlot[] = [];
+    const splitItemQuantityRows = Boolean(effectiveSettings.splitItemQuantityRows);
     const pushInvoice = (data: InvoiceData, invoiceKey: string) => {
       const perSlot = labelFit[invoiceKey]?.capacity ?? Number.POSITIVE_INFINITY;
-      getInvoicePages(data, perSlot).forEach((page) => {
+      getInvoicePages(data, perSlot, { splitItemQuantityRows }).forEach((page) => {
         slots.push({
           invoiceData: data,
           page,
@@ -118,7 +137,7 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
     invoices.forEach((inv) => pushInvoice(toInvoiceData(inv), inv.id));
     guestSlots.forEach((data, idx) => pushInvoice(data, `guest-${idx}`));
     return slots;
-  }, [invoices, guestSlots, labelFit]);
+  }, [invoices, guestSlots, labelFit, effectiveSettings.splitItemQuantityRows]);
 
   // Auto-set layout once data is known (based on invoice count, not slot count,
   // so pouring long invoices into continuation slots cannot flip the layout)
@@ -174,7 +193,7 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
     guestSlots,
     loading,
     error,
-    settings,
+    settings: effectiveSettings,
     settingsLoading,
     printLayout,
     autoLayout,
@@ -183,7 +202,9 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
     invoiceCount,
     fitReady,
     invoiceKeys,
+    batchPrintedAt,
     handleLayoutChange,
+    handleDisplayOptionsChange,
     triggerPrint: () => printClean(),
   };
 }
