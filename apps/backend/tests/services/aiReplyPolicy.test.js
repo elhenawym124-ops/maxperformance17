@@ -7,6 +7,7 @@ const {
   getReplyPolicy,
   getHumanPauseMinutes,
   buildHumanReplyMetadata,
+  isAutomaticPageReply,
   sanitizePolicyInput,
   normalizeChannelKey,
   resolveChannelPolicy,
@@ -158,6 +159,37 @@ describe('aiReplyPolicy', () => {
       };
       await expect(getHumanPauseMinutes('co-1', 'WHATSAPP', prisma)).resolves.toBe(15);
       await expect(getHumanPauseMinutes('co-1', 'MESSENGER', prisma)).resolves.toBe(120);
+    });
+  });
+
+  describe('isAutomaticPageReply', () => {
+    const history = (sent, instant) => ({ $queryRaw: jest.fn().mockResolvedValue([{ sent, instant }]) });
+    const check = (content, prisma) => isAutomaticPageReply({ companyId: 'c1', content, prisma });
+    const WELCOME = 'Welcome to the academy, how can we help you?';
+
+    test('Meta address and phone templates are automatic from the first time', async () => {
+      const prisma = history(0, 0);
+      expect(await check('عنواننا هو \u2068\u200f\u200e12 Main Street\u2069.', prisma)).toBe(true);
+      expect(await check('يمكن التواصل معنا على \u2068010 0000000\u2069.', prisma)).toBe(true);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    test('a text that mostly lands right after the customer writes is automatic', async () => {
+      expect(await check(WELCOME, history(13, 11))).toBe(true);
+      expect(await check(WELCOME, history(3, 2))).toBe(true);
+    });
+
+    test('a saved reply that staff send by hand still counts as a teammate', async () => {
+      expect(await check('السعر 550 جنيه + مصاريف الشحن', history(50, 14))).toBe(false);
+    });
+
+    test('unknown means a teammate: new text, short text, no company, failed lookup', async () => {
+      expect(await check(WELCOME, history(2, 2))).toBe(false);
+      const prisma = history(50, 50);
+      expect(await check('تمام يا فندم', prisma)).toBe(false);
+      expect(await isAutomaticPageReply({ companyId: null, content: WELCOME, prisma })).toBe(false);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(await check(WELCOME, { $queryRaw: jest.fn().mockRejectedValue(new Error('timeout')) })).toBe(false);
     });
   });
 

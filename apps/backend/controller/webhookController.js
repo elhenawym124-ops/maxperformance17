@@ -1308,6 +1308,7 @@ async function handlePageReply(webhookEvent, pageId = null) {
     // 2. The message was sent by our system via Send API (matches our app_id or system tracker)
     // 3. The message metadata indicates source: 'ai_reply'
     // 4. The message contains an image URL recently sent by our AI
+    // 5. Meta's own automation sent it (welcome text, address, opening hours)
     const isAiReply = isAiMessage ||
       isRecentAiSentImageUrl(messageContent) ||
       (hasAttachments && webhookEvent.message?.attachments?.some(a => a.payload?.url && isRecentAiSentImageUrl(a.payload.url))) ||
@@ -1331,6 +1332,11 @@ async function handlePageReply(webhookEvent, pageId = null) {
 
     if (isAiReply || isSystemMessage || isOurAppEcho) {
       console.log(`🤖 [HUMAN-HANDOVER] Skipped handover pause for msg ${messageId}: sent by AI/System (isAi=${isAiReply}, isSystem=${isSystemMessage}, isOurApp=${isOurAppEcho})`);
+    } else if (await require('../services/aiReplyPolicy').isAutomaticPageReply({
+      companyId: facebookPage?.companyId || conversation.companyId,
+      content: messageContent,
+    })) {
+      console.log(`🤖 [HUMAN-HANDOVER] Skipped handover pause for msg ${messageId}: Meta automatic reply`);
     } else {
       // 🩺 Blind-thread guard: an echo sent from outside our app on a thread where
       // we never stored ANY customer message means the customer's inbound webhook

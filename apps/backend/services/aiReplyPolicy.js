@@ -434,6 +434,47 @@ function sanitizeChannelPolicyInput(body) {
   return { ok: true, value: result.value };
 }
 
+// Meta's own answers put the page's address or phone between bidi isolates: "عنواننا هو \u2068...\u2069".
+const META_TEMPLATE_RE = /^[^\u2068\n]{3,40}\u2068/;
+const AUTO_REPLY_MIN_LENGTH = 15;
+const AUTO_REPLY_MIN_SENT = 3;
+
+/**
+ * Was this page message sent by Meta's automation (welcome text, address, opening hours)
+ * rather than by a teammate? Both arrive with the same Business Suite app_id, so the
+ * text's own history decides: automation lands within 5 seconds of the customer's
+ * message most of the time. Measured on production 2026-12-27: automatic texts 57-100%,
+ * the fastest saved reply typed by staff 29%.
+ * Unknown means a teammate: talking over one is worse than waiting for the pause.
+ */
+async function isAutomaticPageReply({ companyId, content, prisma = null }) {
+  const text = String(content || '');
+  if (META_TEMPLATE_RE.test(text)) return true;
+  if (!companyId || text.trim().length < AUTO_REPLY_MIN_LENGTH) return false;
+  try {
+    const client = prisma || getSharedPrismaClient();
+    const [row] = await client.$queryRaw`
+      SELECT count(*)::int AS sent,
+             (count(*) FILTER (WHERE EXISTS (
+               SELECT 1 FROM messages c
+               WHERE c."conversationId" = r."conversationId" AND c."isFromCustomer"
+                 AND c."createdAt" BETWEEN r."createdAt" - interval '5 seconds' AND r."createdAt"
+             )))::int AS instant
+      FROM (
+        SELECT m."conversationId", m."createdAt"
+        FROM messages m JOIN conversations v ON v.id = m."conversationId"
+        WHERE v."companyId" = ${companyId} AND m."isFromCustomer" = false
+          AND m.content = ${text} AND m."createdAt" > now() - interval '7 days'
+        ORDER BY m."createdAt" DESC
+        LIMIT 50
+      ) r`;
+    return !!row && row.sent >= AUTO_REPLY_MIN_SENT && row.instant * 2 >= row.sent;
+  } catch (error) {
+    console.warn('⚠️ [AI-REPLY-POLICY] automatic reply check failed, treating it as staff:', error.message);
+    return false;
+  }
+}
+
 module.exports = {
   DEFAULT_REPLY_DELAY_SECONDS,
   DEFAULT_HUMAN_PAUSE_MINUTES,
@@ -457,6 +498,7 @@ module.exports = {
   getChannelPolicy,
   getHumanPauseMinutes,
   buildHumanReplyMetadata,
+  isAutomaticPageReply,
   sanitizePolicyInput,
   sanitizeChannelPolicyInput,
 };
