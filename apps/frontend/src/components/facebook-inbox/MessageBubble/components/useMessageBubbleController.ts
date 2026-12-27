@@ -6,6 +6,7 @@ import {
   uniqueUrls,
   getDisplayTextContent,
   getInboxMessageMediaUrl,
+  getInboxSharedLinkUrl,
   normalizeAttachmentType,
 } from "./mediaUtils";
 
@@ -188,9 +189,15 @@ export function useMessageBubbleController({
         ? getInboxMessageMediaUrl(message.id, null, { media: "audio" })
         : "") || "";
 
+  const attachedFileUrls = uniqueUrls(
+    attachments.map((att) => getAttachmentMediaUrl(att, "file")),
+  );
+  const isSharedLink =
+    attachedFileUrls.length === 0 &&
+    attachments.some((att) => normalizeAttachmentType(att.type) === "fallback");
   const rawFileMediaUrl =
     uniqueUrls([
-      ...attachments.map((att) => getAttachmentMediaUrl(att, "file")),
+      ...attachedFileUrls,
       extractMediaTokenUrl(message.content, "file"),
       extractMediaTokenUrl(message.fileUrl, "file"),
       isFileMessage
@@ -198,7 +205,8 @@ export function useMessageBubbleController({
         : "",
     ])[0] || "";
   const fileMediaUrl = rawFileMediaUrl
-    ? getInboxMessageMediaUrl(message.id, rawFileMediaUrl)
+    ? getInboxSharedLinkUrl(rawFileMediaUrl, isSharedLink) ||
+      getInboxMessageMediaUrl(message.id, rawFileMediaUrl)
     : "";
 
   const hasRenderedMedia =

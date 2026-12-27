@@ -1,7 +1,11 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DocumentIcon, PlayIcon } from '@heroicons/react/24/outline';
-import { buildProxyImageUrl, getInboxMessageMediaUrl } from '@/utils/imageUrl';
+import {
+  buildProxyImageUrl,
+  getInboxMessageMediaUrl,
+  getInboxSharedLinkUrl,
+} from '@/utils/imageUrl';
 import type { UnifiedMessage } from '../../types/unifiedInboxTypes';
 import { isMediaOrProxyUrl } from '../../utils/unifiedInboxUtils';
 
@@ -35,6 +39,13 @@ const kindOf = (type: string | undefined, url: string): AttachmentKind => {
   if (value.includes('image') || IMAGE_PATTERN.test(url)) return 'image';
   if (value.includes('video') || VIDEO_PATTERN.test(url)) return 'video';
   return 'document';
+};
+
+const sharedLinkOf = ({ type, url }: CollectedAttachment): string => {
+  const value = String(type || '').toLowerCase();
+  return value === 'fallback' || value === 'file'
+    ? getInboxSharedLinkUrl(url, value === 'fallback')
+    : '';
 };
 
 const collectAttachments = (message: UnifiedMessage): CollectedAttachment[] => {
@@ -76,13 +87,16 @@ export const MessageAttachments: React.FC<MessageAttachmentsProps> = ({
   const attachments = useMemo<ThreadAttachment[]>(
     () =>
       collectAttachments(message).map((attachment) => {
-        const src = getInboxMessageMediaUrl(message.id, attachment.url, {
-          attachmentIndex: attachment.index,
-        });
+        const kind = kindOf(attachment.type, attachment.url);
+        const src =
+          (kind === 'document' && sharedLinkOf(attachment)) ||
+          getInboxMessageMediaUrl(message.id, attachment.url, {
+            attachmentIndex: attachment.index,
+          });
         return {
           key: `${attachment.index}-${src}`,
           src,
-          kind: kindOf(attachment.type, attachment.url),
+          kind,
           name: (attachment.name || '').trim(),
           index: attachment.index,
         };

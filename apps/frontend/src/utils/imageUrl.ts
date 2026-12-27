@@ -26,6 +26,11 @@ const PROXYABLE_REMOTE_IMAGE_PATTERNS = [
   /^https:\/\/(?:[^/]+\.)?whatsapp\.net\//i,
 ] as const;
 
+// Page hosts only: lookaside.facebook.com and the like serve media.
+const SOCIAL_PAGE_HOST_PATTERN =
+  /^(?:(?:www|web|m|l|lm|mbasic|touch|business|[a-z]{2}-[a-z]{2})\.)?(?:facebook|instagram)\.com$/i;
+const API_PROXY_IMAGE_PATTERN = /^\/?api\/(?:v1\/)?proxy-image\?/i;
+
 interface OptimizedUploadImageOptions {
   width?: number;
   quality?: number;
@@ -525,6 +530,31 @@ export const getInboxMessageMediaUrl = (
   }
 
   return normalized || rawUrl || "";
+};
+
+/**
+ * The original address of a link shared in chat ("fallback" attachment, or a
+ * Facebook/Instagram page stored as a file), or "" when it is real media.
+ * The API already wraps these addresses in proxy-image, so unwrap first.
+ */
+export const getInboxSharedLinkUrl = (
+  rawUrl: string,
+  isSharedLink: boolean,
+): string => {
+  const trimmed = rawUrl.trim();
+  const original = API_PROXY_IMAGE_PATTERN.test(trimmed)
+    ? new URLSearchParams(trimmed.slice(trimmed.indexOf("?"))).get("url") || ""
+    : trimmed;
+  if (!/^https?:\/\//i.test(original)) return "";
+
+  try {
+    const { hostname } = new URL(original);
+    return isSharedLink || SOCIAL_PAGE_HOST_PATTERN.test(hostname)
+      ? original
+      : "";
+  } catch {
+    return "";
+  }
 };
 
 export const getInboxCustomerAvatarUrl = (

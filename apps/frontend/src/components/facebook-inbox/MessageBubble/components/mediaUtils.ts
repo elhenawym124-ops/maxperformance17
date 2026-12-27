@@ -3,6 +3,7 @@ export {
   buildProxyImageUrl,
   getInboxExternalImageUrl,
   getInboxMessageMediaUrl,
+  getInboxSharedLinkUrl,
 } from "@/utils/imageUrl";
 
 export const MEDIA_URL_TOKEN_PATTERN =
