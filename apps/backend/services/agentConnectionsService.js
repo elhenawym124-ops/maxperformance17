@@ -5,6 +5,7 @@
 const crypto = require('crypto');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { assertSafeOutboundUrl } = require('../utils/safeOutboundUrl');
+const { prepareSmtpConfig } = require('./companyEmailService');
 
 const SUPPORTED_PROVIDERS = new Set([
   'google_sheets',
@@ -102,6 +103,9 @@ async function upsertConnection(companyId, input = {}) {
     const url = String(config.url || '').trim();
     await assertSafeOutboundUrl(url, { checkDns: false });
   }
+  if (provider === 'email_smtp') {
+    return replaceMailbox(companyId, { label, config: await prepareSmtpConfig(config), createdBy: input.createdBy });
+  }
 
   const prisma = getSharedPrismaClient();
   const id = input.id ? String(input.id) : `conn_${crypto.randomBytes(6).toString('hex')}`;
@@ -132,6 +136,29 @@ async function upsertConnection(companyId, input = {}) {
     );
   }
   return { id, companyId: String(companyId), provider, label, status: 'connected', config: redactConfig(config), enabled };
+}
+
+/** A company sends from one mailbox: linking another takes the place of the last one. */
+async function replaceMailbox(companyId, { label, config, createdBy = null }) {
+  await ensureTables();
+  const prisma = getSharedPrismaClient();
+  const id = `conn_${crypto.randomBytes(6).toString('hex')}`;
+  await prisma.$transaction([
+    prisma.$executeRawUnsafe(
+      `DELETE FROM public.agent_company_connections WHERE "companyId" = $1 AND provider = 'email_smtp'`,
+      String(companyId),
+    ),
+    prisma.$executeRawUnsafe(
+      `INSERT INTO public.agent_company_connections (id, "companyId", provider, label, status, config, enabled, "createdBy")
+       VALUES ($1, $2, 'email_smtp', $3, 'connected', $4::jsonb, TRUE, $5)`,
+      id,
+      String(companyId),
+      label,
+      JSON.stringify(config),
+      createdBy ? String(createdBy) : null,
+    ),
+  ]);
+  return { id, companyId: String(companyId), provider: 'email_smtp', label, status: 'connected', config: redactConfig(config), enabled: true };
 }
 
 async function deleteConnection(companyId, id) {
@@ -173,5 +200,6 @@ module.exports = {
   listConnections,
   listConnectionsRaw,
   upsertConnection,
+  replaceMailbox,
   deleteConnection,
 };

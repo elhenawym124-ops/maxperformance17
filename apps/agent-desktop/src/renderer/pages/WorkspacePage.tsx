@@ -562,7 +562,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       </main>
 
       <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} onSearchRemote={searchRemote} />
-      <ConnectionsDialog open={connectionsOpen} onClose={() => setConnectionsOpen(false)} />
+      <ConnectionsDialog open={connectionsOpen} serverUrl={app.serverUrl} onClose={() => setConnectionsOpen(false)} />
       <CreateAgentDialog open={createOpen} onClose={closeCreateAgent} onCreated={onAgentCreated} />
     </div>
   );

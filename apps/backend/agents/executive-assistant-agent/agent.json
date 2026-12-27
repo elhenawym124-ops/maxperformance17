@@ -95,6 +95,7 @@
     "unified_inbox_manage",
     "facebook_pages_connected_list",
     "whatsapp_send",
+    "email_send",
     "orders_campaign_attribution_report",
     "facebook_ad_account_info",
     "facebook_ad_analyze_product",

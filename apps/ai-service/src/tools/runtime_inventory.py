@@ -82,6 +82,7 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "facebook_ad_account_connect",
         "facebook_ad_bulk_action",
         "workspace_app_manage",
+        "email_send",
     }
 )
 
@@ -282,6 +283,10 @@ def merge_role_shipping_tools(
         if competitor_shipped_tool in role_granted and competitor_shipped_tool not in canonical_set:
             _add(tools, competitor_shipped_tool)
             canonical_set.add(competitor_shipped_tool)
+
+    # Persisted EXECUTIVE_ASSISTANT agents keep their spawn-time allowed_tools snapshot too.
+    if "email_send" in role_granted and "email_send" not in canonical_set:
+        _add(tools, "email_send")
 
     return tools
 

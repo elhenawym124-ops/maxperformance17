@@ -58,6 +58,7 @@ OPEN_MODE_BLOCKED_TOOLS = frozenset(
         "update_agent_capabilities",
         "record_learned_rule",
         "report_platform_request",
+        "email_send",
     }
 )
 
@@ -712,6 +713,13 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                         }
             except Exception as pe_err:
                 logger.debug("policy_engine_check_skipped", error=str(pe_err))
+
+        if canonical_tool_name(func_name) == "email_send":
+            from src.tools.definitions.connections import mailbox_missing
+
+            missing = await mailbox_missing(ctx.company_id)
+            if missing:
+                return {"tool": func_name, "status": "failed", "error": missing["message"], "result": missing}
 
         # Validate schema before emitting an approval card so malformed arguments fail immediately.
         if func_name in (

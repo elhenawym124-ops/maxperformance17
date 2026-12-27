@@ -1080,7 +1080,11 @@ app.use(globalSecurity);
 app.use("/api/v1/auth", authRoutes);
 // Google Sign-In بيرجّع على نفس الـ Redirect URI المسجّل على الـ OAuth client
 // (بتاع Google Ads) — بنلتقطه هنا ونسيب أي state تاني يكمّل لراوته الطبيعي.
-app.get("/api/v1/google-ads/oauth/callback", require("./controller/googleSigninController").handleCallback);
+app.get(
+  "/api/v1/google-ads/oauth/callback",
+  require("./controller/gmailConnectController").handleCallback,
+  require("./controller/googleSigninController").handleCallback,
+);
 app.use("/api/v1/platform", platformRevenueRoutes);
 app.use("/api/v1/platform-partners", platformPartnerRoutes);
 

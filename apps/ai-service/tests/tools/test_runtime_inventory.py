@@ -167,3 +167,12 @@ def test_persisted_competitor_agent_receives_the_daily_tracking_tools():
     saved = merge_role_shipping_tools([*old_snapshot, "competitor.check.page.changes"], role="COMPETITOR")
     assert "competitor_check_page_changes" not in saved
     assert not needed & set(merge_role_shipping_tools(old_snapshot, role="SALES"))
+
+
+def test_persisted_executive_assistant_receives_email_send():
+    from src.tools.runtime_inventory import merge_role_shipping_tools
+
+    assert "email_send" in merge_role_shipping_tools(["order_lookup"], role="EXECUTIVE_ASSISTANT")
+    assert "email_send" not in merge_role_shipping_tools(["order_lookup"], role="FACEBOOK_SALES_SUPPORT")
+    # It writes to outsiders as the company: never from a customer conversation.
+    assert "email_send" in MERCHANT_OPS_ONLY_TOOLS

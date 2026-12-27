@@ -278,6 +278,29 @@ async def google_calendar_list(input_data: GoogleCalendarListInput) -> dict[str,
         return {"success": False, "error": str(exc)[:180]}
 
 
+async def mailbox_missing(company_id: str | None) -> dict[str, Any] | None:
+    """The answer to give when no mailbox is linked, so nobody approves an email that cannot leave.
+
+    A failed lookup says nothing about the mailbox: the approval goes ahead and the send reports for itself.
+    """
+    res = await company_connections_list(CompanyConnectionsListInput(company_id=company_id, provider="email_smtp"))
+    if res.get("success") is not True:
+        return None
+    for item in res["connections"]:
+        config = item.get("config") or {}
+        if config.get("refreshTokenEncrypted") or config.get("passEncrypted"):
+            return None
+    return {
+        "success": False,
+        "error": "MAILBOX_NOT_LINKED",
+        "message": (
+            "لا يوجد إيميل مربوط بالشركة ولم يُرسل شيء. اعرض على التاجر هذا الرابط كما هو في سطر واحد: "
+            "[اربط Gmail](https://maxp.online/connect/gmail) واطلب منه الرجوع بعد الربط لإرسال الرسالة. "
+            "لا تطلب منه كلمة مرور."
+        ),
+    }
+
+
 email_send_tool = FunctionTool(
     name="email_send",
     description="Send an outbound email from the company SMTP account (always requires explicit merchant approval).",

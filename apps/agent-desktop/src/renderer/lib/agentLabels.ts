@@ -290,6 +290,10 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "إرسال واتساب",
     description: "ترسل رسالة واتساب للعميل في محادثته.",
   },
+  email_send: {
+    label: "إرسال إيميل",
+    description: "ترسل رسالة من إيميل الشركة بعد موافقتك.",
+  },
   facebook_reply: {
     label: "رد فيسبوك وانستجرام",
     description: "ترد على رسائل وتعليقات فيسبوك وانستجرام.",

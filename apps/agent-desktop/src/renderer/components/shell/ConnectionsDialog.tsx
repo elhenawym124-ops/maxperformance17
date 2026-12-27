@@ -62,11 +62,11 @@ const PROVIDERS: Array<{
   },
   {
     id: 'email_smtp',
-    label: 'البريد الصادر (SMTP — بموافقة إلزامية)',
-    hint: 'إرسال رسائل باسم شركتك (كل إرسال يمر إلزاميًا ببوابة الموافقات)',
+    label: 'إرسال الإيميل',
+    hint: 'إرسال من إيميل الشركة بعد موافقتك على كل رسالة',
     fieldKey: 'host',
-    fieldLabel: 'خادم SMTP (مثل smtp.gmail.com)',
-    placeholder: 'smtp.gmail.com',
+    fieldLabel: 'خادم SMTP',
+    placeholder: 'mail.company.com',
     icon: Send,
   },
   {
@@ -80,7 +80,7 @@ const PROVIDERS: Array<{
   },
 ];
 
-export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
+export const ConnectionsDialog: React.FC<{ open: boolean; serverUrl: string; onClose: () => void }> = ({ open, serverUrl, onClose }) => {
   const [items, setItems] = useState<CompanyConnectionItem[]>([]);
   const [forwardingAddress, setForwardingAddress] = useState('');
   const [emails, setEmails] = useState<InboundEmailRecord[]>([]);
@@ -89,6 +89,9 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
   const [label, setLabel] = useState('');
   const [fieldValue, setFieldValue] = useState('');
   const [secretToken, setSecretToken] = useState('');
+  const [smtpUser, setSmtpUser] = useState('');
+  const [smtpPass, setSmtpPass] = useState('');
+  const [otherMail, setOtherMail] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pingingId, setPingingId] = useState<string | null>(null);
 
@@ -134,6 +137,10 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
       toast.error(`أدخل ${currentSpec.fieldLabel}`);
       return;
     }
+    if (provider === 'email_smtp' && (!smtpUser.trim() || !smtpPass.trim())) {
+      toast.error('أدخل إيميل الشركة وكلمة المرور');
+      return;
+    }
     setSaving(true);
     try {
       const config: Record<string, unknown> = { [currentSpec.fieldKey]: fieldValue.trim() };
@@ -141,6 +148,7 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
         if (provider === 'remote_mcp') config.apiKey = secretToken.trim();
         else if (provider === 'google_ads') config.accessToken = secretToken.trim();
       }
+      if (provider === 'email_smtp') Object.assign(config, { user: smtpUser.trim(), pass: smtpPass });
       const res = await bridge().control.saveConnection({
         provider,
         label: label.trim() || currentSpec.label,
@@ -150,10 +158,15 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
         toast.error(res.error || 'تعذر حفظ الاتصال');
         return;
       }
-      setItems((prev) => [res.connection, ...prev]);
+      setItems((prev) => [
+        res.connection,
+        ...prev.filter((item) => provider !== 'email_smtp' || item.provider !== 'email_smtp'),
+      ]);
       setLabel('');
       setFieldValue('');
       setSecretToken('');
+      setSmtpUser('');
+      setSmtpPass('');
       toast.success(`تم ربط «${res.connection.label}» على مستوى الشركة`);
     } finally {
       setSaving(false);
@@ -187,6 +200,8 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
                   setProvider(e.target.value as ConnectionProvider);
                   setFieldValue('');
                   setSecretToken('');
+                  setSmtpPass('');
+                  setOtherMail(false);
                 }}
                 className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-sm text-foreground focus:border-petrol focus:outline-none"
               >
@@ -209,6 +224,17 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
             </div>
           </div>
           <p className="text-[12px] text-muted-foreground">{currentSpec.hint}</p>
+          {provider === 'email_smtp' && !otherMail ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="md" onClick={() => void bridge().os.openExternal(`${serverUrl.replace(/\/+$/, '')}/connect/gmail`)}>
+                <Mail className="size-4" />
+                ربط Gmail
+              </Button>
+              <Button size="md" variant="ghost" onClick={() => setOtherMail(true)}>
+                إيميل غير Gmail
+              </Button>
+            </div>
+          ) : (
           <div className="flex items-center gap-2">
             <input
               type="text"
@@ -224,6 +250,31 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
               ربط
             </Button>
           </div>
+          )}
+          {provider === 'email_smtp' && otherMail && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input
+                type="email"
+                dir="ltr"
+                autoComplete="off"
+                value={smtpUser}
+                onChange={(e) => setSmtpUser(e.target.value)}
+                placeholder="info@company.com"
+                aria-label="إيميل الشركة"
+                className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+              />
+              <input
+                type="password"
+                dir="ltr"
+                autoComplete="new-password"
+                value={smtpPass}
+                onChange={(e) => setSmtpPass(e.target.value)}
+                placeholder="كلمة المرور"
+                aria-label="كلمة مرور الإيميل"
+                className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+              />
+            </div>
+          )}
           {(provider === 'remote_mcp' || provider === 'google_ads') && (
             <div className="space-y-2">
               <input
@@ -280,7 +331,7 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
             items.map((item) => {
               const spec = PROVIDERS.find((p) => p.id === item.provider);
               const Icon = spec?.icon ?? Plug;
-              const target = Object.values(item.config || {})[0];
+              const target = item.provider === 'email_smtp' ? (item.config?.user ?? item.config?.host) : Object.values(item.config || {})[0];
               return (
                 <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                   <Icon className="size-4 shrink-0 text-petrol" />

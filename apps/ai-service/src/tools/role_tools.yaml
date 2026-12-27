@@ -86,6 +86,7 @@ roles:
     - content_automation_performance
     - content_publishing_readiness
     - whatsapp_send
+    - email_send
     - orders_campaign_attribution_report
     - store_profit_analytics
     - facebook_ad_account_info

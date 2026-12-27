@@ -1331,6 +1331,7 @@ const SuperAdminAIImageGeneratorSettings = React.lazy(
   () => import("./pages/super-admin/SuperAdminAIImageGeneratorSettings"),
 );
 // Merchant AI Pages
+const ConnectGmailPage = React.lazy(() => import("./pages/connect/ConnectGmailPage"));
 const AIHubLayout = React.lazy(
   () => import("./pages/admin/AIHubLayout"),
 );
@@ -4273,6 +4274,14 @@ const AppContent = () => {
                   }
                 />
                 {/* My Apps (Installed) */}
+                <Route
+                  path="/connect/gmail"
+                  element={
+                    <Layout>
+                      <ConnectGmailPage />
+                    </Layout>
+                  }
+                />
                 <Route
                   path="/my-apps"
                   element={

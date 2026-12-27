@@ -84,11 +84,11 @@ const PROVIDERS: Array<{
   },
   {
     id: "email_smtp",
-    label: "البريد الصادر (SMTP)",
-    hint: "خادم SMTP لإرسال البريد باسم الشركة (كل إرسال يمر بموافقة إلزامية)",
+    label: "إرسال الإيميل",
+    hint: "إرسال من إيميل الشركة بعد موافقتك على كل رسالة",
     fieldKey: "host",
-    fieldLabel: "خادم SMTP (مثل smtp.gmail.com)",
-    placeholder: "smtp.gmail.com",
+    fieldLabel: "خادم SMTP",
+    placeholder: "mail.company.com",
     icon: Mail,
   },
   {
@@ -110,6 +110,9 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
   const [provider, setProvider] = useState<ConnectionProvider>("google_sheets");
   const [label, setLabel] = useState("");
   const [fieldValue, setFieldValue] = useState("");
+  const [smtpUser, setSmtpUser] = useState("");
+  const [smtpPass, setSmtpPass] = useState("");
+  const [otherMail, setOtherMail] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pingingId, setPingingId] = useState<string | null>(null);
 
@@ -152,6 +155,10 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
       toast.error(`أدخل ${currentSpec.fieldLabel}`);
       return;
     }
+    if (provider === "email_smtp" && (!smtpUser.trim() || !smtpPass.trim())) {
+      toast.error("أدخل إيميل الشركة وكلمة المرور");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(buildApiUrl("agent/connections"), {
@@ -160,7 +167,10 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
         body: JSON.stringify({
           provider,
           label: label.trim() || currentSpec.label,
-          config: { [currentSpec.fieldKey]: fieldValue.trim() },
+          config: {
+            [currentSpec.fieldKey]: fieldValue.trim(),
+            ...(provider === "email_smtp" ? { user: smtpUser.trim(), pass: smtpPass } : {}),
+          },
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -168,9 +178,14 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
         toast.error(data.error || "تعذر حفظ الاتصال");
         return;
       }
-      setItems((prev) => [data.connection, ...prev]);
+      setItems((prev) => [
+        data.connection,
+        ...prev.filter((item) => provider !== "email_smtp" || item.provider !== "email_smtp"),
+      ]);
       setLabel("");
       setFieldValue("");
+      setSmtpUser("");
+      setSmtpPass("");
       toast.success(`تم ربط «${data.connection.label}» بنجاح`);
     } finally {
       setSaving(false);
@@ -238,6 +253,8 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
                   onClick={() => {
                     setProvider(p.id);
                     setFieldValue("");
+                    setSmtpPass("");
+                    setOtherMail(false);
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                     active ? "border-primary bg-primary/10 text-primary font-medium" : "border-border/70 bg-card text-muted-foreground hover:text-foreground"
@@ -250,6 +267,18 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
             })}
           </div>
           <p className="text-xs text-muted-foreground">{currentSpec.hint}</p>
+          {provider === "email_smtp" && !otherMail ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={() => window.location.assign("/connect/gmail")}>
+                <Mail className="size-3.5" />
+                ربط Gmail
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setOtherMail(true)}>
+                إيميل غير Gmail
+              </Button>
+            </div>
+          ) : (
+          <>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <input
               type="text"
@@ -266,11 +295,37 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
               placeholder={currentSpec.placeholder}
               className="rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary"
             />
+            {provider === "email_smtp" && (
+              <>
+                <input
+                  type="email"
+                  dir="ltr"
+                  autoComplete="off"
+                  value={smtpUser}
+                  onChange={(e) => setSmtpUser(e.target.value)}
+                  placeholder="info@company.com"
+                  aria-label="إيميل الشركة"
+                  className="rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary"
+                />
+                <input
+                  type="password"
+                  dir="ltr"
+                  autoComplete="new-password"
+                  value={smtpPass}
+                  onChange={(e) => setSmtpPass(e.target.value)}
+                  placeholder="كلمة المرور"
+                  aria-label="كلمة مرور الإيميل"
+                  className="rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary"
+                />
+              </>
+            )}
           </div>
           <Button size="sm" onClick={() => void handleSave()} disabled={saving}>
             {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
             حفظ وربط القناة
           </Button>
+          </>
+          )}
         </div>
 
         {/* Isolated Inbound Email address & recent inbox */}
@@ -329,7 +384,7 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
               <div className="min-w-0">
                 <p className="font-medium text-foreground">{item.label}</p>
                 <p dir="ltr" className="truncate font-mono text-[11px] text-muted-foreground">
-                  {item.provider} · {Object.values(item.config || {}).filter(Boolean).join(" | ")}
+                  {item.provider} · {item.provider === "email_smtp" ? String(item.config?.["user"] || item.config?.["host"] || "") : Object.values(item.config || {}).filter(Boolean).join(" | ")}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">

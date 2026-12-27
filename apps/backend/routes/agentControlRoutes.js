@@ -1240,6 +1240,7 @@ router.post('/skills/import', requireOwnerOrAdmin, async (req, res) => {
 
 // ── v2.9.0+: Company Connectors Hub (Google Sheets/Drive/Cal/Email/Remote MCP)
 const agentConnectionsService = require('../services/agentConnectionsService');
+const { EMAIL_RE, sendCompanyEmail } = require('../services/companyEmailService');
 
 router.get('/connections', async (req, res) => {
   try {
@@ -1264,6 +1265,12 @@ router.post('/connections', requireOwnerOrAdmin, async (req, res) => {
   } catch (error) {
     return res.status(error.statusCode || 400).json({ success: false, error: error.message });
   }
+});
+
+router.post('/connections/gmail/start', requireOwnerOrAdmin, (req, res) => {
+  const companyId = getCompanyId(req);
+  if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+  return require('../controller/gmailConnectController').start(req, res, companyId);
 });
 
 router.delete('/connections/:id', requireOwnerOrAdmin, async (req, res) => {
@@ -1411,38 +1418,18 @@ router.post('/connections/execute/email-send', requireServiceOrOwnerAdmin, async
     const to = String(req.body?.to || '').trim();
     const subject = String(req.body?.subject || '').trim().slice(0, 200);
     const body = String(req.body?.body || '').trim().slice(0, 10_000);
-    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    if (!EMAIL_RE.test(to)) {
       return res.status(400).json({ success: false, error: 'عنوان البريد الإلكتروني للمستلم غير صالح' });
     }
     if (!subject || !body) {
       return res.status(400).json({ success: false, error: 'العنوان ونص الرسالة مطلوبان' });
     }
 
-    const smtpRows = await agentConnectionsService.listConnectionsRaw(companyId, 'email_smtp');
-    const smtpConn = smtpRows[0]?.config;
-    if (smtpConn?.host) {
-      await assertSafeOutboundUrl(`https://${String(smtpConn.host).trim()}`);
-    }
-    const nodemailer = require('nodemailer');
-    const transporter = smtpConn?.host
-      ? nodemailer.createTransport({
-          host: String(smtpConn.host),
-          port: Number(smtpConn.port) || 587,
-          secure: Number(smtpConn.port) === 465,
-          auth: smtpConn.user ? { user: String(smtpConn.user), pass: String(smtpConn.pass || '') } : undefined,
-        })
-      : nodemailer.createTransport({
-          host: process.env.SMTP_HOST || 'smtp.gmail.com',
-          port: parseInt(process.env.SMTP_PORT || '587', 10),
-          secure: false,
-          auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
-        });
-
-    const from = String(smtpConn?.from || smtpConn?.user || process.env.SMTP_USER || 'no-reply@maxp.online');
-    const info = await transporter.sendMail({ from, to, subject, text: body });
-    return res.json({ success: true, messageId: info?.messageId || null, to, subject });
+    const [smtp] = await agentConnectionsService.listConnectionsRaw(companyId, 'email_smtp');
+    const sent = await sendCompanyEmail(smtp?.config, { to, subject, body });
+    return res.json({ success: true, ...sent, to, subject });
   } catch (error) {
-    return res.status(502).json({ success: false, error: error.message || 'تعذر إرسال البريد الإلكتروني' });
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message || 'تعذر إرسال البريد الإلكتروني' });
   }
 });
 
