@@ -3,6 +3,7 @@ import type {
   PostStatus,
   SocialPost,
   SocialPostStatusFilter,
+  SocialPostTarget,
   TargetStatus,
 } from "../../services/socialPublishingService";
 
@@ -102,6 +103,29 @@ const TIKTOK_PRIVACY_LABELS: Record<string, string> = {
 
 export const tiktokPrivacyLabel = (code: string): string =>
   TIKTOK_PRIVACY_LABELS[code] || code;
+
+const VIDEO_URL_PATTERN = /\.(mp4|mov|webm|m4v|avi|mkv)(\?|#|$)/i;
+
+export const findVideoUrl = (urls: string[]): string | null =>
+  urls.find((url) => VIDEO_URL_PATTERN.test(String(url || ""))) || null;
+
+export const isTikTokDraftTarget = (target: SocialPostTarget): boolean =>
+  target.platform === "TIKTOK" && target.publishOptions?.mode === "DRAFT";
+
+export const isTikTokDraftPost = (post: SocialPost): boolean =>
+  post.targets.length > 0 && post.targets.every(isTikTokDraftTarget);
+
+export const postStatusLabel = (post: SocialPost): string | undefined =>
+  post.status === "PUBLISHED" && isTikTokDraftPost(post)
+    ? "وصلت كمسودة"
+    : undefined;
+
+export const targetStatusLabel = (
+  target: SocialPostTarget,
+): string | undefined =>
+  target.status === "PUBLISHED" && isTikTokDraftTarget(target)
+    ? "وصلت كمسودة"
+    : undefined;
 
 export function formatDateTime(value?: string | null): string {
   if (!value) return "…";

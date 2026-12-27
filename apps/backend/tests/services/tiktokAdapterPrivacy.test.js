@@ -10,6 +10,7 @@ jest.mock('../../services/tiktok/tiktokOAuthService', () => ({
 }));
 jest.mock('../../services/tiktok/tiktokPublishService', () => ({
   initPublish: jest.fn(),
+  initDraft: jest.fn(),
 }));
 
 const tiktokOAuthService = require('../../services/tiktok/tiktokOAuthService');
@@ -30,6 +31,10 @@ beforeEach(() => {
     id: 'tt-post-1',
     publishId: 'pub_1',
   });
+  tiktokPublishService.initDraft.mockResolvedValue({
+    id: 'tt-draft-1',
+    publishId: 'pub_draft',
+  });
 });
 
 afterAll(() => {
@@ -37,16 +42,24 @@ afterAll(() => {
 });
 
 describe('tiktokAdapter per-post privacy', () => {
-  it('uses the privacyLevel stored on the target', async () => {
-    await tiktokAdapter.publish({
+  it('uses the privacyLevel stored on the target and passes publishOptions', async () => {
+    const publishOptions = {
+      allowComment: false,
+      allowDuet: false,
+      allowStitch: false,
+      brandOrganic: true,
+      brandContent: false,
+    };
+    const result = await tiktokAdapter.publish({
       companyId: 'cmp',
-      target: { targetRef: 'open_1', privacyLevel: 'FOLLOWERS' },
+      target: { targetRef: 'open_1', privacyLevel: 'FOLLOWERS', publishOptions },
       post: videoPost,
     });
 
     expect(tiktokPublishService.initPublish).toHaveBeenCalledWith(
-      expect.objectContaining({ privacyLevel: 'FOLLOWERS' })
+      expect.objectContaining({ privacyLevel: 'FOLLOWERS', publishOptions })
     );
+    expect(result).toMatchObject({ externalId: 'pub_1', pending: true });
   });
 
   it('keeps SELF_ONLY for legacy posts without a stored value', async () => {
@@ -73,5 +86,57 @@ describe('tiktokAdapter per-post privacy', () => {
     expect(tiktokPublishService.initPublish).toHaveBeenCalledWith(
       expect.objectContaining({ privacyLevel: 'MUTUAL_FOLLOW_FRIENDS' })
     );
+  });
+
+  it('keeps direct mode for legacy publishOptions without a mode', async () => {
+    const publishOptions = {
+      allowComment: true,
+      allowDuet: false,
+      allowStitch: false,
+      brandOrganic: false,
+      brandContent: false,
+    };
+    const result = await tiktokAdapter.publish({
+      companyId: 'cmp',
+      target: { targetRef: 'open_1', privacyLevel: 'FOLLOWERS', publishOptions },
+      post: videoPost,
+    });
+
+    expect(tiktokPublishService.initDraft).not.toHaveBeenCalled();
+    expect(tiktokPublishService.initPublish).toHaveBeenCalledWith(
+      expect.objectContaining({ publishOptions, privacyLevel: 'FOLLOWERS' })
+    );
+    expect(result.permalink).toBe('https://www.tiktok.com/@maxp');
+  });
+
+  it('uses initDraft when mode is DRAFT and returns permalink null', async () => {
+    const result = await tiktokAdapter.publish({
+      companyId: 'cmp',
+      target: {
+        targetRef: 'open_1',
+        publishOptions: {
+          mode: 'DRAFT',
+          allowComment: false,
+          allowDuet: false,
+          allowStitch: false,
+          brandOrganic: false,
+          brandContent: false,
+        },
+      },
+      post: videoPost,
+    });
+
+    expect(tiktokPublishService.initDraft).toHaveBeenCalledWith({
+      companyId: 'cmp',
+      account,
+      videoUrl: 'https://maxp.online/uploads/a.mp4',
+      caption: 'فيديو جديد',
+    });
+    expect(tiktokPublishService.initPublish).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      externalId: 'pub_draft',
+      permalink: null,
+      pending: true,
+    });
   });
 });
