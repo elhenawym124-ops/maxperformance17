@@ -69,19 +69,19 @@ type ActiveUsersResponse = {
 const ContentSkeleton: React.FC = () => (
   <div className="space-y-6 animate-pulse">
     <div className="space-y-2">
-      <div className="h-7 w-48 bg-gray-200 rounded" />
-      <div className="h-4 w-72 bg-gray-200 rounded" />
+      <div className="h-7 w-48 bg-muted rounded" />
+      <div className="h-4 w-72 bg-muted rounded" />
     </div>
     <div className="grid grid-cols-3 gap-4">
-      <div className="h-28 bg-gray-200 rounded-xl" />
-      <div className="h-28 bg-gray-200 rounded-xl" />
-      <div className="h-28 bg-gray-200 rounded-xl" />
+      <div className="h-28 bg-muted rounded-xl" />
+      <div className="h-28 bg-muted rounded-xl" />
+      <div className="h-28 bg-muted rounded-xl" />
     </div>
-    <div className="h-60 bg-gray-200 rounded-xl" />
+    <div className="h-60 bg-muted rounded-xl" />
     <div className="space-y-3">
-      <div className="h-10 bg-gray-200 rounded" />
-      <div className="h-10 bg-gray-200 rounded" />
-      <div className="h-10 bg-gray-200 rounded" />
+      <div className="h-10 bg-muted rounded" />
+      <div className="h-10 bg-muted rounded" />
+      <div className="h-10 bg-muted rounded" />
     </div>
   </div>
 );

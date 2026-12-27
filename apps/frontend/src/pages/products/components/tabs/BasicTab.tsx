@@ -42,7 +42,6 @@ export const BasicTab: React.FC<BasicTabProps> = ({
             className="block text-sm font-semibold text-foreground mb-1"
           >
             {t("products.productName")}
-            <span className="text-destructive me-1">*</span>
           </label>
           <input
             type="text"

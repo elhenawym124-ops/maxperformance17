@@ -168,11 +168,11 @@ const ShippingCompanies: React.FC = () => {
             </div>
 
             {/* Filter Controls */}
-            <div className="flex items-center gap-2 self-end sm:self-auto">
+            <div className="flex items-center gap-2">
               <select
                 value={statusFilter}
                 onChange={(e: any) => setStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-background/80 border border-border/80 rounded-lg text-foreground focus:outline-hidden"
+                className="min-w-0 flex-1 sm:flex-none px-2.5 py-1.5 text-xs bg-background/80 border border-border/80 rounded-lg text-foreground focus:outline-hidden"
               >
                 <option value="all">كل الحالات</option>
                 <option value="active">المفعلة فقط</option>
@@ -182,7 +182,7 @@ const ShippingCompanies: React.FC = () => {
               <select
                 value={modeFilter}
                 onChange={(e) => setModeFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-background/80 border border-border/80 rounded-lg text-foreground focus:outline-hidden"
+                className="min-w-0 flex-1 sm:flex-none px-2.5 py-1.5 text-xs bg-background/80 border border-border/80 rounded-lg text-foreground focus:outline-hidden"
               >
                 <option value="ALL">كل طرق الربط</option>
                 <option value="LIVE">مباشر (LIVE)</option>
@@ -191,7 +191,7 @@ const ShippingCompanies: React.FC = () => {
               </select>
 
               {/* View Switcher */}
-              <div className="flex items-center border border-border/80 rounded-lg overflow-hidden bg-background/80">
+              <div className="flex shrink-0 items-center border border-border/80 rounded-lg overflow-hidden bg-background/80">
                 <button
                   type="button"
                   onClick={() => setViewMode("cards")}
