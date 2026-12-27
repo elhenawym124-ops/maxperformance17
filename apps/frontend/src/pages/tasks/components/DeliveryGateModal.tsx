@@ -102,18 +102,15 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
     const list: string[] = [];
 
     const hasChangeType = Boolean(changeType.trim());
-    const hasLinkOrCommit = Boolean(pageUrl.trim() || commitOrPath.trim());
     const hasNumbers = Boolean(numbersBeforeAfter.trim() && numbersBeforeAfter.trim().length >= 3);
     const hasNotTested = Boolean(notTestedScope.trim() && notTestedScope.trim().length >= 3);
 
     if (normalizedPriority === "HIGH") {
       if (!hasChangeType) list.push("نوع التغيير");
-      if (!hasLinkOrCommit) list.push("لينك الصفحة أو الكوميت/مسار الملفات");
       if (!hasNumbers) list.push("الأرقام قبل / بعد");
       if (!hasNotTested) list.push("إيه اللي ما اختبرتهوش");
     } else if (normalizedPriority === "MEDIUM") {
       if (!hasChangeType) list.push("نوع التغيير");
-      if (!hasLinkOrCommit) list.push("لينك الصفحة أو الكوميت/مسار الملفات");
     }
     // LOW: No required fields
 
@@ -130,8 +127,6 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
   }, [
     normalizedPriority,
     changeType,
-    commitOrPath,
-    pageUrl,
     numbersBeforeAfter,
     notTestedScope,
     beforeFile,
@@ -282,11 +277,11 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
             </div>
           </div>
 
-          {/* 2. Page URL & Commit/File Path (One or both required for MEDIUM & HIGH) */}
+          {/* 2. Page URL & Commit/File Path (optional) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-                2. أ. لينك الصفحة (Page URL) {normalizedPriority !== "LOW" && !commitOrPath.trim() && <span className="text-destructive">*</span>}
+                2. أ. لينك الصفحة (اختياري)
               </label>
               <div className="relative">
                 <input
@@ -302,7 +297,7 @@ export const DeliveryGateModal: React.FC<DeliveryGateModalProps> = ({
 
             <div>
               <label className="block font-medium text-foreground dark:text-muted-foreground mb-1.5">
-                2. ب. الكوميت أو مسار الملفات {normalizedPriority !== "LOW" && !pageUrl.trim() && <span className="text-destructive">*</span>}
+                2. ب. الكوميت أو مسار الملفات (اختياري)
               </label>
               <input
                 type="text"

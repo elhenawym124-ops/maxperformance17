@@ -16,9 +16,8 @@ describe('Task Delivery Gate & Severity Enforcement Tests', () => {
         const result = validateDeliveryEvidence(partialEvidence, [], 'HIGH');
 
         expect(result.isValid).toBe(false);
-        expect(result.missingFields).toContain('لينك الصفحة أو الكوميت/مسار التعديل');
-        expect(result.missingFields).toContain('الأرقام قبل / بعد');
-        expect(result.missingFields).toContain('نطاق ما لم يتم اختباره');
+        // اللينك والكوميت اختياريين لكل الأولويات (قرار المالك 2026-12-27).
+        expect(result.missingFields).toEqual(['الأرقام قبل / بعد', 'نطاق ما لم يتم اختباره']);
         // الصور ومرفق الإثبات بقوا اختياريين للمهام HIGH (قرار المالك 2026-11-01):
         // الشغل اللي مالهوش واجهة (باك-إند/تستات) كان بيتقفل آليًا للأبد.
         expect(result.missingFields).not.toContain('صورة قبل');
@@ -76,21 +75,20 @@ describe('Task Delivery Gate & Severity Enforcement Tests', () => {
         const result = validateDeliveryEvidence(partialUrgent, [], 'URGENT');
 
         expect(result.isValid).toBe(false);
-        expect(result.missingFields.length).toBeGreaterThanOrEqual(3);
+        expect(result.missingFields).toHaveLength(2);
       });
     });
 
-    describe('MEDIUM priority (إلزام أساسي: نوع التغيير + اللينك أو الكوميت)', () => {
-      it('MEDIUM ناقص اللينك والكوميت → isValid: false', () => {
+    describe('MEDIUM priority (إلزام أساسي: نوع التغيير)', () => {
+      it('MEDIUM من غير لينك ولا كوميت → isValid: true، ومن غير نوع التغيير → false', () => {
         const evidenceMissingLink = {
           changeType: 'REFACTOR'
         };
         const result = validateDeliveryEvidence(evidenceMissingLink, [], 'MEDIUM');
 
-        expect(result.isValid).toBe(false);
-        expect(result.missingFields).toContain('لينك الصفحة أو الكوميت/مسار التعديل');
-        expect(result.missingFields).not.toContain('صورة قبل');
-        expect(result.missingFields).not.toContain('صورة بعد');
+        expect(result.isValid).toBe(true);
+        expect(result.missingFields).toHaveLength(0);
+        expect(validateDeliveryEvidence({}, [], 'MEDIUM').missingFields).toEqual(['نوع التغيير']);
       });
 
       it('MEDIUM كامل الحد الأدنى مع commitOrPath → isValid: true', () => {

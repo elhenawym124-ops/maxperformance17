@@ -302,7 +302,7 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
           <TaskWorkspaceStat
             label="الاستحقاق"
             value={formatDate(task.dueDate)}
-            hint={isOverdue ? "متأخرة" : "الموعد الحالي"}
+            hint={isOverdue ? "متأخرة" : task.dueDate ? "الموعد الحالي" : "بدون موعد"}
             tone={isOverdue ? "warning" : "default"}
           />
           <div className="contents">

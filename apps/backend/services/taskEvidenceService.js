@@ -20,9 +20,10 @@ const BANNED_AGENT_TEST_OUTPUTS = new Set([
 
 /**
  * Priority classification helper
- * HIGH and URGENT: Full enforcement
- * MEDIUM and NORMAL: Moderate enforcement (changeType + link or commit)
+ * HIGH and URGENT: changeType, numbers before/after and what was not tested
+ * MEDIUM and NORMAL: changeType only
  * LOW: Flexible, zero mandatory fields
+ * The page link and the commit are optional for every priority: most staff have neither.
  */
 function normalizeTaskPriority(priorityInput) {
   if (!priorityInput) return 'MEDIUM';
@@ -104,23 +105,20 @@ function validateDeliveryEvidence(evidenceData = {}, existingAttachments = [], o
   const hasProofAttachment = Boolean(proofAttachmentId || proofAttachmentUrl || hasExistingAttachment || hasBefore || hasAfter);
 
   const hasChangeType = Boolean(changeType);
-  const hasLinkOrCommit = Boolean(pageUrl || commitOrPath);
   const hasNumbers = Boolean(numbersBeforeAfter);
   const hasNotTested = Boolean(notTestedScope);
 
   // Enforcement rules per priority
   if (normalizedPriority === 'HIGH') {
     if (!hasChangeType) missingFields.push('نوع التغيير');
-    if (!hasLinkOrCommit) missingFields.push('لينك الصفحة أو الكوميت/مسار التعديل');
     if (!hasNumbers) missingFields.push('الأرقام قبل / بعد');
     if (!hasNotTested) missingFields.push('نطاق ما لم يتم اختباره');
     // الصور (قبل/بعد) ومرفق الإثبات بقت اختيارية للمهام HIGH — الاعتماد على
-    // كوميت/لينك + أرقام قبل-بعد. السبب: الشغل اللي من غير واجهة (fixات باك-إند،
+    // أرقام قبل-بعد. السبب: الشغل اللي من غير واجهة (fixات باك-إند،
     // تستات، استعلامات) مكانش ليه صورة قبل/بعد، فكان بيتقفل آليًا ويفضل في
     // المراجعة للأبد. لو فيه صور بتتحفظ زي ما هي في sanitizedEvidence.
   } else if (normalizedPriority === 'MEDIUM') {
     if (!hasChangeType) missingFields.push('نوع التغيير');
-    if (!hasLinkOrCommit) missingFields.push('لينك الصفحة أو الكوميت/مسار التعديل');
   }
   // LOW priority: flexible, 0 missingFields required
 

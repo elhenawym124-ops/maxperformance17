@@ -204,10 +204,10 @@ const TASK_SORT_COLUMNS = ["createdAt", "updatedAt", "dueDate", "priority", "sta
 const buildTaskOrderBy = (sortBy, sortOrder) => {
   const column = Array.isArray(sortBy) ? sortBy[0] : sortBy;
   const direction = Array.isArray(sortOrder) ? sortOrder[0] : sortOrder;
-  return {
-    [TASK_SORT_COLUMNS.includes(column) ? column : "createdAt"]:
-      String(direction || "").toLowerCase() === "asc" ? "asc" : "desc",
-  };
+  const sort = String(direction || "").toLowerCase() === "asc" ? "asc" : "desc";
+  // Tasks without a due date come last in both directions.
+  if (column === "dueDate") return { dueDate: { sort, nulls: "last" } };
+  return { [TASK_SORT_COLUMNS.includes(column) ? column : "createdAt"]: sort };
 };
 
 // In-app notification type -> the WhatsApp template it is sent with.
@@ -1343,8 +1343,7 @@ const taskController = {
 
       const taskId = uuidv4();
       const startDateValue = parseSafeDate(startDate);
-      const dueDateValue =
-        parseDueDate(dueDate) || new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const dueDateValue = parseDueDate(dueDate);
       const safeEstimatedHours = Math.max(
         0,
         Math.round(
