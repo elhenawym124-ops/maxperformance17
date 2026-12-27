@@ -693,6 +693,18 @@ model EducationDemoAttendee {
   assignedToId       String?
   assignedToName     String?
   assignedAt         DateTime? @db.Timestamptz(6)
+  leadAssignedAt     DateTime? @db.Timestamptz(6)
+  assignmentStrategy String?
+  firstContactAt     DateTime? @db.Timestamptz(6)
+  lastCallAttemptAt  DateTime? @db.Timestamptz(6)
+  callAttempts       Int       @default(0)
+  lastCallResult     String?
+  nextCallbackAt     DateTime? @db.Timestamptz(6)
+  slaEscalatedAt     DateTime? @db.Timestamptz(6)
+  slaReassignedCount Int       @default(0)
+  cancelReason       String?
+  confirmedAt        DateTime? @db.Timestamptz(6)
+  confirmedBy        String?
   notes              String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
@@ -703,6 +715,9 @@ model EducationDemoAttendee {
   @@index([phone], map: "idx_edu_demo_att_phone")
   @@index([attendanceStatus], map: "idx_edu_demo_att_status")
   @@index([assignedToId], map: "idx_edu_demo_att_assigned")
+  @@index([companyId, assignedToId], map: "idx_edu_demo_att_company_assigned")
+  @@index([companyId, nextCallbackAt], map: "idx_edu_demo_att_company_callback")
+  @@index([companyId, firstContactAt], map: "idx_edu_demo_att_company_first_contact")
   @@map("education_demo_attendees")
 }
 
@@ -726,6 +741,18 @@ model EducationDemoRequest {
   assignedToId       String?
   assignedToName     String?
   assignedAt         DateTime? @db.Timestamptz(6)
+  leadAssignedAt     DateTime? @db.Timestamptz(6)
+  assignmentStrategy String?
+  firstContactAt     DateTime? @db.Timestamptz(6)
+  lastCallAttemptAt  DateTime? @db.Timestamptz(6)
+  callAttempts       Int       @default(0)
+  lastCallResult     String?
+  nextCallbackAt     DateTime? @db.Timestamptz(6)
+  slaEscalatedAt     DateTime? @db.Timestamptz(6)
+  slaReassignedCount Int       @default(0)
+  cancelReason       String?
+  confirmedAt        DateTime? @db.Timestamptz(6)
+  confirmedBy        String?
   notes              String?
   sourceChannel      String?
   registeredByType   String?
@@ -739,5 +766,50 @@ model EducationDemoRequest {
   @@index([followUpStatus], map: "idx_edu_demo_req_status")
   @@index([createdAt], map: "idx_edu_demo_req_created")
   @@index([assignedToId], map: "idx_edu_demo_req_assigned")
+  @@index([companyId, assignedToId], map: "idx_edu_demo_req_company_assigned")
+  @@index([companyId, nextCallbackAt], map: "idx_edu_demo_req_company_callback")
+  @@index([companyId, firstContactAt], map: "idx_edu_demo_req_company_first_contact")
   @@map("education_demo_requests")
+}
+
+model EducationDemoLeadAssignment {
+  id         String   @id
+  companyId  String
+  kind       String
+  recordId   String
+  fromUserId String?
+  toUserId   String?
+  toUserName String?
+  assignedBy String?
+  strategy   String?
+  ruleName   String?
+  reason     String?
+  isActive   Boolean  @default(true)
+  assignedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([companyId], map: "idx_edu_demo_la_company")
+  @@index([companyId, kind, recordId], map: "idx_edu_demo_la_record")
+  @@index([companyId, toUserId, isActive], map: "idx_edu_demo_la_user")
+  @@map("education_demo_lead_assignments")
+}
+
+model EducationDemoCallLog {
+  id                 String    @id
+  companyId          String
+  kind               String
+  recordId           String
+  userId             String?
+  userName           String?
+  channel            String
+  result             String?
+  durationSeconds    Int?
+  notes              String?
+  nextCallbackAt     DateTime? @db.Timestamptz(6)
+  telephonySessionId String?
+  createdAt          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([companyId], map: "idx_edu_demo_call_company")
+  @@index([companyId, kind, recordId], map: "idx_edu_demo_call_record")
+  @@index([companyId, userId], map: "idx_edu_demo_call_user")
+  @@map("education_demo_call_logs")
 }

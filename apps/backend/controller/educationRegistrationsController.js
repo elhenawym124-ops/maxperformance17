@@ -477,7 +477,7 @@ const getUnifiedRegistrations = async (req, res) => {
           r."conversationId",
           r."assignedToId",
           r."assignedToName",
-          r."assignedAt",
+          COALESCE(r."leadAssignedAt", r."assignedAt") AS "assignedAt",
           r."createdAt"
         FROM "education_demo_requests" r
         LEFT JOIN "branches" b ON b.id = r."branchId" AND b."companyId" = r."companyId"
@@ -507,7 +507,7 @@ const getUnifiedRegistrations = async (req, res) => {
           a."conversationId",
           a."assignedToId",
           a."assignedToName",
-          a."assignedAt",
+          COALESCE(a."leadAssignedAt", a."assignedAt") AS "assignedAt",
           a."createdAt",
           d.title AS "demoDayTitle",
           d."scheduledAt" AS "scheduledAt",
@@ -1014,16 +1014,20 @@ const assignDemoDayRequests = async (req, res) => {
       );
 
       if (!item.assignedToId) {
-        await demoLeadDistributionService.autoAssignDemoLead({
-          companyId,
-          kind: 'DEMO_BOOKING',
-          recordId: attendeeId,
-          customerId: item.customerId || null,
-          branchId: resolvedBranchId,
-          studentName: item.studentName,
-          phone: item.phone,
-          prismaClient: prisma,
-        }).catch(() => {});
+        try {
+          await demoLeadDistributionService.autoAssignDemoLead({
+            companyId,
+            kind: 'DEMO_BOOKING',
+            recordId: attendeeId,
+            customerId: item.customerId || null,
+            branchId: resolvedBranchId,
+            studentName: item.studentName,
+            phone: item.phone,
+            prismaClient: prisma,
+          });
+        } catch (distErr) {
+          console.warn('[DemoDayAssignWaitlist] auto-assign warn:', distErr.message);
+        }
       }
 
       await prisma.$executeRawUnsafe(
