@@ -22,9 +22,12 @@ module.exports = {
             // the process every few minutes under normal traffic → nginx
             // "connection refused" windows → intermittent page load failures
             // (marketplace / my-apps). 2G gives real headroom; the nightly
-            // recycle at 04:00 handles slow leaks as a safety net.
+            // recycle at 04:00 handles slow leaks as a safety net: a cron job that
+            // deploy-remote.sh installs reloads the instances one at a time.
             max_memory_restart: '2G',
-            cron_restart: '0 4 * * *',
+            // '0' switches the schedule off. It restarted both instances at once (17s
+            // of 502 every day), and PM2 keeps the old value if the line is only removed.
+            cron_restart: '0',
             // Avoid restart storms: require 60s stability before counting a
             // start, back off on crash loops, cap consecutive restarts.
             min_uptime: '60s',
