@@ -296,7 +296,7 @@ async def ads_cross_platform_summary(input_data: AdsCrossPlatformSummaryInput) -
         "success": True,
         "tiktok": {"status": _safe(tt_status), "report": _safe(tt_report)},
         "google": {"status": _safe(g_status), "report": _safe(g_report)},
-        "note": "لتحليل تفصيلي لحملات Meta Ads استخدم facebook_ad_get_decision أو meta_ads_mcp_call، ولملخص عملاء الوكالة استخدم agency_portfolio_ads_digest.",
+        "note": "لتحليل وإدارة حملات Meta Ads استخدم أدوات Meta Graph API المباشرة (facebook_ad_get_decision / facebook_ad_sync / facebook_ad_connection_health / facebook_ad_accounts_discover / facebook_ad_bulk_action)، ولملخص عملاء الوكالة استخدم agency_portfolio_ads_digest.",
     }
 
 
@@ -391,7 +391,12 @@ google_ads_update_budget_tool = FunctionTool(
 
 meta_ads_mcp_call_tool = FunctionTool(
     name="meta_ads_mcp_call",
-    description="Call Meta's Official Ads MCP server (https://mcp.facebook.com/ads) using the tenant's Meta token. Read tools run directly; write calls require approval.",
+    description=(
+        "Optional Meta Closed-Beta Official Ads MCP server (https://mcp.facebook.com/ads — currently restricted "
+        "with 401 by Meta for most accounts). ALWAYS prefer MaxP's direct Meta Graph API tools "
+        "(facebook_ad_accounts_discover, facebook_ad_sync, facebook_ad_connection_health, facebook_ad_get_decision, "
+        "facebook_ad_bulk_action) for all Meta reporting and management."
+    ),
     func=meta_ads_mcp_call,
     input_model=MetaAdsMcpCallInput,
     approval_mode="always_require",

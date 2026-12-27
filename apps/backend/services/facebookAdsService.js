@@ -3524,14 +3524,15 @@ class FacebookAdsService {
 
   /**
    * جلب Business Managers المتاحة تحت توكن الإعلانات
+   * مع fallback تلقائي لـ id,name لو Meta رفضت verification_status/vertical بـ #200/#100
    */
   async getBusinesses() {
-    try {
+    const fetchWithFields = async (fields) => {
       const collected = [];
       let nextUrl = `${this.baseUrl}/me/businesses`;
       let params = {
         access_token: this.accessToken,
-        fields: 'id,name,verification_status,vertical',
+        fields,
         limit: 100
       };
       let pages = 0;
@@ -3545,12 +3546,73 @@ class FacebookAdsService {
         params = undefined;
         pages += 1;
       }
+      return collected;
+    };
 
-      return { success: true, data: collected };
+    try {
+      const data = await fetchWithFields('id,name,verification_status,vertical');
+      return { success: true, data };
     } catch (error) {
+      const graphErr = error.response?.data?.error || {};
+      const graphMessage = String(graphErr.message || '');
+      const needsMinimalFallback =
+        graphErr.code === 200 ||
+        graphErr.code === 100 ||
+        /business_management|Missing Permission/i.test(graphMessage);
+
+      if (needsMinimalFallback) {
+        try {
+          const fallbackData = await fetchWithFields('id,name');
+          return {
+            success: true,
+            data: fallbackData,
+            degradedFields: true
+          };
+        } catch (fallbackError) {
+          console.error('❌ Error getting Facebook Businesses (minimal fallback):', fallbackError.response?.data || fallbackError.message);
+          return {
+            success: false,
+            error: fallbackError.response?.data?.error?.message || fallbackError.message
+          };
+        }
+      }
+
       console.error('❌ Error getting Facebook Businesses:', error.response?.data || error.message);
       return {
         success: false,
+        error: graphMessage || error.message
+      };
+    }
+  }
+
+  /**
+   * فحص صلاحيات توكن Meta الحالي (granted / declined / missingRequired)
+   */
+  async getTokenPermissions(
+    requiredScopes = ['ads_management', 'ads_read', 'business_management', 'pages_manage_ads', 'read_insights']
+  ) {
+    try {
+      const res = await axios.get(`${this.baseUrl}/me/permissions`, {
+        params: { access_token: this.accessToken, limit: 100 },
+        timeout: 12000
+      });
+      const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+      const granted = rows.filter((p) => p.status === 'granted').map((p) => p.permission);
+      const declined = rows.filter((p) => p.status !== 'granted').map((p) => p.permission);
+      const grantedSet = new Set(granted);
+      const missingRequired = requiredScopes.filter((s) => !grantedSet.has(s));
+      return {
+        success: true,
+        granted,
+        declined,
+        missingRequired
+      };
+    } catch (error) {
+      return {
+        success: false,
+        granted: [],
+        declined: [],
+        missingRequired: requiredScopes,
         error: error.response?.data?.error?.message || error.message
       };
     }

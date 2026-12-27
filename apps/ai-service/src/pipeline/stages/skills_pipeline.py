@@ -493,7 +493,15 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "tool": func_name,
                 "status": "forbidden",
                 "error": APP_INACTIVE_MESSAGE,
-                "result": {"success": False, "error": "APP_NOT_ACTIVE", "app_slug": _req_app_slug},
+                "result": {
+                    "success": False,
+                    "error": "APP_NOT_ACTIVE",
+                    "app_slug": _req_app_slug,
+                    "suggested_action": (
+                        f"يمكنك فحص حالة التطبيق '{_req_app_slug}' عبر workspace_apps_list "
+                        "أو اقتراح تفعيله/تجديده بموافقة التاجر عبر workspace_app_manage."
+                    ),
+                },
             }
 
     if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:

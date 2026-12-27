@@ -1,0 +1,85 @@
+"""Tests for core Workspace Apps management tools (workspace_apps_list / workspace_app_manage)."""
+from __future__ import annotations
+
+import pytest
+
+from src.tools import app_scope
+from src.tools.app_bindings import app_slug_for_tool
+from src.tools.definitions import workspace_apps as wa
+from src.tools.registry import WRITE_TOOL_NAMES
+from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS
+
+
+def test_workspace_apps_tools_are_core_and_properly_classified():
+    # Core platform tools must NEVER be blocked by an app gate (so they can reactivate apps).
+    assert app_slug_for_tool("workspace_apps_list") is None
+    assert app_slug_for_tool("workspace_app_manage") is None
+    # Activation/deactivation requires explicit merchant approval & merchant-only channel.
+    assert "workspace_app_manage" in WRITE_TOOL_NAMES
+    assert "workspace_app_manage" in MERCHANT_OPS_ONLY_TOOLS
+    assert wa.workspace_app_manage_tool.approval_mode == "always_require"
+
+
+@pytest.mark.asyncio
+async def test_workspace_apps_list_and_manage_free_paid_and_deactivate(monkeypatch):
+    invalidated: list[str | None] = []
+    monkeypatch.setattr(wa, "invalidate_company_apps", lambda cid=None: invalidated.append(cid))
+
+    class _FakeBackend:
+        async def list_company_apps(self, company_id):
+            return [
+                {"id": "ca1", "status": "ACTIVE", "isExpired": False, "app": {"slug": "facebook-ads-pro", "name": "إعلانات فيسبوك", "monthlyPrice": 0}},
+                {"id": "ca2", "status": "EXPIRED", "isExpired": True, "app": {"slug": "profit-analytics", "name": "تحليل الأرباح", "monthlyPrice": 0}},
+            ]
+
+        async def list_marketplace_apps(self, company_id, search=None, limit=40):
+            return [
+                {"slug": "facebook-ads-pro", "name": "إعلانات فيسبوك", "pricingModel": "SUBSCRIPTION", "monthlyPrice": 0},
+                {"slug": "whatsapp-business", "name": "واتساب للأعمال", "pricingModel": "SUBSCRIPTION", "monthlyPrice": 299},
+            ]
+
+        async def get_marketplace_app_details(self, company_id, slug):
+            if slug == "whatsapp-business":
+                return {"success": True, "data": {"slug": slug, "name": "واتساب للأعمال", "pricingModel": "SUBSCRIPTION", "monthlyPrice": 299, "yearlyPrice": 2990}}
+            return {"success": True, "data": {"slug": slug, "name": "تحليل الأرباح", "pricingModel": "SUBSCRIPTION", "monthlyPrice": 0, "yearlyPrice": 0}}
+
+        async def install_marketplace_app(self, company_id, slug, billing_cycle="monthly"):
+            return {"success": True, "message": f"تم تفعيل {slug}", "data": {"slug": slug, "status": "ACTIVE"}}
+
+        async def uninstall_marketplace_app(self, company_id, slug):
+            return {"success": True, "message": f"تم إلغاء {slug}"}
+
+    monkeypatch.setattr(wa, "get_backend_client", lambda: _FakeBackend())
+
+    # 1. List installed + catalog
+    listed = await wa.workspace_apps_list(
+        wa.WorkspaceAppsListInput(company_id="c_swan", include_catalog=True)
+    )
+    assert listed["success"] is True
+    assert listed["active_count"] == 1
+    assert listed["expired_count"] == 1
+    assert len(listed["catalog_apps"]) == 2
+
+    # 2. Paid subscription app must NOT trigger silent wallet debit
+    paid = await wa.workspace_app_manage(
+        wa.WorkspaceAppManageInput(company_id="c_swan", action="activate", app_slug="whatsapp-business")
+    )
+    assert paid["success"] is False
+    assert paid["requires_checkout"] is True
+    assert paid["monthly_price"] == 299.0
+    assert "/marketplace" in paid["checkout_url"]
+    assert invalidated == []
+
+    # 3. Free / zero-price app activates and invalidates in-process app_scope cache
+    free_ok = await wa.workspace_app_manage(
+        wa.WorkspaceAppManageInput(company_id="c_swan", action="renew", app_slug="profit-analytics")
+    )
+    assert free_ok["success"] is True
+    assert invalidated == ["c_swan"]
+
+    # 4. Deactivate uninstalls and invalidates cache
+    deact = await wa.workspace_app_manage(
+        wa.WorkspaceAppManageInput(company_id="c_swan", action="deactivate", app_slug="profit-analytics")
+    )
+    assert deact["success"] is True
+    assert invalidated == ["c_swan", "c_swan"]

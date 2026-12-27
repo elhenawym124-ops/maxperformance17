@@ -127,8 +127,12 @@ def test_persisted_media_buyer_receives_newly_shipped_tools():
     for expected in (
         "facebook_ad_accounts_discover",
         "facebook_ad_account_connect",
+        "facebook_ad_sync",
+        "facebook_ad_connection_health",
         "facebook_ad_bulk_action",
         "store_profit_analytics",
+        "workspace_apps_list",
+        "workspace_app_manage",
         "tiktok_ads_report",
         "google_ads_report",
         "ads_cross_platform_summary",

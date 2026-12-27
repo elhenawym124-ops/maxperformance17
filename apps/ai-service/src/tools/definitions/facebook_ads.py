@@ -2634,6 +2634,22 @@ class StoreProfitAnalyticsInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+class FacebookAdSyncInput(BaseModel):
+    ad_account_id: str | None = Field(
+        default=None,
+        description="Optional Meta Ad Account ID to sync (e.g. 'act_1655883795917522'); defaults to the company's active ad account",
+    )
+    include_structure: bool = Field(
+        default=True,
+        description="Sync campaigns, ad sets, ads, and last 30 days of daily Insights (default True)",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class FacebookAdConnectionHealthInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 async def facebook_ad_accounts_discover(input_data: FacebookAdAccountsDiscoverInput) -> dict[str, Any]:
     """Pull live remote Meta Ad Accounts (/me/adaccounts), Business Managers (/me/businesses),
     and optional user permissions directly from Meta using the company's connected Ads token.
@@ -2741,10 +2757,21 @@ async def facebook_ad_account_connect(input_data: FacebookAdAccountConnectInput)
         )
         if isinstance(res, dict) and res.get("success"):
             acc = res.get("data") or {}
+            sync_info = res.get("sync") or {}
+            sync_note = ""
+            if sync_info.get("synced"):
+                sync_note = (
+                    f" وتمت مزامنة {sync_info.get('campaignsCount', 0)} حملة، "
+                    f"{sync_info.get('adSetsCount', 0)} مجموعة إعلانية، "
+                    f"{sync_info.get('adsCount', 0)} إعلان، و{sync_info.get('insightsSaved', 0)} سجل أداء فوراً."
+                )
+            elif sync_info.get("error"):
+                sync_note = f" (تنبيه المزامنة الفورية: {sync_info.get('error')} — يمكنك تشغيل facebook_ad_sync لإعادة المحاولة)."
             return {
                 "success": True,
                 "account": acc,
-                "message": f"تم ربط وتفعيل الحساب الإعلاني ({acc.get('name') or account_id}) بنجاح وتسجيل العملية في سجل التدقيق.",
+                "sync": sync_info,
+                "message": f"تم ربط وتفعيل الحساب الإعلاني ({acc.get('name') or account_id}) بنجاح وتسجيل العملية في سجل التدقيق.{sync_note}",
             }
         return {
             "success": False,
@@ -2857,6 +2884,98 @@ async def store_profit_analytics(input_data: StoreProfitAnalyticsInput) -> dict[
         return {"success": False, "error": str(exc)}
 
 
+async def facebook_ad_sync(input_data: FacebookAdSyncInput) -> dict[str, Any]:
+    """Trigger immediate Meta Graph API sync for the active or requested ad account:
+    pulls live campaigns, ad sets, ads, and last 30 days of daily Insights into MaxP DB.
+    """
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    from src.tools.backend_client import get_backend_client
+
+    backend = get_backend_client()
+    try:
+        res = await backend.sync_facebook_ad_account(
+            company_id=company_id,
+            ad_account_id=input_data.ad_account_id,
+            include_structure=input_data.include_structure,
+        )
+        if isinstance(res, dict) and res.get("success"):
+            meta = res.get("meta") or {}
+            insights = meta.get("insights") or {}
+            campaigns = res.get("data") or []
+            return {
+                "success": True,
+                "ad_account": meta.get("adAccount"),
+                "campaigns_count": len(campaigns) if isinstance(campaigns, list) else 0,
+                "ad_sets_count": meta.get("syncedAdSets", 0),
+                "ads_count": meta.get("syncedAds", 0),
+                "insights_saved": insights.get("saved", 0) if isinstance(insights, dict) else 0,
+                "insights_success": bool(insights.get("success")) if isinstance(insights, dict) else False,
+                "insights_range": {
+                    "since": insights.get("since"),
+                    "until": insights.get("until"),
+                } if isinstance(insights, dict) else None,
+                "warnings": meta.get("structureSyncWarnings") or [],
+                "message": res.get("message") or "تمت مزامنة حملات وبيانات أداء الحساب الإعلاني بنجاح من Meta.",
+            }
+        return {
+            "success": False,
+            "error": (res or {}).get("error") or "تعذر مزامنة الحساب الإعلاني من Meta",
+        }
+    except Exception as exc:
+        logger.error("facebook_ad_sync_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+async def facebook_ad_connection_health(input_data: FacebookAdConnectionHealthInput) -> dict[str, Any]:
+    """Inspect live Meta Ads connection health: token permissions, Business Managers,
+    saved vs unsaved remote ad accounts, active account sync freshness, and actionable alerts.
+    """
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    from src.tools.backend_client import get_backend_client
+
+    backend = get_backend_client()
+    try:
+        res = await backend.get_facebook_ads_connection_health(company_id=company_id)
+        if isinstance(res, dict) and res.get("success"):
+            return {"success": True, "health": res.get("data") or {}}
+        return {
+            "success": False,
+            "error": (res or {}).get("error") or "تعذر فحص صحة ربط إعلانات Meta",
+        }
+    except Exception as exc:
+        logger.error("facebook_ad_connection_health_failed", error=str(exc))
+        return {"success": False, "error": str(exc)}
+
+
+facebook_ad_sync_tool = FunctionTool(
+    name="facebook_ad_sync",
+    description=(
+        "Immediately backfill and sync live Meta campaigns, ad sets, ads, and last 30 days of Insights "
+        "via direct Meta Graph API for the company's active or specified ad account. Use whenever a "
+        "newly connected account shows 0 campaigns or stale insights."
+    ),
+    func=facebook_ad_sync,
+    input_model=FacebookAdSyncInput,
+)
+
+facebook_ad_connection_health_tool = FunctionTool(
+    name="facebook_ad_connection_health",
+    description=(
+        "Run a live Meta Ads connection health audit: checks granted/missing OAuth permissions, "
+        "Business Managers count, saved vs unsaved remote ad accounts (e.g. inactive/unlinked accounts), "
+        "and active account campaign/insights sync freshness with actionable Arabic alerts. READ-ONLY."
+    ),
+    func=facebook_ad_connection_health,
+    input_model=FacebookAdConnectionHealthInput,
+)
+
+
 facebook_ad_accounts_discover_tool = FunctionTool(
     name="facebook_ad_accounts_discover",
     description=(
@@ -2911,6 +3030,8 @@ __all_tools__ = [
     facebook_ad_account_info_tool,
     facebook_ad_accounts_discover_tool,
     facebook_ad_account_connect_tool,
+    facebook_ad_sync_tool,
+    facebook_ad_connection_health_tool,
     facebook_ad_bulk_action_tool,
     store_profit_analytics_tool,
     orders_campaign_attribution_report_tool,

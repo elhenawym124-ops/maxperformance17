@@ -81,6 +81,7 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "education_package_update_price",
         "facebook_ad_account_connect",
         "facebook_ad_bulk_action",
+        "workspace_app_manage",
     }
 )
 
@@ -247,8 +248,12 @@ def merge_role_shipping_tools(
     for media_buyer_shipped_tool in (
         "facebook_ad_accounts_discover",
         "facebook_ad_account_connect",
+        "facebook_ad_sync",
+        "facebook_ad_connection_health",
         "facebook_ad_bulk_action",
         "store_profit_analytics",
+        "workspace_apps_list",
+        "workspace_app_manage",
         "tiktok_ads_status",
         "tiktok_ads_campaigns_list",
         "tiktok_ads_report",

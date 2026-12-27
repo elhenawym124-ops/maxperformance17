@@ -100,6 +100,59 @@ async function syncAccountInsights({ companyId, adAccount, adsService, now = new
 /** A new sync day starts at 5:00 in Cairo, so the numbers are ready before the morning reviews. */
 const syncDay = (date) => dayIn('Africa/Cairo', new Date(new Date(date).getTime() - 5 * 60 * 60 * 1000));
 
+const HEALTH_NOTIFY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Periodic health audit after daily account sync: persists latest health summary on
+ * the account and creates at most one deduplicated in-app notification per 24h when
+ * actionable issues exist (sync error, missing scopes, 0 campaigns, or unsaved active accounts).
+ */
+async function auditAndNotifyAccountHealth(prisma, account, now = new Date()) {
+  if (!prisma?.company?.findUnique) return;
+  try {
+    const { collectAdsConnectionHealth } = require('../controller/facebookAds/accounts');
+    const health = await collectAdsConnectionHealth(account.companyId);
+    const actionable = (health.alerts || []).filter(
+      (a) => a.severity === 'high' || a.code === 'ACTIVE_ACCOUNT_NO_CAMPAIGNS' || (a.code === 'UNSAVED_AD_ACCOUNTS' && a.activeUnsavedCount > 0),
+    );
+
+    const freshRow = await prisma.facebookAdAccount.findUnique({
+      where: { id: account.id },
+      select: { settings: true },
+    });
+    const currentSettings = readSettings(freshRow?.settings);
+    const lastNotifiedAt = currentSettings.healthNotifiedAt ? new Date(currentSettings.healthNotifiedAt).getTime() : 0;
+    const shouldNotify =
+      actionable.length > 0 &&
+      (!lastNotifiedAt || now.getTime() - lastNotifiedAt >= HEALTH_NOTIFY_COOLDOWN_MS);
+
+    await noteOnAccount(prisma, account.id, {
+      healthCheckedAt: now.toISOString(),
+      healthAlertsCount: actionable.length,
+      ...(shouldNotify ? { healthNotifiedAt: now.toISOString() } : {}),
+    });
+
+    if (shouldNotify && prisma.notification && typeof prisma.notification.create === 'function') {
+      const summaryLines = actionable.slice(0, 3).map((a) => `• ${a.message}`).join('\n');
+      await prisma.notification.create({
+        data: {
+          companyId: account.companyId,
+          type: 'FACEBOOK_ADS_HEALTH',
+          title: 'تنبيه صحة ربط إعلانات Meta',
+          message: summaryLines,
+          data: {
+            accountId: account.accountId,
+            alerts: actionable.slice(0, 5),
+            checkedAt: now.toISOString(),
+          },
+        },
+      });
+    }
+  } catch (healthErr) {
+    console.warn(`⚠️ [ADS-HEALTH] ${account.companyId}: ${String(healthErr.message).slice(0, 160)}`);
+  }
+}
+
 /** Every company's active ad account that was not tried yet today: campaigns, ads, then their numbers. */
 async function syncDueAccounts({ limit = 25, now = new Date() } = {}) {
   const prisma = getSharedPrismaClient();
@@ -122,8 +175,13 @@ async function syncDueAccounts({ limit = 25, now = new Date() } = {}) {
       // Noted before the work, so an account that keeps failing is tried once a day and not every tick.
       await noteOnAccount(prisma, account.id, { insightsTriedAt: now.toISOString() });
       const res = { status() { return this; }, json(body) { this.body = body; return this; } };
-      await tenantContext.run(account.companyId, () =>
-        syncFromFacebook({ user: { companyId: account.companyId }, body: { adAccountId: account.accountId } }, res));
+      await tenantContext.run(account.companyId, async () => {
+        try {
+          await syncFromFacebook({ user: { companyId: account.companyId }, body: { adAccountId: account.accountId } }, res);
+        } finally {
+          await auditAndNotifyAccountHealth(prisma, account, now);
+        }
+      });
       if (!res.body?.meta?.insights?.success) throw new Error(JSON.stringify(res.body?.meta?.insights?.error || res.body?.error || 'no answer'));
       outcome.synced += 1;
     } catch (error) {
@@ -134,4 +192,4 @@ async function syncDueAccounts({ limit = 25, now = new Date() } = {}) {
   return outcome;
 }
 
-module.exports = { lastDays, noteSyncProblem, replaceDailyInsights, syncAccountInsights, syncDueAccounts };
+module.exports = { lastDays, noteSyncProblem, replaceDailyInsights, syncAccountInsights, syncDueAccounts, auditAndNotifyAccountHealth };

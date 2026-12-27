@@ -90,6 +90,10 @@ roles:
     - store_profit_analytics
     - facebook_ad_account_info
     - facebook_ad_accounts_discover
+    - facebook_ad_sync
+    - facebook_ad_connection_health
+    - workspace_apps_list
+    - workspace_app_manage
     - facebook_ad_analyze_product
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
@@ -394,8 +398,12 @@ roles:
     - facebook_ad_account_info
     - facebook_ad_accounts_discover
     - facebook_ad_account_connect
+    - facebook_ad_sync
+    - facebook_ad_connection_health
     - facebook_ad_bulk_action
     - store_profit_analytics
+    - workspace_apps_list
+    - workspace_app_manage
     - facebook_ad_analyze_product
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
@@ -754,6 +762,8 @@ roles:
     - affiliate_get_link
     - affiliates_list
     - affiliate_settings_read
+    - workspace_apps_list
+    - workspace_app_manage
 
   HR_ASSISTANT:
     - hr_my_profile
@@ -962,6 +972,8 @@ roles:
     - handoff_to_agent
     - record_learned_rule
     - manage_agent_skill
+    - workspace_apps_list
+    - workspace_app_manage
 
   CONTENT_ANALYST:
     - content_analytics_overview

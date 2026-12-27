@@ -378,9 +378,51 @@ const saveAdAccount = async (req, res) => {
       },
     });
 
+    // Trigger immediate backfill sync (campaigns, ad sets, ads, and 30-day insights)
+    // so the newly connected account never sits at 0 campaigns waiting for the cron.
+    let sync = { skipped: true };
+    if (req.body?.skipSync !== true && adAccount?.accountId) {
+      try {
+        const { syncFromFacebook } = require("./sync");
+        const sink = {
+          statusCode: 200,
+          body: null,
+          status(code) { this.statusCode = code; return this; },
+          json(payload) { this.body = payload; return this; },
+        };
+        await syncFromFacebook(
+          {
+            user: req.user,
+            body: { adAccountId: adAccount.accountId, includeStructure: true },
+          },
+          sink,
+        );
+        if (sink.body?.success) {
+          sync = {
+            synced: true,
+            campaignsCount: Array.isArray(sink.body.data) ? sink.body.data.length : 0,
+            adSetsCount: sink.body.meta?.syncedAdSets || 0,
+            adsCount: sink.body.meta?.syncedAds || 0,
+            insightsSaved: sink.body.meta?.insights?.saved || 0,
+            insightsSuccess: Boolean(sink.body.meta?.insights?.success),
+            message: sink.body.message || null,
+          };
+        } else {
+          sync = {
+            synced: false,
+            error: sink.body?.error || "تعذر إكمال المزامنة الفورية — ستتم إعادة المحاولة تلقائياً",
+          };
+        }
+      } catch (syncErr) {
+        console.warn("⚠️ Auto-sync after saveAdAccount failed (non-fatal):", syncErr.message);
+        sync = { synced: false, error: syncErr.message };
+      }
+    }
+
     res.json({
       success: true,
       data: sanitizeFacebookAdAccountForClient(adAccount),
+      sync,
       message: "Ad Account saved successfully",
     });
   } catch (error) {
@@ -1010,6 +1052,217 @@ const getBusinessManagers = async (req, res) => {
   }
 };
 
+/**
+ * Shared live connection health collector used by both
+ * GET /api/v1/facebook-ads/connection/health and periodic monitoring.
+ */
+async function collectAdsConnectionHealth(companyId) {
+  const prisma = getSharedPrismaClient();
+  const allSaved = await prisma.facebookAdAccount.findMany({
+    where: { companyId },
+    select: {
+      id: true,
+      accountId: true,
+      name: true,
+      currency: true,
+      timezone: true,
+      isActive: true,
+      settings: true,
+    },
+    orderBy: [{ isActive: "desc" }, { updatedAt: "desc" }],
+  });
+
+  const savedAccounts = (allSaved || []).filter((a) => !isHiddenAdAccount(a));
+  const savedById = new Map(
+    savedAccounts.map((a) => [normalizeAdAccountId(a.accountId), a]),
+  );
+  const isShared = savedAccounts.length < (allSaved || []).length;
+  const activeAcc = savedAccounts.find((a) => a.isActive) || savedAccounts[0] || null;
+
+  let activeCampaignsCount = 0;
+  if (activeAcc?.id && prisma.facebookCampaign?.count) {
+    activeCampaignsCount = await prisma.facebookCampaign.count({
+      where: { companyId, adAccountId: activeAcc.id },
+    });
+  }
+
+  const activeSettings = activeAcc ? parseJsonObject(activeAcc.settings) : {};
+  const activeSyncProblem = activeAcc ? syncProblemOf(activeAcc) : null;
+  const insightsSyncedAt = activeSettings?.insightsSyncedAt || null;
+
+  const accessToken = await getCompanyAdsAccessToken(companyId);
+  const alerts = [];
+
+  if (!accessToken) {
+    alerts.push({
+      code: "NO_ACCESS_TOKEN",
+      severity: "high",
+      message: "لا يوجد توكن ربط نشط لإعلانات Meta — يرجى إعادة الربط من /advertising/facebook-ads/connection.",
+      recommendedAction: "reconnect_meta_ads",
+    });
+    return {
+      connected: false,
+      permissions: { ok: false, granted: [], declined: [], missingRequired: [] },
+      accounts: {
+        totalRemote: 0,
+        totalSaved: savedAccounts.length,
+        unsavedCount: 0,
+        unsavedAccounts: [],
+      },
+      businessManagers: { count: 0, error: null },
+      activeAccount: activeAcc
+        ? {
+            id: activeAcc.id,
+            accountId: `act_${normalizeAdAccountId(activeAcc.accountId)}`,
+            name: activeAcc.name,
+            campaignsCount: activeCampaignsCount,
+            insightsSyncedAt,
+            syncProblem: activeSyncProblem,
+            needsSync: true,
+          }
+        : null,
+      alerts,
+    };
+  }
+
+  const adsService = new FacebookAdsService(accessToken);
+  const [permsRes, remoteAccountsRes, businessesRes] = await Promise.all([
+    typeof adsService.getTokenPermissions === "function"
+      ? adsService.getTokenPermissions()
+      : Promise.resolve({ success: true, granted: [], declined: [], missingRequired: [] }),
+    adsService.getAdAccounts(),
+    typeof adsService.getBusinesses === "function"
+      ? adsService.getBusinesses()
+      : Promise.resolve({ success: true, data: [] }),
+  ]);
+
+  const remoteAccounts = remoteAccountsRes?.success ? remoteAccountsRes.data || [] : [];
+  const unsavedAccounts = isShared
+    ? []
+    : remoteAccounts
+        .filter((acc) => !savedById.has(normalizeAdAccountId(acc.account_id || acc.id)))
+        .map((acc) => {
+          const numId = normalizeAdAccountId(acc.account_id || acc.id);
+          return {
+            accountId: `act_${numId}`,
+            name: acc.name || "Unnamed Account",
+            status: acc.account_status ?? null,
+            statusLabel: getFacebookAdAccountStatusLabel(acc.account_status),
+            currency: acc.currency || null,
+          };
+        });
+
+  if (permsRes?.missingRequired?.length) {
+    alerts.push({
+      code: "MISSING_PERMISSIONS",
+      severity: "high",
+      missingPermissions: permsRes.missingRequired,
+      message: `صلاحيات ناقصة على توكن Meta: ${permsRes.missingRequired.join("، ")}. أعد الربط من /advertising/facebook-ads/connection.`,
+      recommendedAction: "reauthorize_meta_oauth",
+    });
+  }
+
+  if (activeSyncProblem) {
+    alerts.push({
+      code: "SYNC_PROBLEM",
+      severity: "high",
+      message: `توقفت مزامنة الحساب النشط (${activeAcc?.name || ""}): ${activeSyncProblem.message || activeSyncProblem.reason || "خطأ مزامنة"}`,
+      recommendedAction: "sync_or_reconnect",
+    });
+  }
+
+  const staleThresholdMs = 36 * 60 * 60 * 1000;
+  const insightsStale =
+    !insightsSyncedAt ||
+    Date.now() - new Date(insightsSyncedAt).getTime() > staleThresholdMs;
+
+  if (activeAcc && activeCampaignsCount === 0) {
+    alerts.push({
+      code: "ACTIVE_ACCOUNT_NO_CAMPAIGNS",
+      severity: "medium",
+      message: `الحساب النشط (${activeAcc.name}) مربوط لكن لا توجد حملات مزامَنة محلياً بعد (0 حملة) — شغّل المزامنة الفورية (facebook_ad_sync).`,
+      recommendedAction: "run_facebook_ad_sync",
+    });
+  } else if (activeAcc && insightsStale) {
+    alerts.push({
+      code: "INSIGHTS_STALE",
+      severity: "low",
+      message: `بيانات أداء الحساب النشط (${activeAcc.name}) لم تُحدَّث خلال آخر 36 ساعة — يُنصح بتشغيل المزامنة الفورية.`,
+      recommendedAction: "run_facebook_ad_sync",
+    });
+  }
+
+  if (unsavedAccounts.length > 0) {
+    const activeUnsaved = unsavedAccounts.filter((a) => Number(a.status) === 1);
+    alerts.push({
+      code: "UNSAVED_AD_ACCOUNTS",
+      severity: activeUnsaved.length > 0 ? "medium" : "low",
+      count: unsavedAccounts.length,
+      activeUnsavedCount: activeUnsaved.length,
+      sample: unsavedAccounts.slice(0, 5),
+      message: `يوجد ${unsavedAccounts.length} حساب إعلاني متاح على توكن Meta غير مربوط بعد في MaxP (منها ${activeUnsaved.length} نشط).`,
+      recommendedAction: "review_or_connect_accounts",
+    });
+  }
+
+  return {
+    connected: true,
+    permissions: {
+      ok: Boolean(permsRes?.success && !(permsRes?.missingRequired?.length)),
+      granted: permsRes?.granted || [],
+      declined: permsRes?.declined || [],
+      missingRequired: permsRes?.missingRequired || [],
+      error: permsRes?.success ? null : permsRes?.error || null,
+    },
+    accounts: {
+      totalRemote: remoteAccounts.length,
+      totalSaved: savedAccounts.length,
+      unsavedCount: unsavedAccounts.length,
+      unsavedAccounts: unsavedAccounts.slice(0, 25),
+      remoteError: remoteAccountsRes?.success ? null : remoteAccountsRes?.error || null,
+    },
+    businessManagers: {
+      count: businessesRes?.success ? (businessesRes.data || []).length : 0,
+      degradedFields: Boolean(businessesRes?.degradedFields),
+      error: businessesRes?.success ? null : businessesRes?.error || null,
+    },
+    activeAccount: activeAcc
+      ? {
+          id: activeAcc.id,
+          accountId: `act_${normalizeAdAccountId(activeAcc.accountId)}`,
+          name: activeAcc.name,
+          currency: activeAcc.currency,
+          campaignsCount: activeCampaignsCount,
+          insightsSyncedAt,
+          syncProblem: activeSyncProblem,
+          needsSync: activeCampaignsCount === 0 || insightsStale,
+        }
+      : null,
+    alerts,
+  };
+}
+
+/**
+ * GET /api/v1/facebook-ads/connection/health
+ * فحص صحة ربط Meta الشامل (الصلاحيات، الحسابات غير المربوطة، Business Managers، حالة مزامنة الحساب النشط)
+ */
+const getAdsConnectionHealth = async (req, res) => {
+  try {
+    const companyId = req.user?.companyId;
+    if (!companyId) {
+      return res.status(400).json({ success: false, error: "Company ID is required" });
+    }
+    const health = await collectAdsConnectionHealth(companyId);
+    return res.json({ success: true, data: health });
+  } catch (error) {
+    console.error("❌ Error in getAdsConnectionHealth controller:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message || "Failed to inspect Meta Ads connection health",
+    });
+  }
+};
+
 module.exports = {
   getAdAccounts,
   saveAdAccount,
@@ -1021,4 +1274,6 @@ module.exports = {
   setPrimaryAdsConnectionSource,
   getInstagramAccounts,
   getBusinessManagers,
+  getAdsConnectionHealth,
+  collectAdsConnectionHealth,
 };

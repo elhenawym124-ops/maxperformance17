@@ -614,3 +614,67 @@ async def test_create_full_draft_supports_video_url(monkeypatch):
     payload = json.loads(inserted_drafts[0]["createFullAdData"])
     assert payload["creativeType"] == "SINGLE_VIDEO"
     assert payload["videoUrl"] == "https://swan.maxp.online/uploads/video_studio/demo.mp4"
+
+
+@pytest.mark.asyncio
+async def test_facebook_ad_sync_and_connection_health_tools(monkeypatch):
+    class _FakeBackend:
+        async def sync_facebook_ad_account(self, company_id, ad_account_id=None, include_structure=True):
+            assert company_id == "c_swan"
+            assert ad_account_id == "act_1655883795917522"
+            return {
+                "success": True,
+                "data": [{"id": "c1"}, {"id": "c2"}],
+                "meta": {
+                    "adAccount": {"accountId": "1655883795917522", "name": "swan-2"},
+                    "syncedAdSets": 5,
+                    "syncedAds": 11,
+                    "insights": {"success": True, "saved": 30, "since": "2026-11-28", "until": "2026-12-27"},
+                    "structureSyncWarnings": [],
+                },
+                "message": "Synced 2 campaigns from Facebook",
+            }
+
+        async def get_facebook_ads_connection_health(self, company_id):
+            assert company_id == "c_swan"
+            return {
+                "success": True,
+                "data": {
+                    "connected": True,
+                    "permissions": {"ok": True, "missingRequired": []},
+                    "accounts": {"totalRemote": 44, "totalSaved": 24, "unsavedCount": 1},
+                    "businessManagers": {"count": 25},
+                    "alerts": [{"code": "UNSAVED_AD_ACCOUNTS", "severity": "low"}],
+                },
+            }
+
+        async def save_facebook_ad_account(self, **kwargs):
+            return {
+                "success": True,
+                "data": {"accountId": "1655883795917522", "name": "swan-2"},
+                "sync": {"synced": True, "campaignsCount": 14, "adSetsCount": 20, "adsCount": 40, "insightsSaved": 120},
+            }
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeBackend())
+
+    sync_res = await fb.facebook_ad_sync(
+        fb.FacebookAdSyncInput(company_id="c_swan", ad_account_id="act_1655883795917522")
+    )
+    assert sync_res["success"] is True
+    assert sync_res["campaigns_count"] == 2
+    assert sync_res["ad_sets_count"] == 5
+    assert sync_res["ads_count"] == 11
+    assert sync_res["insights_saved"] == 30
+
+    health_res = await fb.facebook_ad_connection_health(
+        fb.FacebookAdConnectionHealthInput(company_id="c_swan")
+    )
+    assert health_res["success"] is True
+    assert health_res["health"]["businessManagers"]["count"] == 25
+    assert health_res["health"]["accounts"]["unsavedCount"] == 1
+
+    conn_res = await fb.facebook_ad_account_connect(
+        fb.FacebookAdAccountConnectInput(company_id="c_swan", account_id="act_1655883795917522")
+    )
+    assert conn_res["success"] is True
+    assert "14 حملة" in conn_res["message"]

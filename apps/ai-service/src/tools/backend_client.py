@@ -1766,6 +1766,93 @@ class BackendClient:
             headers={"X-Company-Id": company_id},
         )
 
+    async def sync_facebook_ad_account(
+        self,
+        company_id: str,
+        ad_account_id: str | None = None,
+        include_structure: bool = True,
+    ) -> dict[str, Any]:
+        """Trigger immediate Meta Graph API sync (campaigns, ad sets, ads, 30-day insights)."""
+        body: dict[str, Any] = {"includeStructure": include_structure}
+        if ad_account_id:
+            body["adAccountId"] = ad_account_id
+        return await self._request(
+            "POST",
+            "/api/v1/facebook-ads/sync",
+            json_body=body,
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def get_facebook_ads_connection_health(self, company_id: str) -> dict[str, Any]:
+        """Fetch live Meta Ads connection health, token permissions, unsaved accounts, and sync status."""
+        return await self._request(
+            "GET",
+            "/api/v1/facebook-ads/connection/health",
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def list_marketplace_apps(
+        self,
+        company_id: str,
+        search: str | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """List available marketplace apps (optional search filter)."""
+        params: dict[str, Any] = {"limit": limit}
+        if search:
+            params["search"] = search
+        result = await self._request(
+            "GET",
+            "/api/v1/marketplace/apps",
+            params=params,
+            headers={"X-Company-Id": company_id},
+        )
+        data = result.get("data", result.get("apps", []))
+        return data if isinstance(data, list) else []
+
+    async def get_marketplace_app_details(
+        self,
+        company_id: str,
+        slug: str,
+    ) -> dict[str, Any]:
+        """Get single marketplace app metadata and pricing by slug."""
+        return await self._request(
+            "GET",
+            f"/api/v1/marketplace/apps/{slug}",
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def install_marketplace_app(
+        self,
+        company_id: str,
+        slug: str,
+        pricing_model: str | None = None,
+        billing_cycle: str = "monthly",
+    ) -> dict[str, Any]:
+        """Install or renew a marketplace app for the company."""
+        body: dict[str, Any] = {"billingCycle": billing_cycle}
+        if pricing_model:
+            body["pricingModel"] = pricing_model
+        return await self._request(
+            "POST",
+            f"/api/v1/marketplace/apps/{slug}/install",
+            json_body=body,
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def uninstall_marketplace_app(
+        self,
+        company_id: str,
+        slug: str,
+    ) -> dict[str, Any]:
+        """Uninstall/deactivate an installed marketplace app for the company."""
+        return await self._request(
+            "POST",
+            f"/api/v1/marketplace/apps/{slug}/uninstall",
+            json_body={},
+            headers={"X-Company-Id": company_id},
+        )
+
     async def get_storefront_settings(self, company_id: str) -> dict[str, Any]:
         """Fetch tenant storefront settings (payment methods, gateway status masked server-side, COD deposit)."""
         return await self._request(

@@ -318,6 +318,8 @@ WRITE_TOOL_NAMES: set[str] = {
     "facebook_ad_account_connect",
     "facebook_ad_bulk_action",
     "facebook_ad_record_learned_rule",
+    # Workspace marketplace app activation/deactivation
+    "workspace_app_manage",
     "facebook_ad_schedule_review",
     "agency_execute_client_ad_action",
     "agency_execute_pending_actions",

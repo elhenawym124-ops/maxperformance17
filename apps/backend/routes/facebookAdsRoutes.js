@@ -287,6 +287,9 @@ router.patch(
 // GET /api/v1/facebook-ads/connection/status - حالة الربط المعزول (بلا توكنات)
 router.get('/connection/status', facebookAdsController.getAdsConnectionStatus);
 
+// GET /api/v1/facebook-ads/connection/health - فحص صحة الربط والحسابات غير المربوطة ومزامنة الحساب النشط
+router.get('/connection/health', facebookAdsController.getAdsConnectionHealth);
+
 // DELETE /api/v1/facebook-ads/connection/sources/:sourceId - فصل مصدر إعلانات (حماية الصلاحيات: مدير أو مالك فقط)
 router.delete(
   '/connection/sources/:sourceId',
