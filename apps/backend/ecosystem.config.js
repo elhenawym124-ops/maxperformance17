@@ -1,3 +1,13 @@
+// The PM2 daemon keeps the environment of the deploy that started it, so a
+// reloaded process would report that old commit and the deploy would roll back.
+// build-info.json ships with the code, so it always names the right one.
+let build = {};
+try {
+    build = JSON.parse(require('fs').readFileSync(`${__dirname}/build-info.json`, 'utf8'));
+} catch (_) {
+    // Local run: no build info.
+}
+
 module.exports = {
     apps: [
         {
@@ -31,6 +41,7 @@ module.exports = {
                 MALLOC_ARENA_MAX: '2'
             },
             env_production: {
+                ...(build.gitSha && { GIT_SHA: build.gitSha, BUILD_TIME: build.buildTime }),
                 NODE_ENV: 'production',
                 PORT: 3007,
                 AI_SERVICE_URL: 'http://localhost:8000',
