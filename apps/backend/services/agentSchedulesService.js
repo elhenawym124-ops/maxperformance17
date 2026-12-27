@@ -94,23 +94,30 @@ async function agentSchedules(companyId) {
   const runs = taskIds.length
     ? await prisma.aiAgentRun.findMany({ where: { companyId, taskId: { in: taskIds } }, select: { taskId: true, output: true } })
     : [];
-  return rows.map((row) => ({
-    source: 'agent',
-    id: row.id,
-    agentId: row.agentId,
-    taskType: row.taskType,
-    instruction: String(parse(row.context).instruction || '').trim() || null,
-    scheduleType: row.scheduleType === 'DAILY' && row.targetTime ? 'DAILY' : 'INTERVAL',
-    targetTime: row.targetTime,
-    intervalMinutes: row.intervalMinutes,
-    enabled: row.enabled,
-    nextRunAt: row.enabled ? row.nextRunAt : null,
-    lastRunAt: row.lastRunAt,
-    lastFailed: FAILED.test(row.lastStatus || ''),
-    // Claimed by the worker and not finished; one that never finished is not running forever.
-    running: row.lastStatus === 'ENQUEUED' && Date.now() - new Date(row.lastRunAt) < RUN_LIMIT_MS,
-    lastResult: replyOf(runs.find((run) => run.taskId === row.lastTaskId)?.output),
-  }));
+  return rows.map((row) => {
+    const ctx = parse(row.context);
+    const schedType = (row.scheduleType === 'DAILY' || row.scheduleType === 'WEEKLY') && row.targetTime
+      ? row.scheduleType
+      : 'INTERVAL';
+    return {
+      source: 'agent',
+      id: row.id,
+      agentId: row.agentId,
+      taskType: row.taskType,
+      instruction: String(ctx.instruction || '').trim() || null,
+      scheduleType: schedType,
+      dayOfWeek: ctx.dayOfWeek || null,
+      targetTime: row.targetTime,
+      intervalMinutes: row.intervalMinutes,
+      enabled: row.enabled,
+      nextRunAt: row.enabled ? row.nextRunAt : null,
+      lastRunAt: row.lastRunAt,
+      lastFailed: FAILED.test(row.lastStatus || ''),
+      // Claimed by the worker and not finished; one that never finished is not running forever.
+      running: row.lastStatus === 'ENQUEUED' && Date.now() - new Date(row.lastRunAt) < RUN_LIMIT_MS,
+      lastResult: replyOf(runs.find((run) => run.taskId === row.lastTaskId)?.output),
+    };
+  });
 }
 
 async function companyJobs(companyId) {
@@ -132,11 +139,22 @@ async function companyJobs(companyId) {
 
 const listSchedules = (companyId) => collect([agentSchedules(companyId), companyJobs(companyId), eventTriggers(companyId)]);
 
+const LUXON_WEEKDAY = { MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6, SUNDAY: 7 };
+
 /** The worker runs whatever is enabled and due, so a schedule paused for days must not come back overdue. */
-function nextRunOf({ scheduleType, targetTime, intervalMinutes, timezone }) {
+function nextRunOf({ scheduleType, targetTime, intervalMinutes, timezone, context, dayOfWeek }) {
   const now = DateTime.now().setZone(timezone || 'Africa/Cairo');
   const [hour, minute] = String(targetTime || '').split(':').map(Number);
-  if (scheduleType !== 'DAILY' || !Number.isInteger(hour)) return now.plus({ minutes: Math.max(intervalMinutes || 30, 1) }).toJSDate();
+  if ((scheduleType !== 'DAILY' && scheduleType !== 'WEEKLY') || !Number.isInteger(hour)) {
+    return now.plus({ minutes: Math.max(intervalMinutes || 30, 1) }).toJSDate();
+  }
+  if (scheduleType === 'WEEKLY') {
+    const rawDow = String(dayOfWeek || parse(context).dayOfWeek || '').trim().toUpperCase();
+    const targetDow = LUXON_WEEKDAY[rawDow] || now.weekday;
+    const daysAhead = (targetDow - now.weekday + 7) % 7;
+    const candidate = now.plus({ days: daysAhead }).set({ hour, minute: minute || 0, second: 0, millisecond: 0 });
+    return (candidate > now ? candidate : candidate.plus({ days: 7 })).toJSDate();
+  }
   const today = now.set({ hour, minute: minute || 0, second: 0, millisecond: 0 });
   return (today > now ? today : today.plus({ days: 1 })).toJSDate();
 }
@@ -197,21 +215,23 @@ async function createSchedule(companyId, input = {}) {
     return { source: 'event', id, agentId, taskType: eventType, eventType, instruction, scheduleType: 'EVENT', enabled: true, nextRunAt: null, lastRunAt: null };
   }
 
-  const targetTime = mode === 'DAILY' ? String(input.targetTime || '09:00') : null;
+  const targetTime = mode === 'DAILY' || mode === 'WEEKLY' ? String(input.targetTime || '09:00') : null;
+  const dayOfWeek = mode === 'WEEKLY' && input.dayOfWeek ? String(input.dayOfWeek).trim().toUpperCase() : null;
   const intervalMinutes = mode === 'INTERVAL' ? Math.max(15, Number(input.intervalMinutes) || 60) : 1440;
   const effectiveAgentId = agentId || 'growth-director';
+  const resolvedScheduleType = mode === 'DAILY' || mode === 'WEEKLY' ? mode : 'INTERVAL';
   const prisma = getSharedPrismaClient();
   const row = await prisma.aiAgentSchedule.create({
     data: {
       companyId: String(companyId),
       agentId: effectiveAgentId,
       taskType: String(input.taskType || 'CUSTOM_AGENT_TASK'),
-      scheduleType: mode === 'DAILY' ? 'DAILY' : 'INTERVAL',
+      scheduleType: resolvedScheduleType,
       targetTime,
       intervalMinutes,
       enabled: true,
-      nextRunAt: nextRunOf({ scheduleType: mode, targetTime, intervalMinutes }),
-      context: { instruction },
+      nextRunAt: nextRunOf({ scheduleType: resolvedScheduleType, targetTime, intervalMinutes, dayOfWeek }),
+      context: dayOfWeek ? { instruction, dayOfWeek } : { instruction },
     },
   });
   return {
@@ -220,7 +240,8 @@ async function createSchedule(companyId, input = {}) {
     agentId: row.agentId,
     taskType: row.taskType,
     instruction,
-    scheduleType: mode === 'DAILY' ? 'DAILY' : 'INTERVAL',
+    scheduleType: resolvedScheduleType,
+    dayOfWeek,
     targetTime,
     intervalMinutes,
     enabled: true,

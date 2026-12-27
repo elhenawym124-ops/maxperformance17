@@ -29,6 +29,17 @@ from src.services.queue_service import QueuePriority, queue_service
 CAIRO_OFFSET_HOURS = 2
 
 
+_WEEKDAY_MAP = {
+    "MONDAY": 0, "MON": 0,
+    "TUESDAY": 1, "TUE": 1,
+    "WEDNESDAY": 2, "WED": 2,
+    "THURSDAY": 3, "THU": 3,
+    "FRIDAY": 4, "FRI": 4,
+    "SATURDAY": 5, "SAT": 5,
+    "SUNDAY": 6, "SUN": 6,
+}
+
+
 def compute_next_run_at(
     schedule_type: str = "INTERVAL",
     interval_minutes: int = 30,
@@ -36,11 +47,13 @@ def compute_next_run_at(
     tz_offset_hours: int | None = None,
     from_dt: datetime | None = None,
     tz_name: str = "Africa/Cairo",
+    day_of_week: str | None = None,
 ) -> datetime:
     """Compute the next run time in UTC.
     
     Supports:
     - DAILY at HH:MM (e.g. 14:00 Africa/Cairo with DST): Computes exact next occurrence.
+    - WEEKLY at day_of_week + HH:MM: Computes exact next weekly occurrence.
     - INTERVAL: Adds interval_minutes to from_dt.
     """
     if tz_offset_hours is not None:
@@ -52,18 +65,26 @@ def compute_next_run_at(
         except Exception:
             tz = timezone(timedelta(hours=CAIRO_OFFSET_HOURS))
     from_dt = from_dt or datetime.now(timezone.utc)
+    mode = schedule_type.upper()
 
-    if schedule_type.upper() == "DAILY" and target_time:
+    if mode in ("DAILY", "WEEKLY") and target_time:
         try:
             parts = target_time.strip().split(":")
             target_h = int(parts[0])
             target_m = int(parts[1])
             local_now = from_dt.astimezone(tz)
-            today_target = local_now.replace(hour=target_h, minute=target_m, second=0, microsecond=0)
-            if today_target > local_now:
-                next_run = today_target
+            if mode == "WEEKLY":
+                target_wd = _WEEKDAY_MAP.get(str(day_of_week or "").strip().upper(), local_now.weekday())
+                days_ahead = (target_wd - local_now.weekday()) % 7
+                next_run = (local_now + timedelta(days=days_ahead)).replace(hour=target_h, minute=target_m, second=0, microsecond=0)
+                if next_run <= local_now:
+                    next_run += timedelta(days=7)
             else:
-                next_run = today_target + timedelta(days=1)
+                today_target = local_now.replace(hour=target_h, minute=target_m, second=0, microsecond=0)
+                if today_target > local_now:
+                    next_run = today_target
+                else:
+                    next_run = today_target + timedelta(days=1)
             return next_run.astimezone(timezone.utc)
         except Exception as e:
             logger.warning("target_time_parse_failed", target_time=target_time, error=str(e))
@@ -102,6 +123,12 @@ async def tick_scheduler(limit: int = 20) -> list[str]:
         SET "lockToken" = :lock_token,
             "lockExpiresAt" = now() + interval '120 seconds',
             "nextRunAt" = CASE 
+                WHEN s."scheduleType" = 'WEEKLY' AND s."targetTime" IS NOT NULL THEN
+                  CASE
+                    WHEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + ((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo') > now()
+                    THEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + ((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
+                    ELSE (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) + 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
+                  END
                 WHEN s."scheduleType" = 'DAILY' AND s."targetTime" IS NOT NULL THEN
                   CASE
                     WHEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo') > now()

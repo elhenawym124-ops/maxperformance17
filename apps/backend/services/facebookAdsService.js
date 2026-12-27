@@ -3722,7 +3722,23 @@ class FacebookAdsService {
         ? adAccountId
         : `act_${adAccountId}`;
 
-      const fields = [
+      const richFields = [
+        'id',
+        'name',
+        'account_id',
+        'account_status',
+        'currency',
+        'timezone_name',
+        'business',
+        'funding_source',
+        'funding_source_details',
+        'amount_spent',
+        'balance',
+        'spend_cap',
+        'disable_reason'
+      ].join(',');
+
+      const minimalFields = [
         'id',
         'name',
         'account_id',
@@ -3734,16 +3750,38 @@ class FacebookAdsService {
         'spend_cap'
       ].join(',');
 
-      const response = await axios.get(
-        `${this.baseUrl}/${normalizedAccountId}`,
-        {
-          params: {
-            access_token: this.accessToken,
-            fields
-          },
-          timeout: 15000
-        }
-      );
+      let response;
+      try {
+        response = await axios.get(
+          `${this.baseUrl}/${normalizedAccountId}`,
+          {
+            params: {
+              access_token: this.accessToken,
+              fields: richFields
+            },
+            timeout: 15000
+          }
+        );
+      } catch (err) {
+        const graphErr = err.response?.data?.error || {};
+        const graphMsg = graphErr.message || '';
+        const shouldFallback =
+          /Requires business_management permission/i.test(graphMsg) ||
+          /Missing Permission/i.test(graphMsg) ||
+          graphErr.code === 2;
+        if (!shouldFallback) throw err;
+
+        response = await axios.get(
+          `${this.baseUrl}/${normalizedAccountId}`,
+          {
+            params: {
+              access_token: this.accessToken,
+              fields: minimalFields
+            },
+            timeout: 15000
+          }
+        );
+      }
 
       return {
         success: true,

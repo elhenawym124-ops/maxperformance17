@@ -758,3 +758,32 @@ def test_discovery_blocked_domains_exclude_google_meta_and_appstore_pages():
     for noisy in ("cities.google", "support.google.com", "play.google.com", "apps.apple.com"):
         assert noisy in _DISCOVERY_BLOCKED_DOMAINS
 
+
+async def test_competitor_ad_library_search_propagates_managed_provider_source(monkeypatch):
+    from src.tools.definitions.competitor import CompetitorAdLibrarySearchInput, competitor_ad_library_search
+
+    class _ManagedFallbackClient:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            return {
+                "success": True,
+                "source": "SearchApi Meta Ad Library (company_byok)",
+                "data": [{
+                    "id": "eg_1",
+                    "page_id": "111222",
+                    "page_name": "Top Shoes",
+                    "ad_creative_bodies": ["كوتشي جديد"],
+                    "ad_creative_link_titles": ["تسوق الآن"],
+                    "ad_delivery_start_time": "2026-12-20T00:00:00+00:00",
+                    "ad_delivery_stop_time": None,
+                }],
+            }
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _ManagedFallbackClient())
+    res = await competitor_ad_library_search(
+        CompetitorAdLibrarySearchInput(company_id="mine", search_terms="Top Shoes", countries=["EG"])
+    )
+    assert res["success"] is True
+    assert res["source"] == "SearchApi Meta Ad Library (company_byok)"
+    assert res["count"] == 1
+    assert res["ads"][0]["adId"] == "eg_1"
+

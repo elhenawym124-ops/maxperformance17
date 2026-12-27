@@ -913,7 +913,9 @@ def _ad_library_access_message(problem: str, countries: list[str]) -> str:
         )
     return (
         f"{problem} إصلاح ذلك لا يُظهر الإعلانات التجارية خارج أوروبا (ومنها مصر) لأن واجهة Meta الرسمية لا ترجعها. "
-        "افتح الرابط في adLibraryWebUrl مع إضافة كروم MaxP، أو فعّل SearchApi أو Apify في إعدادات رادار المنافسين."
+        "افتح الرابط في adLibraryWebUrl مع إضافة كروم MaxP "
+        "(https://maxp.online/downloads/maxp-competitor-clipper.zip) لالتقاط الإعلانات مباشرة إلى Swipe File، "
+        "أو فعّل SearchApi أو Apify في إعدادات رادار المنافسين (/competitors/settings)."
     )
 
 
@@ -958,7 +960,7 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
             )
             return {
                 "success": True,
-                "source": "meta_ad_library_live",
+                "source": sync_res.get("source") or "meta_ad_library_live",
                 "synced": True,
                 "lastVerifiedAt": sync_res.get("verifiedAt") or datetime.now(UTC).isoformat(),
                 "totalFetched": sync_res.get("totalFetched", 0),
@@ -1111,7 +1113,7 @@ async def competitor_ad_library_search(input_data: CompetitorAdLibrarySearchInpu
     shown = fit_rows(ads)
     payload: dict[str, Any] = {
         "success": True,
-        "source": "meta_ad_library_live",
+        "source": response.get("source") or "meta_ad_library_live",
         "lastVerifiedAt": verified_at,
         "count": len(shown),
         "hasMore": len(shown) < len(ads),

@@ -1577,8 +1577,59 @@ def _match_store_campaign(
     return max((row for row in (by_id, by_name) if row), key=lambda row: row["orders_count"], default=None)
 
 
+def _normalize_ad_account_digits(raw_id: Any) -> str:
+    text = str(raw_id or "").strip()
+    return text[4:] if text.startswith("act_") else text
+
+
+def _format_billing_payload(remote_acc: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Convert backend remote account `billingHealth` into clear, agent-safe billing fields."""
+    if not isinstance(remote_acc, dict):
+        return None
+    bh = remote_acc.get("billingHealth")
+    if not isinstance(bh, dict) or not bh:
+        return None
+
+    is_prepaid = bh.get("isPrepaid")
+    if is_prepaid is True:
+        payment_mode = "prepaid"
+        payment_mode_ar = "دفع مقدم (Prepaid)"
+    elif is_prepaid is False:
+        payment_mode = "postpaid"
+        payment_mode_ar = "دفع آجل (Postpaid / بطاقة)"
+    else:
+        payment_mode = "unknown"
+        payment_mode_ar = "غير محدد من Meta"
+
+    prepaid_left = bh.get("prepaidLeft")
+    cap_left = bh.get("capLeft")
+    remaining_balance = prepaid_left if is_prepaid is True else cap_left
+
+    return {
+        "payment_mode": payment_mode,
+        "payment_mode_ar": payment_mode_ar,
+        "is_prepaid": is_prepaid,
+        "remaining_balance": remaining_balance,
+        "prepaid_balance_left": prepaid_left,
+        "spend_cap": bh.get("spendCap"),
+        "spend_cap_remaining": cap_left,
+        "amount_spent": bh.get("amountSpent"),
+        "amount_due_to_meta": bh.get("balance"),
+        "funding_source_display": bh.get("fundingSourceDisplay"),
+        "funding_source_type": bh.get("fundingSourceType"),
+        "has_funding_source": bh.get("hasFundingSource"),
+        "account_status_code": bh.get("accountStatusCode"),
+        "account_status_label": bh.get("accountStatusLabel"),
+        "is_account_usable": bh.get("isAccountUsable"),
+        "disable_reason": bh.get("disableReason"),
+        "warnings": bh.get("warnings") or [],
+        "last_payment_date": None,
+        "last_payment_date_note": "Meta Marketing API لا يوفّر تاريخ آخر عملية دفع في بيانات الحساب؛ يمكن مراجعته من Ads Manager ← Billing & Payments.",
+    }
+
+
 async def facebook_ad_account_info(input_data: FacebookAdAccountInfoInput) -> dict[str, Any]:
-    """Retrieve details of connected Facebook Ad Accounts, active account ID, connected Facebook pages, and pixel ID."""
+    """Retrieve details of connected Facebook Ad Accounts (including live billing/payment mode and remaining balance), connected Facebook pages, and pixel ID."""
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
@@ -1620,6 +1671,34 @@ async def facebook_ad_account_info(input_data: FacebookAdAccountInfoInput) -> di
             if r.isActive and active_account is None:
                 active_account = acc_data
 
+        # 1b. Enrich with live Meta billing info (prepaid/postpaid, remaining balance, spend cap, bill due)
+        billing_available = False
+        billing_error: str | None = None
+        if accounts_list:
+            try:
+                from src.tools.backend_client import get_backend_client
+
+                backend = get_backend_client()
+                remote_res = await backend.get_facebook_remote_ad_accounts(company_id=company_id, refresh=True)
+                remote_rows = remote_res.get("data", []) if isinstance(remote_res, dict) else []
+                remote_by_digits = {
+                    _normalize_ad_account_digits(acc.get("account_id") or acc.get("id")): acc
+                    for acc in remote_rows
+                    if isinstance(acc, dict) and (acc.get("account_id") or acc.get("id"))
+                }
+                for acc_data in accounts_list:
+                    digits = _normalize_ad_account_digits(acc_data.get("account_id"))
+                    billing = _format_billing_payload(remote_by_digits.get(digits))
+                    if billing is not None:
+                        acc_data["billing"] = billing
+                        billing_available = True
+                if not billing_available and isinstance(remote_res, dict):
+                    meta = remote_res.get("meta") or {}
+                    billing_error = meta.get("error") or meta.get("reason")
+            except Exception as exc:
+                logger.warning("facebook_ad_account_info_billing_fallback", error=str(exc))
+                billing_error = str(exc)
+
         # 2. Fetch connected Facebook pages
         pages_res = await session.execute(
             text("""
@@ -1658,10 +1737,15 @@ async def facebook_ad_account_info(input_data: FacebookAdAccountInfoInput) -> di
         pixel_row = pixel_res.first()
         pixel_id = str(pixel_row.pixelId) if pixel_row and pixel_row.pixelId else None
 
+        resolved_active = active_account or (accounts_list[0] if accounts_list else None)
+
         return {
             "success": True,
             "connected": len(accounts_list) > 0,
-            "active_ad_account": active_account or (accounts_list[0] if accounts_list else None),
+            "active_ad_account": resolved_active,
+            "active_account_billing": resolved_active.get("billing") if isinstance(resolved_active, dict) else None,
+            "billing_available": billing_available,
+            "billing_error": billing_error,
             "accounts_count": len(accounts_list),
             "all_ad_accounts": accounts_list,
             "connected_pages": pages_list,
@@ -1946,7 +2030,9 @@ def _format_facebook_ad_account_info(result: dict[str, Any]) -> str:
     res = result.get("result", result) if isinstance(result, dict) else {}
     if not res.get("success"):
         return f"تعذر استرجاع بيانات الحساب الإعلاني: {res.get('error', 'غير متصل')}"
-    accounts = res.get("ad_accounts") or res.get("accounts") or []
+    accounts = res.get("all_ad_accounts") or res.get("ad_accounts") or res.get("accounts") or []
+    if not accounts and isinstance(res.get("active_ad_account"), dict):
+        accounts = [res["active_ad_account"]]
     if not accounts and res.get("account_id"):
         accounts = [res]
     if not accounts:
@@ -1956,8 +2042,26 @@ def _format_facebook_ad_account_info(result: dict[str, Any]) -> str:
         name = a.get("name") or a.get("account_name") or a.get("account_id") or "حساب"
         status = "نشط" if (a.get("is_active") or a.get("status") == "ACTIVE") else "غير مفعّل"
         currency = a.get("currency", "EGP")
-        acc_strs.append(f"{name} ({status} - {currency})")
-    return f"الحسابات الإعلانية المتصلة: " + "، ".join(acc_strs)
+        billing = a.get("billing") if isinstance(a.get("billing"), dict) else None
+        billing_parts: list[str] = []
+        if billing:
+            billing_parts.append(billing.get("payment_mode_ar") or billing.get("payment_mode") or "")
+            if billing.get("is_prepaid") is True:
+                left = billing.get("prepaid_balance_left")
+                billing_parts.append(
+                    f"الرصيد المتبقي: {left} {currency}" if left is not None else "الرصيد المتبقي: غير مقروء"
+                )
+            elif billing.get("spend_cap_remaining") is not None:
+                billing_parts.append(f"المتبقي من حد الإنفاق: {billing['spend_cap_remaining']} {currency}")
+            due = billing.get("amount_due_to_meta")
+            if due is not None and due > 0:
+                billing_parts.append(f"المستحق لـ Meta: {due} {currency}")
+            spent = billing.get("amount_spent")
+            if spent is not None:
+                billing_parts.append(f"إجمالي المنصرف: {spent} {currency}")
+        billing_txt = " — " + " | ".join(p for p in billing_parts if p) if billing_parts else ""
+        acc_strs.append(f"{name} ({status} - {currency}{billing_txt})")
+    return "الحسابات الإعلانية المتصلة: " + "، ".join(acc_strs)
 
 
 def _format_orders_campaign_attribution_report(result: dict[str, Any]) -> str:
@@ -2049,7 +2153,11 @@ facebook_ad_record_learned_rule_tool = FunctionTool(
 
 facebook_ad_account_info_tool = FunctionTool(
     name="facebook_ad_account_info",
-    description="Get details of connected Facebook Ad Accounts (Account ID, Name, Currency, Timezone, Active status, Connected Pages, and Pixel ID) for the merchant's store.",
+    description=(
+        "Get details of connected Facebook Ad Accounts including Account ID, Name, Currency, Timezone, "
+        "Active status, Connected Pages, Pixel ID, and live Meta billing info: payment mode (Prepaid vs Postpaid), "
+        "remaining prepaid balance, spend cap & remaining cap, total amount spent, and bill due to Meta."
+    ),
     func=facebook_ad_account_info,
     input_model=FacebookAdAccountInfoInput,
     format_result=_format_facebook_ad_account_info,
@@ -2212,13 +2320,19 @@ facebook_ad_inspect_targeting_tool = FunctionTool(
 
 
 class FacebookAdScheduleReviewInput(BaseModel):
-    schedule_type: Literal["DAILY", "INTERVAL"] = Field(
+    schedule_type: Literal["DAILY", "WEEKLY", "INTERVAL"] = Field(
         default="DAILY",
-        description="DAILY (runs at target_time Africa/Cairo) or INTERVAL (every interval_minutes)",
+        description="DAILY (runs at target_time Africa/Cairo), WEEKLY (runs once a week on day_of_week at target_time), or INTERVAL (every interval_minutes)",
+    )
+    day_of_week: Literal[
+        "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"
+    ] | None = Field(
+        default=None,
+        description="Day of week for WEEKLY schedules (SUNDAY..SATURDAY; defaults to current day in timezone)",
     )
     target_time: str | None = Field(
         default="09:00",
-        description="HH:MM (24h) in the schedule timezone for DAILY schedules",
+        description="HH:MM (24h) in the schedule timezone for DAILY or WEEKLY schedules",
     )
     interval_minutes: int | None = Field(
         default=60,
@@ -2259,12 +2373,25 @@ _MEDIA_BUYER_META_UPDATES_INSTRUCTION = (
 )
 
 
-def _serialize_schedule_row(row: Any) -> dict[str, Any]:
+_WEEKDAY_AR = {
+    "SUNDAY": "الأحد",
+    "MONDAY": "الاثنين",
+    "TUESDAY": "الثلاثاء",
+    "WEDNESDAY": "الأربعاء",
+    "THURSDAY": "الخميس",
+    "FRIDAY": "الجمعة",
+    "SATURDAY": "السبت",
+}
+
+
+def _serialize_schedule_row(row: Any, day_of_week: str | None = None) -> dict[str, Any]:
     mapping = getattr(row, "_mapping", None)
     data = dict(mapping) if mapping is not None else dict(row)
     nxt = data.get("nextRunAt")
     if hasattr(nxt, "isoformat"):
         data["nextRunAt"] = nxt.isoformat()
+    if day_of_week:
+        data["dayOfWeek"] = day_of_week
     return data
 
 
@@ -2279,17 +2406,30 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
         return {"success": False, "error": "Database session unavailable"}
 
     sched_type = (input_data.schedule_type or "DAILY").upper()
-    if sched_type not in ("DAILY", "INTERVAL"):
+    if sched_type not in ("DAILY", "WEEKLY", "INTERVAL"):
         return {"success": False, "error": "INVALID_SCHEDULE_TYPE"}
     tz_name = (input_data.timezone_name or "Africa/Cairo").strip() or "Africa/Cairo"
-    target_time = (input_data.target_time or "09:00").strip() if sched_type == "DAILY" else None
-    if sched_type == "DAILY" and (not target_time or not re.match(r"^([01]\d|2[0-3]):([0-5]\d)$", target_time)):
+    target_time = (input_data.target_time or "09:00").strip() if sched_type in ("DAILY", "WEEKLY") else None
+    if sched_type in ("DAILY", "WEEKLY") and (not target_time or not re.match(r"^([01]\d|2[0-3]):([0-5]\d)$", target_time)):
         return {"success": False, "error": "INVALID_TARGET_TIME_HH_MM"}
+    day_of_week = None
+    if sched_type == "WEEKLY":
+        raw_dow = (getattr(input_data, "day_of_week", None) or "").strip().upper()
+        if raw_dow and raw_dow not in _WEEKDAY_AR:
+            return {"success": False, "error": "INVALID_DAY_OF_WEEK"}
+        if not raw_dow:
+            from zoneinfo import ZoneInfo
+            try:
+                local_today = datetime.now(ZoneInfo(tz_name))
+            except Exception:
+                local_today = datetime.now(UTC)
+            raw_dow = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")[local_today.weekday()]
+        day_of_week = raw_dow
     interval_min = max(15, min(1440, int(input_data.interval_minutes or 60)))
 
     from src.tools.definitions.growth_retention import _compute_next_run_utc
 
-    next_run_at = _compute_next_run_utc(sched_type, interval_min, target_time, tz_name)
+    next_run_at = _compute_next_run_utc(sched_type, interval_min, target_time, tz_name, day_of_week=day_of_week)
     focus = (getattr(input_data, "focus", "CAMPAIGN_REVIEW") or "CAMPAIGN_REVIEW").upper()
     if focus not in ("CAMPAIGN_REVIEW", "META_UPDATES"):
         focus = "CAMPAIGN_REVIEW"
@@ -2299,15 +2439,15 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
         _MEDIA_BUYER_META_UPDATES_INSTRUCTION if is_meta_updates else _MEDIA_BUYER_DEFAULT_REVIEW_INSTRUCTION
     )
     instruction = (input_data.prompt_instruction or "").strip()[:1000] or default_instruction
-    context_json = json.dumps(
-        {
-            "source": "facebook_ad_schedule_review",
-            "focus": focus,
-            "instruction": instruction,
-            "channel": "dashboard",
-        },
-        ensure_ascii=False,
-    )
+    ctx_payload: dict[str, Any] = {
+        "source": "facebook_ad_schedule_review",
+        "focus": focus,
+        "instruction": instruction,
+        "channel": "dashboard",
+    }
+    if day_of_week:
+        ctx_payload["dayOfWeek"] = day_of_week
+    context_json = json.dumps(ctx_payload, ensure_ascii=False)
 
     async with sf() as session:
         agent_row = (
@@ -2359,7 +2499,7 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
             await session.commit()
             if not row:
                 return {"success": False, "error": "SCHEDULE_NOT_FOUND"}
-            return {"success": True, "action": "UPDATE", "schedule": _serialize_schedule_row(row)}
+            return {"success": True, "action": "UPDATE", "schedule": _serialize_schedule_row(row, day_of_week=day_of_week)}
 
         new_id = f"mb_meta_{uuid.uuid4().hex[:14]}" if is_meta_updates else f"mb_sched_{uuid.uuid4().hex[:16]}"
         ins = await session.execute(
@@ -2401,7 +2541,7 @@ async def facebook_ad_schedule_review(input_data: FacebookAdScheduleReviewInput)
         )
         row = ins.mappings().first()
         await session.commit()
-        return {"success": True, "action": "UPSERT", "schedule": _serialize_schedule_row(row)}
+        return {"success": True, "action": "UPSERT", "schedule": _serialize_schedule_row(row, day_of_week=day_of_week)}
 
 
 def _format_facebook_ad_schedule_review(result: dict[str, Any]) -> str:
@@ -2412,7 +2552,12 @@ def _format_facebook_ad_schedule_review(result: dict[str, Any]) -> str:
             return "تعذر جدولة المراجعة: مفيش وكيل إعلانات مفعّل للمتجر حالياً."
         return f"تعذر جدولة مراجعة الحملات: {err}"
     sched = res.get("schedule") or {}
-    if (sched.get("scheduleType") or "DAILY") == "DAILY":
+    sched_mode = sched.get("scheduleType") or "DAILY"
+    if sched_mode == "WEEKLY":
+        dow_ar = _WEEKDAY_AR.get(str(sched.get("dayOfWeek") or "").upper(), "")
+        dow_part = f"يوم {dow_ar} " if dow_ar else ""
+        when = f"أسبوعياً كل {dow_part}الساعة {sched.get('targetTime') or '09:00'} بتوقيت {(sched.get('timezone') or 'Africa/Cairo')}"
+    elif sched_mode == "DAILY":
         when = f"يومياً الساعة {sched.get('targetTime') or '09:00'} بتوقيت {(sched.get('timezone') or 'Africa/Cairo')}"
     else:
         when = f"كل {sched.get('intervalMinutes') or 60} دقيقة"
@@ -2428,8 +2573,8 @@ def _format_facebook_ad_schedule_review(result: dict[str, Any]) -> str:
 facebook_ad_schedule_review_tool = FunctionTool(
     name="facebook_ad_schedule_review",
     description=(
-        "Create or update a recurring Media Buyer schedule (DAILY at HH:MM Africa/Cairo "
-        "or INTERVAL every N minutes) in ai_agent_schedules. Supports focus='CAMPAIGN_REVIEW' (default) "
+        "Create or update a recurring Media Buyer schedule (DAILY at HH:MM Africa/Cairo, "
+        "WEEKLY on day_of_week at HH:MM, or INTERVAL every N minutes) in ai_agent_schedules. Supports focus='CAMPAIGN_REVIEW' (default) "
         "or focus='META_UPDATES' for a recurring official Meta Ads / Marketing API Changelog digest. "
         "Runs the tenant's MEDIA_BUYER agent automatically and delivers the report to the merchant outbox. Requires merchant approval."
     ),
@@ -2726,6 +2871,9 @@ async def facebook_ad_accounts_discover(input_data: FacebookAdAccountsDiscoverIn
             "is_saved": bool(acc.get("isSaved")),
             "is_active": bool(acc.get("isActive")),
         }
+        billing = _format_billing_payload(acc)
+        if billing is not None:
+            item["billing"] = billing
         if item["is_saved"]:
             saved_accounts.append(item)
         else:
