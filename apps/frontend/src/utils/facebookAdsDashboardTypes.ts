@@ -7,6 +7,7 @@ export type CampaignSortKey =
   | "results"
   | "costPerResult"
   | "roas"
+  | "profit"
   | "budget"
   | "name"
   | "lastSync";

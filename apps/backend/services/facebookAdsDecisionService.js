@@ -130,13 +130,12 @@ function getOrderMatchStrength(order, ad) {
   return null;
 }
 
-function getItemUnitCost(item) {
+function getRecordedItemCost(item) {
   return (
     getRecordedCost(item.productVariant?.cost) ??
     getRecordedCost(item.product?.cost) ??
     getRecordedCost(item.basePrice) ??
-    getRecordedCost(item.merchantPrice) ??
-    toNumber(item.price) * 0.6
+    getRecordedCost(item.merchantPrice)
   );
 }
 
@@ -148,7 +147,7 @@ function getOrderOutcome(status) {
 }
 
 function summarizeOrders(orders) {
-  const empty = () => ({ orders: 0, revenue: 0, cogs: 0, shipping: 0, units: 0 });
+  const empty = () => ({ orders: 0, revenue: 0, cogs: 0, shipping: 0, units: 0, estimatedUnits: 0 });
   const summary = {
     placed: empty(),
     delivered: empty(),
@@ -165,8 +164,10 @@ function summarizeOrders(orders) {
       group.shipping += toNumber(order.shipping);
       items.forEach((item) => {
         const quantity = toNumber(item.quantity);
+        const recordedCost = getRecordedItemCost(item);
         group.units += quantity;
-        group.cogs += getItemUnitCost(item) * quantity;
+        group.cogs += (recordedCost ?? toNumber(item.price) * 0.6) * quantity;
+        if (recordedCost === null) group.estimatedUnits += quantity;
       });
     }
   });
@@ -624,5 +625,7 @@ module.exports = {
   DECISION_STATUS,
   IGNORED_ORDER_STATUSES,
   buildAdDecisionForAd,
+  getOrderAttribution,
   getStoreDeliveryRate,
+  summarizeOrders,
 };

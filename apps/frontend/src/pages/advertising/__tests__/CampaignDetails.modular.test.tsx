@@ -14,6 +14,7 @@ vi.mock("../../../services/facebookAdsService", async (importOriginal) => {
     facebookAdsService: {
       getCampaign: vi.fn(),
       getCampaignInsights: vi.fn(),
+      getCampaignProfit: vi.fn().mockResolvedValue({ currency: "EGP", deliveryRate: null, campaigns: [] }),
       syncFromFacebook: vi.fn(),
       pauseCampaign: vi.fn(),
       resumeCampaign: vi.fn(),

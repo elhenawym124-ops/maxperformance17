@@ -20,10 +20,13 @@ import {
 import { toast } from "sonner";
 import SelectFilter from "./SelectFilter";
 import CampaignQuickViewModal from "./CampaignQuickViewModal";
+import CampaignProfitCell from "./CampaignProfitCell";
+import { getCampaignProfit, getOrdersByCampaign } from "../../../utils/campaignProfit";
 import {
   CAMPAIGN_OBJECTIVES,
   type FacebookCampaign,
   type FacebookAdsPerformanceSummary,
+  type FacebookCampaignProfitReport,
   facebookAdsService,
 } from "../../../services/facebookAdsService";
 import {
@@ -49,6 +52,7 @@ import { isFacebookAdsExplicitDateRange } from "../../../utils/facebookAdsReport
 interface CampaignsListSectionProps {
   campaigns: FacebookCampaign[];
   performanceSummary: FacebookAdsPerformanceSummary | null;
+  campaignProfit?: FacebookCampaignProfitReport | null;
   selectedCurrency: string;
   selectedAdAccountId: string;
   selectedDateLabel: string;
@@ -60,6 +64,9 @@ interface CampaignsListSectionProps {
 }
 
 const PAGE_SIZE = 35;
+const GRID_COLUMNS = "grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px]";
+const GRID_COLUMNS_WITH_PROFIT =
+  "grid-cols-[minmax(190px,2fr)_104px_88px_142px_128px_98px_78px_72px]";
 
 const getDeliveryFilterOptions = (isEn: boolean): Array<{ value: DeliveryFilter; label: string }> => [
   { value: "ALL", label: isEn ? "All Statuses" : "كل الحالات" },
@@ -75,6 +82,7 @@ const getSortOptions = (isEn: boolean): Array<{ value: CampaignSortKey; label: s
   { value: "results", label: isEn ? "Most Results" : "الأعلى نتائج" },
   { value: "costPerResult", label: isEn ? "Lowest Cost / Result" : "الأقل تكلفة نتيجة" },
   { value: "roas", label: isEn ? "Highest ROAS" : "الأعلى ROAS" },
+  { value: "profit", label: isEn ? "Highest Profit" : "الأعلى ربحاً" },
   { value: "budget", label: isEn ? "Budget" : "الميزانية" },
   { value: "lastSync", label: isEn ? "Last Updated" : "آخر تحديث" },
   { value: "name", label: isEn ? "Name" : "الاسم" },
@@ -87,6 +95,7 @@ const getObjectiveLabel = (objective: string) =>
 const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
   campaigns,
   performanceSummary,
+  campaignProfit,
   selectedCurrency,
   selectedAdAccountId,
   selectedDateLabel,
@@ -240,6 +249,28 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
     [performanceByCampaignKey],
   );
 
+  const ordersByCampaign = useMemo(() => getOrdersByCampaign(campaignProfit), [campaignProfit]);
+  const hasProfit = ordersByCampaign.size > 0;
+  const gridColumns = hasProfit ? GRID_COLUMNS_WITH_PROFIT : GRID_COLUMNS;
+
+  const getProfit = useCallback(
+    (campaign: FacebookCampaign) => {
+      const orders =
+        ordersByCampaign.get(campaign.id) ||
+        ordersByCampaign.get(campaign.facebookCampaignId || "");
+      return {
+        orders,
+        profit: getCampaignProfit(
+          orders,
+          getCampaignPerformance(campaign),
+          campaign.objective,
+          campaignProfit?.currency === selectedCurrency,
+        ),
+      };
+    },
+    [campaignProfit?.currency, getCampaignPerformance, ordersByCampaign, selectedCurrency],
+  );
+
   const handleOpenQuickView = useCallback(
     (campaign: FacebookCampaign) => {
       const perf = getCampaignPerformance(campaign);
@@ -331,6 +362,11 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         if (filters.sortBy === "roas") {
           return (perfB?.roas || 0) - (perfA?.roas || 0);
         }
+        if (filters.sortBy === "profit") {
+          const profitOf = (campaign: FacebookCampaign) =>
+            getProfit(campaign).profit?.expected ?? Number.NEGATIVE_INFINITY;
+          return profitOf(b) === profitOf(a) ? 0 : profitOf(b) - profitOf(a);
+        }
         if (filters.sortBy === "budget") {
           return (
             getCampaignEffectiveBudget(b, budgetOverrides[b.id]).amount -
@@ -348,7 +384,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         }
         return getCampaignDeliverySortRank(a) - getCampaignDeliverySortRank(b);
       });
-  }, [campaigns, filters, getCampaignPerformance, budgetOverrides, isEn]);
+  }, [campaigns, filters, getCampaignPerformance, getProfit, budgetOverrides, isEn]);
 
   const visibleCampaigns = filteredCampaigns.slice(0, visibleLimit);
   const currentVisibleCampaignCount = visibleCampaigns.length;
@@ -435,6 +471,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
       "CPC",
       "Frequency",
       "Thumb-Stop %",
+      ...(hasProfit ? ["Orders", "Delivered", "Profit After Delivery", "Expected Profit"] : []),
     ];
     const escapeCell = (val: unknown) => {
       const s = String(val ?? "");
@@ -444,6 +481,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
       const perf = getCampaignPerformance(c);
       const res = getPrimaryResultMeta(perf, c.objective, isEn);
       const budget = getCampaignEffectiveBudget(c, budgetOverrides[c.id]);
+      const { orders, profit } = getProfit(c);
       return [
         c.name,
         c.facebookCampaignId || "",
@@ -462,6 +500,14 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         Number(perf?.cpc || 0).toFixed(2),
         Number(perf?.frequency || 0).toFixed(2),
         Number(perf?.thumbStopRate || 0).toFixed(2),
+        ...(hasProfit
+          ? [
+              orders?.placed ?? "",
+              orders?.delivered ?? "",
+              profit?.delivered.toFixed(2) ?? "",
+              profit?.expected.toFixed(2) ?? "",
+            ]
+          : []),
       ].map(escapeCell).join(",");
     });
     const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
@@ -709,9 +755,9 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
         </div>
       ) : (
         <div className="xl:overflow-x-auto">
-          <div className="xl:min-w-[780px]">
+          <div className={hasProfit ? "xl:min-w-[915px]" : "xl:min-w-[780px]"}>
           {/* Desktop Table Header - Objective-Aware Complete Telemetry */}
-          <div className="hidden xl:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5 border-b border-border/70 bg-muted px-3 py-2 text-xs font-bold text-muted-foreground">
+          <div className={`hidden xl:grid ${gridColumns} items-center gap-1.5 border-b border-border/70 bg-muted px-3 py-2 text-xs font-bold text-muted-foreground`}>
             <div className="sticky start-0 z-10 flex items-center gap-2 bg-muted pe-2">
               <input
                 type="checkbox"
@@ -731,6 +777,11 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
             <div className="text-center">
               <span>{isEn ? "Results & Cost" : "النتائج والتكلفة"}</span>
             </div>
+            {hasProfit && (
+              <div className="text-center">
+                <span>{isEn ? "Profit After Delivery" : "الربح بعد التسليم"}</span>
+              </div>
+            )}
             <div className="text-center">
               <span>{isEn ? "Reach / Impr." : "الوصول / الظهور"}</span>
             </div>
@@ -746,7 +797,8 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
           <div className="divide-y divide-border/70 pb-20">
             {visibleCampaigns.map((campaign) => {
               const performance = getCampaignPerformance(campaign);
-              const decision = getHealthDecision(performance, campaign.objective);
+              const { orders, profit } = getProfit(campaign);
+              const decision = getHealthDecision(performance, campaign.objective, profit?.expected);
               const primaryResult = getPrimaryResultMeta(
                 performance,
                 campaign.objective,
@@ -781,7 +833,7 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                   className="p-3 xl:px-3 xl:py-2.5 transition-colors hover:bg-muted/40"
                 >
                   {/* Desktop Grid Layout (xl+) */}
-                  <div className="hidden xl:grid grid-cols-[minmax(190px,2fr)_104px_88px_142px_98px_78px_72px] items-center gap-1.5">
+                  <div className={`hidden xl:grid ${gridColumns} items-center gap-1.5`}>
                     {/* Col 1: Select + Switch + Campaign Info (Sticky on horizontal scroll) */}
                     <div className="sticky start-0 z-10 flex items-start gap-2 min-w-0 bg-card pe-2">
                       <input
@@ -987,6 +1039,16 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                       </div>
                     </div>
 
+                    {hasProfit && (
+                      <CampaignProfitCell
+                        orders={orders}
+                        profit={profit}
+                        currency={selectedCurrency}
+                        knowsDelivery={campaignProfit?.deliveryRate != null}
+                        isEn={isEn}
+                      />
+                    )}
+
                     {/* Col 5: Reach & Impressions */}
                     <div className="flex flex-col items-center text-center min-w-0" dir="ltr">
                       <span
@@ -1155,6 +1217,22 @@ const CampaignsListSection: React.FC<CampaignsListSectionProps> = ({
                         </span>
                       </div>
                     </div>
+
+                    {orders && (
+                      <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {isEn ? "Profit After Delivery" : "الربح بعد التسليم"}
+                        </span>
+                        <CampaignProfitCell
+                          orders={orders}
+                          profit={profit}
+                          currency={selectedCurrency}
+                          knowsDelivery={campaignProfit?.deliveryRate != null}
+                          isEn={isEn}
+                          className="items-end text-end"
+                        />
+                      </div>
+                    )}
 
                     {/* Mobile Footer with Budget (CBO/ABO) + Reach + Details Link */}
                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/70">

@@ -10,6 +10,7 @@ import {
   useCampaignDetails,
   CampaignHeaderSection,
   CampaignMetricsGrid,
+  CampaignProfitRow,
   AdSetsListSection,
 } from "./campaign-details";
 
@@ -19,6 +20,7 @@ const CampaignDetails: React.FC = () => {
     isEn,
     campaign,
     insights,
+    profitReport,
     loading,
     refreshing,
     syncing,
@@ -110,6 +112,14 @@ const CampaignDetails: React.FC = () => {
 
         <CampaignMetricsGrid
           insights={insights}
+          campaignCurrency={campaignCurrency}
+          isEn={isEn}
+        />
+
+        <CampaignProfitRow
+          campaign={campaign}
+          insights={insights}
+          report={profitReport}
           campaignCurrency={campaignCurrency}
           isEn={isEn}
         />

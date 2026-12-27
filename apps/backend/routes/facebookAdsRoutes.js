@@ -220,6 +220,8 @@ router.get('/reports/performance-summary', facebookAdsController.getPerformanceS
 router.get('/overview', facebookAdsController.getAdsOverview);
 // GET /api/v1/facebook-ads/reports/decision-summary - قرارات توسع/إيقاف read-only
 router.get('/reports/decision-summary', facebookAdsController.getDecisionSummary);
+// GET /api/v1/facebook-ads/reports/campaign-profit - أوردرات كل حملة وما جابته بعد التسليم
+router.get('/reports/campaign-profit', facebookAdsController.getCampaignProfit);
 // GET /api/v1/facebook-ads/reports/geo-performance - أداء جغرافي للحساب المختار
 router.get('/reports/geo-performance', facebookAdsController.getGeoPerformanceBreakdown);
 // GET /api/v1/facebook-ads/reports/performance-breakdown - شرائح العمر/الجنس والمواضع والمنصات للحساب المختار

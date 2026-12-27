@@ -4,6 +4,7 @@ import {
   type FacebookAdsDecisionSummary,
   type FacebookAdsPerformanceSummary,
   type FacebookCampaign,
+  type FacebookCampaignProfitReport,
   facebookAdsService,
 } from "../../../services/facebookAdsService";
 import { getApiErrorMessage } from "../../../utils/facebookAdsHelpers";
@@ -35,6 +36,7 @@ export function useFacebookAdsDashboardData({
     useState<FacebookAdsPerformanceSummary | null>(null);
   const [decisionSummary, setDecisionSummary] =
     useState<FacebookAdsDecisionSummary | null>(null);
+  const [campaignProfit, setCampaignProfit] = useState<FacebookCampaignProfitReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [campaignsError, setCampaignsError] = useState<string | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
@@ -151,7 +153,26 @@ export function useFacebookAdsDashboardData({
             return null;
           });
 
-        await Promise.allSettled([campaignPromise, performancePromise, decisionsPromise]);
+        // Shown only with the spend of the same days: the profit takes one off the other.
+        const profitPromise = Promise.all([
+          facebookAdsService.getCampaignProfit({
+            startDate: dateRange.startDate,
+            endDate: dateRange.endDate,
+            adAccountId,
+          }),
+          performancePromise,
+        ])
+          .then(([profit, summary]) => {
+            if (summary && reqId === requestSeqRef.current) setCampaignProfit(profit);
+          })
+          .catch((e) => console.warn("Campaign profit fetch warning:", e));
+
+        await Promise.allSettled([
+          campaignPromise,
+          performancePromise,
+          decisionsPromise,
+          profitPromise,
+        ]);
         return !campaignsFailed && !performanceFailed;
       } catch (error: unknown) {
         if (reqId === requestSeqRef.current) {
@@ -173,6 +194,8 @@ export function useFacebookAdsDashboardData({
   );
 
   useEffect(() => {
+    // Orders of the days or the account shown before must not meet the new spend.
+    setCampaignProfit(null);
     if (activeAdAccountId) {
       loadCampaigns(activeAdAccountId);
       return;
@@ -187,6 +210,14 @@ export function useFacebookAdsDashboardData({
       setCampaignsError(null);
       setSummaryError(null);
       setLoading(false);
+      // No ad account is linked, and the store may still get orders from ads.
+      const reqId = ++requestSeqRef.current;
+      facebookAdsService
+        .getCampaignProfit({ startDate: dateRange.startDate, endDate: dateRange.endDate })
+        .then((profit) => {
+          if (reqId === requestSeqRef.current) setCampaignProfit(profit);
+        })
+        .catch((e: unknown) => console.warn("Campaign profit fetch warning:", e));
       return;
     }
 
@@ -196,6 +227,8 @@ export function useFacebookAdsDashboardData({
   }, [
     activeAdAccountId,
     contextLoading,
+    dateRange.endDate,
+    dateRange.startDate,
     loadCampaigns,
     requiresAdAccountSelection,
     selectedAdAccountId,
@@ -205,6 +238,7 @@ export function useFacebookAdsDashboardData({
     campaigns,
     performanceSummary,
     decisionSummary,
+    campaignProfit,
     loading,
     campaignsError,
     summaryError,

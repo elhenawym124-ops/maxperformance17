@@ -8,6 +8,7 @@ import type {
   FacebookAdsDecisionSummary,
   FacebookAdsPerformanceSummary,
   FacebookCampaign,
+  FacebookCampaignProfitReport,
 } from "../../../services/facebookAdsService";
 import type { DashboardFilters } from "../../../utils/facebookAdsDashboardTypes";
 import type { LoadCampaigns } from "./useFacebookAdsDashboardData";
@@ -18,6 +19,7 @@ interface FacebookAdsDashboardContentProps {
   campaigns: FacebookCampaign[];
   campaignsError: string | null;
   decisionSummary: FacebookAdsDecisionSummary | null;
+  campaignProfit: FacebookCampaignProfitReport | null;
   defaultFilters: DashboardFilters;
   filters: DashboardFilters;
   isEn: boolean;
@@ -38,6 +40,7 @@ const FacebookAdsDashboardContent: React.FC<FacebookAdsDashboardContentProps> = 
   campaigns,
   campaignsError,
   decisionSummary,
+  campaignProfit,
   defaultFilters,
   filters,
   isEn,
@@ -138,6 +141,7 @@ const FacebookAdsDashboardContent: React.FC<FacebookAdsDashboardContentProps> = 
           <CampaignsListSection
             campaigns={campaigns}
             performanceSummary={performanceSummary}
+            campaignProfit={campaignProfit}
             selectedCurrency={selectedCurrency}
             selectedAdAccountId={selectedAdAccountId}
             selectedDateLabel={selectedDateLabel}

@@ -468,6 +468,8 @@ export const isSalesCampaignObjective = (objective?: string | null): boolean =>
 export const getHealthDecision = (
   performance?: FacebookAdsPerformanceSummary["campaigns"][number]["performance"],
   objective?: string | null,
+  /** After delivery and spend. Leave out when it is not known. */
+  expectedProfit?: number,
 ): HealthDecisionResult => {
   if (!performance || performance.impressions === 0) {
     return {
@@ -523,6 +525,17 @@ export const getHealthDecision = (
       detailEn: "CTR and frequency are within healthy bounds for this campaign objective.",
       className: "bg-success/15 text-success",
       tone: "good",
+    };
+  }
+
+  if (expectedProfit !== undefined && expectedProfit < 0) {
+    return {
+      label: "خسارة بعد التسليم",
+      labelEn: "Loss After Delivery",
+      detail: "الأوردرات اللي بتتسلّم مش مغطية الصرف: راجع المرتجع والسعر قبل زيادة الميزانية.",
+      detailEn: "Delivered orders do not cover the spend: check returns and price before scaling.",
+      className: "bg-destructive/15 text-destructive",
+      tone: "bad",
     };
   }
 

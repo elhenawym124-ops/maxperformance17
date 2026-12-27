@@ -521,6 +521,29 @@ export interface FacebookCampaignInsightsResponse {
   };
 }
 
+/** The orders tied to one campaign. The margins are before its spend is taken off. */
+export interface FacebookCampaignOrders {
+  campaignId: string;
+  facebookCampaignId?: string | null;
+  placed: number;
+  delivered: number;
+  inTransit: number;
+  cancelled: number;
+  returned: number;
+  deliveredMargin: number;
+  expectedMargin: number;
+  isCostEstimated: boolean;
+}
+
+export interface FacebookCampaignProfitReport {
+  currency: string;
+  /** Null when the store does not record deliveries. */
+  deliveryRate: number | null;
+  /** Orders of the company that name a Meta campaign not saved here. */
+  missing: { campaigns: number; orders: number };
+  campaigns: FacebookCampaignOrders[];
+}
+
 export interface FacebookAdsSyncResult {
   data: FacebookCampaign[];
   meta?: {
@@ -1813,6 +1836,19 @@ export const getAdsPerformanceSummary = async (
     console.error("❌ Error fetching Ads performance summary:", error);
     throw error;
   }
+};
+
+export const getCampaignProfit = async (params: {
+  startDate?: string;
+  endDate?: string;
+  adAccountId?: string;
+  campaignId?: string;
+}): Promise<FacebookCampaignProfitReport> => {
+  const response = await apiClient.get("/facebook-ads/reports/campaign-profit", {
+    params,
+    timeout: LONG_TIMEOUT,
+  });
+  return (response.data as { data: FacebookCampaignProfitReport }).data;
 };
 
 export const getAdsDecisionSummary = async (
@@ -3850,6 +3886,7 @@ export const facebookAdsService = {
   getCampaignInsights,
   getAdsPerformanceSummary,
   getAdsDecisionSummary,
+  getCampaignProfit,
   getGeoPerformanceReport,
   getGeoPerformanceBreakdown,
   getPerformanceBreakdownReport,

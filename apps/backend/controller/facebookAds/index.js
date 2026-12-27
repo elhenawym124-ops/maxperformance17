@@ -18,4 +18,5 @@ module.exports = {
   ...require("./conversions"),
   ...require("./advanced"),
   ...require("./overview"),
+  ...require("./campaignProfit"),
 };

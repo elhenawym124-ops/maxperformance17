@@ -20,6 +20,7 @@ import FacebookAdsDashboardContent from "./facebook-ads-dashboard/FacebookAdsDas
 import FacebookAdsDashboardHeader from "./facebook-ads-dashboard/FacebookAdsDashboardHeader";
 import FacebookAdsDashboardKpiStrip from "./facebook-ads-dashboard/FacebookAdsDashboardKpiStrip";
 import FacebookAdsDashboardNotices from "./facebook-ads-dashboard/FacebookAdsDashboardNotices";
+import MissingCampaignsNotice from "./facebook-ads-dashboard/MissingCampaignsNotice";
 import FacebookAdsSyncProblemNotice from "./facebook-ads-dashboard/FacebookAdsSyncProblemNotice";
 import FacebookAdsDashboardSkeleton from "./facebook-ads-dashboard/FacebookAdsDashboardSkeleton";
 import { useFacebookAdsDashboardData } from "./facebook-ads-dashboard/useFacebookAdsDashboardData";
@@ -128,6 +129,7 @@ const FacebookAdsDashboard: React.FC = () => {
     campaigns,
     performanceSummary,
     decisionSummary,
+    campaignProfit,
     loading,
     campaignsError,
     summaryError,
@@ -303,6 +305,8 @@ const FacebookAdsDashboard: React.FC = () => {
           )}
         />
 
+        <MissingCampaignsNotice missing={campaignProfit?.missing} isEn={isEn} />
+
         {selectedAdAccountId && !(campaignsError && campaigns.length === 0) && (
           <FacebookAdsDashboardKpiStrip
             campaigns={campaigns}
@@ -320,6 +324,7 @@ const FacebookAdsDashboard: React.FC = () => {
           campaigns={campaigns}
           campaignsError={campaignsError}
           decisionSummary={decisionSummary}
+          campaignProfit={campaignProfit}
           defaultFilters={defaultFilters}
           filters={filters}
           isEn={isEn}

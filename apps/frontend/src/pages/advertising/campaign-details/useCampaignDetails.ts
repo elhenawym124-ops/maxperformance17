@@ -9,6 +9,7 @@ import {
   FacebookAdSet,
   FacebookAd,
   type FacebookCampaignInsightsResponse,
+  type FacebookCampaignProfitReport,
 } from "../../../services/facebookAdsService";
 import { getApiErrorMessage } from "./types";
 
@@ -22,6 +23,7 @@ export function useCampaignDetails() {
   const [campaign, setCampaign] = useState<FacebookCampaign | null>(null);
   const [insights, setInsights] =
     useState<FacebookCampaignInsightsResponse | null>(null);
+  const [profitReport, setProfitReport] = useState<FacebookCampaignProfitReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -82,6 +84,26 @@ export function useCampaignDetails() {
       loadCampaign();
     }
   }, [id, loadCampaign]);
+
+  // For the days the spend is for: the profit takes one off the other.
+  useEffect(() => {
+    setProfitReport(null);
+    if (!id || !insights) return undefined;
+    let isCurrent = true;
+    facebookAdsService
+      .getCampaignProfit({
+        campaignId: id,
+        startDate: insights.dateRange.startDate,
+        endDate: insights.dateRange.endDate,
+      })
+      .then((report) => {
+        if (isCurrent) setProfitReport(report);
+      })
+      .catch((error: unknown) => console.warn("Campaign profit fetch warning:", error));
+    return () => {
+      isCurrent = false;
+    };
+  }, [id, insights]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -321,6 +343,7 @@ export function useCampaignDetails() {
     isEn,
     campaign,
     insights,
+    profitReport,
     loading,
     refreshing,
     syncing,
