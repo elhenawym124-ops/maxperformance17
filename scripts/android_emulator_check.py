@@ -34,7 +34,7 @@ def shot(name):
 
 
 def screen():
-    shell("uiautomator dump /sdcard/ui.xml")
+    shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
     try:
         return [n.attrib for n in ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml", binary=True)).iter("node")]
     except ET.ParseError:
@@ -52,6 +52,28 @@ def texts(nodes):
 
 def launch(package):
     shell(f"monkey -p {package} -c android.intent.category.LAUNCHER 1")
+
+
+def foreground():
+    top = re.search(r"topResumedActivity=.* (\S+/\S+)", shell("dumpsys activity activities"))
+    return top[1] if top else "?"
+
+
+def direct_button(nodes):
+    return next((n for n in nodes if n["class"].endswith("Button") and "مباشرة" in n["text"]), None)
+
+
+def open_portal(app, result, name):
+    button = direct_button(screen())
+    if not button:
+        result[f"{name} screen"] = "direct button not found"
+        return
+    tap(button)
+    time.sleep(20)
+    result[f"{name} permissions"] = allow_permissions(f"{app}-{name}")
+    time.sleep(3)
+    shot(f"{app}-3-{name}")
+    result[f"{name} screen"] = texts(screen())
 
 
 def allow_permissions(app):
@@ -76,7 +98,8 @@ def installed(package):
 
 def check(app, package):
     result = {}
-    old, new = Path(f"apks/old/{app}.apk"), Path(f"apks/{app}.apk")
+    old, new = Path(f"apks/old/{app}.apk"), Path(f"apks/{app.removesuffix('-again')}.apk")
+    shell(f"pm uninstall {package}")
     if old.exists():
         adb("install", str(old))
         launch(package)
@@ -91,7 +114,7 @@ def check(app, package):
     else:
         result["install"] = adb("install", str(new)).strip().splitlines()[-1] + ": " + installed(package)[0]
 
-    adb("logcat", "-c")
+    adb("logcat", "-b", "all", "-c")
     launch(package)
     time.sleep(3)
     shot(f"{app}-1-start")
@@ -100,13 +123,20 @@ def check(app, package):
     shot(f"{app}-2-open")
     nodes = screen()
     result["first screen"] = texts(nodes)
-    button = next((n for n in nodes if "فتح البوابة مباشرة" in n.get("text", "")), None)
-    if button:
-        tap(button)
-        time.sleep(15)
-        result["permissions asked"] += allow_permissions(f"{app}-portal")
-        shot(f"{app}-3-portal")
-        result["portal screen"] = texts(screen())
+    result["in front"] = foreground()
+    if direct_button(nodes):
+        open_portal(app, result, "direct")
+        client = "العميل" if app == "portal" else "حسابي" if app == "customer" else None
+        if client:  # the kind of portal picked first should decide where the button leads
+            shell(f"pm clear {package}")
+            launch(package)
+            time.sleep(12)
+            choice = next((n for n in screen() if n["text"].strip() == client), None)
+            if choice:
+                tap(choice)
+                time.sleep(2)
+            result["picked portal"] = client if choice else "not found"
+            open_portal(app, result, "picked")
     time.sleep(10)
     prefs = shell(f"cat /data/data/{package}/shared_prefs/com.google.android.gms.appid.xml")
     result["push token received"] = "|T|" in prefs
@@ -123,6 +153,9 @@ def check(app, package):
     result["back online"] = texts(screen())
 
     result["still running"] = bool(shell(f"pidof {package}").strip())
+    system = adb("logcat", "-d", "-v", "time", "-b", "events,system")
+    kept = [x for x in system.splitlines() if re.search(r"am_|wm_|ActivityTaskManager|lowmemory", x) and re.search(rf"{package}|launcher", x)]
+    (OUT / f"{app}-events.txt").write_text("\n".join(kept[:400]), encoding="utf8")
     crashes = adb("logcat", "-d", "-b", "crash")
     result["crash"] = crashes[crashes.find("FATAL"):][:800] if package in crashes else "none"
     shell(f"am force-stop {package}")
@@ -137,7 +170,8 @@ def main():
     webview = re.search(r"Current WebView package.*", shell("dumpsys webviewupdate"))
     lines = [f"## Android {shell('getprop ro.build.version.release').strip()}", "", webview[0] if webview else "", ""]
     failed = False
-    for app, package in APPS.items():
+    time.sleep(60)  # the launcher still comes to the front by itself right after the first boot
+    for app, package in [*APPS.items(), ("employee-again", APPS["employee"])]:
         lines.append(f"### {app}")
         try:
             result = check(app, package)
