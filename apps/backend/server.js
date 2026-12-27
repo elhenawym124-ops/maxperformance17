@@ -1019,6 +1019,8 @@ app.use("/uploads", async (req, res, next) => {
       });
     }
 
+    require("./utils/taskUploadHeaders").setTaskUploadHeaders(res, resolvedUploadFile);
+
     // Private / shareable folders must never be cached by Cloudflare or the browser.
     if (isNoCacheUpload) {
       res.setHeader("Cache-Control", "private, no-store");

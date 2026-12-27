@@ -1,4 +1,4 @@
-// One address for the phone: the published pages, with /api answered by the throwaway server on 4794.
+// One address for the phone: the pages of the live site (or PAGES_FROM, such as the development copy), with /api answered by the throwaway server on 4794.
 const { execFile } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 
 const PORT = 4793;
-const LIVE = 'https://maxp.online';
+const PAGES = process.env.PAGES_FROM || 'https://maxp.online';
 const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
 const pending = new Map();
 
@@ -15,11 +15,11 @@ const download = (url) => {
   if (!pending.has(url)) {
     pending.set(url, new Promise((resolve, reject) => {
       const file = path.join(cache, crypto.createHash('sha1').update(url).digest('hex'));
-      execFile('curl', ['-s', '--compressed', '-m', '30', '--retry', '2', '-o', file, '-w', '%{http_code}|%{content_type}', LIVE + url], (error, out) => {
+      execFile('curl', ['-s', '--compressed', '-m', '30', '--retry', '2', '-o', file, '-w', '%{http_code}|%{content_type}', PAGES + url], (error, out) => {
         const [status, type] = String(out).split('|');
         if (error || !status.startsWith('2')) return reject(error || new Error(status));
-        // The pages call the live server by its full address: point them here.
-        if (/javascript|html|json|css/.test(type)) fs.writeFileSync(file, fs.readFileSync(file, 'utf8').split(LIVE).join(`http://localhost:${PORT}`));
+        // The pages call their server by its full address: point them here.
+        if (/javascript|html|json|css/.test(type)) fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/https:\/\/(dev\.)?maxp\.online/g, `http://localhost:${PORT}`));
         resolve({ file, type });
       });
     }));

@@ -23,6 +23,10 @@ on:
         description: 'Use the employee app as a member of staff on a throwaway server, instead of opening the published apps'
         type: boolean
         default: false
+      pages_from:
+        description: 'With signed_in: the site whose pages the app shows (https://dev.maxp.online for work that is not live yet)'
+        required: false
+        default: 'https://maxp.online'
 
 permissions:
   contents: read
@@ -148,6 +152,7 @@ jobs:
           DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
           DIRECT_URL: ${{ env.E2E_DATABASE_URL }}
         run: |
+          psql "$E2E_DATABASE_URL" -c 'CREATE EXTENSION pg_trgm' -c 'CREATE EXTENSION vector'
           npx prisma generate --schema=prisma/schema
           npx prisma db push --schema=prisma/schema --skip-generate
           node -r ../../scripts/android-e2e/guard.cjs ../../scripts/android-e2e/seed.cjs
@@ -162,6 +167,8 @@ jobs:
           cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/employee-test.apk"
 
       - name: Start the server
+        env:
+          PAGES_FROM: ${{ inputs.pages_from }}
         run: |
           mkdir -p emulator-report
           (cd apps/backend && nohup node -r ../../scripts/android-e2e/guard.cjs server.js > "$RUNNER_TEMP/server.log" 2>&1 &)

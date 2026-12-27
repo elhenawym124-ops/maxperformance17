@@ -875,6 +875,7 @@ const uploadFile = async (req, res) => {
     const uploadedFiles = [];
 
     const { processImage, isProcessableImage } = require('../../utils/imageProcessor');
+    const { toMessengerAudio } = require('../../utils/messengerAudio');
     // ... existing imports ...
     // Process each file
     for (let file of files) {
@@ -894,6 +895,18 @@ const uploadFile = async (req, res) => {
           console.error(`❌ [IMAGE-PROC] Error processing ${file.filename}:`, procError.message);
           // Fallback to original file if processing fails
         }
+      }
+
+      try {
+        const audio = await toMessengerAudio(file.path, file.mimetype);
+        if (audio) {
+          currentFilename = audio.filename;
+          currentSize = audio.size;
+          currentMimetype = audio.mimetype;
+        }
+      } catch (audioError) {
+        // The recording still goes out as it is; Facebook's answer is shown on the message.
+        console.error(`❌ [AUDIO-PROC] Error converting ${file.filename}:`, audioError.message);
       }
 
       const fileUrl = `/uploads/conversations/${currentFilename}`;
@@ -1045,7 +1058,7 @@ const uploadFile = async (req, res) => {
           where: { id },
           data: {
             lastMessageAt: new Date(),
-            lastMessagePreview: messageType === 'IMAGE' ? '📷 صورة' : `📎 ${file.originalname}`,
+            lastMessagePreview: messageType === 'IMAGE' ? '📷 صورة' : messageType === 'AUDIO' ? '🎤 رسالة صوتية' : `📎 ${file.originalname}`,
             updatedAt: new Date(),
             // 🆕 FIX: Mark as replied
             lastMessageIsFromCustomer: false,

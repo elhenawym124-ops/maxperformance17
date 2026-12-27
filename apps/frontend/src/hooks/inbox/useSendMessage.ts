@@ -127,10 +127,9 @@ export const useSendMessage = () => {
       try {
         setUploadingFile(true);
 
-        // Validate file
-        const validation = uploadService.validateFile(file);
-        if (!validation.valid) {
-          throw new Error(validation.error);
+        // Messenger's limit. The type is not checked: the server takes everything the picker and the recorder offer.
+        if (file.size > 25 * 1024 * 1024) {
+          throw new Error("حجم الملف أكبر من 25 ميجابايت");
         }
 
         // Upload file
@@ -145,7 +144,7 @@ export const useSendMessage = () => {
           !Array.isArray(uploadResult.data) ||
           uploadResult.data.length === 0
         ) {
-          throw new Error("فشل في رفع الملف");
+          throw new Error(uploadResult.message || "فشل في رفع الملف");
         }
 
         const uploadedFile = uploadResult.data[0];
