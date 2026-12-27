@@ -466,3 +466,67 @@ async def test_competitor_check_page_changes_covers_every_competitor_and_starts_
     every = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine"))
     assert every["checkedCount"] == 11 and every["notCheckedCount"] == 0
     assert every["failedCount"] == 0
+
+
+async def test_a_renamed_package_at_the_same_price_does_not_alert_the_merchant(site, db):  # noqa: F811
+    from sqlalchemy import text
+
+    from src.tools.definitions.competitor_store import (
+        CompetitorCheckPageChangesInput,
+        competitor_check_page_changes,
+    )
+
+    db.execute(
+        text(
+            'CREATE TABLE IF NOT EXISTS notifications ('
+            'id TEXT, title TEXT, message TEXT, type TEXT, data TEXT, "isRead" INTEGER, "createdAt" TEXT, "companyId" TEXT)'
+        )
+    )
+    pad = "<p>أكاديمية برمجة للأطفال والروبوتات بأحدث المناهج العملية. </p>" * 8
+
+    async def check(package: str):
+        core.reset_fetch_cache()
+        site.pages["https://www.rival.com/"] = f"<html><body><main>{pad}<p>{package}</p></main></body></html>"
+        out = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine", competitor_id="c1"))
+        return out, out["results"][0]
+
+    def saved():
+        return json.loads(db.execute(text("SELECT metadata FROM competitors WHERE id = 'c1'")).scalar())
+
+    await check("باقة البرمجة بسعر 1000 ج.م شهرياً")
+
+    # Same price, new name: recorded and returned, no alert.
+    out, item = await check("باقة الروبوتات بسعر 1000 ج.م شهرياً")
+    assert item["status"] == "CHANGED" and out["alertsSent"] == 0
+    assert len(item["priceDiffs"]["renamed"]) == 1
+    assert not (item["priceDiffs"]["changed"] or item["priceDiffs"]["added"] or item["priceDiffs"]["removed"])
+    assert saved()["changes"][0]["type"] == "PAGE_CHANGE"
+
+    # The page is the same and only the name we read for the package differs.
+    meta = saved()
+    meta["pageSnapshot"]["hash"] = "older"
+    meta["pageSnapshot"]["prices"][0]["name"] = "اسم قديم"
+    db.execute(text("UPDATE competitors SET metadata = :m WHERE id = 'c1'"), {"m": json.dumps(meta)})
+    out, item = await check("باقة الروبوتات بسعر 1000 ج.م شهرياً")
+    assert item["status"] == "UNCHANGED" and out["alertsSent"] == 0
+    assert saved()["pageSnapshot"]["prices"][0]["name"] != "اسم قديم"
+
+    # A real price change after the rename is still a price change, and alerts.
+    out, item = await check("باقة الروبوتات بسعر 850 ج.م شهرياً")
+    assert out["alertsSent"] == 1
+    assert [(d["oldPrice"], d["newPrice"]) for d in item["priceDiffs"]["changed"]] == [(1000.0, 850.0)]
+
+
+def test_price_comparison_pairs_a_rename_only_with_the_same_price_and_currency():
+    from src.tools.definitions.competitor_store import _diff_price_snapshots
+
+    before = [{"name": "A", "price": 100, "currency": "EGP"}, {"name": "B", "price": 200, "currency": "EGP"}]
+    after = [
+        {"name": "A2", "price": 100.0, "currency": "EGP"},
+        {"name": "A3", "price": 100.0, "currency": "EGP"},
+        {"name": "B2", "price": 200, "currency": "USD"},
+    ]
+    diff = _diff_price_snapshots(before, after)
+    assert [(r["oldName"], r["newName"]) for r in diff["renamed"]] == [("A", "A2")]
+    assert [a["name"] for a in diff["added"]] == ["A3", "B2"]
+    assert [r["name"] for r in diff["removed"]] == ["B"]

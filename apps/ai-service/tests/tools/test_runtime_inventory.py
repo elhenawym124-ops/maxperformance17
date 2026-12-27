@@ -153,3 +153,17 @@ def test_effective_chat_tools_drops_tools_the_registry_does_not_have():
     assert "education_info" in tools
     assert "manage_agent_skill" in tools
     assert "made_up_tool_xyz" not in tools
+
+
+def test_persisted_competitor_agent_receives_the_daily_tracking_tools():
+    from src.tools.runtime_inventory import merge_role_shipping_tools
+
+    old_snapshot = ["competitor.search", "competitor.read.store", "web.search"]
+    needed = {"competitor_check_page_changes", "competitor_auto_discover", "competitor_ad_library_search"}
+    merged = merge_role_shipping_tools(old_snapshot, role="COMPETITOR")
+    assert merged[:3] == old_snapshot and needed <= set(merged)
+
+    # A tool saved under its dotted name is not added twice, and other roles do not get these tools.
+    saved = merge_role_shipping_tools([*old_snapshot, "competitor.check.page.changes"], role="COMPETITOR")
+    assert "competitor_check_page_changes" not in saved
+    assert not needed & set(merge_role_shipping_tools(old_snapshot, role="SALES"))
