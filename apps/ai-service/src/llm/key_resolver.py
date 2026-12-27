@@ -10,6 +10,11 @@ logger = structlog.get_logger(__name__)
 _CACHE_TTL_SECONDS = 300.0
 _cache: dict[str, tuple[str, float]] = {}
 
+# These helpers do not know which company is asking, so they only ever return the
+# platform's own keys. A key a company added for itself is picked with its owner
+# checked in ModelManager.
+_PLATFORM_KEYS_ONLY = """AND ("keyType"::text = 'CENTRAL' OR "companyId" IS NULL) """
+
 
 def invalidate_key_cache(provider: str | None = None) -> None:
     """Evict cached API key(s) so rotated/disabled keys take effect immediately."""
@@ -34,7 +39,7 @@ def _get_cached_key(provider_upper: str) -> str | None:
 
 
 async def get_active_key(provider: str = "GOOGLE") -> str | None:
-    """Return the active API key for a provider from the DB (ai_keys table).
+    """Return the platform's active API key for a provider from the DB (ai_keys table).
 
     This is the DB-first source of truth for API keys. Environment variables
     are intentionally not consulted here.
@@ -57,6 +62,7 @@ async def get_active_key(provider: str = "GOOGLE") -> str | None:
                 text(
                     'SELECT "apiKey" FROM public.ai_keys '
                     'WHERE provider::text = :provider AND "isActive" = true '
+                    f"{_PLATFORM_KEYS_ONLY}"
                     'ORDER BY priority ASC, "createdAt" ASC LIMIT 1'
                 ),
                 {"provider": prov},
@@ -73,7 +79,7 @@ async def get_active_key(provider: str = "GOOGLE") -> str | None:
 
 
 async def get_active_keys(provider: str = "GOOGLE") -> list[str]:
-    """Return all active API keys for a provider from public.ai_keys in priority order."""
+    """Return all of the platform's active API keys for a provider in priority order."""
     from src.db.session import async_session
     from sqlalchemy import text
 
@@ -89,6 +95,7 @@ async def get_active_keys(provider: str = "GOOGLE") -> list[str]:
                     text(
                         'SELECT "apiKey" FROM public.ai_keys '
                         'WHERE provider::text = :provider AND "isActive" = true '
+                        f"{_PLATFORM_KEYS_ONLY}"
                         'ORDER BY priority ASC, "createdAt" ASC'
                     ),
                     {"provider": prov},
@@ -134,6 +141,7 @@ def get_active_key_sync(provider: str = "GOOGLE") -> str | None:
             cur.execute(
                 'SELECT "apiKey" FROM public.ai_keys '
                 'WHERE provider::text = %s AND "isActive" = true '
+                f"{_PLATFORM_KEYS_ONLY}"
                 'ORDER BY priority ASC, "createdAt" ASC LIMIT 1',
                 (prov,),
             )

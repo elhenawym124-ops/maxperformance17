@@ -249,3 +249,5 @@ def test_scheduler_worker_weekly_next_run_computation_and_sql():
 
     tick_src = inspect.getsource(scheduler_worker.tick_scheduler)
     assert "s.\"scheduleType\" = 'WEEKLY'" in tick_src
+    # The stored time is UTC: skipping that step moves runs after midnight one day back every week.
+    assert tick_src.count("s.\"nextRunAt\" AT TIME ZONE 'UTC' AT TIME ZONE") == 3

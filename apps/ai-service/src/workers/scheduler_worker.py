@@ -110,6 +110,7 @@ async def tick_scheduler(limit: int = 20) -> list[str]:
     enqueued_schedule_ids: list[str] = []
 
     # Primary daily-aware statement
+    # nextRunAt is stored in UTC without a zone: read it as UTC before taking its local weekday.
     stmt_daily = text("""
         WITH due AS (
           SELECT id FROM ai_agent_schedules
@@ -125,9 +126,9 @@ async def tick_scheduler(limit: int = 20) -> list[str]:
             "nextRunAt" = CASE 
                 WHEN s."scheduleType" = 'WEEKLY' AND s."targetTime" IS NOT NULL THEN
                   CASE
-                    WHEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + ((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo') > now()
-                    THEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + ((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
-                    ELSE (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) + 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
+                    WHEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + ((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE 'UTC' AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo') > now()
+                    THEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + ((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE 'UTC' AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
+                    ELSE (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (((EXTRACT(ISODOW FROM (s."nextRunAt" AT TIME ZONE 'UTC' AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int - EXTRACT(ISODOW FROM (now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')))::int + 7) % 7) + 7) * interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || chr(58) || '00' ELSE s."targetTime" END)::interval) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
                   END
                 WHEN s."scheduleType" = 'DAILY' AND s."targetTime" IS NOT NULL THEN
                   CASE

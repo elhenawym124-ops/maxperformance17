@@ -223,6 +223,15 @@ def test_key_resolver_casts_provider_enum_to_text():
     assert "provider::text = %s" in src_sync
 
 
+def test_key_resolver_never_returns_a_key_owned_by_a_company():
+    import inspect
+    from src.llm import key_resolver
+
+    assert """"keyType"::text = 'CENTRAL' OR "companyId" IS NULL""" in key_resolver._PLATFORM_KEYS_ONLY
+    for fn in (key_resolver.get_active_key, key_resolver.get_active_keys, key_resolver.get_active_key_sync):
+        assert "{_PLATFORM_KEYS_ONLY}" in inspect.getsource(fn), fn.__name__
+
+
 @pytest.mark.asyncio
 async def test_web_search_allowed_domains_filters_results_and_cache(monkeypatch):
     async def _fake_key(provider: str = "GOOGLE") -> str | None:
