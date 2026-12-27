@@ -32,7 +32,7 @@
       startPath: '/parent/login',
       directPlatformLabel: 'الدخول بدون كود المؤسسة',
       lookupMode: 'required',
-      lookupPlaceholder: 'كود المؤسسة (مثل SWAN01) أو الاسم…',
+      lookupPlaceholder: 'كود المؤسسة (مثل ABC-1A2B3C) أو الاسم…',
       apiBaseUrl: DEFAULT_API_BASE,
       portals: [{ key: 'parent', label: 'بوابة ولي الأمر', loginPath: '/parent/login' }],
     },
@@ -521,7 +521,7 @@
     els.flavorBadge.textContent = cfg.badgeLabel || 'MaxP';
     els.appTitle.textContent = cfg.title || 'اربط حسابك بالمؤسسة';
     els.appSubtitle.textContent = cfg.subtitle || '';
-    els.lookupInput.placeholder = cfg.lookupPlaceholder || 'مثال: SWAN01';
+    els.lookupInput.placeholder = cfg.lookupPlaceholder || 'مثال: ABC-1A2B3C';
     els.directFallbackBtn.textContent =
       cfg.directPlatformLabel || 'الدخول بدون كود المؤسسة';
     els.directPrimaryBtn.textContent = cfg.directPlatformLabel || 'فتح البوابة مباشرة';

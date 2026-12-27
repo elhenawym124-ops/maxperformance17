@@ -11,7 +11,7 @@
   "startPath": "/parent/login",
   "directPlatformLabel": "الدخول بدون كود المؤسسة",
   "lookupMode": "required",
-  "lookupPlaceholder": "كود المؤسسة (مثل SWAN01) أو اسم المدرسة…",
+  "lookupPlaceholder": "كود المؤسسة (مثل ABC-1A2B3C) أو اسم المدرسة…",
   "apiBaseUrl": "https://maxp.online",
   "portals": [
     {
