@@ -72,8 +72,8 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "مندوب الشحن",
     platform: "أندرويد (Android 8.0+)",
     platformEn: "Android APK",
-    version: "v1.0.0",
-    releaseDate: "2026-11",
+    version: "v1.1.0",
+    releaseDate: "2026-12",
     icon: Truck,
     summary: "تطبيق أندرويد المستقل لمناديب التوصيل؛ مسح باركود فائق السرعة بالكاميرا، تتبع GPS في الخلفية، إثبات التسليم بـ OTP، وحساب عهدة الكاش COD.",
     primaryActionLabel: "تحميل تطبيق المندوب (APK)",
@@ -86,7 +86,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       {
         id: "courier-apk",
         label: "تطبيق المندوب الرسمي (APK)",
-        size: "3.8 MB",
+        size: "4.4 MB",
         url: "https://maxp.online/downloads/maxp-courier.apk",
         extension: ".apk",
         isPrimary: true,
@@ -122,6 +122,11 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       pairingNotes: "يقوم المندوب بتسجيل الدخول السريع برقم هاتفه وكود PIN الخاص به المعتمد من لوحة إدارة الأسطول.",
       changelog: [
         {
+          version: "v1.1.0",
+          date: "2026-12",
+          changes: ["إشعارات على الهاتف عند إسناد وردية توصيل جديدة."],
+        },
+        {
           version: "v1.0.0",
           date: "2026-11",
           changes: [
@@ -142,8 +147,8 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "شحن وتتبع",
     platform: "أندرويد (Android 8.0+)",
     platformEn: "Android APK",
-    version: "v1.0.0",
-    releaseDate: "2026-11",
+    version: "v1.1.0",
+    releaseDate: "2026-12",
     icon: Package,
     summary: "تطبيق أندرويد للتجار والمستلمين؛ إضافة ومتابعة الطرود، تتبع حركة المندوب بالخريطة الحية، طلبات البيك أب، وكشوف حسابات الـ COD.",
     primaryActionLabel: "تحميل تطبيق الشحن والعملاء (APK)",
@@ -156,7 +161,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       {
         id: "customer-apk",
         label: "تطبيق الشحن والعملاء (APK)",
-        size: "3.8 MB",
+        size: "4.4 MB",
         url: "https://maxp.online/downloads/maxp-customer.apk",
         extension: ".apk",
         isPrimary: true,
@@ -197,6 +202,11 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       pairingNotes: "يدخل التاجر بحساب متجره، أو يدخل المشتري برقم هاتفه أو رقم البوليصة لمتابعة الشحنات.",
       changelog: [
+        {
+          version: "v1.1.0",
+          date: "2026-12",
+          changes: ["إشعارات على الهاتف بتحديثات الشحنات."],
+        },
         {
           version: "v1.0.0",
           date: "2026-11",
