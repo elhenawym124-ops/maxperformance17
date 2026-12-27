@@ -872,6 +872,15 @@ if [ "$NEED_DB_PUSH" = "true" ]; then
       echo "⚠️ ALLOW_SCHEMA_DROPS=true — continuing despite $DROP_COUNT destructive op(s). See $SCHEMA_GUARD_DIFF"
     else
       echo "🛡️ SCHEMA GUARD: drift reviewed — zero destructive operations (additive/alter only)."
+      # Search and list indexes (idx_*) are declared in prisma/schema so db push keeps them.
+      # If one is missing here, db push would build it with a plain CREATE INDEX, which
+      # blocks writes for minutes on messages and orders: build it first without blocking.
+      # Non-fatal: db push creates whatever is still missing.
+      sudo -u postgres psql -d maxp -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;" || true
+      {
+        echo "SET statement_timeout = 0; SET lock_timeout = '60s';"
+        sed -n 's/^CREATE INDEX "idx_/CREATE INDEX CONCURRENTLY IF NOT EXISTS "idx_/p' "$SCHEMA_GUARD_DIFF"
+      } | sudo -u postgres psql -d maxp || true
       rm -f "$SCHEMA_GUARD_DIFF"
     fi
   else
@@ -1005,8 +1014,8 @@ SQL
 # (col ILIKE '%term%') across orders + guest_orders. A leading wildcard cannot
 # use btree, so without these indexes every keystroke seq-scans both tables
 # 4-6 times (measured: ~1.3s per scan on 120k rows).
-# `prisma db push` drops indexes it does not know about (see the block above),
-# so re-ensure on every deploy. Non-fatal on purpose: search only gets slower,
+# Also declared in prisma/schema, because `prisma db push` drops indexes it does not
+# know about; re-ensured on every deploy. Non-fatal on purpose: search only gets slower,
 # the deploy must not be blocked by a slow index build.
 echo "🚀 Ensuring orders search trigram indexes..."
 drop_invalid_index idx_orders_trgm_order_number
@@ -1069,8 +1078,9 @@ SQL
 # a phone number, whose predicate must stay the same as CART_WITH_PHONE_SQL in
 # apps/backend/routes/orders.js or Postgres will not use the index.
 # On a 95k-order tenant those steps took ~1.5s of a 2.2s request (Server-Timing).
-# Kept here, not in the Prisma schema: `db push` would build them with a plain
-# CREATE INDEX that blocks writes. Same re-ensure and non-fatal rules as above.
+# The first two are also declared in prisma/schema so `db push` keeps them; the others
+# are partial, which Prisma cannot declare and does not drop. Same re-ensure and
+# non-fatal rules as above.
 echo "🚀 Ensuring orders list indexes..."
 drop_invalid_index idx_guest_carts_company_created
 drop_invalid_index idx_customers_company_phone

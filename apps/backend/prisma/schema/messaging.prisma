@@ -35,6 +35,8 @@ model Conversation {
   @@index([lastMessageAt])
   @@index([status])
   @@index([companyId, lastMessageIsFromCustomer, status])
+  // Declared so `db push` keeps it; scripts/deploy-remote.sh builds it without blocking writes.
+  @@index([lastMessagePreview(ops: raw("gin_trgm_ops"))], map: "idx_conversations_last_message_preview_trgm", type: Gin)
   @@map("conversations")
 }
 
@@ -117,6 +119,8 @@ model Message {
   @@index([createdAt])
   @@index([isFromCustomer])
   @@index([senderId])
+  // Declared so `db push` keeps it; scripts/deploy-remote.sh builds it without blocking writes.
+  @@index([content(ops: raw("gin_trgm_ops"))], map: "idx_messages_content_trgm", type: Gin)
   @@map("messages")
 }
 

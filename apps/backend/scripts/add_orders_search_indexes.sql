@@ -14,9 +14,9 @@
 --   DROPS every index that is not declared in prisma/schema. Verified locally:
 --   a manually created GIN/btree index is gone after the next push; only the
 --   lower(...) expression indexes survive (Prisma cannot represent them).
---   => The 12 trigram indexes below must ALSO be declared in the Prisma schema
---      (@@index([col(ops: raw("gin_trgm_ops"))], type: Gin)) or they vanish on
---      the next schema-changing deploy and search silently regresses to 1.3s.
+--   => The 12 trigram indexes below are ALSO declared in prisma/schema/orders.prisma
+--      (@@index([col(ops: raw("gin_trgm_ops"))], type: Gin)). A new one needs the
+--      same, or it vanishes on the next schema-changing deploy.
 --      The two lower("orderNumber") indexes are safe: they are re-created by
 --      the deploy step below.
 --

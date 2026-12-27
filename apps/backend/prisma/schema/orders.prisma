@@ -66,6 +66,8 @@ model GuestCart {
   @@index([expiresAt])
   @@index([checkoutStartedAt])
   @@index([checkoutUpdatedAt])
+  // Declared so `db push` keeps it; scripts/deploy-remote.sh builds it without blocking writes.
+  @@index([companyId, createdAt(sort: Desc), id(sort: Desc)], map: "idx_guest_carts_company_created")
   @@map("guest_carts")
 }
 
@@ -183,6 +185,13 @@ model GuestOrder {
   @@index([turboShipmentId])
   @@index([turboTrackingNumber])
   @@index([storeId])
+  // Declared so `db push` keeps them; scripts/deploy-remote.sh builds them without blocking writes.
+  @@index([orderNumber(ops: raw("gin_trgm_ops"))], map: "idx_guest_orders_trgm_order_number", type: Gin)
+  @@index([guestName(ops: raw("gin_trgm_ops"))], map: "idx_guest_orders_trgm_guest_name", type: Gin)
+  @@index([guestPhone(ops: raw("gin_trgm_ops"))], map: "idx_guest_orders_trgm_guest_phone", type: Gin)
+  @@index([guestEmail(ops: raw("gin_trgm_ops"))], map: "idx_guest_orders_trgm_guest_email", type: Gin)
+  @@index([turboTrackingNumber(ops: raw("gin_trgm_ops"))], map: "idx_guest_orders_trgm_turbo_tracking", type: Gin)
+  @@index([turboShipmentId(ops: raw("gin_trgm_ops"))], map: "idx_guest_orders_trgm_turbo_shipment", type: Gin)
   @@map("guest_orders")
 }
 
@@ -481,6 +490,13 @@ model Order {
   @@index([companyId, customStatusCode])
   @@index([storeId])
   @@index([requestType])
+  // Declared so `db push` keeps them; scripts/deploy-remote.sh builds them without blocking writes.
+  @@index([orderNumber(ops: raw("gin_trgm_ops"))], map: "idx_orders_trgm_order_number", type: Gin)
+  @@index([customerName(ops: raw("gin_trgm_ops"))], map: "idx_orders_trgm_customer_name", type: Gin)
+  @@index([customerPhone(ops: raw("gin_trgm_ops"))], map: "idx_orders_trgm_customer_phone", type: Gin)
+  @@index([customerEmail(ops: raw("gin_trgm_ops"))], map: "idx_orders_trgm_customer_email", type: Gin)
+  @@index([turboTrackingNumber(ops: raw("gin_trgm_ops"))], map: "idx_orders_trgm_turbo_tracking", type: Gin)
+  @@index([turboShipmentId(ops: raw("gin_trgm_ops"))], map: "idx_orders_trgm_turbo_shipment", type: Gin)
   @@map("orders")
 }
 

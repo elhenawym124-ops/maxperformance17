@@ -90,6 +90,11 @@ model Customer {
   @@index([tiktokId])
   @@index([phoneNormalized])
   @@index([status])
+  // Declared so `db push` keeps them; scripts/deploy-remote.sh builds them without blocking writes.
+  @@index([firstName(ops: raw("gin_trgm_ops"))], map: "idx_customers_first_name_trgm", type: Gin)
+  @@index([lastName(ops: raw("gin_trgm_ops"))], map: "idx_customers_last_name_trgm", type: Gin)
+  @@index([phone(ops: raw("gin_trgm_ops"))], map: "idx_customers_phone_trgm", type: Gin)
+  @@index([companyId, phone], map: "idx_customers_company_phone")
   @@map("customers")
 }
 

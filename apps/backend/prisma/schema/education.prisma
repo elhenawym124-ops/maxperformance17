@@ -193,6 +193,7 @@ model EducationEnrollment {
   finalAmount     Float?
   branchId        String?
   notes           String?       /// ملاحظات إدارية على الاشتراك (لا تُظهر لولي الأمر)
+  followUpStatus  String?       @default("NEW")
   enrollmentDate  DateTime      @default(now())
   expiresAt       DateTime?
   isActive        Boolean       @default(true)
@@ -611,6 +612,8 @@ model EducationGroupSession {
 
   @@index([groupId], map: "idx_edu_group_sessions_group")
   @@index([companyId], map: "idx_edu_group_sessions_company")
+  @@index([teacherId], map: "idx_edu_group_sessions_teacher")
+  @@index([sessionDate], map: "idx_edu_group_sessions_date")
   @@map("education_group_sessions")
 }
 
@@ -627,6 +630,7 @@ model EducationGroupAttendance {
 
   @@index([sessionId], map: "idx_edu_group_att_session")
   @@index([studentId], map: "idx_edu_group_att_student")
+  @@index([groupId], map: "idx_edu_group_att_group")
   @@map("education_group_attendance")
 }
 
@@ -686,6 +690,9 @@ model EducationDemoAttendee {
   adRef              String?
   postRef            String?
   landingUrl         String?
+  assignedToId       String?
+  assignedToName     String?
+  assignedAt         DateTime? @db.Timestamptz(6)
   notes              String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
@@ -695,5 +702,42 @@ model EducationDemoAttendee {
   @@index([customerId], map: "idx_edu_demo_att_customer")
   @@index([phone], map: "idx_edu_demo_att_phone")
   @@index([attendanceStatus], map: "idx_edu_demo_att_status")
+  @@index([assignedToId], map: "idx_edu_demo_att_assigned")
   @@map("education_demo_attendees")
+}
+
+/// Created at runtime by services/educationDemoDayService.js and used through raw SQL.
+/// Must stay declared: `prisma db push` drops a table that is missing here.
+model EducationDemoRequest {
+  id                 String    @id
+  companyId          String
+  customerId         String?
+  studentName        String
+  guardianName       String?
+  phone              String
+  age                Int?
+  grade              String?
+  locationPreference String    @default("ANY")
+  branchId           String?
+  preferredBranch    String?
+  followUpStatus     String    @default("NEW")
+  assignedDemoDayId  String?
+  assignedAttendeeId String?
+  assignedToId       String?
+  assignedToName     String?
+  assignedAt         DateTime? @db.Timestamptz(6)
+  notes              String?
+  sourceChannel      String?
+  registeredByType   String?
+  registeredByName   String?
+  conversationId     String?
+  createdAt          DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([companyId], map: "idx_edu_demo_req_company")
+  @@index([phone], map: "idx_edu_demo_req_phone")
+  @@index([followUpStatus], map: "idx_edu_demo_req_status")
+  @@index([createdAt], map: "idx_edu_demo_req_created")
+  @@index([assignedToId], map: "idx_edu_demo_req_assigned")
+  @@map("education_demo_requests")
 }
