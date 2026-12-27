@@ -79,8 +79,15 @@ function normalizeCallCycle(raw) {
 
 function normalizeSla(raw) {
   const cfg = raw && typeof raw === 'object' ? raw : {};
+  const enabled = Boolean(cfg.enabled);
+  let enabledAt = null;
+  if (enabled && cfg.enabledAt) {
+    const parsed = new Date(cfg.enabledAt);
+    if (!Number.isNaN(parsed.getTime())) enabledAt = parsed.toISOString();
+  }
   return {
-    enabled: Boolean(cfg.enabled),
+    enabled,
+    enabledAt,
     firstContactMinutes: toNonNegativeInt(cfg.firstContactMinutes, 15),
     autoReassignMinutes: toNonNegativeInt(cfg.autoReassignMinutes, 30),
     maxAutoReassigns: toNonNegativeInt(cfg.maxAutoReassigns, 2),
@@ -336,7 +343,19 @@ async function updateDistributionConfig(companyId, patch = {}, actor = null, pri
   }
 
   if (patch.sla && typeof patch.sla === 'object' && !Array.isArray(patch.sla)) {
-    next.sla = normalizeSla({ ...next.sla, ...patch.sla });
+    const wasEnabled = Boolean(next.sla.enabled);
+    // enabledAt is owned by the server; never accept it from the request.
+    const mergedSla = normalizeSla({
+      ...next.sla,
+      ...patch.sla,
+      enabledAt: next.sla.enabledAt,
+    });
+    if (!wasEnabled && mergedSla.enabled) {
+      mergedSla.enabledAt = new Date().toISOString();
+    } else if (!mergedSla.enabled) {
+      mergedSla.enabledAt = null;
+    }
+    next.sla = mergedSla;
   }
 
   if (Array.isArray(patch.rules)) {

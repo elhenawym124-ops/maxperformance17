@@ -2,6 +2,7 @@
 const sharedDatabase = require('../sharedDatabase');
 const { ensureTablesExist } = require('../educationDemoDayService');
 const { getDistributionConfig } = require('./config');
+const { getSlaCutoff } = require('./time');
 const {
   actorIsSupervisor,
   assertLeadAccess,
@@ -47,12 +48,13 @@ async function getConfirmationQueue({
   const prisma = prismaClient || sharedDatabase.getSharedPrismaClient();
   await ensureTablesExist(prisma);
   const config = await getDistributionConfig(companyId, prisma);
-  const slaEnabled = Boolean(config.sla?.enabled);
   const firstContactMinutes = Number(config.sla?.firstContactMinutes || 0);
   const intervalMinutes = Number(config.callCycle?.intervalMinutes || 0);
   const maxCallsNoAnswer = Number(config.callCycle?.maxCallsNoAnswer || 0);
   const now = new Date();
-  const cutoff = new Date(now.getTime() - firstContactMinutes * 60 * 1000);
+  const cutoff = getSlaCutoff(config, firstContactMinutes, now);
+  const enabledAtDate = config.sla?.enabledAt ? new Date(config.sla.enabledAt) : null;
+  const slaEnabled = Boolean(config.sla?.enabled) && Boolean(cutoff) && Boolean(enabledAtDate) && !Number.isNaN(enabledAtDate.getTime());
 
   const base = buildBaseCte({
     companyId,
@@ -67,15 +69,17 @@ async function getConfirmationQueue({
   const countParams = [...base.params];
   const cNow = addParam(countParams, now);
   const cCutoff = slaEnabled ? addParam(countParams, cutoff) : null;
+  const cEnabledAt = slaEnabled ? addParam(countParams, enabledAtDate) : null;
+  const countPh = { now: cNow, cutoff: cCutoff, enabledAt: cEnabledAt, slaEnabled };
   const countsSql = `${base.sql}
     SELECT
-      COUNT(*) FILTER (WHERE ${bucketCondition('ALL', '', { now: cNow, cutoff: cCutoff, slaEnabled })})::int AS "ALL",
-      COUNT(*) FILTER (WHERE ${bucketCondition('UNASSIGNED', '', { now: cNow, cutoff: cCutoff, slaEnabled })})::int AS "UNASSIGNED",
-      COUNT(*) FILTER (WHERE ${bucketCondition('NEW', '', { now: cNow, cutoff: cCutoff, slaEnabled })})::int AS "NEW",
-      COUNT(*) FILTER (WHERE ${bucketCondition('CALLBACK_DUE', '', { now: cNow, cutoff: cCutoff, slaEnabled })})::int AS "CALLBACK_DUE",
-      COUNT(*) FILTER (WHERE ${bucketCondition('SLA_BREACHED', '', { now: cNow, cutoff: cCutoff, slaEnabled })})::int AS "SLA_BREACHED",
-      COUNT(*) FILTER (WHERE ${bucketCondition('NO_ANSWER', '', { now: cNow, cutoff: cCutoff, slaEnabled })})::int AS "NO_ANSWER",
-      COUNT(*) FILTER (WHERE ${bucketCondition('CONFIRMED', '', { now: cNow, cutoff: cCutoff, slaEnabled })})::int AS "CONFIRMED"
+      COUNT(*) FILTER (WHERE ${bucketCondition('ALL', '', countPh)})::int AS "ALL",
+      COUNT(*) FILTER (WHERE ${bucketCondition('UNASSIGNED', '', countPh)})::int AS "UNASSIGNED",
+      COUNT(*) FILTER (WHERE ${bucketCondition('NEW', '', countPh)})::int AS "NEW",
+      COUNT(*) FILTER (WHERE ${bucketCondition('CALLBACK_DUE', '', countPh)})::int AS "CALLBACK_DUE",
+      COUNT(*) FILTER (WHERE ${bucketCondition('SLA_BREACHED', '', countPh)})::int AS "SLA_BREACHED",
+      COUNT(*) FILTER (WHERE ${bucketCondition('NO_ANSWER', '', countPh)})::int AS "NO_ANSWER",
+      COUNT(*) FILTER (WHERE ${bucketCondition('CONFIRMED', '', countPh)})::int AS "CONFIRMED"
     FROM base`;
   const countRows = await prisma.$queryRawUnsafe(countsSql, ...countParams);
   const countRow = Array.isArray(countRows) ? (countRows[0] || {}) : (countRows || {});
@@ -86,16 +90,14 @@ async function getConfirmationQueue({
   const itemParams = [...base.params];
   const iNow = addParam(itemParams, now);
   const iCutoff = slaEnabled ? addParam(itemParams, cutoff) : null;
+  const iEnabledAt = slaEnabled ? addParam(itemParams, enabledAtDate) : null;
   const iInterval = addParam(itemParams, intervalMinutes);
   const iMax = addParam(itemParams, maxCallsNoAnswer);
   const iLimit = addParam(itemParams, limitNum);
   const iOffset = addParam(itemParams, offset);
-  const whereBucket = bucketCondition(bucketKey, 'b.', {
-    now: iNow,
-    cutoff: iCutoff,
-    slaEnabled,
-  });
-  const slaExpr = bucketCondition('SLA_BREACHED', 'b.', { cutoff: iCutoff, slaEnabled });
+  const itemPh = { now: iNow, cutoff: iCutoff, enabledAt: iEnabledAt, slaEnabled };
+  const whereBucket = bucketCondition(bucketKey, 'b.', itemPh);
+  const slaExpr = bucketCondition('SLA_BREACHED', 'b.', itemPh);
   const itemsSql = `${base.sql}
     SELECT
       b.*,

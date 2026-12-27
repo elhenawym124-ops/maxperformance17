@@ -4,7 +4,7 @@ const { upcomingEventSql } = require('./openLeads');
 const { ensureTablesExist } = require('../educationDemoDayService');
 const { getDistributionConfig } = require('./config');
 const { listEligibleStaff } = require('./staff');
-const { getZonedParts, getDayStartInTimeZone } = require('./time');
+const { getZonedParts, getDayStartInTimeZone, getSlaCutoff } = require('./time');
 const { createHttpError } = require('./access');
 
 const CAIRO_TZ = 'Africa/Cairo';
@@ -89,8 +89,9 @@ async function getWorkload(companyId, prismaClient = null, options = {}) {
   const config = await getDistributionConfig(companyId, prisma);
   const staffList = await listEligibleStaff(companyId, prisma, { ensureTables: false, now });
   const dayStart = getDayStartInTimeZone(now, CAIRO_TZ);
-  const slaEnabled = Boolean(config.sla?.enabled);
-  const slaCutoff = new Date(now.getTime() - Number(config.sla?.firstContactMinutes || 0) * 60 * 1000);
+  const enabledAtDate = config.sla?.enabledAt ? new Date(config.sla.enabledAt) : null;
+  const slaCutoff = getSlaCutoff(config, config.sla?.firstContactMinutes, now);
+  const slaEnabled = Boolean(config.sla?.enabled) && Boolean(slaCutoff) && Boolean(enabledAtDate) && !Number.isNaN(enabledAtDate.getTime());
 
   const [unassignedRows, confirmedRows, slaRows] = await Promise.all([
     prisma.$queryRawUnsafe(
@@ -136,6 +137,7 @@ async function getWorkload(companyId, prismaClient = null, options = {}) {
              AND "firstContactAt" IS NULL
              AND COALESCE("leadAssignedAt", "assignedAt") IS NOT NULL
              AND COALESCE("leadAssignedAt", "assignedAt") < $2
+             AND COALESCE("leadAssignedAt", "assignedAt") >= $3
            UNION ALL
            SELECT "assignedToId" FROM "education_demo_attendees"
            WHERE "companyId" = $1 AND "assignedToId" IS NOT NULL
@@ -144,10 +146,12 @@ async function getWorkload(companyId, prismaClient = null, options = {}) {
              AND "firstContactAt" IS NULL
              AND COALESCE("leadAssignedAt", "assignedAt") IS NOT NULL
              AND COALESCE("leadAssignedAt", "assignedAt") < $2
+             AND COALESCE("leadAssignedAt", "assignedAt") >= $3
          ) sub
          GROUP BY "assignedToId"`,
         companyId,
-        slaCutoff
+        slaCutoff,
+        enabledAtDate
       )
       : Promise.resolve([]),
   ]);

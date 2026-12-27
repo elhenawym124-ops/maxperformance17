@@ -838,7 +838,7 @@ test('confirmation queue — SQL level paging/filtering, forced me for employee,
   });
   setConfig(db, 'cmp1', {
     callCycle: { intervalMinutes: 30, maxCallsNoAnswer: 3, requireCancelReason: false },
-    sla: { enabled: true, firstContactMinutes: 15 },
+    sla: { enabled: true, enabledAt: '2025-01-01T00:00:00.000Z', firstContactMinutes: 15 },
   });
   const employee = testActor();
   const res = await distributionService.getConfirmationQueue({
@@ -912,7 +912,7 @@ test('lead history, workload and stats calculations', async (t) => {
   });
   setConfig(db, 'cmp1', {
     callCycle: { intervalMinutes: 30, maxCallsNoAnswer: 3, requireCancelReason: false },
-    sla: { enabled: true, firstContactMinutes: 15 },
+    sla: { enabled: true, enabledAt: '2025-01-01T00:00:00.000Z', firstContactMinutes: 15 },
     maxOpenLeads: 5,
     dailyCap: 4,
     memberDailyQuotas: { emp1: 7 },
@@ -990,6 +990,7 @@ test('assignDemoDayRequests carries lead call-cycle state to new booking; follow
         slaReassignedCount: 2,
         confirmedAt: new Date('2026-01-01T10:20:00Z'),
         confirmedBy: 'emp1',
+        callbackRemindedAt: new Date('2026-01-01T11:50:00Z'),
         branchId: 'br1', sourceChannel: 'WHATSAPP', registeredByType: 'EMPLOYEE', registeredByName: 'موظف',
       }),
       leadRequest({ id: 'req_followup', followUpStatus: 'NEW', customerId: 'cust2' }),
@@ -1018,7 +1019,7 @@ test('assignDemoDayRequests carries lead call-cycle state to new booking; follow
   for (const col of [
     'leadAssignedAt', 'assignmentStrategy', 'firstContactAt', 'lastCallAttemptAt',
     'callAttempts', 'lastCallResult', 'nextCallbackAt', 'slaEscalatedAt',
-    'slaReassignedCount', 'confirmedAt', 'confirmedBy',
+    'slaReassignedCount', 'confirmedAt', 'confirmedBy', 'callbackRemindedAt',
   ]) {
     assert.ok(insert.sql.includes(`"${col}"`), `INSERT must carry ${col}`);
   }
@@ -1034,6 +1035,7 @@ test('assignDemoDayRequests carries lead call-cycle state to new booking; follow
   assert.strictEqual(p[27], 2);
   assert.strictEqual(new Date(p[28]).getTime(), new Date('2026-01-01T10:20:00Z').getTime());
   assert.strictEqual(p[29], 'emp1');
+  assert.strictEqual(new Date(p[30]).getTime(), new Date('2026-01-01T11:50:00Z').getTime());
 
   // Old board follow-up status fills confirmedAt/confirmedBy/firstContactAt for PHONE_CONFIRMED
   const followReq = db.state.requests.find((r) => r.id === 'req_followup');
@@ -1051,6 +1053,93 @@ test('assignDemoDayRequests carries lead call-cycle state to new booking; follow
   assert.ok(followReq.firstContactAt);
   assert.strictEqual(followReq.confirmedBy, 'u9');
   assert.ok(db.state.lastRequestUpdate.sql.includes('"confirmedAt" = CASE WHEN $1 = \'PHONE_CONFIRMED\''));
+});
+
+test('finished-event bookings are excluded from distribution, queue and workload queries', async (t) => {
+  const { db } = setup(t, {
+    companies: { cmp1: null },
+    staff: [{
+      companyId: 'cmp1',
+      role: 'AGENT',
+      user: {
+        id: 'emp1', firstName: 'أحمد', lastName: 'سالم', email: 'a@test.com',
+        role: 'AGENT', isActive: true, availability: 'available', timezone: 'Africa/Cairo',
+      },
+    }],
+  });
+  setConfig(db, 'cmp1', {
+    enabled: true,
+    strategy: 'ROUND_ROBIN',
+    assigneeUserIds: ['emp1'],
+    notifyAssignee: false,
+    callCycle: { intervalMinutes: 0, maxCallsNoAnswer: 0, requireCancelReason: false },
+    sla: { enabled: true, enabledAt: '2025-01-01T00:00:00.000Z', firstContactMinutes: 15 },
+  });
+  await distributionService.getConfirmationQueue({
+    companyId: 'cmp1', actor: testActor({ isSupervisor: true }), isSupervisor: true, prismaClient: db.prisma,
+  });
+  await distributionService.getWorkload('cmp1', db.prisma, { now: new Date('2026-01-05T10:00:00Z') });
+  await distributionService.distributeUnassignedLeads('cmp1', db.prisma);
+
+  const isUpcomingFilter = (sql) => (
+    sql.includes('"education_demo_days" ev')
+    && sql.includes("NOT IN ('CANCELLED', 'COMPLETED')")
+    && sql.includes('make_interval')
+  );
+  const queueQueries = db.state.rawQueries.filter((q) => q.sql.includes('WITH base AS'));
+  assert.ok(queueQueries.length >= 2);
+  assert.ok(queueQueries.every((q) => isUpcomingFilter(q.sql)), 'queue booking branch uses upcomingEventSql');
+
+  const workloadUnassigned = db.state.rawQueries.find((q) => (
+    q.sql.includes('AS cnt') && q.sql.includes('FROM "education_demo_attendees" a') && q.params.length === 1
+  ));
+  assert.ok(workloadUnassigned && isUpcomingFilter(workloadUnassigned.sql), 'workload unassigned excludes finished bookings');
+
+  const workloadSla = db.state.rawQueries.find((q) => (
+    q.sql.includes('"firstContactAt" IS NULL') && q.sql.includes('COALESCE("leadAssignedAt", "assignedAt") < $2')
+  ));
+  assert.ok(workloadSla && isUpcomingFilter(workloadSla.sql), 'workload SLA count excludes finished bookings');
+
+  const distributeBooking = db.state.rawQueries.find((q) => (
+    q.sql.includes('FROM "education_demo_attendees" a') && q.sql.includes('LIMIT 200')
+  ));
+  assert.ok(distributeBooking && isUpcomingFilter(distributeBooking.sql), 'distribution excludes finished bookings');
+
+  const staffActive = db.state.rawQueries.find((q) => (
+    q.sql.includes('GROUP BY "assignedToId"') && q.sql.includes('"assignedAttendeeId" IS NULL')
+  ));
+  assert.ok(staffActive && isUpcomingFilter(staffActive.sql), 'active load excludes finished bookings');
+});
+
+test('SLA enabledAt is set on enable, ignored from request, and cleared on disable', async (t) => {
+  const { db } = setup(t, { companies: { cmp1: null } });
+  const actor = { id: 'owner1', name: 'المالك' };
+  const enabled = await distributionService.updateDistributionConfig(
+    'cmp1',
+    { sla: { enabled: true, enabledAt: '1999-01-01T00:00:00.000Z', firstContactMinutes: 20 } },
+    actor,
+    db.prisma
+  );
+  assert.ok(enabled.sla.enabledAt);
+  assert.notStrictEqual(enabled.sla.enabledAt, '1999-01-01T00:00:00.000Z');
+  const enabledAt = enabled.sla.enabledAt;
+
+  const updated = await distributionService.updateDistributionConfig(
+    'cmp1',
+    { sla: { enabledAt: '2000-01-01T00:00:00.000Z', firstContactMinutes: 25 } },
+    actor,
+    db.prisma
+  );
+  assert.strictEqual(updated.sla.enabledAt, enabledAt);
+  assert.strictEqual(updated.sla.firstContactMinutes, 25);
+
+  const disabled = await distributionService.updateDistributionConfig(
+    'cmp1',
+    { sla: { enabled: false } },
+    actor,
+    db.prisma
+  );
+  assert.strictEqual(disabled.sla.enabledAt, null);
 });
 
 test('applyAssignmentToRecord preserves leadAssignedAt for same owner and clears SLA escalation for new owner', async (t) => {

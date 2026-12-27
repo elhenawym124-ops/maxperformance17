@@ -69,6 +69,7 @@ async function confirmLead({ companyId, kind, id, notes = null, actor = null, pr
            "confirmedBy" = COALESCE("confirmedBy", $4),
            "firstContactAt" = COALESCE("firstContactAt", NOW()),
            "nextCallbackAt" = NULL,
+           "callbackRemindedAt" = NULL,
            "updatedAt" = NOW()
        WHERE "id" = $1 AND "companyId" = $2`,
       recordId,
@@ -187,6 +188,7 @@ async function cancelLead({ companyId, kind, id, reason = null, actor = null, pr
        SET "${statusColumn}" = 'CANCELLED',
            "cancelReason" = $3,
            "nextCallbackAt" = NULL,
+           "callbackRemindedAt" = NULL,
            "updatedAt" = NOW()
        WHERE "id" = $1 AND "companyId" = $2`,
       recordId,

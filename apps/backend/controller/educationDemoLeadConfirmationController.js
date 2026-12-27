@@ -2,42 +2,8 @@
 const sharedDatabase = require('../services/sharedDatabase');
 const getSharedPrismaClient = () => sharedDatabase.getSharedPrismaClient();
 const distributionService = require('../services/educationDemoLeadDistributionService');
-const permissionService = require('../services/permissionService');
 const { getCompanyId } = require('./educationRegistrationsController');
-
-const SUPERVISOR_ROLES = new Set(['SUPER_ADMIN', 'OWNER', 'AI_SERVICE']);
-const MANAGE_PERMISSION = 'education.demoday.manage';
-
-async function resolveAccess(req, companyId) {
-  const user = req.user || {};
-  const role = String(user.role || '').toUpperCase();
-  let isSupervisor = false;
-  if (user.service === true || SUPERVISOR_ROLES.has(role)) {
-    isSupervisor = true;
-  } else {
-    let permissions = user.userPermissions;
-    if (!Array.isArray(permissions)) {
-      const permissionCompanyId = user.effectiveCompanyId || user.companyId || companyId;
-      permissions = (user.id && permissionCompanyId)
-        ? await permissionService.getUserPermissions(user.id, permissionCompanyId)
-        : [];
-      if (req.user) req.user.userPermissions = permissions;
-    }
-    isSupervisor = permissionService.hasPermission(permissions, MANAGE_PERMISSION);
-  }
-  const name = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
-    || user.name || user.email || null;
-  const actor = {
-    id: user.id || null,
-    name,
-    role: user.role || null,
-    email: user.email || null,
-    service: user.service === true,
-    userPermissions: Array.isArray(req.user?.userPermissions) ? req.user.userPermissions : undefined,
-    isSupervisor,
-  };
-  return { isSupervisor, actor };
-}
+const { resolveActor } = require('../services/educationDemoLeads/access');
 
 function sendError(res, error, fallbackMessage) {
   const status = Number(error?.status) || 500;
@@ -69,7 +35,7 @@ const getConfirmationQueue = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor, actor } = await resolveAccess(req, companyId);
+    const { isSupervisor, actor } = await resolveActor(req.user, companyId);
     const result = await distributionService.getConfirmationQueue({
       companyId,
       assignedTo: isSupervisor ? req.query?.assignedTo : 'me',
@@ -93,7 +59,7 @@ const getConfirmationWorkload = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor } = await resolveAccess(req, companyId);
+    const { isSupervisor } = await resolveActor(req.user, companyId);
     if (!isSupervisor) return res.status(403).json({ success: false, error: 'هذا الإجراء للمشرفين فقط' });
     const result = await distributionService.getWorkload(companyId, getSharedPrismaClient());
     return res.json({ success: true, data: result });
@@ -106,7 +72,7 @@ const getConfirmationStats = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor } = await resolveAccess(req, companyId);
+    const { isSupervisor } = await resolveActor(req.user, companyId);
     if (!isSupervisor) return res.status(403).json({ success: false, error: 'هذا الإجراء للمشرفين فقط' });
     const result = await distributionService.getConfirmationStats({
       companyId,
@@ -125,7 +91,7 @@ const getLeadHistory = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor, actor } = await resolveAccess(req, companyId);
+    const { isSupervisor, actor } = await resolveActor(req.user, companyId);
     const result = await distributionService.getLeadHistory({
       companyId,
       kind: req.params?.kind,
@@ -144,7 +110,7 @@ const logLeadCall = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor, actor } = await resolveAccess(req, companyId);
+    const { actor } = await resolveActor(req.user, companyId);
     const lead = getBodyLead(req);
     const body = req.body || {};
     const result = await distributionService.logLeadCall({
@@ -158,7 +124,6 @@ const logLeadCall = async (req, res) => {
       durationSeconds: body.durationSeconds,
       telephonySessionId: body.telephonySessionId,
       actor,
-      isSupervisor,
       prismaClient: getSharedPrismaClient(),
     });
     return res.json({ success: true, data: result, message: 'تم تسجيل محاولة الاتصال' });
@@ -171,7 +136,7 @@ const confirmLead = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor, actor } = await resolveAccess(req, companyId);
+    const { actor } = await resolveActor(req.user, companyId);
     const lead = getBodyLead(req);
     const result = await distributionService.confirmLead({
       companyId,
@@ -179,7 +144,6 @@ const confirmLead = async (req, res) => {
       id: lead.id,
       notes: req.body?.notes,
       actor,
-      isSupervisor,
       prismaClient: getSharedPrismaClient(),
     });
     return res.json({ success: true, data: result, message: 'تم تأكيد الليد' });
@@ -192,7 +156,7 @@ const cancelLead = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor, actor } = await resolveAccess(req, companyId);
+    const { actor } = await resolveActor(req.user, companyId);
     const lead = getBodyLead(req);
     const result = await distributionService.cancelLead({
       companyId,
@@ -200,7 +164,6 @@ const cancelLead = async (req, res) => {
       id: lead.id,
       reason: req.body?.reason,
       actor,
-      isSupervisor,
       prismaClient: getSharedPrismaClient(),
     });
     return res.json({ success: true, data: result, message: 'تم إلغاء الليد' });
@@ -213,7 +176,7 @@ const bulkAssignLeads = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor, actor } = await resolveAccess(req, companyId);
+    const { isSupervisor, actor } = await resolveActor(req.user, companyId);
     if (!isSupervisor) return res.status(403).json({ success: false, error: 'هذا الإجراء للمشرفين فقط' });
     const items = req.body?.items;
     if (!Array.isArray(items)) {
@@ -243,7 +206,7 @@ const rebalanceAgentLeads = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor, actor } = await resolveAccess(req, companyId);
+    const { isSupervisor, actor } = await resolveActor(req.user, companyId);
     if (!isSupervisor) return res.status(403).json({ success: false, error: 'هذا الإجراء للمشرفين فقط' });
     const fromUserId = String(req.body?.fromUserId || '').trim();
     if (!fromUserId) {
@@ -269,7 +232,7 @@ const simulateDistribution = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const { isSupervisor } = await resolveAccess(req, companyId);
+    const { isSupervisor } = await resolveActor(req.user, companyId);
     if (!isSupervisor) return res.status(403).json({ success: false, error: 'هذا الإجراء للمشرفين فقط' });
     const lead = req.body?.lead ?? {};
     if (!lead || typeof lead !== 'object' || Array.isArray(lead)) {

@@ -97,7 +97,23 @@ function isWithinWorkingHours(workingHours, now, timeZone) {
   return isTimeWithinWindow(now, tz, start, end);
 }
 
+// A lead is late when it was assigned before this moment. With working hours on, the clock
+// starts no earlier than the current shift, so night leads are not all late at opening time.
+// null: nothing is late now.
+function getSlaCutoff(config, minutes, now) {
+  const wh = config.workingHours || {};
+  const cutoff = new Date(now.getTime() - Number(minutes || 0) * 60000);
+  if (!wh.enabled) return cutoff;
+  const tz = wh.timezone || DEFAULT_TIMEZONE;
+  if (!isWithinWorkingHours(wh, now, tz)) return null;
+  const startMinutes = parseHHMM(normalizeHHMM(wh.start ?? wh.workingHoursStart, '09:00')) || 0;
+  let shiftStart = getDayStartInTimeZone(now, tz).getTime() + startMinutes * 60000;
+  if (shiftStart > now.getTime()) shiftStart -= 24 * 60 * 60 * 1000; // night shift that began yesterday
+  return shiftStart < cutoff.getTime() ? cutoff : null;
+}
+
 module.exports = {
+  getSlaCutoff,
   normalizeWorkingDays,
   normalizeHHMM,
   getZonedParts,

@@ -34,9 +34,10 @@ function bucketCondition(bucket, prefix, placeholders) {
     case 'CALLBACK_DUE':
       return `${col('nextCallbackAt')} IS NOT NULL AND ${col('nextCallbackAt')} <= ${placeholders.now}`;
     case 'SLA_BREACHED':
-      if (!placeholders.slaEnabled) return 'FALSE';
+      if (!placeholders.slaEnabled || !placeholders.enabledAt) return 'FALSE';
       return `(${notConfirmed} AND ${col('assignedToId')} IS NOT NULL AND ${col('firstContactAt')} IS NULL ` +
-        `AND ${col('leadAssignedAt')} IS NOT NULL AND ${col('leadAssignedAt')} < ${placeholders.cutoff})`;
+        `AND ${col('leadAssignedAt')} IS NOT NULL AND ${col('leadAssignedAt')} < ${placeholders.cutoff} ` +
+        `AND ${col('leadAssignedAt')} >= ${placeholders.enabledAt})`;
     case 'NO_ANSWER':
       return `${notConfirmed} AND ${col('lastCallResult')} IN ('unreached', 'busy')`;
     case 'CONFIRMED':

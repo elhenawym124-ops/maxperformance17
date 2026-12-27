@@ -30,6 +30,7 @@ const DEFAULT_CALL_CYCLE = Object.freeze({
 
 const DEFAULT_SLA = Object.freeze({
   enabled: false,
+  enabledAt: null,
   firstContactMinutes: 15,
   autoReassignMinutes: 30,
   maxAutoReassigns: 2,

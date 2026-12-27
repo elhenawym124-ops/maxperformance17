@@ -25,6 +25,37 @@ function actorIsSupervisor(actor) {
   return false;
 }
 
+async function resolveActor(user, companyId) {
+  const raw = user || {};
+  const role = String(raw.role || '').toUpperCase();
+  let isSupervisor = false;
+  if (raw.service === true || SUPERVISOR_ROLES.has(role)) {
+    isSupervisor = true;
+  } else {
+    let permissions = raw.userPermissions;
+    if (!Array.isArray(permissions)) {
+      const permissionCompanyId = raw.effectiveCompanyId || raw.companyId || companyId;
+      permissions = (raw.id && permissionCompanyId)
+        ? await permissionService.getUserPermissions(raw.id, permissionCompanyId)
+        : [];
+      raw.userPermissions = permissions;
+    }
+    isSupervisor = permissionService.hasPermission(permissions, SUPERVISOR_PERMISSION);
+  }
+  const name = [raw.firstName, raw.lastName].filter(Boolean).join(' ').trim()
+    || raw.name || raw.email || null;
+  const actor = {
+    id: raw.id || null,
+    name,
+    role: raw.role || null,
+    email: raw.email || null,
+    service: raw.service === true,
+    userPermissions: Array.isArray(raw.userPermissions) ? raw.userPermissions : undefined,
+    isSupervisor,
+  };
+  return { isSupervisor, actor };
+}
+
 function assertLeadAccess(lead, actor) {
   if (actorIsSupervisor(actor)) return;
   const actorId = actor?.id ? String(actor.id) : null;
@@ -79,6 +110,7 @@ module.exports = {
   SUPERVISOR_PERMISSION,
   createHttpError,
   actorIsSupervisor,
+  resolveActor,
   assertLeadAccess,
   normalizeLeadKind,
   assertLeadId,

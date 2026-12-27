@@ -700,6 +700,7 @@ model EducationDemoAttendee {
   callAttempts       Int       @default(0)
   lastCallResult     String?
   nextCallbackAt     DateTime? @db.Timestamptz(6)
+  callbackRemindedAt DateTime? @db.Timestamptz(6)
   slaEscalatedAt     DateTime? @db.Timestamptz(6)
   slaReassignedCount Int       @default(0)
   cancelReason       String?
@@ -748,6 +749,7 @@ model EducationDemoRequest {
   callAttempts       Int       @default(0)
   lastCallResult     String?
   nextCallbackAt     DateTime? @db.Timestamptz(6)
+  callbackRemindedAt DateTime? @db.Timestamptz(6)
   slaEscalatedAt     DateTime? @db.Timestamptz(6)
   slaReassignedCount Int       @default(0)
   cancelReason       String?

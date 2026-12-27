@@ -29,6 +29,14 @@ const {
 } = require('./callCycleStore');
 const { confirmLead, cancelLead } = require('./leadConfirmCancel');
 
+// Unknown outcome, or nobody answered before the agreed time: the appointment still stands.
+function nextCallbackAfter(result, callbackDate, lead, now) {
+  if (result === 'callback') return callbackDate;
+  const planned = lead.nextCallbackAt ? new Date(lead.nextCallbackAt) : null;
+  if (!planned) return null;
+  return !result || (NO_ANSWER_RESULTS.has(result) && planned > now) ? planned : null;
+}
+
 async function logLeadCall({
   companyId,
   kind,
@@ -41,6 +49,7 @@ async function logLeadCall({
   telephonySessionId = null,
   actor = null,
   prismaClient = null,
+  bypassGuards = false,
 }) {
   if (!companyId) throw createHttpError(400, 'معرف الشركة مطلوب', 'COMPANY_REQUIRED');
   const normalizedKind = normalizeLeadKind(kind);
@@ -55,12 +64,15 @@ async function logLeadCall({
   if (cleanResult && !CALL_RESULTS.has(cleanResult)) {
     throw createHttpError(400, 'نتيجة الاتصال غير صالحة', 'INVALID_RESULT');
   }
-  if (!cleanResult && cleanChannel !== 'WHATSAPP') {
+  if (!cleanResult && cleanChannel !== 'WHATSAPP' && !(bypassGuards && cleanChannel === 'TELEPHONY')) {
     throw createHttpError(400, 'نتيجة الاتصال مطلوبة', 'RESULT_REQUIRED');
   }
 
   const now = new Date();
-  const callbackDate = cleanResult === 'callback' ? parseCallbackAt(nextCallbackAt, now) : null;
+  const callbackMissing = nextCallbackAt === undefined || nextCallbackAt === null || nextCallbackAt === '';
+  const callbackDate = cleanResult === 'callback'
+    ? ((bypassGuards && callbackMissing) ? null : parseCallbackAt(nextCallbackAt, now))
+    : null;
   const cleanNotes = cleanText(notes);
   const duration = parseDurationSeconds(durationSeconds);
   const sessionId = telephonySessionId ? String(telephonySessionId).trim() : null;
@@ -73,9 +85,11 @@ async function logLeadCall({
     const effects = [];
     const lead = await lockLeadRow(tx, companyId, normalizedKind, recordId);
     if (!lead) throw createHttpError(404, 'الليد غير موجود', 'NOT_FOUND');
-    assertLeadAccess(lead, actor);
-    if (!isOpenLead(normalizedKind, lead)) {
-      throw createHttpError(409, 'الليد ليس مفتوحاً', 'LEAD_NOT_OPEN');
+    if (!bypassGuards) {
+      assertLeadAccess(lead, actor);
+      if (!isOpenLead(normalizedKind, lead)) {
+        throw createHttpError(409, 'الليد ليس مفتوحاً', 'LEAD_NOT_OPEN');
+      }
     }
 
     // Telephony session already logged (Part B creates the row when a call ends):
@@ -95,11 +109,13 @@ async function logLeadCall({
         sessionId
       );
       const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+      if (existing && bypassGuards) {
+        // The phone reported the same call again: keep the outcome the employee may have chosen.
+        return { result: { success: true, kind: normalizedKind, id: recordId, callLogId: existing.id, sessionUpdated: false }, effects };
+      }
       if (existing) {
         const resultToSave = cleanResult || existing.result || null;
-        const nextCb = cleanResult === 'callback'
-          ? callbackDate
-          : (cleanResult ? null : (lead.nextCallbackAt || null));
+        const nextCb = nextCallbackAfter(cleanResult, callbackDate, lead, now);
         const notesToSave = notesProvided ? cleanNotes : (existing.notes ?? null);
         await tx.$executeRawUnsafe(
           `UPDATE "education_demo_call_logs"
@@ -114,7 +130,13 @@ async function logLeadCall({
         const table = kindTable(normalizedKind);
         await tx.$executeRawUnsafe(
           `UPDATE "${table}"
-           SET "lastCallResult" = $3, "nextCallbackAt" = $4, "updatedAt" = NOW()
+           SET "lastCallResult" = $3,
+               "nextCallbackAt" = $4,
+               "callbackRemindedAt" = CASE
+                 WHEN "nextCallbackAt" IS DISTINCT FROM $4 THEN NULL
+                 ELSE "callbackRemindedAt"
+               END,
+               "updatedAt" = NOW()
            WHERE "id" = $1 AND "companyId" = $2`,
           recordId,
           companyId,
@@ -178,7 +200,7 @@ async function logLeadCall({
     const intervalMinutes = Number(callCycle.intervalMinutes || 0);
     const maxCallsNoAnswer = Number(callCycle.maxCallsNoAnswer || 0);
 
-    if (cleanResult && NO_ANSWER_RESULTS.has(cleanResult)) {
+    if (!bypassGuards && cleanResult && NO_ANSWER_RESULTS.has(cleanResult)) {
       if (intervalMinutes > 0) {
         const lastNoAnswerAt = await getLastNoAnswerAt(tx, companyId, normalizedKind, recordId);
         if (lastNoAnswerAt) {
@@ -279,16 +301,20 @@ async function logLeadCall({
       };
     }
 
-    const nextCallbackToSave = cleanResult === 'callback' ? callbackDate : null;
+    const nextCallbackToSave = nextCallbackAfter(cleanResult, callbackDate, lead, now);
     const callAttempts = Number(lead.callAttempts || 0) + 1;
     const firstContactAt = lead.firstContactAt || now;
     await tx.$executeRawUnsafe(
       `UPDATE "${table}"
        SET "callAttempts" = COALESCE("callAttempts", 0) + 1,
            "lastCallAttemptAt" = NOW(),
-           "lastCallResult" = $3,
+           "lastCallResult" = COALESCE($3, "lastCallResult"),
            "firstContactAt" = COALESCE("firstContactAt", NOW()),
            "nextCallbackAt" = $4,
+           "callbackRemindedAt" = CASE
+             WHEN "nextCallbackAt" IS DISTINCT FROM $4 THEN NULL
+             ELSE "callbackRemindedAt"
+           END,
            "updatedAt" = NOW()
        WHERE "id" = $1 AND "companyId" = $2`,
       recordId,
@@ -351,7 +377,7 @@ async function logLeadCall({
         result: cleanResult,
         channel: cleanChannel,
         callAttempts,
-        lastCallResult: cleanResult,
+        lastCallResult: cleanResult || lead.lastCallResult || null,
         lastCallAttemptAt: now,
         firstContactAt,
         nextCallbackAt: nextCallbackToSave,

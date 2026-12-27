@@ -994,7 +994,7 @@ const assignDemoDayRequests = async (req, res) => {
           "assignedToId", "assignedToName", "assignedAt",
           "leadAssignedAt", "assignmentStrategy", "firstContactAt", "lastCallAttemptAt",
           "callAttempts", "lastCallResult", "nextCallbackAt", "slaEscalatedAt",
-          "slaReassignedCount", "confirmedAt", "confirmedBy",
+          "slaReassignedCount", "confirmedAt", "confirmedBy", "callbackRemindedAt",
           "createdAt", "updatedAt"
         ) VALUES (
           $1, $2, $3, $4, $5, $6,
@@ -1004,7 +1004,7 @@ const assignDemoDayRequests = async (req, res) => {
           $17, $18, CASE WHEN $17::text IS NOT NULL THEN COALESCE($19, NOW()) ELSE NULL END,
           $20, $21, $22, $23,
           $24, $25, $26, $27,
-          $28, $29, $30,
+          $28, $29, $30, $31,
           NOW(), NOW()
         )`,
         attendeeId,
@@ -1036,7 +1036,8 @@ const assignDemoDayRequests = async (req, res) => {
         item.slaEscalatedAt || null,
         Number(item.slaReassignedCount || 0),
         item.confirmedAt || null,
-        item.confirmedBy || null
+        item.confirmedBy || null,
+        item.callbackRemindedAt || null
       );
 
       if (!item.assignedToId) {
