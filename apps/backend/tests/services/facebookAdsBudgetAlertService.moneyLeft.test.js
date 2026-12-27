@@ -31,7 +31,7 @@ const CARD = { type: 1, display_string: "VISA *4242" };
 const prepaid = (display_string) => ({ type: 20, display_string });
 
 // Limit 100. Meta sends money in cents.
-const check = (account, { metric = "ACCOUNT_BALANCE", ...options } = {}) => {
+const check = (account, { metric = "ACCOUNT_BALANCE", rule, ...options } = {}) => {
   mockGetAdAccounts.mockResolvedValue({
     success: true,
     data: [{ account_id: "1", name: "Ads", currency: "EGP", ...account }],
@@ -45,7 +45,10 @@ const check = (account, { metric = "ACCOUNT_BALANCE", ...options } = {}) => {
       thresholdAmount: 100,
       recipientPhones: '["01000000000"]',
       lastState: "OK",
+      cooldownMinutes: 720,
+      adAccountId: "account-1",
       adAccount: { id: "account-1", accountId: "1", name: "Ads", currency: "EGP" },
+      ...rule,
     },
     options,
   );
@@ -146,5 +149,61 @@ describe("spending limit alert", () => {
 
   it("says so when Meta does not send the limit", async () => {
     expect((await check({}, { metric })).reason).toBe("MONEY_LEFT_UNREADABLE");
+  });
+});
+
+describe("notice that an alert cannot measure", () => {
+  const card = { balance: "500", spend_cap: "0", funding_source_details: CARD };
+  const seenBefore = { lastObservedLabel: "NOTHING_LEFT_TO_MEASURE" };
+  const savedSettings = () => mockUpdateRule.mock.calls.at(-1)[0].data.settings;
+
+  it("waits for a second check, then tells the rule's numbers once", async () => {
+    await check(card);
+    expect(sendNotification).not.toHaveBeenCalled();
+
+    const result = await check(card, { rule: seenBefore });
+    expect(result.triggered).toBe(false);
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(sendNotification.mock.calls[0][0]).toMatchObject({
+      recipientPhone: "01000000000",
+      contentOverride: expect.stringContaining("الحساب يدفع بعد الصرف وبدون حد إنفاق"),
+    });
+
+    await check(card, { rule: { ...seenBefore, settings: savedSettings() } });
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells again when the rule moves to another account", async () => {
+    await check(card, { rule: seenBefore });
+    await check(card, { rule: { ...seenBefore, settings: savedSettings(), adAccountId: "account-2" } });
+    expect(sendNotification).toHaveBeenCalledTimes(2);
+  });
+
+  it("tries again after the cooldown when WhatsApp did not take it", async () => {
+    sendNotification.mockResolvedValueOnce({ success: false, reason: "no_session" });
+    await check(card, { rule: seenBefore });
+    const settings = savedSettings();
+
+    await check(card, { rule: { ...seenBefore, settings } });
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+
+    await check(card, { rule: { ...seenBefore, settings, cooldownMinutes: 0 } });
+    expect(sendNotification).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays quiet when the whole Meta request failed, which is not about this account", async () => {
+    mockGetAdAccounts.mockResolvedValue({ success: false, error: "down" });
+    const result = await evaluateRule({
+      id: "rule-1",
+      companyId: "company-1",
+      scope: "AD_ACCOUNT",
+      metric: "ACCOUNT_BALANCE",
+      thresholdAmount: 100,
+      recipientPhones: '["01000000000"]',
+      lastObservedLabel: "FACEBOOK_API_ERROR",
+      adAccount: { id: "account-1", accountId: "1" },
+    });
+    expect(result.reason).toBe("FACEBOOK_API_ERROR");
+    expect(sendNotification).not.toHaveBeenCalled();
   });
 });

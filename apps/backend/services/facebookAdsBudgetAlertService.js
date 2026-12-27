@@ -514,6 +514,13 @@ function isWithinCooldown(rule) {
   return Date.now() - lastTriggeredAt < rule.cooldownMinutes * 60 * 1000;
 }
 
+function describeAmount(observation) {
+  return (
+    NO_AMOUNT_REASONS[observation.reason] ||
+    formatMoney(observation.observedValue, observation.currency)
+  );
+}
+
 function buildAlertMessage(rule, observation, checkedAt = new Date()) {
   const thresholdLine =
     rule.metric === ALERT_METRICS.CAMPAIGN_FINISHED
@@ -524,10 +531,7 @@ function buildAlertMessage(rule, observation, checkedAt = new Date()) {
     "⚠️ تنبيه رصيد الإعلانات",
     "",
     `${observation.targetKind}: ${observation.targetName}`,
-    `${observation.metricLabel}: ${
-      NO_AMOUNT_REASONS[observation.reason] ||
-      formatMoney(observation.observedValue, observation.currency)
-    }`,
+    `${observation.metricLabel}: ${describeAmount(observation)}`,
     thresholdLine,
     `آخر تحديث: ${formatDateTime(checkedAt)}`,
     "",
@@ -600,6 +604,82 @@ async function recordAlertLog({ rule, observation, recipientPhone, status, messa
   );
 }
 
+async function sendToRecipients(rule, observation, message) {
+  const results = [];
+  for (const recipientPhone of parseRecipientPhones(rule.recipientPhones)) {
+    const result = await WhatsAppNotificationService.sendNotification({
+      companyId: rule.companyId,
+      recipientPhone,
+      recipientName: "مسؤول الإعلانات",
+      recipientType: "ADMIN",
+      category: "SYSTEM",
+      eventType: "ANNOUNCEMENT",
+      contentOverride: message,
+      variables: {
+        targetName: observation.targetName,
+        remainingAmount: describeAmount(observation),
+        thresholdAmount: formatMoney(rule.thresholdAmount, observation.currency),
+        currency: observation.currency,
+      },
+      priority: 1,
+    });
+
+    await recordAlertLog({
+      rule,
+      observation,
+      recipientPhone,
+      status: result.success ? "SENT" : "FAILED",
+      message,
+      result,
+    });
+
+    results.push({ recipientPhone, ...result });
+  }
+  return results;
+}
+
+/**
+ * Tells the rule's numbers, once, that this alert has no amount to watch. The reason must hold for
+ * two checks in a row: Meta sometimes leaves the billing fields out of a single answer.
+ */
+async function notifyCannotMeasure(rule, observation) {
+  if (!NO_AMOUNT_REASONS[observation.reason] || rule.lastObservedLabel !== observation.reason) {
+    return;
+  }
+
+  const settings = parseJsonObject(rule.settings);
+  const subject = `${rule.metric}:${rule.adAccountId}`;
+  const last = settings.cannotMeasureNotice;
+  const triedRecently = Date.now() - Date.parse(last?.at) < rule.cooldownMinutes * 60 * 1000;
+  if (last?.subject === subject && (last.sent || triedRecently)) return;
+
+  const message = [
+    "⚠️ تنبيه الإعلانات لا يعمل حاليًا",
+    "",
+    `${observation.targetKind}: ${observation.targetName}`,
+    `${observation.metricLabel}: ${describeAmount(observation)}`,
+    "",
+    "لن يصلك تنبيه من هذه القاعدة ما دام المبلغ غير متاح، ولن نكرر هذه الرسالة.",
+  ].join("\n");
+  const results = await sendToRecipients(rule, observation, message);
+
+  await safeQuery(() =>
+    getSharedPrismaClient().facebookAdsBudgetAlertRule.update({
+      where: { id: rule.id },
+      data: {
+        settings: JSON.stringify({
+          ...settings,
+          cannotMeasureNotice: {
+            subject,
+            sent: results.some((result) => result.success),
+            at: new Date().toISOString(),
+          },
+        }),
+      },
+    }),
+  );
+}
+
 async function deliverAlert(rule, observation, { force = false } = {}) {
   const recipientPhones = parseRecipientPhones(rule.recipientPhones);
   const message = buildAlertMessage(rule, observation);
@@ -649,36 +729,7 @@ async function deliverAlert(rule, observation, { force = false } = {}) {
     };
   }
 
-  const results = [];
-  for (const recipientPhone of recipientPhones) {
-    const result = await WhatsAppNotificationService.sendNotification({
-      companyId: rule.companyId,
-      recipientPhone,
-      recipientName: "مسؤول الإعلانات",
-      recipientType: "ADMIN",
-      category: "SYSTEM",
-      eventType: "ANNOUNCEMENT",
-      contentOverride: message,
-      variables: {
-        targetName: observation.targetName,
-        remainingAmount: formatMoney(observation.observedValue, observation.currency),
-        thresholdAmount: formatMoney(rule.thresholdAmount, observation.currency),
-        currency: observation.currency,
-      },
-      priority: 1,
-    });
-
-    await recordAlertLog({
-      rule,
-      observation,
-      recipientPhone,
-      status: result.success ? "SENT" : "FAILED",
-      message,
-      result,
-    });
-
-    results.push({ recipientPhone, ...result });
-  }
+  const results = await sendToRecipients(rule, observation, message);
 
   if (!force) {
     await markRuleTriggered(rule, observation, force);
@@ -699,6 +750,7 @@ async function evaluateRule(rule, options = {}) {
 
   if (!triggered) {
     await updateRuleCheckState(rule, observation, false, force);
+    await notifyCannotMeasure(rule, observation);
     return {
       ruleId: rule.id,
       triggered: false,
@@ -846,7 +898,7 @@ function normalizeRulePayload(payload = {}) {
     recipientPhones: JSON.stringify(recipientPhones),
     isEnabled: payload.isEnabled !== false,
     cooldownMinutes: Math.max(Number(payload.cooldownMinutes) || 720, 15),
-    settings: payload.settings ? JSON.stringify(payload.settings) : null,
+    settings: payload.settings ? JSON.stringify(parseJsonObject(payload.settings)) : null,
   };
 }
 
