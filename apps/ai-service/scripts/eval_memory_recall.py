@@ -11,7 +11,7 @@ the reply. The scorer misses paraphrases and has never counted a wrong fact, so
 treat its figure as a floor and read the replies for the real one.
 
 Run where the AI service and the database are reachable, read-only:
-    python3 eval_memory_recall.py --env-file <backend .env> [--message "..."] <companyId,...> [per_company] [controls]
+    python3 eval_memory_recall.py --env-file <backend .env> [--message "..."] [--history '[...]'] <companyId,...> [per_company] [controls]
 JSON with the replies goes to stdout (customer data: keep it out of the repo);
 the summary goes to stderr.
 """
@@ -82,6 +82,8 @@ def main():
     ap.add_argument("controls", nargs="?", type=int, default=2)
     ap.add_argument("--message", default=QUESTION,
                     help="what the customer says instead; an ordinary request shows whether stored facts get used unasked")
+    ap.add_argument("--history", default='[{"role": "user", "content": "السلام عليكم"}]',
+                    help="JSON list of earlier {role: user|assistant, content} turns, to measure a later message")
     args = ap.parse_args()
 
     env = read_env(args.env_file)
@@ -116,7 +118,7 @@ select coalesce(json_agg(x), '[]') from (
     def ask(company, customer, thread):
         body = json.dumps({
             "message": args.message, "thread_id": thread, "channel": "WHATSAPP", "dry_run": True,
-            "memory_context": {"recentMessages": [{"role": "user", "content": "السلام عليكم"}]},
+            "memory_context": {"recentMessages": json.loads(args.history)},
         }).encode()
         req = urllib.request.Request(f"{url}/chat", body, {
             "Authorization": f"Bearer {token}", "X-Company-Id": company,
