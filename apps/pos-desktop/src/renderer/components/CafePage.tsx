@@ -276,7 +276,7 @@ export function CafePage({ boot, user, serverUrl, shift, onSettings, onShiftClos
     <div className="flex min-w-0 flex-1 flex-col">
       <TopBar who={`${register.name} · ${user.name}`} sync={sync} canManage={boot.canManage} onOpen={show} onLogout={onLogout}>
         {draft
-          ? <SearchBox products={catalog.products} results={results} query={query} active={idle} onQuery={setQuery} onFound={pick}
+          ? <SearchBox products={catalog.products} loading={catalog.loading} results={results} query={query} active={idle} onQuery={setQuery} onFound={pick}
               onReceipt={(receipt) => show({ name: 'return', receipt })}
               onUnknown={(code) => setNotice(`مفيش صنف بالكود ${code}`)} />
           : <h1 className="font-semibold">الطاولات</h1>}

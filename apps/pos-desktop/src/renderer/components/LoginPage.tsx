@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { call, messageOf } from '../lib/bridge';
+import { UpdateButton } from './UpdateButton';
 import { Button, ErrorText, Field } from './ui';
 
 const DEFAULT_SERVER = 'https://maxp.online';
@@ -37,6 +38,7 @@ export function LoginPage({ serverUrl, expired, onDone }: { serverUrl: string; e
         ? <Field label="عنوان السيرفر" type="url" dir="ltr" required value={server} onChange={(event) => setServer(event.target.value)} />
         : <button type="button" className="text-[13px] text-muted-foreground hover:text-foreground" onClick={() => setShowServer(true)}>سيرفر مخصص</button>}
       <Button type="submit" className="w-full" disabled={busy}>{busy ? 'جارٍ الدخول…' : 'تسجيل الدخول'}</Button>
+      <UpdateButton />
     </form>
   );
 }

@@ -441,6 +441,10 @@ export interface CashierApi {
   printShift(shift: Shift, company: string): Promise<Result<null>>;
   openDrawer(): Promise<Result<null>>;
 
+  /** The version waiting to be installed, if any. */
+  update(): Promise<Result<string | null>>;
+  installUpdate(): Promise<Result<null>>;
+
   status(): Promise<Result<SyncStatus>>;
   /** Sends what is waiting now, refused ones included. */
   syncNow(): Promise<Result<SyncStatus>>;
@@ -449,8 +453,10 @@ export interface CashierApi {
 
   onSignedOut(callback: () => void): () => void;
   onStatus(callback: (status: SyncStatus) => void): () => void;
+  onUpdate(callback: (version: string) => void): () => void;
 }
 
 export const CHANNEL = 'cashier';
 export const SIGNED_OUT = 'cashier:signed-out';
 export const STATUS = 'cashier:status';
+export const UPDATE = 'cashier:update';

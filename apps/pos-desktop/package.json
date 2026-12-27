@@ -14,7 +14,8 @@
     "build:installer": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
-    "axios": "^1.7.0"
+    "axios": "^1.7.0",
+    "electron-updater": "^6.3.9"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.2.1",
@@ -42,6 +43,7 @@
     "npmRebuild": false,
     "directories": { "output": "release" },
     "files": ["dist/**/*", "assets/**/*"],
+    "publish": { "provider": "generic", "url": "https://maxp.online/download/cashier/" },
     "asarUnpack": ["assets/drawer.ps1"],
     "win": { "target": ["nsis"] },
     "nsis": {

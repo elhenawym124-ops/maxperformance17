@@ -30,3 +30,10 @@ npm run build:installer
 ```
 
 للتجربة من غير ورق: `MAXP_CASHIER_PDF_DIR=<folder>` بيحوّل كل طباعة لملف PDF (نسخة التطوير فقط).
+
+## Release
+
+Bump `version` in `package.json`, then push a `cashier-v<version>` tag: `release-cashier-desktop.yml`
+builds the installer and puts it on `https://maxp.online/download/cashier/`. Installed programs
+download it within the hour, and offer it on the sign-in and open-shift screens. It also installs
+when the window is closed, but not when Windows is shut down with the program open.

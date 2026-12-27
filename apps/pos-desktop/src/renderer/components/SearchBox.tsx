@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Search } from 'lucide-react';
 import type { Product, Variant } from '../../shared/contract';
 import { findByCode, physicalKey } from '../lib/catalog';
@@ -6,8 +6,10 @@ import { findByCode, physicalKey } from '../lib/catalog';
 const RECEIPT = /^[A-Z0-9]{1,8}-\d{6}-\d{6}$/;
 
 /** Where the scanner types. It keeps the focus whenever nothing else is being typed into. */
-export function SearchBox({ products, results, query, active, onQuery, onFound, onReceipt, onUnknown }: {
+export function SearchBox({ products, loading, results, query, active, onQuery, onFound, onReceipt, onUnknown }: {
   products: Map<string, Product>; results: Product[]; query: string;
+  /** The first products are still on their way, so a code that is not found yet is not unknown. */
+  loading: boolean;
   /** False while a dialog is open. */
   active: boolean;
   /** One of our own receipts was scanned. */
@@ -16,6 +18,25 @@ export function SearchBox({ products, results, query, active, onQuery, onFound, 
 }) {
   const input = useRef<HTMLInputElement>(null);
   const scanned = useRef('');
+  const [early, setEarly] = useState<string[][]>([]);
+
+  const find = (codes: string[]) => {
+    for (const code of codes) {
+      const match = findByCode(products.values(), code);
+      if (match) return match;
+    }
+    return null;
+  };
+
+  // What was scanned before the products arrived: one at a time, waiting for any dialog it opens.
+  useEffect(() => {
+    if (loading || !active || !early.length) return;
+    const [codes, ...rest] = early;
+    const match = find(codes);
+    setEarly(rest);
+    if (match) onFound(match.product, match.variant);
+    else onUnknown(codes[0]);
+  }, [loading, active, early]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -42,8 +63,9 @@ export function SearchBox({ products, results, query, active, onQuery, onFound, 
       // Otherwise this same key press also clicks the button of the dialog it opens.
       event.preventDefault();
       const text = event.currentTarget.value;
-      const match = findByCode(products.values(), text) ?? findByCode(products.values(), scanned.current);
-      const receipt = [text, scanned.current].map((code) => code.trim().toUpperCase()).find((code) => RECEIPT.test(code));
+      const codes = [text, scanned.current];
+      const match = find(codes);
+      const receipt = codes.map((code) => code.trim().toUpperCase()).find((code) => RECEIPT.test(code));
       scanned.current = '';
       if (match) {
         onQuery('');
@@ -51,6 +73,9 @@ export function SearchBox({ products, results, query, active, onQuery, onFound, 
       } else if (receipt) {
         onQuery('');
         onReceipt(receipt);
+      } else if (loading && text) {
+        setEarly((waiting) => [...waiting, codes]);
+        onQuery('');
       } else if (results.length === 1) {
         onQuery('');
         onFound(results[0], null);

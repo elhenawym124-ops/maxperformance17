@@ -1,12 +1,13 @@
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import path from 'path';
-import { CHANNEL, SIGNED_OUT, STATUS } from '../shared/contract';
+import { CHANNEL, SIGNED_OUT, STATUS, UPDATE } from '../shared/contract';
 import type { AuthState, CashierApi, DeviceSettings, Receipt, Result, ReturnSlip, Shift } from '../shared/contract';
 import { receiptHtml, returnHtml, shiftHtml } from '../shared/receipt';
 import * as api from './api';
 import * as desk from './desk';
 import { setReachableHandler, setSignedOutHandler, toApiError } from './http';
 import { listPrinters, openDrawer, print, printTicket } from './printer';
+import { initUpdater, installUpdate, readyVersion } from './updater';
 import { device, initStore, pendingSale, session } from './store';
 
 app.setName('MaxP Cashier');
@@ -16,7 +17,7 @@ const SYNC_MS = 7_000;
 let mainWindow: BrowserWindow | null = null;
 
 type Handlers = {
-  [K in Exclude<keyof CashierApi, 'onSignedOut' | 'onStatus'>]: (
+  [K in Exclude<keyof CashierApi, 'onSignedOut' | 'onStatus' | 'onUpdate'>]: (
     ...args: Parameters<CashierApi[K]>
   ) => Awaited<ReturnType<CashierApi[K]>> extends Result<infer T> ? T | Promise<T> : never;
 };
@@ -44,6 +45,8 @@ const handlers: Handlers = {
   openShift: desk.openShift,
   moveCash: desk.moveCash,
   closeShift: desk.closeShift,
+  update: readyVersion,
+  installUpdate,
   status: desk.status,
   syncNow: desk.syncNow,
   salesToReview: api.salesToReview,
@@ -124,5 +127,6 @@ else {
     registerHandlers();
     setSignedOutHandler(() => mainWindow?.webContents.send(SIGNED_OUT));
     createWindow();
+    initUpdater((version) => mainWindow?.webContents.send(UPDATE, version));
   });
 }

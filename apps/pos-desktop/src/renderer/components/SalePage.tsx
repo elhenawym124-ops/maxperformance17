@@ -123,7 +123,7 @@ export function SalePage({ boot, user, serverUrl, shift, onSettings, onShiftClos
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <TopBar who={`${register.name} · ${user.name}`} sync={sync} canManage={boot.canManage} onOpen={setOpen} onLogout={onLogout}>
-        <SearchBox products={catalog.products} results={results} query={query} active={idle} onQuery={setQuery} onFound={pick}
+        <SearchBox products={catalog.products} loading={catalog.loading} results={results} query={query} active={idle} onQuery={setQuery} onFound={pick}
           onReceipt={(receipt) => setOpen({ name: 'return', receipt })}
           onUnknown={(code) => setNotice(`مفيش منتج بالكود ${code}`)} />
       </TopBar>

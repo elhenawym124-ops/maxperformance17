@@ -1,0 +1,114 @@
+name: Build and Release MaxP Cashier Desktop
+
+# A `cashier-v<version>` tag builds the installer and puts it on the update feed. The feed is
+# not linked from anywhere public: during the trial the link goes to the trial shop only.
+# Manual runs only build the installer.
+on:
+  push:
+    tags:
+      - 'cashier-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-cashier-desktop-${{ github.ref }}
+  # Never cancel in the middle of uploading installer + manifest to production.
+  cancel-in-progress: false
+
+env:
+  APP: apps/pos-desktop
+  FEED_URL: https://maxp.online/download/cashier
+
+jobs:
+  release:
+    name: Build and release the Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/pos-desktop/package-lock.json
+
+      - name: Tag matches package.json
+        if: github.event_name == 'push'
+        run: |
+          VERSION=$(node -p "require('./$APP/package.json').version")
+          [ "$VERSION" = "${GITHUB_REF_NAME#cashier-v}" ] || { echo "::error::Tag $GITHUB_REF_NAME, package.json $VERSION"; exit 1; }
+
+      - name: Install
+        working-directory: apps/pos-desktop
+        run: npm ci
+
+      - name: Typecheck, test and build
+        working-directory: apps/pos-desktop
+        run: npm run typecheck && npm test && npm run build
+
+      - name: Package the installer
+        working-directory: apps/pos-desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signing turns on by itself once a certificate is stored in these secrets.
+          WIN_CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+        run: |
+          npx electron-builder --win nsis --publish never
+          ls -la release
+          test -f release/MaxP-Cashier-Setup.exe && test -f release/latest.yml
+          test -f release/win-unpacked/resources/app.asar.unpacked/assets/drawer.ps1
+
+      - name: Manifest matches package.json
+        run: node scripts/guard-desktop-manifest-version.js --manifest $APP/release/latest.yml --package $APP/package.json
+
+      - name: Keep the installer with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaxP-Cashier-Setup-${{ github.run_number }}
+          path: |
+            apps/pos-desktop/release/*.exe
+            apps/pos-desktop/release/*.blockmap
+            apps/pos-desktop/release/latest.yml
+          retention-days: 30
+
+      - name: Set up SSH
+        if: startsWith(github.ref, 'refs/tags/cashier-v')
+        uses: ./.github/actions/setup-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+
+      - name: Upload to the update feed
+        if: startsWith(github.ref, 'refs/tags/cashier-v')
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+        run: |
+          DIR=/var/www/maxp-downloads/cashier
+          KEY="$HOME/.ssh/maxp_deploy_key"
+          TARGET="$SERVER_USER@$SERVER_HOST"
+          SSH=(ssh -4 -i "$KEY" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p "$SERVER_PORT" "$TARGET")
+          put() { scp -4 -i "$KEY" -P "$SERVER_PORT" -o StrictHostKeyChecking=accept-new "$APP/release/$1" "$TARGET:$DIR/$1.tmp"; }
+          "${SSH[@]}" "mkdir -p $DIR"
+          put MaxP-Cashier-Setup.exe
+          put MaxP-Cashier-Setup.exe.blockmap
+          put latest.yml
+          # latest.yml moves last, so it never points at an installer that is not there yet.
+          "${SSH[@]}" "cd $DIR && for f in MaxP-Cashier-Setup.exe.blockmap MaxP-Cashier-Setup.exe latest.yml; do mv -f \$f.tmp \$f || exit 1; done"
+
+      - name: Check the published feed
+        if: startsWith(github.ref, 'refs/tags/cashier-v')
+        run: |
+          VERSION=$(node -p "require('./$APP/package.json').version")
+          node scripts/guard-desktop-published-version.js --url $FEED_URL/latest.yml --expect "$VERSION" --retries 8 --delay 5000
+          curl -fsSI --max-time 20 $FEED_URL/MaxP-Cashier-Setup.exe | head -n 1
