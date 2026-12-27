@@ -440,6 +440,7 @@ model Order {
   merchantOrders          MerchantOrder[]
   shipments               Shipment[]
   orderInvoice            OrderInvoice?
+  posSale                 PosSale?
   orderItems              OrderItem[]
   orderNotes              OrderNote[]
   supportTickets          SupportTicket[]

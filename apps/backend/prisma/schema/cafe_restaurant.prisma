@@ -105,6 +105,9 @@ model ProductModifierGroup {
   maxSelection  Int                     @default(1)
   sortOrder     Int                     @default(0)
   isActive      Boolean                 @default(true)
+  /// Which products ask for this group. Both empty = every product, as before.
+  productIds    String[]                @default([])
+  categoryIds   String[]                @default([])
   createdAt     DateTime                @default(now())
   updatedAt     DateTime                @updatedAt
   company       Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -150,6 +153,12 @@ model CafeTableTab {
   kotPrintedAt  DateTime?
   customerName  String?
   customerPhone String?
+  customerAddress String?
+  orderNo       String?
+  /// Goes up with every change: a device that started from an older one is refused.
+  version       Int       @default(0)
+  /// The last kitchen ticket, so a send whose answer was lost can be asked for again.
+  lastTicket    Json?
   openedBy      String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
