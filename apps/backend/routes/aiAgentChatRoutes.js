@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const verifyToken = require("../utils/verifyToken");
+const { agentManagersOnly } = require('../middleware/agentManagersOnly');
 const {
   sendMessage,
   streamMessage,
@@ -34,7 +35,7 @@ router.use(verifyToken.authenticateToken);
 
 router.get('/specialists', getSpecialists);
 router.get('/default-agent', getDefaultCopilotAgent);
-router.put('/default-agent', setDefaultCopilotAgent);
+router.put('/default-agent', agentManagersOnly, setDefaultCopilotAgent);
 router.post('/message', sendMessage);
 router.post('/stream', streamMessage);
 router.post('/rag-preview', previewRag);

@@ -28,7 +28,7 @@ jest.mock('../../services/sharedDatabase', () => ({
 
 jest.mock('../../utils/verifyToken', () => ({
   authenticateToken: (req, _res, next) => {
-    req.user = { companyId: 'company-123' };
+    req.user = { companyId: 'company-123', role: 'OWNER' };
     next();
   },
 }));
@@ -36,7 +36,7 @@ jest.mock('../../utils/verifyToken', () => ({
 const agentManagerRoutes = require('../../routes/agentManagerRoutes');
 
 function authed(req, _res, next) {
-  req.user = { companyId: 'company-123' };
+  req.user = { companyId: 'company-123', role: 'OWNER' };
   next();
 }
 

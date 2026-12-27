@@ -560,6 +560,9 @@ export function useUnifiedAgentChat({
         userPrompt: prevUser?.text,
         agentReply: target?.text,
         correction,
+      }).catch((err: Error) => {
+        toast.error(err.message);
+        throw err;
       });
       setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, feedback: rating } : m)));
       if (rating === "down" && res.guardrailSaved) {

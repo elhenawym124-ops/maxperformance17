@@ -6,6 +6,7 @@ const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const aiSandboxService = require('../services/aiSandboxService');
 const agentChangeLogService = require('../services/agentChangeLogService');
 const { getCategoryForRole } = require('../services/agentCategoryService');
+const { mayManageAgents } = require('../middleware/agentManagersOnly');
 const { calculateCost, getModelCost } = require('../config/modelCosts');
 const MAX_SANDBOX_MESSAGE_CHARS = 12000;
 const MAX_SANDBOX_RESPONSE_CHARS = 12000;
@@ -1317,6 +1318,7 @@ async function getAgentProfile(req, res) {
 
     // Fetch live files and runtime-merged tool inventory from Python service in parallel
     let pyLiveFiles = {};
+    let filesLive = false;
     let runtimeTools = allowedTools;
     const [filesSettled, runtimeToolsSettled] = await Promise.allSettled([
       Promise.resolve().then(() => aiServiceAdminClient.getAgentFiles(agentId, companyId)),
@@ -1328,6 +1330,7 @@ async function getAgentProfile(req, res) {
       const pyResult = filesSettled.value;
       if (pyResult && pyResult.files && typeof pyResult.files === 'object') {
         pyLiveFiles = pyResult.files;
+        filesLive = true;
       }
     }
     if (runtimeToolsSettled.status === 'fulfilled') {
@@ -1376,6 +1379,8 @@ async function getAgentProfile(req, res) {
         })(),
         config: agentData.config || {},
       },
+      // False when the texts below are the template's, not what the agent runs on: never save them back.
+      filesLive,
       files: {
         'SOUL.md': resolveFile('SOUL.md') || agentData.soul || agentData.persona?.soulInstructions || '',
         'AGENTS.md': resolveFile('AGENTS.md'),
@@ -2999,6 +3004,9 @@ async function submitAgentChatFeedback(req, res) {
 
     let guardrail = null;
     if (rating === 'down' && correction) {
+      if (!mayManageAgents(req.user)) {
+        return res.status(403).json({ success: false, code: 'MANAGERS_ONLY', message: 'حفظ التصحيح كقاعدة متاح للمالك أو المدير فقط' });
+      }
       // A rule applies to everyone the agent serves, and ai-service looks agents up by id only.
       const agent = await aiServiceAdminClient.getAgent(companyId, agentId);
       if (!agent?.company_id || String(agent.company_id) !== String(companyId)) {

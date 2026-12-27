@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const tenantSkillsService = require('../services/tenantSkillsService');
 const { authenticateToken } = require('../utils/verifyToken');
+const { agentManagersOnly } = require('../middleware/agentManagersOnly');
 
 router.use(authenticateToken);
 
@@ -41,7 +42,7 @@ router.get('/learned', resolveTenant, async (req, res) => {
  * PATCH /api/tenant-skills/learned/:id/toggle
  * Toggle a specific learned rule on or off.
  */
-router.patch('/learned/:id/toggle', resolveTenant, async (req, res) => {
+router.patch('/learned/:id/toggle', agentManagersOnly, resolveTenant, async (req, res) => {
   try {
     const { id } = req.params;
     const { enabled } = req.body;
@@ -56,7 +57,7 @@ router.patch('/learned/:id/toggle', resolveTenant, async (req, res) => {
  * POST /api/tenant-skills/distill-ads
  * Distill winning or losing rules from ad metrics into the merchant's playbook.
  */
-router.post('/distill-ads', resolveTenant, async (req, res) => {
+router.post('/distill-ads', agentManagersOnly, resolveTenant, async (req, res) => {
   try {
     const adMetrics = req.body;
     const result = await tenantSkillsService.distillFromAdMetrics(req.companyId, adMetrics);
@@ -70,7 +71,7 @@ router.post('/distill-ads', resolveTenant, async (req, res) => {
  * POST /api/tenant-skills/record-rule
  * Universal Hermes learning endpoint for ANY agent (Support, Inventory, Sales, Media Buyer, Operations)
  */
-router.post('/record-rule', resolveTenant, async (req, res) => {
+router.post('/record-rule', agentManagersOnly, resolveTenant, async (req, res) => {
   try {
     const { category, ruleTitle, ruleInstructions, triggerKeywords, metadata } = req.body;
     const result = await tenantSkillsService.recordUniversalRule(req.companyId, {
@@ -89,7 +90,7 @@ router.post('/record-rule', resolveTenant, async (req, res) => {
  * POST /api/tenant-skills/learned/:id/approve
  * Approve a pending learned rule (Hermes write_approval gate).
  */
-router.post('/learned/:id/approve', resolveTenant, async (req, res) => {
+router.post('/learned/:id/approve', agentManagersOnly, resolveTenant, async (req, res) => {
   try {
     const { id } = req.params;
     const result = await tenantSkillsService.approveSkill(req.companyId, id);
@@ -103,7 +104,7 @@ router.post('/learned/:id/approve', resolveTenant, async (req, res) => {
  * POST /api/tenant-skills/learned/:id/reject
  * Reject a pending learned rule.
  */
-router.post('/learned/:id/reject', resolveTenant, async (req, res) => {
+router.post('/learned/:id/reject', agentManagersOnly, resolveTenant, async (req, res) => {
   try {
     const { id } = req.params;
     const result = await tenantSkillsService.rejectSkill(req.companyId, id);

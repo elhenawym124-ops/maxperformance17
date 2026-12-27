@@ -577,7 +577,10 @@ export const api = {
 
   /** The instruction files as they are now, so an edit can be read against what it replaces. */
   async getInstructions(agentId: string): Promise<AgentInstructions> {
-    const files = (await client.request<Json>('GET', `${agentPath(agentId)}/profile`))?.files ?? {};
+    const profile = await client.request<Json>('GET', `${agentPath(agentId)}/profile`);
+    const files = profile?.files;
+    // Without the live files the server answers with the template's: saving those would replace the agent's own.
+    if (!files || profile.filesLive === false) throw new Error('تعذر تحميل تعليمات الوكيل الحالية');
     const text = (name: string) => String(files[`${name}.md`] ?? '');
     return { SOUL: text('SOUL'), AGENTS: text('AGENTS'), TOOLS: text('TOOLS'), PERSONA: text('PERSONA') };
   },

@@ -59,7 +59,7 @@ jest.mock('../../services/aiServiceAdminClient', () => ({
 
 jest.mock('../../utils/verifyToken', () => ({
   authenticateToken: (req, _res, next) => {
-    req.user = { id: 'user-1', companyId: 'test-company-t32' };
+    req.user = { id: 'user-1', companyId: 'test-company-t32', role: 'OWNER' };
     next();
   },
 }));

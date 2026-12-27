@@ -5,6 +5,7 @@
 
 const express = require('express');
 const verifyToken = require('../utils/verifyToken');
+const { agentManagersOnly } = require('../middleware/agentManagersOnly');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const agentRuntimeSettingsController = require('../controller/agentRuntimeSettingsController');
@@ -317,7 +318,7 @@ router.get('/inbox', async (req, res) => {
 });
 
 router.get('/runtime-settings', agentRuntimeSettingsController.getRuntimeSettings);
-router.put('/runtime-settings', agentRuntimeSettingsController.updateRuntimeSettings);
+router.put('/runtime-settings', agentManagersOnly, agentRuntimeSettingsController.updateRuntimeSettings);
 
 router.get('/runtime', async (req, res) => {
   try {
@@ -492,7 +493,7 @@ router.get('/subscriptions', async (req, res) => {
   }
 });
 
-router.post('/hire', async (req, res) => {
+router.post('/hire', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -578,7 +579,7 @@ router.get('/tools', async (req, res) => {
   }
 });
 
-router.post('/tools/execute', async (req, res) => {
+router.post('/tools/execute', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -628,7 +629,7 @@ router.get('/agents', async (req, res) => {
 });
 
 // PUT /agents/:id — update agent fields via ai-service
-router.put('/agents/:id', async (req, res) => {
+router.put('/agents/:id', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -664,7 +665,7 @@ router.get('/auto-reply', async (req, res) => {
 });
 
 // PUT /auto-reply — enable/disable AI auto-reply globally (+ optional working-hours override)
-router.put('/auto-reply', async (req, res) => {
+router.put('/auto-reply', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -743,7 +744,7 @@ router.get('/reply-policy', async (req, res) => {
 
 // PUT /reply-policy — save one routing row (`channel` + settings) or the
 // company defaults (no `channel`). Partial updates allowed.
-router.put('/reply-policy', async (req, res) => {
+router.put('/reply-policy', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -817,7 +818,7 @@ router.get('/channel-reply', async (req, res) => {
 });
 
 // PUT /channel-reply — save per-channel auto-reply toggles
-router.put('/channel-reply', async (req, res) => {
+router.put('/channel-reply', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -842,7 +843,7 @@ router.get('/pause', async (req, res) => {
 });
 
 // PUT /pause — pause/resume the agent with an optional reason
-router.put('/pause', async (req, res) => {
+router.put('/pause', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -938,7 +939,7 @@ router.get('/readiness', async (req, res) => {
 });
 
 // DELETE /agents/:id — archive a sub-agent (not CEO)
-router.delete('/agents/:id', async (req, res) => {
+router.delete('/agents/:id', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -1067,7 +1068,7 @@ router.get('/channel-connections', async (req, res) => {
 });
 
 // PUT /whatsapp-sessions/:id — update a WhatsApp session's assigned agent and autoReply toggle
-router.put('/whatsapp-sessions/:id', async (req, res) => {
+router.put('/whatsapp-sessions/:id', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });

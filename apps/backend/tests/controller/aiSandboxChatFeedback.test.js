@@ -6,11 +6,11 @@ jest.mock('../../services/aiServiceAdminClient', () => ({ getAgent: jest.fn(), c
 const { getAgent, createAgentGuardrail } = require('../../services/aiServiceAdminClient');
 const { submitAgentChatFeedback } = require('../../controller/aiSandboxController');
 
-async function call(body) {
+async function call(body, role = 'OWNER') {
   const res = { statusCode: 200 };
   res.status = (code) => { res.statusCode = code; return res; };
   res.json = (data) => { res.body = data; return res; };
-  await submitAgentChatFeedback({ params: { agentId: 'a1' }, headers: {}, query: {}, user: { id: 'u1', role: 'AGENT', companyId: 'c1' }, body }, res);
+  await submitAgentChatFeedback({ params: { agentId: 'a1' }, headers: {}, query: {}, user: { id: 'u1', role, companyId: 'c1' }, body }, res);
   return res;
 }
 const correction = { rating: 'down', correction: 'الشحن مجاني فوق 500 جنيه', userPrompt: 'الشحن بكام؟', agentReply: 'الشحن 50 جنيه' };
@@ -53,4 +53,10 @@ test('says the rule was not saved when ai-service refuses it', async () => {
 test('a rating without a correction writes nothing', async () => {
   expect((await call({ rating: 'up' })).body).toMatchObject({ success: true, guardrailSaved: false });
   expect(createAgentGuardrail).not.toHaveBeenCalled();
+});
+
+test('an employee can rate a reply but not turn a correction into a rule', async () => {
+  expect((await call(correction, 'AGENT')).statusCode).toBe(403);
+  expect(createAgentGuardrail).not.toHaveBeenCalled();
+  expect((await call({ rating: 'down' }, 'AGENT')).body).toMatchObject({ success: true });
 });

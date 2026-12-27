@@ -673,9 +673,10 @@ export function useAgentChat({
           agentReply: messages[index]?.text,
           correction,
         });
-        if (correction && !guardrailSaved) throw new Error("the server did not save the rule");
-      } catch {
-        toast.error(correction ? "تعذر حفظ القاعدة — أعد المحاولة" : "تعذر تسجيل التقييم");
+        if (correction && !guardrailSaved) throw new Error("تعذر حفظ القاعدة — أعد المحاولة");
+      } catch (err) {
+        // The server may refuse the rule for a reason worth reading, such as the role.
+        toast.error(correction && err instanceof Error ? err.message : "تعذر تسجيل التقييم");
         return false;
       }
       setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, feedback: rating } : m)));

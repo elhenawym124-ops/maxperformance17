@@ -14,6 +14,7 @@
 const express = require('express');
 const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
+const { agentManagersOnly } = require('../middleware/agentManagersOnly');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const { TOOLS } = { TOOLS: {} };
@@ -84,7 +85,7 @@ router.get('/', async (req, res) => {
 
 // ── PUT /api/v1/ai/agent-config ──────────────────────────────────────────────
 
-router.put('/', async (req, res) => {
+router.put('/', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const verifyToken = require("../utils/verifyToken");
+const { agentManagersOnly } = require('../middleware/agentManagersOnly');
 const {
   listAgents,
   getAgentProfile,
@@ -54,10 +55,10 @@ router.post('/agents/:agentId/chat/stream', streamAgentChatMessage);
 router.post('/agents/:agentId/chat/stop', stopAgentChatMessage);
 router.post('/agents/:agentId/chat/feedback', submitAgentChatFeedback);
 router.post('/transcribe', transcribeDictation);
-router.post('/agents/:agentId/reconcile', reconcileAgentInstance);
+router.post('/agents/:agentId/reconcile', agentManagersOnly, reconcileAgentInstance);
 router.get('/models', listModels);
 router.get('/tools', listSandboxTools);
-router.put('/agents/:agentId/files', saveAgentFiles);
+router.put('/agents/:agentId/files', agentManagersOnly, saveAgentFiles);
 router.get('/sessions', listSessions);
 router.get('/sessions/:sessionId', getSession);
 router.post('/sessions', createSession);

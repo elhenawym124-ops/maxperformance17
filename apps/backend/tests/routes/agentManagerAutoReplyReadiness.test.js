@@ -3,7 +3,7 @@ const request = require('supertest');
 
 jest.mock('../../utils/verifyToken', () => ({
   authenticateToken: (req, _res, next) => {
-    req.user = { id: 'u1', companyId: 'co-test' };
+    req.user = { id: 'u1', companyId: 'co-test', role: 'OWNER' };
     next();
   },
 }));

@@ -5,6 +5,7 @@
 
 const express = require('express');
 const verifyToken = require('../utils/verifyToken');
+const { agentManagersOnly } = require('../middleware/agentManagersOnly');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 
 const router = express.Router();
@@ -523,7 +524,7 @@ router.post('/agents/re-evaluate/coach', async (req, res) => {
 });
 
 // POST /agents/re-evaluate/learn — merchant approved the correction: store it as a tenant rule
-router.post('/agents/re-evaluate/learn', async (req, res) => {
+router.post('/agents/re-evaluate/learn', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
@@ -610,7 +611,7 @@ router.post('/seed-template', async (req, res) => {
 });
 
 // POST /agents/spawn — governed spawn (enforces Pro billing & marketplace allowlist)
-router.post('/agents/spawn', async (req, res) => {
+router.post('/agents/spawn', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });

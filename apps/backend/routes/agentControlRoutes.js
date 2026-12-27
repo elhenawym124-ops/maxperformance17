@@ -6,6 +6,7 @@
 
 const express = require('express');
 const verifyToken = require('../utils/verifyToken');
+const { agentManagersOnly } = require('../middleware/agentManagersOnly');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const agentMarketplaceCatalogService = require('../services/agentMarketplaceCatalogService');
@@ -62,7 +63,7 @@ router.get('/agents', async (req, res) => {
   }
 });
 
-router.delete('/agents/:id', async (req, res) => {
+router.delete('/agents/:id', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -226,7 +227,7 @@ router.get('/skills/company', async (req, res) => {
   }
 });
 
-router.post('/skills', async (req, res) => {
+router.post('/skills', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -263,7 +264,7 @@ router.post('/skills', async (req, res) => {
   }
 });
 
-router.delete('/skills/:id', async (req, res) => {
+router.delete('/skills/:id', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -291,7 +292,7 @@ router.delete('/skills/:id', async (req, res) => {
   }
 });
 
-router.post('/agents', async (req, res) => {
+router.post('/agents', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -338,7 +339,7 @@ router.post('/agents', async (req, res) => {
   }
 });
 
-router.patch('/agents/:id/status', async (req, res) => {
+router.patch('/agents/:id/status', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -424,7 +425,7 @@ router.post('/agents/:id/guardrails/conflict-check', async (req, res) => {
   }
 });
 
-router.post('/agents/:id/guardrails', async (req, res) => {
+router.post('/agents/:id/guardrails', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -441,7 +442,7 @@ router.post('/agents/:id/guardrails', async (req, res) => {
   }
 });
 
-router.put('/agents/:id/guardrails/:ruleId', async (req, res) => {
+router.put('/agents/:id/guardrails/:ruleId', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -455,7 +456,7 @@ router.put('/agents/:id/guardrails/:ruleId', async (req, res) => {
   }
 });
 
-router.delete('/agents/:id/guardrails/:ruleId', async (req, res) => {
+router.delete('/agents/:id/guardrails/:ruleId', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -469,7 +470,7 @@ router.delete('/agents/:id/guardrails/:ruleId', async (req, res) => {
   }
 });
 
-router.put('/agents/:id/persona', async (req, res) => {
+router.put('/agents/:id/persona', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -528,7 +529,7 @@ router.get('/agents/:id/files', async (req, res) => {
   }
 });
 
-router.put('/agents/:id/files', async (req, res) => {
+router.put('/agents/:id/files', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -749,7 +750,7 @@ router.get('/scheduler/jobs', async (req, res) => {
   }
 });
 
-router.post('/scheduler/jobs', async (req, res) => {
+router.post('/scheduler/jobs', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -765,7 +766,7 @@ router.post('/scheduler/jobs', async (req, res) => {
   }
 });
 
-router.delete('/scheduler/jobs/:id', async (req, res) => {
+router.delete('/scheduler/jobs/:id', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -776,7 +777,7 @@ router.delete('/scheduler/jobs/:id', async (req, res) => {
   }
 });
 
-router.post('/scheduler/jobs/:id/run', async (req, res) => {
+router.post('/scheduler/jobs/:id/run', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -809,13 +810,13 @@ router.get('/schedules', forCompany(async (companyId) => [200, { success: true, 
 
 router.get('/schedules/results', forCompany(async (companyId) => [200, { success: true, results: await agentSchedulesService.listResults(companyId) }]));
 
-router.patch('/schedules/:source/:id', forCompany(async (companyId, { params, body }) => {
+router.patch('/schedules/:source/:id', agentManagersOnly, forCompany(async (companyId, { params, body }) => {
   if (!SCHEDULE_SOURCES.includes(params.source) || typeof body?.enabled !== 'boolean') return [400, { success: false, error: 'INVALID_REQUEST' }];
   const done = await agentSchedulesService.setEnabled(companyId, params.source, params.id, body.enabled);
   return done ? [200, { success: true }] : [404, { success: false, message: 'المهمة غير موجودة' }];
 }));
 
-router.post('/schedules/:source/:id/run', forCompany(async (companyId, { params }) => {
+router.post('/schedules/:source/:id/run', agentManagersOnly, forCompany(async (companyId, { params }) => {
   if (!SCHEDULE_SOURCES.includes(params.source)) return [400, { success: false, error: 'INVALID_REQUEST' }];
   const started = await agentSchedulesService.runNow(companyId, params.source, params.id);
   return started ? [202, { success: true }] : [409, { success: false, message: 'المهمة متوقفة أو غير موجودة' }];
@@ -847,7 +848,7 @@ router.get('/settings', async (req, res) => {
   }
 });
 
-router.put('/settings', async (req, res) => {
+router.put('/settings', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -986,7 +987,7 @@ router.get('/conflicts', async (req, res) => {
   }
 });
 
-router.post('/conflicts/:id/resolve', async (req, res) => {
+router.post('/conflicts/:id/resolve', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
