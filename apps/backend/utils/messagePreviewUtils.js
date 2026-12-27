@@ -28,7 +28,8 @@ const decodeEscapedUnicode = (text) => {
 
   decoded = decoded.replace(ESCAPED_BROKEN_RE, '');
   decoded = decoded.replace(LONE_SURROGATE_RE, '');
-  return decoded;
+  // PostgreSQL text/jsonb reject the NUL character (raw or decoded from \u0000).
+  return decoded.replace(/\u0000/g, '');
 };
 
 const safePreviewText = (text, maxLength) => {
