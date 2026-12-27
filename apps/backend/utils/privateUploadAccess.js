@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const jwt = require('jsonwebtoken');
 const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedDatabase');
 const { getJwtSecret, getJwtRefreshSecret } = require('./jwtSecret');
@@ -21,9 +23,17 @@ const storedAs = (relative) => ({
 const FIRST = { createdAt: 'asc' };
 const older = (a, b) => (a && b ? (a.createdAt <= b.createdAt ? a : b) : a || b);
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The records that can own a task file. Theirs follow the upload; a later one only points at somebody's file. */
+const ownRecords = (relative, filePath) => ({
+  file: storedAs(relative),
+  createdAt: { lte: new Date(fs.statSync(filePath).mtimeMs + DAY_MS) },
+});
+
 /**
  * Who a file belongs to: staff of `companies`, and `people` for their own files.
- * Only platform admins open a file that has no owner here.
+ * Only platform admins open a file that has no owner here. Null: the file is not private.
  * nginx sends these folders to the backend: keep the list equal to the ones in nginx_configs/.
  */
 const OWNERS = {
@@ -93,11 +103,23 @@ const OWNERS = {
   'shipping-proof': async (db, relative) => ({ companies: [relative.split('/')[1]] }),
   // Its screens open files through /api/v1/dental-lab/files/:name, which checks the company.
   'dental-lab': async () => ({}),
+  // Stores and old chats show pictures from this folder too. Private: the files of tasks and employees,
+  // and what lies in its subfolders (resized copies, deleted attachments).
+  tasks: async (db, relative, filePath) => {
+    if (relative.split('/').length > 2) return {};
+    const { file, createdAt } = ownRecords(relative, filePath);
+    const select = { createdAt: true, companyId: true };
+    const [attachment, document] = await Promise.all([
+      db.taskAttachment.findFirst({ where: { filePath: file, createdAt }, orderBy: FIRST, select }),
+      db.employeeDocument.findFirst({ where: { fileUrl: file, createdAt }, orderBy: FIRST, select }),
+    ]);
+    const first = older(attachment, document);
+    return first ? { companies: [first.companyId] } : null;
+  },
+  'dev-tasks': async () => ({}),
 };
 
 const relativeUpload = (filePath) => UPLOADS_PATH.exec(String(filePath || ''))?.[1].replace(/\\/g, '/') || '';
-
-const isPrivateUpload = (filePath) => Object.hasOwn(OWNERS, relativeUpload(filePath).split('/')[0]);
 
 /** The page sends its session cookie with pictures and links; the desktop app sends a token. */
 const signedInAs = (req) => {
@@ -126,30 +148,36 @@ const staffCompanies = async (db, user) => {
     .map(({ companyId }) => companyId);
 };
 
-/**
- * Whether the person who sent this request may open this private file.
- * When not, answer as if the file did not exist.
- */
-const mayOpenPrivateUpload = async (req, filePath) => {
+const mayOpen = async (db, req, { companies = [], people = [] }) => {
   const session = signedInAs(req);
   if (!session) return false;
+  const user = await db.user.findUnique({
+    where: { id: session.userId },
+    select: { id: true, role: true, companyId: true, isActive: true, sessionsValidAfter: true },
+  });
+  if (!user?.isActive || isSessionRevoked(session.iat, user.sessionsValidAfter)) return false;
+  if (user.role === 'SUPER_ADMIN' || people.includes(user.id)) return true;
+
+  const owners = companies.filter(Boolean);
+  if (owners.length && (await staffCompanies(db, user)).some((companyId) => owners.includes(companyId))) return true;
+  return (await getPlatformAdminRoles()).includes(user.role);
+};
+
+/**
+ * 'public', 'allowed' (private, and the person who sent this request may open it) or 'refused'.
+ * Answer a refusal as if the file did not exist.
+ */
+const uploadAccess = async (req, filePath) => {
+  const relative = relativeUpload(filePath);
+  const folder = relative.split('/')[0];
+  if (!Object.hasOwn(OWNERS, folder)) return 'public';
 
   // The file decides the company, not the company the request was made in.
   return require('../services/tenantContext').bypass(() => executeWithRetry(async () => {
     const db = getSharedPrismaClient();
-    const user = await db.user.findUnique({
-      where: { id: session.userId },
-      select: { id: true, role: true, companyId: true, isActive: true, sessionsValidAfter: true },
-    });
-    if (!user?.isActive || isSessionRevoked(session.iat, user.sessionsValidAfter)) return false;
-    if (user.role === 'SUPER_ADMIN') return true;
-
-    const relative = relativeUpload(filePath);
-    const { companies = [], people = [] } = await OWNERS[relative.split('/')[0]](db, relative);
-    if (people.includes(user.id)) return true;
-    const owners = companies.filter(Boolean);
-    if (owners.length && (await staffCompanies(db, user)).some((companyId) => owners.includes(companyId))) return true;
-    return (await getPlatformAdminRoles()).includes(user.role);
+    const owner = await OWNERS[folder](db, relative, filePath);
+    if (!owner) return 'public';
+    return (await mayOpen(db, req, owner)) ? 'allowed' : 'refused';
   }));
 };
 
@@ -159,4 +187,36 @@ const sendPrivateUpload = (res, filePath) => {
   return res.sendFile(filePath);
 };
 
-module.exports = { isPrivateUpload, mayOpenPrivateUpload, sendPrivateUpload };
+const TASK_FILES = path.resolve(__dirname, '../uploads/tasks');
+
+/**
+ * Without its record a task file would open for anybody. Call this before deleting attachments, and
+ * the function it returns once they are gone: it moves their files to a subfolder nobody opens.
+ */
+const closeTaskFiles = async (attachments) => {
+  const files = new Set();
+  await require('../services/tenantContext').bypass(async () => {
+    const db = getSharedPrismaClient();
+    for (const { id, filePath } of attachments) {
+      const name = path.basename(filePath);
+      const onDisk = path.join(TASK_FILES, name);
+      if (!relativeUpload(`/${filePath}`).startsWith('tasks/') || !fs.existsSync(onDisk)) continue;
+      const { file, createdAt } = ownRecords(`tasks/${name}`, onDisk);
+      const [own, others] = await Promise.all([
+        db.taskAttachment.count({ where: { id, filePath: file, createdAt } }),
+        db.taskAttachment.count({ where: { id: { notIn: attachments.map((one) => one.id) }, filePath: file } }),
+      ]);
+      if (own && !others) files.add(name);
+    }
+  });
+  return () => {
+    try {
+      if (files.size) fs.mkdirSync(path.join(TASK_FILES, '.deleted'), { recursive: true });
+      for (const name of files) fs.renameSync(path.join(TASK_FILES, name), path.join(TASK_FILES, '.deleted', name));
+    } catch (error) {
+      console.error('[UPLOADS] a deleted attachment kept its file:', error.message);
+    }
+  };
+};
+
+module.exports = { uploadAccess, sendPrivateUpload, closeTaskFiles };

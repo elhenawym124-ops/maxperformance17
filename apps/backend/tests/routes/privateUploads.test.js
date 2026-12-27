@@ -14,7 +14,11 @@ const request = require('supertest');
 
 const mockTables = {};
 const mockMatches = (row, where) =>
-  Object.entries(where).every(([key, want]) => (want?.in ? want.in.includes(row[key]) : row[key] === want));
+  Object.entries(where).every(([key, want]) => {
+    if (want?.in) return want.in.includes(row[key]);
+    if (want?.notIn) return !want.notIn.includes(row[key]);
+    return want?.lte ? row[key] <= want.lte : row[key] === want;
+  });
 const mockModel = (name) => {
   const find = ({ where, orderBy = {} }) => {
     const [key] = Object.keys(orderBy);
@@ -24,6 +28,7 @@ const mockModel = (name) => {
     findUnique: async (args) => find(args)[0] || null,
     findFirst: async (args) => find(args)[0] || null,
     findMany: async (args) => find(args),
+    count: async (args) => find(args).length,
   };
 };
 jest.mock('../../services/sharedDatabase', () => ({
@@ -36,7 +41,7 @@ jest.mock('../../services/devSettingsService', () => ({ getSettings: async () =>
 
 const { mountUploadsHandler } = require('../fixtures/uploadsHandler');
 const { startSession } = require('../../utils/sessionCookie');
-const { isPrivateUpload } = require('../../utils/privateUploadAccess');
+const { uploadAccess, closeTaskFiles } = require('../../utils/privateUploadAccess');
 
 const backendRoot = path.resolve(__dirname, '../..');
 const repoRoot = path.resolve(backendRoot, '../..');
@@ -46,7 +51,7 @@ const PNG = Buffer.from(
 );
 const FOLDERS = [
   'hr', 'payment-receipts', 'affiliate-documents', 'affiliate-payouts', 'courier-documents', 'dental-lab', 'support',
-  'shipping-proof',
+  'shipping-proof', 'tasks', 'dev-tasks',
 ];
 const run = `private-test-${process.pid}`;
 const day = (n) => new Date(Date.UTC(2026, 0, n));
@@ -64,13 +69,18 @@ const FILES = {
   ticket: `support/${run}-ticket.png`,
   reply: `support/${run}-reply.png`,
   proof: `shipping-proof/company-a/${run}-proof.png`,
+  task: `tasks/${run}-task.png`,
+  asset: `tasks/${run}-asset.png`,
 };
 const EXTRA = {
   internal: `support/${run}-internal.png`,
   dental: `dental-lab/${run}-dental.png`,
   unknown: `payment-receipts/${run}-unknown.png`,
   page: `support/${run}-page.html`,
+  devTask: `dev-tasks/${run}-dev.png`,
+  resized: `tasks/.variants/${run}-task__src-png_w64_q76.webp`,
 };
+const STORE = `tasks/${run}-store.png`;
 
 const seed = () => {
   Object.keys(mockTables).forEach((name) => delete mockTables[name]);
@@ -100,11 +110,20 @@ const seed = () => {
       { answerFile: `/uploads/${FILES.resume}`, createdAt: day(2), response: { form: { companyId: 'company-b' } } },
     ],
     applicant: [{ resumeUrl: `/uploads/${FILES.resume}`, createdAt: day(1), companyId: 'company-a' }],
-    employeeDocument: [{ fileUrl: `https://maxp.online/uploads/${FILES.document}`, createdAt: day(1), companyId: 'company-a' }],
+    employeeDocument: [
+      { fileUrl: `https://maxp.online/uploads/${FILES.document}`, createdAt: day(1), companyId: 'company-a' },
+      { fileUrl: `/uploads/${FILES.asset}`, createdAt: day(1), companyId: 'company-a' },
+    ],
     paymentReceipt: [{ receiptImage: `uploads/${FILES.receipt}`, createdAt: day(1), invoice: { companyId: 'company-a' } }],
     affiliateIdentityDocumentVersion: [{ fileUrl: `/uploads/${FILES.identity}`, uploadedAt: day(1), affiliate }],
     affiliate: [{ identityDocumentUrl: `/uploads/${FILES.oldIdentity}`, createdAt: day(1), ...affiliate }],
     affiliatePayout: [{ proofFileUrl: `/uploads/${FILES.payout}`, createdAt: day(1), affiliate }],
+    taskAttachment: [
+      { id: 'att-1', filePath: `/uploads/${FILES.task}`, createdAt: day(1), companyId: 'company-a' },
+      // Another company points at the store picture and at the task file, long after the upload.
+      { id: 'late-1', filePath: `/uploads/${STORE}`, createdAt: new Date(Date.now() + 2 * 86_400_000), companyId: 'company-b' },
+      { id: 'late-2', filePath: `/uploads/${FILES.task}`, createdAt: new Date(Date.now() + 2 * 86_400_000), companyId: 'company-b' },
+    ],
     courierDocument: [{ fileUrl: `/uploads/${FILES.courier}`, createdAt: day(1), companyId: 'company-a' }],
     supportAttachment: [
       { url: `/uploads/${FILES.ticket}`, createdAt: day(1), SupportTicket: ticket, SupportMessage: null },
@@ -119,7 +138,7 @@ const cookieOf = (userId, secret = process.env.JWT_REFRESH_SECRET) => `refreshTo
 
 describe('private upload folders', () => {
   let app;
-  const files = Object.values({ ...FILES, ...EXTRA }).map((file) => path.join(backendRoot, 'uploads', file));
+  const files = Object.values({ ...FILES, ...EXTRA, STORE }).map((file) => path.join(backendRoot, 'uploads', file));
 
   beforeAll(() => {
     files.forEach((file) => {
@@ -253,6 +272,50 @@ describe('private upload folders', () => {
     }
   });
 
+  test('store pictures among the task files stay open and cached, whoever points at them later', async () => {
+    const res = await open(STORE);
+    expect([res.status, res.headers['cache-control']]).toEqual([200, 'public, max-age=2592000']);
+    expect(res.body.equals(PNG)).toBe(true);
+    const resized = await request(app).get(`/uploads/${STORE}?w=64&format=webp`);
+    expect([resized.status, resized.headers['content-type']]).toEqual([200, 'image/webp']);
+    expect(resized.headers['cache-control']).toMatch(/^public/);
+    expect((await request(app).get('/api/v1/proxy-image').query({ url: `/uploads/${STORE}`, w: 64 })).status).toBe(200);
+  });
+
+  test('resized copies of task files and files of development tasks are for platform admins', async () => {
+    for (const file of [EXTRA.resized, EXTRA.devTask]) {
+      expect([(await open(file)).status, (await open(file, cookieOf('staff-a'))).status]).toEqual([404, 404]);
+    }
+  });
+
+  describe('when an attachment is deleted', () => {
+    const at = (file) => path.join(backendRoot, 'uploads', file);
+    const hidden = `tasks/.deleted/${path.basename(FILES.task)}`;
+    const forget = (ids) => { mockTables.taskAttachment = mockTables.taskAttachment.filter(({ id }) => !ids.includes(id)); };
+    afterEach(() => { if (fs.existsSync(at(hidden))) fs.renameSync(at(hidden), at(FILES.task)); });
+
+    test('its file does not become open', async () => {
+      forget(['late-2']);
+      const twice = { ...mockTables.taskAttachment[0], id: 'att-2' };
+      mockTables.taskAttachment.push(twice);
+      const close = await closeTaskFiles([mockTables.taskAttachment[0], twice]);
+      expect(fs.existsSync(at(FILES.task))).toBe(true); // nothing moves before the record is gone
+      forget(['att-1', 'att-2']);
+      close();
+      for (const file of [FILES.task, hidden]) {
+        expect([(await open(file)).status, (await open(file, cookieOf('staff-a'))).status]).toEqual([404, 404]);
+      }
+      expect(fs.readFileSync(at(hidden)).equals(PNG)).toBe(true); // kept, not erased
+    });
+
+    test('a file somebody else still uses stays where it is', async () => {
+      (await closeTaskFiles([mockTables.taskAttachment[0]]))();
+      (await closeTaskFiles([mockTables.taskAttachment[1]]))(); // late-1 only points at the store picture
+      (await closeTaskFiles([{ id: 'x', filePath: '/uploads/tasks/../support/x.png' }, { id: 'y', filePath: 'https://example.com/a.png' }]))();
+      expect([fs.existsSync(at(FILES.task)), fs.existsSync(at(STORE))]).toEqual([true, true]);
+    });
+  });
+
   test('someone who has just signed up can open them', async () => {
     const signUp = await request(app).get('/sign-up/staff-a');
     const [cookie] = signUp.headers['set-cookie'];
@@ -260,10 +323,11 @@ describe('private upload folders', () => {
     expect((await open(FILES.receipt, cookie.split(';')[0])).status).toBe(200);
   });
 
-  test('the folders are the ones checked here', () => {
-    FOLDERS.forEach((folder) => expect(isPrivateUpload(`/srv/uploads/${folder}/a.png`)).toBe(true));
-    ['products', 'conversations', 'whatsapp', 'hr-public'].forEach((folder) =>
-      expect(isPrivateUpload(`/srv/uploads/${folder}/hr/a.png`)).toBe(false));
+  test('the folders are the ones checked here', async () => {
+    for (const folder of FOLDERS) expect([folder, await uploadAccess({}, `/srv/uploads/${folder}/x/a.png`)]).toEqual([folder, 'refused']);
+    for (const folder of ['products', 'conversations', 'whatsapp', 'hr-public']) {
+      expect(await uploadAccess({}, `/srv/uploads/${folder}/hr/a.png`)).toBe('public');
+    }
   });
 
   test.each([
@@ -281,8 +345,14 @@ describe('private upload folders', () => {
       expect(new RegExp(pattern).test('/uploads/products/hr/a.png')).toBe(false);
     }
     for (const block of conf.split('location ^~ /webhooks/uploads/ {').slice(1)) {
-      const [, pattern] = block.match(/^(?:\s*#.*\n|\s*\n)*\s*location ~ (\S+) \{\s*return 404;/);
-      FOLDERS.forEach((folder) => expect(new RegExp(pattern).test(`/webhooks/uploads/${folder}/a.png`)).toBe(true));
+      const [, closed, passedOn] = block.match(
+        /^(?:\s*#.*\n|\s*\n)*\s*location ~ (\S+) \{\s*return 404;\s*\}\s*location ~ (\S+) \{\s*rewrite \^\/webhooks\(\/\.\*\)\$ \$1 last;/,
+      );
+      FOLDERS.forEach((folder) => {
+        const address = `/webhooks/uploads/${folder}/a.png`;
+        expect([folder, new RegExp(closed).test(address), new RegExp(passedOn).test(address)])
+          .toEqual([folder, !folder.endsWith('tasks'), folder.endsWith('tasks')]);
+      });
     }
   });
 });

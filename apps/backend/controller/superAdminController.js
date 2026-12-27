@@ -777,6 +777,12 @@ const deleteSuperAdminUser = async (req, res) => {
 
     // Delete all related records in order (most dependent first)
 
+    const closeFiles = await require("../utils/privateUploadAccess").closeTaskFiles(
+      await prisma.taskAttachment.findMany({
+        where: { OR: [{ userId: id }, { task: { OR: [{ assignedTo: id }, { createdBy: id }] } }] },
+      }),
+    );
+
     // 1. Task-related records
     await prisma.taskActivity.deleteMany({ where: { userId: id } });
     await prisma.taskAttachment.deleteMany({ where: { userId: id } });
@@ -854,6 +860,7 @@ const deleteSuperAdminUser = async (req, res) => {
     await prisma.user.delete({
       where: { id },
     });
+    closeFiles();
 
     // 📝 Audit Log: User deletion
     await logPermissionChange("USER_DELETED", req.user.id, id, {

@@ -9,6 +9,7 @@ const taskNotificationHelpers = taskNotificationService.helpers;
 const taskEvidenceService = require("../services/taskEvidenceService");
 const taskComplianceService = require("../services/taskComplianceService");
 const taskBacklogService = require("../services/taskBacklogService");
+const { closeTaskFiles } = require("../utils/privateUploadAccess");
 
 const {
   getStartOfDayInEgypt,
@@ -2711,6 +2712,9 @@ const taskController = {
         await recurringTaskService.detachFromSeries(existingTask);
       }
 
+      const closeFiles = await closeTaskFiles(
+        await getSharedPrismaClient().taskAttachment.findMany({ where: { taskId: id, companyId } }),
+      );
       const deletedTask = await getSharedPrismaClient().task.deleteMany({
         where: {
           id,
@@ -2724,6 +2728,7 @@ const taskController = {
           error: "المهمة غير موجودة",
         });
       }
+      closeFiles();
 
       if (deletionRecipients.length > 0) {
         await taskNotificationService.notifyMany(deletionRecipients, {
@@ -5105,9 +5110,11 @@ const taskController = {
           .json({ success: false, error: "لا يمكنك حذف هذا المرفق" });
       }
 
+      const closeFile = await closeTaskFiles([attachment]);
       await getSharedPrismaClient().taskAttachment.delete({
         where: { id: attachmentId },
       });
+      closeFile();
 
       // تسجيل النشاط
       await getSharedPrismaClient().taskActivity.create({

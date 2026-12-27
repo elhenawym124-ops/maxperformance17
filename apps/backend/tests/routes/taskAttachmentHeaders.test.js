@@ -15,7 +15,14 @@ jest.mock('../../utils/verifyToken', () => ({
     next();
   },
 }));
-jest.mock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: () => ({}) }));
+// No record names these files: they open for anybody, like the store pictures in the same folder.
+jest.mock('../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: () => ({
+    taskAttachment: { findFirst: async () => null },
+    employeeDocument: { findFirst: async () => null },
+  }),
+  executeWithRetry: (operation) => operation(),
+}));
 
 const backendRoot = path.resolve(__dirname, '../..');
 const repoRoot = path.resolve(backendRoot, '../..');
@@ -89,7 +96,7 @@ describe('task attachment headers', () => {
     expect(res.body.equals(PNG)).toBe(true);
   });
 
-  test.each(['tasks', 'dev-tasks', 'conversations/files'])('files in %s follow the same rule', async (folder) => {
+  test.each(['tasks', 'conversations/files'])('files in %s follow the same rule', async (folder) => {
     for (const ext of DOWNLOADED) {
       const res = await request(app).get(`/uploads/${folder}/${place(folder, ext)}`);
       expect([ext, res.status, res.headers['content-disposition']]).toEqual([ext, 200, 'attachment']);

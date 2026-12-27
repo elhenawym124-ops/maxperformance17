@@ -89,9 +89,9 @@ server {
     }
 
     location ^~ /uploads/ {
-        # Private folders: the backend checks who is asking and sets the headers.
+        # Private files: the backend checks who is asking and sets the headers.
         # Keep this list equal to apps/backend/utils/privateUploadAccess.js.
-        location ~ ^/uploads/(hr|payment-receipts|affiliate-documents|affiliate-payouts|courier-documents|dental-lab|support|shipping-proof)/ {
+        location ~ ^/uploads/(hr|payment-receipts|affiliate-documents|affiliate-payouts|courier-documents|dental-lab|support|shipping-proof|tasks|dev-tasks)/ {
             proxy_pass http://maxp_backend;
             proxy_http_version 1.1;
             proxy_set_header Connection "";

@@ -967,7 +967,7 @@ app.use("/api/v1/funnels", funnelRoutes);
 // Private folders are checked in utils/privateUploadAccess.js.
 // Public-but-shareable folders (conversations/whatsapp/companies) are
 // served no-store so Cloudflare never retains a copy of possibly private media.
-const NO_CACHE_UPLOAD_PREFIXES = ['/conversations/', '/whatsapp/', '/companies/', '/tasks/', '/dev-tasks/', '/reports/'];
+const NO_CACHE_UPLOAD_PREFIXES = ['/conversations/', '/whatsapp/', '/companies/', '/reports/'];
 
 app.use("/uploads", async (req, res, next) => {
   try {
@@ -980,10 +980,10 @@ app.use("/uploads", async (req, res, next) => {
     const { resolveOptimizedUploadVariant } = require("./utils/uploadImageOptimizer");
     const resolvedUploadFile = resolveUploadRequestFile(req.path);
 
-    const { isPrivateUpload, mayOpenPrivateUpload, sendPrivateUpload } = require("./utils/privateUploadAccess");
-    const isPrivate = Boolean(resolvedUploadFile) && isPrivateUpload(resolvedUploadFile);
+    const { uploadAccess, sendPrivateUpload } = require("./utils/privateUploadAccess");
+    const access = resolvedUploadFile ? await uploadAccess(req, resolvedUploadFile) : "refused";
 
-    if (!resolvedUploadFile || (isPrivate && !(await mayOpenPrivateUpload(req, resolvedUploadFile)))) {
+    if (access === "refused") {
       res.setHeader("Cache-Control", "private, no-store");
       return res.status(404).json({
         success: false,
@@ -993,15 +993,19 @@ app.use("/uploads", async (req, res, next) => {
       });
     }
 
-    if (isPrivate) {
+    if (access === "allowed") {
       return sendPrivateUpload(res, resolvedUploadFile);
     }
 
     require("./utils/taskUploadHeaders").setTaskUploadHeaders(res, resolvedUploadFile);
 
+    // Store pictures among the task files go out as they are, so Cloudflare keeps a copy.
+    const isPlainTaskFile =
+      uploadPathname.startsWith("/tasks/") && Object.keys(req.query).length === 0;
+
     // Private / shareable folders must never be cached by Cloudflare or the browser.
-    if (isNoCacheUpload) {
-      res.setHeader("Cache-Control", "private, no-store");
+    if (isNoCacheUpload || isPlainTaskFile) {
+      res.setHeader("Cache-Control", isPlainTaskFile ? "public, max-age=2592000" : "private, no-store");
       return res.sendFile(resolvedUploadFile, (error) => {
         if (error) {
           next(error);
