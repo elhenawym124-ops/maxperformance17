@@ -395,6 +395,53 @@ async def test_schedule_review_meta_updates_focus_uses_distinct_task_type(monkey
 
 
 @pytest.mark.asyncio
+async def test_schedule_review_supports_weekly_cadence(monkeypatch):
+    now = datetime.now(timezone.utc)
+    captured: dict[str, Any] = {}
+
+    def handler(sql: str, params: dict[str, Any]):
+        if "SELECT id FROM ai.agents" in sql:
+            return _Result([("agent_mb_1",)])
+        if "INSERT INTO ai_agent_schedules" in sql:
+            captured["insert"] = params
+            return _Result([_Row({
+                "id": params["id"],
+                "agentId": params["agent_id"],
+                "taskType": params["task_type"],
+                "scheduleType": params["sched_type"],
+                "targetTime": params["target_time"],
+                "intervalMinutes": params["interval_min"],
+                "timezone": params["tz_name"],
+                "enabled": params["enabled"],
+                "nextRunAt": now,
+            })])
+        raise AssertionError(f"Unexpected SQL: {sql[:120]}")
+
+    _wire_session(monkeypatch, handler)
+    res = await fb.facebook_ad_schedule_review(
+        fb.FacebookAdScheduleReviewInput(
+            company_id="c1",
+            schedule_type="WEEKLY",
+            day_of_week="SUNDAY",
+            target_time="09:30",
+            focus="META_UPDATES",
+        )
+    )
+    assert res["success"] is True
+    assert res["schedule"]["scheduleType"] == "WEEKLY"
+    assert res["schedule"]["dayOfWeek"] == "SUNDAY"
+    assert res["schedule"]["taskType"] == "MEDIA_BUYER_META_UPDATES"
+    assert captured["insert"]["sched_type"] == "WEEKLY"
+    assert captured["insert"]["target_time"] == "09:30"
+    ctx = json.loads(captured["insert"]["ctx"])
+    assert ctx["dayOfWeek"] == "SUNDAY"
+    formatted = fb._format_facebook_ad_schedule_review({"success": True, **res})
+    assert "أسبوعياً" in formatted
+    assert "الأحد" in formatted
+    assert "09:30" in formatted
+
+
+@pytest.mark.asyncio
 async def test_agent_does_not_read_ad_accounts_the_company_hid(monkeypatch):
     seen: list[str] = []
 
@@ -720,3 +767,185 @@ async def test_facebook_ad_sync_and_connection_health_tools(monkeypatch):
     )
     assert conn_res["success"] is True
     assert "14 حملة" in conn_res["message"]
+
+
+@pytest.mark.asyncio
+async def test_facebook_ad_account_info_enriches_prepaid_and_postpaid_billing(monkeypatch):
+    def handler(sql: str, params: dict[str, Any]):
+        if "FROM public.facebook_ad_accounts a" in sql:
+            return _Result([
+                _Row({
+                    "id": "rec_pre",
+                    "accountId": "2165645534320632",
+                    "name": "Max-P Prepaid",
+                    "currency": "EGP",
+                    "timezone": "Africa/Cairo",
+                    "isActive": True,
+                    "campaigns_count": 3,
+                }),
+                _Row({
+                    "id": "rec_post",
+                    "accountId": "1655883795917522",
+                    "name": "swan-2",
+                    "currency": "EGP",
+                    "timezone": "Africa/Cairo",
+                    "isActive": False,
+                    "campaigns_count": 14,
+                }),
+            ])
+        return _Result([])
+
+    _wire_session(monkeypatch, handler)
+
+    class _FakeBackend:
+        async def get_facebook_remote_ad_accounts(self, company_id: str, refresh: bool = True):
+            assert company_id == "c_swan"
+            assert refresh is True
+            return {
+                "success": True,
+                "data": [
+                    {
+                        "id": "act_2165645534320632",
+                        "account_id": "2165645534320632",
+                        "name": "Max-P Prepaid",
+                        "billingHealth": {
+                            "accountStatusCode": "1",
+                            "accountStatusLabel": "نشط",
+                            "isAccountUsable": True,
+                            "disableReason": None,
+                            "hasFundingSource": True,
+                            "fundingSourceType": 20,
+                            "fundingSourceDisplay": "الرصيد المتوفر (ج.م. 1,604.04 EGP)",
+                            "amountSpent": 795.96,
+                            "balance": 0.0,
+                            "spendCap": 2400.0,
+                            "isPrepaid": True,
+                            "prepaidLeft": 1604.04,
+                            "capLeft": 1604.04,
+                            "warnings": [],
+                        },
+                    },
+                    {
+                        "id": "act_1655883795917522",
+                        "account_id": "1655883795917522",
+                        "name": "swan-2",
+                        "billingHealth": {
+                            "accountStatusCode": "1",
+                            "accountStatusLabel": "نشط",
+                            "isAccountUsable": True,
+                            "disableReason": None,
+                            "hasFundingSource": True,
+                            "fundingSourceType": 1,
+                            "fundingSourceDisplay": "1",
+                            "amountSpent": 276723.71,
+                            "balance": 187.93,
+                            "spendCap": 0.0,
+                            "isPrepaid": False,
+                            "prepaidLeft": None,
+                            "capLeft": None,
+                            "warnings": [],
+                        },
+                    },
+                ],
+            }
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeBackend())
+
+    res = await fb.facebook_ad_account_info(fb.FacebookAdAccountInfoInput(company_id="c_swan"))
+    assert res["success"] is True
+    assert res["billing_available"] is True
+    assert res["active_account_billing"]["payment_mode"] == "prepaid"
+    assert res["active_account_billing"]["prepaid_balance_left"] == 1604.04
+    assert res["active_account_billing"]["remaining_balance"] == 1604.04
+    assert res["active_account_billing"]["spend_cap"] == 2400.0
+    assert res["active_account_billing"]["amount_spent"] == 795.96
+
+    postpaid = res["all_ad_accounts"][1]["billing"]
+    assert postpaid["payment_mode"] == "postpaid"
+    assert postpaid["prepaid_balance_left"] is None
+    assert postpaid["amount_due_to_meta"] == 187.93
+
+    formatted = fb._format_facebook_ad_account_info(res)
+    assert "Max-P Prepaid" in formatted
+    assert "دفع مقدم (Prepaid)" in formatted
+    assert "1604.04" in formatted
+    assert "دفع آجل (Postpaid / بطاقة)" in formatted
+    assert "187.93" in formatted
+
+
+@pytest.mark.asyncio
+async def test_facebook_ad_account_info_graceful_when_billing_fetch_fails(monkeypatch):
+    def handler(sql: str, params: dict[str, Any]):
+        if "FROM public.facebook_ad_accounts a" in sql:
+            return _Result([
+                _Row({
+                    "id": "rec_1",
+                    "accountId": "1655883795917522",
+                    "name": "swan-2",
+                    "currency": "EGP",
+                    "timezone": "Africa/Cairo",
+                    "isActive": True,
+                    "campaigns_count": 14,
+                }),
+            ])
+        return _Result([])
+
+    _wire_session(monkeypatch, handler)
+
+    class _FailingBackend:
+        async def get_facebook_remote_ad_accounts(self, company_id: str, refresh: bool = True):
+            raise RuntimeError("backend timeout")
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FailingBackend())
+
+    res = await fb.facebook_ad_account_info(fb.FacebookAdAccountInfoInput(company_id="c_swan"))
+    assert res["success"] is True
+    assert res["billing_available"] is False
+    assert "backend timeout" in (res["billing_error"] or "")
+    assert res["active_ad_account"]["account_id"] == "act_1655883795917522"
+    assert "billing" not in res["active_ad_account"]
+
+
+@pytest.mark.asyncio
+async def test_facebook_ad_accounts_discover_includes_billing_health(monkeypatch):
+    class _FakeBackend:
+        async def get_facebook_remote_ad_accounts(self, company_id: str, refresh: bool = True):
+            return {
+                "success": True,
+                "data": [
+                    {
+                        "id": "act_1655883795917522",
+                        "account_id": "1655883795917522",
+                        "name": "swan-2",
+                        "currency": "EGP",
+                        "isSaved": True,
+                        "isActive": True,
+                        "billingHealth": {
+                            "isPrepaid": False,
+                            "prepaidLeft": None,
+                            "capLeft": None,
+                            "balance": 187.93,
+                            "amountSpent": 276723.71,
+                            "spendCap": 0,
+                            "fundingSourceType": 1,
+                            "fundingSourceDisplay": "1",
+                            "hasFundingSource": True,
+                            "accountStatusCode": "1",
+                            "accountStatusLabel": "نشط",
+                            "isAccountUsable": True,
+                            "disableReason": None,
+                            "warnings": [],
+                        },
+                    }
+                ],
+            }
+
+        async def get_facebook_business_managers(self, company_id: str, business_id=None, ad_account_id=None):
+            return {"success": True, "businesses": []}
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeBackend())
+
+    res = await fb.facebook_ad_accounts_discover(fb.FacebookAdAccountsDiscoverInput(company_id="c_swan"))
+    assert res["success"] is True
+    assert res["saved_accounts"][0]["billing"]["payment_mode"] == "postpaid"
+    assert res["saved_accounts"][0]["billing"]["amount_due_to_meta"] == 187.93

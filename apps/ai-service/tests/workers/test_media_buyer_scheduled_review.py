@@ -219,3 +219,33 @@ async def test_media_buyer_meta_updates_scheduled_task_delivers_outbox_and_notif
     assert notifications[0]["type"] == "MEDIA_BUYER_META_UPDATES"
     assert notifications[0]["title"] == "ملخص تحديثات Meta الرسمية"
     assert "mb_meta_updates_c1" in json.loads(notifications[0]["data"])["url"]
+
+
+def test_scheduler_worker_weekly_next_run_computation_and_sql():
+    from datetime import datetime, timezone
+    import inspect
+    from src.workers import scheduler_worker
+
+    # 2026-12-28 is Monday; next SUNDAY at 09:00 Africa/Cairo (UTC+2) -> 2027-01-03 07:00 UTC
+    base = datetime(2026, 12, 28, 10, 0, tzinfo=timezone.utc)
+    nxt = scheduler_worker.compute_next_run_at(
+        schedule_type="WEEKLY",
+        target_time="09:00",
+        from_dt=base,
+        tz_name="Africa/Cairo",
+        day_of_week="SUNDAY",
+    )
+    assert nxt == datetime(2027, 1, 3, 7, 0, tzinfo=timezone.utc)
+
+    # Same day before target time stays on the same Sunday
+    same_sunday_early = datetime(2027, 1, 3, 6, 0, tzinfo=timezone.utc)
+    assert scheduler_worker.compute_next_run_at(
+        schedule_type="WEEKLY",
+        target_time="09:00",
+        from_dt=same_sunday_early,
+        tz_name="Africa/Cairo",
+        day_of_week="SUNDAY",
+    ) == datetime(2027, 1, 3, 7, 0, tzinfo=timezone.utc)
+
+    tick_src = inspect.getsource(scheduler_worker.tick_scheduler)
+    assert "s.\"scheduleType\" = 'WEEKLY'" in tick_src
