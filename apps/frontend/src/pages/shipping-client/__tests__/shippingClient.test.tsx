@@ -132,7 +132,7 @@ describe('Shipping Client Portal (SHIP-W2C) Frontend Tests', () => {
         </MemoryRouter>
       );
 
-      expect(screen.getByText('بوابة العميل — الشحن')).toBeInTheDocument();
+      expect(screen.getByText('بوابة العميل - الشحن')).toBeInTheDocument();
       expect(screen.getByText('لوحة التحكم')).toBeInTheDocument();
       expect(screen.getByText('شحناتي')).toBeInTheDocument();
       expect(screen.getByText('شحنة جديدة')).toBeInTheDocument();
