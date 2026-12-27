@@ -234,3 +234,16 @@ describe('requests of every company', () => {
     expect(headers()).toEqual(['c2']);
   });
 });
+
+it("refuses the template's texts when the agent's own could not be read", async () => {
+  const profile = { success: true, files: { 'SOUL.md': 'نص' } };
+  requestMock.mockResolvedValue({ data: { ...profile, filesLive: false } });
+  await expect(api.getInstructions('a1')).rejects.toThrow('تعذر تحميل تعليمات الوكيل الحالية');
+  requestMock.mockResolvedValue({ data: { success: true } });
+  await expect(api.getInstructions('a1')).rejects.toThrow();
+  requestMock.mockResolvedValue({ data: { ...profile, filesLive: true } });
+  await expect(api.getInstructions('a1')).resolves.toMatchObject({ SOUL: 'نص' });
+  // A server from before the flag.
+  requestMock.mockResolvedValue({ data: profile });
+  await expect(api.getInstructions('a1')).resolves.toMatchObject({ SOUL: 'نص' });
+});

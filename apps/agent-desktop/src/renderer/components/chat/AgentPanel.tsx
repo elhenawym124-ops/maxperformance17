@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { CalendarClock, ChevronDown, Coins, CopyPlus, FileCode2, Loader2, Power, Radio, ShieldAlert, Trash2, Wrench, Zap } from "lucide-react";
 import { toast } from "sonner";
 import type { AgentGuardrailRule, AgentInstructions, AgentPauseState, AgentRecord, AiCreditsSummary, ChannelReplyMap, CompanyOption, CopyAgentPreview } from "@shared/contract";
@@ -14,6 +14,8 @@ import { formatAgentModel, getAgentChannelLabel, getAgentToolLabel } from "@/lib
 import { bridge } from "@/lib/desktopTransport";
 import { cn } from "@/lib/cn";
 import { plainLine, relativeAr } from "./relativeTime";
+
+const NO_FILES: AgentInstructions = { SOUL: "", AGENTS: "", TOOLS: "", PERSONA: "" };
 
 export interface AgentPanelProps {
   agent: AgentRecord;
@@ -103,9 +105,12 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
   const [filesLoading, setFilesLoading] = useState(false);
+  /** The draft belongs to this agent. Nothing can be saved before its files are here. */
+  const [filesOf, setFilesOf] = useState<string | null>(null);
+  const filesRequest = useRef(0);
   const [filesSaving, setFilesSaving] = useState(false);
   const [activeFileTab, setActiveFileTab] = useState<keyof AgentInstructions>("SOUL");
-  const [filesDraft, setFilesDraft] = useState<AgentInstructions>({ SOUL: "", AGENTS: "", TOOLS: "", PERSONA: "" });
+  const [filesDraft, setFilesDraft] = useState<AgentInstructions>(NO_FILES);
 
   const [copyOpen, setCopyOpen] = useState(false);
   const [targetCompanyId, setTargetCompanyId] = useState("");
@@ -195,18 +200,26 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   };
 
   const openFilesEditor = () => {
+    const request = ++filesRequest.current;
     setFilesOpen(true);
     setFilesLoading(true);
+    setFilesOf(null);
+    setFilesDraft(NO_FILES);
     void bridge()
       .agents.instructions(agent.id)
       .then((res) => {
-        if (res.success) setFilesDraft(res.files);
-        else toast.error(res.error || "تعذر تحميل ملفات التعليمات");
-      })
-      .finally(() => setFilesLoading(false));
+        if (request !== filesRequest.current) return;
+        setFilesLoading(false);
+        if (!res.success) return;
+        setFilesDraft(res.files);
+        setFilesOf(agent.id);
+      });
   };
 
+  const filesReady = filesOf === agent.id;
+
   const saveFiles = async () => {
+    if (!filesReady) return;
     setFilesSaving(true);
     try {
       const res = await bridge().agents.saveFiles(agent.id, {
@@ -486,6 +499,13 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
               <Loader2 className="size-4 animate-spin" />
               جارٍ تحميل الملفات…
             </p>
+          ) : !filesReady ? (
+            <div role="alert" className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
+              تعذر تحميل ملفات التعليمات
+              <Button size="md" variant="outline" onClick={openFilesEditor}>
+                إعادة المحاولة
+              </Button>
+            </div>
           ) : (
             <textarea
               value={filesDraft[activeFileTab]}
@@ -499,7 +519,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
             <Button size="md" variant="ghost" onClick={() => setFilesOpen(false)}>
               إلغاء
             </Button>
-            <Button size="md" disabled={filesLoading || filesSaving} onClick={() => void saveFiles()}>
+            <Button size="md" disabled={!filesReady || filesSaving} onClick={() => void saveFiles()}>
               {filesSaving ? "جارٍ الحفظ…" : "حفظ التعليمات"}
             </Button>
           </div>
