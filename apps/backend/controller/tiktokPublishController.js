@@ -62,7 +62,7 @@ const createPublish = async (req, res) => {
       return res.status(401).json({ success: false, error: 'غير مصرح' });
     }
 
-    const { videoUrl, caption, privacyLevel } = req.body;
+    const { videoUrl, caption, privacyLevel, publishOptions, brandedContent } = req.body;
     if (!videoUrl || typeof videoUrl !== 'string' || !videoUrl.trim()) {
       return res.status(400).json({ success: false, error: 'رابط الفيديو مطلوب' });
     }
@@ -79,22 +79,35 @@ const createPublish = async (req, res) => {
 
     const requestedPrivacy =
       privacyLevel === undefined || privacyLevel === null ? '' : String(privacyLevel).trim();
-    if (requestedPrivacy) {
-      await tiktokPublishService.assertPrivacyLevelAllowed({
-        companyId,
-        account,
-        accessToken,
-        privacyLevel: requestedPrivacy,
-      });
-    }
-
-    const post = await tiktokPublishService.initPublish({
+    const isDraft =
+      publishOptions &&
+      typeof publishOptions === 'object' &&
+      !Array.isArray(publishOptions) &&
+      publishOptions.mode === 'DRAFT';
+    await tiktokPublishService.validatePublishRequest({
       companyId,
       account,
-      videoUrl: videoUrl.trim(),
-      caption: caption || '',
+      accessToken,
       privacyLevel: requestedPrivacy || undefined,
+      publishOptions,
+      brandedContent,
     });
+
+    const post = isDraft
+      ? await tiktokPublishService.initDraft({
+          companyId,
+          account,
+          videoUrl: videoUrl.trim(),
+          caption: caption || '',
+        })
+      : await tiktokPublishService.initPublish({
+          companyId,
+          account,
+          videoUrl: videoUrl.trim(),
+          caption: caption || '',
+          privacyLevel: requestedPrivacy || undefined,
+          publishOptions,
+        });
 
     res.json({ success: true, data: post });
   } catch (error) {

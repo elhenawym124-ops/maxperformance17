@@ -139,7 +139,10 @@ describe('tiktokPublishService creator_info + privacy validation', () => {
     });
     await expect(
       tiktokPublishService.getCreatorInfo({ companyId: 'cmp', accountRef: 'open_1' })
-    ).rejects.toMatchObject({ code: 'access_token_invalid', message: 'invalid token' });
+    ).rejects.toMatchObject({
+      code: 'access_token_invalid',
+      message: 'انتهت صلاحية ربط حساب TikTok؛ أعد ربط الحساب',
+    });
   });
 
   it('allows a privacy value only when creator_info lists it', async () => {
@@ -387,6 +390,185 @@ describe('tiktokPublishController privacy endpoints', () => {
     expect(res.json).toHaveBeenCalledWith({
       success: true,
       data: { id: 'post_legacy' },
+    });
+  });
+
+  it('POST / rejects branded content without an advertising choice', async () => {
+    const initSpy = jest.spyOn(tiktokPublishService, 'initPublish');
+    const res = makeRes();
+
+    await tiktokPublishController.createPublish(
+      makeReq({
+        body: {
+          videoUrl: 'https://maxp.online/uploads/a.mp4',
+          privacyLevel: 'PUBLIC_TO_EVERYONE',
+          brandedContent: true,
+          publishOptions: {
+            allowComment: false,
+            allowDuet: false,
+            allowStitch: false,
+            brandOrganic: false,
+            brandContent: false,
+          },
+        },
+      }),
+      res
+    );
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      success: false,
+      error: 'اختر نوع المحتوى الإعلاني',
+    });
+    expect(tiktokOAuthService.tiktokApi).not.toHaveBeenCalled();
+    expect(initSpy).not.toHaveBeenCalled();
+  });
+
+  it('POST / rejects paid content with SELF_ONLY', async () => {
+    const initSpy = jest.spyOn(tiktokPublishService, 'initPublish');
+    const res = makeRes();
+
+    await tiktokPublishController.createPublish(
+      makeReq({
+        body: {
+          videoUrl: 'https://maxp.online/uploads/a.mp4',
+          privacyLevel: 'SELF_ONLY',
+          brandedContent: true,
+          publishOptions: {
+            allowComment: false,
+            allowDuet: false,
+            allowStitch: false,
+            brandOrganic: false,
+            brandContent: true,
+          },
+        },
+      }),
+      res
+    );
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      success: false,
+      error: expect.stringContaining('المحتوى المدفوع'),
+    });
+    expect(initSpy).not.toHaveBeenCalled();
+  });
+
+  it('POST / rejects enabling a feature the account disabled on TikTok', async () => {
+    tiktokOAuthService.tiktokApi.mockResolvedValue({
+      data: {
+        privacy_level_options: ['PUBLIC_TO_EVERYONE'],
+        comment_disabled: true,
+        duet_disabled: false,
+        stitch_disabled: true,
+      },
+      error: { code: 'ok' },
+    });
+    const initSpy = jest.spyOn(tiktokPublishService, 'initPublish');
+    const res = makeRes();
+
+    await tiktokPublishController.createPublish(
+      makeReq({
+        body: {
+          videoUrl: 'https://maxp.online/uploads/a.mp4',
+          privacyLevel: 'PUBLIC_TO_EVERYONE',
+          publishOptions: {
+            allowComment: true,
+            allowDuet: false,
+            allowStitch: false,
+            brandOrganic: false,
+            brandContent: false,
+          },
+        },
+      }),
+      res
+    );
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      success: false,
+      error: expect.stringContaining('التعليقات'),
+    });
+    expect(initSpy).not.toHaveBeenCalled();
+  });
+
+  it('POST / routes DRAFT mode to initDraft without creator_info validation', async () => {
+    const draftSpy = jest
+      .spyOn(tiktokPublishService, 'initDraft')
+      .mockResolvedValue({ id: 'draft_post' });
+    const initSpy = jest.spyOn(tiktokPublishService, 'initPublish');
+    const res = makeRes();
+
+    await tiktokPublishController.createPublish(
+      makeReq({
+        body: {
+          videoUrl: 'https://maxp.online/uploads/a.mp4',
+          caption: 'مسودة',
+          publishOptions: { mode: 'DRAFT' },
+        },
+      }),
+      res
+    );
+
+    expect(draftSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyId: 'cmp',
+        account,
+        videoUrl: 'https://maxp.online/uploads/a.mp4',
+      })
+    );
+    expect(initSpy).not.toHaveBeenCalled();
+    expect(tiktokOAuthService.tiktokApi).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith({
+      success: true,
+      data: { id: 'draft_post' },
+    });
+  });
+
+  it('POST / passes valid publishOptions through to initPublish', async () => {
+    tiktokOAuthService.tiktokApi.mockResolvedValue({
+      data: {
+        privacy_level_options: ['PUBLIC_TO_EVERYONE'],
+        comment_disabled: false,
+        duet_disabled: false,
+        stitch_disabled: false,
+      },
+      error: { code: 'ok' },
+    });
+    const initSpy = jest
+      .spyOn(tiktokPublishService, 'initPublish')
+      .mockResolvedValue({ id: 'post_2' });
+    const res = makeRes();
+    const publishOptions = {
+      allowComment: true,
+      allowDuet: false,
+      allowStitch: true,
+      brandOrganic: true,
+      brandContent: false,
+    };
+
+    await tiktokPublishController.createPublish(
+      makeReq({
+        body: {
+          videoUrl: 'https://maxp.online/uploads/a.mp4',
+          caption: 'نشر',
+          privacyLevel: 'PUBLIC_TO_EVERYONE',
+          brandedContent: true,
+          publishOptions,
+        },
+      }),
+      res
+    );
+
+    expect(initSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        privacyLevel: 'PUBLIC_TO_EVERYONE',
+        publishOptions,
+      })
+    );
+    expect(res.json).toHaveBeenCalledWith({
+      success: true,
+      data: { id: 'post_2' },
     });
   });
 });

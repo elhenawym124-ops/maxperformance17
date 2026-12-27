@@ -1,23 +1,24 @@
-import { useEffect, useRef, useState } from "react";
-import { CalendarClock, Send } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   createPost,
-  getTikTokCreatorInfo,
   type PlatformBlock,
   type PlatformKey,
 } from "../../services/socialPublishingService";
 import {
   defaultScheduleValue,
   extractErrorMessage,
+  findVideoUrl,
   targetKey,
 } from "./publishingUtils";
-import MediaField from "./MediaField";
-import ScheduleFields from "./ScheduleFields";
-import TikTokPrivacyFields, {
-  type CreatorInfoState,
-} from "./TikTokPrivacyFields";
-import TargetsPicker from "./TargetsPicker";
+import ComposerFooter from "./ComposerFooter";
+import ComposerFormFields from "./ComposerFormFields";
+import {
+  buildTikTokTarget,
+  getTikTokBlockReason,
+  getTikTokEntries,
+} from "./tiktokComposer";
+import { useTikTokPostSettings } from "./useTikTokPostSettings";
 
 interface SelectedTarget {
   platform: PlatformKey;
@@ -33,9 +34,6 @@ interface ComposerCardProps {
   initialBody?: string;
   onCreated: () => void;
 }
-
-const fieldClass =
-  "w-full rounded-md border border-border/70 bg-background px-3 py-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-petrol focus:ring-1 focus:ring-petrol";
 
 export default function ComposerCard({
   blocks,
@@ -54,64 +52,28 @@ export default function ComposerCard({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [attempted, setAttempted] = useState(false);
-  const [creatorInfoByRef, setCreatorInfoByRef] = useState<
-    Record<string, CreatorInfoState>
-  >({});
-  const [privacyByRef, setPrivacyByRef] = useState<Record<string, string>>({});
-  const requestedTikTokRefs = useRef(new Set<string>());
-  const mountedRef = useRef(true);
 
   const selectedTikTok = selected.filter(
     (item) => item.platform === "TIKTOK",
   );
   const selectedTikTokKey = selectedTikTok.map((item) => item.ref).join("|");
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!selectedTikTokKey) return;
-    selectedTikTokKey.split("|").forEach((ref) => {
-      if (!ref || requestedTikTokRefs.current.has(ref)) return;
-      requestedTikTokRefs.current.add(ref);
-      setCreatorInfoByRef((prev) => ({
-        ...prev,
-        [ref]: { loading: true, options: [], error: "" },
-      }));
-      getTikTokCreatorInfo(ref)
-        .then((info) => {
-          if (!mountedRef.current) return;
-          setCreatorInfoByRef((prev) => ({
-            ...prev,
-            [ref]: {
-              loading: false,
-              options: Array.isArray(info?.privacyLevelOptions)
-                ? info.privacyLevelOptions
-                : [],
-              error: "",
-            },
-          }));
-        })
-        .catch((err) => {
-          if (!mountedRef.current) return;
-          requestedTikTokRefs.current.delete(ref);
-          setCreatorInfoByRef((prev) => ({
-            ...prev,
-            [ref]: {
-              loading: false,
-              options: [],
-              error: extractErrorMessage(err),
-            },
-          }));
-        });
-    });
-  }, [selectedTikTokKey]);
+  const videoUrl = findVideoUrl(mediaUrls);
+  const {
+    creatorInfoByRef,
+    settingsByRef,
+    setSettingsByRef,
+    settingsFor,
+    removeSettings,
+    resetSettings,
+    videoDurationSec,
+    setVideoDurationSec,
+  } = useTikTokPostSettings(selectedTikTokKey);
 
   const initialMediaKey = initialMedia.join("|");
+
+  useEffect(() => {
+    setVideoDurationSec(null);
+  }, [videoUrl]);
 
   useEffect(() => {
     if (!initialMediaKey) return;
@@ -142,20 +104,28 @@ export default function ComposerCard({
   }, [blocks, initialPlatform, targetsLoading]);
 
   const hasContent = body.trim().length > 0 || mediaUrls.length > 0;
-  const tiktokNeedsPrivacy = selected.some(
-    (item) =>
-      item.platform === "TIKTOK" && !(privacyByRef[item.ref] || "").trim(),
+  const tiktokEntries = getTikTokEntries(
+    selectedTikTok,
+    creatorInfoByRef,
+    settingsFor,
   );
-
-  const hint = !hasContent
+  const directTikTok = tiktokEntries.filter((entry) => entry.mode === "DIRECT");
+  const tiktokHasPaid = directTikTok.some(
+    (entry) => entry.settings.brandContent,
+  );
+  const tiktokBlockReason = getTikTokBlockReason(
+    tiktokEntries,
+    videoDurationSec,
+  );
+  const contentHint = !hasContent
     ? "أضف نص المنشور أو مرفقاً"
     : selected.length === 0
       ? "اختر قناة نشر واحدة على الأقل"
-      : tiktokNeedsPrivacy
-        ? "اختر خصوصية منشور TikTok"
-        : scheduleEnabled && !scheduledAt
-          ? "حدد موعد الجدولة"
-          : "";
+      : "";
+  const hint =
+    contentHint ||
+    tiktokBlockReason ||
+    (scheduleEnabled && !scheduledAt ? "حدد موعد الجدولة" : "");
 
   const disabled = Boolean(hint) || submitting;
   const showHint = Boolean(hint) && (attempted || hasContent || selected.length > 0);
@@ -177,12 +147,7 @@ export default function ComposerCard({
         : prev.filter((item) => targetKey(item.platform, item.ref) !== key),
     );
     if (platform === "TIKTOK" && !checked) {
-      setPrivacyByRef((prev) => {
-        if (!(target.ref in prev)) return prev;
-        const next = { ...prev };
-        delete next[target.ref];
-        return next;
-      });
+      removeSettings(target.ref);
     }
   };
 
@@ -191,7 +156,7 @@ export default function ComposerCard({
     setLinkUrl("");
     setMediaUrls([]);
     setSelected([]);
-    setPrivacyByRef({});
+    resetSettings();
     setScheduleEnabled(false);
     setScheduledAt(defaultScheduleValue());
     setError("");
@@ -213,8 +178,8 @@ export default function ComposerCard({
       setError("اختر قناة نشر واحدة على الأقل");
       return;
     }
-    if (tiktokNeedsPrivacy) {
-      setError("اختر خصوصية منشور TikTok");
+    if (tiktokBlockReason) {
+      setError(tiktokBlockReason);
       return;
     }
 
@@ -237,18 +202,32 @@ export default function ComposerCard({
         mediaUrls,
         scheduledAt: scheduledIso,
         status: mode === "draft" ? "DRAFT" : undefined,
-        targets: selected.map((item) => ({
-          platform: item.platform,
-          ref: item.ref,
-          name: item.name,
-          ...(item.platform === "TIKTOK"
-            ? { privacyLevel: privacyByRef[item.ref] }
-            : {}),
-        })),
+        targets: selected.map((item) => {
+          if (item.platform !== "TIKTOK") {
+            return {
+              platform: item.platform,
+              ref: item.ref,
+              name: item.name,
+            };
+          }
+          const entry = tiktokEntries.find((candidate) => candidate.ref === item.ref);
+          return entry
+            ? buildTikTokTarget(entry)
+            : { platform: item.platform, ref: item.ref, name: item.name };
+        }),
       });
 
+      const allTikTokDrafts =
+        tiktokEntries.length > 0 &&
+        tiktokEntries.every((entry) => entry.mode === "DRAFT");
       if (mode === "now") {
-        toast.success("تم إرسال المنشور للنشر");
+        toast.success(
+          allTikTokDrafts
+            ? "تم إرسال المسودة، كمّل من تطبيق تيك توك"
+            : tiktokEntries.length > 0
+              ? "تم إرسال المنشور للنشر — ظهور الفيديو على TikTok قد يستغرق دقايق"
+              : "تم إرسال المنشور للنشر",
+        );
       } else if (mode === "draft") {
         toast.success("تم حفظ المسودة");
       } else {
@@ -267,118 +246,41 @@ export default function ComposerCard({
 
   return (
     <section className="border-t border-border/70">
-      <div className="grid lg:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-3 px-4 py-4 sm:px-5">
-          <div>
-            <div className="flex items-center justify-between gap-3">
-              <label
-                htmlFor="publishing-body"
-                className="text-xs font-medium text-foreground"
-              >
-                نص المنشور
-              </label>
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                {body.length}
-              </span>
-            </div>
-            <textarea
-              id="publishing-body"
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              rows={4}
-              placeholder="اكتب نص المنشور"
-              className={`mt-1 resize-y ${fieldClass}`}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="publishing-link"
-              className="text-xs font-medium text-foreground"
-            >
-              رابط
-            </label>
-            <input
-              id="publishing-link"
-              type="url"
-              dir="ltr"
-              value={linkUrl}
-              onChange={(event) => setLinkUrl(event.target.value)}
-              placeholder="https://"
-              className={`mt-1 text-start font-mono ${fieldClass}`}
-            />
-          </div>
-
-          <MediaField urls={mediaUrls} onChange={setMediaUrls} />
-        </div>
-
-        <div className="space-y-4 border-t border-border/70 px-4 py-4 sm:px-5 lg:border-s lg:border-t-0">
-          <TargetsPicker
-            blocks={blocks}
-            loading={targetsLoading}
-            selectedKeys={selected.map((item) =>
-              targetKey(item.platform, item.ref),
-            )}
-            onToggle={toggleTarget}
-          />
-          <TikTokPrivacyFields
-            targets={selectedTikTok}
-            states={creatorInfoByRef}
-            values={privacyByRef}
-            onChange={(ref, value) =>
-              setPrivacyByRef((prev) => ({ ...prev, [ref]: value }))
-            }
-          />
-          <div className="border-t border-border/70 pt-3">
-            <ScheduleFields
-              enabled={scheduleEnabled}
-              onEnabledChange={setScheduleEnabled}
-              value={scheduledAt}
-              onValueChange={setScheduledAt}
-              minValue={defaultScheduleValue()}
-              invalid={scheduleEnabled && !scheduledAt}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="border-t border-border/70 px-4 py-3 sm:px-5">
-        {(showHint || error) && (
-          <p
-            className={`mb-2 text-[11px] ${error ? "text-destructive" : "text-muted-foreground"}`}
-          >
-            {error || hint}
-          </p>
-        )}
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
-          <button
-            type="button"
-            onClick={() => void submit("draft")}
-            disabled={submitting}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-border/70 bg-card px-4 text-xs font-medium text-foreground transition-colors active:scale-[0.97] hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            حفظ كمسودة
-          </button>
-          <button
-            type="button"
-            onClick={() => void submit("now")}
-            disabled={disabled}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-petrol px-4 text-xs font-semibold text-on-petrol transition-colors active:scale-[0.97] hover:bg-petrol-hover disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Send className="h-3.5 w-3.5" />
-            {submitting ? "جاري الإرسال…" : "نشر الآن"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void submit("schedule")}
-            disabled={disabled || !scheduleEnabled}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-border/70 bg-card px-4 text-xs font-medium text-foreground transition-colors active:scale-[0.97] hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />
-            جدولة
-          </button>
-        </div>
-      </div>
+      <ComposerFormFields
+        body={body}
+        onBodyChange={setBody}
+        linkUrl={linkUrl}
+        onLinkUrlChange={setLinkUrl}
+        mediaUrls={mediaUrls}
+        onMediaUrlsChange={setMediaUrls}
+        blocks={blocks}
+        targetsLoading={targetsLoading}
+        selected={selected}
+        onToggleTarget={toggleTarget}
+        selectedTikTok={selectedTikTok}
+        creatorInfoByRef={creatorInfoByRef}
+        settingsByRef={settingsByRef}
+        onTikTokChange={(ref, next) =>
+          setSettingsByRef((prev) => ({ ...prev, [ref]: next }))
+        }
+        videoUrl={videoUrl}
+        onVideoDuration={setVideoDurationSec}
+        scheduleEnabled={scheduleEnabled}
+        onScheduleEnabledChange={setScheduleEnabled}
+        scheduledAt={scheduledAt}
+        onScheduledAtChange={setScheduledAt}
+      />
+      <ComposerFooter
+        showConsent={directTikTok.length > 0}
+        paidConsent={tiktokHasPaid}
+        showHint={showHint}
+        error={error}
+        hint={hint}
+        submitting={submitting}
+        disabled={disabled}
+        scheduleEnabled={scheduleEnabled}
+        onSubmit={(mode) => void submit(mode)}
+      />
     </section>
   );
 }

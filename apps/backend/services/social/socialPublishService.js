@@ -8,11 +8,13 @@ const { getSharedPrismaClient } = require('../sharedDatabase');
 const { getAdapter } = require('./adapters');
 const { extractError } = require('./utils');
 const { validatePost } = require('./socialValidation');
+const { sanitizePublishOptions } = require('../tiktok/tiktokPublishOptions');
 
 const MAX_TARGETS = 30;
 const MAX_MEDIA = 10;
 const MAX_ATTEMPTS = 3;
 const STUCK_TARGET_MS = 10 * 60 * 1000;
+const TIKTOK_STUCK_TARGET_MS = 30 * 60 * 1000;
 
 function validationError(message) {
   const error = new Error(message);
@@ -49,11 +51,14 @@ function normalizeTargets(list) {
       platform === 'TIKTOK' && typeof raw?.privacyLevel === 'string'
         ? raw.privacyLevel.trim().slice(0, 64)
         : '';
+    const publishOptions =
+      platform === 'TIKTOK' ? sanitizePublishOptions(raw?.publishOptions) : null;
     targets.push({
       platform,
       ref,
       name: raw?.name ? String(raw.name).slice(0, 150) : null,
       ...(privacyLevel ? { privacyLevel } : {}),
+      ...(publishOptions ? { publishOptions } : {}),
     });
     if (targets.length >= MAX_TARGETS) break;
   }
@@ -74,7 +79,10 @@ function describeError(error) {
       permanent: true,
     };
   }
-  return { message, permanent: PERMANENT_ERROR_PATTERN.test(message) };
+  return {
+    message,
+    permanent: error?.permanent === true || PERMANENT_ERROR_PATTERN.test(message),
+  };
 }
 
 async function createPost({ companyId, userId, body, linkUrl, mediaUrls, scheduledAt, targets, status }) {
@@ -117,6 +125,7 @@ async function createPost({ companyId, userId, body, linkUrl, mediaUrls, schedul
           targetRef: item.ref,
           targetName: item.name,
           privacyLevel: item.privacyLevel || null,
+          ...(item.publishOptions ? { publishOptions: item.publishOptions } : {}),
         })),
       },
     },
@@ -379,6 +388,9 @@ async function dispatchPost(postId) {
   };
 
   for (const target of post.targets.filter((item) => item.status === 'PENDING')) {
+    // TikTok publish_id already accepted for this target: never send it again.
+    if (target.platform === 'TIKTOK' && target.externalId) continue;
+
     const claimed = await db.socialPostTarget.updateMany({
       where: { id: target.id, status: 'PENDING' },
       data: { status: 'PUBLISHING', attempts: { increment: 1 } },
@@ -389,13 +401,15 @@ async function dispatchPost(postId) {
     try {
       if (!adapter) throw new Error('المنصة غير مدعومة للنشر من المنصة');
       const result = await adapter.publish({ companyId: post.companyId, target, post: payload });
+      const pending = result?.pending === true;
       await db.socialPostTarget.update({
         where: { id: target.id },
         data: {
-          status: 'PUBLISHED',
+          // TikTok Direct Post is async: stays PUBLISHING until status cron confirms.
+          status: pending ? 'PUBLISHING' : 'PUBLISHED',
           externalId: result?.externalId ? String(result.externalId).slice(0, 200) : null,
           permalink: result?.permalink || null,
-          publishedAt: new Date(),
+          ...(pending ? {} : { publishedAt: new Date() }),
           errorMessage: null,
         },
       });
@@ -438,7 +452,11 @@ async function publishNow({ companyId, id }) {
   }
 
   await db.socialPostTarget.updateMany({
-    where: { postId: id, status: { in: ['FAILED', 'PENDING'] } },
+    where: {
+      postId: id,
+      status: { in: ['FAILED', 'PENDING'] },
+      NOT: { platform: 'TIKTOK', externalId: { not: null } },
+    },
     data: { status: 'PENDING', errorMessage: null },
   });
   await db.socialPost.update({
@@ -478,7 +496,11 @@ async function retry({ companyId, id }) {
     throw error;
   }
   const reset = await db.socialPostTarget.updateMany({
-    where: { postId: id, status: 'FAILED' },
+    where: {
+      postId: id,
+      status: 'FAILED',
+      NOT: { platform: 'TIKTOK', externalId: { not: null } },
+    },
     data: { status: 'PENDING', errorMessage: null, attempts: 0 },
   });
   if (!reset.count) {
@@ -617,17 +639,85 @@ async function dispatchDue({ limit = 5 } = {}) {
 /** Cron entry point: releases targets stuck in PUBLISHING and retries transient failures. */
 async function reconcile({ limit = 20 } = {}) {
   const db = getSharedPrismaClient();
+  const now = Date.now();
 
   await db.socialPostTarget.updateMany({
-    where: { status: 'PUBLISHING', updatedAt: { lt: new Date(Date.now() - STUCK_TARGET_MS) } },
+    where: {
+      status: 'PUBLISHING',
+      platform: { not: 'TIKTOK' },
+      updatedAt: { lt: new Date(now - STUCK_TARGET_MS) },
+    },
     data: { status: 'FAILED', errorMessage: 'تجاوز وقت النشر المسموح دون استجابة من المنصة' },
   });
+
+  // TikTok Direct Post can stay PROCESSING longer; never auto-resend accepted posts.
+  const stuckTikTok = await db.socialPostTarget.findMany({
+    where: {
+      status: 'PUBLISHING',
+      platform: 'TIKTOK',
+      updatedAt: { lt: new Date(now - TIKTOK_STUCK_TARGET_MS) },
+    },
+    select: { id: true, postId: true, externalId: true },
+  });
+  if (stuckTikTok.length) {
+    const timedOut = [];
+    const touchedPostIds = new Set();
+    for (const target of stuckTikTok) {
+      // Race: the status cron may have finished the TikTopPost before externalId
+      // was persisted on the target. Read the real result before failing.
+      let saved = null;
+      if (target.externalId && typeof db.tikTokPost?.findFirst === 'function') {
+        try {
+          saved = await db.tikTokPost.findFirst({
+            where: { publishId: target.externalId },
+          });
+        } catch (_) {
+          saved = null;
+        }
+      }
+      if (saved && (saved.status === 'PUBLISHED' || saved.status === 'FAILED')) {
+        await db.socialPostTarget.update({
+          where: { id: target.id },
+          data:
+            saved.status === 'PUBLISHED'
+              ? {
+                  status: 'PUBLISHED',
+                  publishedAt: saved.publishedAt || new Date(),
+                  errorMessage: null,
+                }
+              : {
+                  status: 'FAILED',
+                  errorMessage: saved.errorMessage || 'فشل النشر على TikTok',
+                  attempts: MAX_ATTEMPTS,
+                },
+        });
+        touchedPostIds.add(target.postId);
+      } else {
+        timedOut.push(target);
+      }
+    }
+    if (timedOut.length) {
+      await db.socialPostTarget.updateMany({
+        where: { id: { in: timedOut.map((item) => item.id) } },
+        data: {
+          status: 'FAILED',
+          errorMessage: 'تجاوز وقت النشر المسموح دون استجابة من TikTok',
+          attempts: MAX_ATTEMPTS,
+        },
+      });
+      for (const target of timedOut) touchedPostIds.add(target.postId);
+    }
+    for (const postId of touchedPostIds) {
+      await rollup(postId);
+    }
+  }
 
   const candidates = await db.socialPostTarget.findMany({
     where: {
       status: 'FAILED',
       attempts: { lt: MAX_ATTEMPTS },
       createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      NOT: { platform: 'TIKTOK', externalId: { not: null } },
     },
     orderBy: { updatedAt: 'asc' },
     take: limit,

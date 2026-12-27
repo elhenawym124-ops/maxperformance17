@@ -43,6 +43,7 @@ export interface SocialPostTarget {
   targetRef: string;
   targetName: string | null;
   privacyLevel?: string | null;
+  publishOptions?: TikTokPublishOptions | null;
   status: TargetStatus;
   externalId: string | null;
   permalink: string | null;
@@ -83,11 +84,22 @@ export interface SocialStats {
   }[];
 }
 
+export interface TikTokPublishOptions {
+  mode?: "DRAFT" | "DIRECT";
+  allowComment: boolean;
+  allowDuet: boolean;
+  allowStitch: boolean;
+  brandOrganic: boolean;
+  brandContent: boolean;
+}
+
 export interface SocialPostTargetInput {
   platform: PlatformKey;
   ref: string;
   name?: string;
   privacyLevel?: string;
+  brandedContent?: boolean;
+  publishOptions?: TikTokPublishOptions;
 }
 
 export interface TikTokCreatorInfo {
@@ -97,6 +109,11 @@ export interface TikTokCreatorInfo {
   nickname?: string | null;
   avatarUrl?: string | null;
   privacyLevelOptions: string[];
+  commentDisabled?: boolean;
+  duetDisabled?: boolean;
+  stitchDisabled?: boolean;
+  maxVideoPostDurationSec?: number | null;
+  directPostAudited?: boolean;
 }
 
 export interface CreateSocialPostPayload {

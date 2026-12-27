@@ -79,4 +79,19 @@ describe('tiktokStatusCron', () => {
     expect(count).toBe(0);
     expect(global.__mockDb.socialPostTarget.update).not.toHaveBeenCalled();
   });
+
+  it('keeps the target PUBLISHING and never re-sends when the status check fails', async () => {
+    tiktokPublishService.pollStatus.mockRejectedValue({
+      code: 'unknown_network',
+      message: 'تعذر الاتصال بـ TikTok أثناء جلب الحالة',
+    });
+
+    const count = await tick();
+
+    expect(count).toBe(0);
+    expect(global.__mockDb.tikTokPost.findMany).toHaveBeenCalledTimes(1);
+    expect(global.__mockDb.socialPostTarget.findMany).not.toHaveBeenCalled();
+    expect(global.__mockDb.socialPostTarget.update).not.toHaveBeenCalled();
+    expect(socialPublishService.rollup).not.toHaveBeenCalled();
+  });
 });

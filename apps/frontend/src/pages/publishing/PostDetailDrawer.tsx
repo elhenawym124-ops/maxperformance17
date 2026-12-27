@@ -5,7 +5,13 @@ import {
   updatePost,
   type SocialPost,
 } from "../../services/socialPublishingService";
-import { extractErrorMessage, formatDateTime, platformLabel } from "./publishingUtils";
+import {
+  extractErrorMessage,
+  formatDateTime,
+  platformLabel,
+  postStatusLabel,
+  targetStatusLabel,
+} from "./publishingUtils";
 import { PostStatusPill, TargetStatusPill } from "./StatusPill";
 
 interface PostDetailDrawerProps {
@@ -90,7 +96,7 @@ export default function PostDetailDrawer({
         <header className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <PostStatusPill status={post.status} />
+              <PostStatusPill status={post.status} label={postStatusLabel(post)} />
               <span className="text-[11px] text-muted-foreground">
                 <span className="font-mono tabular-nums">
                   {post.targets.length}
@@ -250,7 +256,10 @@ export default function PostDetailDrawer({
                     {target.targetRef}
                   </p>
                 </div>
-                <TargetStatusPill status={target.status} />
+                <TargetStatusPill
+                  status={target.status}
+                  label={targetStatusLabel(target)}
+                />
               </div>
 
               {target.errorMessage && (

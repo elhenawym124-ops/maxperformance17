@@ -136,9 +136,19 @@ export default function PublishingHub() {
         setPosts((prev) =>
           prev.map((item) => (item.id === updated.id ? updated : item)),
         );
+        const isDraft = post.targets.some(
+          (target) =>
+            target.platform === "TIKTOK" &&
+            target.publishOptions?.mode === "DRAFT",
+        );
+        const isTikTok = post.targets.some((target) => target.platform === "TIKTOK");
         toast.success(
           action === "publish"
-            ? "تم بدء النشر"
+            ? isDraft
+              ? "تم إرسال المسودة، كمّل من تطبيق تيك توك"
+              : isTikTok
+                ? "تم بدء النشر — ظهور الفيديو على TikTok قد يستغرق دقايق"
+                : "تم بدء النشر"
             : action === "cancel"
               ? "تم إلغاء المنشور"
               : "تمت إعادة المحاولة",
