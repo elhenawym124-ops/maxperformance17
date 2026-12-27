@@ -274,12 +274,9 @@ test('educationSettingsController unit test', async (t) => {
 
   await t.test('uses Teachers defaults, normalizes legacy values on read/put, writes itemId keys, and logs audit events', async () => {
     const defaultTeachers = controller.DEFAULT_EDUCATION_TABS.find(tab => tab.id === 'teachers');
-    const defaultSchedule = controller.DEFAULT_EDUCATION_TABS.find(tab => tab.id === 'teacher-schedule');
     const defaultPayments = controller.DEFAULT_EDUCATION_TABS.find(tab => tab.id === 'teacher-payments');
     assert.strictEqual(defaultTeachers.defaultLabelAr, 'المدرسين');
     assert.strictEqual(defaultTeachers.defaultLabelEn, 'Teachers');
-    assert.strictEqual(defaultSchedule.defaultLabelAr, 'جدول المدرسين');
-    assert.strictEqual(defaultSchedule.defaultLabelEn, 'Teacher Schedule');
     assert.strictEqual(defaultPayments.defaultLabelAr, 'مرتبات المدرسين');
     assert.strictEqual(defaultPayments.defaultLabelEn, 'Teacher Payments');
 
@@ -310,7 +307,7 @@ test('educationSettingsController unit test', async (t) => {
     const readTabs = resRead.getData().data.tabs;
     assert.strictEqual(readTabs.find(x => x.id === 'teachers').labelAr, 'المدرسين');
     assert.strictEqual(readTabs.find(x => x.id === 'teachers').labelEn, 'Teachers');
-    assert.strictEqual(readTabs.find(x => x.id === 'teacher-schedule').labelAr, 'جدول المدرسين');
+    assert.strictEqual(readTabs.find(x => x.id === 'teacher-schedule'), undefined);
     assert.strictEqual(readTabs.find(x => x.id === 'teacher-payments').labelAr, 'مرتبات المدرسين');
 
     // Unauthorized PUT logs failed audit row with severity HIGH
@@ -334,16 +331,16 @@ test('educationSettingsController unit test', async (t) => {
       body: {
         tabs: [
           { id: 'teachers', labelAr: 'المهندسين', labelEn: 'Instructors', visible: true, order: 0 },
-          { id: 'teacher-schedule', labelAr: 'جدول المدربين', labelEn: 'Trainer Schedule', visible: true, order: 1 }
+          { id: 'teacher-payments', labelAr: 'مرتبات المدربين', labelEn: 'Trainer Payments', visible: true, order: 1 }
         ]
       }
     }, resPut);
     assert.strictEqual(resPut.getStatusCode(), 200);
     const saved = JSON.parse(legacyCompany.settings);
     assert.strictEqual(saved.educationSettings.tabs.find(x => x.id === 'teachers').labelAr, 'المدرسين');
-    assert.strictEqual(saved.educationSettings.tabs.find(x => x.id === 'teacher-schedule').labelAr, 'جدول المدربين');
+    assert.strictEqual(saved.educationSettings.tabs.find(x => x.id === 'teacher-payments').labelAr, 'مرتبات المدربين');
     assert.ok(saved.sidebarSettings.find(x => x.key === 'education-teachers' && x.labelAr === 'المدرسين'));
-    assert.ok(saved.sidebarSettings.find(x => x.key === 'education-teacher-schedule' && x.labelAr === 'جدول المدربين'));
+    assert.ok(saved.sidebarSettings.find(x => x.key === 'education-teacher-payments' && x.labelAr === 'مرتبات المدربين'));
     assert.strictEqual(activityLogs.length, 1);
     assert.strictEqual(activityLogs[0].action, 'UPDATE_EDUCATION_SETTINGS');
     assert.strictEqual(activityLogs[0].isSuccess, true);

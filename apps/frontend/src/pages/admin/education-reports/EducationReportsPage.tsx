@@ -22,6 +22,7 @@ import { EducationGrowthTab } from "./EducationGrowthTab";
 import { EducationAttendanceTab } from "./EducationAttendanceTab";
 import { EducationGroupPnlTab } from "./EducationGroupPnlTab";
 import { EducationMissedSessionsTab } from "./EducationMissedSessionsTab";
+import { EngagementTab } from "../education-payments/EngagementTab";
 import {
   EducationAttributionData,
   EducationFunnelData,
@@ -38,7 +39,7 @@ export default function EducationReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState<ReportTab>(
-    tabParam === "funnel" ? "funnel" : tabParam === "finance" ? "finance" : tabParam === "missed" ? "missed" : tabParam === "growth" ? "growth" : tabParam === "attendance" ? "attendance" : tabParam === "group-pnl" ? "group-pnl" : "campaigns"
+    tabParam === "funnel" ? "funnel" : tabParam === "finance" ? "finance" : tabParam === "missed" ? "missed" : tabParam === "growth" ? "growth" : tabParam === "attendance" ? "attendance" : tabParam === "group-pnl" ? "group-pnl" : tabParam === "engagement" ? "engagement" : "campaigns"
   );
   const [period, setPeriod] = useState<ReportPeriod>("all");
 
@@ -232,6 +233,19 @@ export default function EducationReportsPage() {
             <Wallet className="w-3.5 h-3.5 text-warning" />
             <span>{isEn ? "Group profitability" : "ربحية المجموعات"}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange("engagement")}
+            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
+              activeTab === "engagement"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5 text-primary" />
+            <span>{isEn ? "Parent engagement" : "تفاعل أولياء الأمور"}</span>
+          </button>
         </div>
 
         {/* Error Banner */}
@@ -274,6 +288,7 @@ export default function EducationReportsPage() {
         {activeTab === "growth" && <EducationGrowthTab isEn={isEn} />}
         {activeTab === "attendance" && <EducationAttendanceTab isEn={isEn} />}
         {activeTab === "group-pnl" && <EducationGroupPnlTab isEn={isEn} />}
+        {activeTab === "engagement" && <EngagementTab isEn={isEn} />}
 
         {/* Tab 4: Missed sessions */}
         {activeTab === "missed" && (

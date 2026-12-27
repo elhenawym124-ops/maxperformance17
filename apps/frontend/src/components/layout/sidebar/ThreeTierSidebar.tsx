@@ -532,8 +532,11 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
 
                   {isExpanded ? (
                     <div className="business-sidebar-mobile-group-items">
-                      {section.visibleItems.map((item) => (
+                      {section.visibleItems.map((item, idx, list) => (
                         <div key={getSidebarItemKey(item)} className="space-y-1">
+                          {(idx === 0 || item.groupLabel !== list[idx - 1]?.groupLabel) && item.groupLabel ? (
+                            <div className="business-sidebar-group-label" role="presentation">{item.groupLabel}</div>
+                          ) : null}
                             <NavLink
                               to={item.to}
                               icon={item.icon}
@@ -622,8 +625,11 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
           </div>
         ) : (
           <div className="business-sidebar-links">
-            {(activeSection?.visibleItems ?? []).map((item) => (
+            {(activeSection?.visibleItems ?? []).map((item, idx, list) => (
               <div key={getSidebarItemKey(item)} className="space-y-1">
+                {(idx === 0 || item.groupLabel !== list[idx - 1]?.groupLabel) && item.groupLabel ? (
+                  <div className="business-sidebar-group-label" role="presentation">{item.groupLabel}</div>
+                ) : null}
                   <NavLink
                     to={item.to}
                     icon={item.icon}

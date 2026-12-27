@@ -28,11 +28,11 @@ describe("sidebar education labels & gating", () => {
     expect(eduSection?.hidden).toBe(false);
 
     const teachersItem = eduSection?.items.find((i) => i.itemId === "education-teachers");
-    const scheduleItem = eduSection?.items.find((i) => i.itemId === "education-teacher-schedule");
     const paymentsItem = eduSection?.items.find((i) => i.itemId === "education-teacher-payments");
 
     expect(teachersItem?.label).toBe("المدرسين");
-    expect(scheduleItem?.label).toBe("جدول المدرسين");
+    // The calendar replaces the teacher schedule in the menu.
+    expect(eduSection?.items.find((i) => i.itemId === "education-teacher-schedule")).toBeUndefined();
     expect(paymentsItem?.label).toBe("مرتبات المدرسين");
   });
 
@@ -40,7 +40,7 @@ describe("sidebar education labels & gating", () => {
     const companyASettings = [
       { key: "education", order: 10, visible: true, labelAr: "النظام التعليمي" },
       { key: "education-teachers", order: 0, visible: true, labelAr: "المدربين", labelEn: "Trainers" },
-      { key: "education-teacher-schedule", order: 1, visible: true, labelAr: "جدول المدربين", labelEn: "Trainer Schedule" },
+      { key: "education-teacher-payments", order: 1, visible: true, labelAr: "مرتبات المدربين", labelEn: "Trainer Payments" },
     ];
 
     const configA = getSidebarConfig(dummyT as any, makeOwner(["education-app"]), companyASettings);
@@ -50,7 +50,7 @@ describe("sidebar education labels & gating", () => {
     const eduB = configB.find((s) => s.id === "education");
 
     expect(eduA?.items.find((i) => i.itemId === "education-teachers")?.label).toBe("المدربين");
-    expect(eduA?.items.find((i) => i.itemId === "education-teacher-schedule")?.label).toBe("جدول المدربين");
+    expect(eduA?.items.find((i) => i.itemId === "education-teacher-payments")?.label).toBe("مرتبات المدربين");
     expect(eduB?.items.find((i) => i.itemId === "education-teachers")?.label).toBe("المدرسين");
   });
 

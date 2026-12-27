@@ -68,11 +68,17 @@ describe("sidebar dynamic education-settings integration", () => {
     const eduAr = configAr.find((s) => s.id === "education");
     expect(eduAr?.title).toBe("أكاديمية النجوم");
     expect(eduAr?.hidden).toBe(false);
-    expect(eduAr?.items[0].itemId).toBe("education-teachers");
-    expect(eduAr?.items[0].label).toBe("المدربين");
-    expect(eduAr?.items[0].icon).toBe(Users);
-    expect(eduAr?.items[1].itemId).toBe("education-students");
-    expect(eduAr?.items[1].icon).toBe(GraduationCap);
+    // Saved order applies inside each menu group; groups keep their fixed order.
+    const arItems = eduAr?.items ?? [];
+    const pos = (id: string) => arItems.findIndex((i) => i.itemId === id);
+    const teachers = arItems[pos("education-teachers")];
+    expect(teachers?.label).toBe("المدربين");
+    expect(teachers?.icon).toBe(Users);
+    expect(teachers?.groupLabel).toBe("الأكاديمي");
+    expect(arItems[pos("education-students")]?.icon).toBe(GraduationCap);
+    expect(pos("education-dashboard")).toBe(0);
+    expect(pos("education-students")).toBeLessThan(pos("education-teachers"));
+    expect(pos("education-teachers")).toBeLessThan(pos("education-subjects"));
     expect(eduAr?.items.find((i) => i.itemId === "education-teacher-payments")?.hidden).toBe(true);
     expect(eduAr?.items.find((i) => i.itemId === "education-subjects")?.hidden).toBe(false);
     expect(eduAr?.items.find((i) => i.itemId === "education-subjects")?.icon).toBe(BookOpen);
@@ -81,7 +87,8 @@ describe("sidebar dynamic education-settings integration", () => {
     const configEn = getSidebarConfig(enT as any, makeUser("OWNER"), undefined, undefined, undefined, eduSettings);
     const eduEn = configEn.find((s) => s.id === "education");
     expect(eduEn?.title).toBe("Stars Academy");
-    expect(eduEn?.items[0].label).toBe("Coaches");
+    expect(eduEn?.items.find((i) => i.itemId === "education-teachers")?.label).toBe("Coaches");
+    expect(eduEn?.items.find((i) => i.itemId === "education-teachers")?.groupLabel).toBe("Academics");
   });
 
   it("isolates Company A customizations from uncustomized Company B and hides admin items for non-admin roles", () => {

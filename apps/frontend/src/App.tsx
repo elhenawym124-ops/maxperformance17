@@ -1449,6 +1449,9 @@ const EducationTeacherPaymentsPage = React.lazy(
 const EducationPaymentsPage = React.lazy(
   () => import("./pages/admin/education-payments/EducationPaymentsPage"),
 );
+const EducationCouponsPage = React.lazy(
+  () => import("./pages/admin/education-coupons/EducationCouponsPage"),
+);
 const EducationCalendarPage = React.lazy(
   () => import("./pages/admin/EducationCalendarPage"),
 );
@@ -10439,6 +10442,16 @@ const AppContent = () => {
                     <Layout fullWidth>
                       <AppAccessRoute requiredAppSlugs={['education-app']}>
                         <EducationPaymentsPage />
+                      </AppAccessRoute>
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/admin/education/coupons"
+                  element={
+                    <Layout fullWidth>
+                      <AppAccessRoute requiredAppSlugs={['education-app']}>
+                        <EducationCouponsPage />
                       </AppAccessRoute>
                     </Layout>
                   }

@@ -12,9 +12,7 @@ import {
   Plus,
   Receipt,
   RefreshCw,
-  Tag,
   TrendingUp,
-  Users,
   Wallet,
 } from "lucide-react";
 import { fetchSummary } from "./api";
@@ -24,17 +22,15 @@ import DuesTab, { CollectTarget } from "./DuesTab";
 import TopupsTab from "./TopupsTab";
 import CashierShiftTab from "./CashierShiftTab";
 import DailyClosingTab from "./DailyClosingTab";
-import CouponsTab from "./CouponsTab";
 import CollectionRateTab from "./CollectionRateTab";
 import FinanceCockpitTab from "./FinanceCockpitTab";
-import EngagementTab from "./EngagementTab";
 import RecordPaymentModal from "./RecordPaymentModal";
 import ReceiptModal from "./ReceiptModal";
 import { PAYMENT_METHOD_LABELS } from "./types";
 import type { PaymentsSummary } from "./types";
 import { EducationPageHeader } from "../education-management/EducationPageHeader";
 
-type TabKey = "ledger" | "dues" | "topups" | "shift" | "closing" | "coupons" | "collections" | "cockpit" | "engagement";
+type TabKey = "ledger" | "dues" | "topups" | "shift" | "closing" | "collections" | "cockpit";
 
 const TABS: Array<{ key: TabKey; icon: LucideIcon; ar: string; en: string }> = [
   { key: "ledger", icon: Receipt, ar: "سجل المدفوعات", en: "Payments ledger" },
@@ -42,10 +38,8 @@ const TABS: Array<{ key: TabKey; icon: LucideIcon; ar: string; en: string }> = [
   { key: "topups", icon: Wallet, ar: "طلبات شحن المحفظة", en: "Wallet top-ups" },
   { key: "shift", icon: Clock, ar: "شيفت الكاشير", en: "Cashier shift" },
   { key: "closing", icon: CalendarCheck, ar: "الإغلاق اليومي", en: "Daily closing" },
-  { key: "coupons", icon: Tag, ar: "أكواد الخصم", en: "Discount codes" },
   { key: "collections", icon: TrendingUp, ar: "نسبة التحصيل", en: "Collection rate" },
   { key: "cockpit", icon: Activity, ar: "النظرة المالية", en: "Finance cockpit" },
-  { key: "engagement", icon: Users, ar: "تفاعل أولياء الأمور", en: "Parent engagement" },
 ];
 
 const readTabFromUrl = (): TabKey => {
@@ -54,9 +48,20 @@ const readTabFromUrl = (): TabKey => {
   return TABS.some((tab) => tab.key === value) ? (value as TabKey) : "ledger";
 };
 
+// Old links to tabs that moved to their own pages.
+const MOVED_TABS: Record<string, string> = {
+  coupons: "/admin/education/coupons",
+  engagement: "/admin/education/reports?tab=engagement",
+};
+
 const EducationPaymentsPage: React.FC = () => {
   const { i18n } = useTranslation();
   const isEn = i18n.language === "en";
+
+  useEffect(() => {
+    const moved = MOVED_TABS[new URLSearchParams(window.location.search).get("tab") ?? ""];
+    if (moved) window.location.replace(moved);
+  }, []);
 
   const [tab, setTab] = useState<TabKey>(readTabFromUrl);
   const [range, setRange] = useState({ from: monthStartInput(), to: todayInput() });
@@ -246,10 +251,8 @@ const EducationPaymentsPage: React.FC = () => {
         {tab === "topups" ? <TopupsTab reloadKey={reloadKey} onChanged={refreshAll} /> : null}
         {tab === "shift" ? <CashierShiftTab reloadKey={reloadKey} onChanged={refreshAll} /> : null}
         {tab === "closing" ? <DailyClosingTab reloadKey={reloadKey} onChanged={refreshAll} /> : null}
-        {tab === "coupons" ? <CouponsTab isEn={isEn} reloadKey={reloadKey} onChanged={refreshAll} /> : null}
         {tab === "collections" ? <CollectionRateTab isEn={isEn} reloadKey={reloadKey} /> : null}
         {tab === "cockpit" ? <FinanceCockpitTab isEn={isEn} reloadKey={reloadKey} /> : null}
-        {tab === "engagement" ? <EngagementTab isEn={isEn} reloadKey={reloadKey} /> : null}
 
         {recordOpen ? (
           <RecordPaymentModal

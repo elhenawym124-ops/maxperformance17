@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -8,36 +8,23 @@ import {
   MessageSquare,
   RefreshCw,
   ScrollText,
-  Target,
-  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TemplateCenter from "../templates/TemplateCenter";
 import { educationScopeConfig } from "../templates/scopes/educationScope";
 import {
-  fetchAttribution,
-  fetchFunnel,
   fetchLogs,
   fetchTemplatesCount,
   type LogQuery,
-  type Period,
 } from "./education-funnel/api";
-import { getPeriodLabels } from "./education-funnel/labels";
-import AttributionView from "./education-funnel/AttributionView";
-import FunnelView from "./education-funnel/FunnelView";
 import LogsView, { type LogsFilters } from "./education-funnel/LogsView";
-import TestSender from "./education-funnel/TestSender";
 import { SURFACE } from "./education-funnel/primitives";
 import { EducationPageHeader } from "./education-management/EducationPageHeader";
 
-type View = "templates" | "funnel" | "attribution" | "logs";
-
-const PERIODS: Period[] = ["all", "30d", "7d", "today"];
+type View = "templates" | "logs";
 
 const TABS: { key: View; ar: string; en: string; Icon: typeof MessageSquare }[] = [
   { key: "templates", ar: "القوالب", en: "Templates", Icon: MessageSquare },
-  { key: "funnel", ar: "التحويل", en: "Funnel", Icon: TrendingUp },
-  { key: "attribution", ar: "الحملات", en: "Campaigns", Icon: Target },
   { key: "logs", ar: "السجل", en: "Log", Icon: ScrollText },
 ];
 
@@ -53,20 +40,22 @@ const toQuery = (filters: LogsFilters): LogQuery => ({
 export default function EducationFunnelPage() {
   const { i18n } = useTranslation();
   const isEn = i18n.language === "en";
-  const periodLabels = useMemo(() => getPeriodLabels(isEn), [isEn]);
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const [redirectTo] = useState<string | null>(() => {
+    const tab = searchParams.get("tab");
+    if (tab === "funnel") return "/admin/education/reports?tab=funnel";
+    if (tab === "attribution") return "/admin/education/reports?tab=campaigns";
+    return null;
+  });
   const [view, setView] = useState<View>(() => {
     const tab = searchParams.get("tab");
-    return tab === "funnel" || tab === "attribution" || tab === "logs" ? tab : "templates";
+    return tab === "logs" ? "logs" : "templates";
   });
 
-  const [funnel, setFunnel] = useState<any>(null);
-  const [attribution, setAttribution] = useState<any>(null);
   const [logs, setLogs] = useState<any[]>([]);
   const [templatesCount, setTemplatesCount] = useState<number | null>(null);
 
-  const [period, setPeriod] = useState<Period>("all");
   const [filters, setFilters] = useState<LogsFilters>(DEFAULT_FILTERS);
 
   const [loading, setLoading] = useState(true);
@@ -91,21 +80,17 @@ export default function EducationFunnelPage() {
   );
 
   const load = useCallback(
-    async (targetPeriod: Period, isInitial: boolean) => {
+    async (isInitial: boolean) => {
       if (isInitial) setLoading(true);
       else setRefreshing(true);
       setError(null);
       try {
-        const [funnelData, logsData, attributionData, count] = await Promise.all([
-          fetchFunnel(targetPeriod, isEn),
+        const [logsData, count] = await Promise.all([
           fetchLogs(toQuery(filtersRef.current), isEn),
-          fetchAttribution(targetPeriod),
           fetchTemplatesCount(),
         ]);
-        setFunnel(funnelData);
         setLogs(logsData);
         setLogsError(null);
-        setAttribution(attributionData);
         if (count !== null) setTemplatesCount(count);
       } catch (err: any) {
         setError(err?.message || (isEn ? "Could not load funnel data" : "تعذر تحميل بيانات الفانل"));
@@ -118,28 +103,10 @@ export default function EducationFunnelPage() {
   );
 
   useEffect(() => {
-    void load("all", true);
+    if (redirectTo) return;
+    void load(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const changePeriod = async (next: Period) => {
-    if (next === period) return;
-    setPeriod(next);
-    setLoading(true);
-    setError(null);
-    try {
-      const [funnelData, attributionData] = await Promise.all([
-        fetchFunnel(next, isEn),
-        fetchAttribution(next),
-      ]);
-      setFunnel(funnelData);
-      setAttribution(attributionData);
-    } catch (err: any) {
-      setError(err?.message || (isEn ? "Could not load this period" : "تعذر تحميل بيانات هذه الفترة"));
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const changeFilters = (next: LogsFilters) => {
     const searchChanged = next.search !== filtersRef.current.search;
@@ -156,14 +123,13 @@ export default function EducationFunnelPage() {
     setSearchParams(params, { replace: true });
   };
 
-  const showPeriod = view === "funnel" || view === "attribution";
-
   const tabCount = (tab: View): number | null => {
     if (tab === "templates") return templatesCount;
-    if (tab === "funnel") return funnel?.funnel?.totalStudents ?? null;
-    if (tab === "attribution") return attribution?.summary?.totalLeads ?? 0;
     return logs.length;
   };
+
+  // Old links: funnel and campaign numbers now live in the reports page.
+  if (redirectTo) return <Navigate to={redirectTo} replace />;
 
   return (
     <div
@@ -175,31 +141,9 @@ export default function EducationFunnelPage() {
           title={isEn ? "Notifications & funnel" : "الإشعارات ومسار التحويل"}
           actions={
             <>
-              {showPeriod ? (
-                <div className="min-w-0 overflow-x-auto no-scrollbar">
-                  <div className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
-                    {PERIODS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => void changePeriod(option)}
-                        className={cn(
-                          "h-7 shrink-0 rounded-md px-2.5 text-[11px] font-medium transition-colors",
-                          period === option
-                            ? "bg-card text-foreground shadow-xs"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {periodLabels[option]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-
               <button
                 type="button"
-                onClick={() => void load(period, false)}
+                onClick={() => void load(false)}
                 disabled={refreshing || loading}
                 title={isEn ? "Refresh" : "تحديث"}
                 aria-label={isEn ? "Refresh" : "تحديث"}
@@ -256,7 +200,7 @@ export default function EducationFunnelPage() {
             </span>
             <button
               type="button"
-              onClick={() => void load(period, false)}
+              onClick={() => void load(false)}
               className="shrink-0 font-semibold underline underline-offset-2"
             >
               {isEn ? "Retry" : "إعادة المحاولة"}
@@ -265,39 +209,6 @@ export default function EducationFunnelPage() {
         ) : null}
 
         {view === "templates" ? <TemplateCenter config={educationScopeConfig} /> : null}
-
-        {view === "funnel" ? (
-          loading ? (
-            <div className={SURFACE}>
-              <div className="space-y-3 p-4">
-                {[0, 1, 2, 3].map((row) => (
-                  <div key={row} className="h-7 animate-pulse rounded-md bg-muted/50" />
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className={SURFACE}>
-              <FunnelView funnel={funnel} isEn={isEn} />
-              <TestSender isEn={isEn} onSent={() => void loadLogs(toQuery(filtersRef.current))} />
-            </div>
-          )
-        ) : null}
-
-        {view === "attribution" ? (
-          loading ? (
-            <div className={SURFACE}>
-              <div className="grid grid-cols-2 gap-px bg-border/70 lg:grid-cols-4">
-                {[0, 1, 2, 3].map((cell) => (
-                  <div key={cell} className="h-16 animate-pulse bg-muted/40" />
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className={SURFACE}>
-              <AttributionView attribution={attribution} isEn={isEn} />
-            </div>
-          )
-        ) : null}
 
         {view === "logs" ? (
           <div className={SURFACE}>

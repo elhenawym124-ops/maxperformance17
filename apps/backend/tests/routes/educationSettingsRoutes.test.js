@@ -74,7 +74,9 @@ describe('educationSettingsController tests', () => {
     expect(tabIds).toContain('packages');
     expect(tabIds).toContain('students');
     expect(tabIds).toContain('teachers');
-    expect(tabIds).toContain('teacher-schedule');
+    expect(tabIds).toContain('exams');
+    expect(tabIds).toContain('coupons');
+    expect(tabIds).not.toContain('teacher-schedule');
     expect(tabIds).toContain('teacher-payments');
     expect(tabIds).toContain('sessions');
     expect(tabIds).toContain('calendar');

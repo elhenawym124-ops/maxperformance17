@@ -24,36 +24,6 @@ const readJson = async (res: Response) => {
   }
 };
 
-export const fetchFunnel = async (period: Period, isEn: boolean) => {
-  const res = await fetch(buildNotificationUrl(`funnel?period=${period}`), {
-    headers: getAuthHeaders(),
-  });
-  const payload = await readJson(res);
-  if (!payload.success) {
-    throw new Error(payload.error || payload.message || (isEn ? "Failed to load funnel" : "فشل جلب بيانات الفانل"));
-  }
-  return payload.data;
-};
-
-export const fetchAttribution = async (period: Period) => {
-  const base = buildApiUrl(`education/demo-day/analytics/attribution?period=${period}`);
-  let url: URL;
-  try {
-    url = new URL(base);
-  } catch {
-    url = new URL(base, window.location.origin);
-  }
-  const companyId = getCompanyId();
-  if (companyId) url.searchParams.set("companyId", companyId);
-  try {
-    const res = await fetch(url.toString(), { headers: getAuthHeaders() });
-    const payload = await readJson(res);
-    return payload.success ? payload.data : null;
-  } catch {
-    return null;
-  }
-};
-
 export type LogStatusFilter = "all" | "success" | "failed" | "SENT" | "DELIVERED" | "READ";
 
 export type LogQuery = { limit: number; event: string; status: LogStatusFilter; search: string };

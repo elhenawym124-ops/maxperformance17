@@ -77,17 +77,18 @@ const DEFAULT_EDUCATION_TABS = [
     locked: false,
     iconName: "GraduationCap"
   },
+  // teacher-schedule left the menu: the calendar week view with the teacher filter shows the same.
   {
-    id: "teacher-schedule",
-    key: "/admin/education/teacher-schedule",
-    defaultLabelAr: "جدول المدرسين",
-    defaultLabelEn: "Teacher Schedule",
-    labelAr: "جدول المدرسين",
-    labelEn: "Teacher Schedule",
+    id: "exams",
+    key: "/admin/education/exams",
+    defaultLabelAr: "الامتحانات والشهادات",
+    defaultLabelEn: "Exams & Certificates",
+    labelAr: "الامتحانات والشهادات",
+    labelEn: "Exams & Certificates",
     order: 5,
     visible: true,
     locked: false,
-    iconName: "CalendarDays"
+    iconName: "Award"
   },
   {
     id: "teacher-payments",
@@ -160,6 +161,18 @@ const DEFAULT_EDUCATION_TABS = [
     visible: false,
     locked: false,
     iconName: "Presentation"
+  },
+  {
+    id: "coupons",
+    key: "/admin/education/coupons",
+    defaultLabelAr: "أكواد الخصم",
+    defaultLabelEn: "Discount Codes",
+    labelAr: "أكواد الخصم",
+    labelEn: "Discount Codes",
+    order: 9.6,
+    visible: true,
+    locked: false,
+    iconName: "Tag"
   },
   {
     id: "branches",

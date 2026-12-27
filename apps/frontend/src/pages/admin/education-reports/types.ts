@@ -113,7 +113,7 @@ export interface InsightsData {
 }
 
 export type ReportPeriod = "all" | "30d" | "7d" | "today";
-export type ReportTab = "campaigns" | "funnel" | "demoday" | "finance" | "missed" | "growth" | "attendance" | "group-pnl";
+export type ReportTab = "campaigns" | "funnel" | "demoday" | "finance" | "missed" | "growth" | "attendance" | "group-pnl" | "engagement";
 
 export interface MissedSessionRow {
   id: string;
