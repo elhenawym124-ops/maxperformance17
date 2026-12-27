@@ -247,10 +247,11 @@ async function deductRecipeIngredients({ companyId, warehouseId, orderItems, ord
       continue;
     }
 
+    const orderQty = Number(item.quantity || 1);
+
     // 2. Decrement each ingredient
     for (const ing of recipe.ingredients) {
       const rawProdId = ing.rawProductId;
-      const orderQty = Number(item.quantity || 1);
       const ingQty = Number(ing.quantity || 0);
       const ratio = Number(ing.unitConversionRatio || 1);
       const yieldPct = Number(ing.yieldPercentage || 100) / 100;

@@ -5,6 +5,18 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
  * Enables cross-device real-time sync for dine-in tables, takeaway tickets, and KOT fire.
  */
 
+/**
+ * MaxP Cashier shares these rows. A device cannot say what the kitchen received or that a
+ * price was checked, so both are taken from the stored order.
+ */
+function keepServerFields(items, stored) {
+  const before = new Map((Array.isArray(stored?.items) ? stored.items : []).map((item) => [item.id, item]));
+  return (Array.isArray(items) ? items : []).map(({ priced, sentQty, ...item }) => {
+    const known = before.get(item.id);
+    return { ...item, sentQty: known ? Number(known.sentQty ?? (stored.kotPrintedAt ? known.qty : 0)) : 0 };
+  });
+}
+
 async function listActiveTabs(companyId) {
   const prisma = getSharedPrismaClient();
   const tabs = await prisma.cafeTableTab.findMany({
@@ -65,7 +77,8 @@ async function saveOrUpdateTab({
           tableNumber: tableNumber !== undefined ? tableNumber : existing.tableNumber,
           serverName: serverName !== undefined ? serverName : existing.serverName,
           serviceType: serviceType || existing.serviceType,
-          items: items,
+          items: keepServerFields(items, existing),
+          version: { increment: 1 },
           subtotal,
           tax,
           total,
@@ -86,7 +99,7 @@ async function saveOrUpdateTab({
       serverName,
       serviceType,
       status: 'OPEN',
-      items: items,
+      items: keepServerFields(items, null),
       subtotal,
       tax,
       total,
@@ -99,9 +112,12 @@ async function saveOrUpdateTab({
 
 async function markKotFired(companyId, tabId) {
   const prisma = getSharedPrismaClient();
+  const tab = await prisma.cafeTableTab.findFirst({ where: { id: tabId, companyId } });
+  if (!tab) return { count: 0 };
+  const items = (Array.isArray(tab.items) ? tab.items : []).map((item) => ({ ...item, sentQty: item.qty }));
   return await prisma.cafeTableTab.updateMany({
-    where: { id: tabId, companyId },
-    data: { kotPrintedAt: new Date() }
+    where: { id: tabId, companyId, version: tab.version },
+    data: { kotPrintedAt: new Date(), items, version: { increment: 1 } }
   });
 }
 

@@ -1,309 +1,96 @@
-const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
-const { getWooCommerceAutoExportService } = require('../services/wooCommerceAutoExportService');
-const { ensureWithinPlanLimit } = require('../utils/planLimitPayloads');
-// const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
+const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const { PosError } = require('../services/pos/posMoney');
+const { canManagePos } = require('../services/pos/posAccess');
+const settingsService = require('../services/pos/posSettingsService');
+const catalogService = require('../services/pos/posCatalogService');
+const saleService = require('../services/pos/posSaleService');
+const shiftService = require('../services/pos/posShiftService');
+const returnService = require('../services/pos/posReturnService');
+const reportService = require('../services/pos/posReportService');
+const tabService = require('../services/pos/posTabService');
+const { syncTab } = require('../services/pos/posTabSync');
 
-const createPOSOrder = async (req, res) => {
+/** Runs one action for the caller's company and turns its result, or its error, into JSON. */
+const action = (run) => async (req, res) => {
   try {
-    const {
-      cart,
-      customer,
-      paymentMethod = 'CASH',
-      discount = 0,
-      discountType = 'NONE',
-      splitDetails = null,
-      tableTabId = null
-    } = req.body;
-    const companyId = req.user.companyId;
-    const userId = req.user.id;
-
-    if (!cart || cart.length === 0) {
-      return res.status(400).json({ success: false, message: 'السلة فارغة' });
-    }
-
-    // 1. Verify Products & Calculate Totals (Security Check)
-    let calculatedTotal = 0;
-    let calculatedSubtotal = 0;
-    const orderItemsData = [];
-
-    // Fetch real product data to avoid frontend manipulation
-    const productIds = cart.map(item => item.productId || item.id);
-    const dbProducts = await getSharedPrismaClient().product.findMany({
-      where: {
-        id: { in: productIds },
-        companyId: companyId
-      },
-      include: {
-        inventories: true,
-        recipes: { where: { isActive: true } }
-      }
-    });
-
-    // Validate stock and prices
-    for (const cartItem of cart) {
-      const prodId = cartItem.productId || cartItem.id;
-      const dbProduct = dbProducts.find(p => p.id === prodId);
-      
-      if (!dbProduct) {
-        return res.status(400).json({ 
-          success: false, 
-          message: `المنتج ${cartItem.name} غير موجود أو تم حذفه` 
-        });
-      }
-
-      const hasRecipe = dbProduct.recipes && dbProduct.recipes.length > 0;
-      if (dbProduct.trackInventory !== false && !hasRecipe && dbProduct.stock < cartItem.qty) {
-        return res.status(400).json({ 
-          success: false, 
-          message: `الكمية المطلوبة للمنتج ${dbProduct.name} غير متوفرة. المتاح: ${dbProduct.stock}` 
-        });
-      }
-
-      const itemUnitPrice = Number(cartItem.price != null ? cartItem.price : dbProduct.price);
-      const itemTotal = itemUnitPrice * cartItem.qty;
-      calculatedSubtotal += itemTotal;
-
-      const metadataObj = {};
-      if (cartItem.selectedModifiers && cartItem.selectedModifiers.length > 0) {
-        metadataObj.selectedModifiers = cartItem.selectedModifiers;
-      }
-      if (cartItem.itemNotes) {
-        metadataObj.itemNotes = cartItem.itemNotes;
-      }
-
-      orderItemsData.push({
-        productId: dbProduct.id,
-        productName: dbProduct.name + (cartItem.selectedModifiers?.length ? ` (${cartItem.selectedModifiers.map(m => m.name).join(', ')})` : ''),
-        quantity: cartItem.qty,
-        price: itemUnitPrice,
-        total: itemTotal,
-        productSku: dbProduct.sku,
-        extractionSource: 'pos',
-        metadata: Object.keys(metadataObj).length > 0 ? JSON.stringify(metadataObj) : null,
-        selectedModifiers: cartItem.selectedModifiers || []
-      });
-    }
-
-    const discountAmount = Number(discount) > 0 ? Math.min(Number(discount), calculatedSubtotal) : 0;
-    const taxableSubtotal = Math.max(0, calculatedSubtotal - discountAmount);
-    const tax = taxableSubtotal * 0.14; // 14% VAT
-    calculatedTotal = taxableSubtotal + tax;
-
-    // 2. Handle Customer
-    let customerId = customer?.id;
-    
-    // If new customer or guest
-    if (!customerId || customerId === 'new') {
-      if (customer?.name && customer?.phone) {
-        // منع التكرار: لو الرقم موجود نستخدم العميل الموجود
-        const { findCustomerByPhone } = require('../utils/customerIdentity');
-        const existing = await findCustomerByPhone(getSharedPrismaClient(), customer.phone, companyId);
-        if (existing) {
-          customerId = existing.id;
-        } else {
-          // Create new customer
-          const newCustomer = await getSharedPrismaClient().customer.create({
-            data: {
-              firstName: customer.name.split(' ')[0] || 'عميل',
-              lastName: customer.name.split(' ').slice(1).join(' ') || 'كاشير',
-              phone: customer.phone,
-              phoneNormalized: require('../utils/phoneNormalization').toCanonicalE164(customer.phone),
-              companyId: companyId,
-              status: 'ACTIVE',
-              metadata: JSON.stringify({ source: 'pos' })
-            }
-          });
-          customerId = newCustomer.id;
-        }
-      } else {
-        // Find or create generic "Walk-in Customer"
-        // For PostgreSQL, use case-insensitive text search instead of contains
-        let walkIn = await getSharedPrismaClient().customer.findFirst({
-          where: { 
-            companyId,
-            metadata: { 
-              contains: 'isWalkIn',
-              mode: 'insensitive'
-            }
-          }
-        });
-
-        if (!walkIn) {
-            walkIn = await getSharedPrismaClient().customer.create({
-                data: {
-                    firstName: 'عميل',
-                    lastName: 'كاشير',
-                    companyId,
-                    status: 'ACTIVE',
-                    metadata: JSON.stringify({ isWalkIn: true, source: 'pos' })
-                }
-            });
-        }
-        customerId = walkIn.id;
-      }
-    }
-
-    // 3. Generate Order Number
-    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const timestamp = Date.now().toString().slice(-6);
-    const orderNumber = `POS-${dateStr}-${timestamp}`;
-
-    const orderLimitCheck = await ensureWithinPlanLimit(companyId, 'orders', 1);
-    if (!orderLimitCheck.allowed) {
-      return res.status(400).json(orderLimitCheck.payload);
-    }
-
-    // 4. Execute Transaction (Order + Inventory Update)
-    const result = await getSharedPrismaClient().$transaction(async (tx) => {
-      const prismaOrderItems = orderItemsData.map(item => ({
-        productId: item.productId,
-        productName: item.productName,
-        quantity: item.quantity,
-        price: item.price,
-        total: item.total,
-        productSku: item.productSku,
-        extractionSource: item.extractionSource,
-        metadata: item.metadata
-      }));
-
-      // A. Create Order
-      const order = await tx.order.create({
-        data: {
-          orderNumber,
-          customerId,
-          companyId,
-          status: 'DELIVERED', // Immediate completion for POS orders
-          paymentStatus: 'COMPLETED', // Immediate payment for POS orders
-          paymentMethod: paymentMethod,
-          subtotal: calculatedSubtotal,
-          tax: tax,
-          shipping: 0, // No shipping in POS
-          total: calculatedTotal,
-          currency: 'EGP',
-          sourceType: 'pos',
-          isViewed: false,
-          orderItems: {
-            create: prismaOrderItems
-          },
-          metadata: JSON.stringify({
-            cashierId: userId,
-            source: 'pos_terminal',
-            discountAmount,
-            discountType,
-            splitDetails: paymentMethod === 'SPLIT' ? splitDetails : null,
-            tableTabId: tableTabId || null
-          })
-        },
-        include: {
-          orderItems: true
-        }
-      });
-
-      // B. Update Product Stock / Recipe Ingredients
-      const recipeService = require('../services/recipeService');
-      for (const item of orderItemsData) {
-        // Check if item has an active recipe
-        const recipe = await tx.recipe.findFirst({
-          where: { companyId, productId: item.productId, isActive: true }
-        });
-
-        if (recipe) {
-          // Deduct raw ingredients (beans, milk, cups)
-          await recipeService.deductRecipeIngredients({
-            companyId,
-            warehouseId: req.body.warehouseId || null,
-            orderItems: [item],
-            orderNumber,
-            userId,
-            tx
-          });
-        } else {
-          // Regular finished product stock decrement
-          await tx.product.update({
-            where: { id: item.productId },
-            data: {
-              stock: {
-                decrement: item.quantity
-              }
-            }
-          });
-          
-          // Update Warehouse Inventory
-          const inventoryItem = await tx.inventory.findFirst({
-            where: { 
-              productId: item.productId,
-              warehouse: { companyId: companyId }
-            },
-            include: { warehouse: true }
-          });
-
-          if (inventoryItem) {
-            await tx.inventory.update({
-              where: { id: inventoryItem.id },
-              data: {
-                quantity: { decrement: item.quantity },
-                available: { decrement: item.quantity }
-              }
-            });
-          }
-        }
-      }
-
-      // C. If order was parked as a cloud table tab, mark it closed
-      if (tableTabId) {
-        await tx.cafeTableTab.updateMany({
-          where: { id: tableTabId, companyId },
-          data: {
-            status: 'CLOSED',
-            updatedAt: new Date()
-          }
-        });
-      }
-
-      return order;
-    });
-
-    // 🛒 تصدير تلقائي لـ WooCommerce (في الخلفية)
-    try {
-      const wooExportService = getWooCommerceAutoExportService();
-      wooExportService.exportOrderAsync(result.id);
-    } catch (wooError) {
-      console.log('⚠️ [POS] WooCommerce auto-export skipped:', wooError.message);
-    }
-
-    // 🔔 تنبيه المالك/الفريق على واتساب وتيليجرام بطلب نقطة البيع (اختياري)
-    try {
-      const { alertNewOrder } = require('../services/orderStatusAlertService');
-      void alertNewOrder({
-        companyId,
-        order: result,
-        orderId: result.id,
-        source: 'pos',
-        prisma: getSharedPrismaClient(),
-      }).catch((alertErr) => {
-        console.warn('⚠️ [ORDER-NEW-ALERT] pos dispatch failed:', alertErr?.message || alertErr);
-      });
-    } catch (alertBootstrapError) {
-      console.warn('⚠️ [ORDER-NEW-ALERT] pos bootstrap failed:', alertBootstrapError?.message);
-    }
-
-    res.json({
-      success: true,
-      message: 'تم إنشاء الطلب بنجاح',
-      data: result
-    });
-
+    const companyId = req.user?.effectiveCompanyId || req.user?.companyId;
+    if (!companyId) throw new PosError(403, 'NO_COMPANY', 'غير مصرح');
+    const context = { companyId, user: req.user, canManage: canManagePos(req.user), body: req.body || {} };
+    const { data, ...rest } = await run(context, req);
+    res.json({ success: true, data, ...rest });
   } catch (error) {
-    console.error('POS Order Error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'حدث خطأ أثناء معالجة الطلب',
-      error: error.message
-    });
+    if (error instanceof PosError) {
+      return res.status(error.status).json({
+        success: false, code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}),
+      });
+    }
+    console.error('[POS]', req.method, req.path, error);
+    res.status(500).json({ success: false, message: 'حدث خطأ أثناء معالجة الطلب' });
   }
 };
 
-module.exports = {
-  createPOSOrder
-};
+/** A new sale also goes to WooCommerce and to the owner's order alerts, in the background. */
+function announceSale(companyId, order) {
+  try {
+    const { getWooCommerceAutoExportService } = require('../services/wooCommerceAutoExportService');
+    getWooCommerceAutoExportService().exportOrderAsync(order.id);
+  } catch (error) {
+    console.log('⚠️ [POS] WooCommerce auto-export skipped:', error.message);
+  }
+  try {
+    const { alertNewOrder } = require('../services/orderStatusAlertService');
+    alertNewOrder({ companyId, order, orderId: order.id, source: 'pos', prisma: getSharedPrismaClient() })
+      .catch((error) => console.warn('⚠️ [ORDER-NEW-ALERT] pos dispatch failed:', error?.message || error));
+  } catch (error) {
+    console.warn('⚠️ [ORDER-NEW-ALERT] pos bootstrap failed:', error?.message);
+  }
+}
 
+const createPOSOrder = action(async (context) => {
+  const { sale, duplicate } = await saleService.createSale(context);
+  const { order, ...record } = sale;
+  if (!duplicate) announceSale(context.companyId, order);
+  return { data: { ...order, sale: record }, duplicate, message: 'تم إنشاء الطلب بنجاح' };
+});
+
+module.exports = {
+  createPOSOrder,
+  bootstrap: action(async ({ companyId, canManage }, req) => ({
+    data: await catalogService.getBootstrap(companyId, req.query.registerId, canManage),
+  })),
+  catalog: action(async ({ companyId }, req) => ({ data: await catalogService.getCatalog(companyId, req.query) })),
+  updateSettings: action(async ({ companyId, body }) => ({ data: await settingsService.updateSettings(companyId, body) })),
+  listRegisters: action(async ({ companyId }) => ({ data: await settingsService.listRegisters(companyId) })),
+  saveRegister: action(async ({ companyId, body }, req) => ({
+    data: await settingsService.saveRegister(companyId, req.params.id, body),
+  })),
+  findSale: action(async ({ companyId }, req) => ({
+    data: await saleService.findSaleByReceipt(companyId, req.params.receiptNumber),
+  })),
+  recentSales: action(async ({ companyId }, req) => ({ data: await reportService.recentSales(companyId, req.query.registerId) })),
+  report: action(async ({ companyId }, req) => ({ data: await reportService.getReport(companyId, req.query) })),
+  salesToReview: action(async ({ companyId }) => ({ data: await saleService.listSalesToReview(companyId) })),
+  markReviewed: action(async ({ companyId, user }, req) => ({
+    data: { reviewed: await saleService.markReviewed(companyId, req.params.id, user.id) },
+  })),
+  createReturn: action(async (context) => {
+    const { record, duplicate } = await returnService.createReturn(context);
+    return { data: record, duplicate };
+  }),
+  listTabs: action(async ({ companyId }) => ({ data: await tabService.listTabs(companyId) })),
+  saveTab: action(async (context, req) => ({ data: await tabService.saveTab({ ...context, id: req.params.id }) })),
+  syncTab: action(async (context, req) => ({ data: await syncTab({ ...context, id: req.params.id }) })),
+  voidLine: action(async (context, req) => ({ data: await tabService.voidLine({ ...context, id: req.params.id }) })),
+  openShift: action(async (context) => ({ data: await shiftService.openShift(context) })),
+  currentShift: action(async ({ companyId }, req) => ({
+    data: await shiftService.getCurrentShift(companyId, req.query.registerId),
+  })),
+  addCashMovement: action(async (context, req) => ({
+    data: await shiftService.addCashMovement({ ...context, shiftId: req.params.id }),
+  })),
+  closeShift: action(async (context, req) => ({
+    data: await shiftService.closeShift({ ...context, shiftId: req.params.id }),
+  })),
+  listShifts: action(async ({ companyId }, req) => ({ data: await shiftService.listShifts(companyId, req.query) })),
+  getShift: action(async ({ companyId }, req) => ({ data: await shiftService.getShift(companyId, req.params.id) })),
+};
