@@ -3885,11 +3885,21 @@ async function getPayrollReport(req, res) {
       totalPayroll: summary.totalNet, // Total paid out
       totalBaseSalary: summary.totalBaseSalary,
       totalAllowances: summary.totalAllowances,
-      totalDeductions: summary.totalDeductions,
+      // Same total as the payroll table, which counts unearned days as a deduction
+      totalDeductions:
+        summary.totalDeductions + (summary.totalUnearnedSalary || 0),
+      totalPenalties: summary.totalDeductions,
+      totalUnearnedSalary: summary.totalUnearnedSalary || 0,
+      totalUncollectedDeductions: summary.totalUncollectedDeductions || 0,
       totalOvertime: summary.totalOvertime,
+      totalBonuses: summary.totalBonuses,
+      totalSocialInsurance: summary.totalSocialInsurance,
+      totalTax: summary.totalTax,
+      totalEmployees: summary.totalEmployees,
+      draftCount: summary.byStatus.DRAFT || 0,
       averageSalary:
-        summary.totalEmployees > 0
-          ? summary.totalNet / summary.totalEmployees
+        summary.salariedEmployees > 0
+          ? summary.totalNet / summary.salariedEmployees
           : 0,
 
       // Transform byDepartment object to array

@@ -15,6 +15,7 @@ const employeeInvitationController = require('../controller/employeeInvitationCo
 const recruitmentController = require('../controller/recruitmentController');
 const applicationFormController = require('../controller/applicationFormController');
 const workReportController = require('../controller/workReportController');
+const hrReportsController = require('../controller/hr/hrReportsController');
 const advanceController = require('../controller/advanceController');
 const auditController = require('../controller/auditController');
 const hrExternalController = require('../controller/hr/hrExternalController');
@@ -562,6 +563,9 @@ router.get('/reports/attendance-sheet', verifyToken.authenticateToken, verifyTok
 router.get('/reports/performance', verifyToken.authenticateToken, verifyToken.requireRole(['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER']), hrController.getPerformanceReport);
 router.get('/reports/leaves', verifyToken.authenticateToken, verifyToken.requireRole(['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER']), hrController.getLeaveReport);
 router.get('/reports/payroll', verifyToken.authenticateToken, verifyToken.requireRole(['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER']), hrController.getPayrollReport);
+router.get('/reports/turnover', verifyToken.authenticateToken, verifyToken.requireRole(['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER']), hrReportsController.getTurnoverReport);
+router.get('/reports/overtime', verifyToken.authenticateToken, verifyToken.requireRole(['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER']), hrReportsController.getOvertimeReport);
+router.get('/reports/late-absence', verifyToken.authenticateToken, verifyToken.requireRole(['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER']), hrReportsController.getLateAbsenceReport);
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 🎯 التوظيف - Recruitment
