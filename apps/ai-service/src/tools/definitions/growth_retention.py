@@ -45,24 +45,44 @@ _WA_ENGINE_KEYS = Literal[
 ]
 
 
+_WEEKDAY_MAP = {
+    "MONDAY": 0, "MON": 0,
+    "TUESDAY": 1, "TUE": 1,
+    "WEDNESDAY": 2, "WED": 2,
+    "THURSDAY": 3, "THU": 3,
+    "FRIDAY": 4, "FRI": 4,
+    "SATURDAY": 5, "SAT": 5,
+    "SUNDAY": 6, "SUN": 6,
+}
+
+
 def _compute_next_run_utc(
     schedule_type: str,
     interval_minutes: int,
     target_time: str | None,
     tz_name: str = _DEFAULT_TZ,
+    day_of_week: str | None = None,
 ) -> datetime:
     """Compute naive UTC timestamp matching Prisma timestamp-without-tz column."""
     now_utc = datetime.now(timezone.utc)
-    if schedule_type == "DAILY" and target_time:
+    mode = (schedule_type or "INTERVAL").upper()
+    if mode in ("DAILY", "WEEKLY") and target_time:
         try:
             tz = ZoneInfo(tz_name or _DEFAULT_TZ)
         except Exception:
             tz = timezone(timedelta(hours=2))
         hh, mm = (int(p) for p in target_time.split(":"))
         local_now = now_utc.astimezone(tz)
-        candidate = local_now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-        if candidate <= local_now:
-            candidate += timedelta(days=1)
+        if mode == "WEEKLY":
+            target_wd = _WEEKDAY_MAP.get(str(day_of_week or "").strip().upper(), local_now.weekday())
+            days_ahead = (target_wd - local_now.weekday()) % 7
+            candidate = (local_now + timedelta(days=days_ahead)).replace(hour=hh, minute=mm, second=0, microsecond=0)
+            if candidate <= local_now:
+                candidate += timedelta(days=7)
+        else:
+            candidate = local_now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            if candidate <= local_now:
+                candidate += timedelta(days=1)
         return candidate.astimezone(timezone.utc).replace(tzinfo=None)
     return (now_utc + timedelta(minutes=max(15, interval_minutes))).replace(tzinfo=None)
 

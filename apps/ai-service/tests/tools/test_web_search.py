@@ -278,6 +278,7 @@ async def test_web_search_allowed_domains_skips_wikipedia_fallback(monkeypatch):
 
     monkeypatch.setattr("src.llm.key_resolver.get_active_key", _no_keys)
     monkeypatch.setattr(web, "_http_post_sync", lambda *a, **k: (202, "challenge"))
+    monkeypatch.setattr(web, "_fetch_meta_official_rss_sync", lambda *a, **k: [])
     wiki_called = False
 
     def _fake_get(*a, **k):
@@ -297,4 +298,56 @@ async def test_web_search_allowed_domains_skips_wikipedia_fallback(monkeypatch):
     assert res["success"] is True
     assert res["count"] == 0
     assert wiki_called is False
+
+
+@pytest.mark.asyncio
+async def test_web_search_rotates_google_keys_on_429_and_falls_back_to_meta_rss(monkeypatch):
+    import urllib.error
+
+    async def _primary(provider: str = "GOOGLE") -> str | None:
+        return "key-1" if provider == "GOOGLE" else None
+
+    async def _all_keys(provider: str = "GOOGLE") -> list[str]:
+        return ["key-1", "key-2"] if provider == "GOOGLE" else []
+
+    async def _no_sleep(_sec: float) -> None:
+        return None
+
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", _primary)
+    monkeypatch.setattr("src.llm.key_resolver.get_active_keys", _all_keys)
+    monkeypatch.setattr(web.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(web, "_http_post_sync", lambda *a, **k: (202, "challenge"))
+
+    seen_keys: list[str] = []
+
+    def _fake_urlopen(req, timeout=8.0):
+        url = req.full_url
+        if "generativelanguage.googleapis.com" in url:
+            seen_keys.append(req.headers.get("X-goog-api-key") or "")
+            raise urllib.error.HTTPError(url, 429, "Quota exceeded", {}, None)
+        if "developers.facebook.com/blog/feed/" in url:
+            return _FakeHttpResp(
+                '<?xml version="1.0"?><rss><channel><item>'
+                '<title>Marketing API v25.0 Advantage+ Updates</title>'
+                '<link>https://developers.facebook.com/blog/post/2026/12/marketing-api-v25/</link>'
+                '<description>New Advantage+ shopping features and deprecation timeline.</description>'
+                '<pubDate>Mon, 21 Dec 2026 10:00:00 GMT</pubDate>'
+                '</item></channel></rss>'
+            )
+        return _FakeHttpResp('<?xml version="1.0"?><rss><channel></channel></rss>')
+
+    monkeypatch.setattr(web, "_safe_urlopen", _fake_urlopen)
+
+    res = await web.web_search(
+        web.WebSearchInput(
+            query="Meta Ads Marketing API Advantage+ updates",
+            limit=5,
+            allowed_domains=["developers.facebook.com", "about.fb.com"],
+        )
+    )
+    assert "key-1" in seen_keys and "key-2" in seen_keys
+    assert res["success"] is True
+    assert res["provider"] == "Meta Official RSS"
+    assert res["count"] == 1
+    assert res["results"][0]["link"].startswith("https://developers.facebook.com/blog/")
 

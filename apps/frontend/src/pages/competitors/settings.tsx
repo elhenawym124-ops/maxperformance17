@@ -39,6 +39,7 @@ interface RadarSettings {
   hasYoutubeApiKey?: boolean;
   hasGooglePlacesApiKey?: boolean;
   hasSerperApiKey?: boolean;
+  hasSearchApiKey?: boolean;
   hasApifyToken?: boolean;
   hasEgyptProxyUrl?: boolean;
 }
@@ -70,6 +71,7 @@ export const Settings: React.FC = () => {
     youtubeApiKey: '',
     googlePlacesApiKey: '',
     serperApiKey: '',
+    searchApiKey: '',
     apifyToken: '',
     egyptProxyUrl: '',
   });
@@ -141,6 +143,7 @@ export const Settings: React.FC = () => {
         youtubeApiKey: '',
         googlePlacesApiKey: '',
         serperApiKey: '',
+        searchApiKey: '',
         apifyToken: '',
         egyptProxyUrl: '',
       });
@@ -189,6 +192,7 @@ export const Settings: React.FC = () => {
     { key: 'youtubeApiKey', hasFlag: 'hasYoutubeApiKey', label: 'YouTube Data API v3 Key', placeholder: 'AIzaSy...' },
     { key: 'googlePlacesApiKey', hasFlag: 'hasGooglePlacesApiKey', label: 'Google Places API (New) Key', placeholder: 'AIzaSy...' },
     { key: 'serperApiKey', hasFlag: 'hasSerperApiKey', label: 'Serper Search / Maps API Key', placeholder: 'اختياري لاكتشاف Google Maps ونتائج البحث' },
+    { key: 'searchApiKey', hasFlag: 'hasSearchApiKey', label: 'SearchApi Key (موصى به لإعلانات Meta في مصر)', placeholder: 'searchapi_...' },
     { key: 'apifyToken', hasFlag: 'hasApifyToken', label: 'Apify API Token (اختياري لأتمتة إعلانات Meta/TikTok)', placeholder: 'apify_api_...' },
     { key: 'egyptProxyUrl', hasFlag: 'hasEgyptProxyUrl', label: 'Egypt Residential Proxy URL (اختياري لمواقع Geo-IP)', placeholder: 'http://user:pass@eg-proxy:port' },
   ];
@@ -484,8 +488,15 @@ export const Settings: React.FC = () => {
                 <code className="text-[10px] font-mono text-primary break-all">{window.location.origin}/api/v1/competitors</code>
               </div>
               <div>
-                <div className="font-semibold text-foreground">2. مجلد الإضافة (Load Unpacked):</div>
-                <code className="text-[10px] font-mono text-muted-foreground">apps/competitor-extension</code>
+                <div className="font-semibold text-foreground">2. تحميل الإضافة (Chrome / Edge):</div>
+                <a
+                  href={`${window.location.origin}/downloads/maxp-competitor-clipper.zip`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline mt-0.5"
+                >
+                  تحميل MaxP Competitor Clipper (.zip)
+                </a>
               </div>
             </div>
           </div>

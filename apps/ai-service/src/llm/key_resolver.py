@@ -72,6 +72,38 @@ async def get_active_key(provider: str = "GOOGLE") -> str | None:
     return None
 
 
+async def get_active_keys(provider: str = "GOOGLE") -> list[str]:
+    """Return all active API keys for a provider from public.ai_keys in priority order."""
+    from src.db.session import async_session
+    from sqlalchemy import text
+
+    prov = provider.upper()
+    if async_session is None:
+        cached = _get_cached_key(prov)
+        return [cached] if cached else []
+
+    try:
+        async with async_session() as db:
+            rows = (
+                await db.execute(
+                    text(
+                        'SELECT "apiKey" FROM public.ai_keys '
+                        'WHERE provider::text = :provider AND "isActive" = true '
+                        'ORDER BY priority ASC, "createdAt" ASC'
+                    ),
+                    {"provider": prov},
+                )
+            ).fetchall()
+            keys = [str(r[0]).strip() for r in rows if r and r[0] and str(r[0]).strip()]
+            if keys:
+                _cache[prov] = (keys[0], time.monotonic() + _CACHE_TTL_SECONDS)
+            return keys
+    except Exception as exc:
+        logger.warning("key_resolver.db_fetch_all_failed", provider=provider, error=str(exc)[:120])
+        cached = _get_cached_key(prov)
+        return [cached] if cached else []
+
+
 def get_active_key_sync(provider: str = "GOOGLE") -> str | None:
     """Sync variant for callers that cannot await (psycopg2 direct read)."""
     import psycopg2

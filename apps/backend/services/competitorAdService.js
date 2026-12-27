@@ -720,6 +720,116 @@ class CompetitorAdService {
       summary,
     };
   }
+
+  /**
+   * Live Meta Ad Library search with automatic SearchApi / Apify fallback for non-EU countries (e.g. EG).
+   */
+  async searchLiveAdLibrary(companyId, query = {}) {
+    const searchTerms = String(query.searchTerms || query.search_terms || '').trim();
+    const rawPageIds = query.pageIds || query.search_page_ids;
+    const pageIds = Array.isArray(rawPageIds)
+      ? rawPageIds.map((v) => String(v || '').trim()).filter(Boolean).slice(0, 10)
+      : String(rawPageIds || '').split(',').map((v) => v.trim()).filter(Boolean).slice(0, 10);
+    if (!searchTerms && pageIds.length === 0) {
+      return { success: false, statusCode: 400, error: 'searchTerms or up to 10 pageIds are required', data: [] };
+    }
+
+    const rawCountries = query.countries || query.ad_reached_countries || 'EG';
+    const countries = (Array.isArray(rawCountries) ? rawCountries : String(rawCountries).split(','))
+      .map((c) => String(c || '').trim().toUpperCase())
+      .filter(Boolean);
+    const activeStatus = String(query.adActiveStatus || query.ad_active_status || 'ACTIVE').trim().toUpperCase();
+    const limit = Math.min(Math.max(Math.trunc(Number(query.limit) || 25), 1), 100);
+    const adLibraryWebUrl = buildMetaAdLibraryWebUrl({ searchTerms, pageIds, countries, activeStatus });
+    const hasNonEuCountry = countries.some((c) => !EU_UK_COUNTRIES.has(c));
+
+    const accessToken = companyId ? await getCompanyAdsAccessToken(companyId) : null;
+    let liveAds = [];
+    let metaFailure = null;
+    let paging = null;
+    let resolvedSource = 'meta_ad_library_live';
+
+    if (accessToken) {
+      const adLibraryService = new FacebookAdLibraryService(accessToken);
+      const searchResult = await adLibraryService.search({
+        ...query,
+        searchTerms: searchTerms || undefined,
+        pageIds: pageIds.length > 0 ? pageIds : undefined,
+        countries,
+        adActiveStatus: activeStatus,
+        limit,
+      });
+      if (searchResult.success) {
+        liveAds = Array.isArray(searchResult.data) ? searchResult.data : [];
+        paging = searchResult.paging || null;
+      } else {
+        metaFailure = searchResult;
+      }
+    }
+
+    if (companyId && liveAds.length === 0 && (!accessToken || metaFailure || hasNonEuCountry)) {
+      const managed = await fetchCommercialAdsViaManagedProvider(companyId, {
+        searchTerms,
+        pageIds,
+        countries,
+        limit,
+        adActiveStatus: activeStatus,
+        adLibraryWebUrl,
+      });
+      if (managed.success) {
+        return {
+          success: true,
+          statusCode: 200,
+          source: managed.source,
+          cached: Boolean(managed.cached),
+          data: managed.ads,
+          paging: null,
+          adLibraryWebUrl,
+        };
+      }
+      if (managed.quotaExceeded && !accessToken) {
+        return {
+          success: false,
+          statusCode: 429,
+          status: 'PLATFORM_QUOTA_EXCEEDED',
+          error: `تم استهلاك الحصة اليومية لمنصة MaxP (${managed.quotaExceeded.used}/${managed.quotaExceeded.limit}). أضف مفتاح SearchApi أو Apify الخاص بك (BYOK) أو استخدم إضافة كروم MaxP مجاناً.`,
+          adLibraryWebUrl,
+          data: [],
+        };
+      }
+    }
+
+    if (!accessToken) {
+      return {
+        success: false,
+        statusCode: 401,
+        error: 'Facebook Ads Access Token غير موجود',
+        adLibraryWebUrl,
+        data: [],
+      };
+    }
+
+    if (metaFailure) {
+      return {
+        success: false,
+        statusCode: 400,
+        error: metaFailure.error || 'فشل البحث في مكتبة الإعلانات',
+        errorCode: metaFailure.errorCode || null,
+        errorSubcode: metaFailure.errorSubcode || null,
+        adLibraryWebUrl,
+        data: [],
+      };
+    }
+
+    return {
+      success: true,
+      statusCode: 200,
+      source: resolvedSource,
+      data: liveAds,
+      paging,
+      adLibraryWebUrl,
+    };
+  }
 }
 
 module.exports = new CompetitorAdService();

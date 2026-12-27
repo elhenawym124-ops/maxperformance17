@@ -9,6 +9,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from typing import Any
 
 import structlog
@@ -319,6 +320,53 @@ def _url_matches_allowed_domains(url: str, allowed_domains: list[str]) -> bool:
         return False
 
 
+def _fetch_meta_official_rss_sync(query: str, allowed_domains: list[str], limit: int) -> list[dict[str, Any]]:
+    """Fetch recent official Meta updates from Meta's public RSS feeds when search engines rate-limit."""
+    feed_urls: list[tuple[str, str]] = [
+        ("https://developers.facebook.com/blog/feed/", "Meta Developers Blog"),
+        ("https://about.fb.com/news/feed/", "Meta Official Newsroom"),
+    ]
+    q_tokens = [
+        tok for tok in re.findall(r"[a-z0-9\u0600-\u06ff]{3,}", (query or "").lower())
+        if tok not in {"meta", "facebook", "ads", "official", "updates", "تحديثات", "ميتا", "الرسمية"}
+    ]
+    candidates: list[tuple[int, dict[str, Any]]] = []
+    headers = {"User-Agent": BOT_USER_AGENT, "Accept": "application/rss+xml, application/xml, text/xml"}
+    for feed_url, source_label in feed_urls:
+        try:
+            req = urllib.request.Request(feed_url, headers=headers)
+            with _safe_urlopen(req, timeout=8.0) as resp:
+                raw_xml = resp.read().decode("utf-8", errors="ignore")
+            root = ET.fromstring(raw_xml)
+        except Exception:
+            continue
+        for item in root.findall(".//item")[:20]:
+            title = re.sub(r"<[^>]+>", "", (item.findtext("title") or "")).strip()
+            link = (item.findtext("link") or "").strip()
+            desc = re.sub(r"<[^>]+>", "", (item.findtext("description") or "")).strip()[:300]
+            pub_date = (item.findtext("pubDate") or "").strip()[:32] or None
+            if not title or not link:
+                continue
+            if allowed_domains and not _url_matches_allowed_domains(link, allowed_domains):
+                continue
+            hay = f"{title} {desc}".lower()
+            score = sum(1 for tok in q_tokens if tok in hay)
+            candidates.append((
+                score,
+                {
+                    "title": title,
+                    "link": link,
+                    "snippet": desc,
+                    "date": pub_date,
+                    "source": source_label,
+                },
+            ))
+    if not candidates:
+        return []
+    candidates.sort(key=lambda pair: pair[0], reverse=True)
+    return [row for _, row in candidates[:limit]]
+
+
 async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
     """Search the internet for real-time information, market data, and verifiable references."""
     start_ts = time.time()
@@ -465,147 +513,168 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
             provider_errors.append(f"jina:{type(exc).__name__}")
             logger.warning("web_search.jina_failed", error=str(exc)[:160])
 
-    # 4c. Gemini Google Search Grounding (uses existing GOOGLE vault key — reliable on datacenter IPs)
+    # 4c. Gemini Google Search Grounding (rotates active GOOGLE keys & retries transient 429/500/503)
     if not results:
         try:
             from src.llm.key_resolver import get_active_key
-            google_key = await get_active_key("GOOGLE")
-            if google_key:
-                for g_model in ("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3-flash-preview"):
-                    gen_cfg: dict[str, Any] = {"temperature": 0.0, "maxOutputTokens": 800}
-                    if g_model.startswith("gemini-2.5"):
-                        gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
-                    g_payload = json.dumps({
-                        "contents": [{
-                            "role": "user",
-                            "parts": [{"text": (
-                                f"Search Google for: {query}\n"
-                                "List the top relevant real websites, businesses, or pages found, "
-                                "with a brief one-line factual summary for each."
-                            )}],
-                        }],
-                        "tools": [{"google_search": {}}],
-                        "generationConfig": gen_cfg,
-                    }).encode("utf-8")
-                    g_req = urllib.request.Request(
-                        f"https://generativelanguage.googleapis.com/v1beta/models/{g_model}:generateContent",
-                        data=g_payload,
-                        headers={
-                            "x-goog-api-key": google_key,
-                            "Content-Type": "application/json",
-                        },
-                    )
-                    def _run_gemini_search(req_obj=g_req):
-                        with _safe_urlopen(req_obj, timeout=20.0) as r:
-                            return json.loads(r.read().decode("utf-8", errors="ignore"))
-                    g_data = None
-                    for attempt in range(2):
-                        try:
-                            g_data = await loop.run_in_executor(None, _run_gemini_search)
-                            break
-                        except urllib.error.HTTPError as he:
-                            body_err = ""
-                            try:
-                                body_err = he.read().decode("utf-8", errors="ignore")[:180]
-                            except Exception:
-                                pass
-                            if he.code in (500, 503) and attempt == 0:
-                                await asyncio.sleep(0.8)
-                                continue
-                            provider_errors.append(f"gemini({g_model}):HTTP{he.code}")
-                            logger.warning("web_search.gemini_http_error", model=g_model, status=he.code, detail=body_err)
-                            break
-                        except Exception as exc:
-                            provider_errors.append(f"gemini({g_model}):{type(exc).__name__}")
-                            logger.warning("web_search.gemini_failed", model=g_model, error=str(exc)[:160])
-                            break
-                    if not isinstance(g_data, dict):
-                        continue
 
-                    candidates = g_data.get("candidates") or []
-                    if candidates:
-                        cand = candidates[0]
-                        text_parts = [
-                            str(p.get("text") or "").strip()
-                            for p in (cand.get("content") or {}).get("parts") or []
-                            if p.get("text")
-                        ]
-                        summary_text = " ".join(text_parts).strip()
-                        grounding = cand.get("groundingMetadata") or {}
-                        chunks = grounding.get("groundingChunks") or []
-                        supports = grounding.get("groundingSupports") or []
-                        chunk_snippets: dict[int, list[str]] = {}
-                        for sup in supports:
-                            seg = str((sup.get("segment") or {}).get("text") or "").strip()
-                            if not seg:
-                                continue
-                            for idx in sup.get("groundingChunkIndices") or []:
-                                if isinstance(idx, int):
-                                    chunk_snippets.setdefault(idx, []).append(seg)
-                        raw_items: list[tuple[str, str, str]] = []
-                        seen_raw_uris: set[str] = set()
-                        for idx, chunk in enumerate(chunks):
-                            web_info = chunk.get("web") or {}
-                            uri = str(web_info.get("uri") or "").strip()
-                            title = str(web_info.get("title") or "").strip()
-                            if not uri or uri in seen_raw_uris:
-                                continue
-                            seen_raw_uris.add(uri)
-                            snippet = " ".join(chunk_snippets.get(idx, []))[:300]
-                            if not snippet and idx == 0 and summary_text:
-                                snippet = summary_text[:300]
-                            raw_items.append((uri, title, snippet))
-                            raw_cap = max(limit * 4, 20) if norm_domains else (limit * 2)
-                            if len(raw_items) >= raw_cap:
-                                break
+            google_keys: list[str] = []
+            primary_gkey = await get_active_key("GOOGLE")
+            if primary_gkey:
+                google_keys.append(primary_gkey)
+            try:
+                from src.llm.key_resolver import get_active_keys
 
-                        async def _resolve_one(uri_val: str, title_val: str) -> str:
-                            if not _is_grounding_redirect(uri_val):
-                                return uri_val
-                            return await loop.run_in_executor(
-                                None, _resolve_grounding_redirect_sync, uri_val, title_val, 3.0
-                            )
+                for extra_key in await get_active_keys("GOOGLE"):
+                    if extra_key and extra_key not in google_keys:
+                        google_keys.append(extra_key)
+            except Exception:
+                pass
 
-                        resolved_urls = await asyncio.gather(
-                            *(_resolve_one(u, t) for u, t, _ in raw_items),
-                            return_exceptions=True,
+            if google_keys:
+                for google_key in google_keys:
+                    for g_model in ("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3-flash-preview"):
+                        gen_cfg: dict[str, Any] = {"temperature": 0.0, "maxOutputTokens": 800}
+                        if g_model.startswith("gemini-2.5"):
+                            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+                        g_payload = json.dumps({
+                            "contents": [{
+                                "role": "user",
+                                "parts": [{"text": (
+                                    f"Search Google for: {query}\n"
+                                    "List the top relevant real websites, businesses, or pages found, "
+                                    "with a brief one-line factual summary for each."
+                                )}],
+                            }],
+                            "tools": [{"google_search": {}}],
+                            "generationConfig": gen_cfg,
+                        }).encode("utf-8")
+                        g_req = urllib.request.Request(
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{g_model}:generateContent",
+                            data=g_payload,
+                            headers={
+                                "x-goog-api-key": google_key,
+                                "Content-Type": "application/json",
+                            },
                         )
-                        seen_final_urls: set[str] = set()
-                        seen_domain_sigs: set[tuple[str, str]] = set()
-                        for (raw_uri, title, snippet), resolved in zip(raw_items, resolved_urls):
-                            final_uri = resolved if isinstance(resolved, str) and resolved else raw_uri
-                            norm_uri = final_uri.rstrip("/").lower()
-                            parsed_final = urllib.parse.urlparse(final_uri)
-                            host = (parsed_final.hostname or "").lower()
-                            if host.startswith("www."):
-                                host = host[4:]
-                            sig = (host, re.sub(r"\s+", " ", snippet[:100]).strip().lower())
-                            if norm_uri in seen_final_urls or (host and sig in seen_domain_sigs):
-                                continue
-                            seen_final_urls.add(norm_uri)
-                            if host:
-                                seen_domain_sigs.add(sig)
-                            if norm_domains and not _url_matches_allowed_domains(final_uri, norm_domains):
-                                continue
-                            results.append({
-                                "title": title or host or final_uri,
-                                "link": final_uri,
-                                "snippet": snippet,
-                                "date": None,
-                                "source": "Google Search",
-                            })
-                            if len(results) >= limit:
+                        def _run_gemini_search(req_obj=g_req):
+                            with _safe_urlopen(req_obj, timeout=20.0) as r:
+                                return json.loads(r.read().decode("utf-8", errors="ignore"))
+                        g_data = None
+                        key_quota_exhausted = False
+                        for attempt in range(2):
+                            try:
+                                g_data = await loop.run_in_executor(None, _run_gemini_search)
                                 break
-                        if not results and summary_text and not norm_domains:
-                            results.append({
-                                "title": query,
-                                "link": "",
-                                "snippet": summary_text[:500],
-                                "date": None,
-                                "source": "Google Search Summary",
-                            })
+                            except urllib.error.HTTPError as he:
+                                body_err = ""
+                                try:
+                                    body_err = he.read().decode("utf-8", errors="ignore")[:180]
+                                except Exception:
+                                    pass
+                                if he.code in (429, 500, 503) and attempt == 0:
+                                    await asyncio.sleep(0.8)
+                                    continue
+                                if he.code == 429:
+                                    key_quota_exhausted = True
+                                provider_errors.append(f"gemini({g_model}):HTTP{he.code}")
+                                logger.warning("web_search.gemini_http_error", model=g_model, status=he.code, detail=body_err)
+                                break
+                            except Exception as exc:
+                                provider_errors.append(f"gemini({g_model}):{type(exc).__name__}")
+                                logger.warning("web_search.gemini_failed", model=g_model, error=str(exc)[:160])
+                                break
+                        if key_quota_exhausted:
+                            break
+                        if not isinstance(g_data, dict):
+                            continue
+
+                        candidates = g_data.get("candidates") or []
+                        if candidates:
+                            cand = candidates[0]
+                            text_parts = [
+                                str(p.get("text") or "").strip()
+                                for p in (cand.get("content") or {}).get("parts") or []
+                                if p.get("text")
+                            ]
+                            summary_text = " ".join(text_parts).strip()
+                            grounding = cand.get("groundingMetadata") or {}
+                            chunks = grounding.get("groundingChunks") or []
+                            supports = grounding.get("groundingSupports") or []
+                            chunk_snippets: dict[int, list[str]] = {}
+                            for sup in supports:
+                                seg = str((sup.get("segment") or {}).get("text") or "").strip()
+                                if not seg:
+                                    continue
+                                for idx in sup.get("groundingChunkIndices") or []:
+                                    if isinstance(idx, int):
+                                        chunk_snippets.setdefault(idx, []).append(seg)
+                            raw_items: list[tuple[str, str, str]] = []
+                            seen_raw_uris: set[str] = set()
+                            for idx, chunk in enumerate(chunks):
+                                web_info = chunk.get("web") or {}
+                                uri = str(web_info.get("uri") or "").strip()
+                                title = str(web_info.get("title") or "").strip()
+                                if not uri or uri in seen_raw_uris:
+                                    continue
+                                seen_raw_uris.add(uri)
+                                snippet = " ".join(chunk_snippets.get(idx, []))[:300]
+                                if not snippet and idx == 0 and summary_text:
+                                    snippet = summary_text[:300]
+                                raw_items.append((uri, title, snippet))
+                                raw_cap = max(limit * 4, 20) if norm_domains else (limit * 2)
+                                if len(raw_items) >= raw_cap:
+                                    break
+
+                            async def _resolve_one(uri_val: str, title_val: str) -> str:
+                                if not _is_grounding_redirect(uri_val):
+                                    return uri_val
+                                return await loop.run_in_executor(
+                                    None, _resolve_grounding_redirect_sync, uri_val, title_val, 3.0
+                                )
+
+                            resolved_urls = await asyncio.gather(
+                                *(_resolve_one(u, t) for u, t, _ in raw_items),
+                                return_exceptions=True,
+                            )
+                            seen_final_urls: set[str] = set()
+                            seen_domain_sigs: set[tuple[str, str]] = set()
+                            for (raw_uri, title, snippet), resolved in zip(raw_items, resolved_urls):
+                                final_uri = resolved if isinstance(resolved, str) and resolved else raw_uri
+                                norm_uri = final_uri.rstrip("/").lower()
+                                parsed_final = urllib.parse.urlparse(final_uri)
+                                host = (parsed_final.hostname or "").lower()
+                                if host.startswith("www."):
+                                    host = host[4:]
+                                sig = (host, re.sub(r"\s+", " ", snippet[:100]).strip().lower())
+                                if norm_uri in seen_final_urls or (host and sig in seen_domain_sigs):
+                                    continue
+                                seen_final_urls.add(norm_uri)
+                                if host:
+                                    seen_domain_sigs.add(sig)
+                                if norm_domains and not _url_matches_allowed_domains(final_uri, norm_domains):
+                                    continue
+                                results.append({
+                                    "title": title or host or final_uri,
+                                    "link": final_uri,
+                                    "snippet": snippet,
+                                    "date": None,
+                                    "source": "Google Search",
+                                })
+                                if len(results) >= limit:
+                                    break
+                            if not results and summary_text and not norm_domains:
+                                results.append({
+                                    "title": query,
+                                    "link": "",
+                                    "snippet": summary_text[:500],
+                                    "date": None,
+                                    "source": "Google Search Summary",
+                                })
+                        if results:
+                            provider_used = f"Google Search (Gemini Grounding:{g_model})"
+                            break
                     if results:
-                        provider_used = f"Google Search (Gemini Grounding:{g_model})"
                         break
             else:
                 provider_errors.append("gemini:NO_GOOGLE_KEY")
@@ -669,7 +738,18 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
         except Exception:
             pass
 
-        # Source B: Wikipedia API ONLY when all web search engines returned zero results,
+        # Source B: Official Meta RSS fallback when searching Meta developer/news domains
+        _meta_domains = {"developers.facebook.com", "developers.meta.com", "about.fb.com", "meta.com", "facebook.com", "transparency.meta.com"}
+        if not results and norm_domains and any(d in _meta_domains for d in norm_domains):
+            try:
+                rss_results = await loop.run_in_executor(None, _fetch_meta_official_rss_sync, query, norm_domains, limit)
+                if rss_results:
+                    results.extend(rss_results)
+                    provider_used = "Meta Official RSS"
+            except Exception as exc:
+                provider_errors.append(f"meta_rss:{type(exc).__name__}")
+
+        # Source C: Wikipedia API ONLY when all web search engines returned zero results,
         # filtered for real relevance so local business queries never get unrelated articles.
         allow_wiki = not norm_domains or any(
             dom == "wikipedia.org" or dom.endswith(".wikipedia.org") for dom in norm_domains

@@ -75,14 +75,28 @@ export function describeAdAction(call: ToolCall, known: KnownNames): AdAction {
       const title = isMetaUpdates
         ? (args.enabled === false ? "إيقاف ملخص تحديثات Meta المجدول" : "جدولة ملخص تحديثات Meta الرسمية")
         : (args.enabled === false ? "إيقاف مراجعة الحملات المجدولة" : "جدولة مراجعة الحملات");
-      return {
-        title,
-        rows: [
-          args.schedule_type === "INTERVAL"
-            ? budgetRow("كل كام دقيقة", args.interval_minutes ?? 60)
-            : { label: "كل يوم الساعة", value: String(args.target_time || "09:00"), numeric: true },
-        ],
+      const mode = String(args.schedule_type ?? "DAILY").toUpperCase();
+      const dayLabels: Record<string, string> = {
+        SUNDAY: "الأحد",
+        MONDAY: "الاثنين",
+        TUESDAY: "الثلاثاء",
+        WEDNESDAY: "الأربعاء",
+        THURSDAY: "الخميس",
+        FRIDAY: "الجمعة",
+        SATURDAY: "السبت",
       };
+      const rows: ActionRow[] =
+        mode === "INTERVAL"
+          ? [budgetRow("كل كام دقيقة", args.interval_minutes ?? 60)]
+          : mode === "WEEKLY"
+            ? [
+                ...(args.day_of_week
+                  ? [{ label: "أسبوعياً يوم", value: dayLabels[String(args.day_of_week).toUpperCase()] || String(args.day_of_week) }]
+                  : []),
+                { label: "الساعة", value: String(args.target_time || "09:00"), numeric: true },
+              ]
+            : [{ label: "كل يوم الساعة", value: String(args.target_time || "09:00"), numeric: true }];
+      return { title, rows };
     }
     case "record_learned_rule":
     case "facebook_ad_record_learned_rule":

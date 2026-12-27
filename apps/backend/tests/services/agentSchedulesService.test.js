@@ -139,3 +139,30 @@ test('gathers what scheduled work produced, newest first', async () => {
   const { body } = await request(app).get('/agent/schedules/results');
   expect(body.results.map(({ id, text }) => [id, text])).toEqual([['l1', 'متوسط الطلب 640'], ['r1', 'السعر نزل']]);
 });
+
+test('preserves WEEKLY scheduleType and dayOfWeek when listing and resuming', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-28T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'clearTimeout'] });
+  const weeklySchedule = {
+    ...schedule,
+    id: 'mb_meta_weekly',
+    taskType: 'MEDIA_BUYER_META_UPDATES',
+    scheduleType: 'WEEKLY',
+    targetTime: '09:00',
+    context: { instruction: 'تحديثات ميتا الأسبوعية', dayOfWeek: 'SUNDAY' },
+  };
+  mockDb.aiAgentSchedule.findMany.mockResolvedValue([weeklySchedule]);
+  const { body } = await request(app).get('/agent/schedules');
+  expect(body.schedules[0]).toMatchObject({
+    id: 'mb_meta_weekly',
+    scheduleType: 'WEEKLY',
+    dayOfWeek: 'SUNDAY',
+    targetTime: '09:00',
+  });
+
+  mockDb.aiAgentSchedule.findFirst.mockResolvedValue({ ...weeklySchedule, enabled: false });
+  expect((await request(app).patch('/agent/schedules/agent/mb_meta_weekly').send({ enabled: true })).status).toBe(200);
+  const updateArg = mockDb.aiAgentSchedule.update.mock.calls[0][0].data;
+  expect(updateArg.enabled).toBe(true);
+  // 2026-12-28 is Monday -> next Sunday is 2027-01-03 09:00 Africa/Cairo (07:00Z)
+  expect(updateArg.nextRunAt.toISOString()).toBe('2027-01-03T07:00:00.000Z');
+});

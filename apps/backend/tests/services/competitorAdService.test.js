@@ -182,3 +182,56 @@ describe('CompetitorAdService.syncMetaAdLibrary', () => {
     );
   });
 });
+
+describe('CompetitorAdService.searchLiveAdLibrary', () => {
+  const axios = require('axios');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    delete process.env.SEARCHAPI_API_KEY;
+    delete process.env.APIFY_API_TOKEN;
+  });
+
+  it('falls back to SearchApi BYOK for Egypt when Meta token is missing', async () => {
+    mockGetToken.mockResolvedValue(null);
+    const { resolveCompanySecretKey } = require('../../services/competitorIntelConnectors');
+    jest.spyOn(require('../../services/competitorIntelConnectors'), 'resolveCompanySecretKey');
+    mockPrisma.company = {
+      findUnique: jest.fn().mockResolvedValue({
+        settings: JSON.stringify({
+          competitorRadar: { keyMode: 'own', secrets: {} },
+        }),
+      }),
+    };
+    process.env.SEARCHAPI_API_KEY = 'plat_searchapi_key';
+    const axiosGetSpy = jest.spyOn(axios, 'get').mockResolvedValue({
+      data: {
+        ads: [
+          {
+            ad_archive_id: 'eg_ad_1',
+            page_id: '998877',
+            page_name: 'Top Shoes Egypt',
+            is_active: true,
+            snapshot: { title: 'خصم الأحذية', body: { text: 'أفضل كوتشي في مصر' } },
+          },
+        ],
+      },
+    });
+
+    const res = await competitorAdService.searchLiveAdLibrary('co_1', {
+      search_terms: 'Top Shoes',
+      countries: 'EG',
+      limit: 10,
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.source).toContain('SearchApi Meta Ad Library');
+    expect(res.data).toHaveLength(1);
+    expect(res.data[0].id).toBe('eg_ad_1');
+    expect(axiosGetSpy).toHaveBeenCalledWith(
+      'https://www.searchapi.io/api/v1/search',
+      expect.objectContaining({ params: expect.objectContaining({ engine: 'meta_ad_library', country: 'EG', q: 'Top Shoes' }) }),
+    );
+    axiosGetSpy.mockRestore();
+  });
+});

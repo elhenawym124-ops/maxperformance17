@@ -141,23 +141,15 @@ const {
 } = require("./_shared");
 
 
+const competitorAdService = require("../../services/competitorAdService");
+
 const searchAdLibrary = async (req, res) => {
   try {
-    const companyId = req.user?.companyId;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
-
-    if (!accessToken) {
-      return res.status(401).json({
-        success: false,
-        error: "Facebook Ads Access Token غير موجود",
-      });
-    }
-
-    const adLibraryService = new FacebookAdLibraryService(accessToken);
-    const result = await adLibraryService.search(req.query);
+    const companyId = req.user?.companyId || req.query?.companyId;
+    const result = await competitorAdService.searchLiveAdLibrary(companyId, req.query);
 
     if (!result.success) {
-      return res.status(400).json(result);
+      return res.status(result.statusCode || 400).json(result);
     }
 
     res.json(result);
