@@ -2999,13 +2999,17 @@ async function submitAgentChatFeedback(req, res) {
 
     let guardrail = null;
     if (rating === 'down' && correction) {
+      // A rule applies to everyone the agent serves, and ai-service looks agents up by id only.
+      const agent = await aiServiceAdminClient.getAgent(companyId, agentId);
+      if (!agent?.company_id || String(agent.company_id) !== String(companyId)) {
+        return res.status(404).json({ success: false, error: 'AGENT_NOT_FOUND' });
+      }
+      // ai-service writes the rule from plain text; the question tells it when the rule applies.
+      const situation = userPrompt || agentReply.slice(0, 200);
       guardrail = await aiServiceAdminClient.createAgentGuardrail(agentId, {
-        company_id: companyId,
-        excuse: userPrompt || agentReply.slice(0, 200) || 'رد غير مناسب من الوكيل',
-        rebuttal: correction,
-        action: 'التزم بتوجيه المدير بدقة ولا تكرر الرد السابق.',
+        companyId,
+        feedbackText: situation ? `${correction}\nالموقف: «${situation}»` : correction,
         source: 'merchant_chat_feedback',
-        is_active: true,
       }).catch((err) => {
         console.warn('[AI-SANDBOX] guardrail save from feedback failed:', err.message);
         return null;
