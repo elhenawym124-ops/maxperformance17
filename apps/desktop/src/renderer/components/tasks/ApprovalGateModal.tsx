@@ -205,36 +205,11 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
   const proofInputRef = useRef<HTMLInputElement>(null);
   const multiInputRef = useRef<HTMLInputElement>(null);
 
-  // Missing fields strictly aligned with taskEvidenceService.js
-  const missingFields = useMemo(() => {
-    const missing: string[] = [];
-    if (normalizedPriority === 'HIGH') {
-      if (!changeType.trim()) missing.push('نوع التغيير');
-      if (!commitOrPath.trim() && !task.pageUrl) missing.push('لينك الصفحة أو الكوميت/مسار الملفات');
-      if (!numbersBeforeAfter.trim()) missing.push('الأرقام قبل / بعد');
-      if (!notTestedScope.trim()) missing.push('نطاق ما لم يتم اختباره');
-      if (!beforeSlot.id && !beforeSlot.url) missing.push('صورة قبل');
-      if (!afterSlot.id && !afterSlot.url) missing.push('صورة بعد');
-      if (!proofSlot.id && !proofSlot.url) missing.push('مرفق إثبات التشغيل');
-    } else if (normalizedPriority === 'MEDIUM') {
-      if (!changeType.trim()) missing.push('نوع التغيير');
-      if (!commitOrPath.trim() && !task.pageUrl) missing.push('لينك الصفحة أو الكوميت/مسار الملفات');
-    }
-    return missing;
-  }, [
-    normalizedPriority,
-    changeType,
-    commitOrPath,
-    numbersBeforeAfter,
-    notTestedScope,
-    beforeSlot.id,
-    beforeSlot.url,
-    afterSlot.id,
-    afterSlot.url,
-    proofSlot.id,
-    proofSlot.url,
-    task.pageUrl,
-  ]);
+  // Same rule as taskEvidenceService.js on the server: only the change type is required.
+  const missingFields = useMemo(
+    () => (normalizedPriority !== 'LOW' && !changeType.trim() ? ['نوع التغيير'] : []),
+    [normalizedPriority, changeType]
+  );
 
   const hasValidEvidence = missingFields.length === 0;
   const isAnySlotUploading = beforeSlot.uploading || afterSlot.uploading || proofSlot.uploading;
@@ -244,9 +219,11 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
   const [returnReason, setReturnReason] = useState('');
   const [returnReasonType, setReturnReasonType] = useState('WRONG_EXECUTION');
   const [returnSeverity, setReturnSeverity] = useState<number>(1);
-  const [useOwnerOverride, setUseOwnerOverride] = useState(!hasValidEvidence && isAdminOrManager);
+  // A task that came without any evidence opens ready for a manager to approve in one click.
+  const cameWithoutEvidence = !evidenceObj && normalizedPriority !== 'LOW';
+  const [useOwnerOverride, setUseOwnerOverride] = useState(cameWithoutEvidence && isAdminOrManager);
   const [ownerOverrideReason, setOwnerOverrideReason] = useState(
-    !hasValidEvidence ? 'اعتماد إداري مباشر للمهام السابقة' : ''
+    cameWithoutEvidence ? 'اعتماد إداري مباشر للمهام السابقة' : ''
   );
 
   const allCriteriaChecked =
@@ -467,7 +444,6 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
     slotName: 'before' | 'after' | 'proof',
     slot: EvidenceSlot,
     inputRef: React.RefObject<HTMLInputElement>,
-    isRequired: boolean,
     accept = 'image/*'
   ) => {
     const isSlotDragging = draggingSlot === slotName;
@@ -513,13 +489,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
             <span style={styles.slotTitle}>{title}</span>
           </div>
           <div>
-            {isRequired ? (
-              hasUploaded ? (
-                <span style={styles.slotBadgeSuccess}>تم الرفع ✓</span>
-              ) : (
-                <span style={styles.slotBadgeRequired}>مطلوب إلزامي *</span>
-              )
-            ) : hasUploaded ? (
+            {hasUploaded ? (
               <span style={styles.slotBadgeSuccess}>تم الرفع ✓</span>
             ) : (
               <span style={styles.slotBadgeOptional}>اختياري</span>
@@ -708,7 +678,6 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
               {checklist.map((item, idx) => (
                 <label
                   key={idx}
-                  onClick={() => toggleCheck(idx)}
                   style={{
                     ...styles.checkItem,
                     borderColor: item.checked
@@ -722,7 +691,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                   <input
                     type="checkbox"
                     checked={item.checked}
-                    onChange={() => {}}
+                    onChange={() => toggleCheck(idx)}
                     style={styles.checkbox}
                   />
                   <span
@@ -822,9 +791,9 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                   }}
                 >
                   {normalizedPriority === 'HIGH'
-                    ? 'عالية (إلزام كامل: ٣ صور)'
+                    ? 'عالية / عاجلة'
                     : normalizedPriority === 'MEDIUM'
-                    ? 'متوسطة (إلزام أساسي)'
+                    ? 'متوسطة'
                     : 'منخفضة (مرنة)'}
                 </span>
 
@@ -884,7 +853,6 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                 'before',
                 beforeSlot,
                 beforeInputRef,
-                normalizedPriority === 'HIGH',
                 'image/*'
               )}
 
@@ -893,7 +861,6 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                 'after',
                 afterSlot,
                 afterInputRef,
-                normalizedPriority === 'HIGH',
                 'image/*'
               )}
 
@@ -902,7 +869,6 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                 'proof',
                 proofSlot,
                 proofInputRef,
-                normalizedPriority === 'HIGH',
                 'image/*,.pdf,.zip,.log,.txt'
               )}
             </div>
@@ -929,7 +895,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
                 <div>
                   <label style={styles.inputLabel}>
-                    الكوميت أو مسار الملفات {normalizedPriority !== 'LOW' && <span style={{ color: 'var(--accent-red)' }}>*</span>}
+                    الكوميت أو مسار الملفات (اختياري)
                   </label>
                   <input
                     type="text"
@@ -945,7 +911,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 6 }}>
                   <div>
                     <label style={styles.inputLabel}>
-                      الأرقام قبل / بعد <span style={{ color: 'var(--accent-red)' }}>*</span>
+                      الأرقام قبل / بعد (اختياري)
                     </label>
                     <input
                       type="text"
@@ -958,7 +924,7 @@ export const ApprovalGateModal: React.FC<ApprovalGateModalProps> = ({
 
                   <div>
                     <label style={styles.inputLabel}>
-                      نطاق ما لم يتم اختباره <span style={{ color: 'var(--accent-red)' }}>*</span>
+                      نطاق ما لم يتم اختباره (اختياري)
                     </label>
                     <input
                       type="text"
@@ -1383,14 +1349,6 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 11,
     fontWeight: 700,
     color: 'var(--text-primary)',
-  },
-  slotBadgeRequired: {
-    fontSize: 9.5,
-    fontWeight: 700,
-    color: 'var(--accent-red)',
-    backgroundColor: 'rgba(244, 63, 94, 0.12)',
-    padding: '1px 5px',
-    borderRadius: 3,
   },
   slotBadgeOptional: {
     fontSize: 9.5,
