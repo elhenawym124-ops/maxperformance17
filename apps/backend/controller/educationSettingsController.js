@@ -186,18 +186,7 @@ const DEFAULT_EDUCATION_TABS = [
     locked: false,
     iconName: "Building2"
   },
-  {
-    id: "flows",
-    key: "/admin/education/flows",
-    defaultLabelAr: "مسارات الرسايل والأتمتة",
-    defaultLabelEn: "Omnichannel Flows",
-    labelAr: "مسارات الرسايل والأتمتة",
-    labelEn: "Omnichannel Flows",
-    order: 9.8,
-    visible: true,
-    locked: false,
-    iconName: "GitBranch"
-  },
+  // flows left the menu 2026-12-28: what it saves drives no message.
   {
     id: "funnel",
     key: "/admin/education/funnel",

@@ -126,7 +126,7 @@ describe("sidebar dynamic education-settings integration", () => {
     const configWithoutDemo = getSidebarConfig(arT as any, makeUser("OWNER"), undefined, undefined, undefined, { enableDemoDay: false });
     const eduWithout = configWithoutDemo.find((s) => s.id === "education");
     expect(eduWithout?.items.find((i) => i.itemId === "education-branches")?.hidden).toBe(false);
-    expect(eduWithout?.items.find((i) => i.itemId === "education-flows")?.hidden).toBe(false);
+    expect(eduWithout?.items.find((i) => i.itemId === "education-flows")).toBeUndefined();
     expect(eduWithout?.items.find((i) => i.itemId === "education-reports")?.hidden).toBe(false);
     expect(eduWithout?.items.find((i) => i.itemId === "education-demo-day")?.hidden).toBe(true);
 
