@@ -8,7 +8,7 @@ const { execSync, spawnSync } = require('child_process');
 
 const TTL_DEFAULT_MIN = 90;
 // Work goes to `dev` (dev.maxp.online). `main` is the live site: only `go-live`
-// moves it, once the user has approved.
+// moves it, under the conditions in AGENTS.md section 5, rule 8.
 const DEFAULT_BRANCH = 'dev';
 
 function coordHome() {
@@ -395,7 +395,7 @@ if (cmd === 'status') {
   }
 } else if (cmd === 'go-live') {
   // Lists what is on `dev` and not live. `--push <commit>` ships the list that ended at
-  // that commit, so work that reached dev after the user approved waits for the next one.
+  // that commit, so work that reached dev after the list was read waits for the next one.
   const agent = flags.agent || defaultAgent();
   const git = (...args) => {
     const r = runGit(args, root);
@@ -408,7 +408,7 @@ if (cmd === 'status') {
   git('fetch', 'origin', 'main', 'dev');
   const tip = git('rev-parse', 'origin/dev');
   if (flags.push === true) {
-    console.error('GO-LIVE REFUSED: name the commit the user approved: --push <commit>. Run go-live without --push to see it.');
+    console.error('GO-LIVE REFUSED: name the commit to ship: --push <commit>. Run go-live without --push to see it.');
     process.exit(2);
   }
   let target = tip;
@@ -426,7 +426,7 @@ if (cmd === 'status') {
   }
   console.log(`${flags.push ? 'Shipping' : 'On dev and not live yet'}:\n${pending}`);
   if (!flags.push) {
-    console.log(`\nAfter the user approves this list: node scripts/agent-coord/coord.cjs go-live --agent <name> --push ${tip.slice(0, 10)}`);
+    console.log(`\nTo ship this list (conditions: AGENTS.md section 5, rule 8): node scripts/agent-coord/coord.cjs go-live --agent <name> --push ${tip.slice(0, 10)}`);
     process.exit(0);
   }
   const wholeDev = target === tip;
