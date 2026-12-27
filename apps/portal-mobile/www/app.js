@@ -30,8 +30,7 @@
       subtitle: 'أدخل كود المؤسسة أو ابحث بالاسم.',
       defaultPortal: 'parent',
       startPath: '/parent/login',
-      directPlatformPath: '/parent/login',
-      directPlatformLabel: 'تسجيل الدخول عبر الرقم على المنصة مباشرة (maxp.online)',
+      directPlatformLabel: 'الدخول بدون كود المؤسسة',
       lookupMode: 'required',
       lookupPlaceholder: 'كود المؤسسة (مثل SWAN01) أو الاسم…',
       apiBaseUrl: DEFAULT_API_BASE,
@@ -497,9 +496,18 @@
       pill.addEventListener('click', function () {
         state.selectedPortal = item.key;
         renderPortalPills();
+        updateDirectButton();
       });
       els.portalPills.appendChild(pill);
     });
+  }
+
+  // The phone sign-in of these two only knows whose customer it is from the company's own address.
+  function updateDirectButton() {
+    var needsCompany = state.selectedPortal === 'wholesale' || state.selectedPortal === 'customer';
+    var isPrimary = state.config.lookupMode === 'optional';
+    els.directPrimaryWrap.classList.toggle('hidden', needsCompany || !isPrimary);
+    els.directFallbackBtn.parentElement.classList.toggle('hidden', needsCompany || isPrimary);
   }
 
   function applyShellConfig(cfg) {
@@ -515,18 +523,11 @@
     els.appSubtitle.textContent = cfg.subtitle || '';
     els.lookupInput.placeholder = cfg.lookupPlaceholder || 'مثال: SWAN01';
     els.directFallbackBtn.textContent =
-      cfg.directPlatformLabel || 'تسجيل الدخول عبر الرقم على المنصة مباشرة (maxp.online)';
-
-    if (cfg.lookupMode === 'optional') {
-      els.directPrimaryWrap.classList.remove('hidden');
-      els.directPrimaryBtn.textContent = cfg.directPlatformLabel || 'فتح البوابة مباشرة';
-      els.directFallbackBtn.parentElement.classList.add('hidden');
-    } else {
-      els.directPrimaryWrap.classList.add('hidden');
-      els.directFallbackBtn.parentElement.classList.remove('hidden');
-    }
+      cfg.directPlatformLabel || 'الدخول بدون كود المؤسسة';
+    els.directPrimaryBtn.textContent = cfg.directPlatformLabel || 'فتح البوابة مباشرة';
 
     renderPortalPills();
+    updateDirectButton();
   }
 
   async function loadShellConfig() {
@@ -635,8 +636,7 @@
     });
 
     function openDirectPlatform() {
-      var directPath = state.config.directPlatformPath || '/parent/login';
-      navigateTo(DEFAULT_API_BASE + directPath);
+      navigateTo(DEFAULT_API_BASE + getPortalStartPath(state.selectedPortal));
     }
 
     els.directPrimaryBtn.addEventListener('click', openDirectPlatform);

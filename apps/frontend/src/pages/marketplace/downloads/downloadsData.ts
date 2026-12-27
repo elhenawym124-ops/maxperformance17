@@ -72,7 +72,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "مندوب الشحن",
     platform: "أندرويد (Android 8.0+)",
     platformEn: "Android APK",
-    version: "v1.1.0",
+    version: "v1.1.1",
     releaseDate: "2026-12",
     icon: Truck,
     summary: "تطبيق أندرويد المستقل لمناديب التوصيل؛ مسح باركود فائق السرعة بالكاميرا، مشاركة الموقع أثناء فتح التطبيق، إثبات التسليم بـ OTP، وحساب عهدة الكاش COD.",
@@ -147,7 +147,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "شحن وتتبع",
     platform: "أندرويد (Android 8.0+)",
     platformEn: "Android APK",
-    version: "v1.1.0",
+    version: "v1.1.1",
     releaseDate: "2026-12",
     icon: Package,
     summary: "تطبيق أندرويد للتجار والمستلمين؛ إضافة ومتابعة الطرود، تتبع حركة المندوب بالخريطة الحية، طلبات البيك أب، وكشوف حسابات الـ COD.",
@@ -202,6 +202,11 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       pairingNotes: "يدخل التاجر بحساب متجره، أو يدخل المشتري برقم هاتفه أو رقم البوليصة لمتابعة الشحنات.",
       changelog: [
+        {
+          version: "v1.1.1",
+          date: "2026-12",
+          changes: ["زر الدخول بدون كود المؤسسة يفتح البوابة المختارة."],
+        },
         {
           version: "v1.1.0",
           date: "2026-12",

@@ -132,8 +132,18 @@ test('package.json, capacitor.config.ts, AndroidManifest.xml, and www/app.js sat
   assert.equal(indexHtml.includes('id="updateDismissBtn"'), true);
 });
 
+function createMockClassList(initial = []) {
+  const classes = new Set(initial);
+  return {
+    add(c) { classes.add(c); },
+    remove(c) { classes.delete(c); },
+    toggle(c, on) { if (on) classes.add(c); else classes.delete(c); },
+    contains(c) { return classes.has(c); },
+  };
+}
+
 function createMockElement(id) {
-  const classes = new Set(
+  const classList = createMockClassList(
     id === 'updateBanner' || id === 'offlineBanner' || id === 'savedView' || id === 'statusMsg' || id === 'portalPickerWrap' || id === 'directPrimaryWrap'
       ? ['hidden']
       : [],
@@ -147,13 +157,9 @@ function createMockElement(id) {
     disabled: false,
     innerHTML: '',
     children: [],
-    parentElement: { classList: { add() {}, remove() {} } },
+    parentElement: { classList: createMockClassList() },
     style: { setProperty() {} },
-    classList: {
-      add(c) { classes.add(c); },
-      remove(c) { classes.delete(c); },
-      contains(c) { return classes.has(c); },
-    },
+    classList,
     setAttribute(k, v) { attrs[k] = String(v); },
     getAttribute(k) { return attrs[k]; },
     addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
@@ -163,63 +169,65 @@ function createMockElement(id) {
   };
 }
 
-test('www/app.js non-blocking version banner shows on newer https release, dismisses, and ignores errors silently', async () => {
+const PARENT_ONLY = {
+  flavor: 'portal',
+  portals: [{ key: 'parent', label: 'ولي الأمر', loginPath: '/parent/login' }],
+};
+
+async function runScenario(versionResponseImpl, shellConfig = PARENT_ONLY) {
   const appJs = fs.readFileSync(path.join(ROOT_DIR, 'www', 'app.js'), 'utf8');
+  const ids = [
+    'metaThemeColor', 'offlineBanner', 'retryBtn', 'updateBanner', 'updateTitle',
+    'updateDownloadLink', 'updateDismissBtn', 'savedView', 'savedAvatar', 'savedCodeBadge',
+    'savedTitle', 'savedSubtitle', 'openSavedBtn', 'switchTenantBtn', 'connectView',
+    'flavorBadge', 'appTitle', 'appSubtitle', 'directPrimaryWrap', 'directPrimaryBtn',
+    'lookupForm', 'lookupInput', 'lookupBtn', 'portalPickerWrap', 'portalPills',
+    'statusMsg', 'resultsList', 'directFallbackBtn',
+  ];
+  const elements = Object.fromEntries(ids.map((id) => [id, createMockElement(id)]));
+  const windowObj = {
+    location: { search: '', replace(url) { elements.openedUrl = url; } },
+    localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
+    addEventListener() {},
+    Capacitor: null,
+  };
+  const sandbox = {
+    window: windowObj,
+    document: {
+      title: '',
+      documentElement: { style: { setProperty() {} } },
+      getElementById(id) { return elements[id] || null; },
+      createElement(tag) { return createMockElement(tag); },
+    },
+    navigator: { onLine: true },
+    AbortController,
+    URL,
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    encodeURIComponent,
+    fetch: async (url) => {
+      if (url === 'shell-config.json') {
+        return {
+          ok: true,
+          json: async () => shellConfig,
+        };
+      }
+      if (String(url).includes('/api/v1/app/version/android?app=')) {
+        return versionResponseImpl();
+      }
+      throw new Error('Unexpected fetch: ' + url);
+    },
+  };
+  sandbox.window.window = sandbox.window;
+  vm.runInNewContext(appJs, sandbox);
+  await new Promise((r) => setTimeout(r, 30));
+  return elements;
+}
+
+test('www/app.js non-blocking version banner shows on newer https release, dismisses, and ignores errors silently', async () => {
   const sizeBytes = getDirectorySizeBytes(path.join(ROOT_DIR, 'www'));
   assert.ok(sizeBytes < 80 * 1024, `www/ size (${sizeBytes} B) must stay < 80 KB`);
-
-  async function runScenario(versionResponseImpl) {
-    const ids = [
-      'metaThemeColor', 'offlineBanner', 'retryBtn', 'updateBanner', 'updateTitle',
-      'updateDownloadLink', 'updateDismissBtn', 'savedView', 'savedAvatar', 'savedCodeBadge',
-      'savedTitle', 'savedSubtitle', 'openSavedBtn', 'switchTenantBtn', 'connectView',
-      'flavorBadge', 'appTitle', 'appSubtitle', 'directPrimaryWrap', 'directPrimaryBtn',
-      'lookupForm', 'lookupInput', 'lookupBtn', 'portalPickerWrap', 'portalPills',
-      'statusMsg', 'resultsList', 'directFallbackBtn',
-    ];
-    const elements = Object.fromEntries(ids.map((id) => [id, createMockElement(id)]));
-    const windowObj = {
-      location: { search: '', replace() {} },
-      localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
-      addEventListener() {},
-      Capacitor: null,
-    };
-    const sandbox = {
-      window: windowObj,
-      document: {
-        title: '',
-        documentElement: { style: { setProperty() {} } },
-        getElementById(id) { return elements[id] || null; },
-        createElement(tag) { return createMockElement(tag); },
-      },
-      navigator: { onLine: true },
-      AbortController,
-      URL,
-      URLSearchParams,
-      setTimeout,
-      clearTimeout,
-      encodeURIComponent,
-      fetch: async (url) => {
-        if (url === 'shell-config.json') {
-          return {
-            ok: true,
-            json: async () => ({
-              flavor: 'portal',
-              portals: [{ key: 'parent', label: 'ولي الأمر', loginPath: '/parent/login' }],
-            }),
-          };
-        }
-        if (String(url).includes('/api/v1/app/version/android?app=portal')) {
-          return versionResponseImpl();
-        }
-        throw new Error('Unexpected fetch: ' + url);
-      },
-    };
-    sandbox.window.window = sandbox.window;
-    vm.runInNewContext(appJs, sandbox);
-    await new Promise((r) => setTimeout(r, 30));
-    return elements;
-  }
 
   // Case 1: newer version with https:// URL shows banner and dismiss button hides it
   const el1 = await runScenario(async () => ({
@@ -256,6 +264,27 @@ test('www/app.js non-blocking version banner shows on newer https release, dismi
     }),
   }));
   assert.equal(el3.updateBanner.classList.contains('hidden'), true);
+});
+
+test('the direct button opens the chosen portal and is hidden when that portal needs a company', async () => {
+  for (const config of Object.values(FLAVORS)) {
+    const page = await runScenario(async () => ({ ok: false }), config);
+    const [shown, spare] = config.lookupMode === 'optional'
+      ? [page.directPrimaryWrap, page.directFallbackBtn.parentElement]
+      : [page.directFallbackBtn.parentElement, page.directPrimaryWrap];
+    const button = config.lookupMode === 'optional' ? page.directPrimaryBtn : page.directFallbackBtn;
+
+    for (const portal of config.portals) {
+      // Every render adds a fresh set of choices, so the last one with this label is the live one.
+      page.portalPills.children.filter((pill) => pill.textContent === portal.label).at(-1)?.trigger('click');
+      const needsCompany = ['wholesale', 'customer'].includes(portal.key);
+      assert.equal(shown.classList.contains('hidden'), needsCompany, `${config.flavor}/${portal.key}`);
+      assert.equal(spare.classList.contains('hidden'), true);
+      if (needsCompany) continue;
+      button.trigger('click');
+      assert.equal(page.openedUrl, 'https://maxp.online' + portal.loginPath);
+    }
+  }
 });
 
 test('push is left out of builds that have no Firebase settings', () => {
