@@ -6,7 +6,6 @@ import {
   Layers,
   MapPin,
   MessageCircle,
-  Play,
   Plus,
   Search,
   Settings2,
@@ -21,8 +20,6 @@ import {
 import type {
   DemoDayEvent,
   DemoLeadDistributionResponse,
-  DemoLeadDistributionSettings,
-  DemoLeadDistributionStrategy,
   RegistrationFollowUpStatus,
   RegistrationKind,
   UnifiedRegistrationItem,
@@ -36,6 +33,7 @@ interface RegistrationsTrackingViewProps {
   demoDays: DemoDayEvent[];
   branches: Array<{ id: string; name: string }>;
   distributionData?: DemoLeadDistributionResponse | null;
+  onOpenDistributionSettings?: () => void;
   onUpdateFollowUp: (
     kind: RegistrationKind,
     id: string,
@@ -52,8 +50,6 @@ interface RegistrationsTrackingViewProps {
     branchId?: string;
     notes?: string;
   }) => Promise<void>;
-  onSaveDistributionSettings?: (patch: Partial<DemoLeadDistributionSettings>) => Promise<void>;
-  onRunDistribution?: () => Promise<void>;
   onAssignAssignee?: (kind: RegistrationKind, id: string, assignedToId: string | null) => Promise<void>;
   onQuickCreateDemoDay: (requestIdsToAssign: string[]) => void;
   onOpenDemoDay?: (demoDayId: string) => void;
@@ -133,12 +129,11 @@ export function RegistrationsTrackingView({
   demoDays,
   branches,
   distributionData = null,
+  onOpenDistributionSettings,
   onUpdateFollowUp,
   onAssignRequests,
   onDeleteRequest,
   onCreateRequest,
-  onSaveDistributionSettings,
-  onRunDistribution,
   onAssignAssignee,
   onQuickCreateDemoDay,
   onOpenDemoDay,
@@ -154,17 +149,6 @@ export function RegistrationsTrackingView({
   const [assigning, setAssigning] = useState<boolean>(false);
   const [updatingRowKey, setUpdatingRowKey] = useState<string | null>(null);
   const [updatingAssigneeKey, setUpdatingAssigneeKey] = useState<string | null>(null);
-
-  // Auto lead distribution modal state
-  const [distModalOpen, setDistModalOpen] = useState<boolean>(false);
-  const [distEnabled, setDistEnabled] = useState<boolean>(false);
-  const [distStrategy, setDistStrategy] = useState<DemoLeadDistributionStrategy>("ROUND_ROBIN");
-  const [distUserIds, setDistUserIds] = useState<string[]>([]);
-  const [distBranchUsers, setDistBranchUsers] = useState<Record<string, string[]>>({});
-  const [distNotify, setDistNotify] = useState<boolean>(true);
-  const [distSyncCustomer, setDistSyncCustomer] = useState<boolean>(true);
-  const [savingDist, setSavingDist] = useState<boolean>(false);
-  const [runningDist, setRunningDist] = useState<boolean>(false);
 
   // Quick add waitlist request modal state
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
@@ -239,65 +223,6 @@ export function RegistrationsTrackingView({
   }, [allItems, kindFilter, statusFilter, programFilter, assigneeFilter, search]);
 
   const staffList = distributionData?.staff || [];
-  const distConfig = distributionData?.config;
-
-  const openDistributionModal = () => {
-    setDistEnabled(Boolean(distConfig?.enabled));
-    setDistStrategy(distConfig?.strategy || "ROUND_ROBIN");
-    setDistUserIds(distConfig?.assigneeUserIds || []);
-    setDistBranchUsers(distConfig?.branchAssignees || {});
-    setDistNotify(distConfig?.notifyAssignee !== false);
-    setDistSyncCustomer(distConfig?.syncCustomerOwner !== false);
-    setDistModalOpen(true);
-  };
-
-  const toggleDistUser = (userId: string) => {
-    setDistUserIds((prev) =>
-      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
-    );
-  };
-
-  const toggleDistBranchUser = (branchId: string, userId: string) => {
-    setDistBranchUsers((prev) => {
-      const current = prev[branchId] || [];
-      const nextList = current.includes(userId)
-        ? current.filter((id) => id !== userId)
-        : [...current, userId];
-      const next = { ...prev };
-      if (nextList.length) next[branchId] = nextList;
-      else delete next[branchId];
-      return next;
-    });
-  };
-
-  const handleSaveDistribution = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!onSaveDistributionSettings) return;
-    setSavingDist(true);
-    try {
-      await onSaveDistributionSettings({
-        enabled: distEnabled,
-        strategy: distStrategy,
-        assigneeUserIds: distUserIds,
-        branchAssignees: distBranchUsers,
-        notifyAssignee: distNotify,
-        syncCustomerOwner: distSyncCustomer,
-      });
-      setDistModalOpen(false);
-    } finally {
-      setSavingDist(false);
-    }
-  };
-
-  const handleRunDistributionNow = async () => {
-    if (!onRunDistribution) return;
-    setRunningDist(true);
-    try {
-      await onRunDistribution();
-    } finally {
-      setRunningDist(false);
-    }
-  };
 
   const handleAssigneeChange = async (item: UnifiedRegistrationItem, nextUserId: string) => {
     if (!onAssignAssignee) return;
@@ -544,26 +469,14 @@ export function RegistrationsTrackingView({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {onSaveDistributionSettings && (
+              {onOpenDistributionSettings && (
                 <button
                   type="button"
-                  onClick={openDistributionModal}
-                  className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border transition-colors ${
-                    distConfig?.enabled
-                      ? "border-success/40 bg-success/10 text-success hover:bg-success/20"
-                      : "border-border bg-background text-foreground hover:bg-muted"
-                  }`}
+                  onClick={onOpenDistributionSettings}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
                 >
                   <Settings2 className="w-3.5 h-3.5" />
-                  <span>
-                    {distConfig?.enabled
-                      ? isEn
-                        ? "Auto-Distribute: ON"
-                        : "التوزيع التلقائي: مفعّل"
-                      : isEn
-                      ? "Auto Lead Distribution"
-                      : "التوزيع التلقائي للـ Leads"}
-                  </span>
+                  <span>{isEn ? "Auto Distribution" : "التوزيع التلقائي"}</span>
                 </button>
               )}
               <button
@@ -1078,230 +991,6 @@ export function RegistrationsTrackingView({
                   : isEn
                   ? "Save Request"
                   : "حفظ الطلب"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Auto Lead Distribution Settings Modal */}
-      {distModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setDistModalOpen(false)}
-        >
-          <form
-            onSubmit={handleSaveDistribution}
-            onClick={(e) => e.stopPropagation()}
-            dir={isEn ? "ltr" : "rtl"}
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-card shadow-xl p-4 space-y-4"
-          >
-            <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
-              <div>
-                <h3 className="text-sm font-bold text-foreground">
-                  {isEn ? "Demo Day Auto Lead Distribution" : "إعدادات التوزيع التلقائي للـ Leads في الديمو داي"}
-                </h3>
-                <p className="text-[11px] text-muted-foreground">
-                  {isEn
-                    ? "Automatically assign incoming Demo Day bookings and waitlist requests across your team or branches."
-                    : "توزيع الحجوزات وطلبات الانتظار الواردة تلقائياً على فريق المبيعات أو حسب الفرع مع إشعار فوري للمسؤول وربط الـ CRM."}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDistModalOpen(false)}
-                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={distEnabled}
-                  onChange={(e) => setDistEnabled(e.target.checked)}
-                  className="rounded border-border"
-                />
-                <span>{isEn ? "Enable automatic lead distribution" : "تفعيل التوزيع التلقائي للـ Leads الجدد"}</span>
-              </label>
-
-              {onRunDistribution && (
-                <button
-                  type="button"
-                  disabled={runningDist || (distUserIds.length === 0 && Object.keys(distBranchUsers).length === 0)}
-                  onClick={handleRunDistributionNow}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>
-                    {runningDist
-                      ? isEn
-                        ? "Distributing…"
-                        : "جاري التوزيع…"
-                      : isEn
-                      ? `Distribute Unassigned (${distributionData?.unassignedCount ?? 0})`
-                      : `توزيع غير المعيّنين الآن (${distributionData?.unassignedCount ?? 0})`}
-                  </span>
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">
-                  {isEn ? "Distribution Strategy" : "آلية التوزيع"}
-                </label>
-                <select
-                  value={distStrategy}
-                  onChange={(e) => setDistStrategy(e.target.value as DemoLeadDistributionStrategy)}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-2.5 text-xs"
-                >
-                  <option value="ROUND_ROBIN">{isEn ? "Round Robin (Balanced turn)" : "توزيع دوري بالتناوب (Round Robin)"}</option>
-                  <option value="LEAST_LOAD">{isEn ? "Least Active Load" : "الأقل حملاً (Least Load)"}</option>
-                  <option value="BRANCH_ROUND_ROBIN">{isEn ? "Branch-based + Round Robin" : "حسب الفرع مع التناوب (Branch Round Robin)"}</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col justify-end gap-1.5 text-xs">
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={distNotify}
-                    onChange={(e) => setDistNotify(e.target.checked)}
-                    className="rounded border-border"
-                  />
-                  <span>{isEn ? "Notify assigned staff immediately" : "إشعار الموظف فوراً عند الإسناد"}</span>
-                </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={distSyncCustomer}
-                    onChange={(e) => setDistSyncCustomer(e.target.checked)}
-                    className="rounded border-border"
-                  />
-                  <span>{isEn ? "Sync CRM Customer Owner" : "تحديث مسؤول العميل في الـ CRM تلقائياً"}</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-foreground">
-                  {isEn ? `Default Sales / Follow-up Pool (${distUserIds.length} selected)` : `قائمة الفريق الافتراضية (${distUserIds.length} محدد)`}
-                </label>
-                {staffList.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDistUserIds(distUserIds.length === staffList.length ? [] : staffList.map((s) => s.id))
-                    }
-                    className="text-[11px] font-semibold text-primary hover:underline"
-                  >
-                    {distUserIds.length === staffList.length
-                      ? isEn
-                        ? "Clear all"
-                        : "إلغاء الكل"
-                      : isEn
-                      ? "Select all"
-                      : "تحديد الكل"}
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto rounded-xl border border-border/70 p-2.5 bg-background">
-                {staffList.length === 0 ? (
-                  <div className="col-span-2 text-xs text-muted-foreground py-3 text-center">
-                    {isEn ? "No active staff members found." : "لا يوجد موظفون نشطون في الشركة حالياً."}
-                  </div>
-                ) : (
-                  staffList.map((rep) => (
-                    <label
-                      key={rep.id}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/50 cursor-pointer text-xs"
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <input
-                          type="checkbox"
-                          checked={distUserIds.includes(rep.id)}
-                          onChange={() => toggleDistUser(rep.id)}
-                          className="rounded border-border"
-                        />
-                        <span className="truncate font-medium text-foreground">{rep.name}</span>
-                      </span>
-                      <span className="shrink-0 text-[10px] font-mono text-muted-foreground">
-                        {rep.activeLoad} {isEn ? "active" : "نشط"}
-                      </span>
-                    </label>
-                  ))
-                )}
-              </div>
-            </div>
-
-            {distStrategy === "BRANCH_ROUND_ROBIN" && branches.length > 0 && (
-              <div className="space-y-2 border-t border-border/70 pt-3">
-                <div className="text-xs font-semibold text-foreground">
-                  {isEn ? "Per-Branch Assignee Pools (falls back to default pool if empty)" : "تخصيص الفريق لكل فرع (يعود للقائمة الافتراضية إذا ترك فارغاً)"}
-                </div>
-                <div className="space-y-2 max-h-48 overflow-y-auto">
-                  {branches.map((br) => {
-                    const selectedForBranch = distBranchUsers[br.id] || [];
-                    return (
-                      <div key={br.id} className="rounded-xl border border-border/70 p-2.5 space-y-1.5">
-                        <div className="text-xs font-bold text-foreground">
-                          {br.name} ({selectedForBranch.length})
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {staffList.map((rep) => {
-                            const checked = selectedForBranch.includes(rep.id);
-                            return (
-                              <label
-                                key={`${br.id}:${rep.id}`}
-                                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${
-                                  checked
-                                    ? "border-primary/40 bg-primary/10 text-primary font-semibold"
-                                    : "border-border bg-background text-muted-foreground"
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleDistBranchUser(br.id, rep.id)}
-                                  className="rounded border-border"
-                                />
-                                <span>{rep.name}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/70">
-              <button
-                type="button"
-                onClick={() => setDistModalOpen(false)}
-                className="h-9 px-3 rounded-lg border border-border text-xs font-semibold text-muted-foreground hover:bg-muted"
-              >
-                {isEn ? "Cancel" : "إلغاء"}
-              </button>
-              <button
-                type="submit"
-                disabled={savingDist}
-                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-50"
-              >
-                {savingDist
-                  ? isEn
-                    ? "Saving…"
-                    : "جاري الحفظ…"
-                  : isEn
-                  ? "Save & Approve"
-                  : "حفظ واعتماد"}
               </button>
             </div>
           </form>
