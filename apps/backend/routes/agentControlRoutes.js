@@ -1558,6 +1558,17 @@ router.post('/desktop/register', async (req, res) => {
   }
 });
 
+router.post('/desktop/unregister', async (req, res) => {
+  try {
+    const companyId = await resolveVerifiedDesktopCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+    const removed = await agentDesktopBridgeService.signOutBridge({ companyId, deviceId: req.body?.deviceId, userId: req.user?.id });
+    return res.json({ success: true, removed });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 router.get('/desktop/status', async (req, res) => {
   try {
     const companyId = await resolveVerifiedDesktopCompanyId(req);
