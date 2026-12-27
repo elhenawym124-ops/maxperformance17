@@ -221,6 +221,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                       <UnifiedMessageBubble
                         key={msg.id}
                         message={msg}
+                        agentName={agentName}
                         face={<AgentFace agent={agent} size={28} mood={msg.streaming ? "busy" : "ready"} />}
                         isLastAgentMessage={msg.id === lastAgentMsgId}
                         onQuickAction={(prompt) => void sendMessage(prompt)}

@@ -1,6 +1,6 @@
 {
   "name": "maxp-agent-studio",
-  "version": "3.6.1",
+  "version": "3.6.2",
   "description": "MaxP Agent Studio — Desktop client for each company's AI agents: live chat, sessions and approvals",
   "main": "dist/main/main/main.js",
   "author": "MaxP",
@@ -31,6 +31,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "electron-updater": "^6.3.9",
+    "jspdf": "^4.2.1",
     "sonner": "1.7.4",
     "tailwind-merge": "2.6.0"
   },

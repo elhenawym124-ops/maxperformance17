@@ -206,6 +206,8 @@ export interface ElectronAPI {
     savePdf(name: string, html: string): Promise<Result<{ saved: boolean }>>;
     /** Saves tabular data as a UTF-8 BOM CSV file that opens cleanly in Excel. */
     saveCsv(name: string, headers: string[], rows: string[][]): Promise<Result<{ saved: boolean }>>;
+    /** Saves a rendered chat export (PNG image or PDF) where the user chooses. */
+    saveExport(name: string, extension: 'png' | 'pdf', dataUrl: string): Promise<Result<{ saved: boolean }>>;
     onNotificationClicked(callback: (payload: Record<string, unknown>) => void): Unsubscribe;
   };
   localWorkspace: {

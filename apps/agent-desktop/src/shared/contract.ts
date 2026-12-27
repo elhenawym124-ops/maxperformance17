@@ -664,6 +664,7 @@ export const IPC = {
   OS_SAVE_PAGE: 'os:save-page',
   OS_SAVE_PDF: 'os:save-pdf',
   OS_SAVE_CSV: 'os:save-csv',
+  OS_SAVE_EXPORT: 'os:save-export',
 
   LOCAL_WORKSPACE_PICK: 'local-workspace:pick',
   LOCAL_WORKSPACE_LIST: 'local-workspace:list',
