@@ -1,3 +1,5 @@
+import { findAiSection } from "../../../config/superAdminAiSections";
+
 const normalizeSidebarPath = (value: string) => {
   const [rawPathname = "/", rawSearch = ""] = value.split("?");
   const pathname = rawPathname.replace(/\/+$/, "") || "/";
@@ -35,6 +37,12 @@ export const isSidebarPathActive = (
 ): boolean => {
   const current = normalizeAgencyRoute(normalizeSidebarPath(currentPath));
   const target = normalizeSidebarPath(targetPath);
+
+  // Every page of a platform AI section lights up the section's one menu entry.
+  if (findAiSection(current.pathname, current.search)?.section.tabs[0].path === targetPath) {
+    return true;
+  }
+
   const taskStandalonePages = [
     "/tasks/projects",
     "/tasks/categories",

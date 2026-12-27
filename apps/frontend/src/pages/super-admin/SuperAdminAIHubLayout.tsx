@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useLayoutEffect } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { Bot, Building2 } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Navigate, useSearchParams } from "react-router-dom";
+import { Building2 } from "lucide-react";
 import { apiClient } from "../../services/apiClient";
+import { useAuth } from "../../hooks/useAuthSimple";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 
 const AgentSkillsPage = React.lazy(() => import("../admin/AgentSkillsPage"));
 const AgentToolsPage = React.lazy(() => import("../admin/AgentToolsPage"));
 const AgenticRAGLab = React.lazy(() => import("../admin/AgenticRAGLab"));
-const SuperAdminAiIncidentsPage = React.lazy(() => import("./ai-incidents/SuperAdminAiIncidentsPage"));
+const CapabilityCoveragePage = React.lazy(() => import("../admin/CapabilityCoveragePage"));
+const AgentTestTab = React.lazy(() => import("./AgentTestTab"));
 const SuperAdminPlatformEscalationsPage = React.lazy(
   () => import("./platform-escalations/SuperAdminPlatformEscalationsPage")
 );
@@ -17,152 +19,84 @@ interface Company {
   name: string;
 }
 
-const TABS = [
-  { key: "skills", labelKey: "aiHub.tabs.skills", labelDefault: "المهارات", needsCompany: false },
-  { key: "tools", labelKey: "aiHub.tabs.tools", labelDefault: "الأدوات", needsCompany: false },
-  { key: "incidents", labelKey: "aiHub.tabs.incidents", labelDefault: "رصد أعطال الأدوات", needsCompany: false },
-  { key: "platform-requests", labelKey: "aiHub.tabs.platformRequests", labelDefault: "طلبات وتقييمات المنصة", needsCompany: false },
-  { key: "rag", labelKey: "aiHub.tabs.rag", labelDefault: "مختبر RAG", needsCompany: true },
-] as const;
+/** These work on one company, always the one the picker shows. */
+const COMPANY_TABS: Record<string, React.ComponentType<{ companyId: string }>> = {
+  tools: AgentToolsPage,
+  skills: AgentSkillsPage,
+  test: AgentTestTab,
+  rag: AgenticRAGLab,
+};
 
+const PLATFORM_TABS: Record<string, React.ComponentType> = {
+  review: CapabilityCoveragePage,
+  "platform-requests": SuperAdminPlatformEscalationsPage,
+};
+
+/** The tabs themselves are drawn by AiSectionTabs from superAdminAiSections. */
 export default function SuperAdminAIHubLayout() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { t } = useTranslation();
-  const activeTab = (searchParams.get("tab") || "skills") as "skills" | "tools" | "incidents" | "platform-requests" | "rag";
-  const currentTabMeta = TABS.find((t) => t.key === activeTab) ?? TABS[0];
-
+  const [searchParams] = useSearchParams();
+  const tab = searchParams.get("tab") || "tools";
+  const { user } = useAuth();
   const [companies, setCompanies] = useState<Company[]>([]);
-  const [selectedCompanyId, setSelectedCompanyId] = useState("");
-  const [loadingCompanies, setLoadingCompanies] = useState(false);
-  const [companiesError, setCompaniesError] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [pickedId, setPickedId] = useState("");
+  const companyId = pickedId || user?.companyId || "";
 
-  useEffect(() => {
-    if (!currentTabMeta.needsCompany || companies.length > 0) return;
-    (async () => {
-      setLoadingCompanies(true);
-      setCompaniesError("");
-      try {
-        const { data } = await apiClient.get("/super-admin/companies/quick-list");
-        if (data.success) setCompanies(data.companies);
-        else setCompaniesError(data.message || t("aiHub.loadCompaniesFailed"));
-      } catch {
-        setCompaniesError(t("aiHub.loadCompaniesError"));
-      }
-      finally { setLoadingCompanies(false); }
-    })();
-  }, [currentTabMeta.needsCompany, companies.length, t]);
-
-  useLayoutEffect(() => {
-    const appShellContent = document.querySelector<HTMLElement>(".app-shell-content");
-    if (appShellContent) {
-      appShellContent.style.overflow = "hidden";
-      appShellContent.style.padding = "0";
-      appShellContent.style.display = "flex";
-      appShellContent.style.flexDirection = "column";
+  const loadCompanies = useCallback(async () => {
+    setFailed(false);
+    try {
+      const { data } = await apiClient.get<{ success: boolean; companies?: Company[] }>("/super-admin/companies/quick-list");
+      if (!data.success) throw new Error("companies");
+      setCompanies(data.companies || []);
+    } catch {
+      setFailed(true);
     }
-    return () => {
-      if (appShellContent) {
-        appShellContent.style.overflow = "";
-        appShellContent.style.padding = "";
-      }
-    };
   }, []);
 
+  useEffect(() => { void loadCompanies(); }, [loadCompanies]);
+
+  if (tab === "incidents") return <Navigate to="/super-admin/ai-incidents" replace />;
+
+  const PlatformTab = PLATFORM_TABS[tab];
+  const CompanyTab = COMPANY_TABS[tab] || AgentToolsPage;
+
   return (
-    <div className="w-full flex flex-col flex-1 min-h-0 overflow-hidden" dir="rtl">
-      {/* Sticky top nav - Linear Single Chassis */}
-      <div className="border-b border-border/60 bg-card/60 backdrop-blur sticky top-0 z-40 px-4 py-2.5">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg border border-border/80 bg-muted/20 flex items-center justify-center text-foreground shrink-0 shadow-xs">
-              <Bot className="size-4 text-primary" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-bold tracking-tight text-foreground">
-                  مركز الذكاء الاصطناعي — الإدارة المركزية
-                </h1>
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
-                  AI Hub Super
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                إدارة المهارات، الأدوات المركزية، مراقبة الأعطال اللحظية، ومختبر الذاكرة والـ RAG
-              </p>
-            </div>
-          </div>
-
-          {/* Tab buttons */}
-          <div className="flex items-center gap-1 bg-muted/30 p-0.5 rounded-lg border border-border/70 overflow-x-auto no-scrollbar">
-            {TABS.map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setSearchParams({ tab: tab.key })}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-all shrink-0 cursor-pointer ${
-                  activeTab === tab.key
-                    ? "bg-background text-foreground font-semibold shadow-xs border border-border/60"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {t(tab.labelKey, tab.labelDefault)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Company selector — shown only for tabs needing it */}
-        {currentTabMeta.needsCompany && (
-          <div className="flex items-center gap-2.5 mt-2.5 pt-2.5 border-t border-border/50">
-            <Building2 className="size-3.5 text-muted-foreground shrink-0" />
-            <span className="text-xs font-medium text-foreground">{t("aiHub.company")}:</span>
-            {loadingCompanies ? (
-              <span className="text-xs font-mono text-muted-foreground">{t("common.loading")}</span>
-            ) : companiesError ? (
-              <span className="text-xs text-destructive">{companiesError}</span>
-            ) : (
-              <select
-                value={selectedCompanyId}
-                onChange={(e) => setSelectedCompanyId(e.target.value)}
-                className="h-7.5 rounded-lg border border-border/70 bg-background/50 px-2.5 text-xs min-w-[200px] text-foreground font-mono focus:outline-hidden focus:ring-1 focus:ring-primary"
-              >
-                <option value="">{t("aiHub.selectCompany")}</option>
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+    <div className="w-full" dir="rtl">
+      {!PlatformTab && (
+        <div className="flex flex-wrap items-center gap-2 px-3 pb-2 sm:px-5">
+          <label htmlFor="ai-hub-company" className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+            <Building2 className="size-3.5 text-muted-foreground" />
+            الشركة
+          </label>
+          <select
+            id="ai-hub-company"
+            value={companyId}
+            onChange={(e) => setPickedId(e.target.value)}
+            className="h-9 min-w-[200px] rounded-lg border border-border/70 bg-background px-2.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+          >
+            {!companies.some((c) => c.id === companyId) && (
+              <option value={companyId}>{(companyId === user?.companyId && user?.company?.name) || "اختر شركة"}</option>
             )}
-          </div>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          {failed && (
+            <button type="button" onClick={() => void loadCompanies()} className="cursor-pointer text-xs font-semibold text-destructive active:scale-[0.97]">
+              تعذر تحميل الشركات، إعادة المحاولة
+            </button>
+          )}
+        </div>
+      )}
+      <React.Suspense fallback={<div className="flex h-[350px] items-center justify-center"><LoadingSpinner size="lg" /></div>}>
+        {PlatformTab ? (
+          <PlatformTab />
+        ) : companyId ? (
+          <CompanyTab key={companyId} companyId={companyId} />
+        ) : (
+          <div className="flex h-64 items-center justify-center text-xs text-muted-foreground">اختر شركة</div>
         )}
-      </div>
-
-      {/* Content area */}
-      <div className="flex-1 bg-background/50 overflow-y-auto p-3 sm:p-4">
-        <React.Suspense
-          fallback={
-            <div className="flex h-[350px] items-center justify-center">
-              <div className="animate-spin rounded-full size-7 border-b-2 border-primary" />
-            </div>
-          }
-        >
-          {activeTab === "skills" && (
-            <AgentSkillsPage key={selectedCompanyId || "no-company"} companyId={selectedCompanyId || undefined} />
-          )}
-          {activeTab === "tools" && (
-            <AgentToolsPage key={selectedCompanyId || "no-company"} companyId={selectedCompanyId || undefined} />
-          )}
-          {activeTab === "incidents" && (
-            <SuperAdminAiIncidentsPage />
-          )}
-          {activeTab === "platform-requests" && (
-            <SuperAdminPlatformEscalationsPage />
-          )}
-          {activeTab === "rag" && (
-            selectedCompanyId
-              ? <AgenticRAGLab key={selectedCompanyId} companyId={selectedCompanyId} />
-              : <div className="flex h-64 items-center justify-center text-xs font-mono text-muted-foreground">{t("aiHub.selectCompanyForRag")}</div>
-          )}
-        </React.Suspense>
-      </div>
+      </React.Suspense>
     </div>
   );
 }

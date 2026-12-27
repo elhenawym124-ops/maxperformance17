@@ -21,6 +21,8 @@ export interface SidebarItem {
   requiredPermissions?: string[];
   itemId?: string;
   groupLabel?: string;
+  /** Extra words the menu search finds this item by. */
+  keywords?: string;
 }
 
 export interface SidebarSection {
