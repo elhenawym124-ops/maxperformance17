@@ -448,6 +448,26 @@ const sendBufferWithRange = (req, res, buffer, contentType, statusCode = 200) =>
   return res.status(statusCode).send(buffer);
 };
 
+// Remote types that open in the browser. Anything else is sent as a download.
+const INLINE_REMOTE_CONTENT_TYPE =
+  /^(?:image\/svg\+xml|(?:image|audio|video)\/[\w.-]+|application\/pdf)\s*(?:;[^,]*)?$/i;
+
+const setSvgSandboxHeaders = (res, contentType) => {
+  if (String(contentType).toLowerCase().includes("svg")) {
+    res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+  }
+};
+
+const setRemoteTypeHeaders = (res, contentType) => {
+  res.setHeader("Content-Type", contentType);
+  setSvgSandboxHeaders(res, contentType);
+  if (!INLINE_REMOTE_CONTENT_TYPE.test(contentType)) {
+    res.setHeader("Content-Disposition", "attachment");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+  }
+};
+
 const sendLocalFileResponse = async (req, res, filePath, transformOptions) => {
   const ext = path.extname(filePath).toLowerCase();
   const mimeMap = {
@@ -471,6 +491,7 @@ const sendLocalFileResponse = async (req, res, filePath, transformOptions) => {
   };
   const originalContentType = mimeMap[ext] || "application/octet-stream";
   const hasExplicitTransform = Boolean(transformOptions?.shouldTransform);
+  setSvgSandboxHeaders(res, originalContentType);
 
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
@@ -868,11 +889,7 @@ const sendRemoteResponse = async (
       );
       res.setHeader("Content-Type", `image/${transformOptions.format}`);
     } else {
-      if (String(contentType).toLowerCase().includes("svg")) {
-        res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-        res.setHeader("X-Content-Type-Options", "nosniff");
-      }
-      res.setHeader("Content-Type", contentType);
+      setRemoteTypeHeaders(res, contentType);
     }
     return res.status(200).end();
   }
@@ -945,12 +962,7 @@ const sendRemoteResponse = async (
     ? `image/${transformOptions.format}`
     : contentType;
 
-  if (String(finalContentType).toLowerCase().includes("svg")) {
-    res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-  }
-
-  res.setHeader("Content-Type", finalContentType);
+  setRemoteTypeHeaders(res, finalContentType);
   if (!shouldTransform) {
     return sendBufferWithRange(req, res, responseBuffer, contentType, 200);
   }
@@ -981,7 +993,7 @@ const sendRemoteResponse = async (
       format: transformOptions.format,
       message: error?.message,
     });
-    res.setHeader("Content-Type", contentType);
+    setRemoteTypeHeaders(res, contentType);
     res.setHeader("Cache-Control", defaultCacheControl);
     return sendBufferWithRange(req, res, responseBuffer, contentType, 200);
   }

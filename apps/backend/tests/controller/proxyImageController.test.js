@@ -476,3 +476,133 @@ describe("proxyImageController image transforms", () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("proxyImageController remote content types", () => {
+  const SANDBOX = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+  const HTML = "<!doctype html><title>page</title>";
+  let lookup;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    global.fetch = jest.fn();
+    lookup = jest
+      .spyOn(require("dns").promises, "lookup")
+      .mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
+  });
+
+  afterEach(() => {
+    lookup.mockRestore();
+    delete global.fetch;
+  });
+
+  const proxyRemote = async (method, contentType, body, query = {}) => {
+    global.fetch.mockResolvedValue(
+      createRemoteImageResponse(Buffer.from(body), { "content-type": contentType }),
+    );
+    const res = createResponseMock();
+    await proxyImage(
+      { method, query: { url: "https://files.example.com/uploads/file", ...query } },
+      res,
+    );
+    expect(lookup).toHaveBeenCalled();
+    expect(res.statusCode).toBe(200);
+    return res;
+  };
+
+  describe.each(["GET", "HEAD"])("%s", (method) => {
+    test.each([
+      "text/html",
+      "TEXT/HTML; charset=utf-8",
+      "application/xhtml+xml",
+      "text/xml",
+      "text/plain",
+      "application/javascript",
+      "application/msword",
+      "application/octet-stream",
+      "image/x+xml",
+      "image/png, text/html",
+      "image/png;a=b, text/html",
+    ])("sends %s as a download", async (contentType) => {
+      const res = await proxyRemote(method, contentType, HTML);
+
+      expect(res.headers["Content-Disposition"]).toBe("attachment");
+      expect(res.headers["X-Content-Type-Options"]).toBe("nosniff");
+    });
+
+    test.each([
+      "image/png",
+      "image/vnd.microsoft.icon",
+      "audio/ogg; codecs=opus",
+      "video/mp4",
+      "application/pdf",
+    ])("keeps %s open in the browser", async (contentType) => {
+      const res = await proxyRemote(method, contentType, "data");
+
+      expect(res.headers["Content-Type"]).toBe(contentType);
+      expect(res.headers["Content-Disposition"]).toBeUndefined();
+    });
+
+    test("keeps remote SVG images sandboxed", async () => {
+      const res = await proxyRemote(method, "image/svg+xml", "<svg/>");
+
+      expect(res.headers["Content-Disposition"]).toBeUndefined();
+      expect(res.headers["Content-Security-Policy"]).toBe(SANDBOX);
+      expect(res.headers["X-Content-Type-Options"]).toBe("nosniff");
+    });
+
+    test("gives local SVG images the same sandbox", async () => {
+      const dir = path.resolve(__dirname, "../../uploads/products");
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, "test-local-sandbox.svg");
+      fs.writeFileSync(file, "<svg xmlns='http://www.w3.org/2000/svg'/>");
+
+      try {
+        const res = createResponseMock();
+        await proxyImage(
+          { method, query: { url: "/uploads/products/test-local-sandbox.svg" } },
+          res,
+        );
+
+        expect(res.headers["Content-Type"]).toBe("image/svg+xml");
+        expect(res.headers["Content-Security-Policy"]).toBe(SANDBOX);
+        expect(res.headers["X-Content-Type-Options"]).toBe("nosniff");
+      } finally {
+        fs.unlinkSync(file);
+      }
+    });
+  });
+
+  test("sends the original as a download when it cannot be resized and its type is not media", async () => {
+    const res = await proxyRemote("GET", "image/png;a=b, text/html", HTML, { w: "320" });
+
+    expect(res.headers["Content-Disposition"]).toBe("attachment");
+  });
+
+  test("plays a voice note that arrives without a media type", async () => {
+    const res = await proxyRemote("GET", "application/octet-stream", "OggS voice");
+
+    expect(res.headers["Content-Type"]).toBe("audio/ogg");
+    expect(res.headers["Content-Disposition"]).toBeUndefined();
+  });
+
+  test("downloads a WhatsApp document found by message id with its own type", async () => {
+    mockGetSharedPrismaClient.mockReturnValue({
+      whatsAppMessage: {
+        findUnique: jest.fn(async () => ({
+          id: "wa-doc-1",
+          mediaUrl: "https://files.example.com/uploads/contract",
+          sessionId: "wa-session-1",
+        })),
+      },
+    });
+    const type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const res = await proxyRemote("GET", type, "PK document", {
+      url: undefined,
+      whatsAppMessageId: "wa-doc-1",
+    });
+
+    expect(res.headers["Content-Type"]).toBe(type);
+    expect(res.headers["Content-Disposition"]).toBe("attachment");
+    expect(res.body.toString()).toBe("PK document");
+  });
+});
