@@ -2,9 +2,11 @@
  * Client-Isolated Browser Engine for MaxP Agent Studio (v3.5.0).
  *
  * Uses Electron's native Chromium `BrowserWindow` with persistent per-client
- * storage partitions (`persist:maxp-client-<safeId>`) so each agency client
+ * storage partitions (`persist:maxp-<scope>-<safeId>`) so each agency client
  * gets isolated cookies, sessions, and localStorage with zero cross-contamination
  * (critical for Meta Ads Manager, TikTok Ads, Google Ads, and Amazon Seller Central).
+ * The scope is one person in one company: a profile of one is out of reach of the other
+ * companies that person works in, and of whoever signs in to the app next.
  *
  * Security invariants:
  * - Every request of a profile passes `browserGuard.ts`: public addresses only, and no device access for sites.
@@ -20,6 +22,7 @@ const NAV_TIMEOUT_MS = 25_000;
 const MAX_WAIT_MS = 10_000;
 
 interface ManagedBrowserProfile {
+  scope: string;
   profileId: string;
   partition: string;
   window: BrowserWindow;
@@ -27,6 +30,7 @@ interface ManagedBrowserProfile {
 }
 
 const profiles = new Map<string, ManagedBrowserProfile>();
+const keyOf = (scope: string, profileId: string) => `${scope}:${profileId}`;
 
 /** Sanitizes a client/profile identifier into a safe Electron partition suffix. */
 export function sanitizeProfileId(raw: unknown): string {
@@ -39,9 +43,10 @@ export function sanitizeProfileId(raw: unknown): string {
   return cleaned || 'default';
 }
 
-function getOrCreateProfile(rawProfileId?: string, show = true): ManagedBrowserProfile {
+function getOrCreateProfile(scope: string, rawProfileId?: string, show = true): ManagedBrowserProfile {
   const profileId = sanitizeProfileId(rawProfileId);
-  const existing = profiles.get(profileId);
+  const key = keyOf(scope, profileId);
+  const existing = profiles.get(key);
   if (existing && !existing.window.isDestroyed()) {
     existing.lastUsedAt = Date.now();
     if (show && !existing.window.isVisible()) existing.window.show();
@@ -58,10 +63,10 @@ function getOrCreateProfile(rawProfileId?: string, show = true): ManagedBrowserP
         oldestKey = k;
       }
     }
-    if (oldestKey) closeBrowserProfile(oldestKey);
+    if (oldestKey) closeProfileWindow(oldestKey);
   }
 
-  const partition = `persist:maxp-client-${profileId}`;
+  const partition = `persist:maxp-${scope}-${profileId}`;
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -92,6 +97,7 @@ function getOrCreateProfile(rawProfileId?: string, show = true): ManagedBrowserP
   });
 
   const entry: ManagedBrowserProfile = {
+    scope,
     profileId,
     partition,
     window: win,
@@ -99,10 +105,10 @@ function getOrCreateProfile(rawProfileId?: string, show = true): ManagedBrowserP
   };
 
   win.on('closed', () => {
-    profiles.delete(profileId);
+    if (profiles.get(key) === entry) profiles.delete(key);
   });
 
-  profiles.set(profileId, entry);
+  profiles.set(key, entry);
   return entry;
 }
 
@@ -120,12 +126,13 @@ async function loadUrlWithTimeout(win: BrowserWindow, url: string): Promise<void
 }
 
 export async function openBrowserUrl(opts: {
+  scope: string;
   profileId?: string;
   url: string;
   show?: boolean;
 }): Promise<{ profileId: string; url: string; title: string }> {
   const safeUrl = validateBrowserUrl(opts.url);
-  const profile = getOrCreateProfile(opts.profileId, opts.show !== false);
+  const profile = getOrCreateProfile(opts.scope, opts.profileId, opts.show !== false);
   await loadUrlWithTimeout(profile.window, safeUrl);
   return {
     profileId: profile.profileId,
@@ -135,6 +142,7 @@ export async function openBrowserUrl(opts: {
 }
 
 export async function snapshotBrowserPage(opts: {
+  scope: string;
   profileId?: string;
   maxTextChars?: number;
   maxElements?: number;
@@ -155,7 +163,7 @@ export async function snapshotBrowserPage(opts: {
   }>;
 }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(profileId);
+  const profile = profiles.get(keyOf(opts.scope, profileId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}» — افتح رابطاً أولاً.`);
   }
@@ -214,13 +222,14 @@ export async function snapshotBrowserPage(opts: {
 }
 
 export async function clickBrowserElement(opts: {
+  scope: string;
   profileId?: string;
   selector?: string;
   text?: string;
   index?: number;
 }): Promise<{ profileId: string; clicked: boolean; target: string; url: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(profileId);
+  const profile = profiles.get(keyOf(opts.scope, profileId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
   }
@@ -278,6 +287,7 @@ export async function clickBrowserElement(opts: {
 }
 
 export async function typeBrowserText(opts: {
+  scope: string;
   profileId?: string;
   selector: string;
   text: string;
@@ -285,7 +295,7 @@ export async function typeBrowserText(opts: {
   pressEnter?: boolean;
 }): Promise<{ profileId: string; typed: boolean; length: number }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(profileId);
+  const profile = profiles.get(keyOf(opts.scope, profileId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
   }
@@ -336,11 +346,12 @@ export async function typeBrowserText(opts: {
 }
 
 export async function scrollBrowserPage(opts: {
+  scope: string;
   profileId?: string;
   deltaY?: number;
 }): Promise<{ profileId: string; scrollY: number; scrollHeight: number }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(profileId);
+  const profile = profiles.get(keyOf(opts.scope, profileId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
   }
@@ -361,10 +372,11 @@ export async function waitBrowser(opts: { profileId?: string; ms?: number }): Pr
 }
 
 export async function captureBrowserScreenshot(opts: {
+  scope: string;
   profileId?: string;
 }): Promise<{ profileId: string; url: string; title: string; dataUrl: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(profileId);
+  const profile = profiles.get(keyOf(opts.scope, profileId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
   }
@@ -380,15 +392,16 @@ export async function captureBrowserScreenshot(opts: {
   };
 }
 
-export function listBrowserProfiles(): DesktopBrowserProfileInfo[] {
+export function listBrowserProfiles(scope: string): DesktopBrowserProfileInfo[] {
   const items: DesktopBrowserProfileInfo[] = [];
-  for (const [profileId, entry] of profiles.entries()) {
+  for (const [key, entry] of profiles.entries()) {
     if (entry.window.isDestroyed()) {
-      profiles.delete(profileId);
+      profiles.delete(key);
       continue;
     }
+    if (entry.scope !== scope) continue;
     items.push({
-      profileId,
+      profileId: entry.profileId,
       partition: entry.partition,
       url: entry.window.webContents.getURL(),
       title: entry.window.webContents.getTitle(),
@@ -397,13 +410,16 @@ export function listBrowserProfiles(): DesktopBrowserProfileInfo[] {
   return items;
 }
 
-export function closeBrowserProfile(rawProfileId: string): boolean {
-  const profileId = sanitizeProfileId(rawProfileId);
-  const entry = profiles.get(profileId);
+function closeProfileWindow(key: string): boolean {
+  const entry = profiles.get(key);
   if (!entry) return false;
-  profiles.delete(profileId);
+  profiles.delete(key);
   if (!entry.window.isDestroyed()) entry.window.destroy();
   return true;
+}
+
+export function closeBrowserProfile(scope: string, rawProfileId: string): boolean {
+  return closeProfileWindow(keyOf(scope, sanitizeProfileId(rawProfileId)));
 }
 
 export function closeAllBrowserProfiles(): void {
@@ -416,22 +432,26 @@ export function closeAllBrowserProfiles(): void {
 export async function executeBrowserCommand(
   action: string,
   payload: Record<string, unknown> = {},
+  scope: string,
 ): Promise<unknown> {
   switch (String(action || '').trim().toLowerCase()) {
     case 'open':
       return openBrowserUrl({
+        scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
         url: String(payload.url || ''),
         show: payload.show !== false,
       });
     case 'snapshot':
       return snapshotBrowserPage({
+        scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
         maxTextChars: payload.maxTextChars ? Number(payload.maxTextChars) : undefined,
         maxElements: payload.maxElements ? Number(payload.maxElements) : undefined,
       });
     case 'click':
       return clickBrowserElement({
+        scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
         selector: payload.selector ? String(payload.selector) : undefined,
         text: payload.text ? String(payload.text) : undefined,
@@ -439,6 +459,7 @@ export async function executeBrowserCommand(
       });
     case 'type':
       return typeBrowserText({
+        scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
         selector: String(payload.selector || ''),
         text: String(payload.text ?? ''),
@@ -447,6 +468,7 @@ export async function executeBrowserCommand(
       });
     case 'scroll':
       return scrollBrowserPage({
+        scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
         deltaY: payload.deltaY ? Number(payload.deltaY) : undefined,
       });
@@ -457,12 +479,13 @@ export async function executeBrowserCommand(
       });
     case 'screenshot':
       return captureBrowserScreenshot({
+        scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
       });
     case 'list_profiles':
-      return { profiles: listBrowserProfiles() };
+      return { profiles: listBrowserProfiles(scope) };
     case 'close_profile':
-      return { closed: closeBrowserProfile(String(payload.profileId || 'default')) };
+      return { closed: closeBrowserProfile(scope, String(payload.profileId || 'default')) };
     default:
       throw new Error(`إجراء المتصفح غير مدعوم: ${action}`);
   }

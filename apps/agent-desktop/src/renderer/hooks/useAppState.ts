@@ -82,6 +82,11 @@ export function useAppState(): AppState {
       .companies.list()
       .catch(() => null)
       .then((result) => alive && result?.success && setCompanies(result.companies));
+    // Local servers are kept per company: the list on screen follows the open one.
+    void bridge()
+      .settings.get()
+      .catch(() => null)
+      .then((stored) => alive && stored && !('success' in stored) && setSettings(stored));
     return () => {
       alive = false;
     };

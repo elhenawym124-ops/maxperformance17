@@ -220,6 +220,7 @@ function sessionKey(server: LocalMcpServerConfig): string {
     server.command.trim().toLowerCase(),
     server.args ?? [],
     env ?? null,
+    server.scope ?? null,
   ]);
 }
 
