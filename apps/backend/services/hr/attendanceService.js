@@ -54,6 +54,17 @@ const AUTO_CLOSE_REVIEW_STATUSES = [
   "DISMISSED",
 ];
 
+// "ALL" (any case) means no filter. OVERTIME is a UI-only label: attendance on a
+// rest day is stored as WEEKEND with a check-in (see resolveRestDayMetrics).
+function buildStatusWhere(status) {
+  const value = String(status || "ALL").toUpperCase();
+  if (value === "ALL") return {};
+  if (value === "OVERTIME") {
+    return { status: "WEEKEND", checkIn: { not: null } };
+  }
+  return { status: value };
+}
+
 function parseDbDateInput(value, timezone = "Africa/Cairo") {
   if (!value) return null;
 
@@ -1729,7 +1740,8 @@ class AttendanceService {
       where.companyId = companyId;
 
       if (employeeId) where.userId = employeeId;
-      if (status) where.status = status;
+      const statusWhere = buildStatusWhere(status);
+      Object.assign(where, statusWhere);
 
       const timezone = await this.getCompanyTimezone(companyId);
       const normalizedAutoCloseReviewStatus =
@@ -1853,6 +1865,7 @@ class AttendanceService {
       }
 
       // Map to frontend format (record.employee instead of record.user)
+      let missingCount = 0;
       let mappedRecords = records.map((record) => {
         const { user, autoCloseAudit, ...rest } = record;
         return {
@@ -1882,10 +1895,9 @@ class AttendanceService {
         isSingleDay &&
         isTodayDate &&
         !employeeId &&
-        (!status || status === "ABSENT") &&
+        (!statusWhere.status || statusWhere.status === "ABSENT") &&
         !autoClosedFilterEnabled &&
         !normalizedAutoCloseReviewStatus &&
-        pageNum === 1 &&
         companyId
       ) {
         const activeUserIds =
@@ -1893,21 +1905,33 @@ class AttendanceService {
             ? validUserIds
             : await this.getActiveCompanyUserIds(companyId);
 
-        const allUsers = await executeWithRetry(async () => {
-          return await this.prisma.user.findMany({
-            where: {
-              id: { in: activeUserIds },
-              isActive: true,
-              employeeNumber: { not: null },
-            },
-            include: {
-              departmentRelation: { select: { name: true } },
-            },
-          });
+        // نقارن بكل سجلات اليوم، لا بالصفحة المعروضة ولا بفلتر الحالة،
+        // وإلا ظهر الموظف الحاضر غائبًا.
+        const [allUsers, dayAttendance] = await executeWithRetry(async () => {
+          return await Promise.all([
+            this.prisma.user.findMany({
+              where: {
+                id: { in: activeUserIds },
+                isActive: true,
+                employeeNumber: { not: null },
+              },
+              include: {
+                departmentRelation: { select: { name: true } },
+              },
+            }),
+            this.prisma.attendance.findMany({
+              where: {
+                companyId,
+                date: where.date,
+                userId: { in: activeUserIds },
+              },
+              select: { userId: true },
+            }),
+          ]);
         });
 
         // دمج الموظفين اللي مسجلوش حضور
-        const hasAttendanceIds = new Set(mappedRecords.map((r) => r.userId));
+        const hasAttendanceIds = new Set(dayAttendance.map((r) => r.userId));
         const missingUserRecords = allUsers
           .filter((u) => !hasAttendanceIds.has(u.id))
           .map((user) => ({
@@ -1928,7 +1952,10 @@ class AttendanceService {
             },
           }));
 
-        mappedRecords = [...mappedRecords, ...missingUserRecords];
+        missingCount = missingUserRecords.length;
+        if (pageNum === 1) {
+          mappedRecords = [...mappedRecords, ...missingUserRecords];
+        }
       }
 
       const autoCloseSummary = autoCloseAuditTableAvailable
@@ -1944,8 +1971,6 @@ class AttendanceService {
           )
         : this.getDefaultAutoCloseSummary();
 
-      const calculatedTotal = Math.max(total, mappedRecords.length);
-
       return {
         records: mappedRecords,
         timezone,
@@ -1953,8 +1978,9 @@ class AttendanceService {
         pagination: {
           page: pageNum,
           limit: limitNum,
-          total: calculatedTotal,
-          totalPages: Math.ceil(calculatedTotal / limitNum),
+          total: total + missingCount,
+          // الغائبون بلا سجل يُعرضون كلهم في الصفحة الأولى، فلا يضيفون صفحات
+          totalPages: Math.ceil(total / limitNum) || (missingCount ? 1 : 0),
         },
       };
     } catch (error) {
@@ -3608,7 +3634,7 @@ class AttendanceService {
         autoClosedOnly === true || autoClosedOnly === "true";
 
       if (employeeId) where.userId = employeeId;
-      if (status && status !== "ALL") where.status = status;
+      Object.assign(where, buildStatusWhere(status));
 
       if (startDate || endDate) {
         where.date = {};
