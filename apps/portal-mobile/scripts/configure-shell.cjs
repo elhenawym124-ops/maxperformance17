@@ -27,7 +27,7 @@ const FLAVORS = {
     startPath: '/parent/login',
     directPlatformLabel: 'الدخول بدون كود المؤسسة',
     lookupMode: 'required',
-    lookupPlaceholder: 'كود المؤسسة (مثل ABC-1A2B3C) أو اسم المدرسة…',
+    lookupPlaceholder: 'مثال: ABC-1A2B3C',
     deepLinkHost: 'maxp.online',
     deepLinkPrefix: '/i',
     portals: [
@@ -47,7 +47,7 @@ const FLAVORS = {
     startPath: '/portal/login',
     directPlatformLabel: 'الدخول بدون كود المؤسسة',
     lookupMode: 'required',
-    lookupPlaceholder: 'كود المؤسسة (مثل ABC-1A2B3C) أو الاسم…',
+    lookupPlaceholder: 'مثال: ABC-1A2B3C',
     deepLinkHost: 'maxp.online',
     deepLinkPrefix: '/i',
     portals: [
@@ -75,7 +75,7 @@ const FLAVORS = {
     startPath: '/courier-portal/login',
     directPlatformLabel: 'فتح بوابة المندوب مباشرة',
     lookupMode: 'optional',
-    lookupPlaceholder: 'كود شركة الشحن (اختياري) أو اسمها…',
+    lookupPlaceholder: 'اختياري',
     deepLinkHost: 'maxp.online',
     deepLinkPrefix: '/courier-portal',
     portals: [
@@ -95,7 +95,7 @@ const FLAVORS = {
     startPath: '/client-portal/login',
     directPlatformLabel: 'الدخول بدون كود المؤسسة',
     lookupMode: 'optional',
-    lookupPlaceholder: 'كود المتجر أو شركة الشحن (مثل ABC-1A2B3C)…',
+    lookupPlaceholder: 'مثال: ABC-1A2B3C',
     deepLinkHost: 'maxp.online',
     deepLinkPrefix: '/client-portal',
     portals: [

@@ -32,7 +32,7 @@
       startPath: '/parent/login',
       directPlatformLabel: 'الدخول بدون كود المؤسسة',
       lookupMode: 'required',
-      lookupPlaceholder: 'كود المؤسسة (مثل ABC-1A2B3C) أو الاسم…',
+      lookupPlaceholder: 'مثال: ABC-1A2B3C',
       apiBaseUrl: DEFAULT_API_BASE,
       portals: [{ key: 'parent', label: 'بوابة ولي الأمر', loginPath: '/parent/login' }],
     },
