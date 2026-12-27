@@ -22,6 +22,7 @@ const {
   checkAppAccess,
   getCandidateAppSlugs,
   filterActiveCompanyAppSlugs,
+  isCompanyAppInstallationValid,
 } = require("../../middleware/checkAppAccess");
 
 const createResponse = () => {
@@ -407,6 +408,53 @@ describe("checkAppAccess middleware", () => {
       );
 
       expect(slugs).toEqual(["crm-basic", "store"]);
+    });
+
+    it("keeps ACTIVE zero-price subscription apps valid even after validUntil passes while still expiring TRIAL and paid apps", () => {
+      const past = new Date(Date.now() - 86400000);
+      const company = { trialModeEnabled: false, platformSubscription: null };
+
+      const slugs = filterActiveCompanyAppSlugs(
+        [
+          {
+            status: "ACTIVE",
+            installedInTrial: false,
+            activePricingModel: "SUBSCRIPTION",
+            validUntil: past,
+            app: { slug: "facebook-ads-pro", monthlyPrice: 0, yearlyPrice: 0, pricingModel: "SUBSCRIPTION" },
+          },
+          {
+            status: "TRIAL",
+            installedInTrial: true,
+            activePricingModel: "SUBSCRIPTION",
+            trialEndsAt: past,
+            validUntil: past,
+            app: { slug: "competitor-analysis", monthlyPrice: 0, yearlyPrice: 0, pricingModel: "SUBSCRIPTION" },
+          },
+          {
+            status: "ACTIVE",
+            installedInTrial: false,
+            activePricingModel: "SUBSCRIPTION",
+            validUntil: past,
+            app: { slug: "ecommerce-basic", monthlyPrice: 199, yearlyPrice: 1990, pricingModel: "SUBSCRIPTION" },
+          },
+        ],
+        company
+      );
+
+      expect(slugs).toEqual(["facebook-ads-pro"]);
+      expect(
+        isCompanyAppInstallationValid(
+          {
+            status: "ACTIVE",
+            installedInTrial: false,
+            activePricingModel: "SUBSCRIPTION",
+            validUntil: past,
+            app: { slug: "facebook-ads-pro", monthlyPrice: 0, yearlyPrice: 0, pricingModel: "SUBSCRIPTION" },
+          },
+          company
+        )
+      ).toBe(true);
     });
   });
 });

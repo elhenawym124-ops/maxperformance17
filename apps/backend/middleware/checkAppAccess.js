@@ -177,6 +177,7 @@ const isCompanyAppInstallationValid = (ca, company = null) => {
   const appSlug = String(ca.app?.slug || ca.slug || '').trim().toLowerCase();
   const pricingModelUpper = String(ca.activePricingModel || ca.app?.pricingModel || '').trim().toUpperCase();
   const monthlyPrice = Number(ca.app?.monthlyPrice ?? ca.monthlyPrice ?? 0);
+  const yearlyPrice = Number(ca.app?.yearlyPrice ?? ca.yearlyPrice ?? 0);
 
   // 🛡️ Pay-Per-Use apps (such as store) charge per order/transaction via orderBasedBillingService.
   // When status is ACTIVE or TRIAL, they must NEVER be expired by monthly subscription validity checks!
@@ -184,7 +185,21 @@ const isCompanyAppInstallationValid = (ca, company = null) => {
     return true;
   }
 
-  const isPaidApp = monthlyPrice > 0 || pricingModelUpper === 'SUBSCRIPTION';
+  // Zero-price active subscriptions (monthlyPrice=0, yearlyPrice=0) are skipped by
+  // billingCronService.deductAppSubscription(), so their validUntil never advances;
+  // once past-due they must not flip to EXPIRED unless in TRIAL or strict-expiry scope.
+  const hasExplicitPrice =
+    (ca.app?.monthlyPrice !== undefined && ca.app?.monthlyPrice !== null) ||
+    (ca.monthlyPrice !== undefined && ca.monthlyPrice !== null);
+  const isZeroPriceActiveSub =
+    statusUpper === 'ACTIVE' &&
+    !ca.installedInTrial &&
+    hasExplicitPrice &&
+    monthlyPrice <= 0 &&
+    yearlyPrice <= 0;
+
+  const isPaidApp =
+    !isZeroPriceActiveSub && (monthlyPrice > 0 || pricingModelUpper === 'SUBSCRIPTION');
 
   if (!STRICT_EXPIRY_ENFORCED_SLUGS.has(appSlug) && !isPaidApp) {
     return true;

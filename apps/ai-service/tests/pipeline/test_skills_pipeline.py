@@ -436,7 +436,7 @@ async def test_execute_one_tool_validation_error(ctx: PipelineContext) -> None:
 def test_dry_run_binds_no_tools(ctx: PipelineContext) -> None:
     """Preview (merchant draft) must never hand the model a tool: a suggestion
     the merchant may discard cannot create orders or approval drafts."""
-    from src.pipeline.stages.skills_pipeline import _build_skill_tool_dicts
+    from src.pipeline.stages.skills_pipeline import _build_skill_tool_dicts, _execute_one_tool
 
     skill = MagicMock()
     skill.name = "order_create_draft"
@@ -452,4 +452,56 @@ def test_dry_run_binds_no_tools(ctx: PipelineContext) -> None:
 
     ctx.dry_run = True
     assert _build_skill_tool_dicts([skill], ctx) == []
+
+
+@pytest.mark.asyncio
+async def test_allowed_tools_respect_active_app_slugs_in_dict_build_and_execution(
+    ctx: PipelineContext,
+) -> None:
+    """App-bound tools in agent.allowed_tools must not bypass active_app_slugs
+    into tool_dicts or create approval drafts when the app is inactive."""
+    from src.pipeline.stages.skills_pipeline import _build_skill_tool_dicts, _execute_one_tool
+    from src.skills.registry import get_skill_registry
+
+    registry = get_skill_registry()
+    agent = MagicMock()
+    agent.allowed_tools = [
+        "facebook_ad_accounts_discover",
+        "facebook_ad_account_connect",
+        "product_search",
+    ]
+    agent.allowed_skills = []
+    agent.forbidden_tools = []
+    ctx.agent = agent
+    ctx.channel = "dashboard"
+    ctx.is_customer_channel = False
+    ctx.external_memory_context = {"chatMode": "manager"}
+
+    # When facebook-ads-pro is inactive, neither discover nor connect is offered,
+    # and direct execution is refused before creating an approval draft.
+    ctx.active_app_slugs = {"store"}
+    inactive_names = {
+        ((t.get("function") or {}).get("name") or t.get("name"))
+        for t in _build_skill_tool_dicts([], ctx)
+    }
+    assert "product_search" in inactive_names
+    assert "facebook_ad_accounts_discover" not in inactive_names
+    assert "facebook_ad_account_connect" not in inactive_names
+
+    blocked = await _execute_one_tool(
+        ctx,
+        registry,
+        {"function": {"name": "facebook_ad_account_connect", "arguments": '{"account_id":"act_123"}'}},
+    )
+    assert blocked["status"] == "forbidden"
+    assert blocked["result"]["error"] == "APP_NOT_ACTIVE"
+
+    # Once facebook-ads-pro is active, both tools are exposed again.
+    ctx.active_app_slugs = {"store", "facebook-ads-pro"}
+    active_names = {
+        ((t.get("function") or {}).get("name") or t.get("name"))
+        for t in _build_skill_tool_dicts([], ctx)
+    }
+    assert "facebook_ad_accounts_discover" in active_names
+    assert "facebook_ad_account_connect" in active_names
 

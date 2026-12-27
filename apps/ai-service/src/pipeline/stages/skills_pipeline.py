@@ -475,6 +475,27 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "result": {"success": False, "error": "CARRIER_CAPABILITY_UNSUPPORTED"},
             }
 
+    _active_app_slugs = getattr(ctx, "active_app_slugs", None)
+    if _active_app_slugs is not None:
+        from src.tools.app_bindings import app_slug_for_tool
+        from src.tools.app_scope import APP_INACTIVE_MESSAGE
+
+        _req_app_slug = app_slug_for_tool(_canonical_lower)
+        if _req_app_slug and _req_app_slug not in _active_app_slugs:
+            logger.warning(
+                "tool_blocked_by_app_scope",
+                tool=func_name,
+                required_app=_req_app_slug,
+                company_id=ctx.company_id,
+                agent=str(getattr(getattr(ctx, "agent", None), "id", "") or ""),
+            )
+            return {
+                "tool": func_name,
+                "status": "forbidden",
+                "error": APP_INACTIVE_MESSAGE,
+                "result": {"success": False, "error": "APP_NOT_ACTIVE", "app_slug": _req_app_slug},
+            }
+
     if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:
         agent_obj = getattr(ctx, "agent", None)
         agent_ref_val = str(getattr(agent_obj, "id", "") or "").strip()
@@ -2249,6 +2270,7 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
 
     allowed = getattr(ctx.agent, "allowed_tools", None) or []
     channel_profile = _resolve_channel_tool_profile(ctx)
+    active_app_slugs = getattr(ctx, "active_app_slugs", None)
     active_carrier_caps = getattr(ctx, "active_carrier_capabilities", None)
     block_self_edit = _is_customer_or_preview(ctx)
     _blocked_self_edit = frozenset()
@@ -2272,6 +2294,12 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
             and not (tname in _SKILL_LOADER_TOOLS and bool(getattr(ctx.agent, "allowed_skills", None)))
         ):
             continue
+        if active_app_slugs is not None:
+            from src.tools.app_bindings import app_slug_for_tool
+
+            req_app = app_slug_for_tool(tname)
+            if req_app and req_app not in active_app_slugs:
+                continue
         if active_carrier_caps is not None:
             from src.tools.carrier_scope import required_carrier_capability
 
