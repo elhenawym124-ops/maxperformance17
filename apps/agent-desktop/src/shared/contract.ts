@@ -70,6 +70,22 @@ export interface AgentRecord {
   allowedTools?: string[];
 }
 
+/** A hireable agent template (GET /api/v1/agent-manager/profiles). */
+export interface AgentTemplate {
+  slug: string;
+  name: string;
+  role: string;
+  description?: string | null;
+}
+
+/** POST /api/v1/agent/agents: the same body the website's «إضافة وكيل» sends. */
+export interface CreateAgentInput {
+  name: string;
+  templateSlug?: string | null;
+  role?: string;
+  description?: string | null;
+}
+
 /** The agent's own files (GET /ai-sandbox/agents/:agentId/profile). */
 export interface AgentInstructions {
   SOUL: string;
@@ -596,6 +612,8 @@ export const IPC = {
   AGENTS_GUARDRAILS_DELETE: 'agents:guardrails:delete',
   AGENTS_COPY_PREVIEW: 'agents:copy:preview',
   AGENTS_COPY: 'agents:copy',
+  AGENTS_TEMPLATES: 'agents:templates',
+  AGENTS_CREATE: 'agents:create',
   AGENTS_SESSIONS: 'agents:sessions',
   AGENTS_RECENT_CHATS: 'agents:recent-chats',
   AGENTS_SESSION_RENAME: 'agents:sessions:rename',

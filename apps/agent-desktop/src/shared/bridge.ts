@@ -51,7 +51,7 @@ import type {
   TeamStreamEventEnvelope,
   TeamStreamRequest,
   TrustPolicyItem,
-  UpdateStatusPayload,
+  UpdateStatusPayload, AgentTemplate, CreateAgentInput
 } from './contract';
 
 export type Unsubscribe = () => void;
@@ -105,6 +105,8 @@ export interface ElectronAPI {
     deleteGuardrail(agentId: string, ruleId: string): Promise<Result<Record<string, never>>>;
     previewCopy(agentId: string, targetCompanyId: string): Promise<Result<{ preview: CopyAgentPreview }>>;
     copyToCompany(agentId: string, targetCompanyId: string, name?: string): Promise<Result<{ agentId?: string }>>;
+    templates(): Promise<Result<{ templates: AgentTemplate[] }>>;
+    create(input: CreateAgentInput): Promise<Result<{ agent: AgentRecord }>>;
     sessions(agentId: string, pinnedSessionId?: string | null): Promise<Result<{ sessions: AgentChatSession[] }>>;
     recentChats(): Promise<Result<{ chats: RecentChat[] }>>;
     renameSession(agentId: string, sessionId: string, title: string): Promise<Result<Record<string, never>>>;

@@ -10,6 +10,7 @@ import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
 import { relativeAr, SessionList } from '@/components/chat';
 import { ReportsView } from '@/components/reports/ReportsView';
 import { SchedulesView } from '@/components/schedules/SchedulesView';
+import { CreateAgentDialog } from '@/components/team/CreateAgentDialog';
 import { TeamRoomView } from '@/components/team/TeamRoomView';
 import { AgentWorkspace } from '@/components/shell/AgentWorkspace';
 import type { ChatSnapshot } from '@/components/shell/AgentWorkspace';
@@ -71,6 +72,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [reviewLabel, setReviewLabel] = useState<string>();
   const [decisionSection, setDecisionSection] = useState<DecisionSection>('approvals');
   const [connectionsOpen, setConnectionsOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [approvalsOpen, setApprovalsOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [serverUp, setServerUp] = useState(true);
@@ -205,6 +207,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     setActiveAgentId(agentId);
     setView('chat');
   }, []);
+  const refreshAgents = useCallback(() => setAgentsLoadKey((key) => key + 1), []);
+  const openCreateAgent = useCallback(() => setCreateOpen(true), []);
+  const closeCreateAgent = useCallback(() => setCreateOpen(false), []);
+  const onAgentCreated = useCallback(
+    (agent: AgentRecord) => {
+      setAgentsLoadKey((key) => key + 1);
+      if (agent.id) openAgent(agent.id);
+    },
+    [openAgent],
+  );
   const openChat = useCallback(
     ({ agentId, id }: { agentId: string; id: string | null }) => {
       openAgent(agentId);
@@ -326,6 +338,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const paletteItems = useMemo<PaletteItem[]>(
     () => [
       { id: 'command:new-chat', group: 'أوامر', label: NEW_CHAT, hint: 'Ctrl N', keywords: 'new chat', run: newChat },
+      { id: 'command:add-agent', group: 'أوامر', label: 'إضافة وكيل', keywords: 'add create agent', run: openCreateAgent },
+      { id: 'command:refresh-agents', group: 'أوامر', label: 'تحديث الوكلاء', keywords: 'refresh reload agents', run: refreshAgents },
       { id: 'command:today', group: 'أوامر', label: 'اليوم', hint: 'Ctrl 1', keywords: 'today', run: () => setView('today') },
       { id: 'command:approvals', group: 'أوامر', label: 'الموافقات', hint: 'Ctrl 2', keywords: 'approvals', run: () => openApprovals() },
       { id: 'command:schedules', group: 'أوامر', label: 'المهام المجدولة', hint: 'Ctrl 3', keywords: 'schedules', run: () => setView('schedules') },
@@ -366,7 +380,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         run: () => openChat(chat),
       })),
     ],
-    [activeAgent?.id, agents, companies, goToCompany, newChat, onOpenSettings, openAgent, openApprovals, openChat, recent, snapshot, user.companyId],
+    [activeAgent?.id, agents, companies, goToCompany, newChat, onOpenSettings, openAgent, openApprovals, openChat, openCreateAgent, recent, refreshAgents, snapshot, user.companyId],
   );
 
   const conversations = (
@@ -422,6 +436,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         onOpenSearch={() => onPaletteOpenChange(true)}
         onOpenView={(next) => (next === 'approvals' ? openApprovals() : setView(next))}
         onOpenSettings={onOpenSettings}
+        onAddAgent={openCreateAgent}
+        onRefreshAgents={refreshAgents}
       />
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
@@ -547,6 +563,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
       <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} onSearchRemote={searchRemote} />
       <ConnectionsDialog open={connectionsOpen} onClose={() => setConnectionsOpen(false)} />
+      <CreateAgentDialog open={createOpen} onClose={closeCreateAgent} onCreated={onAgentCreated} />
     </div>
   );
 };

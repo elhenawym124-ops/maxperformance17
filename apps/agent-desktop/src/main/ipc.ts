@@ -34,6 +34,7 @@ import type {
   ChatStreamEvent,
   ChatStreamRequest,
   ConnectionProvider,
+  CreateAgentInput,
   CreateScheduleInput,
   LoginPayload,
   LocalMcpServerConfig,
@@ -278,6 +279,12 @@ export function registerIpcHandlers(): void {
     success: true,
     ...(await api.copyAgentToCompany(String(agentId), String(targetCompanyId), name)),
   }));
+  handle(IPC.AGENTS_TEMPLATES, async () => ({ success: true, templates: await api.listAgentTemplates() }));
+  handle(IPC.AGENTS_CREATE, async (input: CreateAgentInput) => {
+    const name = typeof input?.name === 'string' ? input.name.trim() : '';
+    if (!name || name.length > 80) return { success: false, error: 'اسم الوكيل مطلوب' };
+    return { success: true, agent: await api.createAgent({ ...input, name }) };
+  });
   handle(IPC.AGENTS_SESSIONS, async (agentId: string, pinnedSessionId?: string | null) => ({
     success: true,
     sessions: await api.listSessions(String(agentId), pinnedSessionId),
