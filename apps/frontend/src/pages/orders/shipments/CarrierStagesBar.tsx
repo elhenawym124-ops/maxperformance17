@@ -38,9 +38,9 @@ const TONE: Record<StageTone, { idle: string; active: string; ink: string }> = {
     ink: "text-primary-700",
   },
   warn: {
-    idle: "border-warning/30 bg-warning/10 text-warning-foreground hover:bg-warning/20",
+    idle: "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning hover:bg-warning/20",
     active: "border-warning bg-warning text-warning-foreground",
-    ink: "text-warning-foreground",
+    ink: "text-warning-foreground dark:text-warning",
   },
   danger: {
     idle: "border-destructive/20 bg-destructive/5 text-destructive hover:bg-destructive/10",

@@ -175,7 +175,7 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                 {/* Delay / Return reason badges */}
                 {delayNote && (
                   <div
-                    className="rounded border border-warning/25 bg-warning/10 px-1.5 py-1 text-[11px] text-warning-foreground"
+                    className="rounded border border-warning/25 bg-warning/10 px-1.5 py-1 text-[11px] text-warning-foreground dark:text-warning"
                     title={delayNote}
                   >
                     <span className="font-semibold">سبب التأجيل: </span>
@@ -262,7 +262,7 @@ export const ShipmentStatementCards: React.FC<ShipmentStatementCardsProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenTicket(s)}
-                        className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-warning/15 hover:text-warning-foreground"
+                        className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-warning/15 hover:text-warning-foreground dark:hover:text-warning"
                         title="فتح تذكرة دعم"
                         aria-label="فتح تذكرة دعم"
                       >

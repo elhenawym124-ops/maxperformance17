@@ -1222,7 +1222,7 @@ h6 {
 /* scrollbar-width overrides ::-webkit-scrollbar in Chrome 121+, so phones need both. */
 @media (hover: none) and (pointer: coarse), (max-width: 767px) {
   * {
-    scrollbar-width: none;
+    scrollbar-width: none !important;
   }
 }
 

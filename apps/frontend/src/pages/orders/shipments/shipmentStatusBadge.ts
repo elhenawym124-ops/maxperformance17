@@ -13,7 +13,7 @@ export interface ShipmentStatusBadgeResult {
 const TONE = {
   neutral: "bg-muted/70 text-foreground border-border/70",
   info: "bg-primary/10 text-primary-700 border-primary/25",
-  warn: "bg-warning/15 text-warning-foreground border-warning/30",
+  warn: "bg-warning/15 text-warning-foreground dark:text-warning border-warning/30",
   danger: "bg-destructive/10 text-red-700 border-destructive/25",
   done: "bg-success/10 text-green-800 border-success/25",
 } as const;

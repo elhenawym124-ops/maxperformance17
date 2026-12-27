@@ -82,7 +82,7 @@ export const ShipmentRowActionsCell: React.FC<ShipmentRowActionsCellProps> = Rea
               <button
                 type="button"
                 onClick={() => onOpenTicket(s)}
-                className={`${BTN} hover:bg-warning/15 hover:text-warning-foreground`}
+                className={`${BTN} hover:bg-warning/15 hover:text-warning-foreground dark:hover:text-warning`}
                 title="فتح تذكرة دعم للطلب في Turbo"
                 aria-label="فتح تذكرة دعم"
               >

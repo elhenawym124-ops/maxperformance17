@@ -103,7 +103,7 @@ export const ShipmentStatementTableRow: React.FC<ShipmentStatementTableRowProps>
 
         {delayNote && (
           <div
-            className="mt-1 flex items-start gap-1 text-[11px] leading-4 text-warning-foreground"
+            className="mt-1 flex items-start gap-1 text-[11px] leading-4 text-warning-foreground dark:text-warning"
             title={delayNote}
           >
             <ExclamationTriangleIcon className="mt-px h-3 w-3 shrink-0" aria-hidden="true" />

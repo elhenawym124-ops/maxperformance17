@@ -40,7 +40,7 @@ export const ShipmentStatsBar: React.FC<ShipmentStatsBarProps> = ({
       label: "معلق التحصيل",
       value: formatPrice(pendingRemittanceAmount || 0),
       icon: Banknote,
-      ink: "text-warning-foreground",
+      ink: "text-warning-foreground dark:text-warning",
     },
   ];
 
