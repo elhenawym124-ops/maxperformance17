@@ -1099,8 +1099,9 @@ router.post('/', manualOrderAccess, async (req, res) => {
 
       // Affiliate info
       ...(affiliateId && { affiliateId, orderSource }),
-      // Only staff may say an order is already paid; a paid order is shipped with nothing to collect.
-      ...(req.user.role === 'AFFILIATE' && { paymentStatus: 'PENDING' }),
+      // Only staff may say an order is already paid; a paid order is shipped with nothing to collect,
+      // and affiliates may not waive shipping with a manual cost.
+      ...(req.user.role === 'AFFILIATE' && { paymentStatus: 'PENDING', shippingCostManual: false }),
 
       // Creator info (strictly stamped from authenticated user)
       createdBy: creatorUser?.id || null,

@@ -36,6 +36,7 @@ export interface SubmitQuickOrderParams {
   canOverrideBlockedCustomer: boolean;
   allowBlockedCustomerOverride: boolean;
   shippingCost: number;
+  shippingCostManual: boolean;
   shippingInfo: ShippingInfo | null;
   onOrderCreated?: (orderId: string, order?: any, confirmationMessage?: any) => void;
 }
@@ -74,6 +75,7 @@ export const submitQuickOrder = async (
     canOverrideBlockedCustomer,
     allowBlockedCustomerOverride,
     shippingCost,
+    shippingCostManual,
     shippingInfo,
     onOrderCreated,
   } = params;
@@ -165,6 +167,7 @@ export const submitQuickOrder = async (
     allowBlockedCustomerOverride:
       canOverrideBlockedCustomer && allowBlockedCustomerOverride,
     shippingCost: shippingCost,
+    shippingCostManual: shippingCostManual,
     shippingZoneId: shippingInfo?.zoneId,
   };
 

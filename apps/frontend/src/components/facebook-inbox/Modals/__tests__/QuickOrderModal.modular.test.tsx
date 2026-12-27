@@ -20,7 +20,7 @@ import {
 } from "../quick-order-modal";
 
 // Mock child components that make heavy external calls
-vi.mock("../../../components/ui/GovernorateAreaSearch", () => ({
+vi.mock("../../../../components/ui/GovernorateAreaSearch", () => ({
   GovernorateAreaSearch: () => <div data-testid="governorate-area-search" />,
 }));
 
@@ -28,6 +28,7 @@ vi.mock("../../../../hooks/useAuthSimple", () => ({
   useAuth: () => ({
     user: { id: "user-1", role: "ADMIN" },
   }),
+  useOptionalAuth: () => undefined,
 }));
 
 vi.mock("@/hooks/useAuthSimple", () => ({
@@ -41,6 +42,7 @@ vi.mock("../../../hooks/useAuthSimple", () => ({
   useAuth: () => ({
     user: { id: "user-1", role: "ADMIN" },
   }),
+  useOptionalAuth: () => undefined,
 }));
 
 vi.mock("../../../services/apiClient", () => ({
@@ -248,6 +250,10 @@ describe("QuickOrderModal & Subcomponents", () => {
           governorate: "القاهرة",
         }}
         loadingShipping={false}
+        shippingInput="50"
+        manualShipping={null}
+        setManualShipping={vi.fn()}
+        shippingCost={50}
         isScheduledOrder={false}
         setIsScheduledOrder={vi.fn()}
         scheduledDeliveryDate=""
@@ -262,8 +268,155 @@ describe("QuickOrderModal & Subcomponents", () => {
     );
 
     expect(screen.getByDisplayValue("شارع 9")).toBeDefined();
-    expect(screen.getByText("تكلفة الشحن (القاهرة)")).toBeDefined();
-    expect(screen.getByText("50 ج.م")).toBeDefined();
+    expect(screen.getByLabelText("قيمة الشحن")).toBeDefined();
+    expect(
+      (screen.getByLabelText("قيمة الشحن") as HTMLInputElement).value,
+    ).toBe("50");
+    expect(screen.getByText("مدة التوصيل: 2-3 أيام")).toBeDefined();
+  });
+
+  it("QuickOrderDeliveryForm calls setManualShipping on typing", () => {
+    const setManualShipping = vi.fn();
+    render(
+      <QuickOrderDeliveryForm
+        city="القاهرة"
+        setCity={vi.fn()}
+        area="المعادي"
+        setArea={vi.fn()}
+        address="شارع 9"
+        setAddress={vi.fn()}
+        shippingInfo={{
+          zoneId: "zone-1",
+          price: 50,
+          deliveryTime: "2-3 أيام",
+          governorate: "القاهرة",
+        }}
+        loadingShipping={false}
+        shippingInput="50"
+        manualShipping={null}
+        setManualShipping={setManualShipping}
+        shippingCost={50}
+        isScheduledOrder={false}
+        setIsScheduledOrder={vi.fn()}
+        scheduledDeliveryDate=""
+        setScheduledDeliveryDate={vi.fn()}
+        scheduledDeliveryTime=""
+        setScheduledDeliveryTime={vi.fn()}
+        scheduledNotes=""
+        setScheduledNotes={vi.fn()}
+        notes=""
+        setNotes={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("قيمة الشحن"), {
+      target: { value: "75" },
+    });
+    expect(setManualShipping).toHaveBeenCalledWith("75");
+  });
+
+  it("QuickOrderDeliveryForm shows restore button only when typed price differs", () => {
+    const setManualShipping = vi.fn();
+    const props = {
+      city: "القاهرة",
+      setCity: vi.fn(),
+      area: "المعادي",
+      setArea: vi.fn(),
+      address: "شارع 9",
+      setAddress: vi.fn(),
+      shippingInfo: {
+        zoneId: "zone-1",
+        price: 50,
+        deliveryTime: "2-3 أيام",
+        governorate: "القاهرة",
+      },
+      loadingShipping: false,
+      isScheduledOrder: false,
+      setIsScheduledOrder: vi.fn(),
+      scheduledDeliveryDate: "",
+      setScheduledDeliveryDate: vi.fn(),
+      scheduledDeliveryTime: "",
+      setScheduledDeliveryTime: vi.fn(),
+      scheduledNotes: "",
+      setScheduledNotes: vi.fn(),
+      notes: "",
+      setNotes: vi.fn(),
+    };
+
+    const { rerender } = render(
+      <QuickOrderDeliveryForm
+        {...props}
+        shippingInput="75"
+        manualShipping="75"
+        setManualShipping={setManualShipping}
+        shippingCost={75}
+      />,
+    );
+
+    const restoreBtn = screen.getByRole("button", { name: "سعر المنطقة: 50 ج.م" });
+    fireEvent.click(restoreBtn);
+    expect(setManualShipping).toHaveBeenCalledWith(null);
+
+    rerender(
+      <QuickOrderDeliveryForm
+        {...props}
+        shippingInput="50"
+        manualShipping={null}
+        setManualShipping={setManualShipping}
+        shippingCost={50}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "سعر المنطقة: 50 ج.م" })).toBeNull();
+
+    rerender(
+      <QuickOrderDeliveryForm
+        {...props}
+        shippingInput="50"
+        manualShipping="50"
+        setManualShipping={setManualShipping}
+        shippingCost={50}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "سعر المنطقة: 50 ج.م" })).toBeNull();
+  });
+
+  it("QuickOrderDeliveryForm shows no-zone warning and keeps field editable", () => {
+    const setManualShipping = vi.fn();
+    render(
+      <QuickOrderDeliveryForm
+        city="القاهرة"
+        setCity={vi.fn()}
+        area=""
+        setArea={vi.fn()}
+        address=""
+        setAddress={vi.fn()}
+        shippingInfo={null}
+        loadingShipping={false}
+        shippingInput=""
+        manualShipping={null}
+        setManualShipping={setManualShipping}
+        shippingCost={0}
+        isScheduledOrder={false}
+        setIsScheduledOrder={vi.fn()}
+        scheduledDeliveryDate=""
+        setScheduledDeliveryDate={vi.fn()}
+        scheduledDeliveryTime=""
+        setScheduledDeliveryTime={vi.fn()}
+        scheduledNotes=""
+        setScheduledNotes={vi.fn()}
+        notes=""
+        setNotes={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText("لا توجد منطقة شحن مسجلة لهذه المحافظة"),
+    ).toBeDefined();
+    const input = screen.getByLabelText("قيمة الشحن") as HTMLInputElement;
+    expect(input.disabled).toBe(false);
+    expect(input.readOnly).toBe(false);
+    fireEvent.change(input, { target: { value: "25" } });
+    expect(setManualShipping).toHaveBeenCalledWith("25");
   });
 
   it("QuickOrderPaymentForm renders payment method select and coupon controls", () => {

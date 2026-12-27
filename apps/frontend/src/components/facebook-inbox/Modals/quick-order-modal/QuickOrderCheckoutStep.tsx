@@ -39,6 +39,9 @@ interface QuickOrderCheckoutStepProps {
   setAddress: (address: string) => void;
   shippingInfo: ShippingInfo | null;
   loadingShipping: boolean;
+  shippingInput: string;
+  manualShipping: string | null;
+  setManualShipping: (v: string | null) => void;
   isScheduledOrder: boolean;
   setIsScheduledOrder: (isScheduled: boolean) => void;
   scheduledDeliveryDate: string;
@@ -112,6 +115,10 @@ export const QuickOrderCheckoutStep: React.FC<QuickOrderCheckoutStepProps> = (
           setAddress={props.setAddress}
           shippingInfo={props.shippingInfo}
           loadingShipping={props.loadingShipping}
+          shippingInput={props.shippingInput}
+          manualShipping={props.manualShipping}
+          setManualShipping={props.setManualShipping}
+          shippingCost={props.shippingCost}
           isScheduledOrder={props.isScheduledOrder}
           setIsScheduledOrder={props.setIsScheduledOrder}
           scheduledDeliveryDate={props.scheduledDeliveryDate}

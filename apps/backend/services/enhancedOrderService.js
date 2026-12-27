@@ -1335,12 +1335,16 @@ class EnhancedOrderService {
         ? data.shippingCost
         : data.shipping;
     const shippingLocation = data.governorate || data.city;
+    const isManualShippingCost = data.shippingCostManual === true;
 
     if (hasProvidedShipping) {
       shipping = parseFloat(providedShippingVal) || 0;
+      if (isManualShippingCost) {
+        shipping = Math.max(0, shipping);
+      }
       console.log(`📦 [COSTS-CALC] استخدام سعر الشحن اليدوي: ${shipping} جنيه`);
 
-      if (shipping <= 0 && shippingLocation && data.companyId) {
+      if (!isManualShippingCost && shipping <= 0 && shippingLocation && data.companyId) {
         const recoveredShipping = await this.calculateShipping(
           shippingLocation,
           subtotal,

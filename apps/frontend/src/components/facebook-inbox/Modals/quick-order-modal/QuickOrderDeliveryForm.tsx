@@ -1,7 +1,6 @@
 import React from "react";
 import {
   MapPinIcon,
-  TruckIcon,
   ExclamationTriangleIcon,
   CalendarIcon,
 } from "@heroicons/react/24/outline";
@@ -12,7 +11,7 @@ import {
   headingStyle,
   mutedStyle,
   dangerStyle,
-  successStyle,
+  primaryStyle,
   warningStyle,
 } from "./styles";
 import { DateInput } from '../../../ui/DateInput';
@@ -26,6 +25,10 @@ interface QuickOrderDeliveryFormProps {
   setAddress: (address: string) => void;
   shippingInfo: ShippingInfo | null;
   loadingShipping: boolean;
+  shippingInput: string;
+  manualShipping: string | null;
+  setManualShipping: (v: string | null) => void;
+  shippingCost: number;
   isScheduledOrder: boolean;
   setIsScheduledOrder: (isScheduled: boolean) => void;
   scheduledDeliveryDate: string;
@@ -47,6 +50,10 @@ export const QuickOrderDeliveryForm: React.FC<QuickOrderDeliveryFormProps> = ({
   setAddress,
   shippingInfo,
   loadingShipping,
+  shippingInput,
+  manualShipping,
+  setManualShipping,
+  shippingCost,
   isScheduledOrder,
   setIsScheduledOrder,
   scheduledDeliveryDate,
@@ -135,47 +142,71 @@ export const QuickOrderDeliveryForm: React.FC<QuickOrderDeliveryFormProps> = ({
             />
           </div>
 
-          {/* Shipping Cost Banner */}
-          {loadingShipping ? (
-            <div
-              className="flex items-center gap-2 text-sm"
+          {/* Shipping Cost */}
+          <div>
+            <label
+              htmlFor="quick-order-shipping-cost"
+              className="mb-1 block text-xs"
               style={mutedStyle}
             >
-              <div
-                className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
-                style={{ borderColor: "var(--color-primary)" }}
+              قيمة الشحن
+            </label>
+            <div className="relative">
+              <input
+                id="quick-order-shipping-cost"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                placeholder="0"
+                value={shippingInput}
+                onChange={(e) => setManualShipping(e.target.value)}
+                className="h-9 w-full rounded-lg border border-border/70 bg-background px-3 pe-12 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 font-mono tabular-nums"
               />
-              جاري حساب تكلفة الشحن...
+              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                ج.م
+              </span>
             </div>
-          ) : shippingInfo?.zoneId ? (
-            <div className="business-status-banner" data-tone="success">
-              <div className="flex justify-between items-center">
-                <span
-                  className="flex items-center gap-2 text-sm"
-                  style={successStyle}
-                >
-                  <TruckIcon className="h-4 w-4" />
-                  تكلفة الشحن ({shippingInfo.governorate || city})
-                </span>
-                <span className="font-bold font-mono tabular-nums" style={successStyle}>
-                  {shippingInfo.price.toLocaleString()} ج.م
-                </span>
-              </div>
-              <div className="mt-1 text-xs" style={successStyle}>
-                مدة التوصيل: {shippingInfo.deliveryTime}
-              </div>
-            </div>
-          ) : city ? (
-            <div className="business-status-banner" data-tone="warning">
+            {loadingShipping ? (
               <div
-                className="flex items-center gap-2 text-sm"
+                className="mt-1 text-xs flex items-center gap-2"
+                style={mutedStyle}
+              >
+                <div
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
+                  style={{ borderColor: "var(--color-primary)" }}
+                />
+                جاري حساب تكلفة الشحن...
+              </div>
+            ) : shippingInfo?.zoneId ? (
+              <div
+                className="mt-1 text-xs flex items-center justify-between gap-2 flex-wrap"
+                style={mutedStyle}
+              >
+                <span>مدة التوصيل: {shippingInfo.deliveryTime}</span>
+                {manualShipping !== null &&
+                  shippingCost !== shippingInfo.price && (
+                    <button
+                      type="button"
+                      onClick={() => setManualShipping(null)}
+                      className="font-medium"
+                      style={primaryStyle}
+                    >
+                      سعر المنطقة:{" "}
+                      <span className="font-mono tabular-nums">{shippingInfo.price}</span> ج.م
+                    </button>
+                  )}
+              </div>
+            ) : city ? (
+              <div
+                className="mt-1 text-xs flex items-center gap-1.5"
                 style={warningStyle}
               >
-                <ExclamationTriangleIcon className="h-4 w-4" />
-                لا توجد منطقة شحن مسجلة لهذه المحافظة (سيتم احتساب الشحن 0 ج.م)
+                <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0" />
+                لا توجد منطقة شحن مسجلة لهذه المحافظة
               </div>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       </div>
 

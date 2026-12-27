@@ -176,7 +176,7 @@ export const QuickOrderPaymentForm: React.FC<QuickOrderPaymentFormProps> = ({
                 onChange={(e) => setReturnAmount(e.target.value)}
                 placeholder={
                   shippingInfo
-                    ? `${shippingInfo.price} (مصاريف الشحن)`
+                    ? `${shippingCost} (مصاريف الشحن)`
                     : "سيتم استخدام مصاريف الشحن تلقائياً"
                 }
                 className="business-control-input w-full text-sm pe-12 font-mono tabular-nums"

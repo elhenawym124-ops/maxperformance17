@@ -93,6 +93,7 @@ const QuickOrderModal: React.FC<QuickOrderModalProps> = (props) => {
               onReset={() => {
                 state.setCreatedOrder(null);
                 state.setCartItems([]);
+                state.setManualShipping(null);
               }}
             />
           ) : state.step === "products" ? (
@@ -169,6 +170,9 @@ const QuickOrderModal: React.FC<QuickOrderModalProps> = (props) => {
               setAddress={state.setAddress}
               shippingInfo={state.shippingInfo}
               loadingShipping={state.loadingShipping}
+              shippingInput={state.shippingInput}
+              manualShipping={state.manualShipping}
+              setManualShipping={state.setManualShipping}
               isScheduledOrder={state.isScheduledOrder}
               setIsScheduledOrder={state.setIsScheduledOrder}
               scheduledDeliveryDate={state.scheduledDeliveryDate}

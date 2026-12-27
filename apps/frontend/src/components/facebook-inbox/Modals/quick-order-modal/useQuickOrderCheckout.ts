@@ -80,6 +80,7 @@ export const useQuickOrderCheckout = ({
   // Shipping
   const [shippingInfo, setShippingInfo] = useState<ShippingInfo | null>(null);
   const [loadingShipping, setLoadingShipping] = useState(false);
+  const [manualShipping, setManualShipping] = useState<string | null>(null);
 
   // Submission
   const [loading, setLoading] = useState(false);
@@ -94,34 +95,48 @@ export const useQuickOrderCheckout = ({
     }
   }, [isOpen]);
 
-  // Fetch shipping cost when city changes
   useEffect(() => {
-    const fetchShippingCost = async () => {
-      if (!city || city.length < 2) {
-        setShippingInfo(null);
-        return;
-      }
+    setManualShipping(null);
+  }, [isOpen, convId, city]);
 
+  // Fetch shipping cost when city or area changes
+  useEffect(() => {
+    let active = true;
+
+    if (!city || city.length < 2) {
+      setShippingInfo(null);
+      setLoadingShipping(false);
+      return;
+    }
+
+    setLoadingShipping(true);
+
+    const fetchShippingCost = async () => {
       try {
-        setLoadingShipping(true);
+        const areaParam = area.trim()
+          ? `&city=${encodeURIComponent(area.trim())}`
+          : "";
         const response = await apiClient.get(
-          `/shipping-zones/find-price?governorate=${encodeURIComponent(city)}`,
+          `/shipping-zones/find-price?governorate=${encodeURIComponent(city)}${areaParam}`,
         );
 
-        if (response.data.success) {
-          setShippingInfo(response.data.data);
+        if (active) {
+          setShippingInfo(response.data.success ? response.data.data : null);
         }
       } catch (error) {
         console.error("Shipping fetch error:", error);
-        setShippingInfo(null);
+        if (active) setShippingInfo(null);
       } finally {
-        setLoadingShipping(false);
+        if (active) setLoadingShipping(false);
       }
     };
 
     const timeoutId = setTimeout(fetchShippingCost, 500);
-    return () => clearTimeout(timeoutId);
-  }, [city]);
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+    };
+  }, [city, area]);
 
   // Subtotal
   const subtotal = useMemo(
@@ -176,7 +191,9 @@ export const useQuickOrderCheckout = ({
 
   const couponDiscount = appliedCoupon?.discountAmount || 0;
   const totalDiscount = couponDiscount + manualDiscount;
-  const shippingCost = shippingInfo?.price || 0;
+  const shippingInput =
+    manualShipping ?? (shippingInfo?.zoneId ? String(shippingInfo.price) : "");
+  const shippingCost = Math.max(0, parseFloat(shippingInput) || 0);
   const grandTotal = Math.max(0, subtotal - totalDiscount + shippingCost);
 
   // Validation flags
@@ -273,6 +290,7 @@ export const useQuickOrderCheckout = ({
         canOverrideBlockedCustomer,
         allowBlockedCustomerOverride,
         shippingCost,
+        shippingCostManual: manualShipping !== null,
         shippingInfo,
         onOrderCreated,
       });
@@ -317,6 +335,9 @@ export const useQuickOrderCheckout = ({
     setScheduledNotes,
     shippingInfo,
     loadingShipping,
+    shippingInput,
+    manualShipping,
+    setManualShipping,
     loading,
     createdOrder,
     setCreatedOrder,

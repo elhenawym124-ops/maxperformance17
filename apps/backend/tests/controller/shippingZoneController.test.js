@@ -659,4 +659,156 @@ describe("shippingZoneController", () => {
     // findMany was called only once more for reading zones (not for sync)
     expect(mockPrisma.shippingZone.findMany.mock.calls.length).toBe(callCountAfterFirst + 1);
   });
+
+  describe("findShippingPrice city pricing", () => {
+    const cityZone = {
+      id: "zone-city",
+      name: "مدينة نصر",
+      governorates: '["القاهرة"]',
+      cities: '["مدينة نصر"]',
+      price: 55,
+      pricingType: "flat",
+      deliveryTime: "1-2 يوم",
+      isActive: true,
+      companyId: "company-1"
+    };
+
+    const cairoZone = {
+      id: "zone-cairo",
+      name: "القاهرة",
+      governorates: '["القاهرة"]',
+      cities: null,
+      price: 70,
+      pricingType: "flat",
+      deliveryTime: "3-5 أيام",
+      isActive: true,
+      companyId: "company-1"
+    };
+
+    const alexZone = {
+      id: "zone-alex",
+      name: "الإسكندرية",
+      governorates: '["الإسكندرية"]',
+      cities: null,
+      price: 80,
+      pricingType: "flat",
+      deliveryTime: "2-3 يوم",
+      isActive: true,
+      companyId: "company-1"
+    };
+
+    beforeEach(() => {
+      shippingZoneController.resetCanonicalShippingSyncCache();
+      mockPrisma.governorate.count = jest.fn().mockResolvedValue(27);
+      mockPrisma.shippingZoneGovernorate.findFirst.mockResolvedValue(null);
+    });
+
+    test("returns the city zone price when the requested city matches a zone for that governorate", async () => {
+      mockPrisma.shippingZone.findMany.mockResolvedValue([cityZone, cairoZone]);
+
+      const req = {
+        user: { companyId: "company-1" },
+        query: { governorate: "القاهرة", city: "مدينة نصر" }
+      };
+      const res = createResponseMock();
+
+      await shippingZoneController.findShippingPrice(req, res);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.payload).toEqual({
+        success: true,
+        data: {
+          zoneId: "zone-city",
+          price: 55,
+          deliveryTime: "1-2 يوم",
+          governorate: "القاهرة"
+        }
+      });
+    });
+
+    test("falls back to the governorate price when no city matches", async () => {
+      mockPrisma.shippingZone.findMany.mockResolvedValue([cityZone, alexZone]);
+
+      const req = {
+        user: { companyId: "company-1" },
+        query: { governorate: "الإسكندرية", city: "حي بعيد" }
+      };
+      const res = createResponseMock();
+
+      await shippingZoneController.findShippingPrice(req, res);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.payload).toEqual({
+        success: true,
+        data: {
+          zoneId: "zone-alex",
+          price: 80,
+          deliveryTime: "2-3 يوم",
+          governorate: "الإسكندرية"
+        }
+      });
+    });
+
+    test("does not use a city zone that belongs to another governorate", async () => {
+      const otherGovernorateCityZone = {
+        ...cityZone,
+        id: "zone-other-city",
+        governorates: '["الإسكندرية"]',
+        price: 45
+      };
+      mockPrisma.shippingZone.findMany.mockResolvedValue([otherGovernorateCityZone, cairoZone]);
+
+      const req = {
+        user: { companyId: "company-1" },
+        query: { governorate: "القاهرة", city: "مدينة نصر" }
+      };
+      const res = createResponseMock();
+
+      await shippingZoneController.findShippingPrice(req, res);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.payload.data).toEqual({
+        zoneId: "zone-cairo",
+        price: 70,
+        deliveryTime: "3-5 أيام",
+        governorate: "القاهرة"
+      });
+    });
+
+    test("does not use a city zone whose name only contains the requested city", async () => {
+      const newCairoZone = { ...cityZone, id: "zone-new-cairo", cities: '["القاهرة الجديدة"]', price: 95 };
+      mockPrisma.shippingZone.findMany.mockResolvedValue([cairoZone, newCairoZone]);
+
+      const req = {
+        user: { companyId: "company-1" },
+        query: { governorate: "القاهرة", city: "القاهرة" }
+      };
+      const res = createResponseMock();
+
+      await shippingZoneController.findShippingPrice(req, res);
+
+      expect(res.payload.data.zoneId).toBe("zone-cairo");
+      expect(res.payload.data.price).toBe(70);
+    });
+
+    test("keeps the existing governorate response when no city parameter is provided", async () => {
+      mockPrisma.shippingZone.findMany.mockResolvedValue([cairoZone, cityZone]);
+
+      const req = {
+        user: { companyId: "company-1" },
+        query: { governorate: "القاهرة" }
+      };
+      const res = createResponseMock();
+
+      await shippingZoneController.findShippingPrice(req, res);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.payload.data).toEqual({
+        zoneId: "zone-cairo",
+        price: 70,
+        deliveryTime: "3-5 أيام",
+        governorate: "القاهرة"
+      });
+    });
+  });
 });

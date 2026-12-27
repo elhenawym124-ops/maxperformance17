@@ -1833,6 +1833,38 @@ const findShippingPrice = async (req, res) => {
 
     await syncCanonicalShippingData(companyId);
 
+    // A zone may price some cities apart from the rest of their governorate. A partial
+    // name ("القاهرة" for "القاهرة الجديدة") must not pick such a zone.
+    const city = typeof req.query.city === 'string' ? normalizeGovernorateValue(req.query.city) : '';
+    if (city.length >= 3) {
+      const cityZones = await runShippingQuery((prisma) => findShippingZonesWithCanonicalFallback(prisma, {
+        where: { companyId, isActive: true }
+      }));
+      const cityZone = cityZones.find((zone) => {
+        if (!zone.cities) return false;
+        const governorates = parseZoneGovernorates(zone.governorates, 'findShippingPrice.city');
+        return (
+          (governorates.length === 0 || governorates.some((gov) => isGovernorateMatch(gov, governorate))) &&
+          parseZoneGovernorates(zone.cities, 'findShippingPrice.cities').some((name) => {
+            const zoneCity = normalizeGovernorateValue(name);
+            return zoneCity.length >= 3 && city.includes(zoneCity);
+          })
+        );
+      });
+
+      if (cityZone) {
+        return res.json({
+          success: true,
+          data: {
+            zoneId: cityZone.id,
+            price: parseFloat(cityZone.price),
+            deliveryTime: cityZone.deliveryTime,
+            governorate
+          }
+        });
+      }
+    }
+
     const canonicalMatch = await findZoneViaCanonicalGovernorate(companyId, governorate);
     if (canonicalMatch?.zone) {
       return res.json({

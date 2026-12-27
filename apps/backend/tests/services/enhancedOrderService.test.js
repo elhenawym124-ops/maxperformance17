@@ -105,6 +105,90 @@ describe("EnhancedOrderService shipping recovery", () => {
     expect(costs.shipping).toBe(0);
     expect(costs.total).toBe(299);
   });
+
+  test("keeps explicit manual zero shipping when shippingCostManual is true", async () => {
+    mockFindShippingInfo.mockResolvedValue({
+      found: true,
+      zoneId: "zone-cairo",
+      price: 70,
+      deliveryTime: "3-5 أيام",
+      governorate: "القاهرة",
+    });
+
+    const service = new EnhancedOrderService();
+    const costs = await service.calculateOrderCosts({
+      companyId: "company-1",
+      governorate: "القاهرة",
+      products: [
+        { price: 299, quantity: 1 },
+      ],
+      shippingCost: 0,
+      shippingCostManual: true,
+    });
+
+    expect(mockFindShippingInfo).not.toHaveBeenCalled();
+    expect(costs.shipping).toBe(0);
+    expect(costs.total).toBe(299);
+  });
+
+  test("does not treat the string true as the shippingCostManual flag", async () => {
+    mockFindShippingInfo.mockResolvedValue({
+      found: true,
+      zoneId: "zone-cairo",
+      price: 70,
+      deliveryTime: "3-5 أيام",
+      governorate: "القاهرة",
+    });
+
+    const service = new EnhancedOrderService();
+    const costs = await service.calculateOrderCosts({
+      companyId: "company-1",
+      governorate: "القاهرة",
+      products: [
+        { price: 299, quantity: 1 },
+      ],
+      shippingCost: 0,
+      shippingCostManual: "true",
+    });
+
+    expect(mockFindShippingInfo).toHaveBeenCalledWith("القاهرة", "company-1");
+    expect(costs.shipping).toBe(70);
+    expect(costs.total).toBe(369);
+  });
+
+  test("keeps a positive manual shipping cost when shippingCostManual is true", async () => {
+    const service = new EnhancedOrderService();
+    const costs = await service.calculateOrderCosts({
+      companyId: "company-1",
+      governorate: "القاهرة",
+      products: [
+        { price: 299, quantity: 1 },
+      ],
+      shippingCost: 45,
+      shippingCostManual: true,
+    });
+
+    expect(mockFindShippingInfo).not.toHaveBeenCalled();
+    expect(costs.shipping).toBe(45);
+    expect(costs.total).toBe(344);
+  });
+
+  test("clamps a negative manual shipping cost to zero", async () => {
+    const service = new EnhancedOrderService();
+    const costs = await service.calculateOrderCosts({
+      companyId: "company-1",
+      governorate: "القاهرة",
+      products: [
+        { price: 299, quantity: 1 },
+      ],
+      shippingCost: -20,
+      shippingCostManual: true,
+    });
+
+    expect(mockFindShippingInfo).not.toHaveBeenCalled();
+    expect(costs.shipping).toBe(0);
+    expect(costs.total).toBe(299);
+  });
 });
 
 describe("EnhancedOrderService affiliate merchant post creation", () => {
