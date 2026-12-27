@@ -831,21 +831,12 @@ const unwrapListEnvelope = <T>(res: AxiosResponse): T[] => {
   return [] as T[];
 };
 
-export const fetchDoctors = async (params?: string | { search?: string; isActive?: boolean | string; archived?: boolean; all?: boolean; page?: number; limit?: number }): Promise<DentalLabDoctor[]> => {
-  const queryParams = typeof params === "string" ? (params ? { search: params } : {}) : (params || {});
-  const res = await apiClient.get("/dental-lab/doctors", { params: queryParams });
-  // /dental-lab/doctors بيرجع { items, total, page, limit } (وليس array مباشرة)
-  const body = asRecord(res.data) ?? {};
-  const data = body["data"];
-  if (Array.isArray(data)) return data as DentalLabDoctor[];
-  if (data && typeof data === "object") {
-    const inner = data as Record<string, unknown>;
-    if (Array.isArray(inner["items"])) return inner["items"] as DentalLabDoctor[];
-  }
-  return unwrapListEnvelope<DentalLabDoctor>(res);
-};
+type DoctorsQuery = { search?: string; isActive?: boolean | string; archived?: boolean; all?: boolean };
 
-export const fetchDoctorsFull = async (params?: { search?: string; isActive?: boolean | string; archived?: boolean; all?: boolean; page?: number; limit?: number }): Promise<{
+// أقصى حد يسمح به السيرفر للصفحة الواحدة (بدون limit بيرجع أول 50 فقط)
+const DOCTORS_PAGE_SIZE = 200;
+
+export const fetchDoctorsFull = async (params?: DoctorsQuery): Promise<{
   items: DentalLabDoctor[];
   total: number;
   activeCount: number;
@@ -856,17 +847,33 @@ export const fetchDoctorsFull = async (params?: { search?: string; isActive?: bo
     totalOutstanding: number;
   };
 }> => {
-  const res = await apiClient.get("/dental-lab/doctors", { params });
-  const body = asRecord(res.data) ?? {};
-  const data = (body["data"] as Record<string, unknown>) || {};
+  const fetchPage = async (page: number) =>
+    asRecord(
+      unwrapEnvelope<unknown>(
+        await apiClient.get("/dental-lab/doctors", { params: { ...params, page, limit: DOCTORS_PAGE_SIZE } })
+      )
+    ) ?? {};
+  const itemsOf = (data: Record<string, unknown>) =>
+    Array.isArray(data["items"]) ? (data["items"] as DentalLabDoctor[]) : [];
+
+  const data = await fetchPage(1);
+  const items = itemsOf(data);
+  const total = typeof data["total"] === "number" ? data["total"] : 0;
+  for (let page = 2; page <= Math.ceil(total / DOCTORS_PAGE_SIZE); page++) {
+    items.push(...itemsOf(await fetchPage(page)));
+  }
+
   return {
-    items: Array.isArray(data["items"]) ? (data["items"] as DentalLabDoctor[]) : [],
-    total: typeof data["total"] === "number" ? data["total"] : 0,
+    items,
+    total,
     activeCount: typeof data["activeCount"] === "number" ? data["activeCount"] : 0,
     archivedCount: typeof data["archivedCount"] === "number" ? data["archivedCount"] : 0,
     summary: data["summary"] as any,
   };
 };
+
+export const fetchDoctors = async (params?: string | DoctorsQuery): Promise<DentalLabDoctor[]> =>
+  (await fetchDoctorsFull(typeof params === "string" ? { search: params || undefined } : params)).items;
 
 export const fetchDoctorDetail = async (id: string): Promise<DentalLabDoctorDetail> =>
   unwrapEnvelope<DentalLabDoctorDetail>(await apiClient.get(`/dental-lab/doctors/${id}`));

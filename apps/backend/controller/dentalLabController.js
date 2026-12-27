@@ -202,7 +202,7 @@ const listDoctors = async (req, res) => {
     const { pageNum, limitNum, skip } = parsePagination(req.query);
     const prisma = getSharedPrismaClient();
     const [items, total, activeCount, archivedCount] = await Promise.all([
-      prisma.dentalLabDoctor.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take: limitNum }),
+      prisma.dentalLabDoctor.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take: limitNum }),
       prisma.dentalLabDoctor.count({ where }),
       prisma.dentalLabDoctor.count({ where: { companyId, isActive: true } }),
       prisma.dentalLabDoctor.count({ where: { companyId, isActive: false } }),
