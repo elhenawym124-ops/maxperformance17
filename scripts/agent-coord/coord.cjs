@@ -7,6 +7,9 @@ const os = require('os');
 const { execSync, spawnSync } = require('child_process');
 
 const TTL_DEFAULT_MIN = 90;
+// Work goes to `dev` (dev.maxp.online). `main` is the live site: only `go-live`
+// moves it, once the user has approved.
+const DEFAULT_BRANCH = 'dev';
 
 function coordHome() {
   const env = process.env.COORD_HOME;
@@ -287,7 +290,7 @@ if (cmd === 'status') {
   console.log(`heartbeat ok for ${agent} (ttl ${ttl}m)`);
 } else if (cmd === 'guard') {
   const agent = flags.agent || defaultAgent();
-  const branch = flags.branch || 'main';
+  const branch = flags.branch || DEFAULT_BRANCH;
   const lk = readLock(root);
 
   if (lk && isActive(lk) && lk.agent !== agent && !flags.override) {
@@ -390,6 +393,42 @@ if (cmd === 'status') {
     console.error(`push failed: ${pp.stderr}`);
     process.exit(5);
   }
+} else if (cmd === 'go-live') {
+  // Ships everything on `dev` to the live site. Without --push it only lists it.
+  const agent = flags.agent || defaultAgent();
+  const git = (...args) => {
+    const r = runGit(args, root);
+    if (r.status !== 0) {
+      console.error(`git ${args[0]} failed: ${(r.stderr || r.stdout || '').trim()}`);
+      process.exit(5);
+    }
+    return r.stdout.trim();
+  };
+  git('fetch', 'origin', 'main', 'dev');
+  const pending = git('log', '--no-merges', '--format=%h %an: %s', 'origin/main..origin/dev');
+  if (!pending) {
+    console.log('GO-LIVE: nothing to ship, the live site already has everything on dev.');
+    process.exit(0);
+  }
+  console.log(`On dev and not live yet:\n${pending}`);
+  if (!flags.push) {
+    console.log('\nAfter the user approves: node scripts/agent-coord/coord.cjs go-live --agent <name> --push');
+    process.exit(0);
+  }
+  let target = git('rev-parse', 'origin/dev');
+  if (runGit(['merge-base', '--is-ancestor', 'origin/main', 'origin/dev'], root).status !== 0) {
+    // A hotfix went straight to main: join both without touching the working tree.
+    const merged = runGit(['merge-tree', '--write-tree', 'origin/dev', 'origin/main'], root);
+    if (merged.status !== 0) {
+      console.error(`GO-LIVE REFUSED: dev and main conflict. Merge origin/main into dev first.\n${merged.stdout}`);
+      process.exit(4);
+    }
+    target = git('commit-tree', merged.stdout.trim().split('\n')[0], '-p', 'origin/dev', '-p', 'origin/main', '-m', 'Merge main into dev before going live');
+  }
+  // Both branches or neither, so the next go-live starts from the same point.
+  git('push', '--atomic', 'origin', `${target}:refs/heads/dev`, `${target}:refs/heads/main`);
+  logEvent({ agent, event: 'go-live', repo: root, branch: 'main', commit: target.slice(0, 10) });
+  console.log(`GO-LIVE OK: main is now at ${target.slice(0, 10)}. Watch deploy.yml until it finishes.`);
 } else if (cmd === 'log') {
   const logPath = path.join(coordHome(), 'log.jsonl');
   if (fs.existsSync(logPath)) {
