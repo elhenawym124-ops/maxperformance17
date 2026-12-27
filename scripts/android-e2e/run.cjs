@@ -125,6 +125,8 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     const [device] = await _android.devices();
     page = await (await device.webView({ pkg: APP })).page();
     page.setDefaultTimeout(20000);
+    // Playwright pretends that the page is always in front. The app has to notice when a call covers it.
+    await (await page.context().newCDPSession(page)).send('Emulation.setFocusEmulationEnabled', { enabled: false });
     page.on('pageerror', (error) => problems.add(`page error: ${String(error).slice(0, 160)}`));
     page.on('response', (answer) => {
       if (answer.url().includes('/api/') && answer.status() >= 500) problems.add(`${answer.status()} ${answer.url().slice(SITE.length, SITE.length + 90)}`);
@@ -231,6 +233,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
       return last && last.id !== before && last.callStatus !== 'INITIATED' && last;
     }, 25, 'the result never reached the server');
     shot('call-ended');
+    note(`recorded as ${row.callStatus}, ${row.durationSeconds}s, ${row.result}; the page still offers to call: ${await page.getByText('اتصل الآن').isVisible() ? 'YES' : 'no'}`);
     expect(!(await page.getByText('اتصل الآن').isVisible()), 'the page still offers to call');
     return row;
   };
