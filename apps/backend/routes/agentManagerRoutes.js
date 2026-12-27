@@ -249,7 +249,10 @@ router.use((req, res, next) => {
   next();
 });
 
-const getCompanyId = (req) => req.user?.companyId || req.companyId;
+// The company chosen on screen wins over the super admin's own.
+const getCompanyId = (req) =>
+  (String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN' && req.query?.companyId && String(req.query.companyId))
+  || req.user?.companyId || req.companyId;
 
 // 2026: Department/org metadata now comes from ai-service AgentRead (departmentId, departmentKey, etc.)
 // This function is kept as a thin wrapper for backward compatibility.

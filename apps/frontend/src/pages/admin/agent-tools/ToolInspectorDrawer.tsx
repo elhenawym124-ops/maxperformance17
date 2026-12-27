@@ -77,12 +77,12 @@ export const ToolInspectorDrawer: React.FC<ToolInspectorDrawerProps> = ({
   const isEquipped = equippedAgents.length > 0;
   const isSupervised = tool.requiresApproval;
 
-  const handleSave = async () => {
+  const saveDescription = async (description: string, done: string) => {
     setSaving(true);
     try {
-      await onSaveDescription(tool.name, desc.trim());
+      await onSaveDescription(tool.name, description);
       setEditing(false);
-      toast.success("تم حفظ وصف الأداة بنجاح");
+      toast.success(done);
     } catch (err: any) {
       toast.error(err.message || "فشل حفظ الوصف");
     } finally {
@@ -182,6 +182,17 @@ export const ToolInspectorDrawer: React.FC<ToolInspectorDrawerProps> = ({
                 <span>الغرض والوظيفة البرمجية</span>
               </span>
 
+              {!editing && tool.description_overridden && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => saveDescription("", "الوصف رجع لأصله")}
+                  className="h-6 px-2 text-[0.7rem] ms-auto text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  رجوع للأصل
+                </Button>
+              )}
               {!editing && (
                 <Button
                   variant="ghost"
@@ -222,7 +233,7 @@ export const ToolInspectorDrawer: React.FC<ToolInspectorDrawerProps> = ({
                   <Button
                     type="button"
                     size="sm"
-                    onClick={handleSave}
+                    onClick={() => saveDescription(desc.trim(), "تم حفظ وصف الأداة بنجاح")}
                     disabled={saving}
                     className="h-7 text-xs gap-1 font-bold"
                   >

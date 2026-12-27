@@ -1630,9 +1630,11 @@ async def list_tools() -> list[dict[str, Any]]:
                 schema = t.input_model.model_json_schema()
             elif isinstance(t.input_model, dict):
                 schema = t.input_model
+        wording = tool_description(t.name, t.description)
         result.append({
             "name": t.name,
-            "description": tool_description(t.name, t.description),
+            "description": wording,
+            "description_overridden": wording != t.description,
             "input_schema": schema,
             "group": _tool_group(t.name),
         })
@@ -1685,23 +1687,25 @@ async def list_skills(
     return skills
 
 
-def _require_known_tool(name: str) -> None:
+def _known_tool(name: str) -> Any:
     wanted = canonical_tool_name(name).lower()
-    if not any(canonical_tool_name(t.name).lower() == wanted for t in get_all_tools()):
-        raise HTTPException(status_code=404, detail=f"Tool '{name}' not found")
+    for tool in get_all_tools():
+        if canonical_tool_name(tool.name).lower() == wanted:
+            return tool
+    raise HTTPException(status_code=404, detail=f"Tool '{name}' not found")
 
 
 @router.put("/tools/{name}")
-async def update_tool_description(name: str, body: dict[str, Any]) -> dict[str, bool]:
-    """Change how a tool is described to every agent."""
-    description = str((body or {}).get("description") or "").strip()
-    if not description:
-        raise HTTPException(status_code=422, detail="description is required")
-    if len(description) > 2000:
+async def update_tool_description(name: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Change how a tool is described to every agent. Empty returns to the tool's own words."""
+    wording = str((body or {}).get("description") or "").strip()
+    if len(wording) > 2000:
         raise HTTPException(status_code=422, detail="description is longer than 2000 characters")
-    _require_known_tool(name)
-    await set_control(ALL_COMPANIES, name, description=description)
-    return {"success": True}
+    own = _known_tool(name).description or ""
+    # The tool's own words are not kept as an edit: a copy would hide later changes to them.
+    edited = bool(wording) and wording != own.strip()
+    await set_control(ALL_COMPANIES, name, description=wording if edited else None)
+    return {"success": True, "description": wording if edited else own, "description_overridden": edited}
 
 
 class ToolBlockRequest(BaseModel):
@@ -1715,7 +1719,7 @@ class ToolBlockRequest(BaseModel):
 async def set_tool_block(name: str, body: ToolBlockRequest) -> dict[str, Any]:
     """Switch a tool off or on for one company, or for all of them."""
     if body.blocked:
-        _require_known_tool(name)
+        _known_tool(name)
     await set_control(
         body.company_id, name, blocked=body.blocked, reason=body.reason, updated_by=body.updated_by
     )

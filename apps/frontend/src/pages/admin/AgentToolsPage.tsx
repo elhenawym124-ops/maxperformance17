@@ -196,13 +196,14 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
   };
 
   const handleSaveDescription = async (toolName: string, newDesc: string) => {
-    await apiPut(`agent/tools/${encodeURIComponent(toolName)}`, { description: newDesc }, companyId);
-    setTools((prev) =>
-      prev.map((t) => (t.name === toolName ? { ...t, description: newDesc } : t))
+    const saved = await apiPut<Pick<ToolDefinition, "description" | "description_overridden">>(
+      `agent/tools/${encodeURIComponent(toolName)}`,
+      { description: newDesc },
+      companyId
     );
-    if (inspectTool && inspectTool.name === toolName) {
-      setInspectTool({ ...inspectTool, description: newDesc });
-    }
+    const wording = { description: saved.description, description_overridden: saved.description_overridden };
+    setTools((prev) => prev.map((t) => (t.name === toolName ? { ...t, ...wording } : t)));
+    setInspectTool((current) => (current?.name === toolName ? { ...current, ...wording } : current));
   };
 
   const handleSaveAssignments = async (selectedAgentIds: Set<string>) => {

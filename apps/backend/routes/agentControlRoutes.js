@@ -28,11 +28,12 @@ router.use((req, res, next) => {
   next();
 });
 const getCompanyId = (req) => {
+  const isSuperAdmin = String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN';
+  // The company chosen on screen wins over the super admin's own.
+  if (isSuperAdmin && req.query?.companyId) return String(req.query.companyId);
   if (req.user?.companyId) return req.user.companyId;
   if (req.companyId) return req.companyId;
-  if (String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN') {
-    return req.headers?.['x-company-id'] || req.headers?.['X-Company-Id'] || req.query?.companyId || null;
-  }
+  if (isSuperAdmin) return req.headers?.['x-company-id'] || null;
   return null;
 };
 const parseJson = (value, fallback = {}) => {
@@ -134,7 +135,7 @@ router.put('/tools/:name', async (req, res) => {
     }
     const { name } = req.params;
     const { description } = req.body;
-    if (!description || !description.trim()) {
+    if (typeof description !== 'string') {
       return res.status(422).json({ success: false, error: 'description is required' });
     }
     const result = await aiServiceAdminClient.updateToolMeta(name, { description: description.trim() });

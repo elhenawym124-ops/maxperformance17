@@ -110,3 +110,21 @@ def test_platform_wording_reaches_the_model(switched_off):
 
     other = {"type": "function", "function": {"name": "order_lookup", "description": "Look up"}}
     assert skills_pipeline._with_platform_wording(other) is other
+
+
+async def test_a_tool_returns_to_its_own_words(monkeypatch):
+    """A saved copy of the tool's own words would hide every later change to them."""
+    from src.api.admin import agents
+
+    saved = AsyncMock()
+    monkeypatch.setattr(agents, "set_control", saved)
+    monkeypatch.setattr(agents, "get_all_tools", lambda: [SimpleNamespace(name="shipment_track", description="Track it")])
+
+    edited = await agents.update_tool_description("shipment.track", {"description": "تتبع الشحنة"})
+    assert edited == {"success": True, "description": "تتبع الشحنة", "description_overridden": True}
+    assert saved.await_args.kwargs == {"description": "تتبع الشحنة"}
+
+    for wording in ("", " Track it "):
+        back = await agents.update_tool_description("shipment_track", {"description": wording})
+        assert back == {"success": True, "description": "Track it", "description_overridden": False}
+        assert saved.await_args.kwargs == {"description": None}

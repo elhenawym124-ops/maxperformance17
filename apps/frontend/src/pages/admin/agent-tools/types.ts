@@ -1,6 +1,7 @@
 export interface ToolDefinition {
   name: string;
   description: string;
+  description_overridden?: boolean;
   sideEffects: "read" | "write";
   requiresApproval: boolean;
   approvalMode?: string;
