@@ -21,6 +21,7 @@ const WhatsAppSyncService = require('./WhatsAppSyncService');
 const { normalizeWhatsAppContactIdentity } = require('./contactIdentity');
 // // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues // ❌ Removed to prevent early loading issues
 const socketService = require('../socketService');
+const { isDevCopy } = require('../../utils/processOwnership');
 const {
     emitToAudience,
     getConversationAudience
@@ -1591,6 +1592,10 @@ async function getOutgoingMessageForRetry(key) {
  * @param {object} options - خيارات إضافية (usePairingCode, phoneNumber)
  */
 async function createSession(sessionId, companyId, options = {}) {
+    if (isDevCopy()) {
+        console.warn(`🧪 [DEV-COPY] createSession skipped — the live server owns WhatsApp sessions`);
+        return null;
+    }
     /** 🛡️ PRODUCTION-FIX: declared outside try so catch can clean up on error */
     let sock = null;
     try {
@@ -4902,6 +4907,10 @@ function getGenerateWAMessageFromContent() {
  * إعادة الاتصال بجلسة
  */
 async function reconnectSession(sessionId, companyId, attempt = 0, options = {}) {
+    if (isDevCopy()) {
+        console.warn(`🧪 [DEV-COPY] reconnectSession skipped — the live server owns WhatsApp sessions`);
+        return null;
+    }
     try {
         clearReconnectTimer(sessionId);
         sessionHealthChecks.delete(sessionId);
@@ -5574,6 +5583,10 @@ async function logEvent(sessionId, companyId, eventType, eventData, level = 'inf
  * استعادة الجلسات عند بدء السيرفر
  */
 async function restoreAllSessions() {
+    if (isDevCopy()) {
+        console.warn(`🧪 [DEV-COPY] restoreAllSessions skipped — the live server owns WhatsApp sessions`);
+        return null;
+    }
     try {
         WA_LOG.restore(`Starting session restoration...`);
 

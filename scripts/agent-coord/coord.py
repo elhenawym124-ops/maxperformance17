@@ -22,7 +22,7 @@ Usage (run from the repo root):
     python scripts/agent-coord/coord.py claim  --task "..." [--agent NAME] [--scope "..."] [--ttl 90] [--reclaim]
     python scripts/agent-coord/coord.py heartbeat [--agent NAME] [--ttl N]
     python scripts/agent-coord/coord.py release [--agent NAME] [--note "..."] [--commit HASH] [--force]
-    python scripts/agent-coord/coord.py guard  [--agent NAME] [--push] [--branch main] [--override "reason"]
+    python scripts/agent-coord/coord.py guard  [--agent NAME] [--push] [--branch dev] [--override "reason"]
     python scripts/agent-coord/coord.py hook-check
     python scripts/agent-coord/coord.py install-hooks [--force]
     python scripts/agent-coord/coord.py log [-n 20]
@@ -514,7 +514,7 @@ def main():
     sp = sub.add_parser("guard", parents=[common], help="pre-push gate: fetch + pull --rebase (+ push)")
     sp.add_argument("--agent")
     sp.add_argument("--push", action="store_true", help="actually push after the checks")
-    sp.add_argument("--branch", default="main")
+    sp.add_argument("--branch", default="dev", help="dev = dev.maxp.online; main is the live site, see coord.cjs go-live")
     sp.add_argument("--override", default="", help='bypass an active lock of another agent (logged)')
     sp.add_argument("--attempts", type=int, default=PUSH_ATTEMPTS)
     sp.set_defaults(fn=cmd_guard)

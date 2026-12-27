@@ -19,6 +19,11 @@ describe("processOwnership", () => {
     expect(shouldOwnSingletonWork({ NODE_APP_INSTANCE: "0", MAXP_SINGLETON_OWNER: "false" })).toBe(false);
   });
 
+  test("the development copy never owns singleton work, even when told to", () => {
+    expect(shouldOwnSingletonWork({ MAXP_DEV_COPY: "true" })).toBe(false);
+    expect(shouldOwnSingletonWork({ MAXP_DEV_COPY: "true", NODE_APP_INSTANCE: "0", MAXP_SINGLETON_OWNER: "true" })).toBe(false);
+  });
+
   test("returns the configured process instance id", () => {
     expect(getProcessInstanceId({ NODE_APP_INSTANCE: "2" })).toBe("2");
     expect(getProcessInstanceId({ PM2_INSTANCE_ID: "7" })).toBe("7");

@@ -24,6 +24,7 @@ try {
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const socketService = require('./socketService');
+const { isDevCopy } = require('../utils/processOwnership');
 const input = require("input"); // For console input if ever needed
 const fs = require('fs');
 const path = require('path');
@@ -298,6 +299,11 @@ class TelegramUserbotService {
         if (isClientValid && client.connected) {
             // Optional: Check connection status if possible, but usually existence implies we tried to connect
             return client;
+        }
+
+        // The live server owns this account; a second client would answer twice.
+        if (isDevCopy()) {
+            throw new Error("Telegram is disabled on the development copy");
         }
 
         // 3. Restore from Session if memory failed

@@ -148,6 +148,17 @@ describe('TelegramUserbotService', () => {
     });
 
     describe('_getClient', () => {
+        it('does not connect on the development copy', async () => {
+            process.env.MAXP_DEV_COPY = 'true';
+            try {
+                await expect(telegramUserbotService._getClient('dev-copy-config', 'dev-copy-company'))
+                    .rejects.toThrow('development copy');
+                expect(mockTelegramClient).not.toHaveBeenCalled();
+            } finally {
+                delete process.env.MAXP_DEV_COPY;
+            }
+        });
+
         test('returns existing valid in-memory client', async () => {
             const client = mockTelegramClientInstance();
             telegramUserbotService.clients.set(userbotConfigId, client);

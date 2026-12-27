@@ -49,9 +49,11 @@
    ```bash
    node scripts/agent-coord/coord.cjs guard --agent <your-name> --push
    ```
-   Direct `git push origin main` and `git push --force` are PERMANENTLY FORBIDDEN.
+   This pushes to `dev`, which deploys to **https://dev.maxp.online**. Direct `git push origin main` and `git push --force` are PERMANENTLY FORBIDDEN.
 6. **Release Lock After Completion:** `node scripts/agent-coord/coord.cjs release --agent <your-name> --commit <hash> --note "<summary>"`
 7. **No Blind Staging:** Explicit file staging only (`git add <file>`). NEVER run `git add -A` or `git add .` without lock verification.
+8. **Going Live Needs The User's Approval:** `main` is the live site (maxp.online). `node scripts/agent-coord/coord.cjs go-live --agent <your-name>` lists what is on `dev` and not live yet; add `--push` only after the user approves that list. An urgent fix for a live outage may use `guard --branch main --push`, also only with the user's approval.
+9. **`dev.maxp.online` Uses The LIVE Database:** Orders, messages and edits made there are real. Test with the `sofy` company only (section 10). Scheduled jobs, automatic AI replies and WhatsApp/Telegram sessions are off there (`MAXP_DEV_COPY=true`). The dev deploy never changes the schema and does not include `apps/ai-service`: a change that needs a new table or column works on dev only after that schema is live, so ship the additive schema first.
 
 ---
 

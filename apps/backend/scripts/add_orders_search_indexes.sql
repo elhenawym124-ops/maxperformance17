@@ -10,7 +10,7 @@
 -- The real table is "orders" — those three statements never applied.
 --
 -- ⚠️ DRIFT WARNING — read before running:
---   `prisma db push` (scripts/deploy-remote.sh:863, deploy-staging.yml:124)
+--   `prisma db push` (scripts/deploy-remote.sh:863)
 --   DROPS every index that is not declared in prisma/schema. Verified locally:
 --   a manually created GIN/btree index is gone after the next push; only the
 --   lower(...) expression indexes survive (Prisma cannot represent them).

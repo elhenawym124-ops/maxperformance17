@@ -1,0 +1,110 @@
+name: Deploy Development Copy
+
+# Pushes to `dev` go to https://dev.maxp.online. The live site is deployed only
+# from `main` (deploy.yml). The copy uses the production database, so nothing
+# here changes the schema: see scripts/deploy-dev-remote.sh.
+on:
+  push:
+    branches: [dev]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'memory/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-deploy
+  cancel-in-progress: false
+
+env:
+  SERVER_SSH_PORT: ${{ secrets.SERVER_PORT || '22' }}
+
+jobs:
+  deploy:
+    name: Build and deploy to dev.maxp.online
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+
+      - name: Check backend syntax and requires
+        working-directory: apps/backend
+        run: node scripts/check_syntax.js && node scripts/check_requires.js
+
+      - uses: actions/cache@v4
+        id: cache-frontend
+        with:
+          path: apps/frontend/node_modules
+          key: frontend-node-${{ hashFiles('apps/frontend/package-lock.json') }}
+
+      - name: Install frontend packages
+        if: steps.cache-frontend.outputs.cache-hit != 'true'
+        working-directory: apps/frontend
+        run: npm ci || npm install
+
+      - name: Build frontend
+        working-directory: apps/frontend
+        run: rm -rf dist node_modules/.vite && npm run build
+        env:
+          NODE_OPTIONS: '--max-old-space-size=8192'
+          VITE_DISABLE_COMPRESSION: 'true'
+          VITE_BUILD_MINIFY: 'esbuild'
+
+      - name: Package
+        run: |
+          mkdir out
+          tar -czf out/frontend.tar.gz -C apps/frontend/dist .
+          tar -czf out/themes.tar.gz -C apps/frontend/src/storefront/themes .
+          tar -czf out/shared.tar.gz -C shared .
+          tar -czf out/backend.tar.gz -C apps \
+            --exclude=backend/node_modules --exclude=backend/prisma/generated \
+            --exclude=backend/legacy_mysql --exclude=backend/uploads \
+            --exclude=backend/tests --exclude=backend/__tests__ --exclude=backend/docs \
+            backend
+          cp nginx_configs/dev/dev.maxp.online.conf scripts/deploy-dev-remote.sh out/
+          (cd out && sha256sum -- *.tar.gz dev.maxp.online.conf > SHA256SUMS)
+
+      - uses: ./.github/actions/setup-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ env.SERVER_SSH_PORT }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+
+      - name: Copy to the server and run
+        env:
+          TARGET: ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}
+          DIR: deploy_dev_${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          KEY="$HOME/.ssh/maxp_deploy_key"
+          OPTS=(-4 -i "$KEY" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
+          # The server firewall sometimes drops runner addresses: retry.
+          for i in 1 2 3 4 5 6; do
+            ssh "${OPTS[@]}" -p "$SERVER_SSH_PORT" "$TARGET" "mkdir -p ~/$DIR" && break
+            [ "$i" = 6 ] && { echo "Server unreachable"; exit 1; }
+            sleep 12
+          done
+          for i in 1 2 3; do
+            timeout 10m scp "${OPTS[@]}" -P "$SERVER_SSH_PORT" out/* "$TARGET:$DIR/" && break
+            [ "$i" = 3 ] && exit 1
+            sleep 5
+          done
+          ssh "${OPTS[@]}" -p "$SERVER_SSH_PORT" "$TARGET" \
+            "exec 9>/tmp/maxp-dev-deploy.lock; flock -w 600 9 || exit 1; DEPLOY_DIR=\$HOME/$DIR GIT_SHA=$GITHUB_SHA BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ) bash ~/$DIR/deploy-dev-remote.sh"
+
+      - name: Check the public address
+        run: |
+          for i in $(seq 1 10); do
+            BODY="$(curl -fsS --max-time 10 -A 'Mozilla/5.0' https://dev.maxp.online/api/v1/health || true)"
+            echo "$BODY" | grep -q "\"gitSha\":\"${GITHUB_SHA:0:9}" && { echo "dev.maxp.online is live on ${GITHUB_SHA:0:9}"; exit 0; }
+            sleep 6
+          done
+          echo "dev.maxp.online does not report ${GITHUB_SHA:0:9}: ${BODY:0:300}"
+          exit 1
