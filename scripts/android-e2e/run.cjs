@@ -114,6 +114,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   shell('settings put global hide_error_dialogs 1');
   adb('install', '-r', process.argv[2]);
   adb('reverse', 'tcp:4793', 'tcp:4793');
+  adb('logcat', '-G', '16M');
   adb('logcat', '-c');
   await place(31.25, 30.06);
   const problems = new Set();
@@ -239,7 +240,8 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   };
   const describe = (row) => `${row.callStatus}, ${row.durationSeconds}s, ${row.result}`;
 
-  await step('a call nobody answers, from the order on the phone', async () => {
+  for (const round of [1, 2, 3]) await step(`a call nobody answers, from the order on the phone, ${round}`, async () => {
+    if (round > 1) await sleep(21000); // the server allows one call every 20 seconds
     await open('/orders/t-order', PHONE);
     const row = await talk(() => page.getByRole('button', { name: /اتصال بالعميل/ }).first().click(), 0);
     expect(row.callStatus === 'NO_ANSWER' && row.durationSeconds === 0, `recorded as ${describe(row)}`);
@@ -247,7 +249,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   });
 
   await step('an answered call, started from the computer', async () => {
-    await sleep(21000); // the server allows one call every 20 seconds
+    await sleep(21000);
     const row = await talk(async () => {
       const answer = await api('POST', '/telephony/initiate', token, { orderId: 't-order' });
       expect(answer.success, JSON.stringify(answer));
@@ -256,11 +258,24 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     return describe(row);
   });
 
+  await step('Back from the first screen leaves the app', async () => {
+    await open('/company-dashboard', 'التطبيقات');
+    const places = [];
+    for (let i = 0; i < 4 && front().startsWith(`${APP}/`); i++) {
+      shell('input keyevent KEYCODE_BACK');
+      await sleep(3000);
+      places.push(page.isClosed() ? 'closed' : new URL(page.url()).pathname);
+    }
+    expect(!front().startsWith(`${APP}/`), `still open after ${places.join(' > ')}`);
+    return places.join(' > ');
+  });
+
   note(`## System screens a new employee sees\n${asked.map((entry) => `- ${entry.label}: ${entry.words} [${entry.top}]`).join('\n')}`);
   const crashes = adb('logcat', '-d', '-b', 'crash').split('\n').filter((line) => line.includes(APP));
   note(`Crashes: ${crashes.length ? crashes.slice(0, 5).join(' | ') : 'none'}`);
   if (problems.size) note(`Problems on the pages:\n${[...problems].map((problem) => `- ${problem}`).join('\n')}`);
   fs.writeFileSync(path.join(OUT, 'app-log.txt'), adb('logcat', '-d', '-t', '4000'));
+  fs.writeFileSync(path.join(OUT, 'app-events.txt'), adb('logcat', '-d', '-s', 'MaxP_CallStateReceiver', 'MaxPTelephonyPlugin', 'Capacitor', 'Capacitor/Plugin', 'Capacitor/MaxPTelephonyPlugin', 'Capacitor/Console', 'AndroidRuntime'));
   process.exit(results.every(([, passed]) => passed) ? 0 : 1);
 })().catch((error) => {
   shot('stopped');
