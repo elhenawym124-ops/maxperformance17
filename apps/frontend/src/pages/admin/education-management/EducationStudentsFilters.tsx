@@ -133,9 +133,6 @@ export const EducationStudentsFilters: React.FC<EducationStudentsFiltersProps> =
         {/* Title + Primary Actions */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-base font-bold text-foreground">
-              {t("education.students.title", isEn ? "Students Management" : "إدارة الطلاب")}
-            </h2>
             {hasActiveFilters && (
               <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
                 {isEn
