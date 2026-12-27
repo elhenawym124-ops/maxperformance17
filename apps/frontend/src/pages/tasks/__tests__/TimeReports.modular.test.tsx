@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, renderHook, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 
 import {
   formatDuration,
@@ -9,6 +9,7 @@ import {
   formatTime,
   exportToCSV,
 } from "../time-reports/helpers";
+import { useTimeReports } from "../time-reports/useTimeReports";
 import { TimeReportsHeader } from "../time-reports/TimeReportsHeader";
 import { TimeReportsSummaryCards } from "../time-reports/TimeReportsSummaryCards";
 import { TimeReportsTabsNav } from "../time-reports/TimeReportsTabsNav";
@@ -104,6 +105,28 @@ describe("TimeReports Modular Subcomponents", () => {
 
       fireEvent.click(exportBtn);
       expect(onExport).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("useTimeReports", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("does not count tasks without a project as an active project", async () => {
+      const entry = (id: string, projectId: string | null, projectName: string) => ({
+        id, taskId: `task-${id}`, taskTitle: id, taskStatus: "COMPLETED", taskPriority: "LOW", taskTags: [],
+        projectId, projectName, userId: "u1", userName: "سفيان", startTime: "2026-12-27T16:03:00Z",
+        endTime: "2026-12-27T16:05:00Z", duration: 1, description: "", createdAt: "2026-12-27T16:03:00Z",
+      });
+      const entries = [entry("a", null, "بدون مشروع"), entry("b", "p1", "حملة"), entry("c", "p2", "حملة")];
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
+        ok: true,
+        json: async () => ({ success: true, data: String(url).includes("time-entries") ? entries : [] }),
+      })));
+
+      const { result } = renderHook(() => useTimeReports());
+      await waitFor(() => expect(result.current.projectStats).toHaveLength(3));
+      expect(result.current.projectCount).toBe(2);
+      expect(result.current.projectStats.find((p) => p.projectId === "no-project")?.projectName).toBe("بدون مشروع");
     });
   });
 

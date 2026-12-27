@@ -267,7 +267,8 @@ export function useTimeReports() {
     return Object.values(
       filteredTimeEntries.reduce(
         (acc, entry) => {
-          const projectId = entry.projectName || "no-project";
+          // The server names a missing project "بدون مشروع", so only the id tells them apart.
+          const projectId = entry.projectId || "no-project";
           if (!acc[projectId]) {
             acc[projectId] = {
               projectId,
@@ -288,6 +289,8 @@ export function useTimeReports() {
       )
     ).sort((a, b) => b.totalMinutes - a.totalMinutes);
   }, [filteredTimeEntries]);
+
+  const projectCount = projectStats.filter((p) => p.projectId !== "no-project").length;
 
   const dailyStats: DailyStats[] = useMemo(() => {
     return Object.values(
@@ -339,6 +342,7 @@ export function useTimeReports() {
     totalMinutes,
     userStats,
     projectStats,
+    projectCount,
     dailyStats,
     handleExportCSV,
   };

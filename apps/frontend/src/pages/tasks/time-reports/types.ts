@@ -7,6 +7,7 @@ export interface TimeEntry {
   taskStatus?: string | null;
   taskPriority?: string | null;
   taskTags?: string[];
+  projectId?: string | null;
   projectName: string;
   userId: string;
   userName: string;

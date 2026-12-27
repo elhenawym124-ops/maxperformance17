@@ -27,6 +27,7 @@ const TimeReports: React.FC = () => {
     totalMinutes,
     userStats,
     projectStats,
+    projectCount,
     dailyStats,
     handleExportCSV,
   } = useTimeReports();
@@ -61,7 +62,7 @@ const TimeReports: React.FC = () => {
         totalMinutes={totalMinutes}
         filteredCount={filteredTimeEntries.length}
         userCount={userStats.length}
-        projectCount={projectStats.filter((p) => p.projectId !== "no-project").length}
+        projectCount={projectCount}
         summary={timeEvaluation?.summary}
       />
 
