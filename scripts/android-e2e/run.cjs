@@ -187,22 +187,20 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   await step('send a voice message', async () => {
     await open('/facebook-inbox?conversationId=t-chat');
     await page.getByText('عميل تجربة').first().tap();
-    const uploads = path.join(root, 'apps/backend/uploads');
-    const since = Date.now();
     await page.getByRole('button', { name: 'تسجيل رسالة صوتية' }).first().tap();
     await sleep(2000);
     await answerSystem(10, 'microphone');
     await sleep(5000);
     shot('voice-recording');
     await page.getByTitle('إرسال الفويس').tap();
-    const file = await until(() => {
-      const found = spawnSync('find', [uploads, '-type', 'f', '-newermt', `@${Math.floor(since / 1000)}`], { encoding: 'utf8' }).stdout;
-      return (found.match(/^.*(voice|webm|ogg|m4a|mp4|opus).*$/m) || [])[0];
-    }, 25, 'the server never received the recording');
+    const saved = await until(() => db.message.findFirst({ where: { conversationId: 't-chat', isFromCustomer: false } }), 25, 'the server never received the recording');
+    const file = path.join(root, 'apps/backend/uploads/conversations', path.basename(saved.content));
     await sleep(2000);
     shot('voice-sent');
-    const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,codec_type', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout.trim();
-    return `${path.basename(file)}, ${fs.statSync(file).size} bytes, ${probe}`;
+    const ffmpeg = require(path.join(root, 'apps/backend/node_modules/ffmpeg-static'));
+    const [sound] = spawnSync(ffmpeg, ['-i', file], { encoding: 'utf8' }).stderr.match(/Duration: [\d:.]+|Audio: \w+/g)?.join(', ').match(/.*/) || [];
+    expect(/\.(m4a|mp3)$/.test(file) && /Audio: (aac|mp3)/.test(sound), `saved as ${path.basename(file)} (${sound}), which Messenger does not play`);
+    return `${path.extname(file)}, ${fs.statSync(file).size} bytes, ${sound}`;
   });
 
   const talk = async (start, answerAfter, hangUpAfter) => {
