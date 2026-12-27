@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AdjustmentsHorizontalIcon,
   MagnifyingGlassIcon,
   ShoppingBagIcon,
   UsersIcon,
@@ -101,6 +102,7 @@ export const CustomerListFilterBar: React.FC<CustomerListFilterBarProps> = ({
   onClearFilters,
 }) => {
   const { t } = useTranslation();
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   return (
     <div className="bg-white dark:bg-muted p-3 sm:p-3.5 rounded-xl border border-border dark:border-border shadow-2xs">
@@ -119,6 +121,7 @@ export const CustomerListFilterBar: React.FC<CustomerListFilterBarProps> = ({
           </div>
         </form>
 
+        <div className="flex gap-2">
         {/* Toggle: with orders only */}
         <button
           type="button"
@@ -140,10 +143,28 @@ export const CustomerListFilterBar: React.FC<CustomerListFilterBarProps> = ({
               : t("customers.showAllCustomers")}
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setShowMobileFilters((open) => !open)}
+          aria-expanded={showMobileFilters}
+          className="ms-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-2xs transition-all duration-150 active:scale-[0.97] sm:hidden"
+        >
+          <AdjustmentsHorizontalIcon className="h-4 w-4" />
+          <span>فلاتر</span>
+          {activeFilterCount > 0 && (
+            <span className="font-mono tabular-nums">({activeFilterCount})</span>
+          )}
+        </button>
+        </div>
       </div>
 
       {/* Advanced filters */}
-      <div className="mt-2.5 pt-2.5 border-t border-border/70 flex flex-wrap items-center gap-2">
+      <div
+        className={`mt-2.5 pt-2.5 border-t border-border/70 flex-wrap items-center gap-2 sm:flex ${
+          showMobileFilters ? "flex" : "hidden"
+        }`}
+      >
         {/* مصدر العميل */}
         <FilterSelect
           value={advanced.source}

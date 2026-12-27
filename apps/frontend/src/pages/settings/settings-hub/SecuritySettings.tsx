@@ -141,7 +141,7 @@ export const SecuritySettings: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-6 px-6 py-6">
+    <div className="flex flex-col gap-6 md:p-6">
       <SectionHeader
         title={t('settings.securitySectionTitle', 'إعدادات الأمان')}
         description={t('settings.securitySectionDescription', 'إدارة كلمة المرور وحماية حسابك')}

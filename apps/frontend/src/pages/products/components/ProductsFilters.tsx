@@ -215,7 +215,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
             value={filters.categoryFilter}
             onChange={(e) => onFilterChange("categoryFilter", e.target.value)}
             aria-label={isEn ? "Filter by category" : "تصفية حسب الفئة"}
-            className={`shrink-0 px-2.5 py-1 text-xs font-medium border rounded-md transition-all cursor-pointer ${
+            className={`hidden md:block shrink-0 px-2.5 py-1 text-xs font-medium border rounded-md transition-all cursor-pointer ${
               filters.categoryFilter !== "all"
                 ? "bg-foreground text-background border-foreground shadow-2xs font-semibold"
                 : "bg-white dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
@@ -233,7 +233,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
           value={filters.stockFilter}
           onChange={(e) => onFilterChange("stockFilter", e.target.value)}
           aria-label={isEn ? "Filter by stock" : "تصفية حسب المخزون"}
-          className={`shrink-0 px-2.5 py-1 text-xs font-medium border rounded-md transition-all cursor-pointer ${
+          className={`hidden md:block shrink-0 px-2.5 py-1 text-xs font-medium border rounded-md transition-all cursor-pointer ${
             filters.stockFilter !== "all"
               ? "bg-foreground text-background border-foreground shadow-2xs font-semibold"
               : "bg-white dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
@@ -253,7 +253,7 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
               key={chip.label}
               type="button"
               onClick={chip.onClick}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded-md text-xs transition-all duration-150 shrink-0 ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 md:py-1 rounded-md text-xs transition-all duration-150 shrink-0 ${
                 chip.isActive
                   ? chip.isSpecial
                     ? "bg-success text-white shadow-xs font-semibold"
@@ -284,6 +284,22 @@ const ProductsFilters: React.FC<ProductsFiltersProps> = ({
       {showMobileFilters && (
         <div className="md:hidden pt-3 border-t border-border/70 space-y-3 animate-in fade-in duration-150">
           <div className="grid grid-cols-2 gap-2">
+            {categories.length > 0 && (
+              <div className="col-span-2">
+                <label htmlFor="filter-mobile-category" className="block text-[10px] font-medium text-muted-foreground mb-1">{isEn ? "Category" : "الفئة"}</label>
+                <select
+                  id="filter-mobile-category"
+                  value={filters.categoryFilter}
+                  onChange={(e) => onFilterChange("categoryFilter", e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs border border-border rounded-lg focus:ring-2 focus:ring-primary bg-card text-foreground shadow-xs"
+                >
+                  <option value="all">{isEn ? "All Categories" : "جميع الفئات"}</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div>
               <label className="block text-[10px] font-medium text-muted-foreground mb-1">{isEn ? "Status" : "الحالة"}</label>
               <select

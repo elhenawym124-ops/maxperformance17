@@ -16,7 +16,7 @@ interface ShipmentsHeaderProps {
 // primary action (إضافة شحنة) and a primary submit (تصفية البيان). Four CTAs in
 // four different colour weights was the thing making the header shout.
 const ACTION =
-  "inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 active:scale-[0.97]";
+  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 active:scale-[0.97]";
 
 export const ShipmentsHeader: React.FC<ShipmentsHeaderProps> = ({
   onExportCsv,
@@ -25,12 +25,12 @@ export const ShipmentsHeader: React.FC<ShipmentsHeaderProps> = ({
 }) => {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <h1 className="flex items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
-        <TruckIcon className="h-6 w-6 text-primary" />
+      <h1 className="flex items-center gap-2 text-lg font-bold text-foreground sm:text-2xl">
+        <TruckIcon className="h-6 w-6 shrink-0 text-primary" />
         <span>بيان تفاصيل الأوردرات في شركات الشحن</span>
       </h1>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap">
         <button
           type="button"
           onClick={onExportCsv}
@@ -57,7 +57,7 @@ export const ShipmentsHeader: React.FC<ShipmentsHeaderProps> = ({
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="rounded-lg border border-border/70 bg-card p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:scale-[0.97] disabled:opacity-50"
+          className="shrink-0 rounded-lg border border-border/70 bg-card p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:scale-[0.97] disabled:opacity-50"
           title="تحديث البيانات"
           aria-label="تحديث البيانات"
         >

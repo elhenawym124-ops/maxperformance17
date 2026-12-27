@@ -11,6 +11,13 @@ const socketService = require('../services/socketService');
  */
 
 const ADMIN_ROLES = ['OWNER', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'MANAGER'];
+
+const dueFormatter = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+  timeZone: 'Africa/Cairo',
+  dateStyle: 'medium',
+  timeStyle: 'short'
+});
+const formatDue = (date) => (date ? dueFormatter.format(date) : 'الآن');
 const RE_REMIND_AFTER_MS = 24 * 60 * 60 * 1000;
 
 async function processDueLeadFollowUps() {
@@ -73,7 +80,7 @@ async function processDueLeadFollowUps() {
             companyId: lead.companyId,
             userId,
             title: 'متابعة ليد مستحقة الآن',
-            message: `${name} — موعد المتابعة (${dueAt}). اتصل أو ابعت واتساب وسجل النتيجة.`,
+            message: `${name} — موعد المتابعة (${formatDue(lead.nextFollowUpDate)}). اتصل أو ابعت واتساب وسجل النتيجة.`,
             type: 'SYSTEM',
             data: { customerId: lead.id, dueAt, kind: 'lead_followup_due' }
           }))

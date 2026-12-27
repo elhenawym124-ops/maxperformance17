@@ -123,8 +123,6 @@ export const getWorkflowStatusLabel = (
       return isEn ? "In Review" : "قيد المراجعة";
     case PRODUCT_WORKFLOW_STATUSES.APPROVED:
       return isEn ? "Approved" : "معتمد";
-    case PRODUCT_WORKFLOW_STATUSES.PUBLISHED:
-      return "bg-success";
     case PRODUCT_WORKFLOW_STATUSES.REJECTED:
       return isEn ? "Rejected" : "مرفوض";
     case PRODUCT_WORKFLOW_STATUSES.PUBLISHED:

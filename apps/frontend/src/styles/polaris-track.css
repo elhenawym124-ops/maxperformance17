@@ -80,3 +80,11 @@
 .business-shell-main.polaris-track {
   margin-inline: 0;
 }
+
+/* The vertical bleed slides the page 16px under the header and eats into the
+   space reserved for the bottom nav, so phones and tablets drop it too. */
+@media (max-width: 1023px) {
+  .business-shell-main.polaris-track {
+    margin-block: 0;
+  }
+}

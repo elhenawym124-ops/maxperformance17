@@ -518,7 +518,7 @@ html *::after {
   --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.09);
 
   /* Fonts — migrated from tailwind.config.cjs */
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "IBM Plex Sans Arabic", "Liberation Mono", "Courier New", monospace;
 
   /* Animations — migrated from tailwind.config.cjs */
   --animate-fade-in: fadeIn 0.5s ease-in-out;
@@ -1217,6 +1217,13 @@ h6 {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--shell-scrollbar-thumb) var(--shell-scrollbar-track);
+}
+
+/* scrollbar-width overrides ::-webkit-scrollbar in Chrome 121+, so phones need both. */
+@media (hover: none) and (pointer: coarse), (max-width: 767px) {
+  * {
+    scrollbar-width: none;
+  }
 }
 
 /* Hide native scrollbar arrow buttons (up/down) across the app & business shells
@@ -4065,7 +4072,7 @@ select {
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
     .business-shell-header-primary {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     width: auto;
     min-width: 0;
     gap: 0.35rem;
@@ -4078,7 +4085,7 @@ select {
     align-items: center;
     gap: 0.35rem;
     width: auto;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
   }
 
   [data-theme="business-os-enterprise"]
@@ -4105,12 +4112,12 @@ select {
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
     .business-shell-actions {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     width: auto;
     min-width: 0;
     gap: clamp(0.35rem, 1.8vw, 0.65rem);
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     flex-wrap: nowrap;
     overflow: visible;
   }
@@ -4126,10 +4133,10 @@ select {
   [data-theme="business-os-enterprise"]
     .business-shell-header[data-mobile="true"]
     .business-shell-utility-row {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-width: 0;
     gap: clamp(0.35rem, 1.8vw, 0.65rem);
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
   }
 

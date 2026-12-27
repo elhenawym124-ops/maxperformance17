@@ -187,6 +187,10 @@
 }
 
 /* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  /* An open chat fills the phone screen and has its own header. */
+  .business-inbox-shell--conversation-active .mp-list-topbar { display:none; }
+}
 @media (max-width: 640px) {
   .mp-list-topbar__btn--low { display:none; }
   .mp-list-topbar { gap:6px; }

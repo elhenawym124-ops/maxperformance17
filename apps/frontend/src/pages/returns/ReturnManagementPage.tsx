@@ -134,7 +134,7 @@ const ReturnManagementPage: React.FC = () => {
                 <select
                   value={orderStatusFilter}
                   onChange={(e) => setOrderStatusFilter(e.target.value)}
-                  className="h-8 px-2 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground"
+                  className="h-9 min-w-0 flex-1 sm:h-8 sm:flex-none px-2 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground"
                 >
                   <option value="">{t("returns.k_13")}</option>
                   {orderStatuses.map((s) => (
@@ -149,7 +149,7 @@ const ReturnManagementPage: React.FC = () => {
                 value={whatsappStatusFilter}
                 onChange={(e) => setWhatsappStatusFilter(e.target.value)}
                 aria-label="حالة إشعار الواتساب"
-                className="h-8 px-2 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground"
+                className="h-9 min-w-0 flex-1 sm:h-8 sm:flex-none px-2 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground"
               >
                 <option value="">كل حالات الواتساب</option>
                 <option value="SENT">تم إرسال واتساب</option>
@@ -178,7 +178,7 @@ const ReturnManagementPage: React.FC = () => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={t("returns.k_19")}
-                className="h-8 px-3 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground placeholder-muted-foreground w-full sm:w-auto sm:max-w-xs sm:flex-1"
+                className="h-9 sm:h-8 px-3 text-xs border border-border/80 rounded-lg bg-background/80 text-foreground placeholder-muted-foreground w-full sm:w-auto sm:max-w-xs sm:flex-1"
               />
             </div>
           </div>

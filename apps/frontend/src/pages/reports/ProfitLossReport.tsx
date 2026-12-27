@@ -78,7 +78,7 @@ const ProfitLossReport: React.FC = () => {
   const profitPercent = revenue > 0 ? Math.max(0, 100 - cogsPercent) : 0;
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-4 sm:p-6 space-y-6" dir="rtl">
+    <div className="min-h-screen bg-background text-foreground sm:p-6 space-y-6" dir="rtl">
       {/* Top Header & Range Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/70 pb-5">
         <div>
@@ -121,14 +121,14 @@ const ProfitLossReport: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-card border border-border/70 rounded-lg px-2.5 py-1 text-xs">
-            <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+          <div className="flex w-full items-center gap-1.5 text-xs sm:w-auto sm:rounded-lg sm:border sm:border-border/70 sm:bg-card sm:px-2.5 sm:py-1">
+            <Calendar className="hidden h-3.5 w-3.5 text-muted-foreground sm:block" />
             <DateInput
               value={dateRange.start}
               onChange={(e) =>
                 setDateRange((prev) => ({ ...prev, start: e.target.value }))
               }
-              className="bg-transparent text-xs text-foreground focus:outline-hidden"
+              className="min-w-0 flex-1 bg-transparent text-xs text-foreground focus:outline-hidden"
             />
             <span className="text-muted-foreground">إلى</span>
             <DateInput
@@ -136,7 +136,7 @@ const ProfitLossReport: React.FC = () => {
               onChange={(e) =>
                 setDateRange((prev) => ({ ...prev, end: e.target.value }))
               }
-              className="bg-transparent text-xs text-foreground focus:outline-hidden"
+              className="min-w-0 flex-1 bg-transparent text-xs text-foreground focus:outline-hidden"
             />
           </div>
 

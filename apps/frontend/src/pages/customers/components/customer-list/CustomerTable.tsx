@@ -9,6 +9,8 @@ import {
   ChatBubbleLeftRightIcon,
 } from "@heroicons/react/24/outline";
 import { Customer } from "@/services/customerService";
+import { useIsMobile } from "@/pages/admin/agent-catalog/useIsMobile";
+import { CustomerMobileRows } from "./CustomerMobileRows";
 import {
   parseTags,
   getStatusBadge,
@@ -46,9 +48,19 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
 }) => {
   const { t } = useTranslation();
   const { formatDate } = useDateFormat();
+  const isMobile = useIsMobile();
 
   return (
     <div className="bg-white dark:bg-muted border border-border dark:border-border rounded-xl shadow-2xs overflow-hidden mb-6">
+      {isMobile ? (
+        <CustomerMobileRows
+          customers={customers}
+          selectedIds={selectedIds}
+          statusOptions={statusOptions}
+          onToggleSelectAll={onToggleSelectAll}
+          onToggleSelect={onToggleSelect}
+        />
+      ) : (
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border dark:divide-border">
           <thead className="bg-muted/80 dark:bg-muted border-b border-border dark:border-border">
@@ -220,6 +232,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Pagination */}
       {pagination && pagination.total > 0 && (

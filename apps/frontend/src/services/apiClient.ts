@@ -680,7 +680,9 @@ class ApiClient {
             ? repairMojibakeText(errorData.message)
             : isTimeout
               ? "استغرقت العملية وقتاً أطول من المتوقع، يرجى المحاولة مرة أخرى أو مراجعة الاتصال"
-              : repairMojibakeText(error.message, "حدث خطأ غير متوقع");
+              : status == null
+                ? "تعذر الاتصال بالخادم، تأكد من اتصالك بالإنترنت"
+                : "حدث خطأ غير متوقع";
 
     // استخراج تفاصيل إضافية للخطأ
     const errorDetails = errorData?.details;

@@ -51,11 +51,11 @@ const Settings: React.FC = () => {
   const ActiveComponent = activeTabConfig.component;
 
   return (
-    <div className="w-full px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="w-full sm:px-6 sm:py-8 lg:px-8">
+      <div className="mb-5 sm:mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="flex items-center text-3xl font-bold text-foreground">
-            <SettingsIcon className="me-3 h-8 w-8 text-primary" />
+          <h1 className="flex items-center text-xl sm:text-3xl font-bold text-foreground">
+            <SettingsIcon className="me-3 h-6 w-6 sm:h-8 sm:w-8 text-primary" />
             {t('settings.title', 'الإعدادات')}
           </h1>
           <p className="mt-2 text-muted-foreground">

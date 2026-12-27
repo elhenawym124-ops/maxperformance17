@@ -64,11 +64,11 @@ const ProductsHeader: React.FC<ProductsHeaderProps> = ({
   }, [showMenu]);
 
   return (
-    <div className="relative z-30 flex items-center justify-between gap-2 sm:gap-3 animate-slide-up">
+    <div className="relative z-30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between animate-slide-up">
       {/* Title & Subtitle */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <h1 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-xl lg:text-2xl font-bold tracking-tight text-foreground">
             {isMerchant
               ? (isEn ? "My Products" : "منتجاتي")
               : (isEn ? "Products" : "إدارة المنتجات")}
@@ -87,7 +87,7 @@ const ProductsHeader: React.FC<ProductsHeaderProps> = ({
       </div>
 
       {/* Action Buttons Cluster */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
         {/* View Mode Toggle */}
         <div className="flex items-center p-0.5 border border-border/70 rounded-lg bg-muted/40 shadow-2xs">
           <button
@@ -161,7 +161,7 @@ const ProductsHeader: React.FC<ProductsHeaderProps> = ({
           <button
             type="button"
             onClick={onQuickAddClick}
-            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-success/30 bg-success/10 px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-semibold text-success hover:bg-success/20 shadow-2xs transition-all active:scale-[0.98]"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-success/30 bg-success/10 px-2 py-1.5 sm:px-3 sm:py-2 text-xs font-semibold text-success hover:bg-success/20 shadow-2xs transition-all active:scale-[0.98]"
             title={isEn ? "Create Quick Order" : "إنشاء طلب سريع"}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -183,7 +183,7 @@ const ProductsHeader: React.FC<ProductsHeaderProps> = ({
         {canCreateProducts && (
           <Link
             to="/products/new"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 transition-all active:scale-[0.98] shrink-0 shadow-xs"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 transition-all active:scale-[0.98] shrink-0 shadow-xs"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{isEn ? "Add Product" : "إضافة منتج"}</span>
