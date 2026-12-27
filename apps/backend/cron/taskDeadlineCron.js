@@ -8,8 +8,8 @@ const taskNotificationService = require('../services/taskNotificationService');
 function startTaskDeadlineScheduler() {
     console.log('⏰ [TASK-DEADLINE-CRON] Initializing Task Deadline Cron Service...');
 
-    // Runs every 2 hours
-    cron.schedule('0 */2 * * *', async () => {
+    // Once a day: every overdue task sends messages, so each extra run repeats all of them.
+    cron.schedule('0 9 * * *', async () => {
         console.log('⏰ [TASK-DEADLINE-CRON] Checking for approaching deadlines...');
         const prisma = getSharedPrismaClient();
 
@@ -206,7 +206,7 @@ function startTaskDeadlineScheduler() {
         } catch (error) {
             console.error('❌ [TASK-DEADLINE-CRON] Error in task deadline cron:', error);
         }
-    });
+    }, { timezone: 'Africa/Cairo' });
 
     console.log('✅ [TASK-DEADLINE-CRON] Task deadline scheduler started (runs daily at 9:00 AM)');
 }

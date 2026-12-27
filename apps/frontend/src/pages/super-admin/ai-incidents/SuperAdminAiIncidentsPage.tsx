@@ -108,7 +108,7 @@ export default function SuperAdminAiIncidentsPage() {
   }, [incidents, selectedIncident]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] w-full overflow-hidden bg-muted dark:bg-muted font-sans" dir="rtl">
+    <div className={`flex flex-col ${isSuperAdmin ? "h-[calc(100dvh-10rem)]" : "h-[calc(100vh-64px)]"} w-full overflow-hidden bg-muted dark:bg-muted font-sans`} dir="rtl">
       {/* 2026 SaaS Telemetry Bar (Single Surface Command Header) */}
       <header className="flex flex-wrap items-center justify-between px-5 py-3 border-b border-border dark:border-border bg-white/95 dark:bg-muted backdrop-blur-md z-20">
         <div className="flex items-center gap-3">

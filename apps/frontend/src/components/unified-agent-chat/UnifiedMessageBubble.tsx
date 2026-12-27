@@ -6,9 +6,11 @@ import {
   ChevronUp,
   Copy,
   Download,
+  FileDown,
   FileSpreadsheet,
   FileText,
   Image as ImageIcon,
+  ImageDown,
   Info,
   Loader2,
   Mic,
@@ -28,6 +30,7 @@ import {
   isExportableReportMessage,
 } from "@/services/reportVisualExportService";
 import AgentChatMessageBody from "../../pages/admin/agent-profiles/AgentChatMessageBody";
+import { exportAgentReply } from "./exportAgentReply";
 import { LiveToolSteps } from "./LiveToolSteps";
 import { extractQuickActions } from "./roleStarters";
 import type { UnifiedChatMessage } from "./types";
@@ -60,12 +63,13 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   const [correcting, setCorrecting] = useState(false);
   const [correctionText, setCorrectionText] = useState("");
   const [savingFeedback, setSavingFeedback] = useState(false);
+  const [exporting, setExporting] = useState<"png" | "pdf" | null>(null);
   const [exportingKind, setExportingKind] = useState<"png" | "pdf" | "inbox" | null>(null);
 
   const canExportReport =
     message.role === "agent" && !message.streaming && isExportableReportMessage(message.text);
 
-  const handleExport = async (kind: "png" | "pdf" | "inbox") => {
+  const handleReportExport = async (kind: "png" | "pdf" | "inbox") => {
     if (exportingKind) return;
     setExportingKind(kind);
     try {
@@ -142,6 +146,19 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
       setCorrectionText("");
     } finally {
       setSavingFeedback(false);
+    }
+  };
+
+  const handleExport = async (format: "png" | "pdf") => {
+    if (exporting) return;
+    setExporting(format);
+    try {
+      const result = await exportAgentReply({ agentName, text: message.text, at: message.at }, format);
+      if (result === "saved") toast.success(format === "png" ? "تم حفظ الرد كصورة" : "تم حفظ الرد PDF");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تصدير الرد");
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -268,12 +285,12 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
               <span>{copied ? "تم النسخ" : "نسخ"}</span>
             </button>
 
-            {canExportReport && (
+            {canExportReport ? (
               <>
                 <button
                   type="button"
                   disabled={exportingKind !== null}
-                  onClick={() => void handleExport("png")}
+                  onClick={() => void handleReportExport("png")}
                   className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-primary disabled:opacity-50 cursor-pointer"
                   aria-label="تصدير التقرير كصورة PNG"
                 >
@@ -283,7 +300,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
                 <button
                   type="button"
                   disabled={exportingKind !== null}
-                  onClick={() => void handleExport("pdf")}
+                  onClick={() => void handleReportExport("pdf")}
                   className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-primary disabled:opacity-50 cursor-pointer"
                   aria-label="تصدير التقرير كملف PDF"
                 >
@@ -293,12 +310,37 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
                 <button
                   type="button"
                   disabled={exportingKind !== null}
-                  onClick={() => void handleExport("inbox")}
+                  onClick={() => void handleReportExport("inbox")}
                   className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-primary disabled:opacity-50 cursor-pointer"
                   aria-label="إرسال التقرير إلى صندوق التاجر"
                 >
                   {exportingKind === "inbox" ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}
                   <span>صندوق التاجر</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleExport("png")}
+                  disabled={exporting !== null}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                  aria-label="تصدير الرد كصورة"
+                  title="تصدير كصورة"
+                >
+                  {exporting === "png" ? <Loader2 className="size-3 animate-spin" /> : <ImageDown className="size-3" />}
+                  <span>صورة</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleExport("pdf")}
+                  disabled={exporting !== null}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                  aria-label="تصدير الرد PDF"
+                  title="تصدير PDF"
+                >
+                  {exporting === "pdf" ? <Loader2 className="size-3 animate-spin" /> : <FileDown className="size-3" />}
+                  <span>PDF</span>
                 </button>
               </>
             )}

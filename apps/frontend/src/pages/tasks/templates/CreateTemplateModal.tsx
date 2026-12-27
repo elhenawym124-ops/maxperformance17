@@ -1,14 +1,12 @@
 import React from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { Category, NewTemplatePayload, Project } from "./types";
+import { NewTemplatePayload } from "./types";
 
 interface CreateTemplateModalProps {
   isOpen: boolean;
   onClose: () => void;
   newTemplate: NewTemplatePayload;
   setNewTemplate: React.Dispatch<React.SetStateAction<NewTemplatePayload>>;
-  projects: Project[];
-  categories: Category[];
   tagInput: string;
   setTagInput: (val: string) => void;
   addTag: (tags: string[], setTags: (tags: string[]) => void) => void;
@@ -21,8 +19,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
   onClose,
   newTemplate,
   setNewTemplate,
-  projects,
-  categories,
   tagInput,
   setTagInput,
   addTag,
@@ -50,7 +46,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <label className="block text-sm font-medium text-foreground mb-1">
-                اسم القالب *
+                اسم القالب (عنوان المهمة) *
               </label>
               <input
                 type="text"
@@ -65,56 +61,14 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
             <div className="col-span-2">
               <label className="block text-sm font-medium text-foreground mb-1">
-                وصف القالب
+                وصف المهمة
               </label>
-              <input
-                type="text"
+              <textarea
                 value={newTemplate.description}
                 onChange={(e) =>
                   setNewTemplate({
                     ...newTemplate,
                     description: e.target.value,
-                  })
-                }
-                placeholder="وصف مختصر للقالب"
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
-              />
-            </div>
-
-            <div className="col-span-2 border-t border-border dark:border-border pt-4">
-              <h4 className="font-medium text-foreground mb-3">
-                تفاصيل المهمة
-              </h4>
-            </div>
-
-            <div className="col-span-2">
-              <label className="block text-sm font-medium text-foreground mb-1">
-                عنوان المهمة *
-              </label>
-              <input
-                type="text"
-                value={newTemplate.taskTitle}
-                onChange={(e) =>
-                  setNewTemplate({
-                    ...newTemplate,
-                    taskTitle: e.target.value,
-                  })
-                }
-                placeholder="عنوان المهمة التي ستُنشأ"
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary placeholder-muted-foreground"
-              />
-            </div>
-
-            <div className="col-span-2">
-              <label className="block text-sm font-medium text-foreground mb-1">
-                وصف المهمة
-              </label>
-              <textarea
-                value={newTemplate.taskDescription}
-                onChange={(e) =>
-                  setNewTemplate({
-                    ...newTemplate,
-                    taskDescription: e.target.value,
                   })
                 }
                 rows={3}
@@ -127,11 +81,11 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                 الأولوية
               </label>
               <select
-                value={newTemplate.priority}
+                value={newTemplate.defaultPriority.toLowerCase()}
                 onChange={(e) =>
                   setNewTemplate({
                     ...newTemplate,
-                    priority: e.target.value,
+                    defaultPriority: e.target.value,
                   })
                 }
                 className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary cursor-pointer"
@@ -168,66 +122,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                 }
                 className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary tabular-nums"
               />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
-                المشروع
-              </label>
-              <select
-                value={newTemplate.projectId}
-                onChange={(e) =>
-                  setNewTemplate({
-                    ...newTemplate,
-                    projectId: e.target.value,
-                  })
-                }
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary cursor-pointer"
-                style={{ colorScheme: "dark" }}
-              >
-                <option value="" className="bg-card text-foreground">
-                  بدون مشروع
-                </option>
-                {projects.map((project) => (
-                  <option
-                    key={project.id}
-                    value={project.id}
-                    className="bg-card text-foreground"
-                  >
-                    {project.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
-                القسم
-              </label>
-              <select
-                value={newTemplate.categoryId}
-                onChange={(e) =>
-                  setNewTemplate({
-                    ...newTemplate,
-                    categoryId: e.target.value,
-                  })
-                }
-                className="w-full px-3 py-2 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-primary cursor-pointer"
-                style={{ colorScheme: "dark" }}
-              >
-                <option value="" className="bg-card text-foreground">
-                  بدون قسم
-                </option>
-                {categories.map((category) => (
-                  <option
-                    key={category.id}
-                    value={category.id}
-                    className="bg-card text-foreground"
-                  >
-                    {category.name}
-                  </option>
-                ))}
-              </select>
             </div>
 
             <div className="col-span-2">

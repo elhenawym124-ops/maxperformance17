@@ -114,15 +114,8 @@ export async function applyNativeSafeArea(): Promise<void> {
     }
   }
 
-  // 4. Fallback measurement for bottom: screen available height vs window.innerHeight
-  if (measuredBottom === null && typeof window !== 'undefined' && typeof screen !== 'undefined') {
-    if (typeof screen.availHeight === 'number' && typeof window.innerHeight === 'number') {
-      const diff = screen.availHeight - window.innerHeight;
-      if (diff > 0 && diff <= 120) {
-        measuredBottom = diff;
-      }
-    }
-  }
+  // No fallback for the bottom: without an env() inset the page already ends above the system bar, and the
+  // difference from the screen height is only the bars around it. Adding it left an empty strip under the menu.
 
   // Set CSS custom properties on documentElement if measurements exist
   if (typeof document !== 'undefined' && document.documentElement) {

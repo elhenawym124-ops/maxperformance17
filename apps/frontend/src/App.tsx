@@ -1278,6 +1278,9 @@ const SuperAdminAIKeyManager = React.lazy(
 const SuperAdminVideoStudioSettings = React.lazy(
   () => import("./pages/super-admin/SuperAdminVideoStudioSettings"),
 );
+const SuperAdminAiOverview = React.lazy(
+  () => import("./pages/super-admin/SuperAdminAiOverview"),
+);
 const SuperAdminAiPricingPage = React.lazy(
   () => import("./pages/super-admin/ai-pricing/SuperAdminAiPricingPage"),
 );
@@ -3237,6 +3240,14 @@ const AppContent = () => {
               element={
                 <Layout>
                   <SuperAdminVideoStudioSettings />
+                </Layout>
+              }
+            />
+            <Route
+              path="/super-admin/ai-overview"
+              element={
+                <Layout>
+                  <SuperAdminAiOverview />
                 </Layout>
               }
             />

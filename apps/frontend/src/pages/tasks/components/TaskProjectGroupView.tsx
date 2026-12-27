@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
+import { isOverdue as isTaskOverdue } from "../tasks-page/helpers";
 import type {
   Project,
   Task,
@@ -60,6 +61,10 @@ const statusBadges: Record<string, { label: string; className: string }> = {
   in_review: {
     label: "قيد المراجعة",
     className: "border-primary/20 bg-primary/10 text-primary dark:text-primary",
+  },
+  on_hold: {
+    label: "معلّقة",
+    className: "border-warning/20 bg-warning/10 text-warning dark:text-warning",
   },
   completed: {
     label: "مكتمل",
@@ -123,8 +128,6 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
       onOpenCreateTask(projId);
     }
   };
-
-  const todayStr = new Date().toISOString().slice(0, 10);
 
   // Group tasks by projectId
   const { groupedByProject, unassignedTasks } = React.useMemo(() => {
@@ -219,11 +222,13 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
         {projects.map((project) => {
           const projectTasks = groupedByProject.get(project.id) || [];
           const allProjectTasks = allTasks.filter((t) => t.projectId === project.id);
-          const totalTasksCount = allProjectTasks.length;
-          const completedCount = allProjectTasks.filter((t) => t.status === "completed").length;
-          const inProgressCount = allProjectTasks.filter((t) => t.status === "in_progress").length;
-          const overdueCount = allProjectTasks.filter(
-            (t) => t.dueDate && t.dueDate.slice(0, 10) < todayStr && t.status !== "completed" && t.status !== "cancelled"
+          // The page holds part of the tasks and hides the finished ones; the project has the full count.
+          const totalTasksCount = project.totalTasks ?? allProjectTasks.length;
+          const completedCount =
+            project.completedTasks ??
+            allProjectTasks.filter((t) => t.status === "completed").length;
+          const overdueCount = allProjectTasks.filter((t) =>
+            isTaskOverdue(t.dueDate, t.status)
           ).length;
 
           const progressPercent = totalTasksCount > 0 ? Math.round((completedCount / totalTasksCount) * 100) : (project.progress || 0);
@@ -325,16 +330,12 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
                 <div className="divide-y divide-border/40">
                   {projectTasks.length === 0 ? (
                     <div className="p-4 text-center text-xs text-muted-foreground">
-                      لا توجد مهام تطابق هذا الفلتر في هذا المشروع.
+                      لا توجد مهام من هذا المشروع في العرض الحالي.
                     </div>
                   ) : (
                     projectTasks.map((task) => {
                       const isDone = task.status === "completed";
-                      const isOverdue =
-                        task.dueDate &&
-                        task.dueDate.slice(0, 10) < todayStr &&
-                        !isDone &&
-                        task.status !== "cancelled";
+                      const isOverdue = isTaskOverdue(task.dueDate, task.status);
 
                       const badgeInfo = statusBadges[task.status] || statusBadges.pending;
 
@@ -502,8 +503,19 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
+                      {task.assignedToName && task.assignedToName !== "غير محدد" ? (
+                        <span className="hidden sm:inline-block max-w-[100px] truncate text-[11px] text-muted-foreground">
+                          {task.assignedToName}
+                        </span>
+                      ) : null}
                       {task.dueDate ? (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span
+                          className={`text-[11px] ${
+                            isTaskOverdue(task.dueDate, task.status)
+                              ? "font-semibold text-destructive"
+                              : "text-muted-foreground"
+                          }`}
+                        >
                           {safeFormatDate(task.dueDate)}
                         </span>
                       ) : null}

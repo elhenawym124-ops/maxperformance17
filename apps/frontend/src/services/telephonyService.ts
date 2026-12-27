@@ -1,4 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
+import { toast } from "sonner";
 import { apiClient } from "./apiClient";
 import { socketService } from "./socketService";
 import { isCapacitorNative } from "../config/environment";
@@ -423,6 +424,21 @@ class TelephonyClientService {
           console.warn("Foreground telephony service failed to start:", svcErr);
         }
 
+        // The battery question is a separate screen that is not waited for. Asked first, it swallowed this one, which
+        // then appeared at some later moment, over whatever the employee was doing.
+        // طلب إذن الاتصال الهاتفي وقراءة الحالة لتمكين الاتصال التلقائي المباشر ACTION_CALL
+        try {
+          if (typeof (MaxPTelephony as any).checkPermissions === "function") {
+            const permStatus = await (MaxPTelephony as any).checkPermissions();
+            if ((permStatus?.phone !== "granted" || String(permStatus?.callLog).startsWith("prompt")) && typeof (MaxPTelephony as any).requestPermissions === "function") {
+              await (MaxPTelephony as any).requestPermissions();
+              this.logDiagnostic("PHONE_PERMISSIONS_REQUESTED");
+            }
+          }
+        } catch (permErr: any) {
+          console.warn("Phone permissions check/request warning:", permErr);
+        }
+
         const EXEMPTION_KEY = "maxp_battery_exemption_requested";
         try {
           if (!localStorage.getItem(EXEMPTION_KEY)) {
@@ -438,28 +454,22 @@ class TelephonyClientService {
           console.warn("Battery exemption request failed:", batteryErr);
         }
 
-        // طلب إذن الاتصال الهاتفي وقراءة الحالة لتمكين الاتصال التلقائي المباشر ACTION_CALL
-        try {
-          if (typeof (MaxPTelephony as any).checkPermissions === "function") {
-            const permStatus = await (MaxPTelephony as any).checkPermissions();
-            if ((permStatus?.phone !== "granted" || String(permStatus?.callLog).startsWith("prompt")) && typeof (MaxPTelephony as any).requestPermissions === "function") {
-              await (MaxPTelephony as any).requestPermissions();
-              this.logDiagnostic("PHONE_PERMISSIONS_REQUESTED");
-            }
-          }
-        } catch (permErr: any) {
-          console.warn("Phone permissions check/request warning:", permErr);
-        }
-
         // فحص وطلب إذن الظهور فوق التطبيقات الأخرى (SYSTEM_ALERT_WINDOW) لتمكين إطلاق شاشة الاتصال في الخلفية
         const OVERLAY_KEY = "maxp_overlay_permission_requested";
         try {
           if (typeof MaxPTelephony.isOverlayPermissionGranted === "function") {
             const res = await MaxPTelephony.isOverlayPermissionGranted();
             if (res && !res.granted && !localStorage.getItem(OVERLAY_KEY)) {
-              await MaxPTelephony.requestOverlayPermission?.();
+              // The setting is a bare list of every app, so say what to do there before opening it.
+              toast("لاستقبال أمر الاتصال من الكمبيوتر، فعّل MaxP في صفحة «الظهور فوق التطبيقات»", {
+                duration: 20000,
+                action: {
+                  label: "فتح الصفحة",
+                  onClick: () => void MaxPTelephony.requestOverlayPermission?.(),
+                },
+              });
               localStorage.setItem(OVERLAY_KEY, "1");
-              this.logDiagnostic("OVERLAY_PERMISSION_REQUESTED");
+              this.logDiagnostic("OVERLAY_PERMISSION_EXPLAINED");
             }
           }
         } catch (overlayErr: any) {

@@ -62,7 +62,7 @@ describe("applyNativeSafeArea", () => {
       visible: true,
     });
 
-    // Provide a mocked screen / innerHeight difference for bottom inset
+    // The page is shorter than the screen because the system bars are outside it
     Object.defineProperty(window, "screen", {
       writable: true,
       configurable: true,
@@ -80,7 +80,7 @@ describe("applyNativeSafeArea", () => {
     expect(mockSetBackgroundColor).toHaveBeenCalledWith({ color: "#ffffff" });
     expect(mockSetStyle).toHaveBeenCalledWith({ style: "LIGHT" });
     expect(document.documentElement.style.getPropertyValue("--app-safe-top")).toBe("28px");
-    expect(document.documentElement.style.getPropertyValue("--app-safe-bottom")).toBe("44px");
+    expect(document.documentElement.style.getPropertyValue("--app-safe-bottom")).toBe("");
   });
 
   it("does not throw if StatusBar plugin is missing or throws", async () => {

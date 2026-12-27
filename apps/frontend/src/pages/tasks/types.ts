@@ -1,4 +1,10 @@
-export type TaskStatus = "pending" | "in_progress" | "in_review" | "completed" | "cancelled";
+export type TaskStatus =
+  | "pending"
+  | "in_progress"
+  | "in_review"
+  | "on_hold"
+  | "completed"
+  | "cancelled";
 
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
 
@@ -87,6 +93,7 @@ export interface Task {
   approvedBy?: string | null;
   ownerOverride?: boolean;
   ownerOverrideReason?: string | null;
+  attachments?: Array<{ id: string; fileName: string; originalName?: string; filePath?: string }>;
   convertedFromBacklog?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -108,6 +115,8 @@ export interface Project {
   teamMembers: string[];
   tags: string[];
   createdAt: string;
+  totalTasks?: number;
+  completedTasks?: number;
 }
 
 export interface TaskUser {
@@ -130,10 +139,9 @@ export interface TaskFiltersState {
 
 export interface TaskTemplate {
   id?: string;
-  name?: string;
-  title: string;
-  description?: string;
-  priority?: TaskPriority;
+  name: string;
+  description?: string | null;
+  defaultPriority?: string;
   estimatedHours?: number;
   tags?: string[];
 }

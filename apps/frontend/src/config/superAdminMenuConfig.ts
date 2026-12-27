@@ -18,19 +18,15 @@ import {
   Users,
   Clock,
   HardDrive,
-  MessageSquare,
   Key,
-  Play,
   Download,
   Code2,
   Grid,
   Bell,
-  Image,
   Briefcase,
   Wallet,
   Ticket,
   Palette,
-  Database,
   Wrench,
   Layers,
   Trophy,
@@ -39,17 +35,17 @@ import {
   Monitor,
   TrendingUp,
   ShoppingBag,
-  ShieldAlert,
   Smartphone,
-  Clapperboard,
-  Coins,
 } from "lucide-react";
+import { AI_SECTIONS } from "./superAdminAiSections";
 
 export interface SuperAdminMenuItem {
   text: string;
   icon: React.ReactNode;
   path: string;
   groupLabel?: string;
+  /** Extra words the menu search finds this item by. */
+  keywords?: string;
 }
 
 export interface SuperAdminMenuGroup {
@@ -240,116 +236,12 @@ export const getSuperAdminMenuGroups = (
     id: "ai",
     title: t("superAdmin.evaluation.aiModels") || "AI Studio",
     icon: ic(Brain, "h-6 w-6"),
-    items: [
-      {
-        text: t("superAdmin.sidebar.aiConsumption") || "استهلاك الذكاء الاصطناعي",
-        icon: ic(BarChart3, "h-4 w-4"),
-        path: "/super-admin/ai-consumption", // path="/super-admin/ai-consumption"
-        groupLabel: "الاستهلاك والتسعير",
-      },
-      {
-        text: "تسعير الوكلاء والكريدت",
-        icon: ic(Coins, "h-4 w-4"),
-        path: "/super-admin/ai-pricing", // path="/super-admin/ai-pricing"
-        groupLabel: "الاستهلاك والتسعير",
-      },
-      {
-        text: t("superAdmin.sidebar.aiKeyManager") || "إدارة مفاتيح API",
-        icon: ic(Key, "h-4 w-4"),
-        path: "/super-admin/ai-key-manager", // path="/super-admin/ai-key-manager"
-        groupLabel: "المفاتيح والـ API",
-      },
-      {
-        text: t("superAdmin.sidebar.aiKeyLogs") || "سجلات استخدام المفاتيح",
-        icon: ic(History, "h-4 w-4"),
-        path: "/super-admin/ai-key-logs", // path="/super-admin/ai-key-logs"
-        groupLabel: "المفاتيح والـ API",
-      },
-      {
-        text: t("superAdmin.sidebar.externalApi") || "مفاتيح API الخارجية",
-        icon: ic(Key, "h-4 w-4"),
-        path: "/super-admin/external-api", // path="/super-admin/external-api"
-        groupLabel: "المفاتيح والـ API",
-      },
-      {
-        text: t("superAdmin.sidebar.developerHub") || "بوابة المطورين والـ API",
-        icon: ic(Code2, "h-4 w-4"),
-        path: "/super-admin/developer-hub", // path="/super-admin/developer-hub"
-        groupLabel: "المفاتيح والـ API",
-      },
-      {
-        text: t("superAdmin.sidebar.aiIncidents") || "رصد أعطال أدوات الوكلاء",
-        icon: ic(ShieldAlert, "h-4 w-4 text-rose-500"),
-        path: "/super-admin/ai-incidents", // path="/super-admin/ai-incidents"
-        groupLabel: "المراجعة والجودة",
-      },
-      {
-        text: t("superAdmin.sidebar.aiPlayground") || "منصة تجربة AI Playground",
-        icon: ic(Play, "h-4 w-4"),
-        path: "/super-admin/ai-playground", // path="/super-admin/ai-playground"
-        groupLabel: "المراجعة والجودة",
-      },
-      {
-        text: "بروفايلات وإعدادات الوكلاء",
-        icon: ic(Users, "h-4 w-4"),
-        path: "/admin/agent-profiles",
-        groupLabel: "الوكلاء والأدوات",
-      },
-      {
-        text: t("superAdmin.evaluation.aiTemplates") || "قوالب الذكاء الاصطناعي",
-        icon: ic(Layers, "h-4 w-4"),
-        path: "/super-admin/ai-templates", // path="/super-admin/ai-templates"
-        groupLabel: "الوكلاء والأدوات",
-      },
-      {
-        text: t("superAdmin.sidebar.aiHubSkills") || "مهارات AI Hub",
-        icon: ic(Sliders, "h-4 w-4"),
-        path: "/admin/ai-hub?tab=skills", // path="/super-admin/ai-hub-skills" path="/admin/ai-hub?tab=skills"
-        groupLabel: "الوكلاء والأدوات",
-      },
-      {
-        text: t("superAdmin.sidebar.aiHubTools") || "أدوات AI Tools",
-        icon: ic(Wrench, "h-4 w-4"),
-        path: "/admin/ai-hub?tab=tools", // path="/super-admin/ai-hub-tools" path="/admin/ai-hub?tab=tools"
-        groupLabel: "الوكلاء والأدوات",
-      },
-      {
-        text: t("superAdmin.sidebar.aiHubRag") || "قواعد معرفة RAG",
-        icon: ic(Database, "h-4 w-4"),
-        path: "/admin/ai-hub?tab=rag", // path="/super-admin/ai-hub-rag" path="/admin/ai-hub?tab=rag"
-        groupLabel: "الوكلاء والأدوات",
-      },
-      {
-        text: t("superAdmin.sidebar.productEmbeddings") || "تضمين المنتجات Embeddings",
-        icon: ic(Database, "h-4 w-4"),
-        path: "/super-admin/product-embeddings", // path="/super-admin/product-embeddings"
-        groupLabel: "الوكلاء والأدوات",
-      },
-      {
-        text: t("superAdmin.sidebar.visualSearchLogs") || "سجلات البحث البصري",
-        icon: ic(Image, "h-4 w-4"),
-        path: "/super-admin/visual-search-logs", // path="/super-admin/visual-search-logs"
-        groupLabel: "الوكلاء والأدوات",
-      },
-      {
-        text: t("superAdmin.sidebar.aiChat") || "شات الذكاء الاصطناعي",
-        icon: ic(MessageSquare, "h-4 w-4"),
-        path: "/super-admin/ai-chat", // path="/super-admin/ai-chat"
-        groupLabel: "الاستوديوهات والوسائط",
-      },
-      {
-        text: t("superAdmin.sidebar.aiImageGenerator") || "إعدادات مولد الصور",
-        icon: ic(Image, "h-4 w-4"),
-        path: "/super-admin/ai-image-generator-settings", // path="/super-admin/ai-image-generator-settings"
-        groupLabel: "الاستوديوهات والوسائط",
-      },
-      {
-        text: "إعدادات استوديو الفيديو",
-        icon: ic(Clapperboard, "h-4 w-4"),
-        path: "/super-admin/video-studio", // path="/super-admin/video-studio"
-        groupLabel: "الاستوديوهات والوسائط",
-      },
-    ],
+    items: AI_SECTIONS.map(({ label, icon, tabs }) => ({
+      text: label,
+      icon: ic(icon, "h-4 w-4"),
+      path: tabs[0].path,
+      keywords: tabs.map((tab) => tab.label).join(" "),
+    })),
   },
   {
     id: "system",
@@ -524,6 +416,18 @@ export const getSuperAdminMenuGroups = (
         icon: ic(Settings, "h-4 w-4"),
         path: "/super-admin/dev-settings", // path="/super-admin/dev-settings"
         groupLabel: "الفريق والإصدارات",
+      },
+      {
+        text: t("superAdmin.sidebar.externalApi") || "مفاتيح API الخارجية",
+        icon: ic(Key, "h-4 w-4"),
+        path: "/super-admin/external-api", // path="/super-admin/external-api"
+        groupLabel: "المفاتيح والـ API",
+      },
+      {
+        text: t("superAdmin.sidebar.developerHub") || "بوابة المطورين والـ API",
+        icon: ic(Code2, "h-4 w-4"),
+        path: "/super-admin/developer-hub", // path="/super-admin/developer-hub"
+        groupLabel: "المفاتيح والـ API",
       },
     ],
   },

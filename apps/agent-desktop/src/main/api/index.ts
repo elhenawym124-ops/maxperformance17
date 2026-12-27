@@ -10,6 +10,7 @@ import type {
   AgentInstructions,
   AgentPauseState,
   AgentRecord,
+  AgentTemplate,
   AiCreditsSummary,
   ApprovalDecision,
   ApprovalDecisionRequest,
@@ -28,6 +29,7 @@ import type {
   CompanyOption,
   ConnectionProvider,
   CopyAgentPreview,
+  CreateAgentInput,
   CreateScheduleInput,
   InboundEmailRecord,
   KnowledgeOverview,
@@ -303,6 +305,37 @@ export const api = {
     });
     const raw = data?.data || data || {};
     return { agentId: raw.id || raw.agentId ? String(raw.id || raw.agentId) : undefined };
+  },
+
+  async listAgentTemplates(): Promise<AgentTemplate[]> {
+    const data = await client.request<Json>('GET', '/api/v1/agent-manager/profiles');
+    const rows = Array.isArray(data?.profiles) ? (data.profiles as Json[]) : [];
+    return rows.flatMap((row): AgentTemplate[] => {
+      const slug = String(row.slug ?? '').trim();
+      const name = String(row.name ?? '').trim();
+      if (!slug || !name) return [];
+      return [{ slug, name, role: String(row.role ?? ''), description: row.description ? String(row.description) : null }];
+    });
+  },
+
+  async createAgent(input: CreateAgentInput): Promise<AgentRecord> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/agents', {
+      body: {
+        name: input.name.trim(),
+        role: input.role || 'CUSTOM',
+        templateSlug: input.templateSlug || null,
+        icon: 'agent',
+        description: input.description?.trim() || null,
+      },
+      timeout: 45_000,
+    });
+    const raw = (data?.data?.agent || data?.agent || data?.data || data || {}) as Json;
+    return {
+      ...(raw as unknown as AgentRecord),
+      id: String(raw.id ?? ''),
+      name: String(raw.name ?? input.name.trim()),
+      role: String(raw.role ?? (input.role || 'CUSTOM')),
+    };
   },
 
   async getPause(): Promise<AgentPauseState> {

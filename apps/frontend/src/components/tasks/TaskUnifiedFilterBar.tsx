@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   MagnifyingGlassIcon,
   XMarkIcon,
-  AdjustmentsHorizontalIcon,
   UserGroupIcon,
   CalendarDaysIcon,
   TagIcon,
@@ -14,10 +13,10 @@ import {
   serializeUnifiedFiltersToQuery,
   persistUnifiedFilters,
 } from './taskFilterEngine';
-import { AdvancedSearch, SearchFilters } from './AdvancedSearch';
 import { buildApiUrl } from '../../utils/urlHelper';
 import tokenManager from '../../utils/tokenManager';
 import { DateInput } from '../ui/DateInput';
+import { toLocalDay } from '../../pages/tasks/tasks-page/helpers';
 
 export interface TeamMember {
   id: string;
@@ -48,7 +47,6 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
   isLoading = false,
 }) => {
   const [internalUsers, setInternalUsers] = useState<TeamMember[]>([]);
-  const [isAdvancedModalOpen, setIsAdvancedModalOpen] = useState(false);
   const [tagInput, setTagInput] = useState(filters.tag && filters.tag !== 'all' ? filters.tag : '');
 
   // Synchronize internal tagInput with filters
@@ -106,7 +104,7 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
 
   // Date range preset handlers
   const handleDatePreset = (preset: 'all' | 'today' | '7days' | '30days') => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = toLocalDay();
     if (preset === 'all') {
       const next: UnifiedTaskFilters = { ...filters, dueDateFrom: '', dueDateTo: '' };
       persistUnifiedFilters(next);
@@ -120,14 +118,14 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
       return;
     }
     if (preset === '7days') {
-      const past = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const past = toLocalDay(new Date(Date.now() - 7 * 86400000));
       const next: UnifiedTaskFilters = { ...filters, dueDateFrom: past, dueDateTo: today };
       persistUnifiedFilters(next);
       onFiltersChange(next);
       return;
     }
     if (preset === '30days') {
-      const past = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+      const past = toLocalDay(new Date(Date.now() - 30 * 86400000));
       const next: UnifiedTaskFilters = { ...filters, dueDateFrom: past, dueDateTo: today };
       persistUnifiedFilters(next);
       onFiltersChange(next);
@@ -151,41 +149,6 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
     onFiltersChange(defaultUnifiedTaskFilters);
     try {
       const queryStr = serializeUnifiedFiltersToQuery(defaultUnifiedTaskFilters, new URLSearchParams(window.location.search));
-      const newUrl = `${window.location.pathname}${queryStr}${window.location.hash}`;
-      window.history.replaceState(null, '', newUrl);
-    } catch {}
-  };
-
-  // Convert unified filters to AdvancedSearch format when opening modal
-  const advancedSearchInitial = useMemo<Partial<SearchFilters>>(() => {
-    return {
-      query: filters.search,
-      assignedTo: filters.assignedTo !== 'all' ? filters.assignedTo : '',
-      status: filters.status !== 'all' ? [filters.status] : [],
-      priority: filters.priority !== 'all' ? [filters.priority] : [],
-      dueDateFrom: filters.dueDateFrom,
-      dueDateTo: filters.dueDateTo,
-      tags: filters.tag !== 'all' && filters.tag.trim() ? [filters.tag.trim()] : [],
-    };
-  }, [filters]);
-
-  // Handle when search is triggered inside AdvancedSearch modal
-  const handleAdvancedSearchSubmit = (modalFilters: SearchFilters) => {
-    const next: UnifiedTaskFilters = {
-      search: modalFilters.query || '',
-      assignedTo: modalFilters.assignedTo || 'all',
-      status: modalFilters.status.length > 0 ? modalFilters.status[0] : 'all',
-      priority: modalFilters.priority.length > 0 ? modalFilters.priority[0] : 'all',
-      dueDateFrom: modalFilters.dueDateFrom || '',
-      dueDateTo: modalFilters.dueDateTo || '',
-      tag: modalFilters.tags.length > 0 ? modalFilters.tags[0] : 'all',
-    };
-    persistUnifiedFilters(next);
-    onFiltersChange(next);
-    setIsAdvancedModalOpen(false);
-
-    try {
-      const queryStr = serializeUnifiedFiltersToQuery(next, new URLSearchParams(window.location.search));
       const newUrl = `${window.location.pathname}${queryStr}${window.location.hash}`;
       window.history.replaceState(null, '', newUrl);
     } catch {}
@@ -280,7 +243,7 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
             value={
               !filters.dueDateFrom && !filters.dueDateTo
                 ? 'all'
-                : filters.dueDateFrom === filters.dueDateTo && filters.dueDateFrom === new Date().toISOString().slice(0, 10)
+                : filters.dueDateFrom === filters.dueDateTo && filters.dueDateFrom === toLocalDay()
                 ? 'today'
                 : 'custom'
             }
@@ -288,6 +251,9 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
               const val = e.target.value;
               if (val === 'all' || val === 'today') {
                 handleDatePreset(val);
+              } else {
+                // The date fields show once a date is set, so start from today.
+                onFiltersChange({ ...filters, dueDateFrom: toLocalDay(), dueDateTo: '' });
               }
             }}
             className="h-8 rounded-lg border border-border/60 bg-background/90 px-2 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
@@ -341,22 +307,6 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
           />
         </div>
 
-        {/* 7. Advanced Search Button */}
-        <button
-          type="button"
-          onClick={() => setIsAdvancedModalOpen(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/70 bg-secondary/30 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
-          title="فتح البحث المتقدم الكامل"
-        >
-          <AdjustmentsHorizontalIcon className="size-3.5 text-primary" />
-          <span>بحث متقدم</span>
-          {activeFiltersCount > 0 && (
-            <span className="flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-              {activeFiltersCount}
-            </span>
-          )}
-        </button>
-
         {/* 8. Reset Button */}
         {activeFiltersCount > 0 && (
           <button
@@ -395,14 +345,6 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
         )}
       </div>
 
-      {/* Advanced Search Modal Connection */}
-      {isAdvancedModalOpen && (
-        <AdvancedSearch
-          initialFilters={advancedSearchInitial}
-          onSearch={handleAdvancedSearchSubmit}
-          onClose={() => setIsAdvancedModalOpen(false)}
-        />
-      )}
     </div>
   );
 };

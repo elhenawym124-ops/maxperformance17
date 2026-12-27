@@ -1,5 +1,5 @@
 import { WhatsAppIcon, TelegramIcon, FacebookIcon, InstagramIcon } from '../components/icons/brands';
-import { AlertTriangle, Archive, ArrowLeftRight, Award, BadgePercent, Ban, Banknote, BarChart3, Bell, BellPlus, BellRing, BookOpen, Bot, Box, Briefcase, Building, Building2, Calculator, Calendar, CalendarDays, CheckCircle2, HelpCircle, CircleUser, ClipboardCheck, ClipboardList, Clock, Coins, Columns3, Clapperboard, Cog, CreditCard, DollarSign, DoorOpen, Download, Eye, FileBarChart, FileText, Filter, FlaskConical, FolderOpen, FolderTree, Gift, GitBranch, Globe, GraduationCap, Grid3x3, Heart, Home, Dna, Image, Inbox, Key, LayoutDashboard, Lightbulb, LineChart, Link, ListChecks, ListOrdered, ListTree, MapPin, Megaphone, MessageSquare, Monitor, Network, Paintbrush, Palette, Package, PackageCheck, Percent, Plus, PlugZap, Presentation, Printer, Radio, Receipt, RefreshCcw, Rocket, Ruler, ScanLine, Search, Send, Settings, Settings2, ShieldAlert, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Volume2, SquarePen, Star, Store, Table2, Tag, Target, Terminal, Ticket, TrendingUp, Trophy, Truck, Undo2, UserPlus, Users, Wallet, Wrench, XCircle, Zap, Radiation, Landmark, Stethoscope, Coffee, Sliders, Trash2, History, Factory, Layers } from 'lucide-react'
+import { AlertTriangle, Archive, ArrowLeftRight, Award, BadgePercent, Ban, Banknote, BarChart3, Bell, BellPlus, BellRing, BookOpen, Bot, Box, Briefcase, Building, Building2, Calculator, Calendar, CalendarDays, CheckCircle2, HelpCircle, CircleUser, ClipboardCheck, ClipboardList, Clock, Coins, Columns3, Clapperboard, Cog, CreditCard, DollarSign, DoorOpen, Download, Eye, FileBarChart, FileText, Filter, FlaskConical, FolderOpen, FolderTree, Gift, GitBranch, Globe, GraduationCap, Grid3x3, Heart, Home, Dna, Image, Inbox, Key, LayoutDashboard, Lightbulb, LineChart, Link, ListChecks, ListOrdered, ListTree, MapPin, Megaphone, MessageSquare, Monitor, Paintbrush, Palette, Package, PackageCheck, Percent, Plus, PlugZap, Presentation, Printer, Radio, Receipt, RefreshCcw, Rocket, Ruler, ScanLine, Search, Send, Settings, Settings2, ShieldAlert, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Volume2, SquarePen, Star, Store, Table2, Tag, Target, Terminal, Ticket, TrendingUp, Trophy, Truck, Undo2, UserPlus, Users, Wallet, Wrench, XCircle, Zap, Radiation, Landmark, Stethoscope, Coffee, Sliders, Trash2, History, Factory, Layers } from 'lucide-react'
 import {
     EducationSettingsData,
     EducationTabSetting,
@@ -800,6 +800,7 @@ export function mapSuperAdminGroupsToSidebarSections(
             icon: i.icon,
             label: i.text,
             groupLabel: i.groupLabel,
+            keywords: i.keywords,
             requiredRoles: ['SUPER_ADMIN'],
         })),
     }));
@@ -1210,15 +1211,13 @@ export const getSidebarConfig = (
                 { to: '/admin/ai-scheduler', icon: Clock, label: isEn ? 'AI Scheduler & Triggers' : 'الجدولة ومحفزات الأحداث' },
                 { to: '/admin/ai-catalog', icon: ShoppingBag, label: t('sidebar.aiCatalog') },
                 { to: '/admin/ai-knowledge-questions', icon: Lightbulb, label: t('sidebar.aiKnowledgeQuestions') },
-                { to: '/admin/ai-hub?tab=coverage', icon: Grid3x3, label: t('aiHub.tabs.coverage') },
+                { to: '/admin/ai-hub?tab=coverage', icon: Grid3x3, label: t('aiHub.tabs.coverage'), hidden: user?.role === 'SUPER_ADMIN' },
                 { to: '/admin/ai-hub?tab=handover', icon: BellRing, label: t('sidebar.aiHandover', 'التصعيد والمتابعة'), requiredPermissions: [] },
                 { to: '/admin/ai-hub?tab=routing', icon: RefreshCcw, label: t('sidebar.channelRouting') },
                 { to: '/admin/ai-hub?tab=ignoreList', icon: Ban, label: t('sidebar.aiIgnoreList') },
-                { to: '/admin/ai-hub?tab=skills', icon: Palette, label: t('sidebar.aiAgentSkills'), hidden: !isFeatureEnabled('aiToolsEnabled') },
-                { to: '/admin/ai-hub?tab=tools', icon: Wrench, label: t('sidebar.aiAgentTools'), hidden: !isFeatureEnabled('aiToolsEnabled') },
-                { to: '/admin/ai-hub?tab=incidents', icon: ShieldAlert, label: isEn ? 'AI Tool Incidents' : 'رصد أعطال الأدوات', hidden: !isFeatureEnabled('aiToolsEnabled') },
-                { to: '/admin/ai-hub?tab=test', icon: FlaskConical, label: t('aiHub.tabs.test'), hidden: user?.role !== 'SUPER_ADMIN' },
-                { to: '/admin/ai-hub?tab=rag', icon: Network, label: t('aiHub.tabs.rag'), hidden: user?.role !== 'SUPER_ADMIN' },
+                { to: '/admin/ai-hub?tab=skills', icon: Palette, label: t('sidebar.aiAgentSkills'), hidden: user?.role === 'SUPER_ADMIN' || !isFeatureEnabled('aiToolsEnabled') },
+                { to: '/admin/ai-hub?tab=tools', icon: Wrench, label: t('sidebar.aiAgentTools'), hidden: user?.role === 'SUPER_ADMIN' || !isFeatureEnabled('aiToolsEnabled') },
+                { to: '/admin/ai-hub?tab=incidents', icon: ShieldAlert, label: isEn ? 'AI Tool Incidents' : 'رصد أعطال الأدوات', hidden: user?.role === 'SUPER_ADMIN' || !isFeatureEnabled('aiToolsEnabled') },
             ]
         }] : []),
 

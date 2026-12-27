@@ -26,6 +26,7 @@ const TaskDetailsPage: React.FC = () => {
   const {
     id,
     navigate,
+    currentUserId,
     isApprover,
     canApprove,
     task,
@@ -113,8 +114,6 @@ const TaskDetailsPage: React.FC = () => {
     );
   }
 
-  const currentUserId = localStorage.getItem("userId") || "";
-
   const tabItems: Array<{ id: TaskTabKey; label: string; count: number }> = [
     { id: "subtasks", label: "المهام الفرعية", count: task.subtasks.length },
     { id: "checklists", label: "قوائم التحقق", count: 0 },
@@ -132,6 +131,7 @@ const TaskDetailsPage: React.FC = () => {
         <TaskDetailsHeader
           task={task}
           runningTimer={runningTimer}
+          currentUserId={currentUserId}
           isApprover={canApprove}
           onStartTimer={startTimer}
           onStopTimer={stopTimer}
@@ -215,6 +215,7 @@ const TaskDetailsPage: React.FC = () => {
                 <TaskAttachmentsTab
                   attachments={task.attachments}
                   currentUserId={currentUserId}
+                  canManage={isApprover}
                   uploading={uploading}
                   onUploadAttachment={uploadAttachment}
                   onDeleteAttachment={deleteAttachment}

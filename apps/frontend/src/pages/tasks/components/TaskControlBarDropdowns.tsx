@@ -1,12 +1,13 @@
 import React from "react";
 import { ChevronDown } from "lucide-react";
-import type { Project, TaskFiltersState, TaskUser } from "../types";
+import type { Project, TaskCategory, TaskFiltersState, TaskUser } from "../types";
 
 export interface TaskControlBarDropdownsProps {
   filters: TaskFiltersState;
   setFilters: (filters: TaskFiltersState) => void;
   setCurrentPage?: (page: number) => void;
   projects?: Project[];
+  categories?: TaskCategory[];
   users?: TaskUser[];
   isMobileGrid?: boolean;
 }
@@ -15,6 +16,7 @@ const statusOptions = [
   { value: "pending", label: "قيد الانتظار" },
   { value: "in_progress", label: "قيد التنفيذ" },
   { value: "in_review", label: "قيد المراجعة" },
+  { value: "on_hold", label: "معلّقة" },
   { value: "completed", label: "مكتملة" },
   { value: "cancelled", label: "ملغاة" },
 ];
@@ -69,6 +71,7 @@ export const TaskControlBarDropdowns: React.FC<TaskControlBarDropdownsProps> = (
   setFilters,
   setCurrentPage,
   projects = [],
+  categories = [],
   users = [],
   isMobileGrid = false,
 }) => {
@@ -110,6 +113,15 @@ export const TaskControlBarDropdowns: React.FC<TaskControlBarDropdownsProps> = (
         options={priorityOptions}
         placeholder="كل الأولويات"
       />
+      {categories.length > 0 && (
+        <FilterDropdown
+          id="controlbar-category"
+          value={filters.categoryId}
+          onChange={(val) => handleUpdate("categoryId", val)}
+          options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          placeholder="كل الأقسام"
+        />
+      )}
       {userOptions.length > 0 && (
         <FilterDropdown
           id="controlbar-assignee"

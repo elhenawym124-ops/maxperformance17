@@ -7,6 +7,7 @@ import {
   RETURN_REASON_LABELS,
   RETURN_SEVERITY_LABELS,
 } from "./types";
+import { getStatusText } from "../tasks-page/helpers";
 
 interface TimeReportsEvaluationTabProps {
   summary?: TimeEvaluationSummary | null;
@@ -103,7 +104,7 @@ export const TimeReportsEvaluationTab: React.FC<TimeReportsEvaluationTabProps> =
             <tbody className="bg-card divide-y divide-border dark:divide-border">
               {tasks.map((task) => {
                 const isOver =
-                  task.diffMinutes > 0 && task.estimatedMinutes > 0;
+                  task.diffMinutes > 0 && task.estimatedHours > 0;
                 const returnReasonLabel = task.returnReasonType
                   ? RETURN_REASON_LABELS[task.returnReasonType] ||
                     task.returnReasonType
@@ -135,7 +136,7 @@ export const TimeReportsEvaluationTab: React.FC<TimeReportsEvaluationTabProps> =
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs">
                       <span className="px-2 py-0.5 rounded font-medium bg-muted text-foreground dark:bg-muted dark:text-muted-foreground">
-                        {task.status}
+                        {getStatusText(task.status)}
                       </span>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-foreground tabular-nums">
@@ -145,6 +146,9 @@ export const TimeReportsEvaluationTab: React.FC<TimeReportsEvaluationTabProps> =
                       {task.actualHours} س
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs">
+                      {task.diffPct === null ? (
+                        <span className="text-muted-foreground">لا يوجد تقدير للمقارنة</span>
+                      ) : (
                       <div className="flex items-center gap-1.5 tabular-nums">
                         <span
                           className={`px-1.5 py-0.5 rounded font-semibold ${
@@ -166,6 +170,7 @@ export const TimeReportsEvaluationTab: React.FC<TimeReportsEvaluationTabProps> =
                           دقة: {task.accuracyPct}%
                         </span>
                       </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                       <span>{task.sessionsCount} جلسات</span>

@@ -23,6 +23,7 @@ import SidebarLayoutFactory from "./sidebar/SidebarLayoutFactory";
 import ThreeTierSidebar from "./sidebar/ThreeTierSidebar";
 import { useSidebarBadges } from "./sidebar/useSidebarBadges";
 import { shouldUseSuperAdminShell } from "./layoutMode";
+import AiSectionTabs from "./AiSectionTabs";
 import CompanySwitcher from "../common/CompanySwitcher";
 import LanguageSwitcher from "../common/LanguageSwitcher";
 import NotificationDropdown from "../notifications/NotificationDropdown";
@@ -135,7 +136,7 @@ const resolveDashboardTitle = (pathname: string): string => {
 const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) => {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
-  const children = useAdsCompanyReset(user?.companyId) ? page : null;
+  const showPage = useAdsCompanyReset(user?.companyId);
   const currentCompany = useMemo(
     () => (user?.companies ?? []).find((c) => c.isCurrent) || user?.company,
     [user],
@@ -212,6 +213,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
       normalizedRoutePath.startsWith("/super-admin/") ||
       normalizedRoutePath === "/admin/support" ||
       normalizedRoutePath.startsWith("/admin/support/"));
+  const children = showPage ? (isSuperAdminRoute ? <><AiSectionTabs />{page}</> : page) : null;
   const useSuperAdminShell = shouldUseSuperAdminShell(
     user?.role,
     location.pathname,
@@ -493,6 +495,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
         items: section.items.filter(
           (item) =>
             item.label.toLowerCase().includes(query) ||
+            item.keywords?.toLowerCase().includes(query) ||
             item.to.toLowerCase().includes(query) ||
             section.title.toLowerCase().includes(query) ||
             (item.children &&

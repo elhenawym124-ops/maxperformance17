@@ -1,10 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
-import type { Task, TaskPriority, TaskStatus, TaskUser } from "../types";
+import type { Task, TaskPriority, TaskUser } from "../types";
 import tokenManager from "../../../utils/tokenManager";
 import {
   TaskModalField,
@@ -25,7 +26,7 @@ export interface TaskDetailsModalProps {
   getPriorityText: (priority: string) => string;
   isOverdue: (date: string, status: string) => boolean;
   formatDate: (date: string) => string;
-  updateTaskStatus: (id: string, status: string) => Promise<void>;
+  updateTaskStatus: (id: string, status: string) => Promise<unknown>;
   deleteTask: (id: string) => Promise<void>;
   setSelectedTask: (task: Task | null) => void;
   setEditingTask: (task: Task | null) => void;
@@ -55,7 +56,28 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
 }) => {
   if (!show || !task) return null;
 
-  const getAccessToken = (): string | null => tokenManager.getAccessToken();
+  const saveChange = async (body: Record<string, unknown>): Promise<boolean> => {
+    try {
+      const response = await fetch(buildApiUrl(`tasks/${task.id}`), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${tokenManager.getAccessToken()}`,
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!data.success) {
+        toast.error(data.error || "تعذر حفظ التعديل");
+        return false;
+      }
+      fetchTasks();
+      return true;
+    } catch (error) {
+      toast.error("تعذر الاتصال بالخادم");
+      return false;
+    }
+  };
 
   return (
     <TaskModalShell
@@ -142,13 +164,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
             <TaskModalField label="الحالة">
               <select
                 value={task.status?.toLowerCase()}
-                onChange={async (event) => {
-                  await updateTaskStatus(task.id, event.target.value);
-                  setSelectedTask({
-                    ...task,
-                    status: event.target.value as TaskStatus,
-                  });
-                }}
+                onChange={(event) => void updateTaskStatus(task.id, event.target.value)}
                 className={`${taskModalControlClassName} appearance-none`}
               >
                 <option value="pending">في الانتظار</option>
@@ -164,20 +180,10 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
               <select
                 value={task.priority?.toLowerCase()}
                 onChange={async (event) => {
-                  const token = getAccessToken();
-                  await fetch(buildApiUrl(`tasks/${task.id}`), {
-                    method: "PUT",
-                    headers: {
-                      "Content-Type": "application/json",
-                      Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({ priority: event.target.value }),
-                  });
-                  setSelectedTask({
-                    ...task,
-                    priority: event.target.value as TaskPriority,
-                  });
-                  fetchTasks();
+                  const priority = event.target.value as TaskPriority;
+                  if (await saveChange({ priority })) {
+                    setSelectedTask({ ...task, priority });
+                  }
                 }}
                 className={`${taskModalControlClassName} appearance-none`}
               >
@@ -192,26 +198,16 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
               <select
                 value={task.assignedTo}
                 onChange={async (event) => {
-                  const token = getAccessToken();
                   const user = users.find(
                     (item) => item.id === event.target.value,
                   );
-                  await fetch(buildApiUrl(`tasks/${task.id}`), {
-                    method: "PUT",
-                    headers: {
-                      "Content-Type": "application/json",
-                      Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({ assignedTo: event.target.value }),
-                  });
-                  setSelectedTask({
-                    ...task,
-                    assignedTo: event.target.value,
-                    assignedToName: user
-                      ? `${user.firstName} ${user.lastName}`
-                      : "",
-                  });
-                  fetchTasks();
+                  if (user && (await saveChange({ assignedTo: user.id }))) {
+                    setSelectedTask({
+                      ...task,
+                      assignedTo: user.id,
+                      assignedToName: `${user.firstName} ${user.lastName}`,
+                    });
+                  }
                 }}
                 className={`${taskModalControlClassName} appearance-none`}
               >
@@ -240,20 +236,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
                     progress: nextProgress,
                   });
                 }}
-                onBlur={async () => {
-                  const token = getAccessToken();
-                  await fetch(buildApiUrl(`tasks/${task.id}`), {
-                    method: "PUT",
-                    headers: {
-                      "Content-Type": "application/json",
-                      Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({
-                      progress: task.progress,
-                    }),
-                  });
-                  fetchTasks();
-                }}
+                onBlur={() => void saveChange({ progress: task.progress })}
                 className={taskModalControlClassName}
               />
             </TaskModalField>

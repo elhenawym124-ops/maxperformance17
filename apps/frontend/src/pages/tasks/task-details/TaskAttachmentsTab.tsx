@@ -8,6 +8,7 @@ import { TaskEmptyState } from './TaskInfoWidgets';
 interface TaskAttachmentsTabProps {
   attachments: TaskAttachment[];
   currentUserId: string;
+  canManage?: boolean;
   uploading: boolean;
   onUploadAttachment: (file: File) => void;
   onDeleteAttachment: (attachmentId: string) => void;
@@ -16,6 +17,7 @@ interface TaskAttachmentsTabProps {
 export const TaskAttachmentsTab: React.FC<TaskAttachmentsTabProps> = ({
   attachments,
   currentUserId,
+  canManage = false,
   uploading,
   onUploadAttachment,
   onDeleteAttachment,
@@ -33,6 +35,8 @@ export const TaskAttachmentsTab: React.FC<TaskAttachmentsTabProps> = ({
             className="hidden"
             onChange={(event) => {
               const file = event.target.files?.[0];
+              // Choosing the same file again must fire this event again.
+              event.target.value = "";
               if (file) {
                 onUploadAttachment(file);
               }
@@ -70,7 +74,7 @@ export const TaskAttachmentsTab: React.FC<TaskAttachmentsTabProps> = ({
                 <PaperClipIcon className="size-4" />
                 فتح
               </a>
-              {attachment.userId === currentUserId ? (
+              {canManage || attachment.userId === currentUserId ? (
                 <Button
                   type="button"
                   variant="ghost"

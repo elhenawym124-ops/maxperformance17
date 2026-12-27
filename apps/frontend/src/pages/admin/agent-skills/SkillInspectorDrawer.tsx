@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   X,
   ExternalLink,
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { aiHubPaths } from "../../../config/superAdminAiSections";
 import {
   SkillDefinition,
   AgentDefinition,
@@ -180,6 +181,7 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
   appActive = true,
 }) => {
   const navigate = useNavigate();
+  const paths = aiHubPaths(useLocation().pathname);
   const [activeTab, setActiveTab] = useState<"overview" | "tools" | "agents">("overview");
   const [togglingAgentId, setTogglingAgentId] = useState<string | null>(null);
 
@@ -275,7 +277,7 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
           <div className="mt-3 flex items-center gap-2">
             <Button
               size="sm"
-              onClick={() => navigate(`/admin/ai-hub/skills/${skill.id}`, { state: { skill, companyId } })}
+              onClick={() => navigate(`${paths.hub}/skills/${skill.id}`, { state: { skill, companyId } })}
               className="h-8 cursor-pointer gap-1 rounded-lg text-xs font-semibold"
             >
               <ExternalLink className="size-3.5" />
@@ -284,7 +286,7 @@ export const SkillInspectorDrawer: React.FC<SkillInspectorDrawerProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate("/admin/agent-profiles?tab=chat")}
+              onClick={() => navigate(paths.tryAgent)}
               className="h-8 cursor-pointer gap-1 rounded-lg border-border/70 text-xs"
             >
               <Play className="size-3.5" />

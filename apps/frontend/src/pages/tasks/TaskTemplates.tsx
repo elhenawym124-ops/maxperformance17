@@ -1,4 +1,6 @@
 import React from "react";
+import { useAuth } from "../../hooks/useAuthSimple";
+import { isTaskManagerRole } from "./taskWorkspaceSettings";
 import {
   useTaskTemplates,
   TaskTemplatesHeader,
@@ -12,8 +14,6 @@ const TaskTemplates: React.FC = () => {
   const {
     templates,
     loading,
-    projects,
-    categories,
     showCreateModal,
     setShowCreateModal,
     showEditModal,
@@ -32,6 +32,9 @@ const TaskTemplates: React.FC = () => {
     addTag,
     removeTag,
   } = useTaskTemplates();
+  const { user } = useAuth();
+  // Everyone may use a template; the server lets only managers change them.
+  const canManage = isTaskManagerRole(user?.role);
 
   if (loading) {
     return (
@@ -44,17 +47,24 @@ const TaskTemplates: React.FC = () => {
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-8 bg-white dark:bg-muted min-h-screen">
       {/* Header */}
-      <TaskTemplatesHeader onOpenCreateModal={() => setShowCreateModal(true)} />
+      <TaskTemplatesHeader
+        canManage={canManage}
+        onOpenCreateModal={() => setShowCreateModal(true)}
+      />
 
       {/* Templates Grid or Empty State */}
       {templates.length === 0 ? (
-        <TaskTemplatesEmptyState onOpenCreateModal={() => setShowCreateModal(true)} />
+        <TaskTemplatesEmptyState
+          canManage={canManage}
+          onOpenCreateModal={() => setShowCreateModal(true)}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {templates.map((template) => (
             <TaskTemplateCard
               key={template.id}
               template={template}
+              canManage={canManage}
               onUse={useTemplate}
               onEdit={(t) => {
                 setEditingTemplate(t);
@@ -75,8 +85,6 @@ const TaskTemplates: React.FC = () => {
         }}
         newTemplate={newTemplate}
         setNewTemplate={setNewTemplate}
-        projects={projects}
-        categories={categories}
         tagInput={tagInput}
         setTagInput={setTagInput}
         addTag={addTag}

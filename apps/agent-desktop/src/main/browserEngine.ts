@@ -7,12 +7,12 @@
  * (critical for Meta Ads Manager, TikTok Ads, Google Ads, and Amazon Seller Central).
  *
  * Security invariants:
- * - Only `https:` and `http:` public URLs are allowed (blocks `file:`, `javascript:`,
- *   `chrome:`, `data:`, localhost, and private RFC1918 / link-local ranges).
+ * - Every request of a profile passes `browserGuard.ts`: public addresses only, and no device access for sites.
  * - Sandboxed renderer (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`).
  * - Bounded text extraction, element list size, and wait timeouts.
  */
 import { BrowserWindow } from 'electron';
+import { guardBrowserSession, validateBrowserUrl } from './browserGuard';
 import type { DesktopBrowserProfileInfo } from '../shared/contract';
 
 const MAX_PROFILES = 12;
@@ -37,54 +37,6 @@ export function sanitizeProfileId(raw: unknown): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
   return cleaned || 'default';
-}
-
-function isPrivateOrLocalHostname(hostname: string): boolean {
-  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
-  if (!host) return true;
-  if (
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal') ||
-    host === '0.0.0.0' ||
-    host === '::1' ||
-    host === '::'
-  ) {
-    return true;
-  }
-  // IPv4 private / loopback / link-local / CGNAT
-  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (ipv4) {
-    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-  }
-  // IPv6 link-local / ULA
-  if (/^(fe80|fc|fd)/i.test(host)) return true;
-  return false;
-}
-
-/** Validates that a target URL is a safe public HTTP(S) URL. */
-export function validateBrowserUrl(rawUrl: unknown): string {
-  const text = String(rawUrl || '').trim();
-  if (!text) throw new Error('الرابط مطلوب');
-  let parsed: URL;
-  try {
-    parsed = new URL(text);
-  } catch {
-    throw new Error('صيغة الرابط غير صالحة');
-  }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error('يُسمح فقط بروابط http و https');
-  }
-  if (isPrivateOrLocalHostname(parsed.hostname)) {
-    throw new Error('لا يُسمح بفتح عناوين الشبكة الداخلية أو المحلية في متصفح الوكيل');
-  }
-  return parsed.toString();
 }
 
 function getOrCreateProfile(rawProfileId?: string, show = true): ManagedBrowserProfile {
@@ -126,6 +78,8 @@ function getOrCreateProfile(rawProfileId?: string, show = true): ManagedBrowserP
     },
   });
 
+  guardBrowserSession(win.webContents.session);
+
   // Prevent popups from leaking outside safe HTTP(S) origins
   win.webContents.setWindowOpenHandler(({ url }) => {
     try {
@@ -154,7 +108,9 @@ function getOrCreateProfile(rawProfileId?: string, show = true): ManagedBrowserP
 
 async function loadUrlWithTimeout(win: BrowserWindow, url: string): Promise<void> {
   await Promise.race([
-    win.loadURL(url),
+    win.loadURL(url).catch((err: { code?: string }) => {
+      throw err.code === 'ERR_BLOCKED_BY_CLIENT' ? new Error('الرابط غير موجود أو يؤدي إلى عنوان داخلي، ولا يُفتح في متصفح الوكيل') : err;
+    }),
     new Promise<void>((_res, rej) =>
       setTimeout(() => rej(new Error('انتهت مهلة تحميل الصفحة في المتصفح')), NAV_TIMEOUT_MS),
     ),

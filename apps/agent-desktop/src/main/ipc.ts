@@ -34,6 +34,7 @@ import type {
   ChatStreamEvent,
   ChatStreamRequest,
   ConnectionProvider,
+  CreateAgentInput,
   CreateScheduleInput,
   LoginPayload,
   LocalMcpServerConfig,
@@ -278,6 +279,12 @@ export function registerIpcHandlers(): void {
     success: true,
     ...(await api.copyAgentToCompany(String(agentId), String(targetCompanyId), name)),
   }));
+  handle(IPC.AGENTS_TEMPLATES, async () => ({ success: true, templates: await api.listAgentTemplates() }));
+  handle(IPC.AGENTS_CREATE, async (input: CreateAgentInput) => {
+    const name = typeof input?.name === 'string' ? input.name.trim() : '';
+    if (!name || name.length > 80) return { success: false, error: 'اسم الوكيل مطلوب' };
+    return { success: true, agent: await api.createAgent({ ...input, name }) };
+  });
   handle(IPC.AGENTS_SESSIONS, async (agentId: string, pinnedSessionId?: string | null) => ({
     success: true,
     sessions: await api.listSessions(String(agentId), pinnedSessionId),
@@ -555,6 +562,30 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
       await writeFile(filePath, csv, 'utf8').catch(() => Promise.reject(new Error('تعذر حفظ الملف في هذا المكان')));
     }
     return { success: true, saved: Boolean(filePath) };
+  });
+  handle(IPC.OS_SAVE_EXPORT, async (name: string, extension: 'png' | 'pdf', dataUrl: string) => {
+    const formats = {
+      png: { mime: 'image/png', label: 'PNG', maxBytes: 60 * 1024 * 1024 },
+      pdf: { mime: 'application/pdf', label: 'PDF', maxBytes: 100 * 1024 * 1024 },
+    } as const;
+    const format = formats[extension];
+    const prefix = format ? `data:${format.mime};base64,` : '';
+    if (!format || typeof dataUrl !== 'string' || !dataUrl.startsWith(prefix)) {
+      return { success: false, error: 'ملف التصدير غير صالح' };
+    }
+    const buffer = Buffer.from(dataUrl.slice(prefix.length), 'base64');
+    if (!buffer.length || buffer.length > format.maxBytes) {
+      return { success: false, error: 'حجم ملف التصدير غير مدعوم' };
+    }
+    const options = {
+      defaultPath: `${safeStem(name, 'agent-reply')}.${extension}`,
+      filters: [{ name: format.label, extensions: [extension] }],
+    };
+    const windowRef = getMainWindow();
+    const { filePath } = await (windowRef ? dialog.showSaveDialog(windowRef, options) : dialog.showSaveDialog(options));
+    if (!filePath) return { success: true, saved: false };
+    await writeFile(filePath, buffer).catch(() => Promise.reject(new Error('تعذر حفظ الملف في هذا المكان')));
+    return { success: true, saved: true };
   });
 
   handle(IPC.WINDOW_MINIMIZE, () => {

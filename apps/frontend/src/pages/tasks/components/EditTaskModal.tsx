@@ -269,17 +269,15 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({
                   onChange={(event) =>
                     setEditingTask({
                       ...task,
-                      status: event.target.value as
-                        | "pending"
-                        | "in_progress"
-                        | "completed"
-                        | "cancelled",
+                      status: event.target.value as Task["status"],
                     })
                   }
                   className={`${taskModalControlClassName} appearance-none`}
                 >
                   <option value="pending">في الانتظار</option>
                   <option value="in_progress">قيد التنفيذ</option>
+                  <option value="in_review">بانتظار الاعتماد</option>
+                  <option value="on_hold">معلّقة</option>
                   <option value="completed">مكتمل</option>
                   <option value="cancelled">ملغي</option>
                 </select>
@@ -431,20 +429,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({
                 />
               </TaskModalField>
 
-              <TaskModalField label="الساعات الفعلية" className="md:col-span-2">
-                <Input
-                  type="number"
-                  min="0"
-                  value={task.actualHours}
-                  onChange={(event) =>
-                    setEditingTask({
-                      ...task,
-                      actualHours: parseInt(event.target.value, 10) || 0,
-                    })
-                  }
-                  className={taskModalControlClassName}
-                />
-              </TaskModalField>
             </div>
           </TaskModalSection>
         </div>

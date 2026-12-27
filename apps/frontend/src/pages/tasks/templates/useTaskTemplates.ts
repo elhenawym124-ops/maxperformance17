@@ -3,7 +3,16 @@ import { useNavigate } from "react-router-dom";
 import i18n from "../../../i18n";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
-import { Category, NewTemplatePayload, Project, TaskTemplate } from "./types";
+import { NewTemplatePayload, TaskTemplate } from "./types";
+
+const EMPTY_TEMPLATE: NewTemplatePayload = {
+  name: "",
+  description: "",
+  defaultPriority: "medium",
+  type: "general",
+  estimatedHours: 0,
+  tags: [],
+};
 
 export function useTaskTemplates() {
   const navigate = useNavigate();
@@ -12,21 +21,8 @@ export function useTaskTemplates() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<TaskTemplate | null>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
 
-  const [newTemplate, setNewTemplate] = useState<NewTemplatePayload>({
-    name: "",
-    description: "",
-    taskTitle: "",
-    taskDescription: "",
-    priority: "medium",
-    type: "general",
-    estimatedHours: 0,
-    tags: [],
-    projectId: "",
-    categoryId: "",
-  });
+  const [newTemplate, setNewTemplate] = useState<NewTemplatePayload>(EMPTY_TEMPLATE);
 
   const [tagInput, setTagInput] = useState("");
   const getAccessToken = (): string | null => tokenManager.getAccessToken();
@@ -49,61 +45,18 @@ export function useTaskTemplates() {
     }
   }, []);
 
-  const fetchProjects = useCallback(async () => {
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl("projects"), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await response.json();
-      if (data.success) {
-        setProjects(data.data || []);
-      }
-    } catch (error) {
-      console.error("Error fetching projects:", error);
-    }
-  }, []);
-
-  const fetchCategories = useCallback(async () => {
-    try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl("tasks/categories/list"), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await response.json();
-      if (data.success) {
-        setCategories(data.data || []);
-      }
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-    }
-  }, []);
-
   useEffect(() => {
     void fetchTemplates();
-    void fetchProjects();
-    void fetchCategories();
-  }, [fetchTemplates, fetchProjects, fetchCategories]);
+  }, [fetchTemplates]);
 
   const resetForm = () => {
-    setNewTemplate({
-      name: "",
-      description: "",
-      taskTitle: "",
-      taskDescription: "",
-      priority: "medium",
-      type: "general",
-      estimatedHours: 0,
-      tags: [],
-      projectId: "",
-      categoryId: "",
-    });
+    setNewTemplate(EMPTY_TEMPLATE);
     setTagInput("");
   };
 
   const createTemplate = async () => {
-    if (!newTemplate.name.trim() || !newTemplate.taskTitle.trim()) {
-      alert(i18n.t("TaskTemplates.msg_e4d8"));
+    if (!newTemplate.name.trim()) {
+      alert("اسم القالب مطلوب");
       return;
     }
 
@@ -192,21 +145,7 @@ export function useTaskTemplates() {
   };
 
   const useTemplate = (template: TaskTemplate) => {
-    navigate("/tasks", {
-      state: {
-        openCreateModal: true,
-        templateData: {
-          title: template.taskTitle,
-          description: template.taskDescription,
-          priority: template.priority,
-          type: template.type,
-          estimatedHours: template.estimatedHours,
-          tags: template.tags,
-          projectId: template.projectId,
-          categoryId: template.categoryId,
-        },
-      },
-    });
+    navigate("/tasks", { state: { openCreateModal: true, template } });
   };
 
   const addTag = (tagsArray: string[], setTags: (tags: string[]) => void) => {
@@ -227,8 +166,6 @@ export function useTaskTemplates() {
   return {
     templates,
     loading,
-    projects,
-    categories,
     showCreateModal,
     setShowCreateModal,
     showEditModal,

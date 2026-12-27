@@ -3,6 +3,7 @@ import { useAuth } from "../../hooks/useAuthSimple";
 import { apiClient } from "../../services/apiClient";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RefreshCw, ShieldCheck, EyeOff, AlertTriangle, Layers } from "lucide-react";
 
@@ -28,6 +29,8 @@ interface DomainRow {
   writes: number;
 }
 
+const ROWS_PER_STEP = 80;
+
 const stateBadge = (state: string) => {
   const map: Record<string, string> = {
     active: "bg-success/10 text-success dark:text-success border border-success/20",
@@ -43,6 +46,8 @@ export default function CapabilityCoveragePage() {
   const [domains, setDomains] = useState<DomainRow[]>([]);
   const [capabilities, setCapabilities] = useState<Capability[]>([]);
   const [filter, setFilter] = useState<"all" | "draft" | "active" | "stale">("draft");
+  const [search, setSearch] = useState("");
+  const [rowLimit, setRowLimit] = useState(ROWS_PER_STEP);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -65,6 +70,7 @@ export default function CapabilityCoveragePage() {
   };
 
   useEffect(() => { load(); }, []);
+  useEffect(() => setRowLimit(ROWS_PER_STEP), [filter, search]);
 
   const act = async (name: string, action: "activate" | "hide") => {
     setBusy(name);
@@ -72,12 +78,16 @@ export default function CapabilityCoveragePage() {
       const { data }: { data: { success: boolean } } =
         await apiClient.post(`/capability-catalog/${encodeURIComponent(name)}/${action}`, { roles: ["STORE_MANAGER"] });
       if (data.success) await load();
+    } catch {
+      setError("تعذر حفظ المراجعة، حاول مرة أخرى");
     } finally {
       setBusy(null);
     }
   };
 
+  const words = search.trim().toLowerCase();
   const visible = capabilities.filter((c) => {
+    if (words && !`${c.name} ${c.domain} ${c.description_en || ""}`.toLowerCase().includes(words)) return false;
     if (filter === "draft") return c.exposure_state === "draft";
     if (filter === "active") return c.exposure_state === "active";
     if (filter === "stale") return c.stale;
@@ -151,6 +161,15 @@ export default function CapabilityCoveragePage() {
           ))}
         </div>
 
+        <Input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="ابحث باسم الأداة أو القسم"
+          aria-label="بحث في الأدوات"
+          className="h-9 max-w-sm text-xs"
+        />
+
         {loading ? (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
@@ -158,7 +177,7 @@ export default function CapabilityCoveragePage() {
         ) : (
           <>
             {/* Domains Summary */}
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {!words && <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {domains.map((d) => (
                 <div key={d.domain} className="rounded-xl border border-border/80 bg-card p-3 space-y-1.5">
                   <div className="text-xs font-semibold truncate text-foreground">{d.domain}</div>
@@ -180,11 +199,11 @@ export default function CapabilityCoveragePage() {
                   لا توجد قطاعات مسجلة حالياً - يتم المزامنة التلقائية مع محرك الذكاء الاصطناعي.
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* Capabilities List */}
             <div className="rounded-xl border border-border/80 bg-card divide-y divide-border/70 overflow-hidden">
-              {visible.slice(0, 80).map((c) => (
+              {visible.slice(0, rowLimit).map((c) => (
                 <div key={c.name} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 sm:p-3.5 hover:bg-muted/10 transition-colors">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -219,6 +238,11 @@ export default function CapabilityCoveragePage() {
                   </div>
                 </div>
               ))}
+              {visible.length > rowLimit && (
+                <Button variant="ghost" size="sm" className="w-full rounded-none text-xs" onClick={() => setRowLimit((n) => n + ROWS_PER_STEP)}>
+                  عرض المزيد (<span className="font-mono tabular-nums">{visible.length - rowLimit}</span>)
+                </Button>
+              )}
               {visible.length === 0 && (
                 <div className="p-8 text-xs text-muted-foreground text-center">لا توجد قدرات مطابقة في الفلتر الحالي.</div>
               )}

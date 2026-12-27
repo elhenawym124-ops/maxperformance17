@@ -51,7 +51,7 @@ import type {
   TeamStreamEventEnvelope,
   TeamStreamRequest,
   TrustPolicyItem,
-  UpdateStatusPayload,
+  UpdateStatusPayload, AgentTemplate, CreateAgentInput
 } from './contract';
 
 export type Unsubscribe = () => void;
@@ -105,6 +105,8 @@ export interface ElectronAPI {
     deleteGuardrail(agentId: string, ruleId: string): Promise<Result<Record<string, never>>>;
     previewCopy(agentId: string, targetCompanyId: string): Promise<Result<{ preview: CopyAgentPreview }>>;
     copyToCompany(agentId: string, targetCompanyId: string, name?: string): Promise<Result<{ agentId?: string }>>;
+    templates(): Promise<Result<{ templates: AgentTemplate[] }>>;
+    create(input: CreateAgentInput): Promise<Result<{ agent: AgentRecord }>>;
     sessions(agentId: string, pinnedSessionId?: string | null): Promise<Result<{ sessions: AgentChatSession[] }>>;
     recentChats(): Promise<Result<{ chats: RecentChat[] }>>;
     renameSession(agentId: string, sessionId: string, title: string): Promise<Result<Record<string, never>>>;
@@ -206,6 +208,8 @@ export interface ElectronAPI {
     savePdf(name: string, html: string): Promise<Result<{ saved: boolean }>>;
     /** Saves tabular data as a UTF-8 BOM CSV file that opens cleanly in Excel. */
     saveCsv(name: string, headers: string[], rows: string[][]): Promise<Result<{ saved: boolean }>>;
+    /** Saves a rendered chat export (PNG image or PDF) where the user chooses. */
+    saveExport(name: string, extension: 'png' | 'pdf', dataUrl: string): Promise<Result<{ saved: boolean }>>;
     onNotificationClicked(callback: (payload: Record<string, unknown>) => void): Unsubscribe;
   };
   localWorkspace: {

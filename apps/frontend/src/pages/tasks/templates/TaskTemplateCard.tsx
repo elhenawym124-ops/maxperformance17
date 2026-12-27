@@ -2,9 +2,7 @@ import React from "react";
 import {
   ClipboardDocumentIcon,
   ClockIcon,
-  FolderIcon,
   PencilIcon,
-  TagIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { TaskTemplate } from "./types";
@@ -12,6 +10,7 @@ import { getPriorityColor, getPriorityText } from "./helpers";
 
 interface TaskTemplateCardProps {
   template: TaskTemplate;
+  canManage?: boolean;
   onUse: (template: TaskTemplate) => void;
   onEdit: (template: TaskTemplate) => void;
   onDelete: (id: string) => void;
@@ -19,6 +18,7 @@ interface TaskTemplateCardProps {
 
 export const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
   template,
+  canManage = true,
   onUse,
   onEdit,
   onDelete,
@@ -36,21 +36,10 @@ export const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
             </p>
           </div>
           <span
-            className={`px-2 py-1 text-xs rounded-full ${getPriorityColor(template.priority)}`}
+            className={`px-2 py-1 text-xs rounded-full ${getPriorityColor(template.defaultPriority)}`}
           >
-            {getPriorityText(template.priority)}
+            {getPriorityText(template.defaultPriority)}
           </span>
-        </div>
-
-        <div className="mb-4">
-          <p className="text-sm font-medium text-foreground">
-            {template.taskTitle}
-          </p>
-          {template.taskDescription && (
-            <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
-              {template.taskDescription}
-            </p>
-          )}
         </div>
 
         <div className="flex flex-wrap gap-2 mb-4">
@@ -58,18 +47,6 @@ export const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
             <span className="inline-flex items-center text-xs text-muted-foreground tabular-nums">
               <ClockIcon className="h-3 w-3 ms-1" />
               {template.estimatedHours} ساعة
-            </span>
-          )}
-          {template.projectName && (
-            <span className="inline-flex items-center text-xs text-muted-foreground">
-              <FolderIcon className="h-3 w-3 ms-1" />
-              {template.projectName}
-            </span>
-          )}
-          {template.categoryName && (
-            <span className="inline-flex items-center text-xs text-muted-foreground">
-              <TagIcon className="h-3 w-3 ms-1" />
-              {template.categoryName}
             </span>
           )}
         </div>
@@ -87,10 +64,7 @@ export const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-4 border-t border-border dark:border-border">
-          <span className="text-xs text-muted-foreground/80 tabular-nums">
-            استُخدم {template.usageCount || 0} مرة
-          </span>
+        <div className="flex items-center justify-end pt-4 border-t border-border dark:border-border">
           <div className="flex items-center space-x-2 space-x-reverse">
             <button
               onClick={() => onUse(template)}
@@ -100,6 +74,7 @@ export const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
               استخدام
             </button>
             <button
+              hidden={!canManage}
               onClick={() => onEdit(template)}
               aria-label="تعديل القالب"
               className="p-1.5 text-muted-foreground/80 hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded transition-colors cursor-pointer"
@@ -107,6 +82,7 @@ export const TaskTemplateCard: React.FC<TaskTemplateCardProps> = ({
               <PencilIcon className="h-4 w-4" />
             </button>
             <button
+              hidden={!canManage}
               onClick={() => onDelete(template.id)}
               aria-label="حذف القالب"
               className="p-1.5 text-muted-foreground/80 hover:text-destructive dark:hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 rounded transition-colors cursor-pointer"

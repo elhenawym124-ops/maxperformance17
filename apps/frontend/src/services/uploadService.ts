@@ -11,6 +11,7 @@ export interface UploadResponse {
     type: string;
   };
   error?: string;
+  message?: string;
 }
 
 class UploadService {

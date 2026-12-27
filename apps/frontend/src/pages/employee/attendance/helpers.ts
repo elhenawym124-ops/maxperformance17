@@ -32,6 +32,31 @@ export const statusConfig: Record<
     color: "bg-purple-100 text-primary",
     icon: Calendar,
   },
+  EARLY_LEAVE: {
+    labelKey: "employee.attendance.statusEarlyLeave",
+    color: "bg-yellow-100 text-warning",
+    icon: AlertCircle,
+  },
+  HALF_DAY: {
+    labelKey: "employee.attendance.statusHalfDay",
+    color: "bg-muted text-foreground",
+    icon: Calendar,
+  },
+  HOLIDAY: {
+    labelKey: "employee.attendance.statusHoliday",
+    color: "bg-muted text-foreground",
+    icon: Calendar,
+  },
+  WEEKEND: {
+    labelKey: "employee.attendance.statusWeekend",
+    color: "bg-muted text-foreground",
+    icon: Calendar,
+  },
+  REMOTE: {
+    labelKey: "employee.attendance.statusRemote",
+    color: "bg-muted text-foreground",
+    icon: CheckCircle,
+  },
 };
 
 export const getApiError = (error: unknown) =>

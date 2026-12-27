@@ -1,9 +1,23 @@
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Copy, Info, ShieldCheck, ThumbsDown, ThumbsUp } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Copy,
+  FileDown,
+  ImageDown,
+  Info,
+  Loader2,
+  ShieldCheck,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import AgentChatMessageBody from "./AgentChatMessageBody";
 import { AttachmentIcon } from "./AttachmentIcon";
+import { exportAgentReply } from "./exportAgentReply";
 import { LiveToolSteps } from "./LiveToolSteps";
 import { extractQuickActions } from "./roleStarters";
 import type { UnifiedChatMessage } from "./types";
@@ -19,6 +33,7 @@ const clockOf = (iso?: string | null): string => {
 
 interface UnifiedMessageBubbleProps {
   message: UnifiedChatMessage;
+  agentName?: string;
   /** The agent's face, beside what it says. */
   face?: React.ReactNode;
   isLastAgentMessage?: boolean;
@@ -28,6 +43,7 @@ interface UnifiedMessageBubbleProps {
 
 export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   message,
+  agentName = "الوكيل",
   face,
   isLastAgentMessage = false,
   onQuickAction,
@@ -38,6 +54,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   const [correcting, setCorrecting] = useState(false);
   const [correctionText, setCorrectionText] = useState("");
   const [savingFeedback, setSavingFeedback] = useState(false);
+  const [exporting, setExporting] = useState<"png" | "pdf" | null>(null);
 
   const quickActions = useMemo(
     () => (isLastAgentMessage && message.role === "agent" && !message.streaming ? extractQuickActions(message.text) : []),
@@ -83,6 +100,19 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
       setCorrectionText("");
     } finally {
       setSavingFeedback(false);
+    }
+  };
+
+  const handleExport = async (format: "png" | "pdf") => {
+    if (exporting) return;
+    setExporting(format);
+    try {
+      const result = await exportAgentReply({ agentName, text: message.text, at: message.at }, format);
+      if (result === "saved") toast.success(format === "png" ? "تم حفظ الرد كصورة" : "تم حفظ الرد PDF");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تصدير الرد");
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -152,6 +182,26 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
         >
           <button type="button" onClick={handleCopy} className={ACTION} aria-label={copied ? "تم النسخ" : "نسخ الرد"} title="نسخ">
             {copied ? <Check className="size-4 text-petrol" /> : <Copy className="size-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleExport("png")}
+            disabled={exporting !== null}
+            className={cn(ACTION, "disabled:opacity-50")}
+            aria-label="تصدير الرد كصورة"
+            title="تصدير كصورة"
+          >
+            {exporting === "png" ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleExport("pdf")}
+            disabled={exporting !== null}
+            className={cn(ACTION, "disabled:opacity-50")}
+            aria-label="تصدير الرد PDF"
+            title="تصدير PDF"
+          >
+            {exporting === "pdf" ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
           </button>
           {onFeedback && (
             <>

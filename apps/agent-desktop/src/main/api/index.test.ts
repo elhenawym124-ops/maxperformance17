@@ -135,6 +135,56 @@ it('shows scheduled results to a company without the reports app, and says when 
   await expect(api.listReports()).rejects.toThrow();
 });
 
+describe('creating an agent from a template', () => {
+  it('lists templates, dropping rows without a slug or name', async () => {
+    requestMock.mockResolvedValue({
+      data: {
+        success: true,
+        profiles: [
+          { slug: 'sales', name: 'وكيل المبيعات', role: 'SALES', description: 'يرد على العملاء' },
+          { slug: 'support', name: 'الدعم', role: 'SUPPORT' },
+          { name: 'بلا معرف', role: 'CUSTOM' },
+          { slug: 'no-name', role: 'CUSTOM' },
+        ],
+      },
+    });
+    const templates = await api.listAgentTemplates();
+    expect(requestMock.mock.calls[0][0]).toMatchObject({ method: 'GET', url: '/api/v1/agent-manager/profiles' });
+    expect(templates).toEqual([
+      { slug: 'sales', name: 'وكيل المبيعات', role: 'SALES', description: 'يرد على العملاء' },
+      { slug: 'support', name: 'الدعم', role: 'SUPPORT', description: null },
+    ]);
+  });
+
+  it('sends the website body and waits longer for a hire', async () => {
+    requestMock.mockResolvedValue({ data: { success: true, data: { id: 'a1', name: 'وكيل المبيعات', role: 'SALES', templateSlug: 'sales' } } });
+    const agent = await api.createAgent({ name: '  وكيل المبيعات  ', templateSlug: 'sales', role: 'SALES', description: '  يرد على العملاء ' });
+    const call = requestMock.mock.calls[0][0];
+    expect(call).toMatchObject({ method: 'POST', url: '/api/v1/agent/agents', timeout: 45_000 });
+    expect(call.data).toEqual({
+      name: 'وكيل المبيعات',
+      role: 'SALES',
+      templateSlug: 'sales',
+      icon: 'agent',
+      description: 'يرد على العملاء',
+    });
+    expect(agent).toMatchObject({ id: 'a1', name: 'وكيل المبيعات', role: 'SALES' });
+  });
+
+  it('unwraps an agent response and fills defaults', async () => {
+    requestMock.mockResolvedValue({ data: { success: true, agent: { id: 'a2', name: 'وكيل جديد' } } });
+    const agent = await api.createAgent({ name: 'وكيل جديد', templateSlug: null, description: '' });
+    expect(requestMock.mock.calls[0][0].data).toEqual({
+      name: 'وكيل جديد',
+      role: 'CUSTOM',
+      templateSlug: null,
+      icon: 'agent',
+      description: null,
+    });
+    expect(agent).toMatchObject({ id: 'a2', name: 'وكيل جديد', role: 'CUSTOM' });
+  });
+});
+
 describe('requests of every company', () => {
   const headers = () => requestMock.mock.calls.map(([call]) => call.headers['X-Company-Id']);
   const everyone = [

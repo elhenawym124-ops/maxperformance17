@@ -50,6 +50,17 @@ describe('reviewing the agent tool catalog', () => {
     });
   });
 
+  test('only the platform team counts what waits for review', async () => {
+    mockUserRole = mockCompanyRole = 'OWNER';
+    await send('get', '/pending-count').expect(403);
+    expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+
+    mockUserRole = 'SUPER_ADMIN';
+    mockPrisma.$queryRaw.mockResolvedValueOnce([{ pending: 374 }]);
+    const { body } = await send('get', '/pending-count').expect(200);
+    expect(body).toEqual({ success: true, pending: 374 });
+  });
+
   test('a company can still read it', async () => {
     mockUserRole = mockCompanyRole = 'OWNER';
     await send('get', '').expect(200);

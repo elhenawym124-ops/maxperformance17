@@ -57,6 +57,19 @@ router.get('/', verifyToken.authenticateToken, async (req, res) => {
   }
 });
 
+/** GET /api/v1/capability-catalog/pending-count — tools waiting for the platform team, without the whole catalog. */
+router.get('/pending-count', requireSuperAdmin, async (req, res) => {
+  try {
+    const [row] = await getSharedPrismaClient().$queryRaw`
+      SELECT count(*)::int AS pending FROM ai.agent_tool_catalog WHERE exposure_state = 'draft'
+    `;
+    res.json({ success: true, pending: row.pending });
+  } catch (error) {
+    console.error('[capabilityCatalog] pending count failed:', error.message);
+    res.status(500).json({ success: false, error: 'Failed to count pending tools' });
+  }
+});
+
 /**
  * POST /api/v1/capability-catalog/:name/activate — one-click review:
  * promote a draft (auto-discovered or curated) to active. Also registers

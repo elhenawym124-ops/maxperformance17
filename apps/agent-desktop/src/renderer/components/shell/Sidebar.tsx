@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Plus, Search, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
+import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Plus, RotateCw, Search, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
 import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption, RecentChat } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { initialOf } from '@/lib/agentPresentation';
@@ -46,6 +46,8 @@ export interface SidebarProps {
   onOpenSearch: () => void;
   onOpenView: (view: Exclude<View, 'chat'>) => void;
   onOpenSettings: () => void;
+  onAddAgent?: () => void;
+  onRefreshAgents?: () => void;
 }
 
 const LIST_KEY = 'agent-studio:sidebar-list';
@@ -90,6 +92,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSearch,
   onOpenView,
   onOpenSettings,
+  onAddAgent,
+  onRefreshAgents,
 }) => {
   const [list, setList] = useState<'team' | 'chats'>(() => (localStorage.getItem(LIST_KEY) === 'chats' ? 'chats' : 'team'));
   const pick = (next: 'team' | 'chats') => {
@@ -116,6 +120,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <button type="button" onClick={onToggleCollapsed} aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'} title="Ctrl B" className={cn(ICON_BUTTON, 'app-no-drag')}>
       <Toggle className="size-4" />
     </button>
+  );
+  const teamActions = !collapsed && (
+    <div className="flex shrink-0 items-center gap-0.5">
+      <button
+        type="button"
+        onClick={onNewSession}
+        disabled={!activeAgentId}
+        aria-label="محادثة جديدة"
+        title="محادثة جديدة (Ctrl N)"
+        className={cn(ICON_BUTTON, 'disabled:cursor-not-allowed disabled:opacity-40')}
+      >
+        <Plus className="size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={onRefreshAgents}
+        disabled={agentsLoading || !onRefreshAgents}
+        aria-label="تحديث"
+        title="تحديث"
+        className={cn(ICON_BUTTON, 'disabled:cursor-not-allowed disabled:opacity-40')}
+      >
+        <RotateCw className={cn('size-4', agentsLoading && 'animate-spin')} />
+      </button>
+    </div>
   );
 
   return (
@@ -185,10 +213,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
           <button
             type="button"
-            onClick={onNewSession}
-            disabled={!activeAgentId}
-            aria-label="محادثة جديدة"
-            title="محادثة جديدة (Ctrl N)"
+            onClick={onAddAgent}
+            disabled={!onAddAgent}
+            aria-label="إضافة وكيل"
+            title="إضافة وكيل"
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="size-[18px]" />
@@ -197,22 +225,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {!collapsed && hasChats && (
-        <div role="tablist" aria-label="القائمة" className="flex shrink-0 gap-4 border-b border-border/70 px-4">
-          {(['team', 'chats'] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={(key === 'chats') === showChats}
-              onClick={() => pick(key)}
-              className={cn(
-                '-mb-px h-9 border-b-2 text-[13px] transition-colors cursor-pointer',
-                (key === 'chats') === showChats ? 'border-petrol font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {key === 'team' ? 'الفريق' : 'المحادثات'}
-            </button>
-          ))}
+        <div className="flex shrink-0 items-center border-b border-border/70 pe-1">
+          <div role="tablist" aria-label="القائمة" className="flex min-w-0 flex-1 gap-4 px-4">
+            {(['team', 'chats'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={(key === 'chats') === showChats}
+                onClick={() => pick(key)}
+                className={cn(
+                  '-mb-px h-9 border-b-2 text-[13px] transition-colors cursor-pointer',
+                  (key === 'chats') === showChats ? 'border-petrol font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {key === 'team' ? 'الفريق' : 'المحادثات'}
+              </button>
+            ))}
+          </div>
+          {teamActions}
+        </div>
+      )}
+      {!collapsed && !hasChats && (
+        <div className="flex shrink-0 items-center justify-between border-b border-border/70 pe-1 ps-4">
+          <span className="text-[13px] font-medium text-muted-foreground">الفريق</span>
+          {teamActions}
         </div>
       )}
 

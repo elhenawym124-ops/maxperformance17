@@ -11,6 +11,7 @@
  */
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { getStartOfDayInEgypt, getEndOfDayInEgypt } = require('../utils/dateUtils');
 
 /**
  * Computes compliance report for a company, with optional filter by memberId / userId.
@@ -264,7 +265,7 @@ async function computeTaskComplianceReport(companyId, options = {}) {
   const allReturns = members.reduce((sum, m) => sum + m.totalReturns, 0);
   const allBlockedTasks = members.flatMap((m) => m.blockedReviewTasks);
 
-  const allDurations = members.flatMap((m) => m.approvalDurationsHours || []);
+  const allDurations = Array.from(memberMap.values()).flatMap((m) => m.approvalDurationsHours);
   const overallAvgApprovalHours = allDurations.length > 0
     ? Math.round((allDurations.reduce((a, b) => a + b, 0) / allDurations.length) * 10) / 10
     : 0;
@@ -331,17 +332,18 @@ async function computeTimeEvaluationReport(companyIdOrPrisma, optionsOrCompanyId
     companyId = companyId.companyId;
   }
 
-  const { from = null, to = null, assignedTo = null } = options || {};
+  const { from = null, to = null, assignedTo = null, projectId = null } = options || {};
 
   const where = {
     companyId: typeof companyId === 'string' ? companyId : (options?.companyId || ''),
     ...(assignedTo ? { assignedTo } : {}),
+    ...(projectId ? { projectId } : {}),
   };
 
   if (from || to) {
     where.createdAt = {};
-    if (from) where.createdAt.gte = new Date(from);
-    if (to) where.createdAt.lte = new Date(to);
+    if (from) where.createdAt.gte = getStartOfDayInEgypt(from);
+    if (to) where.createdAt.lte = getEndOfDayInEgypt(to);
   }
 
   const tasks = await prisma.task.findMany({

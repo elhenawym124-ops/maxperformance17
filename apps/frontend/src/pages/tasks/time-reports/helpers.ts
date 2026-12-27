@@ -1,4 +1,5 @@
 import type { TimeEntry } from "./types";
+import { toCsvCell } from "../tasks-page/helpers";
 
 export const formatDuration = (minutes: number): string => {
   const hours = Math.floor(minutes / 60);
@@ -52,7 +53,8 @@ export const exportToCSV = (
   ]);
 
   const csvContent =
-    "\uFEFF" + [headers, ...rows].map((row) => row.join(",")).join("\n");
+    "\uFEFF" +
+    [headers, ...rows].map((row) => row.map(toCsvCell).join(",")).join("\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);

@@ -163,13 +163,31 @@ export function registerQuickShortcut(accelerator: string): boolean {
 
 export const isQuickShortcutActive = (): boolean => quickShortcut !== '';
 
-/** Electron's default menu carries reload and the developer tools; customers get editing and zoom only. */
+/** Electron's default menu carries reload and the developer tools; customers get editing, reload and zoom only. */
 export function installMenu(): void {
   if (!app.isPackaged) return;
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       { role: 'editMenu' },
-      { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
+      {
+        label: 'View',
+        submenu: [
+          { role: 'reload' },
+          {
+            label: 'Reload',
+            accelerator: 'F5',
+            visible: false,
+            click: (_item, windowRef) => {
+              const focused = windowRef ? BrowserWindow.fromId(windowRef.id) : null;
+              focused?.webContents.reload();
+            },
+          },
+          { type: 'separator' },
+          { role: 'resetZoom' },
+          { role: 'zoomIn' },
+          { role: 'zoomOut' },
+        ],
+      },
     ]),
   );
 }

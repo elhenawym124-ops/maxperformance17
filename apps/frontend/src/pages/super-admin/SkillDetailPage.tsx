@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
+import { aiHubPaths } from "../../config/superAdminAiSections";
 
 interface ToolDefinition { name: string; description: string; sideEffects: "read" | "write"; requiresApproval: boolean; }
 interface SkillDefinition { id: string; displayName: string; version?: string; description?: string; allowedTools: string[]; requiresHumanApproval?: boolean; maxToolCount?: number; skillMd?: string; group?: string; }
@@ -215,7 +216,7 @@ export default function SkillDetailPage() {
   if (error) return (
     <div className="flex flex-col items-center justify-center h-[60vh] gap-4 p-4">
       <Alert variant="destructive" className="max-w-md shadow-sm"><AlertDescription className="font-semibold text-center">{error}</AlertDescription></Alert>
-      <Button variant="outline" onClick={() => navigate("/admin/ai-hub?tab=skills")}>العودة للمهارات</Button>
+      <Button variant="outline" onClick={() => navigate(`${aiHubPaths(location.pathname).hub}?tab=skills`)}>العودة للمهارات</Button>
     </div>
   );
 
@@ -230,7 +231,7 @@ export default function SkillDetailPage() {
       <div className="shrink-0 border-b border-border bg-card/80 px-6 py-4 backdrop-blur-md sticky top-0 z-10 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={() => navigate("/admin/ai-hub?tab=skills")} className="h-8 border-border hover:bg-muted transition-colors">
+            <Button variant="outline" size="sm" onClick={() => navigate(`${aiHubPaths(location.pathname).hub}?tab=skills`)} className="h-8 border-border hover:bg-muted transition-colors">
               <ArrowRight className="ms-1.5 size-4 text-muted-foreground" /> العودة
             </Button>
             <div className="flex items-center gap-2">
