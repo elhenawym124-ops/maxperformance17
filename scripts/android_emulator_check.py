@@ -16,6 +16,13 @@ APPS = {
     "parent": "online.maxp.parent",
     "portal": "online.maxp.portal",
 }
+# What to pick on the start page before using the direct button; None keeps what is already picked.
+PICKS = {
+    "courier": [None],
+    "parent": [None],
+    "customer": [None, "حسابي"],
+    "portal": [None, "الطالب", "العميل", "الموزع"],
+}
 ALLOW_IDS = ("permission_allow_button", "permission_allow_foreground_only_button")
 OUT = Path("emulator-report")
 
@@ -60,13 +67,33 @@ def foreground():
 
 
 def direct_button(nodes):
-    return next((n for n in nodes if n["class"].endswith("Button") and "مباشرة" in n["text"]), None)
+    return next((n for n in nodes if n["class"].endswith("Button") and re.search("مباشرة|بدون كود", n["text"])), None)
+
+
+def pick_portal(label):
+    """Taps a portal type, moving the row along when it is out of sight."""
+    for _ in range(8):
+        nodes = screen()
+        choice = next((n for n in nodes if n["text"].strip() == label), None)
+        if choice:
+            left, top, right, bottom = map(int, re.findall(r"\d+", choice["bounds"]))
+            if right - left > 40 and bottom > top:
+                tap(choice)
+                time.sleep(2)
+                return True
+        row = next((n for n in nodes if n["class"].endswith("RadioButton") and n["bounds"] != "[0,0][0,0]"), None)
+        if row:
+            top, bottom = map(int, re.findall(r"\[\d+,(\d+)\]", row["bounds"]))
+            shell(f"input swipe 300 {(top + bottom) // 2} 800 {(top + bottom) // 2} 400")
+        time.sleep(3)
+    return False
 
 
 def open_portal(app, result, name):
     button = direct_button(screen())
     if not button:
-        result[f"{name} screen"] = "direct button not found"
+        shot(f"{app}-3-{name}")
+        result[f"{name} screen"] = "no direct button"
         return
     tap(button)
     time.sleep(20)
@@ -124,19 +151,19 @@ def check(app, package):
     nodes = screen()
     result["first screen"] = texts(nodes)
     result["in front"] = foreground()
-    if direct_button(nodes):
-        open_portal(app, result, "direct")
-        client = "العميل" if app == "portal" else "حسابي" if app == "customer" else None
-        if client:  # the kind of portal picked first should decide where the button leads
+    for number, label in enumerate(PICKS.get(app, [])):
+        if number:
             shell(f"pm clear {package}")
+            time.sleep(5)  # Android also kills an app started while its data is being cleared
             launch(package)
             time.sleep(12)
-            choice = next((n for n in screen() if n["text"].strip() == client), None)
-            if choice:
-                tap(choice)
-                time.sleep(2)
-            result["picked portal"] = client if choice else "not found"
-            open_portal(app, result, "picked")
+        name = f"pick-{number}"
+        if label and not pick_portal(label):
+            result[f"{name} screen"] = f"{label}: not found"
+            shot(f"{app}-3-{name}")
+            continue
+        open_portal(app, result, name)
+        result[f"{name} screen"] = f"[{label or 'default'}] " + result[f"{name} screen"]
     time.sleep(10)
     prefs = shell(f"cat /data/data/{package}/shared_prefs/com.google.android.gms.appid.xml")
     result["push token received"] = "|T|" in prefs

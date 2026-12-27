@@ -9,6 +9,11 @@ on:
         required: false
         default: ''
 
+      new_portal_run:
+        description: 'Run id of a portal apps build that is not published yet, to try instead of the published ones'
+        required: false
+        default: ''
+
 permissions:
   contents: read
   actions: read
@@ -30,6 +35,17 @@ jobs:
           curl -fsS -o apks/employee.apk https://maxp.online/downloads/maxp.apk
           for APP in courier customer parent portal; do
             curl -fsS -o "apks/$APP.apk" "https://maxp.online/downloads/maxp-$APP.apk"
+          done
+
+      - name: Use the unpublished portal apps
+        if: ${{ inputs.new_portal_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_RUN: ${{ inputs.new_portal_run }}
+        run: |
+          gh run download "$NEW_RUN" --dir new-build
+          for APP in courier customer parent portal; do
+            find new-build -name "maxp-$APP.apk" -exec cp {} "apks/$APP.apk" \;
           done
 
       - name: Download the older portal apps
