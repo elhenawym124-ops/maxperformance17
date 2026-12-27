@@ -21,6 +21,7 @@ import {
 } from "../../../components/ui/table";
 import api from "../../../services/api";
 import { toast } from "sonner";
+import { reportYears } from "./reportUtils";
 
 interface AbsentEmployee {
   id: string;
@@ -31,7 +32,8 @@ interface AbsentEmployee {
   position: string;
   absentDays: number;
   absentDates: string[];
-  attendanceRate: number;
+  halfDayDates?: string[];
+  attendanceRate: number | null;
 }
 
 interface AbsentDaysReportData {
@@ -116,8 +118,14 @@ const AbsentDaysReport: React.FC = () => {
         "رقم الموظف": emp.employeeNumber,
         القسم: emp.department,
         "عدد أيام الغياب": emp.absentDays,
-        "أيام الغياب": emp.absentDates.map(formatDate).join("، "),
-        "نسبة الحضور %": emp.attendanceRate,
+        "أيام الغياب": emp.absentDates
+          .map((d) =>
+            emp.halfDayDates?.includes(d)
+              ? `${formatDate(d)} (نصف يوم)`
+              : formatDate(d),
+          )
+          .join("، "),
+        "نسبة الحضور %": emp.attendanceRate ?? "—",
       }),
     );
 
@@ -180,7 +188,7 @@ const AbsentDaysReport: React.FC = () => {
                   <SelectValue className="" />
                 </SelectTrigger>
                 <SelectContent className=" dark:border-border">
-                  {[2023, 2024, 2025, 2026].map((year) => (
+                  {reportYears().map((year) => (
                     <SelectItem
                       key={year}
                       value={year.toString()}
@@ -342,7 +350,9 @@ const AbsentDaysReport: React.FC = () => {
                               </Badge>
                             </TableCell>
                             <TableCell className="">
-                              {emp.attendanceRate}%
+                              {emp.attendanceRate === null
+                                ? "—"
+                                : `${emp.attendanceRate}%`}
                             </TableCell>
                             <TableCell>
                               {emp.absentDates.length > 0 ? (
@@ -356,6 +366,8 @@ const AbsentDaysReport: React.FC = () => {
                                       {formatDate(d)}
                                       <span className="me-1 text-xs text-muted-foreground/80">
                                         {getWeekday(d)}
+                                        {emp.halfDayDates?.includes(d) &&
+                                          " (نصف يوم)"}
                                       </span>
                                     </Badge>
                                   ))}

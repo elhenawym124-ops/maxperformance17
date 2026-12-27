@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "../../../../components/ui/select";
 import { ATTENDANCE_MONTHS } from "./helpers";
+import { reportYears } from "../reportUtils";
 
 interface AttendanceSheetFiltersAndKPIsProps {
   selectedMonth: number;
@@ -86,7 +87,7 @@ export const AttendanceSheetFiltersAndKPIs: React.FC<
                   <SelectValue className="dark:text-white" />
                 </SelectTrigger>
                 <SelectContent className="dark:dark:bg-muted dark:border-border">
-                  {[2023, 2024, 2025, 2026].map((year) => (
+                  {reportYears().map((year) => (
                     <SelectItem
                       key={year}
                       value={year.toString()}

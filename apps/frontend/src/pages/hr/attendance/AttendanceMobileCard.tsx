@@ -132,7 +132,7 @@ export const AttendanceMobileCard: React.FC<AttendanceMobileCardProps> = ({
             type="button"
             onClick={() => {
               const target = checkInLoc || checkOutLoc;
-              if (target) openLocationInMap(target.lat, target.lng, checkInLoc ? "حضور" : "انصراف");
+              if (target) openLocationInMap(Number(target.latitude), Number(target.longitude), checkInLoc ? "حضور" : "انصراف");
             }}
             className="flex items-center gap-1 text-primary hover:underline text-[11px] font-medium"
           >
@@ -147,7 +147,7 @@ export const AttendanceMobileCard: React.FC<AttendanceMobileCardProps> = ({
         {!record.checkIn ? (
           <Button
             size="sm"
-            onClick={() => handleCheckIn(record.employeeId)}
+            onClick={() => handleCheckIn(record.employee.id)}
             className="flex-1 h-8 text-xs bg-success hover:bg-success text-white font-semibold"
           >
             <UserCheck className="h-3.5 w-3.5 ms-1" />
@@ -156,7 +156,7 @@ export const AttendanceMobileCard: React.FC<AttendanceMobileCardProps> = ({
         ) : !record.checkOut ? (
           <Button
             size="sm"
-            onClick={() => handleCheckOut(record.employeeId)}
+            onClick={() => handleCheckOut(record.employee.id)}
             className="flex-1 h-8 text-xs bg-primary hover:bg-primary text-white font-semibold"
           >
             <Clock className="h-3.5 w-3.5 ms-1" />

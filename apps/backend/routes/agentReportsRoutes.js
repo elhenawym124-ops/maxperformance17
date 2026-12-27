@@ -28,6 +28,7 @@ router.post('/reports', agentReportsController.createReport);
 router.get('/reports/:id', agentReportsController.getReportById);
 router.get('/reports/:id/html', agentReportsController.getReportHtml);
 router.get('/reports/:id/export', agentReportsController.exportReport);
+router.post('/reports/:id/share', agentReportsController.shareReport);
 router.patch('/reports/:id', agentReportsController.updateReport);
 router.delete('/reports/:id', agentReportsController.deleteReport);
 
