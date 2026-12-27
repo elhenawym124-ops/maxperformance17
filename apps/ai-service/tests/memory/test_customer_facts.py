@@ -167,8 +167,9 @@ async def test_prompt_names_the_customer_and_says_when_nothing_is_stored():
     ctx.episodic_memories = []
     prompt = await ContextAssembler().build_system_prompt(ctx)
     block = prompt[prompt.index("<relevant_memories>"):prompt.index("</relevant_memories>")]
-    assert "Nothing is stored about this customer" in block
+    assert "No notes from earlier conversations are stored" in block
     assert "never say you cannot reach" in block
+    assert "customer record and this conversation still apply" in block
 
     ctx.is_customer_channel = False
-    assert "Nothing is stored about this customer" not in await ContextAssembler().build_system_prompt(ctx)
+    assert "No notes from earlier conversations are stored" not in await ContextAssembler().build_system_prompt(ctx)
