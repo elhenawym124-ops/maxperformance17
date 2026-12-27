@@ -9,6 +9,10 @@ on:
         required: false
         default: ''
 
+      only_apps:
+        description: 'Apps to open, separated by spaces (employee courier customer parent portal); empty for all'
+        required: false
+        default: ''
       new_portal_run:
         description: 'Run id of a portal apps build that is not published yet, to try instead of the published ones'
         required: false
@@ -68,6 +72,8 @@ jobs:
 
       - name: Open the apps
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          ONLY_APPS: ${{ inputs.only_apps }}
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis

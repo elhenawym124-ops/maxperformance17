@@ -2,6 +2,7 @@
 
 The repository is public, so this never signs in and never prints a push token.
 """
+import os
 import re
 import subprocess
 import sys
@@ -77,8 +78,8 @@ def pick_portal(label):
         choice = next((n for n in nodes if n["text"].strip() == label), None)
         if choice:
             left, top, right, bottom = map(int, re.findall(r"\d+", choice["bounds"]))
-            # Android reports a choice that is scrolled past the edge of the row too; the row starts about 90 px in.
-            if left >= 90 and right - left > 40 and bottom > top:
+            # Android also reports a choice scrolled past the edge; its middle must be inside the row, about 90 px in.
+            if (left + right) // 2 >= 110 and bottom > top:
                 tap(choice)
                 time.sleep(2)
                 return True
@@ -200,7 +201,10 @@ def main():
     lines = [f"## Android {shell('getprop ro.build.version.release').strip()}", "", webview[0] if webview else "", ""]
     failed = False
     time.sleep(60)  # the launcher still comes to the front by itself right after the first boot
+    only = os.environ.get("ONLY_APPS", "").split()
     for app, package in [*APPS.items(), ("employee-again", APPS["employee"])]:
+        if only and app not in only:
+            continue
         lines.append(f"### {app}")
         try:
             result = check(app, package)
