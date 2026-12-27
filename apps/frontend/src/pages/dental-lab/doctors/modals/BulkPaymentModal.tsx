@@ -22,7 +22,8 @@ export function BulkPaymentModal({
   onSaved,
 }: BulkPaymentModalProps) {
   const { t } = useTranslation();
-  const [amount, setAmount] = useState(String(doctor.outstanding ?? ""));
+  const balance = doctor.balance ?? doctor.outstanding;
+  const [amount, setAmount] = useState(String(balance ?? ""));
   const [method, setMethod] = useState("CASH");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -81,7 +82,7 @@ export function BulkPaymentModal({
           </span>{" "}
           - المتبقي الحالي:{" "}
           <span className="font-semibold text-destructive font-mono tabular-nums">
-            {fmtMoney(doctor.outstanding ?? 0)}
+            {fmtMoney(balance ?? 0)}
           </span>
         </p>
 

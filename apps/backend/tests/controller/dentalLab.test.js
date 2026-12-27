@@ -1113,6 +1113,62 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
     });
   });
 
+  describe('listDoctors period filter', () => {
+    // doc-1: owes 9000 in all, 1000 of it from the chosen period; 200 of credit in the period
+    const setup = () => {
+      const prisma = createPrisma();
+      prisma.dentalLabDoctor.findMany.mockResolvedValue([{ id: 'doc-1', name: 'د. أحمد', creditLimit: 5000, isActive: true }]);
+      prisma.dentalLabDoctor.count.mockResolvedValue(1);
+      prisma.dentalInvoice.groupBy.mockImplementation(async ({ where }) => [
+        { doctorId: 'doc-1', _sum: where.createdAt ? { total: 1500, paid: 500, remaining: 1000 } : { total: 12000, paid: 3000, remaining: 9000 } },
+      ]);
+      prisma.dentalInvoice.aggregate.mockImplementation(async ({ where }) => (
+        { _sum: where.createdAt ? { total: 1500, paid: 500, remaining: 1000 } : { total: 12000, paid: 3000, remaining: 9000 } }
+      ));
+      prisma.dentalCreditNote.groupBy.mockResolvedValue([{ doctorId: 'doc-1', _sum: { amount: 200 } }]);
+      prisma.dentalCreditNote.aggregate.mockResolvedValue({ _sum: { amount: 200 } });
+      getSharedPrismaClient.mockReturnValue(prisma);
+      return prisma;
+    };
+
+    test('counts only the period, but keeps the credit limit on the full balance', async () => {
+      const prisma = setup();
+      const res = createResponse();
+      await controller.listDoctors(req({ query: { from: '2026-12-01', to: '2026-12-10' } }), res);
+
+      expect(res.payload.data.items[0]).toMatchObject({ totalBilled: 1500, totalPaid: 500, outstanding: 800, balance: 8800, creditExceeded: true });
+      expect(res.payload.data.summary).toEqual({ totalBilled: 1500, totalPaid: 500, totalOutstanding: 800 });
+
+      // Whole days in Cairo time
+      const range = { gte: new Date('2026-11-30T22:00:00.000Z'), lte: new Date('2026-12-10T21:59:59.999Z') };
+      const activity = [{ OR: [
+        { invoices: { some: { status: { not: 'VOID' }, createdAt: range } } },
+        { cases: { some: { isDeleted: false, receivedDate: range } } },
+      ] }];
+      expect(prisma.dentalLabDoctor.findMany.mock.calls[0][0].where).toEqual({ companyId: 'company-1', isActive: true, AND: activity });
+      // The tab numbers follow the same filter as the rows
+      for (const [args] of prisma.dentalLabDoctor.count.mock.calls) expect(args.where.AND).toEqual(activity);
+      expect(prisma.dentalLabCase.groupBy.mock.calls[0][0].where.receivedDate).toEqual(range);
+    });
+
+    test('keeps the text search together with the period', async () => {
+      const prisma = setup();
+      await controller.listDoctors(req({ query: { from: '2026-12-01', search: 'أحمد' } }), createResponse());
+      const { where } = prisma.dentalLabDoctor.findMany.mock.calls[0][0];
+      expect(where.OR).toHaveLength(3);
+      expect(where.AND[0].OR[0].invoices.some.createdAt).toEqual({ gte: new Date('2026-11-30T22:00:00.000Z') });
+    });
+
+    test('without a period nothing is filtered', async () => {
+      const prisma = setup();
+      const res = createResponse();
+      await controller.listDoctors(req(), res);
+      expect(res.payload.data.items[0]).toMatchObject({ totalBilled: 12000, outstanding: 8800, balance: 8800, creditExceeded: true });
+      expect(prisma.dentalLabDoctor.findMany.mock.calls[0][0].where).toEqual({ companyId: 'company-1', isActive: true });
+      expect(prisma.dentalInvoice.groupBy).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('doctors', () => {
     test('getDoctorDetail returns doctor information, financial aggregations and custom pricing', async () => {
       const prisma = createPrisma();

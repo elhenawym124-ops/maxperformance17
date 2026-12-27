@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
-const { getStartOfDayInTimezone, getEndOfDayInTimezone } = require('../utils/dateUtils');
+const { getStartOfDayInTimezone, getEndOfDayInTimezone, buildDateRangeFilter } = require('../utils/dateUtils');
 const {
   CASE_STATUS_CHAIN,
   DEFAULT_STAGE_NAMES,
@@ -177,8 +177,20 @@ const listDoctors = async (req, res) => {
   try {
     const companyId = getCompanyId(req, res);
     if (!companyId) return;
-    const { search, page, limit, isActive, archived, all } = req.query;
-    const where = { companyId };
+    const { search, isActive, archived, all, from, to } = req.query;
+    // فلتر المدة: الفواتير بتاريخ إصدارها والحالات بتاريخ دخولها (نفس قاعدة كشف حساب الطبيب)
+    const range = buildDateRangeFilter(from, to);
+    const hasRange = Object.keys(range).length > 0;
+    const createdInRange = hasRange ? { createdAt: range } : {};
+    const receivedInRange = hasRange ? { receivedDate: range } : {};
+    // مع المدة تظهر فقط الدكاترة اللي ليهم فاتورة أو حالة فيها
+    const activeInRange = hasRange ? {
+      AND: [{ OR: [
+        { invoices: { some: { status: { not: 'VOID' }, ...createdInRange } } },
+        { cases: { some: { isDeleted: false, ...receivedInRange } } },
+      ] }],
+    } : {};
+    const where = { companyId, ...activeInRange };
 
     if (all === 'true') {
       // return both active and inactive
@@ -204,34 +216,44 @@ const listDoctors = async (req, res) => {
     const [items, total, activeCount, archivedCount] = await Promise.all([
       prisma.dentalLabDoctor.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take: limitNum }),
       prisma.dentalLabDoctor.count({ where }),
-      prisma.dentalLabDoctor.count({ where: { companyId, isActive: true } }),
-      prisma.dentalLabDoctor.count({ where: { companyId, isActive: false } }),
+      prisma.dentalLabDoctor.count({ where: { companyId, isActive: true, ...activeInRange } }),
+      prisma.dentalLabDoctor.count({ where: { companyId, isActive: false, ...activeInRange } }),
     ]);
 
     // دفتر الذمم: حساب كل طبيب (عميل) — الفواتير غير الملغاة + الحالات النشطة - الائتمانات
     const ids = items.map((d) => d.id);
-    const [invAgg, caseAgg, creditAgg] = await Promise.all([
-      prisma.dentalInvoice.groupBy({
-        by: ['doctorId'],
-        where: { companyId, doctorId: { in: ids }, status: { not: 'VOID' } },
-        _sum: { total: true, paid: true, remaining: true },
-      }),
+    const invoiceSums = (dates) => prisma.dentalInvoice.groupBy({
+      by: ['doctorId'],
+      where: { companyId, doctorId: { in: ids }, status: { not: 'VOID' }, ...dates },
+      _sum: { total: true, paid: true, remaining: true },
+    });
+    const creditSums = (dates) => prisma.dentalCreditNote.groupBy({
+      by: ['doctorId'],
+      where: { companyId, doctorId: { in: ids }, ...dates },
+      _sum: { amount: true },
+    });
+    const [invAgg, caseAgg, creditAgg, fullInvAgg, fullCreditAgg] = await Promise.all([
+      invoiceSums(createdInRange),
       prisma.dentalLabCase.groupBy({
         by: ['doctorId'],
-        where: { companyId, doctorId: { in: ids }, isDeleted: false, status: { notIn: ['DELIVERED', 'CLOSED'] } },
+        where: { companyId, doctorId: { in: ids }, isDeleted: false, status: { notIn: ['DELIVERED', 'CLOSED'] }, ...receivedInRange },
         _count: { _all: true },
       }),
-      prisma.dentalCreditNote.groupBy({
-        by: ['doctorId'],
-        where: { companyId, doctorId: { in: ids } },
-        _sum: { amount: true },
-      }),
+      creditSums(createdInRange),
+      hasRange ? invoiceSums({}) : null,
+      hasRange ? creditSums({}) : null,
     ]);
+    const owedByDoctor = (invoices, credits) => {
+      const credit = new Map(credits.map((r) => [r.doctorId, Number(r._sum.amount) || 0]));
+      return new Map(invoices.map((r) => [r.doctorId, round2(Math.max(0, (Number(r._sum.remaining) || 0) - (credit.get(r.doctorId) || 0)))]));
+    };
+    const outstandingByDoctor = owedByDoctor(invAgg, creditAgg);
+    // المديونية الكاملة: حد الائتمان والتحصيل لا يتأثران بالمدة
+    const balanceByDoctor = hasRange ? owedByDoctor(fullInvAgg, fullCreditAgg) : outstandingByDoctor;
     const invByDoctor = new Map(invAgg.map((r) => [r.doctorId, r._sum]));
     const casesByDoctor = new Map(caseAgg.map((r) => [r.doctorId, r._count._all || 0]));
-    const creditByDoctor = new Map(creditAgg.map((r) => [r.doctorId, Number(r._sum.amount) || 0]));
     const overdueRows = await prisma.dentalLabCase.findMany({
-      where: { companyId, doctorId: { in: ids }, isDeleted: false, dueDate: { lt: new Date() }, status: { notIn: ['DELIVERED', 'CLOSED'] } },
+      where: { companyId, doctorId: { in: ids }, isDeleted: false, dueDate: { lt: new Date() }, status: { notIn: ['DELIVERED', 'CLOSED'] }, ...receivedInRange },
       select: { doctorId: true },
     });
     const overdueCount = {};
@@ -239,28 +261,28 @@ const listDoctors = async (req, res) => {
 
     const enriched = items.map((d) => {
       const sums = invByDoctor.get(d.id) || {};
-      const credit = creditByDoctor.get(d.id) || 0;
-      const outstanding = round2(Math.max(0, (Number(sums.remaining) || 0) - credit));
+      const balance = balanceByDoctor.get(d.id) || 0;
       const creditLimit = Number(d.creditLimit) || 0;
       return {
         ...d,
         totalBilled: round2(Number(sums.total) || 0),
         totalPaid: round2(Number(sums.paid) || 0),
-        outstanding,
+        outstanding: outstandingByDoctor.get(d.id) || 0,
+        balance,
         activeCases: casesByDoctor.get(d.id) || 0,
         overdueCases: overdueCount[d.id] || 0,
-        creditExceeded: creditLimit > 0 && outstanding > creditLimit,
+        creditExceeded: creditLimit > 0 && balance > creditLimit,
       };
     });
 
     // Company-wide summary across all doctors (eliminates page 1 vs dashboard discrepancy)
     const [allInvAgg, allCreditAgg] = await Promise.all([
       prisma.dentalInvoice.aggregate({
-        where: { companyId, status: { not: 'VOID' } },
+        where: { companyId, status: { not: 'VOID' }, ...createdInRange },
         _sum: { total: true, paid: true, remaining: true },
       }),
       prisma.dentalCreditNote.aggregate({
-        where: { companyId },
+        where: { companyId, ...createdInRange },
         _sum: { amount: true },
       }),
     ]);
