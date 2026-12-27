@@ -2,6 +2,7 @@ const socialPublishService = require('../services/social/socialPublishService');
 const socialTargetsService = require('../services/social/socialTargetsService');
 const socialPlatformReadiness = require('../services/social/socialPlatformReadiness');
 const socialContentAnalyticsService = require('../services/social/socialContentAnalyticsService');
+const tiktokPublishService = require('../services/tiktok/tiktokPublishService');
 
 function companyIdOf(req) {
   return req.user?.companyId || null;
@@ -36,6 +37,7 @@ const createPost = async (req, res) => {
 
   try {
     const { body, linkUrl, mediaUrls, scheduledAt, targets, status } = req.body || {};
+    await tiktokPublishService.validateTargetsPrivacy({ companyId, targets });
     const post = await socialPublishService.createPost({
       companyId,
       userId: req.user?.id || null,

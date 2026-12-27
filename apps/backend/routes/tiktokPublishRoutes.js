@@ -4,6 +4,7 @@ const controller = require('../controller/tiktokPublishController');
 const verifyToken = require('../utils/verifyToken');
 
 router.get('/account', verifyToken.authenticateToken, controller.getAccountStatus);
+router.get('/creator-info', verifyToken.authenticateToken, controller.getCreatorInfo);
 router.post('/', verifyToken.authenticateToken, controller.createPublish);
 router.get('/', verifyToken.authenticateToken, controller.listPosts);
 router.get('/:id', verifyToken.authenticateToken, controller.getPost);

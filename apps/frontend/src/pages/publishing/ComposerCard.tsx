@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarClock, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
   createPost,
+  getTikTokCreatorInfo,
   type PlatformBlock,
   type PlatformKey,
 } from "../../services/socialPublishingService";
@@ -13,6 +14,9 @@ import {
 } from "./publishingUtils";
 import MediaField from "./MediaField";
 import ScheduleFields from "./ScheduleFields";
+import TikTokPrivacyFields, {
+  type CreatorInfoState,
+} from "./TikTokPrivacyFields";
 import TargetsPicker from "./TargetsPicker";
 
 interface SelectedTarget {
@@ -50,6 +54,62 @@ export default function ComposerCard({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [attempted, setAttempted] = useState(false);
+  const [creatorInfoByRef, setCreatorInfoByRef] = useState<
+    Record<string, CreatorInfoState>
+  >({});
+  const [privacyByRef, setPrivacyByRef] = useState<Record<string, string>>({});
+  const requestedTikTokRefs = useRef(new Set<string>());
+  const mountedRef = useRef(true);
+
+  const selectedTikTok = selected.filter(
+    (item) => item.platform === "TIKTOK",
+  );
+  const selectedTikTokKey = selectedTikTok.map((item) => item.ref).join("|");
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedTikTokKey) return;
+    selectedTikTokKey.split("|").forEach((ref) => {
+      if (!ref || requestedTikTokRefs.current.has(ref)) return;
+      requestedTikTokRefs.current.add(ref);
+      setCreatorInfoByRef((prev) => ({
+        ...prev,
+        [ref]: { loading: true, options: [], error: "" },
+      }));
+      getTikTokCreatorInfo(ref)
+        .then((info) => {
+          if (!mountedRef.current) return;
+          setCreatorInfoByRef((prev) => ({
+            ...prev,
+            [ref]: {
+              loading: false,
+              options: Array.isArray(info?.privacyLevelOptions)
+                ? info.privacyLevelOptions
+                : [],
+              error: "",
+            },
+          }));
+        })
+        .catch((err) => {
+          if (!mountedRef.current) return;
+          requestedTikTokRefs.current.delete(ref);
+          setCreatorInfoByRef((prev) => ({
+            ...prev,
+            [ref]: {
+              loading: false,
+              options: [],
+              error: extractErrorMessage(err),
+            },
+          }));
+        });
+    });
+  }, [selectedTikTokKey]);
 
   const initialMediaKey = initialMedia.join("|");
 
@@ -82,14 +142,20 @@ export default function ComposerCard({
   }, [blocks, initialPlatform, targetsLoading]);
 
   const hasContent = body.trim().length > 0 || mediaUrls.length > 0;
+  const tiktokNeedsPrivacy = selected.some(
+    (item) =>
+      item.platform === "TIKTOK" && !(privacyByRef[item.ref] || "").trim(),
+  );
 
   const hint = !hasContent
     ? "أضف نص المنشور أو مرفقاً"
     : selected.length === 0
       ? "اختر قناة نشر واحدة على الأقل"
-      : scheduleEnabled && !scheduledAt
-        ? "حدد موعد الجدولة"
-        : "";
+      : tiktokNeedsPrivacy
+        ? "اختر خصوصية منشور TikTok"
+        : scheduleEnabled && !scheduledAt
+          ? "حدد موعد الجدولة"
+          : "";
 
   const disabled = Boolean(hint) || submitting;
   const showHint = Boolean(hint) && (attempted || hasContent || selected.length > 0);
@@ -110,6 +176,14 @@ export default function ComposerCard({
           ]
         : prev.filter((item) => targetKey(item.platform, item.ref) !== key),
     );
+    if (platform === "TIKTOK" && !checked) {
+      setPrivacyByRef((prev) => {
+        if (!(target.ref in prev)) return prev;
+        const next = { ...prev };
+        delete next[target.ref];
+        return next;
+      });
+    }
   };
 
   const resetForm = () => {
@@ -117,6 +191,7 @@ export default function ComposerCard({
     setLinkUrl("");
     setMediaUrls([]);
     setSelected([]);
+    setPrivacyByRef({});
     setScheduleEnabled(false);
     setScheduledAt(defaultScheduleValue());
     setError("");
@@ -136,6 +211,10 @@ export default function ComposerCard({
     }
     if (selected.length === 0) {
       setError("اختر قناة نشر واحدة على الأقل");
+      return;
+    }
+    if (tiktokNeedsPrivacy) {
+      setError("اختر خصوصية منشور TikTok");
       return;
     }
 
@@ -162,6 +241,9 @@ export default function ComposerCard({
           platform: item.platform,
           ref: item.ref,
           name: item.name,
+          ...(item.platform === "TIKTOK"
+            ? { privacyLevel: privacyByRef[item.ref] }
+            : {}),
         })),
       });
 
@@ -238,6 +320,14 @@ export default function ComposerCard({
               targetKey(item.platform, item.ref),
             )}
             onToggle={toggleTarget}
+          />
+          <TikTokPrivacyFields
+            targets={selectedTikTok}
+            states={creatorInfoByRef}
+            values={privacyByRef}
+            onChange={(ref, value) =>
+              setPrivacyByRef((prev) => ({ ...prev, [ref]: value }))
+            }
           />
           <div className="border-t border-border/70 pt-3">
             <ScheduleFields

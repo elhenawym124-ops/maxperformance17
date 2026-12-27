@@ -12,13 +12,7 @@ const {
   extractApiError,
 } = require('./tiktokOAuthService');
 
-const PRIVACY_LEVELS = [
-  'PUBLIC_TO_EVERYONE',
-  'MUTUAL_FOLLOW_FRIENDS',
-  'FOLLOWERS',
-  'SELF_ONLY',
-  'PRIVATE_TO_EVERYONE',
-];
+const CREATOR_INFO_PATH = '/v2/post/publish/creator_info/query/';
 
 const STATUS_MAP = {
   PUBLISH_COMPLETE: 'PUBLISHED',
@@ -63,7 +57,8 @@ async function initPublish({ companyId, account, videoUrl, caption, privacyLevel
     throw { code: 'INVALID_VIDEO_URL', message: 'رابط الفيديو غير صالح، يجب أن يكون رابط http(s) صالحاً' };
   }
 
-  const finalPrivacyLevel = PRIVACY_LEVELS.includes(privacyLevel) ? privacyLevel : 'SELF_ONLY';
+  const selectedPrivacy = typeof privacyLevel === 'string' ? privacyLevel.trim() : '';
+  const finalPrivacyLevel = selectedPrivacy || 'SELF_ONLY';
 
   const accessToken = await getValidAccessToken(account, companyId);
   if (!accessToken) {
@@ -201,9 +196,154 @@ async function listPosts({ companyId, page, limit, status }) {
   };
 }
 
+function sanitizePrivacyOptions(rawOptions) {
+  if (!Array.isArray(rawOptions)) return [];
+  return [...new Set(
+    rawOptions
+      .filter((item) => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean)
+  )];
+}
+
+/** Asks TikTok which privacy levels this account can publish with right now. */
+async function queryCreatorInfo(accessToken) {
+  let apiRes;
+  try {
+    apiRes = await tiktokApi({
+      method: 'POST',
+      url: CREATOR_INFO_PATH,
+      headers: buildHeaders(accessToken),
+      data: {},
+      timeout: 15000,
+    });
+  } catch (err) {
+    const apiError = extractApiError(err?.response?.data, 'فشل الاتصال بـ TikTok أثناء جلب خيارات الخصوصية');
+    throw { code: apiError.code, message: apiError.message };
+  }
+
+  const errorCode = apiRes?.error?.code;
+  if (errorCode && errorCode !== 'ok') {
+    const apiError = extractApiError(apiRes, 'تعذر جلب خيارات الخصوصية من TikTok');
+    throw { code: apiError.code, message: apiError.message };
+  }
+
+  const data = apiRes?.data || {};
+  const privacyLevelOptions = sanitizePrivacyOptions(data.privacy_level_options);
+  if (!privacyLevelOptions.length) {
+    throw { code: 'NO_PRIVACY_OPTIONS', message: 'لم ترجع TikTok خيارات خصوصية لهذا الحساب' };
+  }
+
+  return {
+    username: data.creator_username || null,
+    nickname: data.creator_nickname || null,
+    avatarUrl: data.profile_image_url || null,
+    privacyLevelOptions,
+    commentDisabled: Boolean(data.comment_disabled),
+    duetDisabled: Boolean(data.duet_disabled),
+    stitchDisabled: Boolean(data.stitch_disabled),
+    maxVideoPostDurationSec: data.max_video_post_duration_sec ?? null,
+  };
+}
+
+async function resolveAccount(companyId, accountRef) {
+  const prisma = getSharedPrismaClient();
+  const ref = String(accountRef || '').trim();
+  if (ref) {
+    const scoped = await prisma.tikTokAccount.findFirst({ where: { companyId, openId: ref } });
+    if (!scoped) {
+      throw { code: 'NO_ACCOUNT', message: 'لا يوجد حساب TikTok مرتبط بهذا المعرف' };
+    }
+    return scoped;
+  }
+  const account = await getAccount(companyId);
+  if (!account) {
+    throw { code: 'NO_ACCOUNT', message: 'لا يوجد حساب TikTok مرتبط بهذه الشركة' };
+  }
+  return account;
+}
+
+async function getCreatorInfo({ companyId, accountRef }) {
+  const account = await resolveAccount(companyId, accountRef);
+  const accessToken = await getValidAccessToken(account, companyId);
+  if (!accessToken) {
+    throw { code: 'NO_ACCESS_TOKEN', message: 'توكن حساب TikTok غير صالح، أعد ربط الحساب' };
+  }
+  const info = await queryCreatorInfo(accessToken);
+  return {
+    accountRef: account.openId,
+    displayName: account.displayName || info.nickname || null,
+    ...info,
+  };
+}
+
+async function assertPrivacyLevelAllowed({ companyId, account, accessToken, privacyLevel }) {
+  if (privacyLevel === undefined || privacyLevel === null || String(privacyLevel).trim() === '') {
+    return null;
+  }
+  const level = String(privacyLevel).trim();
+  const token = accessToken || (await getValidAccessToken(account, companyId));
+  if (!token) {
+    throw { code: 'NO_ACCESS_TOKEN', message: 'توكن حساب TikTok غير صالح، أعد ربط الحساب' };
+  }
+  const info = await queryCreatorInfo(token);
+  if (!info.privacyLevelOptions.includes(level)) {
+    throw { code: 'INVALID_PRIVACY_LEVEL', message: 'مستوى الخصوصية المختار غير متاح لهذا الحساب على TikTok' };
+  }
+  return info;
+}
+
+/**
+ * Rejects any per-target TikTok privacy value that is not in that account's
+ * creator_info(privacy_level_options). Targets without a value keep legacy behavior.
+ */
+async function validateTargetsPrivacy({ companyId, targets }) {
+  const checks = new Map();
+  for (const target of Array.isArray(targets) ? targets : []) {
+    if (String(target?.platform || '').toUpperCase() !== 'TIKTOK') continue;
+    const raw = target?.privacyLevel;
+    if (raw === undefined || raw === null) continue;
+    if (typeof raw !== 'string') {
+      const error = new Error('مستوى الخصوصية المرسل غير صالح');
+      error.code = 'VALIDATION';
+      throw error;
+    }
+    if (!raw.trim()) continue;
+    const ref = String(target?.ref || target?.targetRef || '').trim();
+    if (!ref) {
+      const error = new Error('اختر حساب TikTok المرتبط بالخصوصية');
+      error.code = 'VALIDATION';
+      throw error;
+    }
+    if (!checks.has(ref)) checks.set(ref, new Set());
+    checks.get(ref).add(raw.trim());
+  }
+
+  for (const [ref, levels] of checks) {
+    let info;
+    try {
+      info = await getCreatorInfo({ companyId, accountRef: ref });
+    } catch (err) {
+      const error = new Error(err?.message || 'تعذر التحقق من خيارات الخصوصية من TikTok');
+      error.code = 'VALIDATION';
+      throw error;
+    }
+    for (const level of levels) {
+      if (!info.privacyLevelOptions.includes(level)) {
+        const error = new Error('مستوى الخصوصية المختار غير متاح لهذا الحساب على TikTok');
+        error.code = 'VALIDATION';
+        throw error;
+      }
+    }
+  }
+}
+
 module.exports = {
   initPublish,
   pollStatus,
   refreshStatus,
   listPosts,
+  getCreatorInfo,
+  assertPrivacyLevelAllowed,
+  validateTargetsPrivacy,
 };

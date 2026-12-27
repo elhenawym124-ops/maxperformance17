@@ -45,10 +45,15 @@ function normalizeTargets(list) {
     const key = `${platform}:${ref}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    const privacyLevel =
+      platform === 'TIKTOK' && typeof raw?.privacyLevel === 'string'
+        ? raw.privacyLevel.trim().slice(0, 64)
+        : '';
     targets.push({
       platform,
       ref,
       name: raw?.name ? String(raw.name).slice(0, 150) : null,
+      ...(privacyLevel ? { privacyLevel } : {}),
     });
     if (targets.length >= MAX_TARGETS) break;
   }
@@ -111,6 +116,7 @@ async function createPost({ companyId, userId, body, linkUrl, mediaUrls, schedul
           platform: item.platform,
           targetRef: item.ref,
           targetName: item.name,
+          privacyLevel: item.privacyLevel || null,
         })),
       },
     },

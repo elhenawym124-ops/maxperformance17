@@ -28,14 +28,19 @@ async function publish({ companyId, target, post }) {
     throw new Error('تيك توك يحتاج فيديو برابط عام للتحميل');
   }
 
+  const privacyLevel =
+    target?.privacyLevel && String(target.privacyLevel).trim()
+      ? String(target.privacyLevel).trim()
+      : process.env.TIKTOK_PRIVACY_LEVEL || 'SELF_ONLY';
+
   const row = await tiktokPublishService.initPublish({
     companyId,
     account,
     videoUrl,
     caption: post.body || '',
-    // TikTok requires SELF_ONLY for apps that have not passed the Content Posting API audit.
-    // After approval, set TIKTOK_PRIVACY_LEVEL=PUBLIC_TO_EVERYONE on the server.
-    privacyLevel: process.env.TIKTOK_PRIVACY_LEVEL || 'SELF_ONLY',
+    // Per-post value chosen from creator_info(privacy_level_options).
+    // Legacy posts without a stored value keep the old env/SELF_ONLY fallback.
+    privacyLevel,
   });
 
   return {

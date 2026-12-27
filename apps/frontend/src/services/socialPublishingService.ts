@@ -42,6 +42,7 @@ export interface SocialPostTarget {
   platform: PlatformKey;
   targetRef: string;
   targetName: string | null;
+  privacyLevel?: string | null;
   status: TargetStatus;
   externalId: string | null;
   permalink: string | null;
@@ -86,6 +87,16 @@ export interface SocialPostTargetInput {
   platform: PlatformKey;
   ref: string;
   name?: string;
+  privacyLevel?: string;
+}
+
+export interface TikTokCreatorInfo {
+  accountRef: string;
+  displayName?: string | null;
+  username?: string | null;
+  nickname?: string | null;
+  avatarUrl?: string | null;
+  privacyLevelOptions: string[];
 }
 
 export interface CreateSocialPostPayload {
@@ -183,6 +194,16 @@ export const getTargets = async (): Promise<PlatformBlock[]> => {
     `${BASE}/targets`,
   );
   return res.data.data || [];
+};
+
+export const getTikTokCreatorInfo = async (
+  accountRef: string,
+): Promise<TikTokCreatorInfo> => {
+  const res = await apiClient.get<ApiEnvelope<TikTokCreatorInfo>>(
+    "/tiktok/publish/creator-info",
+    { params: { accountRef } },
+  );
+  return res.data.data;
 };
 
 export const createPost = async (

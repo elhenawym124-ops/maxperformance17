@@ -64,6 +64,7 @@ model SocialPostTarget {
   targetRef    String // facebook pageId | instagramAccountId | tiktok openId | youtube channelId | telegram "<configId>|<chatId>" | whatsapp "<sessionId>|<jid>"
   targetName   String?
   status       SocialTargetStatus @default(PENDING)
+  privacyLevel String? // TikTok per-post privacy_level from creator_info(privacy_level_options)
   externalId   String?
   permalink    String?            @db.Text
   errorMessage String?            @db.Text
