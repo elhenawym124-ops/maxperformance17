@@ -15,7 +15,7 @@ import { dismissQuickWindow, toggleQuickWindow } from './quickWindow';
 import { startApprovalWatcher } from './watcher';
 import { startRealtimeClient, stopRealtimeClient } from './realtime';
 import { disposeLocalMcpPool } from './localMcp';
-import { closeAllBrowserProfiles } from './browserEngine';
+import { closeAllBrowserProfiles, deleteOldProfiles } from './browserEngine';
 
 app.setName('MaxP Agent Studio');
 app.setAppUserModelId('online.maxp.agent');
@@ -36,6 +36,7 @@ if (!gotTheLock) {
       console.warn('[Shortcuts] could not register the quick question shortcut');
     }
     initAutoUpdater();
+    void deleteOldProfiles();
 
     if (session.isAuthenticated) {
       startApprovalWatcher();

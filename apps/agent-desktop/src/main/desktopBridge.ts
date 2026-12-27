@@ -61,6 +61,17 @@ export async function registerDesktopBridge(): Promise<void> {
   );
 }
 
+/** Signing out: the server stops sending commands here at once. Sent with the token as it is now, so nobody waits for it. */
+export function unregisterDesktopBridge(): void {
+  const token = session.token;
+  if (!token) return;
+  for (const companyId of getManagedCompanyIds()) {
+    client
+      .request('POST', '/api/v1/agent/desktop/unregister', { companyId, token, timeout: 10_000, body: { deviceId: getDeviceFingerprint() } })
+      .catch(() => {});
+  }
+}
+
 export function startDesktopBridgeHeartbeat(): void {
   stopDesktopBridgeHeartbeat();
   void registerDesktopBridge();
