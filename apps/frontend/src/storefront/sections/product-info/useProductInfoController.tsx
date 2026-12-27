@@ -58,6 +58,7 @@ import {
   ProductInfoShippingDialog,
   ProductInfoQuestionDialog,
 } from './ProductInfoModals';
+import { canOrderWithoutStock } from './stockAvailability';
 
 const CASHBACK_PREVIEW_CACHE = new Map<string, { cashback: number; currency: string }>();
 
@@ -576,7 +577,8 @@ export const useProductInfoController = ({
         ? product.stock
         : 99;
 
-  const isStrictlyOutOfStock = activeStock <= 0;
+  const sellsWithoutStock = canOrderWithoutStock(product, selectedVariant);
+  const isStrictlyOutOfStock = activeStock <= 0 && !sellsWithoutStock;
   const stockStatusLabel = isStrictlyOutOfStock
     ? prefersArabicCopy
       ? 'نفدت الكمية'
@@ -590,7 +592,9 @@ export const useProductInfoController = ({
     ? prefersArabicCopy
       ? 'غير متوفر للطلب الآن'
       : 'Currently unavailable'
-    : prefersArabicCopy
+    : sellsWithoutStock
+      ? stockStatusLabel
+      : prefersArabicCopy
       ? `متبقي ${activeStock} قطع فقط في المخزون`
       : `Only ${activeStock} items left in stock`;
 
@@ -671,7 +675,7 @@ export const useProductInfoController = ({
       requiresVariantSelection: Boolean(product.productVariants?.length),
       isSelectionReady: !product.productVariants?.length || Boolean(selectedVariant),
       stock: activeStock,
-      allowBackorders: false,
+      allowBackorders: sellsWithoutStock,
       isOutOfStock: isStrictlyOutOfStock,
     });
   }, [
@@ -682,6 +686,7 @@ export const useProductInfoController = ({
     product,
     selectedAttributes,
     selectedVariant,
+    sellsWithoutStock,
     syncPdpSelection,
   ]);
 
