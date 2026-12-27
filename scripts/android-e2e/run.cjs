@@ -50,7 +50,7 @@ async function answerSystem(seconds, label) {
   let quiet = 0;
   for (const end = Date.now() + seconds * 1000; Date.now() < end && quiet < 3; ) {
     const top = front();
-    if (top.startsWith(`${APP}/`)) {
+    if (!top || top.startsWith(`${APP}/`)) {
       quiet++;
       await sleep(1500);
       continue;
@@ -114,19 +114,27 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   adb('reverse', 'tcp:4793', 'tcp:4793');
   adb('logcat', '-c');
   await place(31.25, 30.06);
-  shell(`am start -n ${APP}/.MainActivity`);
-  await sleep(8000);
-  await answerSystem(30, 'start');
-
-  const [device] = await _android.devices();
-  const page = await (await device.webView({ pkg: APP })).page();
-  page.setDefaultTimeout(20000);
   const problems = new Set();
-  page.on('pageerror', (error) => problems.add(`page error: ${String(error).slice(0, 160)}`));
-  page.on('response', (answer) => {
-    if (answer.url().includes('/api/') && answer.status() >= 500) problems.add(`${answer.status()} ${answer.url().slice(SITE.length, SITE.length + 90)}`);
-  });
+  let page;
+  const connect = async (label) => {
+    shell(`am start -n ${APP}/.MainActivity`);
+    await sleep(8000);
+    await answerSystem(30, label);
+    const [device] = await _android.devices();
+    page = await (await device.webView({ pkg: APP })).page();
+    page.setDefaultTimeout(20000);
+    page.on('pageerror', (error) => problems.add(`page error: ${String(error).slice(0, 160)}`));
+    page.on('response', (answer) => {
+      if (answer.url().includes('/api/') && answer.status() >= 500) problems.add(`${answer.status()} ${answer.url().slice(SITE.length, SITE.length + 90)}`);
+    });
+  };
+  await connect('start');
+
   const open = async (url) => {
+    if (page.isClosed()) {
+      problems.add(`the app was closed before ${url}: ${(shell(`dumpsys activity exit-info ${APP}`).match(/reason=.*/) || ['no reason given, the phone itself may have restarted'])[0].slice(0, 160)}`);
+      await connect('reopened');
+    }
     await page.goto(SITE + url, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForFunction(() => document.body.innerText.length > 200, null, { timeout: 30000 });
     await sleep(2500);
@@ -138,7 +146,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     await page.locator('input[type=password]').waitFor({ timeout: 60000 });
     await page.locator('input[type=email], input[name=email]').first().fill(accounts.employee.email);
     await page.locator('input[type=password]').fill(accounts.employee.password);
-    await page.locator('button[type=submit]').tap();
+    await page.locator('button[type=submit]').click();
     await page.waitForURL((url) => !url.pathname.includes('login'), { timeout: 30000 });
     const answer = await api('POST', '/auth/login', null, accounts.employee);
     token = (answer.data || answer).token || (answer.data || answer).accessToken;
@@ -150,7 +158,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   await step('check in from far away is refused with a clear reason', async () => {
     await place(31.25, 30.06);
     await open('/my-attendance');
-    await page.getByRole('button', { name: 'تسجيل حضور' }).tap();
+    await page.getByRole('button', { name: 'تسجيل حضور' }).click();
     await sleep(2000);
     await answerSystem(12, 'location');
     const attempt = await until(() => db.hrAttendanceAttempt.findFirst({ where: { userId: 't-employee' }, orderBy: { createdAt: 'desc' } }), 30, 'the server never heard from the app');
@@ -165,7 +173,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     await sleep(61000); // the page may reuse a position up to a minute old
     await place(31.2358, 30.0445);
     await open('/my-attendance');
-    await page.getByRole('button', { name: 'تسجيل حضور' }).tap();
+    await page.getByRole('button', { name: 'تسجيل حضور' }).click();
     const row = await until(() => db.attendance.findFirst({ where: { userId: 't-employee', checkIn: { not: null } } }), 30, 'no attendance was saved');
     await sleep(1500);
     shot('attendance-done');
@@ -175,7 +183,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   for (const [button, name] of [['الفاتورة', 'invoice'], ['ورقة التجهيز', 'preparation-slip']]) {
     await step(`print the ${name}`, async () => {
       await open('/orders/t-order');
-      await page.getByRole('button', { name: button }).first().tap();
+      await page.getByRole('button', { name: button }).first().click();
       await until(() => front().includes('printspooler'), 25, 'the print screen did not open');
       await sleep(6000);
       shot(`print-${name}`);
@@ -186,13 +194,13 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
 
   await step('send a voice message', async () => {
     await open('/facebook-inbox?conversationId=t-chat');
-    await page.getByText('عميل تجربة').first().tap();
-    await page.getByRole('button', { name: 'تسجيل رسالة صوتية' }).first().tap();
+    await page.getByText('عميل تجربة').first().click();
+    await page.getByRole('button', { name: 'تسجيل رسالة صوتية' }).first().click();
     await sleep(2000);
     await answerSystem(10, 'microphone');
     await sleep(5000);
     shot('voice-recording');
-    await page.getByTitle('إرسال الفويس').tap();
+    await page.getByTitle('إرسال الفويس').click();
     const saved = await until(() => db.message.findFirst({ where: { conversationId: 't-chat', isFromCustomer: false } }), 25, 'the server never received the recording');
     const file = path.join(root, 'apps/backend/uploads/conversations', path.basename(saved.content));
     await sleep(2000);
@@ -227,7 +235,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
 
   await step('a call nobody answers, from the order on the phone', async () => {
     await open('/orders/t-order');
-    const row = await talk(() => page.getByRole('button', { name: /اتصال بالعميل/ }).first().tap(), 0, 9);
+    const row = await talk(() => page.getByRole('button', { name: /اتصال بالعميل/ }).first().click(), 0, 9);
     expect(row.callStatus === 'NO_ANSWER' && row.durationSeconds === 0, `recorded as ${describe(row)}`);
     return describe(row);
   });
@@ -246,7 +254,7 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   const crashes = adb('logcat', '-d', '-b', 'crash').split('\n').filter((line) => line.includes(APP));
   note(`Crashes: ${crashes.length ? crashes.slice(0, 5).join(' | ') : 'none'}`);
   if (problems.size) note(`Problems on the pages:\n${[...problems].map((problem) => `- ${problem}`).join('\n')}`);
-  fs.writeFileSync(path.join(OUT, 'app-log.txt'), adb('logcat', '-d', '-t', '1500'));
+  fs.writeFileSync(path.join(OUT, 'app-log.txt'), adb('logcat', '-d', '-t', '4000'));
   process.exit(results.every(([, passed]) => passed) ? 0 : 1);
 })().catch((error) => {
   shot('stopped');
