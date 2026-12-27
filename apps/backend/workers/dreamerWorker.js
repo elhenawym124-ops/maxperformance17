@@ -214,8 +214,9 @@ class DreamerWorker {
           for (const fact of (answer.facts || []).slice(0, MAX_FACTS_PER_CONVERSATION)) {
             const content = String(fact.content || '').trim();
             if (content.length < 3 || content.length > MAX_FACT_CHARS || seen.has(content)) continue;
-            // Phone, card and ID numbers do not belong in memory, whatever the model returned.
-            if (/[\d٠-٩]{9,}/.test(content)) continue;
+            // Phone, card and ID numbers do not belong in memory, whatever the model returned:
+            // 9+ digits, also when written with single spaces, dots or dashes (+20 10 1234 5678).
+            if (/[\d٠-٩](?:[\s.\-]?[\d٠-٩]){8,}/.test(content)) continue;
             seen.add(content);
             const known = await prisma.agenticMemoryFact.findFirst({
               where: { companyId, customerId: conv.customerId, content, validTo: null },

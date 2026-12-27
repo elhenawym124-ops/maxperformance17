@@ -84,6 +84,33 @@ describe('DreamerWorker', () => {
     expect(meta).toMatchObject({ assignedTeam: 'sales', dreamerProcessed: true, summary: 'سألت عن مقاس' });
   });
 
+  test('never stores phone, card or ID numbers, also when written with spaces', async () => {
+    const { worker, prisma } = makeWorker({
+      conversations: [conv()],
+      messages: [{ content: 'رقمي معاكم', isFromCustomer: true }],
+    });
+    aiSdkClient.consolidateDreamer.mockResolvedValue({
+      results: [{
+        conversation_id: 'conv1',
+        facts: [
+          { type: 'FACT', content: 'رقمها 01012345678' },
+          { type: 'FACT', content: 'لا تستلم من المندوب رقم +20 10 12345678' },
+          { type: 'FACT', content: 'رقمها 010-1234-5678' },
+          { type: 'FACT', content: 'رقمها ٠١٠ ١٢٣٤ ٥٦٧٨' },
+          { type: 'PREFERENCE', content: 'مقاسها 39 وتفضل التسليم الساعة 5' },
+          { type: 'FACT', content: 'طلبت يوم 2026-12-27 قطعتين بسعر 1500' },
+        ],
+      }],
+    });
+
+    await worker.consolidateMemory('c1');
+
+    expect(prisma.agenticMemoryFact.create.mock.calls.map(c => c[0].data.content)).toEqual([
+      'مقاسها 39 وتفضل التسليم الساعة 5',
+      'طلبت يوم 2026-12-27 قطعتين بسعر 1500',
+    ]);
+  });
+
   test('leaves a conversation unprocessed when the ai-service gave no answer for it', async () => {
     const { worker, prisma } = makeWorker({
       conversations: [conv()],
