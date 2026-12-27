@@ -17,6 +17,23 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.6',
+    title: 'الخوادم المحلية تعمل على ويندوز',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'تحسين',
+        title: 'خوادم npx تعمل الآن',
+        description: 'كانت الخوادم المحلية التي تعمل بـ npx لا تبدأ على ويندوز. يلزم وجود Node.js على جهازك.',
+      },
+      {
+        tag: 'تحسين',
+        title: 'وقت كافٍ لأول تشغيل',
+        description: 'ينتظر البرنامج حتى دقيقتين إلى أن يبدأ الخادم، ويغلقه معه عند الخروج.',
+      },
+    ],
+  },
+  {
     version: '3.6.5',
     title: 'موافقتك أولًا قبل تشغيل أي خادم محلي',
     date: 'ديسمبر 2026',

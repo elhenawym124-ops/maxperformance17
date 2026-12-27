@@ -9,7 +9,8 @@
  * - JSON-RPC request multiplexing by `id` over the live child process.
  * - Safe environment variable passthrough, idle reaping, and clean shutdown on app quit.
  */
-import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
+import type { ChildProcessWithoutNullStreams } from 'child_process';
+import { startLocalProcess, stopLocalProcess } from './localMcpProcess';
 import type { LocalMcpServerConfig, LocalMcpToolInfo } from '../shared/contract';
 
 const ALLOWED_COMMANDS = new Set(['node', 'npx', 'python', 'python3', 'uvx', 'uv']);
@@ -17,6 +18,10 @@ const MAX_POOL_SIZE = 8;
 const DEFAULT_IDLE_TTL_MS = 10 * 60 * 1000;
 const REAP_INTERVAL_MS = 60 * 1000;
 const MAX_OUTPUT_CHARS = 12_000;
+/** A first start may download the server. */
+const START_TIMEOUT_MS = 120_000;
+/** Shorter than the server waits for this computer, so one slow start does not cost the agent the other servers. */
+const START_WAIT_MS = 15_000;
 
 interface PendingRpc {
   resolve: (result: unknown) => void;
@@ -66,12 +71,7 @@ class PersistentStdioSession {
   }
 
   private spawnChild(): ChildProcessWithoutNullStreams {
-    const child = spawn(this.config.command, this.config.args ?? [], {
-      shell: false,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-      env: this.buildEnv(),
-    });
+    const child = startLocalProcess(this.config.command, this.config.args ?? [], this.buildEnv());
     this.child = child;
     this.buffer = '';
 
@@ -105,10 +105,11 @@ class PersistentStdioSession {
       }
     });
 
-    child.on('error', (err) => {
+    child.on('error', (err: NodeJS.ErrnoException) => {
       this.child = null;
       this.initPromise = null;
-      this.rejectAll(err.message);
+      const missing = `«${this.config.command}» غير مثبت على هذا الجهاز. ثبّته ثم أعد تشغيل البرنامج`;
+      this.rejectAll(err.code === 'ENOENT' ? missing : err.message);
     });
 
     child.on('exit', (code) => {
@@ -146,7 +147,7 @@ class PersistentStdioSession {
     });
   }
 
-  async ensureInitialized(timeoutMs = 8_000): Promise<unknown> {
+  async ensureInitialized(): Promise<unknown> {
     this.lastUsedAt = Date.now();
     if (this.initPromise && this.isAlive()) {
       return this.initPromise;
@@ -159,9 +160,9 @@ class PersistentStdioSession {
         {
           protocolVersion: '2025-03-26',
           capabilities: {},
-          clientInfo: { name: 'maxp-agent-studio', version: '3.6.5' },
+          clientInfo: { name: 'maxp-agent-studio', version: '3.6.6' },
         },
-        timeoutMs,
+        START_TIMEOUT_MS,
       );
       try {
         this.sendRaw({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
@@ -177,8 +178,21 @@ class PersistentStdioSession {
   }
 
   async request(method: string, params: Record<string, unknown> = {}, timeoutMs = 20_000): Promise<unknown> {
-    await this.ensureInitialized(Math.min(timeoutMs, 10_000));
+    await this.waitForStart();
     return this.sendRequest(method, params, timeoutMs);
+  }
+
+  /** The caller stops waiting after a while; the start goes on, so the next call finds the server ready. */
+  private async waitForStart(): Promise<void> {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error('الخادم المحلي ما زال يبدأ. حاول مرة أخرى بعد قليل')), START_WAIT_MS);
+    });
+    try {
+      await Promise.race([this.ensureInitialized(), late]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   close(): void {
@@ -187,7 +201,7 @@ class PersistentStdioSession {
     this.rejectAll('تم إغلاق جلسة خادم MCP المحلي');
     if (this.child) {
       try {
-        this.child.kill();
+        stopLocalProcess(this.child);
       } catch {
         // ignore
       }
@@ -277,7 +291,7 @@ export async function pingLocalMcpServer(server: LocalMcpServerConfig): Promise<
   validateLocalMcpConfig(server);
   try {
     const sess = getOrCreateSession(server);
-    await sess.ensureInitialized(8_000);
+    await sess.ensureInitialized();
     return { ok: true, detail: 'خادم MCP المحلي متصل ويعمل بجلسة مستمرة' };
   } catch (err) {
     return { ok: false, detail: err instanceof Error ? err.message : String(err) };

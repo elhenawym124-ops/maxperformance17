@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   callLocalMcpTool,
   disposeLocalMcpPool,
@@ -33,7 +36,18 @@ const mockServer = {
 
 afterEach(() => {
   disposeLocalMcpPool();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
+
+const mock = (id: string, before: string) => ({ ...mockServer, id, args: ['-e', before + MOCK_SERVER_CODE] });
+const running = (pid: number) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
 
 describe('localMcp warm session pool & allowlist', () => {
   it('blocks disallowed shell executables', async () => {
@@ -65,5 +79,56 @@ describe('localMcp warm session pool & allowlist', () => {
     disposeLocalMcpPool();
     const out2 = JSON.parse(await callLocalMcpTool(mockServer, 'get_pid', {}));
     expect(out2.pid).not.toBe(out1.pid);
+  });
+});
+
+describe('starting a local server', () => {
+  it('says in Arabic that the program is not installed', async () => {
+    vi.stubEnv('PATH', '');
+    const result = await pingLocalMcpServer({ ...mockServer, id: 'none', command: 'uvx' });
+    expect(result).toEqual({ ok: false, detail: expect.stringContaining('«uvx» غير مثبت') });
+  });
+
+  it('keeps working when the server logs a lot', async () => {
+    const noisy = mock('noisy', "require('fs').writeSync(2, 'x'.repeat(1_000_000));");
+    expect(await listLocalMcpTools(noisy)).toHaveLength(1);
+  });
+
+  it('survives a server that stops while it is being written to', async () => {
+    const leaving = mock('leaving', 'process.stdin.on("data", (chunk) => chunk.length > 9_000 && process.exit(3));');
+    await expect(callLocalMcpTool(leaving, 'get_pid', { text: 'x'.repeat(5_000_000) })).rejects.toThrow(/برمز 3/);
+  });
+
+  it('stops waiting for a slow start without giving it up', async () => {
+    const slow = mock('slow', 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1_500);');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const first = expect(callLocalMcpTool(slow, 'get_pid', {})).rejects.toThrow(/ما زال يبدأ/);
+    await vi.advanceTimersByTimeAsync(20_000);
+    await first;
+    vi.useRealTimers();
+    expect(JSON.parse(await callLocalMcpTool(slow, 'get_pid', {})).pid).toBeGreaterThan(0);
+  });
+
+  it.runIf(process.platform === 'win32')('runs npx without a shell and leaves nothing behind', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'maxp npx & co '));
+    const bin = path.join(dir, 'node_modules', 'npm', 'bin');
+    fs.mkdirSync(bin, { recursive: true });
+    // Like the real one, it runs the server under a shell of its own. This server also ignores being disconnected.
+    fs.writeFileSync(path.join(bin, 'server.js'), `setInterval(() => {}, 1_000);${MOCK_SERVER_CODE.replace('?? {} }', '?? {}, argv: JSON.parse(process.env.GOT) }')}`);
+    fs.writeFileSync(
+      path.join(bin, 'npx-cli.js'),
+      `process.env.GOT = JSON.stringify(process.argv.slice(2));
+      require('child_process').spawn('node "' + __dirname + '/server.js"', { shell: true, stdio: 'inherit' });`,
+    );
+    vi.stubEnv('PATH', [dir, path.dirname(process.execPath)].join(path.delimiter));
+
+    const args = ['-y', 'pkg', 'a & calc', '%PATH%', '"quoted"', '^|>'];
+    const out = JSON.parse(await callLocalMcpTool({ ...mockServer, id: 'npx', command: 'npx', args }, 'get_pid', {}));
+    expect(out.argv).toEqual(args);
+    expect(running(out.pid)).toBe(true);
+
+    disposeLocalMcpPool();
+    await vi.waitFor(() => expect(running(out.pid)).toBe(false), { timeout: 5_000 });
+    await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 10 });
   });
 });
