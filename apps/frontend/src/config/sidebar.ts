@@ -313,7 +313,7 @@ const EDUCATION_TAB_DEFS: EducationTabDef[] = [
     { id: 'calendar', to: '/admin/education/calendar', itemId: 'education-calendar', icon: CalendarDays, i18nKey: 'sidebar.educationCalendar', requiredPermissions: ['education.view'], group: 'today' },
     { id: 'demo-day', to: '/admin/education/demo-day', itemId: 'education-demo-day', icon: Presentation, i18nKey: 'sidebar.educationDemoDay', defaultFallbackAr: 'الديمو داي', defaultHidden: true, requiredPermissions: ['education.view', 'education.demoday.manage'], group: 'growth' },
     { id: 'coupons', to: '/admin/education/coupons', itemId: 'education-coupons', icon: Tag, i18nKey: 'sidebar.educationCoupons', defaultFallbackAr: 'أكواد الخصم', requiredPermissions: ['education.financials.view', 'education.financials.collect'], group: 'growth' },
-    { id: 'flows', to: '/admin/education/flows', itemId: 'education-flows', icon: GitBranch, i18nKey: 'sidebar.educationFlows', defaultFallbackAr: 'مسارات الرسايل والأتمتة', requiredPermissions: ['education.view', 'settings.manage', 'education.settings.manage'], group: 'growth' },
+    // flows left the menu 2026-12-28: what it saves drives no message; the route stays for old links.
     { id: 'funnel', to: '/admin/education/funnel', itemId: 'education-funnel', icon: Megaphone, i18nKey: 'sidebar.educationFunnel', requiredPermissions: ['education.view', 'education.reports.view'], group: 'growth' },
     { id: 'reports', to: '/admin/education/reports', itemId: 'education-reports', icon: BarChart3, i18nKey: 'sidebar.educationReports', defaultFallbackAr: 'التقارير وتحليل الحملات', requiredPermissions: ['education.view', 'education.reports.view'], group: 'growth' },
     {
