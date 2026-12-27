@@ -6,6 +6,7 @@ import type { DentalLabDoctor } from "./shared";
 import type { DoctorForm } from "./doctors/types/doctorsTypes";
 import { DoctorsSummaryCards } from "./doctors/components/DoctorsSummaryCards";
 import { DoctorsViewSwitch } from "./doctors/components/DoctorsViewSwitch";
+import { DoctorsDateFilter } from "./doctors/components/DoctorsDateFilter";
 import { DoctorsTable } from "./doctors/components/DoctorsTable";
 import { DoctorEditModal } from "./doctors/modals/DoctorEditModal";
 import { BulkPaymentModal } from "./doctors/modals/BulkPaymentModal";
@@ -23,6 +24,9 @@ export default function DentalDoctorsTab() {
     setSearchInput,
     viewMode,
     setViewMode,
+    dateFrom,
+    dateTo,
+    setDateRange,
     activeCount,
     archivedCount,
     summary,
@@ -111,12 +115,15 @@ export default function DentalDoctorsTab() {
       )}
 
       {/* View Switcher Pills */}
-      <DoctorsViewSwitch
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        activeCount={activeCount}
-        archivedCount={archivedCount}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DoctorsViewSwitch
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          activeCount={activeCount}
+          archivedCount={archivedCount}
+        />
+        <DoctorsDateFilter from={dateFrom} to={dateTo} onChange={setDateRange} />
+      </div>
 
       {/* Summary KPI Cards */}
       <DoctorsSummaryCards summary={summary} rows={rows} />

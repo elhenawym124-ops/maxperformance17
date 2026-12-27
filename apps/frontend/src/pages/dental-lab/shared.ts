@@ -59,6 +59,7 @@ export interface DentalLabDoctor {
   totalBilled?: number;
   totalPaid?: number;
   outstanding?: number;
+  balance?: number; // المديونية الكاملة، لا تتأثر بفلتر المدة
   activeCases?: number;
   overdueCases?: number;
   creditExceeded?: boolean;
@@ -831,7 +832,7 @@ const unwrapListEnvelope = <T>(res: AxiosResponse): T[] => {
   return [] as T[];
 };
 
-type DoctorsQuery = { search?: string; isActive?: boolean | string; archived?: boolean; all?: boolean };
+type DoctorsQuery = { search?: string; isActive?: boolean | string; archived?: boolean; all?: boolean; from?: string; to?: string };
 
 // أقصى حد يسمح به السيرفر للصفحة الواحدة (بدون limit بيرجع أول 50 فقط)
 const DOCTORS_PAGE_SIZE = 200;

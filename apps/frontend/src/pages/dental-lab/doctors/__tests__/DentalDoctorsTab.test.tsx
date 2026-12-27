@@ -5,6 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalDoctorsTab from "../../DentalDoctorsTab";
+import { fetchDoctorsFull } from "../../shared";
 
 // Mock react-i18next
 vi.mock("react-i18next", () => ({
@@ -263,6 +264,56 @@ describe("DentalDoctorsTab (Batch 340 Modular Deconstruction)", () => {
         )
       ).toBeInTheDocument();
       expect(screen.getByText("تسجيل الدفعة وتوزيعها")).toBeInTheDocument();
+    });
+  });
+
+  describe("period filter", () => {
+    const lastQuery = () => vi.mocked(fetchDoctorsFull).mock.lastCall?.[0];
+    const show = (entry = "/dental-lab/doctors") =>
+      render(
+        <MemoryRouter initialEntries={[entry]}>
+          <DentalDoctorsTab />
+        </MemoryRouter>
+      );
+
+    it("sends the chosen period, never reversed, and clears it", async () => {
+      show();
+      fireEvent.change(screen.getByLabelText("من"), { target: { value: "05/12/2026" } });
+      await waitFor(() => expect(lastQuery()).toMatchObject({ from: "2026-12-05", to: undefined }));
+
+      fireEvent.change(screen.getByLabelText("إلى"), { target: { value: "10/12/2026" } });
+      await waitFor(() => expect(lastQuery()).toMatchObject({ from: "2026-12-05", to: "2026-12-10" }));
+
+      fireEvent.change(screen.getByLabelText("من"), { target: { value: "20/12/2026" } });
+      await waitFor(() => expect(lastQuery()).toMatchObject({ from: "2026-12-20", to: "2026-12-20" }));
+
+      fireEvent.click(screen.getByLabelText("مسح التاريخ"));
+      await waitFor(() => expect(lastQuery()).toMatchObject({ from: undefined, to: undefined }));
+      expect(screen.queryByLabelText("مسح التاريخ")).not.toBeInTheDocument();
+    });
+
+    it("reads the period from the address and collects against the full balance", async () => {
+      vi.mocked(fetchDoctorsFull).mockResolvedValueOnce({
+        ...mockDoctorsResponse,
+        total: 1,
+        items: [{ ...mockDoctorsResponse.items[0]!, outstanding: 800, balance: 8800 }],
+      });
+      show("/dental-lab/doctors?from=2026-12-01&to=2026-12-10");
+      await screen.findByText("د. هاني شاكر");
+      expect(lastQuery()).toMatchObject({ from: "2026-12-01", to: "2026-12-10" });
+      fireEvent.click(screen.getByTitle("تحصيل دفعة على الحساب"));
+      expect(screen.getByDisplayValue("8800")).toBeInTheDocument();
+    });
+
+    it("ignores a slow answer for a period that is no longer chosen", async () => {
+      let answerFirst: (v: any) => void = () => {};
+      vi.mocked(fetchDoctorsFull).mockImplementationOnce(() => new Promise((r) => (answerFirst = r)));
+      show();
+      fireEvent.change(screen.getByLabelText("من"), { target: { value: "05/12/2026" } });
+      await screen.findByText("د. هاني شاكر");
+      answerFirst({ ...mockDoctorsResponse, items: [] });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.getByText("د. هاني شاكر")).toBeInTheDocument();
     });
   });
 });

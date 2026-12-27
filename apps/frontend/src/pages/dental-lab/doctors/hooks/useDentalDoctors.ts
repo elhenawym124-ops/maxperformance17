@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   type DentalLabDoctor,
@@ -21,29 +22,55 @@ export function useDentalDoctors() {
   const [archivedCount, setArchivedCount] = useState(0);
   const [summary, setSummary] = useState<DoctorSummary | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  // Kept in the address, so opening a doctor and coming back keeps the period
+  const [searchParams, setSearchParams] = useSearchParams();
+  const dateFrom = searchParams.get("from") || "";
+  const dateTo = searchParams.get("to") || "";
+  const lastRequest = useRef(0);
+
+  const setDateRange = useCallback(
+    (from: string, to: string) =>
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (from) next.set("from", from);
+          else next.delete("from");
+          if (to) next.set("to", to);
+          else next.delete("to");
+          return next;
+        },
+        { replace: true }
+      ),
+    [setSearchParams]
+  );
 
   const load = useCallback(
     async (quiet = false) => {
+      const request = ++lastRequest.current;
       setLoading(true);
       try {
         const res = await fetchDoctorsFull({
           search: search.trim() || undefined,
           archived: viewMode === "ARCHIVED",
+          from: dateFrom || undefined,
+          to: dateTo || undefined,
         });
+        // A slower earlier answer must not replace the figures of the chosen period
+        if (request !== lastRequest.current) return;
         setRows(res.items);
         setActiveCount(res.activeCount);
         setArchivedCount(res.archivedCount);
         if (res.summary) setSummary(res.summary);
         setError(null);
       } catch (e) {
-        if (!quiet) {
+        if (!quiet && request === lastRequest.current) {
           setError(e instanceof Error ? e.message : "حدث خطأ أثناء تحميل البيانات");
         }
       } finally {
-        setLoading(false);
+        if (request === lastRequest.current) setLoading(false);
       }
     },
-    [search, viewMode]
+    [search, viewMode, dateFrom, dateTo]
   );
 
   useEffect(() => {
@@ -135,6 +162,9 @@ export function useDentalDoctors() {
     setSearchInput,
     viewMode,
     setViewMode,
+    dateFrom,
+    dateTo,
+    setDateRange,
     activeCount,
     archivedCount,
     summary,
