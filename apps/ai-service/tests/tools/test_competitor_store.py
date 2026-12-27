@@ -426,3 +426,43 @@ async def test_competitor_check_page_changes_emits_alert_and_preserves_snapshot_
     meta_obj = json.loads(meta_raw)
     assert meta_obj["pageSnapshot"]["prices"][0]["price"] == 850.0
     assert meta_obj["lastFetchError"]
+
+
+async def test_competitor_check_page_changes_covers_every_competitor_and_starts_with_the_oldest(site, db):  # noqa: F811
+    from sqlalchemy import text
+    from src.tools.definitions.competitor_store import (
+        CompetitorCheckPageChangesInput,
+        competitor_check_page_changes,
+    )
+
+    db.execute(text("UPDATE competitors SET url = NULL"))
+    pad = "<p>أكاديمية برمجة للأطفال والروبوتات بأحدث المناهج العملية. </p>" * 8
+    for n in range(11):
+        url = f"https://www.academy{n:02d}.com/"
+        site.pages[url] = f"<html><body><main>{pad}<p>باقة البرمجة بسعر {1000 + n} ج.م شهرياً</p></main></body></html>"
+        db.execute(
+            text('INSERT INTO competitors (id, name, url, "companyId", "isActive", metadata) VALUES (:id, :name, :url, \'mine\', 1, :meta)'),
+            {
+                "id": f"k{n:02d}", "name": f"Academy {n:02d}", "url": url,
+                "meta": json.dumps({"lastFetchAttemptAt": f"2026-12-{27 - n:02d}T09:00:00+00:00"}),
+            },
+        )
+
+    first = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine", limit=3))
+    assert [r["competitorId"] for r in first["results"]] == ["k10", "k09", "k08"]
+    assert first["notCheckedCount"] == 8
+
+    # Our own fetch budget running out is not a failure of the competitor's site.
+    core.reset_fetch_cache()
+    web_policy.reset_web_limits()
+    site.pages["policy"] = web_policy.WebPolicy(rate_per_minute=1)
+    short = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine"))
+    assert short["checkedCount"] + short["notCheckedCount"] == 11 and short["notCheckedCount"] >= 8
+    assert short["failedCount"] == 0
+
+    core.reset_fetch_cache()
+    web_policy.reset_web_limits()
+    site.pages.pop("policy")
+    every = await competitor_check_page_changes(CompetitorCheckPageChangesInput(company_id="mine"))
+    assert every["checkedCount"] == 11 and every["notCheckedCount"] == 0
+    assert every["failedCount"] == 0

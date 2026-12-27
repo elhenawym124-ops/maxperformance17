@@ -562,8 +562,13 @@ async def test_competitor_ad_library_search_returns_live_ads_and_handles_missing
     monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _NoTokenClient())
     no_tok = await competitor_ad_library_search(CompetitorAdLibrarySearchInput(company_id="mine", search_terms="iSchool"))
     assert no_tok["success"] is True and no_tok["status"] == "META_ADS_TOKEN_REQUIRED"
-    assert "اربط حساب إعلانات فيسبوك" in no_tok["message"]
+    # Egypt: connecting an account shows no commercial ads, so the merchant is not sent to do it.
+    assert "SearchApi" in no_tok["message"] and "اربط حساب" not in no_tok["message"]
     assert "facebook.com/ads/library/" in no_tok["adLibraryWebUrl"]
+    in_europe = await competitor_ad_library_search(
+        CompetitorAdLibrarySearchInput(company_id="mine", search_terms="iSchool", countries=["DE"])
+    )
+    assert "اربط حساب إعلانات فيسبوك" in in_europe["message"]
 
     class _PermissionDeniedClient:
         async def request_capability(self, method, path, params=None, json_body=None):
@@ -573,6 +578,7 @@ async def test_competitor_ad_library_search_returns_live_ads_and_handles_missing
     no_perm = await competitor_ad_library_search(CompetitorAdLibrarySearchInput(company_id="mine", search_terms="iSchool"))
     assert no_perm["success"] is True and no_perm["status"] == "META_AD_LIBRARY_PERMISSION_REQUIRED"
     assert no_perm["metaError"] == "Application does not have permission for this action"
+    assert "توثيق" not in no_perm["message"] and "SearchApi" in no_perm["message"]
     assert "facebook.com/ads/library/" in no_perm["adLibraryWebUrl"]
     assert "iSchool" in no_perm["adLibraryWebUrl"]
 
@@ -743,6 +749,7 @@ async def test_competitor_ad_library_search_supports_competitor_diff_and_sync(mo
     assert sync_res["success"] is True and sync_res["synced"] is True
     assert sync_res["newAdsCount"] == 1 and sync_res["stoppedAdsCount"] == 1
     assert calls[1][0] == "POST" and calls[1][1] == "/api/v1/competitors/ads/sync/c1"
+    assert calls[1][3]["searchTerms"] is None  # the backend searches by the competitor's own page when it has one
 
 
 def test_discovery_blocked_domains_exclude_google_meta_and_appstore_pages():

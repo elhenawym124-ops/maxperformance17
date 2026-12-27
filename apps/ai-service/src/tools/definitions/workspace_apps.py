@@ -170,44 +170,65 @@ async def workspace_app_manage(input_data: WorkspaceAppManageInput) -> dict[str,
     try:
         details_res = await backend.get_marketplace_app_details(company_id=company_id, slug=slug)
         app_meta = details_res.get("data") if isinstance(details_res, dict) else None
-    except Exception:
+    except Exception as exc:
+        logger.warning("workspace_app_price_lookup_failed", slug=slug, error=str(exc))
         app_meta = None
 
-    if isinstance(app_meta, dict):
-        pricing_model = str(app_meta.get("pricingModel") or "SUBSCRIPTION").upper()
-        monthly_price = float(app_meta.get("monthlyPrice") or 0)
-        yearly_price = float(app_meta.get("yearlyPrice") or 0)
-        is_yearly = input_data.billing_cycle == "yearly"
-        expected_cost = (
-            (yearly_price if yearly_price > 0 else monthly_price * 12)
-            if is_yearly
-            else monthly_price
-        ) if pricing_model == "SUBSCRIPTION" else 0.0
+    # An unknown price is not a free app: stop here, the owner sees the price in the marketplace.
+    if not isinstance(app_meta, dict) or not app_meta:
+        return {
+            "success": False,
+            "price_unknown": True,
+            "app_slug": slug,
+            "checkout_url": f"/marketplace?app={slug}",
+            "my_apps_url": "/my-apps",
+            "message": (
+                f"تعذرت قراءة سعر التطبيق ({slug})، فلم يتم التفعيل ولم يُخصم أي مبلغ. "
+                "راجع اسم التطبيق وحاول مرة أخرى، أو فعّله من متجر التطبيقات (/marketplace) بعد مراجعة السعر."
+            ),
+        }
 
-        # Never trigger autonomous wallet charges from chat for paid apps.
-        if expected_cost > 0:
-            app_name = app_meta.get("name") or slug
-            return {
-                "success": False,
-                "requires_checkout": True,
-                "app_slug": slug,
-                "app_name": app_name,
-                "pricing_model": pricing_model,
-                "monthly_price": monthly_price,
-                "yearly_price": yearly_price,
-                "checkout_url": f"/marketplace?app={slug}",
-                "my_apps_url": "/my-apps",
-                "message": (
-                    f"تطبيق «{app_name}» اشتراك مدفوع ({expected_cost:g} ج.م/{'سنة' if is_yearly else 'شهر'}) "
-                    "ولا يُخصم تلقائياً من المحفظة عبر المحادثة. يمكنك تأكيد الاشتراك بأمان من متجر التطبيقات (/marketplace) أو (/my-apps)."
-                ),
-            }
+    pricing_model = str(app_meta.get("pricingModel") or "SUBSCRIPTION").upper()
+    monthly_price = float(app_meta.get("monthlyPrice") or 0)
+    yearly_price = float(app_meta.get("yearlyPrice") or 0)
+    is_yearly = input_data.billing_cycle == "yearly"
+    expected_cost = (
+        (yearly_price if yearly_price > 0 else monthly_price * 12)
+        if is_yearly
+        else monthly_price
+    ) if pricing_model == "SUBSCRIPTION" else 0.0
+
+    # Never trigger autonomous wallet charges from chat for paid apps, now or per use later.
+    if expected_cost > 0 or pricing_model == "PAY_PER_USE":
+        app_name = app_meta.get("name") or slug
+        unit_price = float(app_meta.get("unitPrice") or 0)
+        if pricing_model == "PAY_PER_USE":
+            price_text = f"بالدفع حسب الاستخدام ({unit_price:g} ج.م لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
+        else:
+            price_text = f"اشتراك مدفوع ({expected_cost:g} ج.م/{'سنة' if is_yearly else 'شهر'})"
+        return {
+            "success": False,
+            "requires_checkout": True,
+            "app_slug": slug,
+            "app_name": app_name,
+            "pricing_model": pricing_model,
+            "monthly_price": monthly_price,
+            "yearly_price": yearly_price,
+            "unit_price": unit_price,
+            "checkout_url": f"/marketplace?app={slug}",
+            "my_apps_url": "/my-apps",
+            "message": (
+                f"تطبيق «{app_name}» {price_text} "
+                "ولا يُخصم تلقائياً من المحفظة عبر المحادثة. يمكنك تأكيد الاشتراك بأمان من متجر التطبيقات (/marketplace) أو (/my-apps)."
+            ),
+        }
 
     try:
         res = await backend.install_marketplace_app(
             company_id=company_id,
             slug=slug,
             billing_cycle=input_data.billing_cycle,
+            max_cost=0,
         )
         invalidate_company_apps(company_id)
         return {

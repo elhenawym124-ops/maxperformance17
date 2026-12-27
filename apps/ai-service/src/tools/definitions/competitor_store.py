@@ -882,11 +882,21 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
 class CompetitorCheckPageChangesInput(BaseModel):
     competitor_id: str | None = Field(
         default=None,
-        description="Specific tracked competitor ID to check. Omit to check up to `limit` active tracked competitors with URLs.",
+        description="Specific tracked competitor ID to check. Omit to check all active tracked competitors with URLs, up to `limit`.",
     )
-    limit: int = Field(default=5, ge=1, le=10, description="Max competitors to check in one call when competitor_id is omitted")
+    limit: int = Field(default=20, ge=1, le=20, description="Max competitors to check in one call when competitor_id is omitted. The ones checked longest ago come first")
     include_history: bool = Field(default=True, description="Include recent previously recorded changes for each competitor")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+_CHECK_CONCURRENCY = 3  # a page may need a rendered browser: keep the server's memory use low
+
+
+def _last_checked_at(comp: dict[str, Any]) -> str:
+    meta = comp.get("metadata") or {}
+    snapshot = meta.get("pageSnapshot")
+    checked = snapshot.get("lastCheckedAt") if isinstance(snapshot, dict) else None
+    return max(str(checked or ""), str(meta.get("lastFetchAttemptAt") or ""))
 
 
 def _snapshot_lines(content: str, max_lines: int = 120) -> list[str]:
@@ -955,7 +965,8 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
 
     async with sf() as sess:
         repo = CompetitorRepository(sess)
-        targets = await repo.get_competitors_for_monitoring(company_id, input_data.competitor_id, input_data.limit)
+        tracked = await repo.get_competitors_for_monitoring(company_id, input_data.competitor_id)
+    targets = sorted(tracked, key=_last_checked_at)[: input_data.limit]
 
     if not targets:
         return {
@@ -972,10 +983,27 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
     changed_count = 0
     baseline_count = 0
     failed_count = 0
+    over_budget = 0
     alerts_sent = 0
 
-    for comp in targets:
-        url = _normalize_competitor_url(comp["url"])
+    urls = [_normalize_competitor_url(comp["url"]) for comp in targets]
+    slots = asyncio.Semaphore(_CHECK_CONCURRENCY)
+
+    async def _fetch(url: str | None) -> dict[str, Any]:
+        if not url:
+            return {}
+        async with slots:
+            return await fetch_page(
+                url,
+                company_id=company_id,
+                render="auto",
+                max_chars=_FALLBACK_FETCH_CHARS,
+                audit=_log_audit_call,
+            )
+
+    pages = await asyncio.gather(*(_fetch(url) for url in urls))
+
+    for comp, url, fetched in zip(targets, urls, pages, strict=True):
         if not url:
             results.append({
                 "competitorId": comp["id"],
@@ -986,13 +1014,10 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
                 "changed": False,
             })
             continue
-        fetched = await fetch_page(
-            url,
-            company_id=company_id,
-            render="auto",
-            max_chars=_FALLBACK_FETCH_CHARS,
-            audit=_log_audit_call,
-        )
+        if fetched.get("error") in ("RATE_LIMITED", "DAILY_CAP_REACHED"):
+            # Our own fetch budget ran out: the site was never opened, so it stays first in line for the next check.
+            over_budget += 1
+            continue
         if not fetched.get("success") or not str(fetched.get("content") or "").strip():
             failed_count += 1
             err_code = fetched.get("error") or "FETCH_ERROR"
@@ -1157,14 +1182,18 @@ async def competitor_check_page_changes(input_data: CompetitorCheckPageChangesIn
                 item["recentChanges"] = existing_changes[:5]
             results.append(item)
 
+    results.sort(key=lambda r: not r["changed"])  # changes first: fit_rows drops from the end
+    shown = fit_rows(results)
     return {
         "success": True,
         "checkedCount": len(results),
+        "notCheckedCount": len(tracked) - len(targets) + over_budget,
         "changedCount": changed_count,
         "baselineCount": baseline_count,
         "failedCount": failed_count,
         "alertsSent": alerts_sent,
-        "results": fit_rows(results),
+        "results": shown,
+        "hasMore": len(shown) < len(results),
     }
 
 

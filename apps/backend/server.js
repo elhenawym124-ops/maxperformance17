@@ -978,7 +978,7 @@ const PRIVATE_UPLOAD_PREFIXES = [
   '/support/',
   '/shipping-proof/',
 ];
-const NO_CACHE_UPLOAD_PREFIXES = ['/conversations/', '/whatsapp/', '/companies/', '/tasks/', '/dev-tasks/'];
+const NO_CACHE_UPLOAD_PREFIXES = ['/conversations/', '/whatsapp/', '/companies/', '/tasks/', '/dev-tasks/', '/reports/'];
 
 app.use("/uploads", async (req, res, next) => {
   try {
