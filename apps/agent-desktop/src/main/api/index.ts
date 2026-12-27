@@ -572,7 +572,8 @@ export const api = {
 
   sendFeedback({ agentId, ...body }: ChatFeedback): Promise<boolean> {
     return client
-      .request<Json>('POST', `${agentPath(agentId)}/chat/feedback`, { body })
+      // Saving a correction waits for a model to write the rule.
+      .request<Json>('POST', `${agentPath(agentId)}/chat/feedback`, { body, timeout: 60_000 })
       .then((data) => data?.guardrailSaved === true);
   },
 

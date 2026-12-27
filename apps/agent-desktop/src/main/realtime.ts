@@ -77,7 +77,8 @@ async function connectLoop() {
   const qs = companyIds.length ? `?companyIds=${encodeURIComponent(companyIds.join(','))}` : '';
   const url = `${serverUrl.replace(/\/+$/, '')}/api/v1/agent/events/stream${qs}`;
 
-  controller = new AbortController();
+  const current = new AbortController();
+  controller = current;
   try {
     const res = await fetch(url, {
       method: 'GET',
@@ -86,16 +87,16 @@ async function connectLoop() {
         Accept: 'text/event-stream',
         'x-client': 'maxp-agent-studio',
       },
-      signal: controller.signal,
+      signal: current.signal,
     });
     if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     const parser = new SseParser();
-    while (running) {
+    for (;;) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done || current.signal.aborted) break;
       const frames = parser.push(decoder.decode(value, { stream: true }));
       for (const frame of frames) {
         try {
@@ -109,12 +110,15 @@ async function connectLoop() {
   } catch {
     // Expected during offline/sleep/switch; reconnect with capped backoff.
   } finally {
-    setRealtimeHealthy(false);
-    controller = null;
-    if (running && session.isAuthenticated) {
-      clearReconnect();
-      reconnectTimer = setTimeout(() => void connectLoop(), backoffMs);
-      backoffMs = Math.min(30_000, backoffMs * 2);
+    // Stopped or replaced: the connection that took over owns the shared state, and only it reconnects.
+    if (controller === current) {
+      setRealtimeHealthy(false);
+      controller = null;
+      if (running && session.isAuthenticated) {
+        clearReconnect();
+        reconnectTimer = setTimeout(() => void connectLoop(), backoffMs);
+        backoffMs = Math.min(30_000, backoffMs * 2);
+      }
     }
   }
 }
