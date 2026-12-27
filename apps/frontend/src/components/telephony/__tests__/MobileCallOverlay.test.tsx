@@ -7,19 +7,22 @@ const native = vi.hoisted(() => vi.fn());
 vi.mock("../../../config/environment", () => ({ isCapacitorNative: native }));
 vi.mock("../../../services/telephonyService", () => ({ MaxPTelephony: { dialCustomer: vi.fn() } }));
 
-const cover = (state: "hidden" | "visible") =>
-  act(() => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, value: state });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
+const listeners = new Set<() => void>();
+const addListener = (_event: string, run: () => void) => {
+  listeners.add(run);
+  return Promise.resolve({ remove: () => listeners.delete(run) });
+};
+const callCoversTheApp = () => act(() => listeners.forEach((run) => run()));
 
 describe("MobileCallOverlay", () => {
   beforeEach(() => {
+    (window as any).Capacitor = { Plugins: { App: { addListener } } };
     render(<MobileCallOverlay />);
   });
   afterEach(() => {
     cleanup();
-    Reflect.deleteProperty(document, "visibilityState");
+    delete (window as any).Capacitor;
+    listeners.clear();
   });
   const dial = () =>
     act(() => {
@@ -30,16 +33,14 @@ describe("MobileCallOverlay", () => {
     native.mockReturnValue(true);
     dial();
     expect(screen.getByText("010")).toBeTruthy();
-    cover("hidden");
-    cover("visible");
+    callCoversTheApp();
     expect(screen.queryByText("010")).toBeNull();
   });
 
   it("stays in a browser, where the number still has to be tapped", () => {
     native.mockReturnValue(false);
     dial();
-    cover("hidden");
-    cover("visible");
+    callCoversTheApp();
     expect(screen.getByText("010")).toBeTruthy();
   });
 });
