@@ -61,11 +61,34 @@ Conversations:
 {conversations}
 """
 
+CUSTOMER_FACTS_PROMPT_TEMPLATE = """You maintain the long-term customer memory of a customer-service agent.
+From each conversation below, keep only durable facts about the CUSTOMER that will still help in a new conversation weeks later.
+
+Keep: the customer's name, city or address, sizes, colours or products they prefer, standing delivery or contact preferences, constraints (allergies, budget, working hours), a complaint they repeat, family or business details they stated.
+Do NOT keep: greetings, questions the customer asked, prices, stock, shipping or order status, one-off requests that were handled, anything the agent said, guesses.
+
+Use only what the customer wrote (messages with "is_from_customer": true). Most conversations hold nothing durable: return an empty "facts" list for them.
+Write each fact as one short sentence in the customer's own language, at most 150 characters.
+
+For EACH conversation return an object with:
+- "conversation_id": copied exactly from the input
+- "facts": a list of objects {{"type": "FACT" or "PREFERENCE", "content": "..."}}
+- "summary": 1-2 sentences on what the conversation was about and how it ended
+- "sentiment": "POSITIVE", "NEGATIVE" or "NEUTRAL"
+
+Return ONLY a JSON object with a "conversations" key holding these objects, one per input conversation, in the same order.
+
+Conversations:
+{conversations}
+"""
+
 
 def _build_prompt(conversations: list[dict], consolidation_type: str) -> str:
     conversations_json = json.dumps(conversations, ensure_ascii=False, default=str, indent=2)
     if consolidation_type == "facts":
         return FACTS_PROMPT_TEMPLATE.format(conversations=conversations_json)
+    if consolidation_type == "customer_facts":
+        return CUSTOMER_FACTS_PROMPT_TEMPLATE.format(conversations=conversations_json)
     return SUMMARY_PROMPT_TEMPLATE.format(conversations=conversations_json)
 
 
@@ -104,8 +127,8 @@ async def consolidate_conversations(body: DreamerRequest) -> DreamerResponse:
         raise HTTPException(status_code=400, detail="At least one conversation is required")
 
     consolidation_type = _normalize_consolidation_type(body.consolidation_type)
-    if consolidation_type not in {"summary", "facts"}:
-        raise HTTPException(status_code=400, detail="consolidation_type must be 'summary' or 'facts'")
+    if consolidation_type not in {"summary", "facts", "customer_facts"}:
+        raise HTTPException(status_code=400, detail="consolidation_type must be 'summary', 'facts' or 'customer_facts'")
 
     prompt = _build_prompt(body.conversations, consolidation_type)
 

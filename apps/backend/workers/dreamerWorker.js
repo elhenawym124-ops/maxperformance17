@@ -7,9 +7,33 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const aiSdkClient = require('../services/aiSdkClient');
 
+const LOOKBACK_MS = 48 * 60 * 60 * 1000;
+// A conversation is read only after it went quiet, so facts come from the whole exchange.
+const QUIET_MS = 30 * 60 * 1000;
+const SCAN_LIMIT = 200;
+const MAX_MESSAGES = 80;
+const MAX_MESSAGE_CHARS = 600;
+const MAX_FACTS_PER_CONVERSATION = 8;
+const MAX_FACT_CHARS = 300;
+// The ai-service reads customer memory by this marker (retrieve_episodic.py); older rows
+// came from a word-matching fallback and are left out on purpose.
+const FACT_SOURCE = 'DREAMER_V2';
+
+function parseMeta(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 class DreamerWorker {
-  constructor({ batchSize = 10 } = {}) {
+  constructor({ batchSize = 5, maxPerRun = 40 } = {}) {
     this.batchSize = batchSize;
+    this.maxPerRun = maxPerRun;
     this.prisma = null;
     this.interval = null;
   }
@@ -20,112 +44,57 @@ class DreamerWorker {
   }
 
   /**
-   * Gets unprocessed conversations from the last 24 hours.
+   * Conversations that went quiet and have messages the dreamer has not read yet:
+   * never processed, or continued after the last pass.
    */
   async getUnprocessedConversations(companyId, limit = null) {
     const prisma = this._getPrisma();
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const now = Date.now();
+    const since = new Date(now - LOOKBACK_MS);
+    const quietBefore = new Date(now - QUIET_MS);
     try {
       const conversations = await prisma.conversation.findMany({
         where: {
           companyId,
-          updatedAt: { gte: since },
+          OR: [
+            { lastMessageAt: { gte: since, lte: quietBefore } },
+            { lastMessageAt: null, updatedAt: { gte: since, lte: quietBefore } },
+          ],
         },
-        take: limit || this.batchSize,
+        take: SCAN_LIMIT,
         orderBy: { updatedAt: 'desc' },
-        select: { id: true, metadata: true, updatedAt: true, customerId: true },
+        select: { id: true, metadata: true, lastMessageAt: true, createdAt: true, customerId: true },
       });
-      // Filter out already processed ones
-      return conversations.filter(c => {
-        try {
-          const meta = c.metadata ? (typeof c.metadata === 'string' ? JSON.parse(c.metadata) : c.metadata) : {};
-          return !meta.dreamerProcessed;
-        } catch { return true; }
-      });
+      return conversations
+        .filter(c => {
+          const readAt = parseMeta(c.metadata).dreamerAt;
+          if (!readAt) return true;
+          return (c.lastMessageAt || c.createdAt) > new Date(readAt);
+        })
+        .slice(0, limit || this.maxPerRun);
     } catch (error) {
       console.error('[DreamerWorker] Failed to fetch conversations:', error.message);
       return [];
     }
   }
 
-  /**
-   * Deterministic fact extractor from conversation messages.
-   * Used as fallback or validation.
-   * @param {{ messages: Array<{role:string, content:string}> }} conversation
-   * @returns {Array<{type:string, content:string, confidence:number, metadata:Object}>}
-   */
-  extractFactsFromConversation(conversation) {
-    const facts = [];
-    const messages = conversation.messages || [];
-
-    for (const msg of messages) {
-      const text = (typeof msg === 'string' ? msg : msg.content || '').toLowerCase();
-      if (!text) continue;
-
-      // Name detection
-      const nameMatch = text.match(/(?:اسمي|my name is|انا)\s+([^\s,.!?]+)/i);
-      if (nameMatch) {
-        facts.push({ type: 'FACT', content: `Customer name: ${nameMatch[1]}`, confidence: 0.8, metadata: { source: 'EXPLICIT_CHAT', field: 'name' } });
-      }
-
-      // Size preference
-      const sizeMatch = text.match(/(?:مقاس|size|مقاسي)\s*(\d{2,3})/i);
-      if (sizeMatch) {
-        facts.push({ type: 'PREFERENCE', content: `Preferred size: ${sizeMatch[1]}`, confidence: 0.7, metadata: { source: 'EXPLICIT_CHAT', field: 'size' } });
-      }
-
-      // Color preference
-      const colorMatch = text.match(/(?:لون|color|اللون)\s+([^\s,.!?]+)/i);
-      if (colorMatch) {
-        facts.push({ type: 'PREFERENCE', content: `Preferred color: ${colorMatch[1]}`, confidence: 0.7, metadata: { source: 'EXPLICIT_CHAT', field: 'color' } });
-      }
-
-      // Product interest
-      const productMatch = text.match(/(?:عايز|ابغى|want|looking for|interested in)\s+(.{3,30})/i);
-      if (productMatch) {
-        facts.push({ type: 'PREFERENCE', content: `Interest: ${productMatch[1].trim()}`, confidence: 0.6, metadata: { source: 'INFERRED', field: 'interest' } });
-      }
+  /** Stamps the conversation as read up to `readAt`, keeping whatever else is in its metadata. */
+  async markProcessed(convId, readAt, summaryData = null) {
+    const prisma = this._getPrisma();
+    const current = await prisma.conversation.findUnique({ where: { id: convId }, select: { metadata: true } });
+    const meta = { ...parseMeta(current?.metadata), dreamerProcessed: true, dreamerAt: readAt.toISOString() };
+    if (summaryData?.summary) {
+      meta.summary = summaryData.summary;
+      meta.keyTopics = summaryData.keyTopics || [];
+      meta.sentiment = summaryData.sentiment || 'NEUTRAL';
     }
-
-    return facts;
+    await prisma.conversation.update({ where: { id: convId }, data: { metadata: JSON.stringify(meta) } });
   }
 
   /**
-   * Generates a deterministic summary of conversation messages (fallback).
-   */
-  generateConversationSummary(messages) {
-    if (!messages || messages.length === 0) {
-      return { summary: 'Empty conversation', keyTopics: [], sentiment: 'NEUTRAL' };
-    }
-
-    const allText = messages.map(m => typeof m === 'string' ? m : m.content || '').join(' ');
-    const words = allText.split(/\s+/).filter(w => w.length > 2);
-    const wordFreq = {};
-    for (const w of words) {
-      const key = w.toLowerCase();
-      wordFreq[key] = (wordFreq[key] || 0) + 1;
-    }
-
-    const keyTopics = Object.entries(wordFreq)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([word]) => word);
-
-    const positiveWords = /شكر|thanks|great|ممتاز|حلو|excellent|good/i;
-    const negativeWords = /مشكل|problem|bad|سيء|غضب|angry|disappointed/i;
-    let sentiment = 'NEUTRAL';
-    if (positiveWords.test(allText)) sentiment = 'POSITIVE';
-    if (negativeWords.test(allText)) sentiment = 'NEGATIVE';
-
-    return {
-      summary: `Conversation with ${messages.length} messages discussing: ${keyTopics.slice(0, 3).join(', ')}`,
-      keyTopics,
-      sentiment,
-    };
-  }
-
-  /**
-   * Main orchestration: processes unprocessed conversations and extracts facts.
+   * Main orchestration: reads the new messages of each quiet conversation, asks the
+   * ai-service for durable customer facts, and stores the ones not already known.
+   * A conversation the ai-service did not answer for stays unprocessed and is retried.
    */
   async consolidateMemory(companyId) {
     const conversations = await this.getUnprocessedConversations(companyId);
@@ -135,131 +104,97 @@ class DreamerWorker {
 
     const prisma = this._getPrisma();
 
-    // 1. Fetch messages for all conversations, filter empties
+    // 1. Fetch the unread messages of each conversation
     const payloads = [];
     for (const conv of conversations) {
       try {
-        const messages = await prisma.message.findMany({
-          where: { conversationId: conv.id },
-          orderBy: { createdAt: 'asc' },
-          select: { content: true, isFromCustomer: true, createdAt: true }
+        const readAt = new Date();
+        const lastReadAt = parseMeta(conv.metadata).dreamerAt;
+        const rows = await prisma.message.findMany({
+          where: {
+            conversationId: conv.id,
+            ...(lastReadAt ? { createdAt: { gt: new Date(lastReadAt) } } : {}),
+          },
+          orderBy: { createdAt: 'desc' },
+          take: MAX_MESSAGES,
+          select: { content: true, isFromCustomer: true },
         });
+        const messages = rows
+          .reverse()
+          .map(m => ({
+            content: String(m.content || '').trim().slice(0, MAX_MESSAGE_CHARS),
+            is_from_customer: m.isFromCustomer,
+          }))
+          .filter(m => m.content && !/^(https?:\/\/|\/uploads\/)\S+$/.test(m.content));
 
-        if (messages.length === 0) {
-          const existingMeta = conv.metadata ? (typeof conv.metadata === 'string' ? JSON.parse(conv.metadata) : conv.metadata) : {};
-          await prisma.conversation.update({
-            where: { id: conv.id },
-            data: { metadata: JSON.stringify({ ...existingMeta, dreamerProcessed: true, dreamerAt: new Date().toISOString(), summary: 'Empty conversation' }) },
-          });
+        // Nothing the customer wrote: no facts to find, do not spend an AI call on it.
+        if (!messages.some(m => m.is_from_customer)) {
+          await this.markProcessed(conv.id, readAt);
           result.processed++;
           continue;
         }
 
-        payloads.push({
-          conv,
-          messages,
-          conversation_id: conv.id,
-          messages_payload: messages.map(m => ({
-            content: m.content,
-            is_from_customer: m.isFromCustomer,
-          })),
-        });
+        payloads.push({ conv, readAt, messages });
       } catch (error) {
         result.errors.push(`Conv ${conv.id}: ${error.message}`);
       }
     }
 
-    if (payloads.length === 0) return result;
-
-    // 2. Send all non-empty conversations to Python ai-service for LLM consolidation
-    let pythonResultsMap = new Map();
-    try {
-      const pyResponse = await aiSdkClient.consolidateDreamer({
-        companyId,
-        conversations: payloads.map(p => ({
-          conversation_id: p.conversation_id,
-          messages: p.messages_payload,
-        })),
-        consolidationType: 'facts',
-      });
-      if (pyResponse.results) {
-        for (const r of pyResponse.results) {
-          pythonResultsMap.set(r.conversation_id, r);
-        }
-      }
-    } catch (pyError) {
-      console.warn('[DreamerWorker] AI consolidation failed, falling back to heuristics:', pyError.message);
-    }
-
-    // 3. Process each conversation with Python results or deterministic fallback
-    for (const { conv, messages } of payloads) {
+    // 2. Send them to the ai-service in small batches, so one bad answer costs one batch
+    for (let i = 0; i < payloads.length; i += this.batchSize) {
+      const batch = payloads.slice(i, i + this.batchSize);
+      const answers = new Map();
       try {
-        let facts = [];
-        let summaryData = null;
-        let usedLLM = false;
+        const pyResponse = await aiSdkClient.consolidateDreamer({
+          companyId,
+          conversations: batch.map(p => ({ conversation_id: p.conv.id, messages: p.messages })),
+          // Not 'facts': an ai-service that does not know this type refuses, and the batch is retried.
+          consolidationType: 'customer_facts',
+        });
+        for (const r of pyResponse.results || []) answers.set(r.conversation_id, r);
+      } catch (pyError) {
+        console.warn('[DreamerWorker] AI consolidation failed, will retry next run:', pyError.message);
+        result.errors.push(`AI consolidation: ${pyError.message}`);
+        continue;
+      }
 
-        const pyResult = pythonResultsMap.get(conv.id);
-        if (pyResult && pyResult.facts) {
-          facts = pyResult.facts || [];
-          summaryData = {
-            summary: pyResult.summary || '',
-            keyTopics: pyResult.keyTopics || [],
-            sentiment: pyResult.sentiment || 'NEUTRAL'
-          };
-          usedLLM = true;
-        }
-
-        if (!usedLLM) {
-          facts = this.extractFactsFromConversation({ messages });
-          summaryData = this.generateConversationSummary(messages);
-        }
-
-        // Store extracted facts
-        for (const fact of facts) {
-          try {
+      // 3. Store new facts and stamp each answered conversation
+      for (const { conv, readAt } of batch) {
+        const answer = answers.get(conv.id);
+        if (!answer) continue;
+        try {
+          const seen = new Set();
+          for (const fact of (answer.facts || []).slice(0, MAX_FACTS_PER_CONVERSATION)) {
+            const content = String(fact.content || '').trim();
+            if (content.length < 3 || content.length > MAX_FACT_CHARS || seen.has(content)) continue;
+            seen.add(content);
+            const known = await prisma.agenticMemoryFact.findFirst({
+              where: { companyId, customerId: conv.customerId, content },
+              select: { id: true },
+            });
+            if (known) continue;
             await prisma.agenticMemoryFact.create({
               data: {
                 companyId,
-                customerId: conv.customerId || null,
-                type: fact.type || 'FACT',
-                content: fact.content,
+                customerId: conv.customerId,
+                type: fact.type === 'PREFERENCE' ? 'PREFERENCE' : 'FACT',
+                content,
                 confidence: fact.confidence || 0.8,
                 importance: 3,
                 metadata: JSON.stringify({
-                  ...fact.metadata,
+                  source: FACT_SOURCE,
                   conversationId: conv.id,
-                  consolidatedAt: new Date().toISOString()
+                  consolidatedAt: readAt.toISOString(),
                 }),
               },
             });
             result.factsCreated++;
-          } catch (e) {
-            result.errors.push(`Fact save error: ${e.message}`);
           }
+          await this.markProcessed(conv.id, readAt, answer);
+          result.processed++;
+        } catch (error) {
+          result.errors.push(`Conv ${conv.id}: ${error.message}`);
         }
-
-        // Mark conversation as processed & store summary
-        try {
-          const existingMeta = conv.metadata ? (typeof conv.metadata === 'string' ? JSON.parse(conv.metadata) : conv.metadata) : {};
-          const newMeta = {
-            ...existingMeta,
-            dreamerProcessed: true,
-            dreamerAt: new Date().toISOString(),
-            summary: summaryData?.summary || null,
-            keyTopics: summaryData?.keyTopics || [],
-            sentiment: summaryData?.sentiment || 'NEUTRAL'
-          };
-          await prisma.conversation.update({
-            where: { id: conv.id },
-            data: { metadata: JSON.stringify(newMeta) },
-          });
-        } catch (e) {
-          result.errors.push(`Metadata update error: ${e.message}`);
-        }
-
-        result.processed++;
-      } catch (error) {
-        result.errors.push(`Conv ${conv.id}: ${error.message}`);
       }
     }
 

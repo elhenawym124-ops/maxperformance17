@@ -318,13 +318,14 @@ class ContextAssembler:
                     logger.warning("failed to fetch dashboard message history from DB", error=str(fb_err))
 
             query = text(
-                'SELECT content, "isFromCustomer", type, attachments, metadata FROM public.messages '
-                'WHERE "conversationId" = :conversation_id '
-                'ORDER BY "createdAt" DESC LIMIT :limit'
+                'SELECT m.content, m."isFromCustomer", m.type, m.attachments, m.metadata FROM public.messages m '
+                'JOIN public.conversations c ON c.id = m."conversationId" '
+                'WHERE m."conversationId" = :conversation_id AND c."companyId" = :company_id '
+                'ORDER BY m."createdAt" DESC LIMIT :limit'
             )
             result = await ctx.session.execute(
                 query,
-                {"conversation_id": lookup_id, "limit": limit}
+                {"conversation_id": lookup_id, "company_id": ctx.company_id, "limit": limit}
             )
             rows = result.fetchall()
 
@@ -1029,7 +1030,8 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         # 7. Episodic memories (Customer specific & query matched)
         if ctx.episodic_memories:
             memory_lines = []
-            for mem in ctx.episodic_memories[:5]:
+            # Up to 10 stored customer facts plus 5 query-matched memories (retrieve_episodic.py).
+            for mem in ctx.episodic_memories[:15]:
                 similarity = mem.get("similarity", 0)
                 content = mem.get("content", "")
                 sanitized_content = self._sanitize_content(content)

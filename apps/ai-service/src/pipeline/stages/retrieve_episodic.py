@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from contextlib import suppress
+
 import structlog
+from sqlalchemy import text
 
 from src.memory.episodic_memory import episodic_memory_service
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL, PipelineContext
@@ -10,6 +13,9 @@ logger = structlog.get_logger(__name__)
 # Minimum similarity threshold to include a memory
 SIMILARITY_THRESHOLD = 0.65
 TOP_K = 5
+# Rows written by the backend dreamer since it asks for durable customer facts only.
+CUSTOMER_FACTS_SOURCE = "DREAMER_V2"
+CUSTOMER_FACTS_LIMIT = 10
 
 
 def resolve_episodic_entity_id(ctx: PipelineContext) -> str | None:
@@ -28,6 +34,44 @@ def resolve_episodic_entity_id(ctx: PipelineContext) -> str | None:
     return None
 
 
+async def fetch_customer_facts(ctx: PipelineContext) -> list[dict]:
+    """What earlier conversations taught us about this customer.
+
+    The backend dreamer (apps/backend/workers/dreamerWorker.js) writes these rows to
+    public.agentic_memory_facts. A customer has few of them, so the newest ones are
+    read as they are instead of being ranked against the current message.
+    """
+    customer_id = (ctx.customer_id or "").strip()
+    if not customer_id or not ctx.is_customer_channel:
+        return []
+    try:
+        result = await ctx.session.execute(
+            text(
+                'SELECT id, content FROM public.agentic_memory_facts '
+                'WHERE "companyId" = :company_id AND "customerId" = :customer_id '
+                "AND metadata LIKE :source "
+                'ORDER BY "createdAt" DESC LIMIT :limit'
+            ),
+            {
+                "company_id": ctx.company_id,
+                "customer_id": customer_id,
+                "source": f'%"source":"{CUSTOMER_FACTS_SOURCE}"%',
+                "limit": CUSTOMER_FACTS_LIMIT,
+            },
+        )
+        return [
+            {"id": row[0], "content": row[1], "similarity": 1.0, "metadata": {"source": "customer_facts"}}
+            for row in result.fetchall()
+            if row[1]
+        ]
+    except Exception as exc:
+        logger.warning("customer_facts_fetch_failed", error=str(exc), company_id=ctx.company_id)
+        # A failed statement leaves the transaction aborted for the stages that follow.
+        with suppress(Exception):
+            await ctx.session.rollback()
+        return []
+
+
 async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
     """Retrieve relevant episodic memories for the current customer or merchant.
 
@@ -38,6 +82,12 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
     entity_id = resolve_episodic_entity_id(ctx)
     if not ctx.session or not entity_id or not ctx.company_id:
         return ctx
+
+    # Customer facts need no embedding, so they load even when vector retrieval is off.
+    customer_facts = await fetch_customer_facts(ctx)
+    if customer_facts:
+        ctx.episodic_memories = customer_facts
+
     if (ctx.external_memory_context or {}).get(DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL):
         logger.debug(
             "episodic_memory_retrieval_skipped",
@@ -80,7 +130,7 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
                 logger.debug("system_episodic_search_skipped", error=str(sys_exc))
 
         if relevant:
-            ctx.episodic_memories = relevant
+            ctx.episodic_memories = customer_facts + relevant
             logger.info(
                 "episodic_memories_retrieved",
                 company_id=ctx.company_id,

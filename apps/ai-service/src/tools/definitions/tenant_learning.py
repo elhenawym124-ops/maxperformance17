@@ -238,7 +238,7 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
 
     from src.db.session import async_session
     from src.db.models.skill import Skill
-    from src.skills.integration import register_tenant_skill_in_cache
+    from src.skills.integration import clear_skills_cache, register_tenant_skill_in_cache
     from src.tools.repositories.audit_repository import log_agent_audit_event
     from sqlalchemy import select
     import hashlib
@@ -345,6 +345,8 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
             meta["deleted_at"] = datetime.now(timezone.utc).isoformat()
             skill.skill_metadata = meta
             await session.commit()
+            # Without this the cached copy keeps being injected into prompts until a restart.
+            clear_skills_cache(skill_id=target_id, company_id=company_id)
             await log_agent_audit_event(
                 company_id=company_id,
                 action="AGENT_SKILL_DELETED",
@@ -373,6 +375,8 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
             meta["last_reverted_at"] = datetime.now(timezone.utc).isoformat()
             skill.skill_metadata = meta
             await session.commit()
+            # Dropped from the cache so the next prompt reloads the restored version from the database.
+            clear_skills_cache(company_id=company_id)
             await log_agent_audit_event(
                 company_id=company_id,
                 action="AGENT_SKILL_REVERTED",

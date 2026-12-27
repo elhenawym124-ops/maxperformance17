@@ -465,6 +465,9 @@ def get_skills_block_parts(
                 continue
 
             skill_domain = (meta.get("skill_type") or "GENERAL").upper()
+            # The sales-closing playbook (learner.py) belongs to the sales roles' domain.
+            if skill_domain == "SALES_CLOSING":
+                skill_domain = "SALES"
             if allowed_domains and skill_domain not in allowed_domains:
                 continue  # Role-based domain isolation: skip non-matching skills
 
