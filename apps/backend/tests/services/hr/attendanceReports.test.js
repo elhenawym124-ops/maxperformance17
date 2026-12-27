@@ -134,6 +134,20 @@ describe("HR attendance reports", () => {
     }
   });
 
+  it("shows the number from the HR file, as the employees page does", async () => {
+    setup({
+      users: [user("shady", { employeeNumber: "EMP00010" }), user("mokhtar", { employeeNumber: "EMP00010" }), user("noFile")],
+      hrFiles: [
+        { userId: "shady", employeeNumber: "EMP00011", status: "ACTIVE" },
+        { userId: "mokhtar", employeeNumber: "EMP00012", status: "ACTIVE" },
+      ],
+    });
+    const r = await open();
+    for (const report of [r.attendance, r.sheet, r.absent]) {
+      expect(report.employees.map((e) => e.employeeNumber).sort()).toEqual(["EMP00011", "EMP00012", "noFile"]);
+    }
+  });
+
   it("keeps the last day of the previous month out", async () => {
     setup({ users: [user("a")], records: [record("a", "2026-10-31"), record("a", "2026-11-30")] });
     expect((await open()).of("a").attendance).toMatchObject({ presentDays: 1, totalWorkHours: 8 });
