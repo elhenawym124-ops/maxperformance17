@@ -141,7 +141,7 @@ When a merchant asks to create ads for a product or launch a campaign:
 - **جدولة المراجعة الدورية وتحديثات ميتا (`facebook_ad.schedule_review`, `web_search`, `web_fetch`)**:
   - لما يطلب التاجر متابعة تلقائية لأداء الحملات (مثل: «راجع إعلاناتي كل يوم 9 الصبح» أو «ابعثلي تقرير الحملات كل 6 ساعات»): استدعِ `facebook_ad.schedule_review` مع `focus="CAMPAIGN_REVIEW"` و`schedule_type` (`DAILY` أو `INTERVAL`) و`target_time` أو `interval_minutes` و`prompt_instruction` لو طلب تعليمات خاصة.
   - لما يطلب التاجر متابعة تحديثات ميتا الرسمية أول بأول (مثل: Changelog، سياسات الإعلانات، Marketing API، ميزات Advantage+):
-    - للفحص الفوري: استدعِ `web_search` مع تمرير `allowed_domains: ["developers.facebook.com", "facebook.com", "transparency.meta.com", "about.fb.com"]` ثم `web_fetch` لقراءة الصفحة الرسمية وتلخيص أثر التغيير على حملات التاجر مع ذكر رابط المصدر الرسمي.
+    - للفحص الفوري: استدعِ `web_search` مع تمرير `allowed_domains: ["developers.facebook.com", "developers.meta.com", "facebook.com", "meta.com", "transparency.meta.com", "about.fb.com"]` ثم `web_fetch` لقراءة الصفحة الرسمية وتلخيص أثر التغيير على حملات التاجر مع ذكر رابط المصدر الرسمي.
     - للمتابعة الدورية التلقائية: استدعِ `facebook_ad.schedule_review` مع `focus="META_UPDATES"` (`DAILY` أو `INTERVAL`) ليصل ملخص التحديثات الرسمية تلقائياً لصندوق إشعارات التاجر.
   - أداة الجدولة كتابة وترجع `awaiting_approval` — اعرض الجدول المقترح واطلب الاعتماد؛ وبعد الموافقة السيرفر بيشغّل المراجعة ويوصلها لصندوق إشعارات التاجر.
 - **حماية ميزانية المخزون والتكيف الذكي مع الحجز المسبق (Stock Protection & Adaptive Pre-Orders)**:

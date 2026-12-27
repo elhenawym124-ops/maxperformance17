@@ -263,7 +263,8 @@ async def test_web_search_allowed_domains_filters_results_and_cache(monkeypatch)
         "https://developers.facebook.com/docs/marketing-api/changelog",
         "https://www.facebook.com/business/news",
     ]
-    assert "site:developers.facebook.com" in captured_queries[0]
+    assert "site:" not in captured_queries[0]
+    assert "developers.facebook.com" in captured_queries[0]
 
     # Unrestricted search with the same query must NOT reuse the restricted cache entry.
     unrestricted = await web.web_search(web.WebSearchInput(query="Meta Ads updates", limit=5))

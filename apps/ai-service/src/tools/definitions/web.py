@@ -407,14 +407,19 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                 with _safe_urlopen(s_req, timeout=8.0) as r:
                     return json.loads(r.read().decode("utf-8"))
             s_data = await loop.run_in_executor(None, _run_serper)
-            for org in s_data.get("organic", [])[:limit]:
+            for org in s_data.get("organic", []):
+                link = org.get("link", "")
+                if norm_domains and not _url_matches_allowed_domains(str(link), norm_domains):
+                    continue
                 results.append({
                     "title": org.get("title", ""),
-                    "link": org.get("link", ""),
+                    "link": link,
                     "snippet": org.get("snippet", ""),
                     "date": org.get("date"),
                     "source": "Google (Serper)",
                 })
+                if len(results) >= limit:
+                    break
             if results:
                 provider_used = "Serper (Vault Key)"
     except Exception as exc:
@@ -439,10 +444,12 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                     with _safe_urlopen(j_req, timeout=10.0) as r:
                         return json.loads(r.read().decode("utf-8", errors="ignore"))
                 j_data = await loop.run_in_executor(None, _run_jina)
-                for row in (j_data.get("data") or [])[:limit]:
+                for row in (j_data.get("data") or []):
                     link = str(row.get("url") or "").strip()
                     title = str(row.get("title") or "").strip()
                     if title and link:
+                        if norm_domains and not _url_matches_allowed_domains(link, norm_domains):
+                            continue
                         results.append({
                             "title": title,
                             "link": link,
@@ -450,6 +457,8 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                             "date": None,
                             "source": "Jina Search",
                         })
+                        if len(results) >= limit:
+                            break
                 if results:
                     provider_used = "Jina Search (Vault Key)"
         except Exception as exc:
@@ -466,11 +475,16 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                     gen_cfg: dict[str, Any] = {"temperature": 0.0, "maxOutputTokens": 800}
                     if g_model.startswith("gemini-2.5"):
                         gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+                    gemini_query = (
+                        f"{query} ({' '.join(norm_domains[:6])})"
+                        if norm_domains
+                        else query
+                    )
                     g_payload = json.dumps({
                         "contents": [{
                             "role": "user",
                             "parts": [{"text": (
-                                f"Search Google for: {effective_query}\n"
+                                f"Search Google for: {gemini_query}\n"
                                 "List the top relevant real websites, businesses, or pages found, "
                                 "with a brief one-line factual summary for each."
                             )}],
@@ -546,7 +560,8 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                             if not snippet and idx == 0 and summary_text:
                                 snippet = summary_text[:300]
                             raw_items.append((uri, title, snippet))
-                            if len(raw_items) >= limit * 2:
+                            raw_cap = max(limit * 4, 20) if norm_domains else (limit * 2)
+                            if len(raw_items) >= raw_cap:
                                 break
 
                         async def _resolve_one(uri_val: str, title_val: str) -> str:
@@ -575,6 +590,8 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
                             seen_final_urls.add(norm_uri)
                             if host:
                                 seen_domain_sigs.add(sig)
+                            if norm_domains and not _url_matches_allowed_domains(final_uri, norm_domains):
+                                continue
                             results.append({
                                 "title": title or host or final_uri,
                                 "link": final_uri,

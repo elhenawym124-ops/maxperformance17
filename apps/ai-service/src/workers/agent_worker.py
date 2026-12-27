@@ -848,7 +848,7 @@ _MEDIA_BUYER_DEFAULT_REVIEW_PROMPT = (
 
 _MEDIA_BUYER_DEFAULT_META_UPDATES_PROMPT = (
     "ابحث في مصادر Meta الرسمية فقط باستخدام web_search مع "
-    "allowed_domains=['developers.facebook.com', 'facebook.com', 'transparency.meta.com', 'about.fb.com'] "
+    "allowed_domains=['developers.facebook.com', 'developers.meta.com', 'facebook.com', 'meta.com', 'transparency.meta.com', 'about.fb.com'] "
     "وweb_fetch عن أحدث تحديثات Meta Ads الرسمية (سياسات الإعلانات، Marketing API Changelog، ميزات Advantage+ والاستهداف والمزايدة). "
     "قارن التحديثات المؤثرة مع حملات المتجر الحالية عبر facebook_ad.get_decision، وقدّم ملخصاً عملياً للتاجر بأبرز التغييرات، "
     "روابط المصادر الرسمية الموثقة، وتوصية تطبيقية واحدة واضحة على الحساب الإعلاني."
