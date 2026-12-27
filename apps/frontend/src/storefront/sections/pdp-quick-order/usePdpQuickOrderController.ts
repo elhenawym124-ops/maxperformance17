@@ -667,6 +667,7 @@ export const usePdpQuickOrderController = ({
       const builtOfferItems = buildQuantityOfferCartItems({
         product,
         quantityOfferSelection: pricingData.activeQuantityOffer,
+        treatSingleAsStandard: !pricingData.activeQuantityOffer.freeShipping,
       });
 
       if (builtOfferItems?.items?.length) {
@@ -696,7 +697,7 @@ export const usePdpQuickOrderController = ({
           customAttributesSummary,
         }),
         paymentMethod,
-        shippingCost: shippingData.shippingCost,
+        shippingCost: pricingData.effectiveShippingCost,
         subtotal: pricingData.resolvedSubtotal,
         total: pricingData.total,
         attribution: getOrderAttributionPayload(companyId) || undefined,
@@ -736,7 +737,7 @@ export const usePdpQuickOrderController = ({
     resolvedAddress,
     resolvedAlternatePhone,
     pricingData.attributeSummary,
-    shippingData.shippingCost,
+    pricingData.effectiveShippingCost,
     pricingData.resolvedSubtotal,
     pricingData.total,
     customAttributesSummary,

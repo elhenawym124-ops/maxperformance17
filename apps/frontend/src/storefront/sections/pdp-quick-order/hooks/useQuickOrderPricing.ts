@@ -11,6 +11,7 @@ import {
 import { getStorefrontFreeShippingPromotion } from '../../../utils/marketplaceApps';
 import { useMinimumOrderSettings } from '../../../hooks/useMinimumOrderSettings';
 import type { CartItem } from '../../../store/useCartStore';
+import type { PdpQuantityOfferSelection } from '../../../store/useQuantityOfferSelectionStore';
 import { translateAttributeKey } from '../quickOrderHelpers';
 import type { QuickOrderPaymentMethod } from '../quickOrderTypes';
 
@@ -29,7 +30,7 @@ export const useQuickOrderPricing = ({
   product: Product & { imageUrl?: string; hasVariants: boolean };
   selection: any;
   quantity: number;
-  quantityOfferSelection: any;
+  quantityOfferSelection: PdpQuantityOfferSelection | null;
   storefrontSettings: any;
   shippingCost: number;
   paymentMethod: QuickOrderPaymentMethod;
@@ -160,7 +161,7 @@ export const useQuickOrderPricing = ({
     [storefrontSettings, resolvedSubtotal, storePromoDiscount],
   );
   const isFreeShippingEligible =
-    Boolean(activeQuantityOffer?.enableFreeShipping) ||
+    Boolean(activeQuantityOffer?.freeShipping) ||
     freeShippingPromotion.eligible;
   const effectiveShippingCost = isFreeShippingEligible ? 0 : shippingCost;
 
