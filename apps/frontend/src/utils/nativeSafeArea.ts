@@ -84,7 +84,7 @@ export async function applyNativeSafeArea(): Promise<void> {
   // 2. Interact with @capacitor/status-bar to disable webview overlays
   // and retrieve real status bar height
   try {
-    const { StatusBar } = await import('@capacitor/status-bar');
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
     if (StatusBar) {
       if (typeof StatusBar.setOverlaysWebView === 'function') {
         await StatusBar.setOverlaysWebView({ overlay: false });
@@ -96,6 +96,11 @@ export async function applyNativeSafeArea(): Promise<void> {
             measuredTop = info.height;
           }
         }
+      }
+      // Dark icons on a white bar, as Android 15+ draws it anyway. Older versions used to get dark icons on navy.
+      if (typeof StatusBar.setBackgroundColor === 'function') {
+        await StatusBar.setBackgroundColor({ color: '#ffffff' });
+        await StatusBar.setStyle({ style: Style.Light });
       }
     }
   } catch {

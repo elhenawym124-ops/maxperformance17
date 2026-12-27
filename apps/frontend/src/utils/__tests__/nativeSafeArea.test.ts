@@ -15,12 +15,17 @@ vi.mock("@capacitor/core", () => ({
 // Mock @capacitor/status-bar
 const mockSetOverlaysWebView = vi.fn();
 const mockGetInfo = vi.fn();
+const mockSetBackgroundColor = vi.fn();
+const mockSetStyle = vi.fn();
 
 vi.mock("@capacitor/status-bar", () => ({
   StatusBar: {
     setOverlaysWebView: mockSetOverlaysWebView,
     getInfo: mockGetInfo,
+    setBackgroundColor: mockSetBackgroundColor,
+    setStyle: mockSetStyle,
   },
+  Style: { Light: "LIGHT" },
 }));
 
 describe("applyNativeSafeArea", () => {
@@ -72,6 +77,8 @@ describe("applyNativeSafeArea", () => {
     await applyNativeSafeArea();
 
     expect(mockSetOverlaysWebView).toHaveBeenCalledWith({ overlay: false });
+    expect(mockSetBackgroundColor).toHaveBeenCalledWith({ color: "#ffffff" });
+    expect(mockSetStyle).toHaveBeenCalledWith({ style: "LIGHT" });
     expect(document.documentElement.style.getPropertyValue("--app-safe-top")).toBe("28px");
     expect(document.documentElement.style.getPropertyValue("--app-safe-bottom")).toBe("44px");
   });

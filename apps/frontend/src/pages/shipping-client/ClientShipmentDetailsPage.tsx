@@ -167,7 +167,7 @@ export default function ClientShipmentDetailsPage() {
             ) : (
               <div className="relative border-r-2 border-border me-2 space-y-4 py-2">
                 {shipment.events.map((ev: any, idx: number) => (
-                  <div key={ev.id || idx} className="relative pe-4">
+                  <div key={ev.id || idx} className="relative ps-4">
                     <div className="absolute -right-[7px] top-1 w-2.5 h-2.5 rounded-full bg-primary ring-4 ring-white" />
                     <div className="text-xs font-semibold text-foreground">
                       {CLIENT_STATUS_LABELS[ev.toStatus]?.label || ev.toStatus || 'تحديث'}

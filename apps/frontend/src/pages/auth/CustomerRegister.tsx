@@ -152,7 +152,7 @@ const CustomerRegister: React.FC<CustomerRegisterProps> = ({ portal, redirectTo 
     <AuthSurface
       title="دخول العملاء"
       description="سجّل دخولك برقم الهاتف للوصول السريع والآمن إلى تفاعلاتك وخدماتك."
-      eyebrow="Customer Access"
+      eyebrow="تسجيل دخول آمن"
       companyLogo={branding.logo}
       companyName={branding.name || null}
       companyAccent={branding.accent || undefined}
