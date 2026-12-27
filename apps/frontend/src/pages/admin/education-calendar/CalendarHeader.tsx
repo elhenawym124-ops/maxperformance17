@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Calendar as CalendarIcon,
   RotateCcw,
   LayoutGrid,
   CalendarDays,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import type { EducationSession } from "../education-management/types";
 import type { ViewMode, WeekDay } from "./calendarUtils";
+import { EducationPageHeader } from "../education-management/EducationPageHeader";
 
 export interface CalendarHeaderProps {
   isEn: boolean;
@@ -33,82 +33,65 @@ export interface CalendarHeaderProps {
 }
 
 export const CalendarHeader: React.FC<CalendarHeaderProps> = ({
-  isEn, stats, viewMode, setViewMode, setSessionModal, goToday,
+  isEn, viewMode, setViewMode, setSessionModal, goToday,
   currentMonth, setCurrentMonth, currentYear, setCurrentYear,
   months, weekDays, prevWeek, prevMonth, nextWeek, nextMonth,
 }) => {
   const { t } = useTranslation();
   return (
     <>
-      {/* Header & Main Navigation */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-border/80">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-              <CalendarIcon className="w-3.5 h-3.5" />
-              {t("education.calendar.badge", isEn ? "Comprehensive Academic Calendar" : "التقويم الأكاديمي الشامل")}
-            </span>
-            <span className="text-xs text-muted-foreground font-mono tabular-nums">
-              {stats.total} {t("education.calendar.sessionsCount", isEn ? "sessions" : "حصة مسجلة")}
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            {t("education.calendar.title", isEn ? "Academic Sessions Schedule & Calendar" : "جدول ومواعيد الحصص الأكاديمية")}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {t("education.calendar.subtitle", isEn ? "Manage schedules, confirm sessions, and inspect instructor & student calendars" : "إدارة المواعيد، تأكيد الجلسات، واستعراض جداول المهندسين والطلاب")}
-          </p>
-        </div>
+      <EducationPageHeader
+        title={t("education.calendar.title", isEn ? "Academic Sessions Schedule & Calendar" : "جدول ومواعيد الحصص الأكاديمية")}
+        actions={
+          <>
+            {/* View Mode Buttons */}
+            <div className="inline-flex items-center bg-card border border-border/80 rounded-xl p-1 shadow-xs">
+              <button
+                onClick={() => setViewMode("month")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  viewMode === "month"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                {t("education.calendar.viewMonth", isEn ? "Month" : "شهري")}
+              </button>
+              <button
+                onClick={() => setViewMode("week")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  viewMode === "week"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                }`}
+              >
+                <CalendarDays className="w-3.5 h-3.5" />
+                {t("education.calendar.viewWeek", isEn ? "Week" : "أسبوعي")}
+              </button>
+              <button
+                onClick={() => setViewMode("agenda")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  viewMode === "agenda"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                {t("education.calendar.viewAgenda", isEn ? "Agenda" : "أجندة")}
+              </button>
+            </div>
 
-        {/* Action Controls & View Switcher */}
-        <div className="flex flex-wrap items-center gap-2 justify-between lg:justify-end">
-          {/* View Mode Buttons */}
-          <div className="inline-flex items-center bg-card border border-border/80 rounded-xl p-1 shadow-xs">
+            {/* Quick Schedule Button */}
             <button
-              onClick={() => setViewMode("month")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === "month"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-              }`}
+              onClick={() => setSessionModal({})}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-xl hover:bg-primary/90 transition-all shadow-xs"
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              {t("education.calendar.viewMonth", isEn ? "Month" : "شهري")}
+              <Plus className="w-3.5 h-3.5" />
+              {t("education.calendar.newSessionBtn", isEn ? "Schedule New Session" : "حجز حصة جديدة")}
             </button>
-            <button
-              onClick={() => setViewMode("week")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === "week"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-              }`}
-            >
-              <CalendarDays className="w-3.5 h-3.5" />
-              {t("education.calendar.viewWeek", isEn ? "Week" : "أسبوعي")}
-            </button>
-            <button
-              onClick={() => setViewMode("agenda")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === "agenda"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-              {t("education.calendar.viewAgenda", isEn ? "Agenda" : "أجندة")}
-            </button>
-          </div>
-
-          {/* Quick Schedule Button */}
-          <button
-            onClick={() => setSessionModal({})}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-xl hover:bg-primary/90 transition-all shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            {t("education.calendar.newSessionBtn", isEn ? "Schedule New Session" : "حجز حصة جديدة")}
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Date Navigation & Month/Year Pickers */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card border border-border/80 rounded-xl p-3 shadow-xs">

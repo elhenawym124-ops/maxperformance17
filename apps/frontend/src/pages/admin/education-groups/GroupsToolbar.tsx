@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Users,
   Plus,
   Search,
   RefreshCw,
@@ -13,6 +12,7 @@ import {
   List,
   Wallet,
 } from "lucide-react";
+import { EducationPageHeader } from "../education-management/EducationPageHeader";
 
 export interface GroupsToolbarProps {
   embedded: boolean;
@@ -45,7 +45,6 @@ export interface GroupsToolbarProps {
 }
 
 export function GroupsToolbar({
-  embedded,
   isEn,
   stats,
   showCollectionBoard,
@@ -71,59 +70,44 @@ export function GroupsToolbar({
 
   return (
     <>
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/80">
-        {!embedded && (
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary">
-                <Users className="w-3.5 h-3.5" />
-                {t("education.groups.badge", isEn ? "Study Groups System" : "نظام المجموعات الدراسية (الجروبات)")}
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {stats.activeGroups} {t("education.groups.activeNow", isEn ? "active groups" : "مجموعة نشطة حالياً")}
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {t("education.groups.title", isEn ? "Study Groups Management" : "إدارة المجموعات التعليمية")}
-            </h1>
-          </div>
-        )}
+      <EducationPageHeader
+        title={t("education.groups.title", isEn ? "Study Groups Management" : "إدارة المجموعات التعليمية")}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => { setShowCollectionBoard((v) => !v); }}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                showCollectionBoard
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+              title={isEn ? "Monthly collection board" : "لوحة التحصيل الشهري"}
+            >
+              <Wallet className="w-4 h-4" />
+              {isEn ? "Collection board" : "لوحة التحصيل"}
+            </button>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => { setShowCollectionBoard((v) => !v); }}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${
-              showCollectionBoard
-                ? "bg-primary text-primary-foreground border-primary"
-                : "border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted"
-            }`}
-            title={isEn ? "Monthly collection board" : "لوحة التحصيل الشهري"}
-          >
-            <Wallet className="w-4 h-4" />
-            {isEn ? "Collection board" : "لوحة التحصيل"}
-          </button>
+            <button
+              type="button"
+              onClick={fetchData}
+              aria-label={t("education.common.refresh", isEn ? "Refresh Data" : "تحديث البيانات")} title={t("education.common.refresh", isEn ? "Refresh Data" : "تحديث البيانات")}
+              className="p-2.5 rounded-xl border border-border/70 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
 
-          <button
-            type="button"
-            onClick={fetchData}
-            aria-label={t("education.common.refresh", isEn ? "Refresh Data" : "تحديث البيانات")} title={t("education.common.refresh", isEn ? "Refresh Data" : "تحديث البيانات")}
-            className="p-2.5 rounded-xl border border-border/70 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleStartNewGroup}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground text-xs sm:text-sm font-semibold rounded-xl hover:bg-primary/90 shadow-md shadow-primary/20 transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            {t("education.groups.newGroup", isEn ? "Create New Group" : "إنشاء مجموعة جديدة")}
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={handleStartNewGroup}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground text-xs sm:text-sm font-semibold rounded-xl hover:bg-primary/90 shadow-md shadow-primary/20 transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              {t("education.groups.newGroup", isEn ? "Create New Group" : "إنشاء مجموعة جديدة")}
+            </button>
+          </>
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
