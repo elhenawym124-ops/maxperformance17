@@ -266,6 +266,30 @@ test('push is left out of builds that have no Firebase settings', () => {
   assert.ok(workflow.indexOf('> google-services.json') < workflow.indexOf('npx cap sync android'));
 });
 
+test('every portal app gets Firebase settings under its own package name', () => {
+  const workflow = fs.readFileSync(path.join(ROOT_DIR, '..', '..', '.github', 'workflows', 'build-portal-apk.yml'), 'utf8');
+  const script = workflow.match(/node -e '\s([\s\S]*?)\n\s+'\s/)[1];
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-firebase-'));
+  const source = path.join(ROOT_DIR, '..', 'frontend', 'android', 'app', 'google-services.json');
+  const target = path.join(root, 'apps', 'portal-mobile', 'android', 'app');
+  try {
+    fs.mkdirSync(path.join(root, 'apps', 'frontend', 'android', 'app'), { recursive: true });
+    fs.mkdirSync(target, { recursive: true });
+    fs.copyFileSync(source, path.join(root, 'apps', 'frontend', 'android', 'app', 'google-services.json'));
+    execFileSync(process.execPath, ['-e', script], { cwd: target });
+    const main = JSON.parse(fs.readFileSync(source, 'utf8'));
+    const made = JSON.parse(fs.readFileSync(path.join(target, 'google-services.json'), 'utf8'));
+    assert.deepEqual(made.project_info, main.project_info);
+    const gradle = fs.readFileSync(path.join(ROOT_DIR, 'android', 'app', 'build.gradle'), 'utf8');
+    const packages = made.client.map((c) => c.client_info.android_client_info.package_name);
+    assert.equal(packages.length, 4);
+    for (const name of packages) assert.ok(gradle.includes(`applicationId "${name}"`), name);
+    for (const c of made.client) assert.equal(c.client_info.mobilesdk_app_id, main.client[0].client_info.mobilesdk_app_id);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('CLI configure and --verify work end-to-end', () => {
   const scriptPath = path.join(ROOT_DIR, 'scripts', 'configure-shell.cjs');
   const outConfig = execFileSync(process.execPath, [scriptPath, '--flavor=parent'], { encoding: 'utf8' });

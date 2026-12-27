@@ -109,7 +109,18 @@ jobs:
             fi
             echo "✅ google-services.json loaded from GitHub Secrets."
           else
-            echo "ℹ️ No ANDROID_PORTAL_GOOGLE_SERVICES_JSON secret: these builds go out without push notifications."
+            # Firebase accepts the employee app's registration under these package names, so no separate one is needed.
+            node -e '
+              const fs = require("fs");
+              const file = JSON.parse(fs.readFileSync("../../../frontend/android/app/google-services.json", "utf8"));
+              const [app] = file.client;
+              file.client = ["parent", "portal", "courier", "customer"].map((flavor) => ({
+                ...app,
+                client_info: { ...app.client_info, android_client_info: { package_name: "online.maxp." + flavor } },
+              }));
+              fs.writeFileSync("google-services.json", JSON.stringify(file, null, 2));
+            '
+            echo "✅ google-services.json derived from the employee app."
           fi
 
       - name: Install Dependencies & Sync Capacitor Android
