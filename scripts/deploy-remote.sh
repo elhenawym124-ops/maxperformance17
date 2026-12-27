@@ -14,6 +14,8 @@ export PATH="$NODE_BIN:$PATH"
 # 🛡️ Automated Rollback & Fault Tolerance
 ROLLBACK_FRONTEND_BACKUP=""
 ROLLBACK_BACKEND_DIR=""
+# Commit that is live before this deploy, for the Telegram update message at the end.
+PREVIOUS_LIVE_SHA="$(grep '^GIT_SHA=' /var/www/backend2/.env 2>/dev/null | cut -d= -f2- || true)"
 
 on_deploy_error() {
   local exit_code="$?"
@@ -1785,6 +1787,9 @@ if [ -n "$ROLLBACK_BACKEND_DIR" ] && [ -d "$ROLLBACK_BACKEND_DIR" ]; then
   sudo rm -rf "$ROLLBACK_BACKEND_DIR" || true
 fi
 rm -f /tmp/maxp_deploy_expected_entry
+
+# Tell the Telegram admin chat what went live and who made it. Never fails the deploy.
+(cd /var/www/backend2 && timeout 60 node scripts/notify_live_update.js "$PREVIOUS_LIVE_SHA" "${GIT_SHA:-}") || true
 
 # 🩹 self-healing (2026-12-13): قالب «تسجيل في الديمو داي» اتنشر في ميتا بزرار رابط
 # ثابت {{1}} → اللينك بيرجع 404 لكل ولي أمر. لو لسه بايظ، بنعمل قالب جديد بزرار
