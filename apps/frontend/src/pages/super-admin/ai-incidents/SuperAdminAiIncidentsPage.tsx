@@ -6,6 +6,10 @@ import { IncidentStreamPane, AiIncident } from './IncidentStreamPane';
 import { IncidentTraceInspector } from './IncidentTraceInspector';
 import { errorText, incidentsApi, type ToolBlock } from './incidentsApi';
 
+const PAGE_SIZE = 30;
+/** The most the server sends in one answer. */
+const MAX_ROWS = 300;
+
 export default function SuperAdminAiIncidentsPage() {
   const isSuperAdmin = useAuth().user?.role === 'SUPER_ADMIN';
   const [toolBlocks, setToolBlocks] = useState<ToolBlock[]>([]);
@@ -16,18 +20,26 @@ export default function SuperAdminAiIncidentsPage() {
   const [loading, setLoading] = useState(true);
   const [timeHorizon, setTimeHorizon] = useState('24h');
   const [activeCategory, setActiveCategory] = useState('ALL');
+  const [activeChannel, setActiveChannel] = useState('ALL');
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [listed, setListed] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [telemetry, setTelemetry] = useState<{
     totalIncidents: number;
     p95LatencyMs: number | null;
     degradedToolsCount: number;
     topDegradedTools: Array<{ toolName: string; failureCount: number }>;
+    categoryBreakdown: Record<string, number>;
+    channelBreakdown: Record<string, number>;
   }>({
     totalIncidents: 0,
     p95LatencyMs: null,
     degradedToolsCount: 0,
     topDegradedTools: [],
+    categoryBreakdown: {},
+    channelBreakdown: {},
   });
+  useEffect(() => setLimit(PAGE_SIZE), [timeHorizon, activeCategory, activeChannel, searchQuery]);
 
   const fetchIncidents = useCallback(async () => {
     setLoading(true);
@@ -35,7 +47,9 @@ export default function SuperAdminAiIncidentsPage() {
       const res = await incidentsApi(isSuperAdmin).list({
         timeHorizon,
         category: activeCategory !== 'ALL' ? activeCategory : undefined,
+        channel: activeChannel !== 'ALL' ? activeChannel : undefined,
         search: searchQuery.trim() || undefined,
+        limit: String(limit),
       });
       setFailed(!res?.data?.success);
 
@@ -43,6 +57,7 @@ export default function SuperAdminAiIncidentsPage() {
         const list: AiIncident[] = res.data.data?.incidents || [];
         setIncidents(list);
         setTelemetry(res.data.data.telemetry);
+        setListed(res.data.data.pagination.total);
         setToolBlocks(res.data.data.toolBlocks || []);
 
         // Keep current selection or select first
@@ -61,7 +76,7 @@ export default function SuperAdminAiIncidentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [isSuperAdmin, timeHorizon, activeCategory, searchQuery]);
+  }, [isSuperAdmin, timeHorizon, activeCategory, activeChannel, searchQuery, limit]);
 
   useEffect(() => {
     fetchIncidents();
@@ -118,15 +133,9 @@ export default function SuperAdminAiIncidentsPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-bold text-foreground dark:text-white tracking-tight">
-                مركز تتبع أعطال أدوات الوكلاء
+                أعطال الوكلاء
               </h1>
-              <span className="font-mono text-[10px] text-muted-foreground bg-muted dark:bg-muted border border-border dark:border-border px-2 py-0.5 rounded-md">
-                Telemetry 2026
-              </span>
             </div>
-            <p className="text-[11px] text-muted-foreground dark:text-muted-foreground mt-0.5">
-              رصد حي للأعطال واستثناءات الاستدعاء ومفاتيح الربط للشركات على المنصة
-            </p>
           </div>
         </div>
 
@@ -219,6 +228,11 @@ export default function SuperAdminAiIncidentsPage() {
             onSearchChange={setSearchQuery}
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}
+            categories={telemetry.categoryBreakdown}
+            activeChannel={activeChannel}
+            onChannelChange={setActiveChannel}
+            channels={telemetry.channelBreakdown}
+            onLoadMore={incidents.length < listed && limit < MAX_ROWS ? () => setLimit((n) => n + PAGE_SIZE) : undefined}
             loading={loading}
             failed={failed}
             onRefresh={fetchIncidents}

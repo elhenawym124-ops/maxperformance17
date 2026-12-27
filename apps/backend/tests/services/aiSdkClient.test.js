@@ -94,4 +94,49 @@ describe('aiSdkClient', () => {
       }),
     );
   });
+
+  describe('a customer left without an answer', () => {
+    const recordToolIncident = jest.fn();
+    const reply = (body, extra = {}) => {
+      global.fetch = jest.fn(async () => {
+        if (body instanceof Error) throw body;
+        return { ok: true, json: async () => body };
+      });
+      const { sendChatMessage } = require('../../services/aiSdkClient');
+      return sendChatMessage({ companyId: 'c1', customerId: 'u1', message: 'hi', threadId: 'conv1', channel: 'WHATSAPP', ...extra });
+    };
+
+    beforeEach(() => {
+      process.env.AI_SERVICE_TOKEN = 'shared-secret';
+      recordToolIncident.mockClear();
+      jest.doMock('../../services/aiIncidentsService', () => ({ CUSTOMER_REPLY_FAILED: 'CUSTOMER_REPLY_FAILED', recordToolIncident }));
+    });
+    afterEach(() => jest.dontMock('../../services/aiIncidentsService'));
+
+    test.each([
+      ['the model failed', { status: 'escalated', reply: null, escalation: { reason: 'llm_failed: 402' } }, 'llm_failed: 402'],
+      ['the reply was empty', { status: 'ok', reply: '' }, 'empty reply'],
+    ])('is recorded when %s', async (_why, body, errorMessage) => {
+      await reply(body);
+      expect(recordToolIncident).toHaveBeenCalledWith(expect.objectContaining({
+        companyId: 'c1', conversationId: 'conv1', errorType: 'CUSTOMER_REPLY_FAILED', errorMessage, replyChannel: 'whatsapp',
+      }));
+    });
+
+    test('is recorded when the service is down, and the caller still gets the error', async () => {
+      await expect(reply(new Error('fetch failed'), { channel: 'messenger' })).rejects.toThrow('fetch failed');
+      expect(recordToolIncident).toHaveBeenCalledWith(expect.objectContaining({ errorMessage: 'fetch failed', replyChannel: 'facebook' }));
+    });
+
+    test.each([
+      ['an answer', { status: 'ok', reply: 'أهلا' }, {}],
+      ['an image without text', { status: 'ok', reply: '', response_attachments: [{ url: 'x' }] }, {}],
+      ['a channel without an agent', { status: 'escalated', reply: null, escalation: { reason: 'no_agent_assigned' } }, {}],
+      ['a preview for the staff', { status: 'ok', reply: '' }, { dryRun: true }],
+      ['the staff chat', { status: 'ok', reply: '' }, { channel: 'chat' }],
+    ])('is not %s', async (_what, body, extra) => {
+      await reply(body, extra);
+      expect(recordToolIncident).not.toHaveBeenCalled();
+    });
+  });
 });

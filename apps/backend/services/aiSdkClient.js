@@ -22,6 +22,28 @@ function normalizeAiServiceResponse(payload = {}) {
   };
 }
 
+const CUSTOMER_CHANNELS = new Set(['whatsapp', 'facebook', 'messenger', 'instagram', 'telegram', 'web_chat']);
+
+/**
+ * A customer who wrote and got no answer is a failure somebody must be able to see.
+ * A company without an agent on the channel is a setting, not a failure.
+ */
+function reportUnanswered({ companyId, customerId, threadId, channel, agentId, reason }) {
+  const name = String(channel || '').toLowerCase();
+  if (!CUSTOMER_CHANNELS.has(name) || reason === 'no_agent_assigned') return;
+  const { CUSTOMER_REPLY_FAILED, recordToolIncident } = require('./aiIncidentsService');
+  void recordToolIncident({
+    companyId,
+    customerId,
+    conversationId: threadId,
+    errorType: CUSTOMER_REPLY_FAILED,
+    errorMessage: reason || 'empty reply',
+    toolName: 'customer_reply',
+    agentId,
+    replyChannel: name === 'messenger' ? 'facebook' : name,
+  });
+}
+
 function normalizeDreamerConsolidationType(consolidationType) {
   const normalized = String(consolidationType || 'facts').trim().toLowerCase();
   if (['fact_extraction', 'fact-extraction', 'facts_extraction'].includes(normalized)) {
@@ -104,7 +126,26 @@ function normalizeDreamerResponse(payload = {}, conversations = []) {
  *   and no persistence (merchant reply drafts). Never used for customer replies.
  * @returns {Promise<{status: string, threadId: string, reply: string|null, draftId: string|null}>}
  */
-async function sendChatMessage({ companyId, customerId, message, threadId, channel = "chat", agentId = null, channelAccountId = null, memoryContext = null, attachments = null, requestId = null, dryRun = false }) {
+async function sendChatMessage(params) {
+  const report = (reason, agentId) => {
+    if (!params.dryRun) reportUnanswered({ ...params, agentId: agentId || params.agentId, reason });
+  };
+  let result;
+  try {
+    result = await requestChatReply(params);
+  } catch (error) {
+    report(error.message);
+    throw error;
+  }
+  if (result?.status === 'escalated') {
+    report(result.escalation?.reason, result.agent_id);
+  } else if (result?.status === 'ok' && !result.reply && !result.response_attachments?.length) {
+    report('empty reply', result.agent_id);
+  }
+  return result;
+}
+
+async function requestChatReply({ companyId, customerId, message, threadId, channel = "chat", agentId = null, channelAccountId = null, memoryContext = null, attachments = null, requestId = null, dryRun = false }) {
   const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
   const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId, memoryContext);
 

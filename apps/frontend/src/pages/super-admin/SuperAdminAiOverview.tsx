@@ -90,7 +90,7 @@ export default function SuperAdminAiOverview() {
       alert: () => keys.data!.failures_today > 0,
     },
     {
-      label: "أعطال الأدوات آخر 24 ساعة",
+      label: "أعطال آخر 24 ساعة",
       to: "/super-admin/ai-incidents",
       query: incidents,
       value: () => count(incidents.data!.data.telemetry.totalIncidents),

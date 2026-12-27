@@ -24,6 +24,30 @@ const MODEL_COSTS_PER_M = {
   'mistral-7b': { input: 0.10, output: 0.30 },
 };
 
+/**
+ * What the provider really charges us, from its own pricing page on 2026-12-27. Kept apart from the
+ * list above because that one also sets what customers pay in credits.
+ * DeepSeek doubles its prices at peak and bills cached input almost nothing.
+ */
+const DEEPSEEK_FLASH = { input: 0.15, cached: 0.003, output: 0.6, peak: 2 };
+const PROVIDER_PRICES_PER_M = {
+  'deepseek-flash': DEEPSEEK_FLASH,
+  'deepseek-v4-flash': DEEPSEEK_FLASH,
+  'deepseek-v4.1-flash': DEEPSEEK_FLASH,
+  'deepseek-v4-pro': { input: 0.66, cached: 0.022, output: 1.98, peak: 2 },
+  'gemini-2.5-flash': { input: 0.3, output: 2.5 },
+};
+
+/** The cost in dollars, or null for a model whose price we do not know. */
+function estimateProviderCost(modelName, { input = 0, cached = 0, output = 0, peak = false }) {
+  const name = String(modelName || '').trim().toLowerCase().replace(/^models\//, '');
+  const price = PROVIDER_PRICES_PER_M[name] || MODEL_COSTS_PER_M[name];
+  if (!price) return null;
+  const hit = Math.min(cached, input);
+  const total = (input - hit) * price.input + hit * (price.cached ?? price.input) + output * price.output;
+  return (total * (peak ? price.peak || 1 : 1)) / 1000000;
+}
+
 function getModelCost(modelName) {
   const c = MODEL_COSTS_PER_M[modelName] || MODEL_COSTS_PER_M['gpt-4o'];
   return { input: c.input / 1000, output: c.output / 1000 };
@@ -41,4 +65,4 @@ function calculateCost(modelName, inputTokens, outputTokens) {
 
 const FALLBACK_COST = getModelCostPerToken('gpt-4o');
 
-module.exports = { MODEL_COSTS_PER_M, getModelCost, getModelCostPerToken, calculateCost, FALLBACK_COST };
+module.exports = { MODEL_COSTS_PER_M, getModelCost, getModelCostPerToken, calculateCost, estimateProviderCost, FALLBACK_COST };

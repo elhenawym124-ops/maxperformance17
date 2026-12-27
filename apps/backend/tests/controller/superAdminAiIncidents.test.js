@@ -1,9 +1,10 @@
 /** The incidents page: real tool switch, real tool status, and no invented numbers. */
 const mockPrisma = {
-  aiFailureLog: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn(), update: jest.fn() },
+  aiFailureLog: { findUnique: jest.fn(), update: jest.fn() },
   company: { findMany: jest.fn() },
   user: { findFirst: jest.fn() },
   $queryRaw: jest.fn(),
+  $queryRawUnsafe: jest.fn(),
 };
 const mockSetToolBlock = jest.fn();
 const mockCreateNotification = jest.fn();
@@ -31,6 +32,16 @@ const call = async (handler, req) => {
   return res;
 };
 
+const ROW = {
+  id: 'i1', company_id: 'c1', company_name: 'شركة', error_type: 'TOOL_EXECUTION_FAILURE', message: 'timeout', at: INCIDENT.createdAt,
+  context: INCIDENT.context, channel: 'staff', tool_name: 'shipment.track', tool: 'shipment_track', category: 'UPSTREAM_TIMEOUT',
+};
+const GROUPS = [
+  { category: 'UPSTREAM_TIMEOUT', channel: 'staff', tool: 'shipment_track', count: 1 },
+  { category: 'UPSTREAM_TIMEOUT', channel: 'whatsapp', tool: 'shipment_track', count: 4 },
+  { category: 'TOOL_REFUSED', channel: 'whatsapp', tool: 'order_lookup', count: 9 },
+];
+
 /** Answers each raw query by the table it reads. */
 const answerSql = ({ blocks = [], calls = [{}] }) =>
   mockPrisma.$queryRaw.mockImplementation(async (strings) => (strings.join('').includes('ai.tool_controls') ? blocks : calls));
@@ -38,8 +49,7 @@ const answerSql = ({ blocks = [], calls = [{}] }) =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockPrisma.aiFailureLog.findUnique.mockResolvedValue(INCIDENT);
-  mockPrisma.aiFailureLog.findMany.mockResolvedValue([INCIDENT]);
-  mockPrisma.aiFailureLog.count.mockResolvedValue(1);
+  mockPrisma.$queryRawUnsafe.mockImplementation(async (sql) => (sql.includes('GROUP BY') ? GROUPS : [ROW]));
   mockPrisma.company.findMany.mockResolvedValue([{ id: 'c1', name: 'شركة' }]);
   answerSql({});
 });
@@ -125,19 +135,52 @@ describe('list', () => {
   test('isolated follows the real switch, and an unmeasured P95 stays empty', async () => {
     answerSql({ blocks: [{ companyId: '*', toolName: 'shipment_track', updatedBy: 'platform:sa' }], calls: [{ p95: null }] });
     const { body } = await call(controller.getIncidents, { user: SUPER });
-    expect(body.data.incidents[0]).toMatchObject({ isolated: true, model: null });
+    expect(body.data.incidents[0]).toMatchObject({ isolated: true, model: null, isTool: true, channel: 'staff' });
     expect(body.data.telemetry.p95LatencyMs).toBeNull();
     expect(body.data.toolBlocks).toEqual([expect.objectContaining({ companyName: 'كل الشركات', byPlatform: true })]);
   });
 
-  test('an old kill-switch note in the log is not a stopped tool', async () => {
-    mockPrisma.aiFailureLog.findMany.mockResolvedValue([
-      { ...INCIDENT, context: JSON.stringify({ toolName: 'shipment.track', isolated: true }) },
-    ]);
-    answerSql({ calls: [{ p95: 812.4 }] });
+  test('totals cover the whole period, and refusals are not counted as failures', async () => {
     const { body } = await call(controller.getIncidents, { user: SUPER });
-    expect(body.data.incidents[0].isolated).toBe(false);
-    expect(body.data.telemetry.p95LatencyMs).toBe(812);
+    expect(body.data.telemetry).toMatchObject({
+      totalIncidents: 5,
+      degradedToolsCount: 1,
+      channelBreakdown: { staff: 1, whatsapp: 4 },
+      categoryBreakdown: { UPSTREAM_TIMEOUT: 5, TOOL_REFUSED: 9 },
+    });
+    expect(body.data.pagination.total).toBe(5);
+
+    const refused = await call(controller.getIncidents, { user: SUPER, query: { category: 'TOOL_REFUSED', channel: 'whatsapp' } });
+    expect(refused.body.data.pagination.total).toBe(9);
+    expect(refused.body.data.telemetry.totalIncidents).toBe(4);
+  });
+
+  test.each([
+    ['the platform', SUPER, null, true],
+    ['the owner', OWNER, 'c1', true],
+    ['an employee', { id: 'e', role: 'AGENT', companyId: 'c1' }, 'c1', false],
+  ])('%s reads only what is theirs', async (_who, user, company, customers) => {
+    await call(controller.getIncidents, { user, query: { companyId: 'c1' } });
+    for (const [, hours, companyId, customerChannels] of mockPrisma.$queryRawUnsafe.mock.calls) {
+      expect([hours, companyId, customerChannels]).toEqual([24, user === SUPER ? 'c1' : company, customers]);
+    }
+  });
+});
+
+describe('a failure on a customer channel', () => {
+  const ID = 'call_00000000-0000-0000-0000-00000000000a';
+
+  test('is stopped by the tool that failed there', async () => {
+    mockPrisma.$queryRaw.mockResolvedValue([{ companyId: 'c1', toolName: 'product.search', errorMessage: 'boom', createdAt: new Date() }]);
+    await call(controller.toggleKillSwitch, { user: SUPER, params: { id: ID }, body: { disableTool: true } });
+    expect(mockSetToolBlock).toHaveBeenCalledWith('product_search', expect.objectContaining({ company_id: 'c1', blocked: true }));
+    expect(mockPrisma.aiFailureLog.findUnique).not.toHaveBeenCalled();
+  });
+
+  test('is closed to another company', async () => {
+    mockPrisma.$queryRaw.mockResolvedValue([{ companyId: 'c1', toolName: 'product.search', createdAt: new Date() }]);
+    const res = await call(controller.getToolStatus, { user: { id: 'o2', role: 'OWNER', companyId: 'c2' }, params: { id: ID } });
+    expect(res.statusCode).toBe(403);
   });
 });
 

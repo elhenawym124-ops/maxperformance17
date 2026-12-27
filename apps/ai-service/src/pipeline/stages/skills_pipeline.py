@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from src.guardrails.input import INPUT_GUARDRAILS
 from src.llm.client import LLMClient, ProviderResponse
 from src.pipeline.save_claim import claims_unsent_save, save_claim_followup
+from src.pipeline.stopped_tool import hand_over_if_promised
 from src.tools.agent_budget import resolve_max_rounds, resolve_max_tool_calls
 from src.pipeline.context import PipelineContext
 from src.pipeline.live_events import LiveReply, emit_live, live_listener
@@ -1780,6 +1781,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
         hooks_to_run.append(AttachmentHook())
     for hook in hooks_to_run:
         await hook.before_reply(ctx, executed)
+    await hand_over_if_promised(ctx, executed)
 
     if getattr(provider_response, "reasoning_content", None) and not getattr(ctx, "reasoning_content", None):
         ctx.reasoning_content = provider_response.reasoning_content

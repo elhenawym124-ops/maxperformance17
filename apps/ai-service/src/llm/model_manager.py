@@ -44,6 +44,12 @@ def is_production_unsafe_model_name(model_name: str) -> bool:
     )
 
 
+def is_daily_limit_reached(key: AiKey) -> bool:
+    """The backend sets ``current_usage`` back to zero every midnight in Cairo. A limit of 0 means none."""
+    limit = int(key.max_requests_per_day or 0)
+    return limit > 0 and int(key.current_usage or 0) >= limit
+
+
 class ModelManagerError(Exception):
     def __init__(self, code: str, message: str, retry_after: float | None = None):
         self.code = code
@@ -484,6 +490,7 @@ class ModelManager:
         async with session.async_session() as db:
             now_mono = time.monotonic()
             cooled_fallback: tuple[float, RoutingResult] | None = None
+            spent_fallback: RoutingResult | None = None
             is_deepseek_flash_family = model_name in (
                 "deepseek-flash",
                 "deepseek-v4-flash",
@@ -582,9 +589,15 @@ class ModelManager:
                                 if cooled_fallback is None or cooldown_until < cooled_fallback[0]:
                                     cooled_fallback = (cooldown_until, candidate)
                                 continue
+                            if is_daily_limit_reached(key):
+                                spent_fallback = spent_fallback or candidate
+                                continue
                             self._rr_cursors[cursor_key] = (start_idx + offset + 1) % len(tier_entries)
                             return candidate
 
+            # Past its daily limit but working: better than leaving a customer without an answer.
+            if spent_fallback is not None:
+                return spent_fallback
             if cooled_fallback is not None:
                 return cooled_fallback[1]
 

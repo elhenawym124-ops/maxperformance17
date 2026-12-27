@@ -2961,6 +2961,8 @@ const flagConversationForHuman = async (req, res) => {
       customerRequest: req.body?.customerRequest ? String(req.body.customerRequest).slice(0, 300) : null,
       targetRole: req.body?.targetRole ? String(req.body.targetRole).slice(0, 60) : null,
       allowStandalone: source === 'tool',
+      // The agent can still help with everything else, so it goes on answering.
+      ...(req.body?.keepAgent === true ? { pauseHours: 0 } : {}),
     });
 
     if (result.reason === 'not_found') {

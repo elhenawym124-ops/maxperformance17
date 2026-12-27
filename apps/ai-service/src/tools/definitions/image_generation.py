@@ -4,10 +4,10 @@ from typing import Any
 
 import structlog
 from agent_framework import FunctionTool
-from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 
-from src.llm.model_manager import ModelManager
+from src.config import get_settings
+from src.tools.backend_client import BackendAPIError, get_backend_client
 
 logger = structlog.get_logger(__name__)
 
@@ -21,86 +21,52 @@ ALLOWED_MODELS = [
     "x-ai/grok-imagine-image-quality",
 ]
 
-ASPECT_RATIOS: dict[str, dict[str, int]] = {
-    "1:1": {"width": 1024, "height": 1024},
-    "16:9": {"width": 1344, "height": 768},
-    "9:16": {"width": 768, "height": 1344},
-    "4:3": {"width": 1152, "height": 896},
-    "3:4": {"width": 896, "height": 1152},
-    "3:2": {"width": 1216, "height": 832},
-}
+ASPECT_RATIOS = ("1:1", "16:9", "9:16", "4:3", "3:4", "3:2")
 
 
 class GenerateSocialImageInput(BaseModel):
     prompt: str = Field(description="Detailed description of the image to generate")
-    model: str = Field(default="google/gemini-3.1-flash-image", description=f"Model to use. Options: {', '.join(ALLOWED_MODELS)}")
-    aspect_ratio: str = Field(default="1:1", description=f"Aspect ratio. Options: {', '.join(ASPECT_RATIOS.keys())}")
+    model: str | None = Field(default=None, description=f"Leave empty to use the company's own quality plan. Options: {', '.join(ALLOWED_MODELS)}")
+    aspect_ratio: str = Field(default="1:1", description=f"Aspect ratio. Options: {', '.join(ASPECT_RATIOS)}")
     style: str | None = Field(default=None, description="Visual style (photorealistic, cinematic, illustration, vector, minimalist, vibrant, dark moody, vintage)")
     negative_prompt: str | None = Field(default=None, description="Things to exclude from the image")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
 async def generate_social_image(input_data: GenerateSocialImageInput) -> dict[str, Any]:
+    """Make the image through the backend, the one place that knows the company's plan and daily limit."""
+    if input_data.model and input_data.model not in ALLOWED_MODELS:
+        return {"status": "error", "message": f"Unsupported model. Choose from: {', '.join(ALLOWED_MODELS)}"}
+    if not input_data.company_id:
+        return {"status": "error", "message": "company_id is required"}
     try:
-        model = input_data.model
-        if model not in ALLOWED_MODELS:
-            return {"status": "error", "message": f"Unsupported model. Choose from: {', '.join(ALLOWED_MODELS)}"}
-
-        mm = ModelManager()
-        key = await mm.get_next_key("OPENROUTER", "")
-        if not key or not key.api_key:
-            return {"status": "error", "message": "No active OpenRouter API key found"}
-
-        client = AsyncOpenAI(
-            base_url="https://openrouter.ai/api/v1",
-            api_key=key.api_key,
-            default_headers={
-                "HTTP-Referer": "https://maxp.online",
-                "X-Title": "MaxP Agent Image Generator",
-            },
+        answer = await get_backend_client().generate_image(
+            input_data.company_id,
+            prompt=input_data.prompt,
+            model=input_data.model,
+            aspectRatio=input_data.aspect_ratio,
+            style=input_data.style,
+            negativePrompt=input_data.negative_prompt,
         )
+    except BackendAPIError as exc:
+        # 403: images are off for this company. 429: today's limit is used up.
+        logger.warning("image_generation_refused", company=input_data.company_id, status=exc.status_code)
+        return {"status": "error", "message": str(exc)}
 
-        system_parts = [
-            "You are a professional social media image designer. Generate a high-quality image.",
-        ]
-        if input_data.style:
-            system_parts.append(f"Style: {input_data.style}.")
-        if input_data.negative_prompt:
-            system_parts.append(f"Avoid: {input_data.negative_prompt}.")
-        system_prompt = " ".join(system_parts)
-
-        dims = ASPECT_RATIOS.get(input_data.aspect_ratio, ASPECT_RATIOS["1:1"])
-
-        response = await client.chat.completions.create(
-            model=model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": input_data.prompt},
-            ],
-            extra_body={"response_format": {"type": "image"}},
-            timeout=120,
-        )
-
-        content = response.choices[0].message.content if response.choices else ""
-        model_used = response.model or model
-
-        logger.info("image_generated", model=model_used, aspect_ratio=input_data.aspect_ratio, company=input_data.company_id)
-
-        return {
-            "status": "success",
-            "image_content": content,
-            "model": model_used,
-            "aspect_ratio": input_data.aspect_ratio,
-            "style": input_data.style,
-            "note": (
-                "The image URL/content is in the image_content field. "
-                "If it's a markdown image (![](...)), extract the URL and send it to the customer. "
-                "If it's a data URL, the image is embedded directly."
-            ),
-        }
-    except Exception as exc:
-        logger.error("image_generation_failed", error=str(exc))
-        return {"status": "error", "message": f"Image generation failed: {str(exc)}"}
+    data = answer.get("data") or {}
+    url = str(data.get("imageUrl") or "")
+    if not url:
+        return {"status": "error", "message": "The model returned no image. Try a clearer description."}
+    if url.startswith("/"):
+        url = f"{get_settings().maxp_api_url.rstrip('/')}{url}"
+    return {
+        "status": "success",
+        "image_url": url,
+        "attachments": [{"type": "image", "url": url}],
+        "model": data.get("model"),
+        "aspect_ratio": input_data.aspect_ratio,
+        "style": input_data.style,
+    }
 
 
 generate_social_image_tool = FunctionTool(
@@ -109,7 +75,7 @@ generate_social_image_tool = FunctionTool(
         "Generate a social media image using AI. "
         "Ask the user for a detailed prompt describing what they want. "
         "Offer to choose model, aspect ratio, and style if they're unsure. "
-        "After generation, share the image URL with the user and ask if they want adjustments."
+        "The image is attached to your reply by itself: ask if they want adjustments."
     ),
     func=generate_social_image,
     input_model=GenerateSocialImageInput,

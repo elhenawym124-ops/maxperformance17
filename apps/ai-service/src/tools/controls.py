@@ -23,7 +23,7 @@ ALL_COMPANIES = "*"
 TOOL_BLOCKED_ERROR = "TOOL_SWITCHED_OFF"
 TOOL_BLOCKED_MESSAGE = (
     "This tool is switched off by the platform team because of a fault. Do not call it again and never claim it ran: "
-    "tell the user this action is unavailable right now."
+    "tell the user this action is unavailable right now. Promise that a person will follow up only if they need one."
 )
 
 _TTL_SECONDS = 30.0

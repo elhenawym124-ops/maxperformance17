@@ -181,6 +181,7 @@ class BackendClient:
         json_body: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
         max_attempts: int | None = None,
+        timeout: float | None = None,
     ) -> dict[str, Any]:
         """Make an HTTP request with error extraction, idempotency protection, and retry logic."""
         client = await self._get_client()
@@ -203,6 +204,7 @@ class BackendClient:
                     params=params,
                     json=json_body,
                     headers=req_headers,
+                    **({"timeout": timeout} if timeout else {}),
                 )
                 if response.is_success:
                     return response.json()  # type: ignore[no-any-return]
@@ -1283,9 +1285,15 @@ class BackendClient:
         customer_id: str | None = None,
         customer_request: str | None = None,
         target_role: str | None = None,
+        keep_agent: bool = False,
     ) -> dict[str, Any]:
-        """Flag a conversation as needing human follow-up (agent-initiated handoff)."""
+        """Flag a conversation as needing human follow-up (agent-initiated handoff).
+
+        The agent stops answering there for a day, unless ``keep_agent`` is set.
+        """
         body: dict[str, Any] = {"companyId": company_id, "reason": reason}
+        if keep_agent:
+            body["keepAgent"] = True
         if customer_id:
             body["customerId"] = customer_id
         if customer_request:
@@ -1296,6 +1304,19 @@ class BackendClient:
             "POST",
             f"/api/v1/conversations/{conversation_id}/flag-human",
             json_body=body,
+        )
+
+    async def generate_image(self, company_id: str, **brief: Any) -> dict[str, Any]:
+        """Make an image under the company's own plan and daily limit.
+
+        One attempt only: a second one would be paid for again.
+        """
+        return await self._request(
+            "POST",
+            "/api/v1/ai-image/generate",
+            json_body={"companyId": company_id, **{k: v for k, v in brief.items() if v}},
+            max_attempts=1,
+            timeout=200.0,
         )
 
     async def notify_knowledge_question(

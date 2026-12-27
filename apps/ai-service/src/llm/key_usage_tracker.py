@@ -540,6 +540,7 @@ async def record_key_usage_to_db(
     now_iso = datetime.now(UTC).isoformat()
     key_name = key_id
     alert_payload: dict[str, Any] | None = None
+    limit_reached = 0
 
     try:
         from sqlalchemy import select
@@ -589,6 +590,9 @@ async def record_key_usage_to_db(
 
                 key_row.usage = json.dumps(data)
                 key_row.current_usage = int(key_row.current_usage or 0) + 1
+                limit = int(key_row.max_requests_per_day or 0)
+                # Exactly at the limit, so the notice goes out once a day.
+                limit_reached = limit if limit > 0 and key_row.current_usage == limit else 0
 
                 # Proactive 80% budget warning if initial_balance_usd is configured
                 init_bal = data.get("initial_balance_usd")
@@ -632,6 +636,15 @@ async def record_key_usage_to_db(
             await db.commit()
     except Exception as exc:
         logger.warning("key_usage_persist_failed", key_id=key_id, error=str(exc)[:180])
+
+    if limit_reached:
+        await emit_quota_alert(
+            dedupe_key=f"daylimit:{key_id}",
+            severity="medium",
+            title=f"المفتاح {key_name} وصل لحده اليومي",
+            message=f"نفّذ {limit_reached} طلب النهارده. الوكلاء هيستخدموا المفاتيح التانية، ومش هيرجعوا له قبل بكرة إلا لو مفيش غيره.",
+            metadata={"key_id": key_id, "key_name": key_name, "provider": provider, "limit": limit_reached},
+        )
 
     if alert_payload is not None:
         await emit_quota_alert(

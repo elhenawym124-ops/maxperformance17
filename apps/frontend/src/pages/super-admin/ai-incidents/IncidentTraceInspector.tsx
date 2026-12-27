@@ -22,7 +22,7 @@ import {
   AlertDialogTitle,
 } from '../../../components/ui/alert-dialog';
 import { Button } from '../../../components/ui/button';
-import type { AiIncident } from './IncidentStreamPane';
+import { incidentTitle, type AiIncident } from './IncidentStreamPane';
 import { errorText, incidentsApi, type ToolStatus } from './incidentsApi';
 
 interface IncidentTraceInspectorProps {
@@ -127,8 +127,8 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
       <div className="p-4 border-b border-border dark:border-border bg-white dark:bg-muted sticky top-0 z-10 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold text-foreground dark:text-white">
-              {incident.toolName}
+            <span className={`text-xs font-bold text-foreground ${incident.isTool ? 'font-mono' : ''}`}>
+              {incidentTitle(incident)}
             </span>
             {incident.model && (
               <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-muted dark:bg-muted text-foreground dark:text-muted-foreground border border-border dark:border-border">
@@ -152,15 +152,17 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
 
         {/* Operational Trigger Bar (2026 SaaS Actions) */}
         <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border dark:border-border text-xs">
-          <button
-            type="button"
-            onClick={handleCheck}
-            disabled={checking}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 active:scale-[0.97] text-white font-medium shadow-2xs transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <Play className={`h-3 w-3 ${checking ? 'animate-spin' : ''}`} />
-            <span>حالة الأداة بعد العطل</span>
-          </button>
+          {incident.isTool && (
+            <button
+              type="button"
+              onClick={handleCheck}
+              disabled={checking}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 active:scale-[0.97] text-white font-medium shadow-2xs transition-all disabled:opacity-50 cursor-pointer"
+            >
+              <Play className={`h-3 w-3 ${checking ? 'animate-spin' : ''}`} />
+              <span>حالة الأداة بعد العطل</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -172,15 +174,17 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
             <span>إشعار التاجر بالخلل</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setConfirmStop(true)}
-            disabled={stopping || incident.isolated}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-destructive/40 bg-card text-destructive text-xs font-medium transition-all active:scale-[0.97] cursor-pointer hover:bg-destructive/10 disabled:opacity-50 disabled:cursor-default"
-          >
-            <Shield className="h-3 w-3" />
-            <span>{incident.isolated ? 'الأداة موقوفة' : 'إيقاف الأداة'}</span>
-          </button>
+          {incident.isTool && (
+            <button
+              type="button"
+              onClick={() => setConfirmStop(true)}
+              disabled={stopping || incident.isolated}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-destructive/40 bg-card text-destructive text-xs font-medium transition-all active:scale-[0.97] cursor-pointer hover:bg-destructive/10 disabled:opacity-50 disabled:cursor-default"
+            >
+              <Shield className="h-3 w-3" />
+              <span>{incident.isolated ? 'الأداة موقوفة' : 'إيقاف الأداة'}</span>
+            </button>
+          )}
         </div>
 
         {notice && (
@@ -258,7 +262,7 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
         </div>
 
         {/* Section 3: Tool Payload Inspector */}
-        <div className="space-y-1.5">
+        {incident.isTool && <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground dark:text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Code2 className="h-3.5 w-3.5 text-info" />
@@ -269,11 +273,11 @@ export const IncidentTraceInspector: React.FC<IncidentTraceInspectorProps> = ({
             </span>
           </div>
           <div className="rounded-xl border border-border dark:border-border bg-muted dark:bg-black p-3.5 text-muted-foreground font-mono text-[11px] overflow-x-auto dir-ltr text-left leading-relaxed">
-            <pre className="whitespace-pre-wrap">
+            <pre dir="ltr" className="whitespace-pre-wrap">
               {JSON.stringify(incident.arguments, null, 2)}
             </pre>
           </div>
-        </div>
+        </div>}
 
         {/* Section 4: Stack Trace (if available) */}
         {incident.stack && (

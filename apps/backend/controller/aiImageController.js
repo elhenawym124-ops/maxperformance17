@@ -40,7 +40,7 @@ async function getDailyUsage(prisma, companyId) {
   today.setHours(0, 0, 0, 0);
   const rows = await prisma.$queryRawUnsafe(
     `SELECT COUNT(*)::int as count FROM public.ai_provider_logs
-     WHERE "companyId" = $1 AND scope = 'image_generation' AND "createdAt" >= $2`,
+     WHERE "companyId" = $1 AND scope = 'image_generation' AND action = 'generation_success' AND "createdAt" >= $2`,
     companyId, today
   );
   return rows?.[0]?.count || 0;
@@ -59,18 +59,19 @@ async function getOpenRouterKey() {
   throw new Error("OPENROUTER_API_KEY not found in ai_keys table");
 }
 
-async function writeProviderLog({ companyId, keyId, keyName, action, status, latencyMs, model, message }) {
+async function writeProviderLog({ companyId, keyId, keyName, action, status, latencyMs, model, message, cost }) {
   try {
     const prisma = getPrisma();
     const id = crypto.randomUUID();
     await prisma.$executeRawUnsafe(
-      `INSERT INTO public.ai_provider_logs (id, provider, "keyId", "keyName", "companyId", scope, action, status, "latencyMs", model, message, "createdAt")
-       VALUES ($1, 'OPENROUTER', $2, $3, $4, 'image_generation', $5, $6, $7, $8, $9, NOW())`,
+      `INSERT INTO public.ai_provider_logs (id, provider, "keyId", "keyName", "companyId", scope, action, status, "latencyMs", model, message, metadata, "createdAt")
+       VALUES ($1, 'OPENROUTER', $2, $3, $4, 'image_generation', $5, $6, $7, $8, $9, $10, NOW())`,
       id, keyId || null, keyName || null, companyId || null,
       action, status,
       latencyMs != null ? Math.round(latencyMs) : null,
       model || null,
-      message || null
+      message || null,
+      Number.isFinite(cost) ? JSON.stringify({ cost }) : null
     );
   } catch (e) {
     console.error("❌ [AI-IMAGE] Failed to write log:", e.message);
@@ -111,8 +112,10 @@ function normalizeImageUrl(imgUrl) {
 }
 
 exports.generateImage = async (req, res) => {
+  const companyId = req.user?.companyId;
+  let startTime = 0;
+  let key = {};
   try {
-    const companyId = req.user?.companyId;
     let { prompt, model, aspectRatio = "1:1", style, negativePrompt, size, quality, productImage, referenceImage, productImageUrl, referenceImageUrl, n } = req.body;
 
     productImage = normalizeImageUrl(productImage || productImageUrl);
@@ -145,8 +148,9 @@ exports.generateImage = async (req, res) => {
       return res.status(400).json({ success: false, message: "موديل غير مدعوم" });
     }
 
-    const { apiKey, keyId, keyName } = await getOpenRouterKey();
-    const startTime = Date.now();
+    key = await getOpenRouterKey();
+    const { apiKey, keyId, keyName } = key;
+    startTime = Date.now();
 
     const systemPrompt = [
       "You are a professional social media image designer. Your ONLY output MUST be a valid image. NEVER return text descriptions.",
@@ -260,10 +264,11 @@ exports.generateImage = async (req, res) => {
 
     writeProviderLog({
       companyId, keyId, keyName,
-      action: imageUrl ? 'generation_success' : 'generation_success',
+      action: 'generation_success',
       status: 'success',
       latencyMs,
       model: usedModel,
+      cost: result?.usage?.cost,
     });
 
     if (!imageUrl && !rawImages.length) {
@@ -316,11 +321,11 @@ exports.generateImage = async (req, res) => {
       },
     });
   } catch (error) {
-    const elapsed = typeof startTime === 'number' ? Date.now() - startTime : 0;
+    const elapsed = startTime ? Date.now() - startTime : 0;
     const status = error.response?.status || 500;
     const detail = error.response?.data?.error?.message || error.message;
     writeProviderLog({
-      companyId, keyId, keyName,
+      companyId, keyId: key.keyId, keyName: key.keyName,
       action: 'generation_failed',
       status: 'failed',
       latencyMs: elapsed,
@@ -518,15 +523,18 @@ exports.getModels = async (req, res) => {
 };
 
 exports.generateCaption = async (req, res) => {
+  const companyId = req.user?.companyId;
+  let startTime = 0;
+  let key = {};
   try {
-    const companyId = req.user?.companyId;
     const { structured, brandVoice = "" } = req.body;
     if (!structured) {
       return res.status(400).json({ success: false, message: "البيانات المنظمة مطلوبة" });
     }
 
-    const { apiKey, keyId, keyName } = await getOpenRouterKey();
-    const startTime = Date.now();
+    key = await getOpenRouterKey();
+    const { apiKey, keyId, keyName } = key;
+    startTime = Date.now();
 
     const system = [
       "You are a social media copywriter for Arabic brands.",
@@ -595,20 +603,21 @@ exports.generateCaption = async (req, res) => {
     const latencyMs = Date.now() - startTime;
     writeProviderLog({
       companyId, keyId, keyName,
-      action: 'generation_success',
+      action: 'caption_success',
       status: 'success',
       latencyMs,
       model: "google/gemini-3.1-flash-lite",
+      cost: resp.data?.usage?.cost,
     });
 
     return res.json({ success: true, data: result });
   } catch (error) {
-    const elapsed = typeof startTime === 'number' ? Date.now() - startTime : 0;
+    const elapsed = startTime ? Date.now() - startTime : 0;
     const status = error.response?.status || 500;
     const detail = error.response?.data?.error?.message || error.message;
     writeProviderLog({
-      companyId, keyId, keyName,
-      action: 'generation_failed',
+      companyId, keyId: key.keyId, keyName: key.keyName,
+      action: 'caption_failed',
       status: 'failed',
       latencyMs: elapsed,
       model: "google/gemini-3.1-flash-lite",
@@ -688,6 +697,7 @@ Guidelines:
       status: 'success',
       latencyMs,
       model: "google/gemini-3.1-flash-lite",
+      cost: resp.data?.usage?.cost,
     });
 
     return res.json({

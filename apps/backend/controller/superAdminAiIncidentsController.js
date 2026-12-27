@@ -1,8 +1,10 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const inboxNotificationService = require('../services/inboxNotificationService');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+const { CUSTOMER_REPLY_FAILED, listFailures, findFailure, recordToolIncident } = require('../services/aiIncidentsService');
 
 const ALL_COMPANIES = '*';
+const HOURS = { '1h': 1, '24h': 24, '7d': 7 * 24, '30d': 30 * 24 };
 const COMPANY_ADMIN_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER']);
 
 const isSuperAdminUser = (req) => req.user?.role === 'SUPER_ADMIN';
@@ -11,14 +13,6 @@ const canManageTools = (req) =>
 
 /** The name agents know a tool by, whichever way it was written down. */
 const canonicalToolName = (name) => String(name || '').trim().replace(/\./g, '_').toLowerCase();
-
-const parseContext = (incident) => {
-  try {
-    return incident.context ? JSON.parse(incident.context) : {};
-  } catch {
-    return {};
-  }
-};
 
 /** Tools that are really switched off, read from the table the agents obey. */
 async function listToolBlocks(prisma, companyId = null) {
@@ -36,14 +30,14 @@ async function listToolBlocks(prisma, companyId = null) {
 }
 
 /** Real 95th percentile of the failing tools' calls. Null when nothing was measured. */
-async function readToolP95(prisma, { companyIds, toolNames, since }) {
-  if (!companyIds.length || !toolNames.length) return null;
+async function readToolP95(prisma, { companyId, toolNames, hours }) {
+  if (!toolNames.length) return null;
   try {
     const rows = await prisma.$queryRaw`
       SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95
       FROM ai.tool_calls
-      WHERE company_id = ANY(${companyIds}::text[])
-        AND created_at >= ${since}
+      WHERE (${companyId}::text IS NULL OR company_id = ${companyId}::text)
+        AND created_at >= now() - make_interval(hours => ${hours}::int)
         AND replace(lower(tool_name), '.', '_') = ANY(${toolNames}::text[])
         AND latency_ms IS NOT NULL
     `;
@@ -56,8 +50,8 @@ async function readToolP95(prisma, { companyIds, toolNames, since }) {
 }
 
 /** The incident, if this user may act on it. Answers the request itself otherwise. */
-async function loadManagedIncident(req, res, prisma) {
-  const incident = await prisma.aiFailureLog.findUnique({ where: { id: req.params.id } });
+async function loadManagedIncident(req, res) {
+  const incident = await findFailure(req.params.id);
   if (!incident) {
     res.status(404).json({ success: false, error: 'البلاغ غير موجود' });
     return null;
@@ -69,88 +63,16 @@ async function loadManagedIncident(req, res, prisma) {
   return incident;
 }
 
-/**
- * Record an AI Agent / Tool incident into the persistent ledger
- */
-async function recordToolIncident({
-  companyId,
-  conversationId = null,
-  customerId = null,
-  errorType = 'TOOL_EXECUTION_FAILURE',
-  errorMessage,
-  toolName = null,
-  toolArguments = null,
-  agentId = null,
-  model = null,
-  latencyMs = 0,
-  userMessage = null,
-  category = 'SYSTEM_ERROR',
-  stack = null,
-}) {
-  try {
-    const prisma = getSharedPrismaClient();
-    if (!companyId) return null;
-
-    const structuredContext = {
-      toolName: toolName || 'unknown_tool',
-      arguments: toolArguments || {},
-      userMessage: userMessage ? String(userMessage).slice(0, 500) : null,
-      category: category || categorizeError(errorMessage),
-      agentId: agentId || 'executive-assistant-agent',
-      model: model || null,
-      latencyMs: Number(latencyMs) || 0,
-      stack: stack ? String(stack).slice(0, 1000) : null,
-      resolved: false,
-    };
-
-    const incident = await prisma.aiFailureLog.create({
-      data: {
-        companyId: String(companyId),
-        conversationId: conversationId ? String(conversationId) : null,
-        customerId: customerId ? String(customerId) : null,
-        errorType: String(errorType),
-        errorMessage: String(errorMessage || 'Unknown tool failure').slice(0, 1000),
-        context: JSON.stringify(structuredContext),
-      },
-    });
-
-    return incident;
-  } catch (err) {
-    console.error('[AI-INCIDENTS] Failed to record incident:', err.message);
-    return null;
-  }
-}
-
-/**
- * Categorize error into operational failure modes (2026 Observability standard)
- */
-function categorizeError(message = '') {
-  const m = String(message).toLowerCase();
-  if (m.includes('auth') || m.includes('token') || m.includes('unauthorized') || m.includes('401') || m.includes('forbidden') || m.includes('403') || m.includes('key')) {
-    return 'AUTH_FAIL';
-  }
-  if (m.includes('timeout') || m.includes('timed out') || m.includes('504') || m.includes('econnreset') || m.includes('etimedout')) {
-    return 'UPSTREAM_TIMEOUT';
-  }
-  if (m.includes('validation') || m.includes('schema') || m.includes('required') || m.includes('pydantic') || m.includes('invalid argument')) {
-    return 'SCHEMA_MISMATCH';
-  }
-  if (m.includes('policy') || m.includes('limit') || m.includes('budget') || m.includes('exceeded') || m.includes('cap') || m.includes('permission')) {
-    return 'POLICY_BLOCKED';
-  }
-  return 'SYSTEM_ERROR';
-}
-
 /** Adds the company name each switched-off tool belongs to. */
-async function nameToolBlocks(prisma, blocks, companyMap) {
-  const missing = [...new Set(blocks.map((b) => b.companyId))].filter((id) => id !== ALL_COMPANIES && !companyMap.has(id));
-  const extra = missing.length
-    ? await prisma.company.findMany({ where: { id: { in: missing } }, select: { id: true, name: true } })
+async function nameToolBlocks(prisma, blocks) {
+  const ids = [...new Set(blocks.map((b) => b.companyId))].filter((id) => id !== ALL_COMPANIES);
+  const companies = ids.length
+    ? await prisma.company.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
     : [];
-  const names = new Map([...companyMap, ...extra.map((c) => [c.id, c])]);
+  const names = new Map(companies.map((c) => [c.id, c.name]));
   return blocks.map((b) => ({
     companyId: b.companyId,
-    companyName: b.companyId === ALL_COMPANIES ? 'كل الشركات' : names.get(b.companyId)?.name || b.companyId,
+    companyName: b.companyId === ALL_COMPANIES ? 'كل الشركات' : names.get(b.companyId) || b.companyId,
     toolName: b.toolName,
     byPlatform: String(b.updatedBy || '').startsWith('platform:'),
     updatedAt: b.updatedAt,
@@ -163,181 +85,61 @@ async function nameToolBlocks(prisma, blocks, companyMap) {
 async function getIncidents(req, res) {
   try {
     const prisma = getSharedPrismaClient();
-    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
-    const userCompanyId = req.user?.companyId;
-
-    const {
-      page = 1,
-      limit = 30,
-      timeHorizon = '24h',
-      category,
-      companyId,
-      agentId,
-      toolName,
-      search,
-    } = req.query;
+    const isSuperAdmin = isSuperAdminUser(req);
+    const { page = 1, limit = 30, timeHorizon = '24h', category, channel, companyId, search } = req.query;
+    const company = isSuperAdmin ? (companyId ? String(companyId) : null) : req.user?.companyId || null;
+    if (!isSuperAdmin && !company) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const take = Math.min(100, Math.max(1, parseInt(limit, 10) || 30));
-    const skip = (pageNum - 1) * take;
+    const take = Math.min(300, Math.max(1, parseInt(limit, 10) || 30));
+    const hours = HOURS[timeHorizon] || HOURS['24h'];
 
-    // Time horizon calculation
-    const now = new Date();
-    let since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    if (timeHorizon === '1h') since = new Date(now.getTime() - 60 * 60 * 1000);
-    else if (timeHorizon === '7d') since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    else if (timeHorizon === '30d') since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-    const where = {
-      createdAt: { gte: since },
-    };
-
-    if (isSuperAdmin) {
-      if (companyId) where.companyId = String(companyId);
-    } else {
-      if (!userCompanyId) {
-        return res.status(401).json({ success: false, error: 'Authentication required' });
-      }
-      where.companyId = String(userCompanyId);
-    }
-
-    const [rawLogs, totalCount] = await Promise.all([
-      prisma.aiFailureLog.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
+    const [found, blocks] = await Promise.all([
+      listFailures({
+        hours,
+        companyId: company,
+        // What customers asked for is for the people who run the company, not for every employee.
+        customerChannels: canManageTools(req),
+        category: category && category !== 'ALL' ? String(category) : null,
+        channel: channel && channel !== 'ALL' ? String(channel) : null,
+        search: search ? String(search).trim().slice(0, 100) || null : null,
         take,
-        skip,
+        skip: (pageNum - 1) * take,
       }),
-      prisma.aiFailureLog.count({ where }),
+      listToolBlocks(prisma, company),
     ]);
-
-    // Enrich with company names
-    const companyIds = [...new Set(rawLogs.map((l) => l.companyId).filter(Boolean))];
-    const companies = await prisma.company.findMany({
-      where: { id: { in: companyIds } },
-      select: {
-        id: true,
-        name: true,
-        logo: true,
-        businessSpecialty: { select: { nameAr: true, nameEn: true } },
-      },
-    });
-    const companyMap = new Map(companies.map((c) => [c.id, c]));
-
-    const blocks = await listToolBlocks(prisma, isSuperAdmin ? null : String(userCompanyId));
     const blockedKeys = new Set(blocks.map((b) => `${b.companyId}|${b.toolName}`));
 
-    // Parse and structure telemetry
-    const incidents = rawLogs.map((log) => {
-      let parsedContext = {};
-      try {
-        parsedContext = log.context ? JSON.parse(log.context) : {};
-      } catch {
-        parsedContext = { raw: log.context };
-      }
-
-      const comp = companyMap.get(log.companyId);
-      const cat = parsedContext.category || categorizeError(log.errorMessage);
-
-      return {
-        id: log.id,
-        companyId: log.companyId,
-        companyName: comp?.name || `شركة #${log.companyId.slice(0, 8)}`,
-        companySpecialty: comp?.businessSpecialty?.nameAr || comp?.businessSpecialty?.nameEn || null,
-        conversationId: log.conversationId,
-        errorType: log.errorType,
-        errorMessage: log.errorMessage,
-        createdAt: log.createdAt,
-        category: cat,
-        toolName: parsedContext.toolName || 'system_call',
-        arguments: parsedContext.arguments || {},
-        userMessage: parsedContext.userMessage || null,
-        agentId: parsedContext.agentId || 'executive-assistant-agent',
-        model: parsedContext.model || null,
-        latencyMs: parsedContext.latencyMs || 0,
-        stack: parsedContext.stack || null,
-        resolved: Boolean(parsedContext.resolved),
-        isolated: [ALL_COMPANIES, log.companyId].some((id) =>
-          blockedKeys.has(`${id}|${canonicalToolName(parsedContext.toolName)}`)),
-      };
-    });
-
-    // Apply in-memory secondary filters if provided
-    let filteredIncidents = incidents;
-    if (category && category !== 'ALL') {
-      filteredIncidents = filteredIncidents.filter((i) => i.category === category);
-    }
-    if (agentId) {
-      filteredIncidents = filteredIncidents.filter((i) => i.agentId === agentId);
-    }
-    if (toolName) {
-      filteredIncidents = filteredIncidents.filter((i) => i.toolName.toLowerCase().includes(toolName.toLowerCase()));
-    }
-    if (search) {
-      const q = search.toLowerCase();
-      filteredIncidents = filteredIncidents.filter(
-        (i) =>
-          i.toolName.toLowerCase().includes(q) ||
-          i.companyName.toLowerCase().includes(q) ||
-          (i.errorMessage && i.errorMessage.toLowerCase().includes(q))
-      );
-    }
-
-    // Telemetry Aggregate Calculations (Hard Telemetry for Cockpit Header)
-    const p95Latency = await readToolP95(prisma, {
-      companyIds,
-      toolNames: [...new Set(incidents.map((i) => canonicalToolName(i.toolName)))],
-      since,
-    });
-
-    const toolFrequencies = {};
-    for (const inc of incidents) {
-      toolFrequencies[inc.toolName] = (toolFrequencies[inc.toolName] || 0) + 1;
-    }
-    const topDegradedTools = Object.entries(toolFrequencies)
-      .map(([name, count]) => ({ toolName: name, failureCount: count }))
-      .sort((a, b) => b.failureCount - a.failureCount)
-      .slice(0, 5);
-
-    const categoryBreakdown = {
-      AUTH_FAIL: 0,
-      UPSTREAM_TIMEOUT: 0,
-      SCHEMA_MISMATCH: 0,
-      POLICY_BLOCKED: 0,
-      SYSTEM_ERROR: 0,
-    };
-    for (const inc of incidents) {
-      if (categoryBreakdown[inc.category] !== undefined) {
-        categoryBreakdown[inc.category]++;
-      } else {
-        categoryBreakdown.SYSTEM_ERROR++;
-      }
-    }
+    const [toolBlocks, p95LatencyMs] = await Promise.all([
+      nameToolBlocks(prisma, blocks),
+      readToolP95(prisma, { companyId: company, toolNames: found.tools.map((t) => t.toolName), hours }),
+    ]);
 
     return res.json({
       success: true,
       data: {
-        incidents: filteredIncidents,
-        toolBlocks: await nameToolBlocks(prisma, blocks, companyMap),
-        pagination: {
-          total: totalCount,
-          page: pageNum,
-          limit: take,
-          totalPages: Math.ceil(totalCount / take),
-        },
+        incidents: found.incidents.map(({ tool, ...incident }) => ({
+          ...incident,
+          isolated: [ALL_COMPANIES, incident.companyId].some((id) => blockedKeys.has(`${id}|${tool}`)),
+        })),
+        toolBlocks,
+        pagination: { total: found.listed, page: pageNum, limit: take, totalPages: Math.ceil(found.listed / take) },
         telemetry: {
-          totalIncidents: totalCount,
-          p95LatencyMs: p95Latency,
-          degradedToolsCount: Object.keys(toolFrequencies).length,
-          topDegradedTools,
-          categoryBreakdown,
+          totalIncidents: found.faults,
+          p95LatencyMs,
+          degradedToolsCount: found.tools.length,
+          topDegradedTools: found.tools.slice(0, 5),
+          categoryBreakdown: found.categories,
+          channelBreakdown: found.channels,
           timeHorizon,
         },
       },
     });
   } catch (error) {
     console.error('[AI-INCIDENTS] getIncidents error:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: 'تعذر تحميل الأعطال' });
   }
 }
 
@@ -348,10 +150,10 @@ async function getIncidents(req, res) {
 async function getToolStatus(req, res) {
   try {
     const prisma = getSharedPrismaClient();
-    const incident = await loadManagedIncident(req, res, prisma);
+    const incident = await loadManagedIncident(req, res);
     if (!incident) return undefined;
 
-    const toolName = canonicalToolName(parseContext(incident).toolName);
+    const toolName = canonicalToolName(incident.toolName);
     const rows = await prisma.$queryRaw`
       SELECT count(*) FILTER (WHERE status = 'success')::int AS "okCount",
              count(*) FILTER (WHERE status <> 'success')::int AS "failedCount",
@@ -393,12 +195,11 @@ async function notifyTenant(req, res) {
     const { note } = req.body;
     const prisma = getSharedPrismaClient();
 
-    const incident = await loadManagedIncident(req, res, prisma);
+    const incident = await loadManagedIncident(req, res);
     if (!incident) return undefined;
 
-    const parsedContext = parseContext(incident);
-    const toolName = parsedContext.toolName || 'أداة تشغيلية';
-    const category = parsedContext.category || 'SYSTEM_ERROR';
+    const replyFailed = incident.errorType === CUSTOMER_REPLY_FAILED;
+    const toolName = incident.toolName || 'أداة تشغيلية';
 
     // Find company admin user
     const companyAdmin = await prisma.user.findFirst({
@@ -406,10 +207,12 @@ async function notifyTenant(req, res) {
       select: { id: true, email: true, firstName: true, lastName: true },
     });
 
-    const alertTitle = `تنبيه تكامل ذكي: تعطل استدعاء [${toolName}]`;
+    const alertTitle = replyFailed ? 'عميل ماوصلهوش رد من الوكيل' : `تنبيه تكامل ذكي: تعطل استدعاء [${toolName}]`;
     const alertBody =
       note ||
-      `لاحظت منصة MaxP تعذر تنفيذ الوكيل الذكي للأداة (${toolName}) في متجرك بسبب (${category}). يرجى التحقق من صحة ربط الحساب وتجديد صلاحيات المفاتيح أو مراجعة الدعم الفني.`;
+      (replyFailed
+        ? 'الوكيل ماقدرش يرد على عميل. راجع المحادثات اللي محتاجة متابعة في صندوق الرسائل.'
+        : `لاحظت منصة MaxP تعذر تنفيذ الوكيل الذكي للأداة (${toolName}) في متجرك. يرجى التحقق من صحة ربط الحساب وتجديد صلاحيات المفاتيح أو مراجعة الدعم الفني.`);
 
     if (!companyAdmin) {
       return res.status(404).json({ success: false, error: 'الشركة دي مالهاش مدير مسجل، فالتنبيه ماتبعتش' });
@@ -422,7 +225,7 @@ async function notifyTenant(req, res) {
       alertBody,
       null,
       null,
-      { incidentId: id, toolName, category }
+      { incidentId: id, toolName }
     );
 
     return res.json({
@@ -485,14 +288,14 @@ async function applyToolBlock(req, res, { companyId, toolName, blocked, reason }
 async function toggleKillSwitch(req, res) {
   try {
     const { disableTool, allCompanies } = req.body || {};
-    const incident = await loadManagedIncident(req, res, getSharedPrismaClient());
+    const incident = await loadManagedIncident(req, res);
     if (!incident) return undefined;
     if (allCompanies && !isSuperAdminUser(req)) {
       return res.status(403).json({ success: false, error: 'إيقاف الأداة عن كل الشركات للسوبر أدمن بس' });
     }
     const change = {
       companyId: allCompanies ? ALL_COMPANIES : incident.companyId,
-      toolName: canonicalToolName(parseContext(incident).toolName),
+      toolName: canonicalToolName(incident.toolName),
       blocked: Boolean(disableTool),
       reason: incident.errorMessage ? String(incident.errorMessage).slice(0, 500) : null,
     };

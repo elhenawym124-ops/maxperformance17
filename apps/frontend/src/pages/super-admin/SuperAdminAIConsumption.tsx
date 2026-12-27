@@ -30,10 +30,20 @@ type Summary = {
   failedCount: number;
   errorRate: number;
   periodDays: number;
+  /** When costs started to be recorded, if that is inside the period. */
+  costSince: string | null;
+  unpriced: Array<{ model: string; count: number }>;
+};
+
+type Consumption = {
+  summary: Summary;
+  modelDistribution: Array<{ model: string; count: number; pct: number }>;
+  companies: CompanyConsumption[];
 };
 
 const EMPTY_SUMMARY: Summary = {
   totalCost: 0, totalRequests: 0, activeCompanies: 0, failedCount: 0, errorRate: 0, periodDays: 30,
+  costSince: null, unpriced: [],
 };
 
 function CostBar({ cost, max }: { cost: number; max: number }) {
@@ -61,20 +71,18 @@ const SuperAdminAIConsumption: React.FC = () => {
   const [sortBy, setSortBy] = useState<"cost" | "requests" | "tokens" | "name">("cost");
   const [page, setPage] = useState(0);
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["super-admin", "ai-consumption", days],
     queryFn: async () => {
-      try {
-        const res = await apiClient.get("/super-admin/ai/company-consumption", { params: { days } });
-        return res.data;
-      } catch { return null; }
+      const res = await apiClient.get<Consumption>("/super-admin/ai/company-consumption", { params: { days } });
+      return res.data;
     },
     staleTime: 60_000,
   });
 
   const summary: Summary = data?.summary || { ...EMPTY_SUMMARY, periodDays: Number(days) || 30 };
-  const modelDistribution: Array<{ model: string; count: number; pct: number }> = Array.isArray(data?.modelDistribution) ? data.modelDistribution : [];
-  const companies: CompanyConsumption[] = Array.isArray(data?.companies) ? data.companies : [];
+  const modelDistribution = data?.modelDistribution ?? [];
+  const companies = useMemo(() => data?.companies ?? [], [data]);
 
   const filtered = useMemo(() => {
     if (!searchTerm) return companies;
@@ -132,12 +140,19 @@ const SuperAdminAIConsumption: React.FC = () => {
             </SelectContent>
           </Select>
 
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading} className="h-8 gap-1.5 text-xs shadow-2xs">
-            <RefreshCw className={`size-3.5 ${isLoading ? "animate-spin text-primary" : ""}`} />
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching} className="h-8 gap-1.5 text-xs shadow-2xs">
+            <RefreshCw className={`size-3.5 ${isFetching ? "animate-spin text-primary" : ""}`} />
             <span>تحديث</span>
           </Button>
         </div>
       </div>
+
+      {isError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
+          <span>تعذر تحميل الاستهلاك</span>
+          <Button variant="outline" size="sm" onClick={() => refetch()} className="h-7 text-xs">إعادة المحاولة</Button>
+        </div>
+      )}
 
       {/* Telemetry Ribbon */}
       <div className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden">
@@ -148,7 +163,9 @@ const SuperAdminAIConsumption: React.FC = () => {
               <DollarSign className="size-3.5 text-success" />
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-foreground">{formatMoney(summary.totalCost)}</div>
-            <p className="text-[10px] text-muted-foreground font-mono">خلال {days} يوماً</p>
+            <p className="text-[10px] text-muted-foreground">
+              {summary.costSince ? `من ${new Date(summary.costSince).toLocaleDateString("ar-EG")}` : `خلال ${days} يوماً`}
+            </p>
           </div>
           <div className="p-3.5 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
@@ -176,6 +193,15 @@ const SuperAdminAIConsumption: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {summary.unpriced.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border/70 bg-card px-3.5 py-2.5 text-xs text-muted-foreground">
+          <span className="font-semibold text-foreground">مش محسوب في التكلفة</span>
+          {summary.unpriced.map((m) => (
+            <span key={m.model} className="font-mono tabular-nums" dir="ltr">{m.model} · {formatNumber(m.count)}</span>
+          ))}
+        </div>
+      )}
 
       {/* Model Distribution */}
       <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-xs space-y-2.5">
@@ -236,7 +262,7 @@ const SuperAdminAIConsumption: React.FC = () => {
                 <tr key={c.id} className="hover:bg-muted/15 transition-colors">
                   <td className="px-4 py-3">
                     <div className="font-semibold text-foreground text-xs">{c.name}</div>
-                    <div className="text-[10px] text-muted-foreground font-mono">ID: {c.id}</div>
+                    {c.id !== "platform" && <div className="text-[10px] text-muted-foreground font-mono">ID: {c.id}</div>}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">

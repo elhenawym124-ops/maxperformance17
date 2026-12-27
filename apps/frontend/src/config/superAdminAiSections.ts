@@ -47,7 +47,7 @@ export const AI_SECTIONS: AiSection[] = [
     label: "الجودة والأعطال",
     icon: ShieldAlert,
     tabs: [
-      { path: "/super-admin/ai-incidents", label: "أعطال الأدوات" },
+      { path: "/super-admin/ai-incidents", label: "أعطال الوكلاء" },
       { path: "/super-admin/ai-hub?tab=platform-requests", label: "طلبات المنصة" },
     ],
   },

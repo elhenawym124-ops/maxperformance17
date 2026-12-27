@@ -5,20 +5,21 @@ export interface AiIncident {
   id: string;
   companyId: string;
   companyName: string;
-  companySpecialty?: string | null;
   conversationId?: string | null;
   errorType: string;
   errorMessage?: string | null;
   createdAt: string;
-  category: 'AUTH_FAIL' | 'UPSTREAM_TIMEOUT' | 'SCHEMA_MISMATCH' | 'POLICY_BLOCKED' | 'SYSTEM_ERROR';
+  category: string;
+  channel: string;
   toolName: string;
+  /** False for a failed reply: there is no tool to stop or to check. */
+  isTool: boolean;
   arguments: Record<string, any>;
   userMessage?: string | null;
-  agentId: string;
+  agentId: string | null;
   model: string | null;
   latencyMs: number;
   stack?: string | null;
-  resolved: boolean;
   isolated?: boolean;
 }
 
@@ -30,32 +31,68 @@ interface IncidentStreamPaneProps {
   onSearchChange: (q: string) => void;
   activeCategory: string;
   onCategoryChange: (cat: string) => void;
+  categories: Record<string, number>;
+  activeChannel: string;
+  onChannelChange: (channel: string) => void;
+  channels: Record<string, number>;
+  onLoadMore?: () => void;
   loading: boolean;
   failed: boolean;
   onRefresh: () => void;
 }
 
+const CHANNEL_LABELS: Record<string, string> = {
+  staff: 'شات الموظفين',
+  whatsapp: 'واتساب',
+  facebook: 'فيسبوك',
+  instagram: 'إنستجرام',
+  telegram: 'تليجرام',
+  web_chat: 'شات الموقع',
+  marketing_studio: 'استوديو التسويق',
+  external_api: 'ربط خارجي',
+};
+export const channelLabel = (channel: string) => CHANNEL_LABELS[channel] || channel;
+
+export const incidentTitle = (incident: AiIncident) =>
+  incident.toolName === 'customer_reply' ? 'عميل ماوصلهوش رد' : incident.toolName;
+
+const FILTERS: Array<[string, string]> = [
+  ['ALL', 'كل الأعطال'],
+  ['UPSTREAM_TIMEOUT', 'مهلة أو اتصال'],
+  ['AUTH_FAIL', 'صلاحية أو ربط'],
+  ['POLICY_BLOCKED', 'رصيد أو حد'],
+  ['SCHEMA_MISMATCH', 'بيانات ناقصة'],
+  ['SYSTEM_ERROR', 'خطأ داخلي'],
+  ['TOOL_REFUSED', 'رفض من الأداة'],
+];
+
+const chip = (active: boolean) =>
+  `flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 transition-transform active:scale-[0.97] ${
+    active ? 'border-foreground bg-foreground font-semibold text-background' : 'border-border/70 bg-card text-foreground'
+  }`;
+
 const CATEGORY_STYLES: Record<string, { label: string; badge: string }> = {
   AUTH_FAIL: {
-    label: 'AUTH_FAIL',
+    label: 'صلاحية أو ربط',
     badge: 'bg-rose-50 dark:bg-destructive/15 text-destructive dark:text-destructive border-destructive/80 dark:border-destructive/60',
   },
   UPSTREAM_TIMEOUT: {
-    label: 'TIMEOUT',
+    label: 'مهلة أو اتصال',
     badge: 'bg-amber-50 dark:bg-warning/15 text-warning dark:text-warning border-warning/80 dark:border-warning/60',
   },
   SCHEMA_MISMATCH: {
-    label: 'SCHEMA',
+    label: 'بيانات ناقصة',
     badge: 'bg-sky-50 dark:bg-info/15 text-info dark:text-info border-info/80 dark:border-info/60',
   },
   POLICY_BLOCKED: {
-    label: 'POLICY',
+    label: 'رصيد أو حد',
     badge: 'bg-purple-50 dark:bg-primary/15 text-primary dark:text-primary border-primary/80 dark:border-primary/60',
   },
   SYSTEM_ERROR: {
-    label: 'SYSTEM',
+    label: 'خطأ داخلي',
     badge: 'bg-slate-100 dark:bg-muted text-foreground dark:text-muted-foreground border-border dark:border-border',
   },
+  TOOL_REFUSED: { label: 'رفض من الأداة', badge: 'bg-card text-muted-foreground border-border/70' },
 };
 
 export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
@@ -66,6 +103,11 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
   onSearchChange,
   activeCategory,
   onCategoryChange,
+  categories,
+  activeChannel,
+  onChannelChange,
+  channels,
+  onLoadMore,
   loading,
   failed,
   onRefresh,
@@ -99,23 +141,20 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
 
         {/* Filter Categories Horizontal Chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 text-[11px]">
-          {['ALL', 'AUTH_FAIL', 'UPSTREAM_TIMEOUT', 'SCHEMA_MISMATCH', 'POLICY_BLOCKED'].map((cat) => {
-            const isActive = activeCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => onCategoryChange(cat)}
-                className={`px-2.5 py-1 rounded-md font-mono transition-all flex-shrink-0 cursor-pointer ${
-                  isActive
-                    ? 'bg-foreground text-background font-semibold shadow-2xs'
-                    : 'bg-white dark:bg-muted border border-border dark:border-border text-foreground dark:text-muted-foreground hover:border-border'
-                }`}
-              >
-                {cat === 'ALL' ? 'الكل' : cat}
-              </button>
-            );
-          })}
+          {['ALL', ...Object.keys(channels).sort((a, b) => channels[b]! - channels[a]!)].map((name) => (
+            <button key={name} type="button" onClick={() => onChannelChange(name)} className={chip(activeChannel === name)}>
+              {name === 'ALL' ? 'كل القنوات' : channelLabel(name)}
+              {name !== 'ALL' && <span className="font-mono tabular-nums opacity-70">{channels[name]}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 text-[11px]">
+          {FILTERS.filter(([name]) => name === 'ALL' || name === activeCategory || categories[name]).map(([name, label]) => (
+            <button key={name} type="button" onClick={() => onCategoryChange(name)} className={chip(activeCategory === name)}>
+              {label}
+              {name !== 'ALL' && <span className="font-mono tabular-nums opacity-70">{categories[name] || 0}</span>}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -132,10 +171,11 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
           incidents.map((inc) => {
             const isSelected = selectedId === inc.id;
             const style = CATEGORY_STYLES[inc.category] || CATEGORY_STYLES.SYSTEM_ERROR!;
-            const timeFormatted = new Date(inc.createdAt).toLocaleTimeString('ar-EG', {
+            const timeFormatted = new Date(inc.createdAt).toLocaleString('ar-EG', {
+              day: 'numeric',
+              month: 'short',
               hour: '2-digit',
               minute: '2-digit',
-              second: '2-digit',
             });
 
             return (
@@ -151,10 +191,11 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`font-mono text-[9px] px-1.5 py-0.5 rounded border font-semibold ${style.badge}`}
+                      className={`text-[10px] px-1.5 py-0.5 rounded border font-semibold ${style.badge}`}
                     >
                       {style.label}
                     </span>
+                    <span className="text-[10px] text-muted-foreground">{channelLabel(inc.channel)}</span>
                     {inc.isolated && (
                       <span className="font-mono text-[9px] px-1.5 py-0.5 rounded border font-semibold bg-destructive/10 text-destructive border-destructive dark:bg-destructive/15 dark:text-destructive">
                         موقوفة
@@ -172,8 +213,8 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
                 </div>
 
                 {/* Tool signature headline */}
-                <div className="font-mono text-xs font-bold text-foreground dark:text-white truncate dir-ltr text-left">
-                  {inc.toolName}()
+                <div className={`truncate text-xs font-bold text-foreground ${inc.isTool ? 'font-mono' : ''}`}>
+                  {incidentTitle(inc)}
                 </div>
 
                 {/* Tenant & Agent Context */}
@@ -182,10 +223,9 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
                     <Building2 className="h-3 w-3 text-muted-foreground flex-shrink-0" />
                     <span className="truncate max-w-[140px]">{inc.companyName}</span>
                   </span>
-                  <span>·</span>
-                  <span className="truncate font-mono text-[10px] text-muted-foreground">
-                    {inc.agentId}
-                  </span>
+                  {inc.agentId && (
+                    <span className="truncate font-mono text-[10px] text-muted-foreground">{inc.agentId}</span>
+                  )}
                 </div>
 
                 {/* Error message snippet */}
@@ -197,6 +237,16 @@ export const IncidentStreamPane: React.FC<IncidentStreamPaneProps> = ({
               </div>
             );
           })
+        )}
+        {onLoadMore && (
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={loading}
+            className="w-full cursor-pointer p-3 text-center text-xs font-semibold text-primary disabled:opacity-50"
+          >
+            عرض المزيد
+          </button>
         )}
       </div>
     </div>

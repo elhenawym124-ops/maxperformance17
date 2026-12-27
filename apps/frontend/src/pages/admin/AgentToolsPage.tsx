@@ -77,9 +77,7 @@ export default function AgentToolsPage({ companyId }: { companyId?: string } = {
     try {
       const [td, ad] = await Promise.all([
         apiRequest<{ success: true; tools: ToolDefinition[] }>("agent/tools", companyId),
-        companyId
-          ? apiRequest<{ success: true; agents: AgentDefinition[] }>("agent-manager/agents", companyId)
-          : { success: true as const, agents: [] as AgentDefinition[] },
+        apiRequest<{ success: true; agents: AgentDefinition[] }>("agent-manager/agents", companyId),
       ]);
       setTools(td.tools || []);
       setAgents(ad.agents || []);

@@ -8,6 +8,7 @@ import hashlib
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
+from weakref import WeakKeyDictionary
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -1617,19 +1618,27 @@ def _skill_group(skill_id: str) -> str:
     return _SKILL_GROUP.get(skill_id, "other")
 
 
+# Kept while the tool exists: there are over two thousand of them.
+_schemas: WeakKeyDictionary[type, dict[str, Any]] = WeakKeyDictionary()
+
+
+def _input_schema(model: Any) -> dict[str, Any] | None:
+    if not hasattr(model, "model_json_schema"):
+        return model if isinstance(model, dict) else None
+    if model not in _schemas:
+        _schemas[model] = model.model_json_schema()
+    return _schemas[model]
+
+
 @router.get("/tools")
 async def list_tools() -> list[dict[str, Any]]:
     """List all available tools from the tool registry."""
     await refresh_controls()
     tools = get_all_tools()
+    # The first time takes seconds, so it runs beside the agents and not in front of them.
+    schemas = await asyncio.to_thread(lambda: [_input_schema(t.input_model) for t in tools])
     result = []
-    for t in tools:
-        schema = None
-        if t.input_model is not None:
-            if hasattr(t.input_model, "model_json_schema"):
-                schema = t.input_model.model_json_schema()
-            elif isinstance(t.input_model, dict):
-                schema = t.input_model
+    for t, schema in zip(tools, schemas, strict=True):
         wording = tool_description(t.name, t.description)
         result.append({
             "name": t.name,
