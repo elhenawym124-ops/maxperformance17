@@ -13,33 +13,45 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 
-class DesktopBridgeStatusInput(BaseModel):
+class _DesktopInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    user_id: str | None = Field(default=None, description="Who is asking (auto-injected, never set it)")
 
 
-class DesktopBrowserOpenInput(BaseModel):
+# Not people: a run that nobody is talking to, or a page that does not say who is.
+_NOBODY = {"", "anonymous", "sandbox-user", "merchant_admin"}
+
+
+def _asker(input_data: _DesktopInput) -> str | None:
+    """The person talking to the agent: the command runs on their computer, never a colleague's."""
+    user_id = str(input_data.user_id or "").strip()
+    return None if user_id in _NOBODY else user_id
+
+
+class DesktopBridgeStatusInput(_DesktopInput):
+    pass
+
+
+class DesktopBrowserOpenInput(_DesktopInput):
     url: str = Field(description="Public HTTP(S) URL to open in the client's isolated desktop browser window")
     profile_id: str = Field(
         default="default",
         description="Isolated browser profile ID (pass client_id for agency clients so cookies/logins stay strictly separated)",
     )
     show: bool = Field(default=True, description="Show the browser window so the operator can watch or complete 2FA")
-    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
-class DesktopBrowserSnapshotInput(BaseModel):
+class DesktopBrowserSnapshotInput(_DesktopInput):
     profile_id: str = Field(default="default", description="Isolated browser profile ID (e.g. client_id)")
     max_text_chars: int = Field(default=4000, ge=500, le=12000, description="Max page text characters to return")
     max_elements: int = Field(default=60, ge=10, le=120, description="Max interactive elements to return")
-    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
-class DesktopBrowserScreenshotInput(BaseModel):
+class DesktopBrowserScreenshotInput(_DesktopInput):
     profile_id: str = Field(default="default", description="Isolated browser profile ID (e.g. client_id)")
-    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
-class DesktopBrowserActInput(BaseModel):
+class DesktopBrowserActInput(_DesktopInput):
     action: Literal["click", "type", "scroll", "wait", "close_profile"] = Field(
         description="Browser interaction action: click | type | scroll | wait | close_profile"
     )
@@ -51,26 +63,23 @@ class DesktopBrowserActInput(BaseModel):
     press_enter: bool = Field(default=False, description="Press Enter after typing (for type)")
     delta_y: int = Field(default=700, ge=-5000, le=5000, description="Vertical scroll pixels (for scroll)")
     ms: int = Field(default=1500, ge=100, le=10000, description="Wait duration in ms (for wait)")
-    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
-class DesktopLocalMcpListInput(BaseModel):
+class DesktopLocalMcpListInput(_DesktopInput):
     server_name: str | None = Field(
         default=None,
         description="Optional specific local MCP server name/ID; omit to discover tools across all enabled local MCP servers",
     )
-    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
-class DesktopLocalMcpCallInput(BaseModel):
+class DesktopLocalMcpCallInput(_DesktopInput):
     server_name: str = Field(description="Configured local MCP server name or ID in MaxP Agent Studio")
     tool_name: str = Field(description="Exact tool name returned by desktop_local_mcp_list")
     arguments: dict[str, Any] = Field(default_factory=dict, description="JSON arguments to pass to the local MCP tool")
-    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
 async def _dispatch_desktop(
-    company_id: str,
+    input_data: _DesktopInput,
     *,
     kind: Literal["browser", "local_mcp"],
     action: str,
@@ -79,14 +88,17 @@ async def _dispatch_desktop(
 ) -> dict[str, Any]:
     from src.tools.backend_client import BackendAPIError, get_backend_client
 
+    company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
+    asker = _asker(input_data)
     try:
         res = await get_backend_client()._request(
             "POST",
             "/api/v1/agent/desktop/commands",
             json_body={
                 "companyId": company_id,
+                **({"userId": asker} if asker else {}),
                 "kind": kind,
                 "action": action,
                 "payload": payload or {},
@@ -109,11 +121,12 @@ async def desktop_bridge_status(input_data: DesktopBridgeStatusInput) -> dict[st
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
+    asker = _asker(input_data)
     try:
         return await get_backend_client()._request(
             "GET",
             "/api/v1/agent/desktop/status",
-            params={"companyId": company_id},
+            params={"companyId": company_id, **({"userId": asker} if asker else {})},
             headers={"x-company-id": company_id},
             max_attempts=1,
         )
@@ -126,7 +139,7 @@ async def desktop_bridge_status(input_data: DesktopBridgeStatusInput) -> dict[st
 async def desktop_browser_open(input_data: DesktopBrowserOpenInput) -> dict[str, Any]:
     """Open a URL in a client-isolated Chromium window inside MaxP Agent Studio Desktop."""
     res = await _dispatch_desktop(
-        input_data.company_id or "",
+        input_data,
         kind="browser",
         action="open",
         payload={
@@ -143,7 +156,7 @@ async def desktop_browser_open(input_data: DesktopBrowserOpenInput) -> dict[str,
 async def desktop_browser_snapshot(input_data: DesktopBrowserSnapshotInput) -> dict[str, Any]:
     """Read visible text and indexed interactive elements from the client's desktop browser page."""
     res = await _dispatch_desktop(
-        input_data.company_id or "",
+        input_data,
         kind="browser",
         action="snapshot",
         payload={
@@ -161,7 +174,7 @@ async def desktop_browser_snapshot(input_data: DesktopBrowserSnapshotInput) -> d
 async def desktop_browser_screenshot(input_data: DesktopBrowserScreenshotInput) -> dict[str, Any]:
     """Capture a visual verification screenshot of the client's desktop browser window."""
     return await _dispatch_desktop(
-        input_data.company_id or "",
+        input_data,
         kind="browser",
         action="screenshot",
         payload={"profileId": input_data.profile_id},
@@ -190,7 +203,7 @@ async def desktop_browser_act(input_data: DesktopBrowserActInput) -> dict[str, A
         payload["ms"] = input_data.ms
 
     res = await _dispatch_desktop(
-        input_data.company_id or "",
+        input_data,
         kind="browser",
         action=input_data.action,
         payload=payload,
@@ -204,14 +217,14 @@ async def desktop_local_mcp_list(input_data: DesktopLocalMcpListInput) -> dict[s
     """Discover tools on persistent local stdio MCP servers configured in MaxP Agent Studio Desktop."""
     if input_data.server_name:
         return await _dispatch_desktop(
-            input_data.company_id or "",
+            input_data,
             kind="local_mcp",
             action="list_tools",
             payload={"serverName": input_data.server_name},
             timeout_ms=25_000,
         )
     return await _dispatch_desktop(
-        input_data.company_id or "",
+        input_data,
         kind="local_mcp",
         action="list_all_tools",
         payload={},
@@ -222,7 +235,7 @@ async def desktop_local_mcp_list(input_data: DesktopLocalMcpListInput) -> dict[s
 async def desktop_local_mcp_call(input_data: DesktopLocalMcpCallInput) -> dict[str, Any]:
     """Call a tool on a persistent local stdio MCP server running in MaxP Agent Studio Desktop."""
     res = await _dispatch_desktop(
-        input_data.company_id or "",
+        input_data,
         kind="local_mcp",
         action="call_tool",
         payload={

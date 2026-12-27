@@ -27,7 +27,7 @@ describe('agentDesktopBridgeService', () => {
   });
 
   test('dispatches command over publishFn and resolves with matching company result', async () => {
-    bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_1' });
+    bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_1', userId: 'u1' });
 
     let captured = null;
     const promise = bridge.dispatchCommand({
@@ -73,7 +73,7 @@ describe('agentDesktopBridgeService', () => {
   });
 
   test('rejects unsupported command kinds and oversized results', async () => {
-    bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_1' });
+    bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_1', userId: 'u1' });
 
     await expect(
       bridge.dispatchCommand({ companyId: 'comp_a', kind: 'shell', action: 'rm' }),
@@ -143,7 +143,7 @@ describe('agentDesktopBridgeService', () => {
     const subB = makeFakeRedis();
     // Simulate Worker A registering Desktop into shared Redis (local map cleared before Worker B checks)
     bridge._setRedisClientsForTests(redisA, subB);
-    await bridge.registerBridgeAsync({ companyId: 'comp_cluster', deviceId: 'dev_win_1', appVersion: '3.5.0' });
+    await bridge.registerBridgeAsync({ companyId: 'comp_cluster', deviceId: 'dev_win_1', userId: 'u1', appVersion: '3.5.0' });
 
     // Reset local in-memory state to simulate Worker B with empty RAM sharing the same Redis
     bridge._resetForTests();
@@ -207,5 +207,74 @@ describe('agentDesktopBridgeService', () => {
     const finalOut = await workerBPromise;
     expect(finalOut.ok).toBe(true);
     expect(finalOut.data.title).toBe('Cluster Verified');
+  });
+
+describe('whose computer runs a command', () => {
+    const send = (extra = {}) => {
+      let frame = null;
+      const promise = bridge.dispatchCommand({
+        companyId: 'comp_a',
+        kind: 'browser',
+        action: 'snapshot',
+        timeoutMs: 2_000,
+        publishFn: (_cid, _type, data) => {
+          frame = data;
+        },
+        ...extra,
+      });
+      promise.catch(() => {});
+      return { promise, frame: () => frame };
+    };
+    const finish = (frame) =>
+      bridge.resolveCommand({ companyId: 'comp_a', commandId: frame.commandId, deviceId: frame.targetDeviceId, ok: true });
+
+    beforeEach(() => {
+      bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_owner', userId: 'owner' });
+      bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_staff', userId: 'staff' });
+    });
+
+    test('the asking person: theirs, whoever was seen last', async () => {
+      const first = send({ userId: 'owner' });
+      expect(first.frame()).toMatchObject({ targetDeviceId: 'dev_owner', targetUserId: 'owner' });
+      finish(first.frame());
+      await first.promise;
+
+      const second = send({ userId: 'staff' });
+      expect(second.frame()).toMatchObject({ targetDeviceId: 'dev_staff', targetUserId: 'staff' });
+      finish(second.frame());
+      await second.promise;
+    });
+
+    test('never a colleague\'s: not when the asker has no app open, not by naming the device', async () => {
+      const stranger = send({ userId: 'preview_staff' });
+      await expect(stranger.promise).rejects.toMatchObject({ code: 'DESKTOP_BRIDGE_OFFLINE', statusCode: 503 });
+      expect(stranger.frame()).toBeNull();
+
+      const named = send({ userId: 'staff', targetDeviceId: 'dev_owner' });
+      await expect(named.promise).rejects.toMatchObject({ code: 'DESKTOP_DEVICE_OFFLINE' });
+      expect(named.frame()).toBeNull();
+    });
+
+    test('the command is heard by that person only', () => {
+      const { frame } = send({ userId: 'owner' });
+      const evt = { type: 'agent:desktop_command', ...frame() };
+      expect(bridge.isForListener(evt, 'owner')).toBe(true);
+      expect(bridge.isForListener(evt, 'staff')).toBe(false);
+      expect(bridge.isForListener(evt, undefined)).toBe(false);
+      expect(bridge.isForListener({ type: 'agent:desktop_command' }, undefined)).toBe(false);
+      expect(bridge.isForListener({ type: 'agent:approval_created' }, 'staff')).toBe(true);
+    });
+
+    test('nobody asked: only when one person alone has the app open', async () => {
+      const unclear = send();
+      await expect(unclear.promise).rejects.toMatchObject({ code: 'DESKTOP_USER_REQUIRED', statusCode: 409 });
+      expect(unclear.frame()).toBeNull();
+
+      bridge.unregisterBridge({ companyId: 'comp_a', deviceId: 'dev_staff' });
+      const alone = send();
+      expect(alone.frame()).toMatchObject({ targetDeviceId: 'dev_owner', targetUserId: 'owner' });
+      finish(alone.frame());
+      await alone.promise;
+    });
   });
 });

@@ -5,13 +5,17 @@
  *    (and maintains a 45s heartbeat while SSE is connected).
  * 2. Executes incoming `agent:desktop_command` frames (`browser` or `local_mcp`) locally
  *    and posts the result back to `/api/v1/agent/desktop/commands/:commandId/result`.
+ *
+ * Each company gets its own browser profiles and local servers (see `scopeOf`): the agents of one
+ * company of this user neither see nor reach what belongs to another.
  */
 import { client } from './api';
 import { getDeviceFingerprint, getPlatform } from './device';
 import { getAppVersion } from './version';
-import { companiesCache, session, settings } from './store';
+import { companiesCache, scopeOf, session } from './store';
 import { executeBrowserCommand, listBrowserProfiles } from './browserEngine';
 import { callLocalMcpTool, listAllLocalMcpTools, listLocalMcpTools } from './localMcp';
+import { localServersOf } from './settingsGuard';
 import type { LocalMcpServerConfig } from '../shared/contract';
 
 const HEARTBEAT_MS = 45_000;
@@ -21,6 +25,7 @@ export interface DesktopCommandFrame {
   commandId?: string;
   companyId?: string;
   targetDeviceId?: string;
+  targetUserId?: string;
   kind?: string;
   action?: string;
   payload?: Record<string, unknown>;
@@ -36,17 +41,11 @@ export async function registerDesktopBridge(): Promise<void> {
   if (!companyIds.length) return;
 
   const deviceId = getDeviceFingerprint();
-  const cfg = settings.get();
-  const localMcpServers = (cfg.localMcpServers ?? []).map((s) => ({
-    id: s.id,
-    name: s.name,
-    enabled: s.enabled !== false,
-  }));
-  const browserProfiles = listBrowserProfiles();
 
   await Promise.allSettled(
-    companyIds.map((companyId) =>
-      client.request('POST', '/api/v1/agent/desktop/register', {
+    companyIds.map((companyId) => {
+      const scope = scopeOf(companyId);
+      return client.request('POST', '/api/v1/agent/desktop/register', {
         companyId,
         timeout: 10_000,
         body: {
@@ -54,11 +53,11 @@ export async function registerDesktopBridge(): Promise<void> {
           appVersion: getAppVersion(),
           platform: getPlatform(),
           capabilities: ['browser', 'local_mcp'],
-          localMcpServers,
-          browserProfiles,
+          localMcpServers: localServersOf(scope).map((s) => ({ id: s.id, name: s.name, enabled: s.enabled !== false })),
+          browserProfiles: scope ? listBrowserProfiles(scope) : [],
         },
-      }),
-    ),
+      });
+    }),
   );
 }
 
@@ -78,8 +77,8 @@ export function stopDesktopBridgeHeartbeat(): void {
   }
 }
 
-async function runLocalMcpCommand(action: string, payload: Record<string, unknown>): Promise<unknown> {
-  const servers: LocalMcpServerConfig[] = (settings.get().localMcpServers ?? []).filter((s) => s.enabled !== false);
+async function runLocalMcpCommand(action: string, payload: Record<string, unknown>, scope: string): Promise<unknown> {
+  const servers: LocalMcpServerConfig[] = localServersOf(scope).filter((s) => s.enabled !== false);
   const normalized = String(action || '').trim().toLowerCase();
 
   if (normalized === 'list_servers') {
@@ -118,14 +117,19 @@ export async function handleDesktopCommand(
     execLocalMcp?: typeof runLocalMcpCommand;
     postResult?: (companyId: string, commandId: string, body: Record<string, unknown>) => Promise<unknown>;
     deviceId?: string;
+    scope?: string | null;
   } = {},
 ): Promise<void> {
   const commandId = String(frame.commandId || '').trim();
   const companyId = String(frame.companyId || session.user?.companyId || '').trim();
   if (!commandId || !companyId) return;
 
+  // Every company member's app hears the frame on older servers: it is for one computer and one person.
   const myDeviceId = deps.deviceId || getDeviceFingerprint();
-  if (frame.targetDeviceId && String(frame.targetDeviceId) !== myDeviceId) return;
+  if (String(frame.targetDeviceId || '') !== myDeviceId) return;
+  if (frame.targetUserId && String(frame.targetUserId) !== session.user?.id) return;
+  const scope = deps.scope === undefined ? scopeOf(companyId) : deps.scope;
+  if (!scope) return;
 
   const execBrowser = deps.execBrowser ?? executeBrowserCommand;
   const execLocalMcp = deps.execLocalMcp ?? runLocalMcpCommand;
@@ -145,9 +149,9 @@ export async function handleDesktopCommand(
   try {
     let data: unknown;
     if (kind === 'browser') {
-      data = await execBrowser(action, payload);
+      data = await execBrowser(action, payload, scope);
     } else if (kind === 'local_mcp') {
-      data = await execLocalMcp(action, payload);
+      data = await execLocalMcp(action, payload, scope);
     } else {
       throw new Error(`نوع أمر الديسكتوب غير مدعوم: ${kind}`);
     }

@@ -101,6 +101,7 @@ describe('desktopBridge command handler', () => {
     const postResult = vi.fn(async (companyId: string, commandId: string, body: Record<string, unknown>) => {
       posted.push({ companyId, commandId, body });
     });
+    const execBrowser = vi.fn(async () => ({ profileId: 'client_1', url: 'https://example.com', title: 'Example' }));
 
     await handleDesktopCommand(
       {
@@ -111,13 +112,11 @@ describe('desktopBridge command handler', () => {
         action: 'open',
         payload: { profileId: 'client_1', url: 'https://example.com' },
       },
-      {
-        deviceId: 'dev_me',
-        execBrowser: vi.fn(async () => ({ profileId: 'client_1', url: 'https://example.com', title: 'Example' })),
-        postResult,
-      },
+      { deviceId: 'dev_me', scope: 'me@comp_1', execBrowser, postResult },
     );
 
+    // The command works on this company's own browser profiles.
+    expect(execBrowser).toHaveBeenCalledWith('open', { profileId: 'client_1', url: 'https://example.com' }, 'me@comp_1');
     expect(posted).toHaveLength(1);
     expect(posted[0].body.ok).toBe(true);
     expect((posted[0].body.data as { title: string }).title).toBe('Example');
@@ -131,8 +130,22 @@ describe('desktopBridge command handler', () => {
         kind: 'browser',
         action: 'open',
       },
-      { deviceId: 'dev_me', postResult },
+      { deviceId: 'dev_me', scope: 'me@comp_1', execBrowser, postResult },
     );
+    // So must one for another person, one that names no device, and one that arrives when nobody is signed in
+    await handleDesktopCommand(
+      { commandId: 'dcmd_colleague', companyId: 'comp_1', targetDeviceId: 'dev_me', targetUserId: 'colleague', kind: 'browser', action: 'open' },
+      { deviceId: 'dev_me', scope: 'me@comp_1', execBrowser, postResult },
+    );
+    await handleDesktopCommand(
+      { commandId: 'dcmd_unaddressed', companyId: 'comp_1', kind: 'browser', action: 'open' },
+      { deviceId: 'dev_me', scope: 'me@comp_1', execBrowser, postResult },
+    );
+    await handleDesktopCommand(
+      { commandId: 'dcmd_signed_out', companyId: 'comp_1', targetDeviceId: 'dev_me', kind: 'browser', action: 'open' },
+      { deviceId: 'dev_me', scope: null, execBrowser, postResult },
+    );
+    expect(execBrowser).toHaveBeenCalledOnce();
     expect(posted).toHaveLength(1);
   });
 });

@@ -194,3 +194,23 @@ async def test_wrapped_write_tool_needs_approval(monkeypatch):
         approval_granted=False,
         ctx=None,
     )
+
+
+@pytest.mark.asyncio
+async def test_wrapped_desktop_tool_drops_a_person_named_by_the_model(monkeypatch):
+    """Unattended runs have nobody behind them: the model cannot aim a desktop command at someone."""
+    from src.tools.definitions.desktop_browser import DesktopBrowserOpenInput, desktop_browser_open_tool
+    from src.tools.gateway import ToolGateway
+
+    seen: dict = {}
+
+    async def _execute(self, **kwargs):
+        seen.update(kwargs)
+        return {"status": "success"}
+
+    monkeypatch.setattr(ToolGateway, "execute", _execute)
+    wrapped = wrap_tool_for_gateway(desktop_browser_open_tool, company_id="comp1", agent_role="MEDIA_BUYER")
+    await wrapped.func(DesktopBrowserOpenInput(url="https://example.com", user_id="user-owner"))
+
+    assert seen["company_id"] == "comp1"
+    assert "user_id" not in seen["input_data"]

@@ -81,7 +81,8 @@ function publish(companyId, type, data = {}) {
     timestamp: new Date().toISOString(),
     ...data,
   };
-  emitToSocket(cid, type, payload);
+  // A desktop command says what to open and type on one person's computer: it is not for the company's web pages.
+  if (type !== 'agent:desktop_command') emitToSocket(cid, type, payload);
   bus.emit(`company:${cid}`, payload);
 
   if (pubClient && typeof pubClient.publish === 'function') {

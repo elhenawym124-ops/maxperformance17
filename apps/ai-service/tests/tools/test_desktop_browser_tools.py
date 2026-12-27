@@ -86,3 +86,30 @@ async def test_desktop_browser_act_and_local_mcp_tools():
         )
         assert called["ok"] is True
         assert called["untrusted"] is True
+
+
+@pytest.mark.asyncio
+async def test_desktop_commands_name_whoever_is_asking():
+    mock_client = AsyncMock()
+    mock_client._request = AsyncMock(return_value={"success": True, "ok": True, "data": {}})
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        await desktop_browser_open(
+            DesktopBrowserOpenInput(company_id="comp_1", user_id="user_staff", url="https://example.com")
+        )
+        await desktop_local_mcp_call(
+            DesktopLocalMcpCallInput(company_id="comp_1", user_id="user_staff", server_name="pw", tool_name="read")
+        )
+        await desktop_bridge_status(DesktopBridgeStatusInput(company_id="comp_1", user_id="user_staff"))
+        # A scheduled run has nobody behind it: the backend decides, it is never guessed here.
+        for nobody in (None, "", "anonymous", "sandbox-user", "merchant_admin"):
+            await desktop_browser_snapshot(DesktopBrowserSnapshotInput(company_id="comp_1", user_id=nobody))
+        await desktop_bridge_status(DesktopBridgeStatusInput(company_id="comp_1"))
+
+    calls = mock_client._request.await_args_list
+    assert calls[0].kwargs["json_body"]["userId"] == "user_staff"
+    assert calls[1].kwargs["json_body"]["userId"] == "user_staff"
+    assert calls[2].kwargs["params"] == {"companyId": "comp_1", "userId": "user_staff"}
+    for call in calls[3:8]:
+        assert "userId" not in call.kwargs["json_body"]
+    assert calls[8].kwargs["params"] == {"companyId": "comp_1"}

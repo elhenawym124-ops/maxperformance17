@@ -1111,6 +1111,7 @@ router.get('/events/stream', async (req, res) => {
 
     const agentRealtimeBus = require('../services/agentRealtimeBus');
     const unsubscribe = agentRealtimeBus.subscribeCompanies([...verifiedIds], (evt) => {
+      if (!agentDesktopBridgeService.isForListener(evt, userId)) return;
       writeFrame(evt.type || 'agent:event', evt);
     });
     const heartbeat = setInterval(() => {
@@ -1574,7 +1575,14 @@ router.get('/desktop/status', async (req, res) => {
   try {
     const companyId = await resolveVerifiedDesktopCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'companyId is required' });
-    return res.json({ success: true, ...(await agentDesktopBridgeService.getBridgeStatusAsync(companyId)) });
+    const status = await agentDesktopBridgeService.getBridgeStatusAsync(companyId);
+    // The computers a command could run on, by the same rule: the asker's own.
+    const asker = (req.user?.service ? req.query?.userId : req.user?.id) || null;
+    const bridges = agentDesktopBridgeService
+      .bridgesOfAsker(status.bridges, asker)
+      // Whose computer it is stays here: an agent that could name a person could aim a command at them.
+      .map(({ userId: _owner, ...rest }) => rest);
+    return res.json({ success: true, online: bridges.length > 0, count: bridges.length, bridges });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }
@@ -1589,6 +1597,8 @@ router.post('/desktop/commands', requireServiceOrOwnerAdmin, async (req, res) =>
       kind: req.body?.kind,
       action: req.body?.action,
       payload: req.body?.payload || {},
+      // The agent service names whoever is talking to the agent; anyone else acts for themselves.
+      userId: (req.user?.service ? req.body?.userId : req.user?.id) || null,
       targetDeviceId: req.body?.deviceId || null,
       timeoutMs: req.body?.timeoutMs,
     });

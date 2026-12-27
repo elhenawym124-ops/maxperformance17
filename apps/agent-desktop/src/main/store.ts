@@ -1,4 +1,5 @@
 import { app, safeStorage } from 'electron';
+import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { AppSettings, AuthUser, CompanyBranding, CompanyOption, DEFAULT_SETTINGS } from '../shared/contract';
@@ -137,6 +138,16 @@ export const session = {
     return Boolean(this.token && this.user);
   },
 };
+
+/**
+ * One person in one company. What an agent can reach on this computer (sites signed in to in its browser,
+ * local servers) is kept per scope, so it is out of reach of that person's other companies and of whoever signs in next.
+ */
+export function scopeOf(companyId: string | null | undefined): string | null {
+  const userId = session.user?.id;
+  if (!userId || !companyId) return null;
+  return createHash('sha256').update(`${userId}:${companyId}`).digest('hex').slice(0, 16);
+}
 
 export const settings = {
   get(): AppSettings {

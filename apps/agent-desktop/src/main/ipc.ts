@@ -3,7 +3,7 @@ import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
 import { writeFile } from 'fs/promises';
 import { api, client, toApiError } from './api';
-import { session, settings } from './store';
+import { scopeOf, session, settings } from './store';
 import { getAppVersion } from './version';
 import { getPlatform } from './device';
 import { checkForUpdates, quitAndInstall } from './updater';
@@ -19,9 +19,9 @@ import { continueInMainWindow, dismissQuickWindow } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
-import { callLocalMcpTool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
-import { approveSettingsPatch, savedLocalMcpServer } from './settingsGuard';
-import { closeBrowserProfile, listBrowserProfiles, openBrowserUrl } from './browserEngine';
+import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
+import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
+import { closeAllBrowserProfiles, closeBrowserProfile, listBrowserProfiles, openBrowserUrl } from './browserEngine';
 import { registerDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
@@ -57,6 +57,15 @@ function handle<A extends unknown[]>(channel: string, fn: (...args: A) => unknow
       return { success: false, error: apiError.message, code: apiError.code } satisfies Failure;
     }
   });
+}
+
+/** Signed out: nothing of the session keeps running, and no agent keeps a hand on this computer. */
+function endAgentAccess(): void {
+  abortAllStreams();
+  stopApprovalWatcher();
+  stopRealtimeClient();
+  closeAllBrowserProfiles();
+  disposeLocalMcpPool();
 }
 
 // ── Live chat streams ────────────────────────────────────────────────────────
@@ -206,20 +215,20 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.APP_GET_PLATFORM, () => getPlatform());
   ipcMain.handle(IPC.APP_SHORTCUT_ACTIVE, () => isQuickShortcutActive());
 
-  handle(IPC.SETTINGS_GET, () => settings.get());
+  handle(IPC.SETTINGS_GET, () => shownSettings());
   handle(IPC.SETTINGS_SET, async (patch: Partial<AppSettings>) => {
-    await approveSettingsPatch(patch ?? {});
+    const approved = await approveSettingsPatch(patch ?? {});
     if (patch?.globalShortcut && !registerQuickShortcut(patch.globalShortcut)) {
       throw new Error('الاختصار غير صالح أو محجوز لبرنامج آخر');
     }
-    const next = settings.set(patch ?? {});
+    settings.set(approved);
     if (patch && 'launchAtLogin' in patch) {
       app.setLoginItemSettings({ openAtLogin: Boolean(patch.launchAtLogin) });
     }
     if (patch && 'localMcpServers' in patch) {
       void registerDesktopBridge();
     }
-    return next;
+    return shownSettings();
   });
 
   handle(IPC.AUTH_LOGIN, async (payload: LoginPayload) => {
@@ -231,9 +240,7 @@ export function registerIpcHandlers(): void {
     return result;
   });
   handle(IPC.AUTH_LOGOUT, () => {
-    abortAllStreams();
-    stopApprovalWatcher();
-    stopRealtimeClient();
+    endAgentAccess();
     clearOfflineCache();
     dismissQuickWindow(false);
     session.clear();
@@ -523,17 +530,23 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     success: true,
     output: await callLocalMcpTool(savedLocalMcpServer(server), String(toolName), args ?? {}),
   }));
+  /** The page reaches the open company's browser profiles only. */
+  const ownScope = (): string => {
+    const scope = scopeOf(session.user?.companyId);
+    if (!scope) throw new Error('سجّل الدخول أولًا');
+    return scope;
+  };
   handle(IPC.BROWSER_OPEN_PROFILE, async (profileId: string, url: string) => ({
     success: true,
-    ...(await openBrowserUrl({ profileId, url, show: true })),
+    ...(await openBrowserUrl({ scope: ownScope(), profileId, url, show: true })),
   }));
   handle(IPC.BROWSER_LIST_PROFILES, () => ({
     success: true,
-    profiles: listBrowserProfiles(),
+    profiles: listBrowserProfiles(ownScope()),
   }));
   handle(IPC.BROWSER_CLOSE_PROFILE, (profileId: string) => ({
     success: true,
-    closed: closeBrowserProfile(String(profileId)),
+    closed: closeBrowserProfile(ownScope(), String(profileId)),
   }));
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
@@ -618,9 +631,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
 
   // A rejected refresh token ends the session everywhere at once.
   client.onSessionExpired = () => {
-    abortAllStreams();
-    stopApprovalWatcher();
-    stopRealtimeClient();
+    endAgentAccess();
     dismissQuickWindow(false);
     sendToRenderer(IPC_EVENTS.AUTH_EXPIRED, {});
   };

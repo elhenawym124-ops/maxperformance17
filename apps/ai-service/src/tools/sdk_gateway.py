@@ -94,6 +94,10 @@ def wrap_tool_for_gateway(
                 payload["company_id"] = company_id
             else:
                 payload.pop("company_id", None)
+        # A desktop command runs on the asking person's computer. This path has no verified person
+        # behind it unless the gateway finds one, so the model may not name one to aim it at.
+        if canonical_tool_name(tool.name).lower().startswith("desktop_"):
+            payload.pop("user_id", None)
         # Tools that need approval have NOT been approved yet in the SDK flow.
         # The approval happens via the /resume endpoint, not through this wrapper.
         approval_granted = not needs_approval

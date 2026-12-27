@@ -386,6 +386,10 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     if effective_user_id:
         # Actor isolation: verified user/customer ID always overrides any model-supplied user_id
         arguments = {**arguments, "user_id": str(effective_user_id)}
+    elif func_name.startswith("desktop_") and "user_id" in arguments:
+        # A desktop command runs on the asking person's computer. With nobody behind
+        # the run, the model may not name a person to aim it at.
+        arguments = {k: v for k, v in arguments.items() if k != "user_id"}
 
     # Self-edit tools must know WHICH agent is running, and the model must never
     # decide it: a lost scope let the model's guessed category decide where a
@@ -417,6 +421,22 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "success": False,
                 "error": "MERCHANT_OPS_FORBIDDEN_ON_CUSTOMER_CHANNEL" if is_ops_block else "SELF_EDIT_FORBIDDEN_ON_CUSTOMER_CHANNEL",
             },
+        }
+
+    if _canonical_lower.startswith("desktop_") and _is_customer_or_preview(ctx):
+        # A desktop command runs on the computer of the staff member who asks for it. On a
+        # customer conversation the "asker" is whatever id the customer's side sent.
+        logger.warning(
+            "desktop_tool_blocked_on_customer_channel",
+            tool=func_name,
+            channel=getattr(ctx, "channel", None),
+            company_id=ctx.company_id,
+        )
+        return {
+            "tool": func_name,
+            "status": "forbidden",
+            "error": "Desktop browser and local server tools run only in a staff member's own chat with the agent, never on customer conversations or previews.",
+            "result": {"success": False, "error": "DESKTOP_FORBIDDEN_ON_CUSTOMER_CHANNEL"},
         }
 
     if _is_customer_preview(ctx):

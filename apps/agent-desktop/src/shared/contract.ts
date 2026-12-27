@@ -469,6 +469,8 @@ export interface LocalMcpServerConfig {
   args: string[];
   enabled: boolean;
   env?: Record<string, string>;
+  /** Whose server it is: one person in one company. Set by the app, never by the page. */
+  scope?: string;
 }
 
 export interface ClipboardPeekResult {

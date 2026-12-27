@@ -252,3 +252,41 @@ async def test_agent_display_name_does_not_leak_into_other_tools():
 
     assert captured["agent_id"] is None
     assert captured["agent_name"] is None
+
+
+@pytest.mark.asyncio
+async def test_desktop_command_runs_for_the_verified_asker_never_one_the_model_names():
+    staff_chat = {"channel": "dashboard"}
+    asked = await _run(_ctx(customer_id="user-staff", **staff_chat), "desktop_browser_open", {"user_id": "user-owner"})
+    assert asked["user_id"] == "user-staff"
+
+    # Nobody behind the run: the model cannot aim the command at a person.
+    for nobody in ("anonymous", ""):
+        unattended = await _run(_ctx(customer_id=nobody, **staff_chat), "desktop_browser_open", {"user_id": "user-owner"})
+        assert unattended["user_id"] is None
+
+    # Other tools keep what the model sent, as before.
+    other = await _run(_ctx(customer_id="anonymous"), "order_lookup", {"user_id": "cust-7"})
+    assert other["user_id"] == "cust-7"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "conversation",
+    [
+        {"channel": "whatsapp"},
+        {"channel": "dashboard", "external_memory_context": {"chatMode": "customer_preview"}},
+    ],
+)
+async def test_desktop_tools_never_run_on_a_customer_conversation(conversation):
+    # There the "asker" is an id the customer's side sent: it could be a staff member's.
+    captured: dict[str, Any] = {}
+    tool = _capturing_tool("desktop_browser_open", captured)
+    result = await _execute_one_tool(
+        _ctx(customer_id="user-owner", **conversation),
+        _StubRegistry(tool),
+        _tool_call("desktop_browser_open", {"url": "https://example.com"}),
+    )
+    assert result["status"] == "forbidden"
+    assert result["result"]["error"] == "DESKTOP_FORBIDDEN_ON_CUSTOMER_CHANNEL"
+    assert captured == {}

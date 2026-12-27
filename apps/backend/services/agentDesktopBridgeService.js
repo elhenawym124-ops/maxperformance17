@@ -14,6 +14,7 @@
  *
  * Security invariants:
  * - Strict tenant isolation: commands and results are verified against `companyId` on every worker.
+ * - A command runs on the asking person's own computer, never on a colleague's.
  * - Bounded command timeouts and payload sizes (prevents hung workers / OOM).
  * - Only allowlisted command kinds (`browser`, `local_mcp`).
  */
@@ -257,11 +258,28 @@ async function getBridgeStatusAsync(companyId) {
   };
 }
 
+/**
+ * The computers a command may run on. Someone asked: theirs only. Nobody did (a scheduled run):
+ * any, as long as one person alone has the app open.
+ */
+function bridgesOfAsker(alive, userId) {
+  if (userId) return alive.filter((b) => b.userId === String(userId));
+  const people = new Set(alive.map((b) => b.userId));
+  return people.size === 1 && [...people].every(Boolean) ? alive : [];
+}
+
+/** A desktop command says what to open and type: only the person whose computer runs it hears it. */
+function isForListener(evt, userId) {
+  if (evt?.type !== 'agent:desktop_command') return true;
+  return Boolean(evt.targetUserId) && String(evt.targetUserId) === String(userId || '');
+}
+
 function dispatchCommand({
   companyId,
   kind,
   action,
   payload = {},
+  userId = null,
   targetDeviceId = null,
   timeoutMs = DEFAULT_COMMAND_TIMEOUT_MS,
   publishFn = agentRealtimeBus.publish,
@@ -288,9 +306,24 @@ function dispatchCommand({
       );
     }
 
+    const own = bridgesOfAsker(alive, userId);
+    if (own.length === 0) {
+      return Promise.reject(
+        userId
+          ? Object.assign(
+              new Error('تطبيق MaxP Agent Studio غير مفتوح على جهازك — افتحه وسجّل الدخول بحسابك ليعمل الوكيل على جهازك.'),
+              { statusCode: 503, code: 'DESKTOP_BRIDGE_OFFLINE' },
+            )
+          : Object.assign(
+              new Error('أكثر من شخص يفتح MaxP Agent Studio في هذه الشركة — اطلب هذا من محادثتك مع الوكيل ليعمل على جهازك.'),
+              { statusCode: 409, code: 'DESKTOP_USER_REQUIRED' },
+            ),
+      );
+    }
+
     const selected = targetDeviceId
-      ? alive.find((b) => b.deviceId === String(targetDeviceId))
-      : alive[0];
+      ? own.find((b) => b.deviceId === String(targetDeviceId))
+      : own[0];
 
     if (!selected) {
       return Promise.reject(
@@ -331,6 +364,7 @@ function dispatchCommand({
         publishFn(cid, 'agent:desktop_command', {
           commandId,
           targetDeviceId: selected.deviceId,
+          targetUserId: selected.userId,
           kind: normalizedKind,
           action: normalizedAction,
           payload: payload && typeof payload === 'object' ? payload : {},
@@ -496,6 +530,8 @@ module.exports = {
   getBridgeStatus,
   getBridgeStatusAsync,
   dispatchCommand,
+  bridgesOfAsker,
+  isForListener,
   resolveCommand,
   resolveCommandAsync,
   _setRedisClientsForTests,
