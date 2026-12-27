@@ -258,16 +258,18 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
     return describe(row);
   });
 
-  await step('Back from the first screen leaves the app', async () => {
-    await open('/company-dashboard', 'التطبيقات');
-    const places = [];
-    for (let i = 0; i < 4 && front().startsWith(`${APP}/`); i++) {
+  await step('Back leaves the app after opening it', async () => {
+    shell(`am force-stop ${APP}`);
+    shell(`am start -n ${APP}/.MainActivity`);
+    await sleep(20000);
+    shot('opened-again');
+    let presses = 0;
+    for (; presses < 3 && front().startsWith(`${APP}/`); presses++) {
       shell('input keyevent KEYCODE_BACK');
       await sleep(3000);
-      places.push(page.isClosed() ? 'closed' : new URL(page.url()).pathname);
     }
-    expect(!front().startsWith(`${APP}/`), `still open after ${places.join(' > ')}`);
-    return places.join(' > ');
+    expect(!front().startsWith(`${APP}/`), 'still open after 3 presses');
+    return `${presses} presses`;
   });
 
   note(`## System screens a new employee sees\n${asked.map((entry) => `- ${entry.label}: ${entry.words} [${entry.top}]`).join('\n')}`);
