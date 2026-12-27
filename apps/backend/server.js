@@ -980,7 +980,11 @@ app.use("/uploads", async (req, res, next) => {
     const { resolveOptimizedUploadVariant } = require("./utils/uploadImageOptimizer");
     const resolvedUploadFile = resolveUploadRequestFile(req.path);
 
-    if (!resolvedUploadFile) {
+    const { isPrivateUpload, mayOpenPrivateUpload, sendPrivateUpload } = require("./utils/privateUploadAccess");
+    const isPrivate = Boolean(resolvedUploadFile) && isPrivateUpload(resolvedUploadFile);
+
+    if (!resolvedUploadFile || (isPrivate && !(await mayOpenPrivateUpload(req, resolvedUploadFile)))) {
+      res.setHeader("Cache-Control", "private, no-store");
       return res.status(404).json({
         success: false,
         error: "Asset Not Found",
@@ -989,9 +993,8 @@ app.use("/uploads", async (req, res, next) => {
       });
     }
 
-    const { isPrivateUpload, sendPrivateUpload } = require("./utils/privateUploadAccess");
-    if (isPrivateUpload(resolvedUploadFile)) {
-      return await sendPrivateUpload(req, res, resolvedUploadFile);
+    if (isPrivate) {
+      return sendPrivateUpload(res, resolvedUploadFile);
     }
 
     require("./utils/taskUploadHeaders").setTaskUploadHeaders(res, resolvedUploadFile);

@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
 const { noteMediaAccess } = require("../utils/mediaLinkToken");
 const { setTaskUploadHeaders } = require("../utils/taskUploadHeaders");
-const { isPrivateUpload, sendPrivateUpload } = require("../utils/privateUploadAccess");
+const { isPrivateUpload, mayOpenPrivateUpload, sendPrivateUpload } = require("../utils/privateUploadAccess");
 const sharp = require("sharp");
 // Cap libvips native cache/threads to prevent off-heap RSS ballooning (3GB-8GB OOM) in PM2 cluster workers
 if (typeof sharp.cache === "function") sharp.cache(false);
@@ -1824,10 +1824,11 @@ const proxyImage = async (req, res) => {
 
     for (const candidateUrl of candidateUrls) {
       const localFilePath = resolveLocalUploadFilePath(candidateUrl);
-      if (localFilePath && isPrivateUpload(localFilePath)) {
-        return await sendPrivateUpload(req, res, localFilePath);
+      const isPrivate = Boolean(localFilePath) && isPrivateUpload(localFilePath);
+      if (isPrivate && (await mayOpenPrivateUpload(req, localFilePath))) {
+        return sendPrivateUpload(res, localFilePath);
       }
-      if (localFilePath) {
+      if (localFilePath && !isPrivate) {
         return await sendLocalFileResponse(
           req,
           res,

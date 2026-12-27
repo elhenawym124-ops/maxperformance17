@@ -126,7 +126,10 @@ const staffCompanies = async (db, user) => {
     .map(({ companyId }) => companyId);
 };
 
-/** Whether the person who sent this request may open this private file. */
+/**
+ * Whether the person who sent this request may open this private file.
+ * When not, answer as if the file did not exist.
+ */
 const mayOpenPrivateUpload = async (req, filePath) => {
   const session = signedInAs(req);
   if (!session) return false;
@@ -150,14 +153,10 @@ const mayOpenPrivateUpload = async (req, filePath) => {
   }));
 };
 
-/** Answers "not found" to everybody else, so the answer does not tell that the file exists. */
-const sendPrivateUpload = async (req, res, filePath) => {
+const sendPrivateUpload = (res, filePath) => {
   res.setHeader('Cache-Control', 'private, no-store');
-  if (!(await mayOpenPrivateUpload(req, filePath))) {
-    return res.status(404).json({ success: false, error: 'Asset Not Found', message: 'الملف المطلوب غير موجود' });
-  }
   setDownloadHeaders(res, filePath);
   return res.sendFile(filePath);
 };
 
-module.exports = { isPrivateUpload, sendPrivateUpload };
+module.exports = { isPrivateUpload, mayOpenPrivateUpload, sendPrivateUpload };

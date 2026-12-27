@@ -167,10 +167,14 @@ describe('private upload folders', () => {
 
   test('another company is refused, with the same answer as a missing file and no cached copy', async () => {
     expect(await statuses(cookieOf('staff-b'))).toEqual(all(404));
+    const answer = ({ status, headers, body }) => [status, headers['cache-control'], headers['content-type'], { ...body, path: undefined }, Object.keys(body)];
+    const none = 'payment-receipts/none.png';
     const refused = await open(FILES.receipt, cookieOf('staff-b'));
-    const missing = await open('payment-receipts/none.png', cookieOf('staff-b'));
-    expect([refused.body.error, refused.body.message]).toEqual([missing.body.error, missing.body.message]);
+    expect(answer(refused)).toEqual(answer(await open(none, cookieOf('staff-b'))));
     expect(refused.headers['cache-control']).toBe('private, no-store');
+
+    const proxy = (file) => request(app).get('/api/v1/proxy-image').query({ url: `/uploads/${file}` }).set('Cookie', cookieOf('staff-b'));
+    expect(answer(await proxy(FILES.receipt))).toEqual(answer(await proxy(none)));
   });
 
   test('someone who works in both companies opens them; one who left does not', async () => {
