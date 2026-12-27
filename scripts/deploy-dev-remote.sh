@@ -41,6 +41,9 @@ rsync -a --delete \
   --exclude /.env --exclude /.env.local --exclude /.last_lock_hash \
   "$DEPLOY_DIR/x/backend/backend/" "$BACKEND/"
 
+# The archives carry the build machine's user ids; -h leaves the uploads link's target alone.
+chown -hR "$(id -un):$(id -gn)" "$ROOT"
+
 cd "$BACKEND"
 mkdir -p logs
 ln -sfn /var/www/backend2/uploads uploads
