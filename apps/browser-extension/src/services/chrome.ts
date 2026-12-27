@@ -1,4 +1,10 @@
-import { TabContext, ExtensionSettings, UserSession } from '../types/extension';
+import {
+  BridgeRuntimeState,
+  ExtensionSettings,
+  PairedNodeState,
+  TabContext,
+  UserSession,
+} from '../types/extension';
 
 const DEFAULT_SETTINGS: ExtensionSettings = {
   serverUrl: 'https://maxp.online',
@@ -84,4 +90,62 @@ export const getActiveTabContext = async (): Promise<TabContext | null> => {
   }
 
   return null;
+};
+
+const EMPTY_BRIDGE_STATE: BridgeRuntimeState = {
+  connected: false,
+  killSwitchActive: false,
+  lastHeartbeatAt: null,
+  lastError: null,
+  pairedNode: null,
+  commandFeed: [],
+};
+
+const sendBridgeMessage = <T = BridgeRuntimeState>(message: Record<string, any>): Promise<T> => {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+    return Promise.resolve(EMPTY_BRIDGE_STATE as unknown as T);
+  }
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage(message, (res) => {
+      if (chrome.runtime.lastError || !res?.ok) {
+        resolve(EMPTY_BRIDGE_STATE as unknown as T);
+        return;
+      }
+      resolve(res.state as T);
+    });
+  });
+};
+
+export const bridgeRuntime = {
+  getState: () => sendBridgeMessage({ type: 'BRIDGE_GET_STATE' }),
+  connect: (pairedNode?: PairedNodeState | null) =>
+    sendBridgeMessage({ type: 'BRIDGE_CONNECT', pairedNode: pairedNode || null }),
+  disconnect: (clearPairedNode = false) =>
+    sendBridgeMessage({ type: 'BRIDGE_DISCONNECT', clearPairedNode }),
+  setKillSwitch: (enabled: boolean) =>
+    sendBridgeMessage({ type: 'BRIDGE_SET_KILL_SWITCH', enabled }),
+  updateAllowlist: (allowedDomains: string[]) =>
+    sendBridgeMessage({ type: 'BRIDGE_UPDATE_ALLOWLIST', allowedDomains }),
+  requestHostPermission: async (domain: string): Promise<boolean> => {
+    if (typeof chrome === 'undefined' || !chrome.permissions?.request) return true;
+    const clean = domain.replace(/^\*\./, '');
+    const origins = clean.startsWith('localhost') || clean.startsWith('127.0.0.1')
+      ? [`http://${clean}/*`]
+      : [`https://${clean}/*`, `https://*.${clean}/*`];
+    try {
+      return await chrome.permissions.request({ origins });
+    } catch {
+      return false;
+    }
+  },
+  onStateChange: (cb: (state: BridgeRuntimeState) => void) => {
+    if (typeof chrome === 'undefined' || !chrome.runtime?.onMessage) return () => {};
+    const listener = (msg: any) => {
+      if (msg?.type === 'BRIDGE_STATE_CHANGED' && msg.state) {
+        cb(msg.state);
+      }
+    };
+    chrome.runtime.onMessage.addListener(listener);
+    return () => chrome.runtime.onMessage.removeListener(listener);
+  },
 };

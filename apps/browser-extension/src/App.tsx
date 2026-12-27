@@ -5,9 +5,11 @@ import { ChatList } from './components/ChatList';
 import { ChatInput } from './components/ChatInput';
 import { LoginView } from './components/LoginView';
 import { SettingsModal } from './components/SettingsModal';
-import { chromeStorage, getActiveTabContext } from './services/chrome';
+import { BridgePanel } from './components/BridgePanel';
+import { bridgeRuntime, chromeStorage, getActiveTabContext } from './services/chrome';
 import { BUILTIN_AGENTS, sendAgentMessage } from './services/api';
 import {
+  BridgeRuntimeState,
   ChatMessage,
   ExtensionAgent,
   ExtensionSettings,
@@ -29,17 +31,28 @@ export const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isReady, setIsReady] = useState<boolean>(false);
+  const [activeView, setActiveView] = useState<'chat' | 'bridge'>('chat');
+  const [bridgeState, setBridgeState] = useState<BridgeRuntimeState>({
+    connected: false,
+    killSwitchActive: false,
+    lastHeartbeatAt: null,
+    lastError: null,
+    pairedNode: null,
+    commandFeed: [],
+  });
 
-  // Initialize storage & tab context
+  // Initialize storage, tab context & background bridge state
   useEffect(() => {
     const init = async () => {
       const storedSettings = await chromeStorage.getSettings();
       const storedSession = await chromeStorage.getSession();
       const tab = await getActiveTabContext();
+      const bState = await bridgeRuntime.getState();
 
       setSettings(storedSettings);
       setSession(storedSession);
       setActiveTab(tab);
+      setBridgeState(bState);
       setIncludeTabContext(storedSettings.includeTabContextByDefault);
 
       const matchedAgent =
@@ -50,6 +63,8 @@ export const App: React.FC = () => {
     };
 
     init();
+    const unsub = bridgeRuntime.onStateChange((next) => setBridgeState(next));
+    return unsub;
   }, []);
 
   const handleSendMessage = async (text: string, withContext: boolean) => {
@@ -159,34 +174,79 @@ export const App: React.FC = () => {
             availableAgents={BUILTIN_AGENTS}
           />
 
-          <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
-            {messages.length === 0 ? (
-              <div className="flex-1 flex flex-col justify-between overflow-y-auto">
-                <QuickActions
-                  onSelectPrompt={(p) => handleSendMessage(p, includeTabContext)}
-                  activeTab={activeTab}
-                  agentPrompts={currentAgent.suggestedPrompts}
-                />
-                <div className="p-3 text-center text-[10px] text-slate-500 font-mono">
-                  {currentAgent.name} • {currentAgent.description}
-                </div>
-              </div>
-            ) : (
-              <ChatList
-                messages={messages}
-                isLoading={isLoading}
-                onRetry={handleRetryMessage}
+          {/* Mode Tabs: Copilot Chat | Multi-Browser Bridge */}
+          <div className="flex items-center gap-1 px-3 py-1.5 bg-[#0e0e11] border-b border-white/10 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setActiveView('chat')}
+              className={`flex-1 py-1 rounded-md font-semibold transition-colors ${
+                activeView === 'chat'
+                  ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              الشات الذكي
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('bridge')}
+              className={`flex-1 py-1 rounded-md font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                activeView === 'bridge'
+                  ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  bridgeState.killSwitchActive
+                    ? 'bg-rose-500'
+                    : bridgeState.connected
+                      ? 'bg-emerald-400'
+                      : 'bg-slate-500'
+                }`}
               />
-            )}
-          </main>
+              ربط المتصفح
+            </button>
+          </div>
 
-          <ChatInput
-            onSend={handleSendMessage}
-            isLoading={isLoading}
-            activeTab={activeTab}
-            includeTabContext={includeTabContext}
-            onToggleTabContext={() => setIncludeTabContext(!includeTabContext)}
-          />
+          {activeView === 'bridge' ? (
+            <BridgePanel
+              activeTab={activeTab}
+              bridgeState={bridgeState}
+              onBridgeStateChange={setBridgeState}
+            />
+          ) : (
+            <>
+              <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                {messages.length === 0 ? (
+                  <div className="flex-1 flex flex-col justify-between overflow-y-auto">
+                    <QuickActions
+                      onSelectPrompt={(p) => handleSendMessage(p, includeTabContext)}
+                      activeTab={activeTab}
+                      agentPrompts={currentAgent.suggestedPrompts}
+                    />
+                    <div className="p-3 text-center text-[10px] text-slate-500 font-mono">
+                      {currentAgent.name} • {currentAgent.description}
+                    </div>
+                  </div>
+                ) : (
+                  <ChatList
+                    messages={messages}
+                    isLoading={isLoading}
+                    onRetry={handleRetryMessage}
+                  />
+                )}
+              </main>
+
+              <ChatInput
+                onSend={handleSendMessage}
+                isLoading={isLoading}
+                activeTab={activeTab}
+                includeTabContext={includeTabContext}
+                onToggleTabContext={() => setIncludeTabContext(!includeTabContext)}
+              />
+            </>
+          )}
         </>
       )}
 

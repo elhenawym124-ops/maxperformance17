@@ -1,0 +1,77 @@
+name: Release Browser Extensions
+
+# Builds the two Chrome/Edge extensions and publishes them as zip files under
+# https://maxp.online/downloads/ (served from /var/www/maxp-downloads).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/browser-extension/**'
+      - 'apps/competitor-extension/**'
+      - '.github/workflows/release-browser-extensions.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-browser-extensions
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish extension zips
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build MaxP Copilot
+        working-directory: apps/browser-extension
+        run: |
+          npm ci
+          npm run build
+          test -f dist/manifest.json && test -f dist/background.js && test -f dist/content.js && test -f dist/icons/icon128.png
+
+      - name: Package zips
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          (cd apps/browser-extension/dist && zip -qr "$GITHUB_WORKSPACE/out/maxp-copilot-extension.zip" .)
+          (cd apps/competitor-extension && zip -q "$GITHUB_WORKSPACE/out/maxp-competitor-clipper.zip" manifest.json content.js popup.html popup.js)
+          ls -la out
+
+      - name: Setup SSH Key for Server Deployment
+        uses: ./.github/actions/setup-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+
+      - name: Publish to the downloads folder
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          REMOTE_DIR="/var/www/maxp-downloads"
+          for FILE in out/*.zip; do
+            BASENAME=$(basename "$FILE")
+            scp -4 -i "$HOME/.ssh/maxp_deploy_key" -P "$SERVER_PORT" \
+              -o StrictHostKeyChecking=accept-new \
+              "$FILE" "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/${BASENAME}.tmp"
+            ssh -4 -i "$HOME/.ssh/maxp_deploy_key" -p "$SERVER_PORT" \
+              -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+              "$SERVER_USER@$SERVER_HOST" \
+              "mv -f '$REMOTE_DIR/${BASENAME}.tmp' '$REMOTE_DIR/${BASENAME}' && chmod a+r '$REMOTE_DIR/${BASENAME}'"
+            curl -fsSI "https://maxp.online/downloads/${BASENAME}" | head -1
+          done

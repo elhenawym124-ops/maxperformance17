@@ -128,6 +128,13 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "desktop_browser_open",
     "desktop_browser_snapshot",
     "desktop_browser_screenshot",
+    # Browser extension bridge (the acting user's own paired browser)
+    "browser_list_nodes",
+    "browser_list_tabs",
+    "browser_open_tab",
+    "browser_focus_tab",
+    "browser_read_page",
+    "browser_extract_table",
     "desktop_local_mcp_list",
     # Multi-Client Agency Ad Hub (reads)
     "agency_client_ad_profile_get",
@@ -269,6 +276,8 @@ WRITE_TOOL_NAMES: set[str] = {
     "email_send",
     "remote_mcp_call_tool",
     "desktop_browser_act",
+    "browser_fill_and_click",
+    "browser_submit_form",
     "desktop_local_mcp_call",
     # Multi-platform Ads writes & Official Ad MCP
     "tiktok_ads_update_status",

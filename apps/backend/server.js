@@ -1053,6 +1053,11 @@ app.use("/api/v1/internal", internalCapabilitiesRoutes);
 // the ai-service has no JWT/companyId header, only the shared service token.
 app.use("/api/v1/internal/customers", internalCustomerRoutes);
 
+// 🌐 Browser extension bridge for agent tools (service-token auth inside the
+// route file; every command is refused unless the acting user owns the browser).
+const browserNodeRoutes = require("./routes/browserNodeRoutes");
+app.use("/api/v1/internal/browser-bridge", browserNodeRoutes.internalRouter);
+
 // 🔔 Unified Multi-Actor Portal Push API (Web Push & FCM for all portal actors)
 // Self-authenticated via authenticateAnyPortalOrStaffToken inside portalPushRoutes.js
 app.use(["/api/v1/portal/push", "/api/portal/push"], require("./routes/portalPushRoutes"));
@@ -1461,6 +1466,7 @@ app.use("/api/v1/permissions", require("./routes/permissionRoutes"));
 app.use("/api/v1/company-connections", companyConnectionRoutes);
 const competitorRoutes = require("./routes/competitorRoutes");
 app.use("/api/v1/competitors", competitorRoutes);
+app.use("/api/v1/browser-nodes", browserNodeRoutes.router);
 const competitorSocialRoutes = require("./routes/competitorSocialRoutes");
 app.use("/api/v1/competitors/social", competitorSocialRoutes);
 const competitorPlatformRoutes = require("./routes/competitorPlatformRoutes");

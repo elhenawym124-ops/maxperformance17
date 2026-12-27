@@ -71,6 +71,14 @@ class SocketService {
     // Add authentication middleware with development fallback
     this.io.use(this.authenticateSocket.bind(this));
     this.setupEventHandlers();
+
+    // Browser extension bridge namespace (/browser-bridge), authenticated by its own node token
+    try {
+      const { browserBridgeService } = require('./browserBridgeService');
+      browserBridgeService.attachSocketNamespace(this.io);
+    } catch (err) {
+      console.error('❌ [SOCKET] Failed to attach /browser-bridge namespace:', err.message);
+    }
     //console.log('✅ Socket.IO server initialized (AUTH TEMPORARILY DISABLED FOR DEBUGGING)');
   }
 

@@ -130,6 +130,14 @@ roles:
     - desktop_browser_snapshot
     - desktop_browser_screenshot
     - desktop_browser_act
+    - browser_list_nodes
+    - browser_list_tabs
+    - browser_open_tab
+    - browser_focus_tab
+    - browser_read_page
+    - browser_extract_table
+    - browser_fill_and_click
+    - browser_submit_form
     - desktop_local_mcp_list
     - desktop_local_mcp_call
     - order_confirm
@@ -148,6 +156,14 @@ roles:
     - export_report_visual
 
   BROWSER_COPILOT:
+    - browser_list_nodes
+    - browser_list_tabs
+    - browser_open_tab
+    - browser_focus_tab
+    - browser_read_page
+    - browser_extract_table
+    - browser_fill_and_click
+    - browser_submit_form
     - product_search
     - product_read_conversion
     - product_low_stock

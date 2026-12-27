@@ -39,3 +39,45 @@ export interface ExtensionSettings {
   selectedAgentSlug: string;
   includeTabContextByDefault: boolean;
 }
+
+export interface PairedNodeState {
+  nodeId: string;
+  nodeToken: string;
+  label: string;
+  browserType: string;
+  allowedDomains: string[];
+  capabilities: string[];
+  serverUrl: string;
+  pairedAt: string;
+}
+
+export interface RemoteBrowserNode {
+  id: string;
+  label: string;
+  browserType: string;
+  status: 'ONLINE' | 'OFFLINE' | 'REVOKED';
+  allowedDomains: string[];
+  capabilities: string[];
+  lastSeenAt?: string | null;
+  activeTabsSummary?: Array<{ id?: number; title?: string; url?: string; active?: boolean }>;
+}
+
+export interface CommandFeedItem {
+  commandId: string;
+  actionType: string;
+  tier: number;
+  targetUrl?: string | null;
+  status: 'RUNNING' | 'SUCCESS' | 'BLOCKED' | 'FAILED' | 'ABORTED';
+  errorCode?: string | null;
+  durationMs?: number;
+  timestamp: number;
+}
+
+export interface BridgeRuntimeState {
+  connected: boolean;
+  killSwitchActive: boolean;
+  lastHeartbeatAt: number | null;
+  lastError: string | null;
+  pairedNode: PairedNodeState | null;
+  commandFeed: CommandFeedItem[];
+}

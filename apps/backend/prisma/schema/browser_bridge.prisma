@@ -1,0 +1,47 @@
+// Multi-Browser Extension Bridge schema.
+// Scalar companyId / userId references (no @relation) to match google_ads.prisma / youtube.prisma.
+
+model BrowserNode {
+  id                String    @id @default(cuid())
+  companyId         String    @map("company_id")
+  userId            String    @map("user_id")
+  label             String
+  browserType       String    @default("chrome") @map("browser_type")
+  extensionVersion  String?   @map("extension_version")
+  tokenHash         String    @unique @map("token_hash")
+  tokenPrefix       String    @map("token_prefix")
+  status            String    @default("OFFLINE") // ONLINE | OFFLINE | REVOKED
+  allowedDomains    Json      @default("[]") @map("allowed_domains")
+  capabilities      Json      @default("[]")
+  activeTabsSummary Json      @default("[]") @map("active_tabs_summary")
+  lastSeenAt        DateTime? @map("last_seen_at")
+  revokedAt         DateTime? @map("revoked_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([companyId, status])
+  @@index([companyId, userId])
+  @@index([userId, status])
+  @@map("browser_nodes")
+}
+
+model BrowserCommandLog {
+  id            String   @id @default(cuid())
+  companyId     String   @map("company_id")
+  userId        String?  @map("user_id")
+  browserNodeId String   @map("browser_node_id")
+  commandId     String   @unique @map("command_id")
+  agentSlug     String?  @map("agent_slug")
+  tier          Int      @default(0)
+  actionType    String   @map("action_type")
+  targetUrl     String?  @map("target_url")
+  status        String   // PENDING_APPROVAL | SENT | SUCCESS | BLOCKED | FAILED | TIMEOUT | ABORTED
+  resultSummary Json?    @map("result_summary")
+  errorCode     String?  @map("error_code")
+  durationMs    Int?     @map("duration_ms")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([companyId, createdAt])
+  @@index([browserNodeId, createdAt])
+  @@map("browser_command_logs")
+}

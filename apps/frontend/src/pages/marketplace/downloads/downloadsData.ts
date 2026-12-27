@@ -7,6 +7,8 @@ import {
   Bot,
   Truck,
   Package,
+  Puzzle,
+  ScanSearch,
 } from "lucide-react";
 
 export interface DownloadFileSpec {
@@ -541,6 +543,124 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
             "تحديث أداء واستقرار النواة، تسريع المزامنة التلقائية اللحظية وحل مشكلات الجلسات العالقة.",
             "تحسين دقة عداد الوقت الحقيقي واحتساب ساعات العمل للمهام.",
           ],
+        },
+      ],
+    },
+  },
+  {
+    id: "chrome-copilot-extension",
+    slug: "maxp-copilot-extension",
+    name: "إضافة MaxP Copilot للمتصفح",
+    nameEn: "MaxP Copilot Browser Extension",
+    category: "desktop",
+    categoryLabel: "إضافة متصفح",
+    platform: "Chrome / Edge",
+    platformEn: "Chrome / Edge (MV3)",
+    version: "v2.0.0",
+    releaseDate: "2026-12",
+    icon: Puzzle,
+    summary: "محادثة وكلاء MaxP من اللوحة الجانبية للمتصفح، مع السماح للوكيل بفتح وقراءة وتعبئة الصفحات على المواقع التي تحددها أنت فقط.",
+    primaryActionLabel: "تحميل الإضافة (ZIP)",
+    telemetry: {
+      targetSystem: "Chrome 116+ / Edge 116+",
+      primarySize: "110 KB",
+      protocol: "WebSocket",
+    },
+    files: [
+      {
+        id: "copilot-extension-zip",
+        label: "ملف الإضافة (ZIP)",
+        size: "110 KB",
+        url: "https://maxp.online/downloads/maxp-copilot-extension.zip",
+        extension: ".zip",
+        isPrimary: true,
+      },
+    ],
+    tags: ["chrome", "edge", "extension", "copilot", "browser", "zip", "إضافة", "متصفح", "كروم", "وكيل"],
+    drawerDetails: {
+      overview: "لوحة جانبية داخل المتصفح تتحدث منها مع وكلاء MaxP، وتربط متصفحك بحسابك ليعمل الوكيل على الصفحات المفتوحة أمامك.",
+      features: [
+        "محادثة المساعد التنفيذي وباقي الوكلاء من أي صفحة.",
+        "الوكيل يفتح التبويبات ويقرأ الصفحات والجداول على المواقع المسموح بها فقط.",
+        "التعبئة والضغط وإرسال النماذج تنتظر موافقتك قبل التنفيذ.",
+        "حقول كلمات المرور وأكواد التحقق والبطاقات لا تُقرأ ولا تُعبأ.",
+        "زر إيقاف فوري، وسجل بكل أمر نُفّذ على متصفحك.",
+        "المتصفح يطيع صاحبه فقط؛ لا يتحكم فيه زميل ولا مدير.",
+      ],
+      minRequirements: [
+        "Google Chrome أو Microsoft Edge إصدار 116 أو أحدث.",
+        "حساب موظف على MaxP.",
+      ],
+      recommendedSpecs: [
+        "آخر إصدار من Chrome أو Edge.",
+      ],
+      pairingNotes: "فك ضغط الملف، افتح chrome://extensions، فعّل «وضع المطوّر»، ثم اضغط «تحميل إضافة غير مضغوطة» واختر المجلد. بعدها سجّل الدخول من اللوحة الجانبية واضغط «ربط المتصفح»، ثم أضف المواقع التي تسمح للوكيل بالعمل عليها.",
+      changelog: [
+        {
+          version: "v2.0.0",
+          date: "2026-12",
+          changes: [
+            "ربط المتصفح بالحساب وتحكم الوكيل في التبويبات والصفحات على المواقع المسموح بها.",
+            "لوحة جانبية ثابتة بدل النافذة المنبثقة.",
+          ],
+        },
+        {
+          version: "v1.0.0",
+          date: "2026-10",
+          changes: ["محادثة الوكلاء مع إرسال عنوان ورابط الصفحة الحالية."],
+        },
+      ],
+    },
+  },
+  {
+    id: "chrome-competitor-clipper",
+    slug: "maxp-competitor-clipper",
+    name: "إضافة حفظ إعلانات المنافسين",
+    nameEn: "MaxP Competitor Clipper",
+    category: "desktop",
+    categoryLabel: "إضافة متصفح",
+    platform: "Chrome / Edge",
+    platformEn: "Chrome / Edge (MV3)",
+    version: "v1.0.0",
+    releaseDate: "2026-12",
+    icon: ScanSearch,
+    summary: "حفظ إعلانات المنافسين من Meta Ad Library و TikTok Creative Center في ملف الإعلانات، والتقاط صفحات أسعارهم من متصفحك.",
+    primaryActionLabel: "تحميل الإضافة (ZIP)",
+    telemetry: {
+      targetSystem: "Chrome / Edge",
+      primarySize: "5 KB",
+    },
+    files: [
+      {
+        id: "competitor-clipper-zip",
+        label: "ملف الإضافة (ZIP)",
+        size: "5 KB",
+        url: "https://maxp.online/downloads/maxp-competitor-clipper.zip",
+        extension: ".zip",
+        isPrimary: true,
+      },
+    ],
+    tags: ["chrome", "edge", "extension", "competitor", "ads", "swipe", "zip", "إضافة", "منافسين", "إعلانات"],
+    drawerDetails: {
+      overview: "أداة صغيرة تعمل على صفحات مكتبة إعلانات Meta و TikTok لترسل الإعلان المفتوح إلى تطبيق المنافسين في MaxP.",
+      features: [
+        "حفظ الإعلان بعنوانه ونصه ورابطه بضغطة واحدة.",
+        "نسخ صور الإعلان إلى MaxP قبل انتهاء صلاحية روابطها.",
+        "التقاط نص صفحات الأسعار التي لا تفتح إلا من داخل مصر.",
+      ],
+      minRequirements: [
+        "Google Chrome أو Microsoft Edge.",
+        "تطبيق المنافسين مفعّل لشركتك.",
+      ],
+      recommendedSpecs: [
+        "آخر إصدار من Chrome أو Edge.",
+      ],
+      pairingNotes: "فك ضغط الملف، افتح chrome://extensions، فعّل «وضع المطوّر»، ثم اضغط «تحميل إضافة غير مضغوطة» واختر المجلد. بعدها افتح الإضافة وألصق رمز الدخول الخاص بحسابك مرة واحدة.",
+      changelog: [
+        {
+          version: "v1.0.0",
+          date: "2026-12",
+          changes: ["الإصدار الأول."],
         },
       ],
     },

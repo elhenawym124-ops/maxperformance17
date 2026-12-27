@@ -88,6 +88,10 @@ AUTO_HIDE_PREFIXES = (
     "/api/v1/public/",
     "/api/v1/webhook",
     "/api/v1/shipping-zones/public/",
+    # Paired browsers are driven only through the browser_* tools, which bind
+    # the acting user; a generic route tool would let the model name any user.
+    "/api/v1/browser-nodes",
+    "/api/v1/internal/browser-bridge",
 )
 
 
