@@ -171,8 +171,13 @@ class AutonomousSkillLearner:
         supporting_evidence: dict[str, Any] | None = None,
         trigger_keywords: str | None = None,
         session: AsyncSession | None = None,
+        exact_title: bool = False,
     ) -> dict[str, Any]:
-        """Hermes Universal Learning for ANY Agent role in the platform."""
+        """Hermes Universal Learning for ANY Agent role in the platform.
+
+        `exact_title` replaces only a rule with the same title. The default also
+        merges look-alike titles, which would drop one of two separate instructions.
+        """
         if not company_id:
             return {"success": False, "error": "company_id is required"}
 
@@ -197,6 +202,7 @@ class AutonomousSkillLearner:
                 "evidence": supporting_evidence or {},
                 "trigger_keywords": trigger_keywords or "",
                 "source": "AGENT_UNIVERSAL_LEARN",
+                **({"exact_title": True} if exact_title else {}),
             },
             session=session,
         )
@@ -336,7 +342,9 @@ class AutonomousSkillLearner:
             return await self._do_upsert(new_session, company_id, skill_id, skill_name, skill_type, new_rule_line, rule_metadata)
 
     @staticmethod
-    def _consolidate_playbook_rules(existing_instructions: str, new_rule_line: str, new_title: str, base_header: str) -> str:
+    def _consolidate_playbook_rules(
+        existing_instructions: str, new_rule_line: str, new_title: str, base_header: str, exact_title: bool = False
+    ) -> str:
         """Hermes Canonical Rule Consolidation:
         Parses existing rule blocks, identifies semantic relationships (EXCEPTION_TO, SUPERSEDES, REINFORCES),
         and merges exceptions into compound canonical rules rather than accumulating messy duplicate bullets.
@@ -385,7 +393,7 @@ class AutonomousSkillLearner:
 
         # Relationship Detection & Reconciliation
         new_title_clean = (new_title or "").strip()
-        is_exception = any(kw in new_title_clean or kw in clean_new for kw in ["استثناء", "حجز مسبق", "Pre-Order", "pre_order"])
+        is_exception = not exact_title and any(kw in new_title_clean or kw in clean_new for kw in ["استثناء", "حجز مسبق", "Pre-Order", "pre_order"])
         
         merged = False
         updated_blocks: list[dict[str, str]] = []
@@ -411,7 +419,9 @@ class AutonomousSkillLearner:
 
             # Case 2: Direct Override / Topic Overlap (e.g. duplicate discount or style rules)
             is_same_topic = False
-            if new_title_clean and b_title:
+            if exact_title:
+                is_same_topic = bool(new_title_clean) and new_title_clean == b_title
+            elif new_title_clean and b_title:
                 if new_title_clean in b_title or b_title in new_title_clean:
                     is_same_topic = True
                 elif ("خصم" in new_title_clean and "خصم" in b_title) or ("معاينة" in new_title_clean and "معاينة" in b_title):
@@ -508,6 +518,7 @@ class AutonomousSkillLearner:
                     new_rule_line=new_rule_line,
                     new_title=new_title,
                     base_header=base_header,
+                    exact_title=bool(rule_metadata.get("exact_title")),
                 )
 
                 meta = dict(skill.skill_metadata or {})

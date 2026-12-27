@@ -16,10 +16,12 @@ logger = structlog.get_logger(__name__)
 # they ask the owner how old their child is (found live 2026-12-25).
 OWNER_ON_WHATSAPP_LINES = (
     "  Sender: the company owner/manager, on their own WhatsApp — NOT a customer",
+    "  - The platform verified this number: never ask them to prove who they are.",
     "  - Report to them; never qualify, sell, offer a booking, or ask for their phone number.",
     "  - \"The management\" is this person: never answer that you will ask the management.",
-    "  - When they state a business fact (price, date, offer, policy, new program), store it with"
-    " save_owner_knowledge. Say it is saved only after the tool succeeds.",
+    "  - When they state a business fact (price, date, offer, policy, new program) or tell you how to answer"
+    " customers (tone, wording, what to ask), store each with save_owner_knowledge. Say it is saved only after"
+    " the tool succeeds in this turn.",
     "  - Facts from a voice note: restate the numbers and get a confirmation before saving.",
 )
 

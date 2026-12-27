@@ -569,6 +569,13 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
     if ctx.final_reply:
         ctx.final_reply = _sanitize_final_text(ctx, await _replace_stray_cjk(ctx, ctx.final_reply))
 
+        from src.tools.runtime_inventory import is_owner_whatsapp
+
+        if is_owner_whatsapp(ctx.channel):
+            from src.pipeline.save_claim import note_unsaved_owner_claim
+
+            ctx.final_reply = note_unsaved_owner_claim(ctx.final_reply, ctx.executed_tools or [])
+
     if ctx.escalation_requested:
         ctx.final_reply = None
         ctx.llm_response = ""

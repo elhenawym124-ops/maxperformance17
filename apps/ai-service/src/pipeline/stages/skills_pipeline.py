@@ -67,6 +67,7 @@ _SELF_EDIT_ARG_TOOLS = frozenset(
         "inspect_channel_conversations",
         "read_agent_quality_signals",
         "report_platform_request",
+        "save_owner_knowledge",
     }
 )
 
@@ -510,7 +511,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         agent_role_val = str(getattr(agent_obj, "role", "") or "").strip()
         if agent_ref_val:
             arguments = {**arguments, "agent_id": agent_ref_val}
-        if agent_role_val and _canonical_name(func_name) == "record_learned_rule":
+        if agent_role_val and _canonical_name(func_name) in ("record_learned_rule", "save_owner_knowledge"):
             # Both keys, so the approval card and the executed write agree: the
             # role decides the playbook, the model's guessed category does not.
             arguments = {
@@ -1473,7 +1474,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
         tool_dicts = _build_skill_tool_dicts(skills, ctx)
         if claims_unsent_save(provider_response.text, [], tool_dicts):
             messages = await _build_followup_messages(ctx, provider_response, [])
-            messages[-1:] = save_claim_followup(provider_response.text)
+            messages[-1:] = save_claim_followup(provider_response.text, tools=tool_dicts)
             provider_response = await _raw_llm_call(ctx, messages, tools=tool_dicts, tool_choice="auto")
 
     # 5. Handle tool calls
@@ -1701,7 +1702,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                 elif not save_checked and claims_unsent_save(final_response.text, executed, tool_dicts):
                     save_checked = True
                     max_rounds += 2  # the save call, then the reply about it
-                    followup_messages += save_claim_followup(final_response.text)
+                    followup_messages += save_claim_followup(final_response.text, tools=tool_dicts)
                 else:
                     break
 
@@ -1711,7 +1712,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                 final_response = await _raw_llm_call(ctx, text_messages, tools=[], tool_choice="none")
 
             if not save_checked and claims_unsent_save(final_response.text, executed, tool_dicts):
-                followup_messages += save_claim_followup(final_response.text, can_call=False)
+                followup_messages += save_claim_followup(final_response.text, can_call=False, tools=tool_dicts)
                 final_response = await _raw_llm_call(ctx, followup_messages, tools=[], tool_choice="none")
 
             ctx.final_reply = final_response.text or await _synthesize_fallback_reply(ctx, executed)
