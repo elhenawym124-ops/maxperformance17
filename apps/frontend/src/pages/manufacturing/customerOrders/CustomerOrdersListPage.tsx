@@ -110,7 +110,7 @@ export const CustomerOrdersListPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans" dir="rtl">
       <ManufacturingHeader
         title="أوامر العملاء وعقود التصنيع للغير (Customer Orders)"
         subtitle="إدارة عقود البراندات، أوامر التشغيل المجمعة، وجدولة التحصيل والدفعات"

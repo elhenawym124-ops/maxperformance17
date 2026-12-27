@@ -61,7 +61,7 @@ export default function SuperAdminAIHubLayout() {
   const CompanyTab = COMPANY_TABS[tab] || AgentToolsPage;
 
   return (
-    <div className="w-full" dir="rtl">
+    <div className="w-full min-h-0 flex-1 overflow-y-auto" dir="rtl">
       {!PlatformTab && (
         <div className="flex flex-wrap items-center gap-2 px-3 pb-2 sm:px-5">
           <label htmlFor="ai-hub-company" className="flex items-center gap-1.5 text-xs font-medium text-foreground">

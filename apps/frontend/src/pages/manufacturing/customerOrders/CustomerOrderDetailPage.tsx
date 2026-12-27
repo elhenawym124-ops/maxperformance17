@@ -230,7 +230,7 @@ export const CustomerOrderDetailPage: React.FC = () => {
   const percentCollected = totalAmount > 0 ? Math.min(100, Math.round((paidAmount / totalAmount) * 100)) : 0;
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground font-sans" dir="rtl">
       <ManufacturingHeader
         title={`عقد العميل: ${order.orderNumber}`}
         subtitle={`${order.brandName || 'براند غير محدد'} - متابعة أوامر التشغيل وجدول الدفعات`}

@@ -90,7 +90,7 @@ export const FactoryAgreementsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background flex flex-col" dir="rtl">
       {/* Platform Standard Manufacturing Header */}
       <ManufacturingHeader
         title="اتفاقيات المصانع الشركاء ودفعاتها"

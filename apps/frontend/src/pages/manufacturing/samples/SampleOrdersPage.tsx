@@ -169,7 +169,7 @@ export const SampleOrdersPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground flex flex-col">
       <ManufacturingHeader
         title="أوامر تصنيع العينات المستقلة (Sample Orders)"
         subtitle="إدارة وتتبع دورة حياة العينات، المراحل المعملية، واعتماد وتحويل العينة إلى أمر تشغيل كامل"

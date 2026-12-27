@@ -189,7 +189,7 @@ export const FactoryMediaReviewPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground" dir="rtl">
+    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background text-foreground" dir="rtl">
       <ManufacturingHeader
         title="مراجعة واعتماد مرفقات وتحديثات المصانع"
         subtitle="نظام فحص وتدقيق صور وفيديوهات مراحل التشغيل الخارجية قبل اعتمادها ونشرها للعميل"
