@@ -47,7 +47,7 @@ import { KeyQuotaAlertBanner } from "./KeyQuotaAlertBanner";
 
 export default function SuperAdminAIKeyManager() {
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+    <div className="w-full max-w-7xl mx-auto min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-border/70">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -237,7 +237,7 @@ function KeyManagerContent() {
   }
 
   return (
-    <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 sm:pb-12 space-y-4">
+    <div className="w-full p-4 md:p-6 pb-24 sm:pb-12 space-y-4">
       {/* Page tabs */}
       <div className="flex items-center gap-1 border-b border-border/70">
         <button
