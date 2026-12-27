@@ -1,6 +1,6 @@
 {
   "name": "maxp-agent-studio",
-  "version": "3.6.6",
+  "version": "3.6.7",
   "description": "MaxP Agent Studio — Desktop client for each company's AI agents: live chat, sessions and approvals",
   "main": "dist/main/main/main.js",
   "author": "MaxP",
@@ -44,7 +44,7 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.0",
     "concurrently": "^9.1.0",
-    "electron": "^33.0.0",
+    "electron": "^45.8.2",
     "electron-builder": "^25.1.0",
     "esbuild": "0.21.5",
     "jsdom": "25.0.1",

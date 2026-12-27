@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// The real package downloads Electron the first time it is loaded.
+vi.mock('electron', () => ({}));
+
 import { sanitizeProfileId } from './browserEngine';
 import { validateBrowserUrl } from './browserGuard';
 import {
