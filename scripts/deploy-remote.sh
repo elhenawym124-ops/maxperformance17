@@ -1201,7 +1201,9 @@ NODE_ENV=production timeout 60 node scripts/catalog/sync_pos_pro_app.js || {
 # Restart services
 echo "🔄 Restarting services..."
 if [ -n "$PM2_BIN" ]; then
-  "$PM2_BIN" update >/dev/null 2>&1 || true
+  # Never run `pm2 update` here: it kills the PM2 daemon with every process and
+  # took the whole site down (502) for ~30s on each deploy. The rolling reload
+  # below is what ships the new code.
   echo "📋 Current PM2 processes:"
   "$PM2_BIN" list
 
