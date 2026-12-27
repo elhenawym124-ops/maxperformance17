@@ -17,6 +17,18 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.7',
+    title: 'محرك أحدث للبرنامج',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'أمان',
+        title: 'آخر تحديثات الأمان للمتصفح',
+        description: 'يعمل البرنامج ومتصفح الوكيل الآن على إصدار حديث يحصل على تحديثات الأمان باستمرار.',
+      },
+    ],
+  },
+  {
     version: '3.6.6',
     title: 'الخوادم المحلية تعمل على ويندوز',
     date: 'ديسمبر 2026',

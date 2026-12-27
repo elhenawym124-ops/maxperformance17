@@ -488,9 +488,9 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
       return { success: false, error: 'تعذر التقاط المنطقة المحددة' };
     }
   });
-  handle(IPC.OS_CLIPBOARD_PEEK, () => {
-    const text = clipboard.readText().trim();
-    const hasImage = !clipboard.readImage().isEmpty();
+  handle(IPC.OS_CLIPBOARD_PEEK, async () => {
+    const text = (await clipboard.readText()).trim();
+    const hasImage = (await clipboard.read()).some(({ types }) => types.some((type) => type.startsWith('image/')));
     return { success: true, text: text ? text.slice(0, 1500) : null, hasImage };
   });
   handle(IPC.LOCAL_WORKSPACE_PICK, async () => {
