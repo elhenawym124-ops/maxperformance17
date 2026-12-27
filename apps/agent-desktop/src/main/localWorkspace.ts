@@ -1,10 +1,10 @@
 /**
  * Sandboxed Local Workspace Folder for merchants (v3.1.0).
- * Strict path.resolve containment against traversal, allowlist of merchant data extensions only,
- * and zero shell execution.
+ * Strict containment against traversal and links that lead out of the folder, allowlist of merchant
+ * data extensions only, and zero shell execution.
  */
 import path from 'path';
-import { readdir, readFile, stat } from 'fs/promises';
+import { readdir, readFile, realpath, stat } from 'fs/promises';
 import type { LocalWorkspaceFile } from '../shared/contract';
 
 const ALLOWED_EXTENSIONS = new Set(['.csv', '.xlsx', '.pdf', '.docx', '.png', '.jpg', '.jpeg', '.webp', '.txt']);
@@ -65,7 +65,9 @@ export async function readWorkspaceFileForAgent(
   rootDir: string,
   relativePath: string,
 ): Promise<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean }> {
-  const full = resolveSafeWorkspacePath(rootDir, relativePath);
+  // Checked again on the real path: a link inside the folder may lead out of it.
+  const linked = await realpath(resolveSafeWorkspacePath(rootDir, relativePath));
+  const full = resolveSafeWorkspacePath(await realpath(rootDir), linked);
   const ext = path.extname(full).toLowerCase();
   const name = path.basename(full);
 

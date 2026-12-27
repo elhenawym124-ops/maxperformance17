@@ -55,8 +55,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
       return;
     }
     if (res.folderPath) {
-      await app.updateSettings({ localWorkspacePath: res.folderPath });
-      toast.success('تم ربط مجلد العمل المحلي الآمن');
+      if (await app.updateSettings({ localWorkspacePath: res.folderPath })) toast.success('تم ربط مجلد العمل المحلي الآمن');
     }
   };
 
@@ -73,7 +72,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
       args: mcpArgs.trim() ? mcpArgs.trim().split(/\s+/) : [],
       enabled: true,
     };
-    await app.updateSettings({ localMcpServers: [...localMcps, next] });
+    if (!(await app.updateSettings({ localMcpServers: [...localMcps, next] }))) return;
     setMcpName('');
     setMcpArgs('');
     toast.success(`تمت إضافة خادم MCP المحلي «${next.name}»`);

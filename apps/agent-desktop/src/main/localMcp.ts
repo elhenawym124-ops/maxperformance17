@@ -159,7 +159,7 @@ class PersistentStdioSession {
         {
           protocolVersion: '2025-03-26',
           capabilities: {},
-          clientInfo: { name: 'maxp-agent-studio', version: '3.6.2' },
+          clientInfo: { name: 'maxp-agent-studio', version: '3.6.5' },
         },
         timeoutMs,
       );
@@ -266,6 +266,9 @@ export function validateLocalMcpConfig(server: LocalMcpServerConfig): void {
   }
   if (!String(server.name || '').trim()) {
     throw new Error('أدخل اسمًا للخادم المحلي');
+  }
+  if ((server.args ?? []).some((arg) => typeof arg !== 'string')) {
+    throw new Error('أمر تشغيل الخادم المحلي غير صالح');
   }
 }
 

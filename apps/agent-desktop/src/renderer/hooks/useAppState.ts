@@ -22,7 +22,8 @@ export interface AppState {
   login(payload: LoginPayload): Promise<LoginResult>;
   logout(): Promise<void>;
   switchCompany(companyId: string): Promise<void>;
-  updateSettings(patch: Partial<AppSettings>): Promise<void>;
+  /** False when the change was refused; the reason has been shown. */
+  updateSettings(patch: Partial<AppSettings>): Promise<boolean>;
 }
 
 /** Auth, settings and company branding for the whole renderer. */
@@ -128,10 +129,11 @@ export function useAppState(): AppState {
     const next = await bridge().settings.set(patch);
     if ('success' in next) {
       toast.error(next.error);
-      return;
+      return false;
     }
     setSettings(next);
     setShortcutActive(await bridge().app.isShortcutActive());
+    return true;
   }, []);
 
   return {

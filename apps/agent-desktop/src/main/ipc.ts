@@ -20,6 +20,7 @@ import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from '
 import { restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
 import { callLocalMcpTool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
+import { approveSettingsPatch, savedLocalMcpServer } from './settingsGuard';
 import { closeBrowserProfile, listBrowserProfiles, openBrowserUrl } from './browserEngine';
 import { registerDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
@@ -206,7 +207,8 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.APP_SHORTCUT_ACTIVE, () => isQuickShortcutActive());
 
   handle(IPC.SETTINGS_GET, () => settings.get());
-  handle(IPC.SETTINGS_SET, (patch: Partial<AppSettings>) => {
+  handle(IPC.SETTINGS_SET, async (patch: Partial<AppSettings>) => {
+    await approveSettingsPatch(patch ?? {});
     if (patch?.globalShortcut && !registerQuickShortcut(patch.globalShortcut)) {
       throw new Error('الاختصار غير صالح أو محجوز لبرنامج آخر');
     }
@@ -511,15 +513,15 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   });
   handle(IPC.LOCAL_MCP_PING, async (server: LocalMcpServerConfig) => ({
     success: true,
-    ...(await pingLocalMcpServer(server)),
+    ...(await pingLocalMcpServer(savedLocalMcpServer(server))),
   }));
   handle(IPC.LOCAL_MCP_LIST_TOOLS, async (server: LocalMcpServerConfig) => ({
     success: true,
-    tools: await listLocalMcpTools(server),
+    tools: await listLocalMcpTools(savedLocalMcpServer(server)),
   }));
   handle(IPC.LOCAL_MCP_CALL_TOOL, async (server: LocalMcpServerConfig, toolName: string, args?: Record<string, unknown>) => ({
     success: true,
-    output: await callLocalMcpTool(server, String(toolName), args ?? {}),
+    output: await callLocalMcpTool(savedLocalMcpServer(server), String(toolName), args ?? {}),
   }));
   handle(IPC.BROWSER_OPEN_PROFILE, async (profileId: string, url: string) => ({
     success: true,
