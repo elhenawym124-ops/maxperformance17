@@ -152,3 +152,23 @@ async def test_unreadable_conversation_metadata_gives_no_notes():
     session = _session([], conversations=[("not json",)])
 
     assert await fetch_conversation_summaries(_ctx(session)) == []
+
+
+@pytest.mark.asyncio
+async def test_prompt_names_the_customer_and_says_when_nothing_is_stored():
+    from src.context.assembler import ContextAssembler
+
+    ctx = _ctx(_session([]))
+    ctx.episodic_memories = [
+        {"id": "f1", "content": "اسمها منى", "similarity": 1.0, "metadata": {"source": "customer_facts"}},
+    ]
+    assert "call them by it" in await ContextAssembler().build_system_prompt(ctx)
+
+    ctx.episodic_memories = []
+    prompt = await ContextAssembler().build_system_prompt(ctx)
+    block = prompt[prompt.index("<relevant_memories>"):prompt.index("</relevant_memories>")]
+    assert "Nothing is stored about this customer" in block
+    assert "never say you cannot reach" in block
+
+    ctx.is_customer_channel = False
+    assert "Nothing is stored about this customer" not in await ContextAssembler().build_system_prompt(ctx)

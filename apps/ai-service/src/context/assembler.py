@@ -1036,7 +1036,8 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                 "customer_facts": (
                     "  What this customer told us in earlier conversations. These are facts about the "
                     "customer, not about the store. Use them naturally and do not ask for them again; "
-                    "if the customer says something different now, the customer is right."
+                    "if the customer says something different now, the customer is right. "
+                    "If a fact gives the customer's name, call them by it."
                 ),
                 "conversation_summary": "  What happened in earlier conversations with this customer, oldest first:",
             }
@@ -1055,6 +1056,13 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             if memory_lines:
                 memories_xml = "\n<relevant_memories>\n" + "\n".join(memory_lines) + "\n</relevant_memories>"
                 dynamic_sections.append(("relevant_memories", memories_xml))
+        elif ctx.is_customer_channel and (ctx.customer_id or "").strip():
+            # Without this the agent tells customers it "cannot reach" earlier chats, which reads as a fault.
+            dynamic_sections.append(("relevant_memories", (
+                "\n<relevant_memories>\n  Nothing is stored about this customer from earlier conversations. "
+                "If they ask what we know about them, say nothing is recorded yet and ask what they need; "
+                "never say you cannot reach or access earlier conversations.\n</relevant_memories>"
+            )))
 
         # 8. Pristine Elliptical Query Resolution & Multi-Turn Blocker Reflection
         raw_msg = (ctx.message or "").strip().lower()
