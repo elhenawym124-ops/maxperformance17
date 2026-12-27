@@ -155,11 +155,10 @@ vi.mock("../../hooks/useAuthSimple", () => ({
   }),
 }));
 
-vi.mock("../../utils/tokenManager", () => ({
-  default: {
-    getAccessToken: () => "mock-token",
-  },
-}));
+vi.mock("../../utils/tokenManager", () => {
+  const tokenManager = { getAccessToken: () => "mock-token" };
+  return { default: tokenManager, tokenManager };
+});
 
 vi.mock("../../components/tasks/TaskChecklist", () => ({
   default: () => <div data-testid="task-checklist">قوائم التحقق للمهمة</div>,
@@ -224,6 +223,37 @@ describe("TaskDetails Page", () => {
       expect(screen.getAllByText("قيد التنفيذ").length).toBeGreaterThan(0);
       expect(screen.getAllByText("عالي").length).toBeGreaterThan(0);
     });
+  });
+
+  it("opens the delivery form when the server asks for it, and delivers from there", async () => {
+    const calls: Array<{ url: string; body: any }> = [];
+    const load = global.fetch;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (!init?.method || init.method === "GET") return load(input, init);
+      calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null });
+      const refused = url.endsWith("/tasks/task-101/status");
+      return Promise.resolve({
+        ok: !refused,
+        status: refused ? 422 : 200,
+        json: () => Promise.resolve(refused ? { success: false, missingFields: ["نوع التغيير"] } : { success: true, data: {} }),
+      } as Response);
+    }) as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={["/tasks/task-101"]}>
+        <Routes>
+          <Route path="/tasks/:id" element={<TaskDetailsPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const status = (await screen.findAllByRole("combobox")).find((el) => (el as HTMLSelectElement).value.toUpperCase() === "IN_PROGRESS")!;
+    fireEvent.change(status, { target: { value: "IN_REVIEW" } });
+
+    const heading = await screen.findByText(/بوابة تسليم المهمة/);
+    fireEvent.submit(heading.closest(".fixed")!.querySelector("form")!);
+    await waitFor(() => expect(calls.some((call) => call.url.endsWith("/tasks/task-101/submit-review") && call.body.changeType)).toBe(true));
+    await waitFor(() => expect(screen.queryByText(/بوابة تسليم المهمة/)).toBeNull());
   });
 
   it("renders overview panel with progress and dates", async () => {

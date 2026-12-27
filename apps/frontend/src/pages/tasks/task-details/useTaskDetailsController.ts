@@ -5,6 +5,7 @@ import { useAuth } from "../../../hooks/useAuthSimple";
 import tokenManager from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 import { uploadTaskAttachment } from "../uploadTaskAttachment";
+import { useTaskGateModals } from "../components/task-table/useTaskGateModals";
 import { toMentionText } from "../../../components/tasks/mentionUtils";
 import {
   TaskTabKey,
@@ -57,7 +58,7 @@ export const useTaskDetailsController = () => {
     path: string,
     method: "POST" | "PUT" | "DELETE",
     body?: unknown,
-  ): Promise<{ success: boolean; data?: unknown; message?: string }> => {
+  ): Promise<{ success: boolean; data?: unknown; message?: string; missingFields?: string[] }> => {
     try {
       const response = await fetch(buildApiUrl(path), {
         method,
@@ -68,7 +69,8 @@ export const useTaskDetailsController = () => {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const data = await response.json();
-      if (!data.success) {
+      // Missing delivery details open their form instead of an error.
+      if (!data.success && !data.missingFields?.length) {
         toast.error(data.error || data.message || "تعذر تنفيذ الطلب");
       }
       return data;
@@ -241,6 +243,23 @@ export const useTaskDetailsController = () => {
     }
   };
 
+  const taskGate = useTaskGateModals({ onReloadTasks: fetchTaskDetails });
+
+  const openDeliveryForm = (taskId: string) => {
+    if (!task) return;
+    const subtask = task.subtasks.find((item) => item.id === taskId);
+    taskGate.setDeliveryGateTask(
+      subtask
+        ? { id: subtask.id, title: subtask.title }
+        : {
+            id: task.id,
+            title: task.title,
+            priority: task.priority,
+            attachments: task.attachments.map((file) => ({ ...file, fileName: file.originalName })),
+          },
+    );
+  };
+
   const updateStatus = async (taskId: string, status: string) => {
     const body: Record<string, unknown> = { status };
     if (taskId === id && task?.status === "IN_REVIEW" && status === "IN_PROGRESS") {
@@ -249,6 +268,10 @@ export const useTaskDetailsController = () => {
       body.revisionReason = reason;
     }
     const result = await send(`tasks/${taskId}/status`, "PUT", body);
+    if (result.missingFields?.length) {
+      openDeliveryForm(taskId);
+      return;
+    }
     if (result.success) toast.success(result.message || "تم تحديث الحالة");
     fetchTaskDetails();
   };
@@ -349,5 +372,6 @@ export const useTaskDetailsController = () => {
     deleteTask,
     uploadAttachment,
     deleteAttachment,
+    taskGate,
   };
 };

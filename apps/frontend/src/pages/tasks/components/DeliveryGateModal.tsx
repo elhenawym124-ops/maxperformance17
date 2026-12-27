@@ -35,16 +35,18 @@ export interface DeliveryGateFiles {
   afterFile?: File | null;
 }
 
+export interface DeliveryGateTask {
+  id: string;
+  title: string;
+  priority?: string;
+  pageUrl?: string | null;
+  attachments?: Array<{ id: string; fileName: string; originalName?: string; filePath?: string }>;
+}
+
 interface DeliveryGateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  task: {
-    id: string;
-    title: string;
-    priority?: string;
-    pageUrl?: string | null;
-    attachments?: Array<{ id: string; fileName: string; originalName?: string; filePath?: string }>;
-  };
+  task: DeliveryGateTask;
   onSubmit: (
     evidence: DeliveryEvidencePayload,
     files?: DeliveryGateFiles | File | null

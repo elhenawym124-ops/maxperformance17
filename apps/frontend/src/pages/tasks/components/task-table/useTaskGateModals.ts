@@ -3,16 +3,16 @@ import { toast } from "sonner";
 import { buildApiUrl } from "../../../../utils/urlHelper";
 import { tokenManager } from "../../../../utils/tokenManager";
 import type { Task } from "../../types";
-import type { DeliveryEvidencePayload, DeliveryGateFiles } from "../DeliveryGateModal";
+import type { DeliveryEvidencePayload, DeliveryGateFiles, DeliveryGateTask } from "../DeliveryGateModal";
 import { uploadTaskAttachment } from "../../uploadTaskAttachment";
 
 interface UseTaskGateModalsOptions {
   onReloadTasks?: () => void;
-  updateTaskStatus: (taskId: string, status: Task["status"]) => void;
+  updateTaskStatus?: (taskId: string, status: Task["status"]) => void;
 }
 
 export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGateModalsOptions) {
-  const [deliveryGateTask, setDeliveryGateTask] = useState<Task | null>(null);
+  const [deliveryGateTask, setDeliveryGateTask] = useState<DeliveryGateTask | null>(null);
   const [approvalGateTask, setApprovalGateTask] = useState<Task | null>(null);
   const [isSubmittingGate, setIsSubmittingGate] = useState(false);
 
@@ -76,7 +76,7 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
         toast.success("تم تسليم المهمة للمراجعة بنجاح");
         setDeliveryGateTask(null);
         if (onReloadTasks) await onReloadTasks();
-        else updateTaskStatus(deliveryGateTask.id, "in_review");
+        else updateTaskStatus?.(deliveryGateTask.id, "in_review");
       } else {
         const errMsg = data.error || data.message || "فشل تسليم المهمة للمراجعة";
         toast.error(errMsg);
@@ -116,7 +116,7 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
         toast.success("تم اعتماد المهمة بنجاح");
         setApprovalGateTask(null);
         if (onReloadTasks) await onReloadTasks();
-        else updateTaskStatus(approvalGateTask.id, "completed");
+        else updateTaskStatus?.(approvalGateTask.id, "completed");
       } else {
         toast.error(data.error || "فشل اعتماد المهمة");
       }
@@ -143,7 +143,7 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
       if (data.success) {
         toast.success("تم اعتماد المهمة بنجاح");
         if (onReloadTasks) await onReloadTasks();
-        else updateTaskStatus(taskToApprove.id, "completed");
+        else updateTaskStatus?.(taskToApprove.id, "completed");
       } else {
         toast.error(data.error || "فشل اعتماد المهمة");
       }
@@ -180,7 +180,7 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
         toast.warning("تم إرجاع المهمة للتعديل بنجاح");
         setApprovalGateTask(null);
         if (onReloadTasks) await onReloadTasks();
-        else updateTaskStatus(approvalGateTask.id, "in_progress");
+        else updateTaskStatus?.(approvalGateTask.id, "in_progress");
       } else {
         toast.error(data.error || "فشل طلب التعديلات");
       }

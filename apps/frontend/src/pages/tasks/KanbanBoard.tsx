@@ -23,6 +23,8 @@ import {
   filterTasksWithUnifiedEngine,
 } from "../../components/tasks/taskFilterEngine";
 import { isOverdue } from "./tasks-page/helpers";
+import { DeliveryGateModal } from "./components/DeliveryGateModal";
+import { useTaskGateModals } from "./components/task-table/useTaskGateModals";
 
 interface Task {
   id: string;
@@ -189,6 +191,8 @@ const KanbanBoard: React.FC = () => {
     void fetchRunningTimer();
   }, [fetchProjects, fetchRunningTimer]);
 
+  const taskGate = useTaskGateModals({ onReloadTasks: fetchKanbanTasks });
+
   const handleDragStart = (e: React.DragEvent, task: Task) => {
     setDraggedTask(task);
     e.dataTransfer.effectAllowed = "move";
@@ -228,6 +232,9 @@ const KanbanBoard: React.FC = () => {
         toast.success(data.message);
         // The server decides the final column: finishing may need approval first.
         await fetchKanbanTasks();
+      } else if (data.missingFields?.length) {
+        // The task needs its delivery details first: open the form that collects them.
+        taskGate.setDeliveryGateTask(draggedTask);
       } else {
         toast.error(data.error || "تعذر نقل المهمة");
       }
@@ -595,6 +602,16 @@ const KanbanBoard: React.FC = () => {
         })}
       </div>
     </div>
+
+    {taskGate.deliveryGateTask && (
+      <DeliveryGateModal
+        isOpen
+        onClose={() => taskGate.setDeliveryGateTask(null)}
+        task={taskGate.deliveryGateTask}
+        onSubmit={taskGate.handleDeliverySubmit}
+        isSubmitting={taskGate.isSubmittingGate}
+      />
+    )}
   </div>
 );
 };

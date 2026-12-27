@@ -7,6 +7,7 @@ import {
 import TaskChecklist from "../../components/tasks/TaskChecklist";
 import TaskDependencies from "../../components/tasks/TaskDependencies";
 import { Button } from "../../components/ui/button";
+import { DeliveryGateModal } from "./components/DeliveryGateModal";
 import {
   useTaskDetailsController,
   TaskTabKey,
@@ -66,6 +67,7 @@ const TaskDetailsPage: React.FC = () => {
     deleteTask,
     uploadAttachment,
     deleteAttachment,
+    taskGate,
   } = useTaskDetailsController();
 
   if (loading) {
@@ -232,6 +234,16 @@ const TaskDetailsPage: React.FC = () => {
           <TaskMetaSidebar task={task} />
         </div>
       </div>
+
+      {taskGate.deliveryGateTask && (
+        <DeliveryGateModal
+          isOpen
+          onClose={() => taskGate.setDeliveryGateTask(null)}
+          task={taskGate.deliveryGateTask}
+          onSubmit={taskGate.handleDeliverySubmit}
+          isSubmitting={taskGate.isSubmittingGate}
+        />
+      )}
     </BusinessPageShell>
   );
 };
