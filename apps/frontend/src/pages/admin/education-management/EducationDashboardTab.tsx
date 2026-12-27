@@ -10,15 +10,15 @@ import type {
   Customer,
   TabId,
 } from "./types";
+import { UserPlus, Layers, CalendarPlus } from "lucide-react";
 import { useDashboardData } from "./dashboard/useDashboardData";
-import { DashboardQuickActions } from "./dashboard/DashboardQuickActions";
-import { DashboardMetrics } from "./dashboard/DashboardMetrics";
-import { DashboardAlerts } from "./dashboard/DashboardAlerts";
-import { DashboardSessionsPanel } from "./dashboard/DashboardSessionsPanel";
-import { DashboardInstructorsPanel } from "./dashboard/DashboardInstructorsPanel";
-import { DashboardStudentsPanel } from "./dashboard/DashboardStudentsPanel";
+import { DashboardKpiStrip } from "./dashboard/DashboardKpiStrip";
+import { DashboardTodaySessions } from "./dashboard/DashboardTodaySessions";
+import { DashboardActionList, type DashboardAction } from "./dashboard/DashboardActionList";
+import { formatMoney } from "./dashboard/dashboardFormat";
 import { DashboardDrawerHost } from "./dashboard/DashboardDrawerHost";
 import { DashboardModals } from "./dashboard/DashboardModals";
+import { EducationPageHeader } from "./EducationPageHeader";
 
 export interface EducationDashboardTabProps {
   stats: {
@@ -70,7 +70,6 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
   subjects = [],
   packages = [],
   enableSubjects = false,
-  setActiveTab,
   studentModal,
   setStudentModal,
   sessionModal,
@@ -95,95 +94,105 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
   const {
     activeDrawer,
     setActiveDrawer,
-    sessionTab,
-    setSessionTab,
-    sessionSearch,
-    setSessionSearch,
-    teacherSearch,
-    setTeacherSearch,
-    studentSearch,
-    setStudentSearch,
     finance,
-    filteredSessions,
+    todaySessions,
     lowHoursEnrollments,
     unassignedEnrollments,
     overdueSessions,
-    filteredTeachers,
-    filteredStudents,
-  } = useDashboardData({ sessions, enrollments, students, teachers });
+  } = useDashboardData({ sessions, enrollments });
+
+  const currency = isEn ? "EGP" : "ج.م";
+  const actions: DashboardAction[] = [
+    overdueSessions.length > 0 && {
+      key: "unconfirmed",
+      value: String(overdueSessions.length),
+      label: isEn ? "Past sessions not confirmed yet" : "حصص عدّى ميعادها ولسه ما اتأكدتش",
+      to: "/admin/education/sessions",
+      tone: "danger" as const,
+    },
+    finance && finance.overdue > 0 && {
+      key: "overdue",
+      value: formatMoney(finance.overdue),
+      unit: currency,
+      label: isEn ? "Overdue installments to collect" : "أقساط متأخرة محتاجة تتحصّل",
+      to: "/admin/education/payments?tab=dues",
+      tone: "danger" as const,
+    },
+    finance && finance.pendingTopups > 0 && {
+      key: "topups",
+      value: String(finance.pendingTopups),
+      label: isEn ? "Wallet top-ups waiting for review" : "طلبات شحن محفظة مستنية مراجعة",
+      to: "/admin/education/payments?tab=topups",
+      tone: "warning" as const,
+    },
+    lowHoursEnrollments.length > 0 && {
+      key: "low-hours",
+      value: String(lowHoursEnrollments.length),
+      label: isEn ? "Subscriptions with 2 hours or less left" : "اشتراكات فاضل فيها ساعتين أو أقل",
+      to: "/admin/education/enrollments",
+      tone: "warning" as const,
+    },
+    unassignedEnrollments.length > 0 && {
+      key: "no-teacher",
+      value: String(unassignedEnrollments.length),
+      label: isEn ? "Subscriptions without a teacher" : "اشتراكات من غير مدرس",
+      to: "/admin/education/enrollments",
+    },
+  ].filter(Boolean) as DashboardAction[];
+
+  const button =
+    "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-transform active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1";
 
   return (
-    <div className="space-y-4 sm:space-y-6" dir={isEn ? "ltr" : "rtl"}>
-      {/* 1. Quick Command Action Bar */}
-      <DashboardQuickActions
-        isEn={isEn}
-        setActiveDrawer={setActiveDrawer}
-        setStudentModal={setStudentModal}
-        setSessionModal={setSessionModal}
-        setEnrollmentModal={setEnrollmentModal}
-        setTeacherModal={setTeacherModal}
+    <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
+      <EducationPageHeader
+        title={isEn ? "Dashboard" : "لوحة التحكم"}
+        actions={
+          <>
+            {setStudentModal ? (
+              <button type="button" onClick={() => setStudentModal({})} className={`${button} bg-primary text-primary-foreground hover:bg-primary/90`}>
+                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                {isEn ? "New student" : "تسجيل طالب"}
+              </button>
+            ) : null}
+            {setEnrollmentModal ? (
+              <button type="button" onClick={() => setEnrollmentModal({})} className={`${button} border border-border/70 text-foreground hover:bg-muted`}>
+                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                {isEn ? "New subscription" : "اشتراك جديد"}
+              </button>
+            ) : null}
+            {setSessionModal ? (
+              <button type="button" onClick={() => setSessionModal({})} className={`${button} border border-border/70 text-foreground hover:bg-muted`}>
+                <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                {isEn ? "Schedule session" : "جدولة حصة"}
+              </button>
+            ) : null}
+          </>
+        }
       />
 
-      <DashboardMetrics
-        stats={stats}
-        enableSubjects={enableSubjects}
-        isEn={isEn}
-        setActiveTab={setActiveTab}
-        finance={finance}
-      />
-
-      <DashboardAlerts
-        isEn={isEn}
-        lowHoursEnrollments={lowHoursEnrollments}
-        unassignedEnrollments={unassignedEnrollments}
-        overdueSessions={overdueSessions}
-        setActiveDrawer={setActiveDrawer}
-        setEnrollmentModal={setEnrollmentModal}
-        handleConfirmSession={handleConfirmSession}
-      />
-
-      {/* 4. Main Two-Column Command Center Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-        {/* Left Column (7 cols): Live Sessions Timeline & Hub */}
-        <DashboardSessionsPanel
+      <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        <DashboardKpiStrip
           isEn={isEn}
-          sessions={sessions}
-          filteredSessions={filteredSessions}
-          sessionTab={sessionTab}
-          setSessionTab={setSessionTab}
-          sessionSearch={sessionSearch}
-          setSessionSearch={setSessionSearch}
-          setActiveDrawer={setActiveDrawer}
-          handleConfirmSession={handleConfirmSession}
-          handleCancelSession={handleCancelSession}
+          todayCount={todaySessions.length}
+          todayConfirmed={todaySessions.filter((s) => s.status === "CONFIRMED" || s.status === "COMPLETED").length}
+          activeEnrollments={stats.activeEnrollments}
+          finance={finance}
         />
+        <div className="grid border-t border-border/70 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <DashboardTodaySessions
+            isEn={isEn}
+            sessions={todaySessions}
+            onOpen={(id) => setActiveDrawer({ type: "session", id })}
+            onSchedule={setSessionModal ? () => setSessionModal({}) : undefined}
+          />
+          <div className="border-t border-border/70 lg:border-s lg:border-t-0">
+            <DashboardActionList isEn={isEn} actions={actions} />
+          </div>
+        </div>
+      </section>
 
-        {/* Right Column (5 cols): Instructors Workload & Roster */}
-        <DashboardInstructorsPanel
-          isEn={isEn}
-          teacherSearch={teacherSearch}
-          setTeacherSearch={setTeacherSearch}
-          filteredTeachers={filteredTeachers}
-          enrollments={enrollments}
-          sessions={sessions}
-          setActiveDrawer={setActiveDrawer}
-          setSessionModal={setSessionModal}
-        />
-      </div>
-
-      {/* 5. Active Students & Enrollments Directory */}
-      <DashboardStudentsPanel
-        isEn={isEn}
-        students={students}
-        studentSearch={studentSearch}
-        setStudentSearch={setStudentSearch}
-        filteredStudents={filteredStudents}
-        enrollments={enrollments}
-        setActiveDrawer={setActiveDrawer}
-        setSessionModal={setSessionModal}
-      />
-
-      {/* 6. Slide-over Detail Drawer Component (z-40) */}
+      {/* Session/student details open in the side drawer */}
       <DashboardDrawerHost
         activeDrawer={activeDrawer}
         setActiveDrawer={setActiveDrawer}
@@ -202,7 +211,7 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
         setTeacherModal={setTeacherModal}
       />
 
-      {/* 7. Inline Modals When Triggered Directly From Dashboard (z-50) */}
+      {/* Forms opened from the header buttons */}
       <DashboardModals
         enableSubjects={enableSubjects}
         students={students}
