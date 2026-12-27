@@ -10,7 +10,7 @@ permissions:
       - "apps/backend/agents/**"
       - "scripts/validate-agent-skills.js"
   push:
-    branches: [main]
+    branches: [main, dev]
     paths:
       - "apps/ai-service/**"
       - "apps/backend/agents/**"
@@ -103,13 +103,10 @@ jobs:
       - name: Store Suite Safe Endpoint Parsing Tests (AGENT-FIX-0d)
         run: python apps/ai-service/tests/tools/test_store_suite.py
 
-      - name: App Cards Tests (COV-4 if present)
-        run: |
-          if [ -f "apps/ai-service/tests/tools/test_app_cards.py" ]; then
-            python apps/ai-service/tests/tools/test_app_cards.py
-          else
-            echo "test_app_cards.py not present yet — skipped"
-          fi
+      # Needs the full environment: store_capability reads the tool switches table.
+      - name: App Cards Tests
+        working-directory: apps/ai-service
+        run: uv run python tests/tools/test_app_cards.py
 
       - name: Support Links Tool Tests (SUP-2)
         run: python apps/ai-service/tests/tools/test_support_links.py
