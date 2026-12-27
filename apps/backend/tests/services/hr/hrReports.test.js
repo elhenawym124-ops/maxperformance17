@@ -60,6 +60,11 @@ function setup({ users = [], hrFiles = [], records = [], leaves = [], resignatio
             (!where.userId || where.userId.in.includes(r.userId)) &&
             (!where.overtimeHours || Number(r.overtimeHours) > where.overtimeHours.gt),
         ),
+      groupBy: async ({ where }) =>
+        where.userId.in
+          .map((userId) => ({ userId, days: records.filter((r) => r.userId === userId && r.checkIn).map((r) => r.date) }))
+          .filter((g) => g.days.length > 0)
+          .map((g) => ({ userId: g.userId, _max: { date: new Date(Math.max(...g.days)) } })),
     },
     leaveRequest: { findMany: async () => leaves },
     overtimeSession: { findMany: async () => [] },
@@ -213,6 +218,16 @@ describe("turnover", () => {
     expect(report).toMatchObject({ totalEmployees: 4, resignations: 1, terminations: 1, leftWithoutDate: 1, retentionRate: 66.7, turnoverRate: 40 });
     expect(report.exitReasons.map((r) => r.reason).sort()).toEqual(["إنهاء خدمة", "غير محدد"]);
     expect(await hrReportsService.getTurnoverReport(COMPANY, 2026, 12)).toMatchObject({ resignations: 0, terminations: 0 });
+  });
+
+  it("keeps someone who still checks in after an approved resignation", async () => {
+    setup({
+      users: [...stay(2), user("leaver")],
+      resignations: [resigned("stay0", "2026-02-27"), resigned("leaver", "2026-11-20")],
+      records: [punch("stay0", "2026-11-03"), punch("leaver", "2026-11-20")],
+    });
+    expect(await hrReportsService.getTurnoverReport(COMPANY, 2026, 11)).toMatchObject({ totalEmployees: 2, resignations: 1 });
+    expect(await hrReportsService.getTurnoverReport(COMPANY, 2026, 2)).toMatchObject({ totalEmployees: 3, resignations: 0 });
   });
 
   it("does not count a planned exit before its day, and survives an empty company", async () => {

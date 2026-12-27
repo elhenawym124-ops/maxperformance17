@@ -232,6 +232,13 @@ async function loadEmployment(prisma, companyId, timezone) {
   const resignationByUser = new Map(
     resignations.map((r) => [r.userId || userByFile.get(r.employeeRelId), r]),
   );
+  // Approving a resignation does not end the job here: whoever still checks in afterwards stayed
+  const lastSeen = await prisma.attendance.groupBy({
+    by: ["userId"],
+    where: { companyId, userId: { in: [...resignationByUser.keys()].filter(Boolean) }, checkIn: { not: null } },
+    _max: { date: true },
+  });
+  const lastSeenByUser = new Map(lastSeen.map((row) => [row.userId, dayOf(row._max.date)]));
 
   return users.map((user) => {
     const file = fileByUser.get(user.id);
@@ -248,7 +255,8 @@ async function loadEmployment(prisma, companyId, timezone) {
 
     const resignation = resignationByUser.get(user.id);
     const lastDay = resignation && dayOf(resignation.actualLastDay || resignation.lastWorkingDay);
-    if (lastDay && lastDay >= hiredOn) {
+    const stayed = lastDay && lastSeenByUser.get(user.id) > lastDay;
+    if (lastDay && lastDay >= hiredOn && !stayed) {
       return { ...person, leftOn: lastDay, exitType: "RESIGNATION", reason: resignation.reason };
     }
     const fileEnded = ["TERMINATED", "RESIGNED"].includes(file?.status);
