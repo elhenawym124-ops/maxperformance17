@@ -6,6 +6,7 @@ import { useCheckoutStore } from "../../store/useCheckoutStore";
 import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { useMinimumOrderSettings } from "../../hooks/useMinimumOrderSettings";
 import { useStorefrontTheme } from "../../engine/ThemeProvider";
+import { resolveActivePageKeyFromPath } from "../../engine/themeResolverCore";
 import { formatStorefrontCurrency } from "../../utils/currency";
 import { buildStorefrontPath } from "../../utils/paths";
 import { isKhemetLuxeTheme } from "../../utils/navigationGuards";
@@ -223,10 +224,10 @@ export function useOrderSummaryController({
     sectionSettings?.showFreeShippingProgress,
     freeShippingEnabled,
   );
-  const hideCheckoutButton = parseBooleanSetting(
-    sectionSettings?.hideCheckoutButton,
-    false,
-  );
+  // On the checkout page this button is a link to the same page; the payment section confirms there.
+  const hideCheckoutButton =
+    resolveActivePageKeyFromPath(location.pathname) === "checkout" ||
+    parseBooleanSetting(sectionSettings?.hideCheckoutButton, false);
   const shouldShowAssuranceCard =
     hasEnhancedSummaryTone && (!isWomenFashionSummary || !hideCheckoutButton);
   const shouldShowNextStepsCard =

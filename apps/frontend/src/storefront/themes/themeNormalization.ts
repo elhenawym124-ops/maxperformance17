@@ -87,6 +87,52 @@ const CHECKOUT_TRANSACTION_SECTION_TYPES = new Set([
   "order-summary",
 ]);
 
+// Keeps an added payment section in the same look as the theme's order summary.
+const PAYMENT_VARIANT_BY_SUMMARY_VARIANT: Record<string, string> = {
+  "market-summary": "market-payment",
+  "nature-summary": "nature-payment",
+  "command-summary": "command-payment",
+  "boutique-summary": "boutique-payment",
+  "fitting-room-summary": "minimal",
+  minimal: "minimal",
+  highlighted: "cards",
+};
+
+const hasSectionType = (sections: unknown, type: string): boolean =>
+  Array.isArray(sections) &&
+  sections.some(
+    (section) =>
+      getSectionType(section) === type || hasSectionType(section?.children, type),
+  );
+
+/**
+ * Only the payment section submits the order, so a checkout form without one is a dead end.
+ * Runs after saved page overrides are merged, so stores with their own layout are covered too.
+ */
+const ensureCheckoutCanSubmit = (
+  sections: StorefrontPageConfig["sections"],
+): StorefrontPageConfig["sections"] => {
+  if (sections.length === 0) {
+    return ["checkout-form", "payment"];
+  }
+  if (!hasSectionType(sections, "checkout-form") || hasSectionType(sections, "payment")) {
+    return sections;
+  }
+
+  const summaryIndex = sections.findIndex(
+    (section) => getSectionType(section) === "order-summary",
+  );
+  const summary = sections[summaryIndex];
+  const variant =
+    PAYMENT_VARIANT_BY_SUMMARY_VARIANT[(summary && getSectionVariant(summary)) || ""];
+  const nextSections = [...sections];
+  nextSections.splice(summary ? summaryIndex : sections.length, 0, {
+    type: "payment",
+    ...(variant ? { variant } : {}),
+  });
+  return nextSections;
+};
+
 const resolveThemeBrandName = (theme: StorefrontTheme): string =>
   theme.header?.brandName?.trim() || theme.name;
 
@@ -1347,7 +1393,13 @@ export const normalizeStorefrontThemeCommercePages = (
 ): StorefrontTheme => {
   const nextPages = { ...theme.pages };
   let hasChanges = false;
-  const checkoutSections = theme.pages.checkout?.sections;
+  const themeCheckoutSections = theme.pages.checkout?.sections;
+  const checkoutSections =
+    themeCheckoutSections && ensureCheckoutCanSubmit(themeCheckoutSections);
+  if (checkoutSections && checkoutSections !== themeCheckoutSections) {
+    nextPages.checkout = { ...theme.pages.checkout, sections: checkoutSections };
+    hasChanges = true;
+  }
   const shouldInjectCartItems = shouldInjectCheckoutCartItems(
     theme.pages.checkout,
   );
