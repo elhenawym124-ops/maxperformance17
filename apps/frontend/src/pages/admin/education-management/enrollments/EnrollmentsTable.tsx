@@ -30,7 +30,7 @@ export const EnrollmentsTable: React.FC<EnrollmentsTableProps> = ({
   const isEn = i18n.language === "en";
 
   return (
-    <div className="hidden md:block bg-card border border-border/80 rounded-xl overflow-hidden shadow-xs">
+    <div className="hidden md:block border-t border-border/70">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[700px]">
           <thead>

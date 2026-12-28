@@ -26,7 +26,7 @@ export const EnrollmentsMobileCards: React.FC<EnrollmentsMobileCardsProps> = ({
   const isEn = i18n.language === "en";
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:hidden">
+    <div className="divide-y divide-border/70 border-t border-border/70 md:hidden">
       {visibleEnrollments.map((e) => {
         const remaining = e.remainingHours ?? 0;
         const total = e.totalHours ?? 0;
@@ -34,7 +34,7 @@ export const EnrollmentsMobileCards: React.FC<EnrollmentsMobileCardsProps> = ({
         return (
           <div
             key={e.id}
-            className={`bg-card border border-border/80 rounded-xl p-3.5 shadow-xs space-y-3 ${
+            className={`px-3 py-3.5 space-y-3 ${
               e.isActive === false ? "opacity-60 bg-muted/20" : ""
             }`}
           >
@@ -193,7 +193,7 @@ export const EnrollmentsMobileCards: React.FC<EnrollmentsMobileCardsProps> = ({
         );
       })}
       {visibleEnrollments.length === 0 && (
-        <div className="bg-card border border-border/80 rounded-xl p-8 text-center text-xs text-muted-foreground">
+        <div className="p-8 text-center text-xs text-muted-foreground">
           {emptyMessage}
         </div>
       )}

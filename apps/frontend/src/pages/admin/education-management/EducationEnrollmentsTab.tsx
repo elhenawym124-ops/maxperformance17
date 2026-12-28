@@ -2,7 +2,7 @@ import React from "react";
 import { EnrollmentModal } from "./EnrollmentModal";
 import type { EducationEnrollmentsTabProps } from "./enrollments/types";
 import { useEnrollmentsTab } from "./enrollments/useEnrollmentsTab";
-import { EnrollmentsToolbar } from "./enrollments/EnrollmentsToolbar";
+import { EnrollmentsHeader, EnrollmentsToolbar } from "./enrollments/EnrollmentsToolbar";
 import { EnrollmentsMobileCards } from "./enrollments/EnrollmentsMobileCards";
 import { EnrollmentsTable } from "./enrollments/EnrollmentsTable";
 import { RenewEnrollmentModal } from "./enrollments/RenewEnrollmentModal";
@@ -54,6 +54,8 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
 
   return (
     <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
+      <EnrollmentsHeader enrollmentsCount={enrollments.length} onAddEnrollment={() => setEnrollmentModal({})} />
+      <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
       <EnrollmentsToolbar
         renewalSummary={renewalSummary}
         activationFilter={activationFilter}
@@ -61,7 +63,6 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
         enrollmentsCount={enrollments.length}
         activeCount={activeCount}
         inactiveCount={inactiveCount}
-        onAddEnrollment={() => setEnrollmentModal({})}
       />
 
       <EnrollmentsMobileCards
@@ -84,6 +85,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
         onSaveEnrollment={handleSaveEnrollment}
         onDeleteEnrollment={handleDeleteEnrollment}
       />
+      </section>
 
       {renewTarget && (
         <RenewEnrollmentModal

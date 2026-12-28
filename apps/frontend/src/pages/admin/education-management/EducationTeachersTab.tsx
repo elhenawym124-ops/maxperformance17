@@ -10,19 +10,17 @@ import {
   Phone,
   BookOpen,
   Power,
-  CheckCircle2,
-  XCircle,
   Copy,
   Check,
   MessageCircle,
   Users,
-  GraduationCap,
   Sparkles,
   Filter,
   X,
 } from "lucide-react";
 import type { EducationTeacher, EducationSubject } from "./types";
 import { TeacherModal } from "./TeacherModal";
+import { EducationPageHeader } from "./EducationPageHeader";
 
 export interface EducationTeachersTabProps {
   teachers: EducationTeacher[];
@@ -126,78 +124,50 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
 
   return (
     <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
-      {/* Quick Stats Overview Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-        <div className="bg-card border border-border/70 rounded-xl p-3 flex items-center gap-3 shadow-2xs">
-          <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Users className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-[11px] text-muted-foreground">
-              {isEn ? "Total Staff" : "إجمالي الكوادر"}
+      <EducationPageHeader
+        title={isEn ? "Teachers" : "المدرسين"}
+        count={totalCount}
+        actions={
+          <button
+            type="button"
+            onClick={() => setTeacherModal({})}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-transform"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {isEn ? "Add Teacher" : "إضافة مدرس"}
+          </button>
+        }
+      />
+
+      <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        <div className="grid grid-cols-2 divide-border/70 border-b border-border/70 sm:grid-cols-4 sm:divide-x sm:rtl:divide-x-reverse">
+          {[
+            { key: "total", label: isEn ? "Total" : "الإجمالي", value: totalCount, tone: "text-foreground" },
+            { key: "active", label: isEn ? "Active" : "نشط", value: activeCount, tone: "text-foreground" },
+            { key: "inactive", label: isEn ? "Inactive" : "معطل", value: inactiveCount, tone: inactiveCount > 0 ? "text-destructive" : "text-foreground" },
+            {
+              key: "rates",
+              label: isEn ? "Without rates" : "من غير أسعار",
+              value: totalCount - withRatesCount,
+              tone: totalCount - withRatesCount > 0 ? "text-warning" : "text-foreground",
+            },
+          ].map((c, i) => (
+            <div
+              key={c.key}
+              className={`min-w-0 px-3 py-3 sm:px-4 ${i % 2 === 1 ? "border-s border-border/70 sm:border-s-0" : ""} ${i < 2 ? "border-b border-border/70 sm:border-b-0" : ""}`}
+            >
+              <div className="truncate text-[11px] text-muted-foreground">{c.label}</div>
+              <div className={`mt-1 font-mono text-base font-bold tabular-nums sm:text-lg ${c.tone}`}>{c.value}</div>
             </div>
-            <div className="text-base font-bold text-foreground font-mono tabular-nums">
-              {totalCount}
-            </div>
-          </div>
+          ))}
         </div>
 
-        <div className="bg-card border border-border/70 rounded-xl p-3 flex items-center gap-3 shadow-2xs">
-          <div className="w-9 h-9 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-[11px] text-muted-foreground">
-              {isEn ? "Active" : "الكوادر النشطة"}
-            </div>
-            <div className="text-base font-bold text-success dark:text-success font-mono tabular-nums">
-              {activeCount}
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/70 rounded-xl p-3 flex items-center gap-3 shadow-2xs">
-          <div className="w-9 h-9 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-            <XCircle className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-[11px] text-muted-foreground">
-              {isEn ? "Inactive" : "معطل / متوقف"}
-            </div>
-            <div className="text-base font-bold text-destructive dark:text-destructive font-mono tabular-nums">
-              {inactiveCount}
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/70 rounded-xl p-3 flex items-center gap-3 shadow-2xs">
-          <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <GraduationCap className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-[11px] text-muted-foreground">
-              {isEn ? "With Rates" : "محدد لهم أسعار"}
-            </div>
-            <div className="text-base font-bold text-primary dark:text-primary font-mono tabular-nums">
-              {withRatesCount}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Control Toolbar: Search & Filters */}
-      <div className="bg-card border border-border/80 rounded-xl p-3 sm:p-3.5 space-y-3 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Search bar */}
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute right-3 top-2.5 text-muted-foreground pointer-events-none" />
+        <div className="flex flex-col gap-2 px-3 py-2.5 sm:px-4 lg:flex-row lg:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <input
-              className="bg-background border border-input rounded-lg pe-9 ps-8 py-2 text-xs text-foreground w-full focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-muted-foreground/70"
-              placeholder={
-                isEn
-                  ? "Search by name, phone, qualifications or subject..."
-                  : "بحث بالاسم، رقم الهاتف، المؤهل، أو المادة..."
-              }
+              className="w-full rounded-lg border border-input bg-background py-2 ps-9 pe-8 text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder={isEn ? "Search by name, phone or subject…" : "بحث بالاسم أو الموبايل أو المادة…"}
               value={teacherSearch}
               onChange={(e) => setTeacherSearch(e.target.value)}
             />
@@ -205,60 +175,44 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setTeacherSearch("")}
-                className={`absolute ${isEn ? "right-2.5" : "left-2.5"} top-2.5 text-muted-foreground hover:text-foreground`}
-                aria-label={isEn ? "Clear search" : "مسح البحث"} title={isEn ? "Clear search" : "مسح البحث"}
+                className="absolute end-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                aria-label={isEn ? "Clear search" : "مسح البحث"}
+                title={isEn ? "Clear search" : "مسح البحث"}
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
 
-          {/* Filter Pills & Add button */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Status Tabs */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/60 text-xs">
-              <button
-                type="button"
-                onClick={() => setStatusFilter("all")}
-                className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                  statusFilter === "all"
-                    ? "bg-background text-foreground shadow-2xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {isEn ? "All" : "الكل"} ({totalCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter("active")}
-                className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                  statusFilter === "active"
-                    ? "bg-background text-success dark:text-success shadow-2xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {isEn ? "Active" : "النشطين"} ({activeCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter("inactive")}
-                className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                  statusFilter === "inactive"
-                    ? "bg-background text-destructive dark:text-destructive shadow-2xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {isEn ? "Inactive" : "المعطلين"} ({inactiveCount})
-              </button>
+          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="inline-flex shrink-0 items-center rounded-lg border border-border/60 bg-muted/60 p-0.5 text-xs">
+              {([
+                { key: "all" as const, label: isEn ? "All" : "الكل", count: totalCount },
+                { key: "active" as const, label: isEn ? "Active" : "النشطين", count: activeCount },
+                { key: "inactive" as const, label: isEn ? "Inactive" : "المعطلين", count: inactiveCount },
+              ]).map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setStatusFilter(f.key)}
+                  aria-pressed={statusFilter === f.key}
+                  className={`whitespace-nowrap rounded-md px-2.5 py-1 font-medium transition-all ${
+                    statusFilter === f.key
+                      ? "bg-background font-semibold text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {f.label} <span className="font-mono tabular-nums">{f.count}</span>
+                </button>
+              ))}
             </div>
 
-            {/* Subject Filter Dropdown */}
             {enableSubjects && subjects && subjects.length > 0 && (
-              <div className="relative">
+              <div className="relative shrink-0">
                 <select
                   value={subjectFilter}
                   onChange={(e) => setSubjectFilter(e.target.value)}
-                  className="bg-background border border-input rounded-lg ps-3 pe-8 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                  className="cursor-pointer appearance-none rounded-lg border border-input bg-background py-1.5 ps-3 pe-8 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="all">{isEn ? "All Subjects" : "جميع المواد"}</option>
                   {subjects.map((s) => (
@@ -267,30 +221,10 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
                     </option>
                   ))}
                 </select>
-                <Filter className="w-3 h-3 absolute end-2.5 top-2.5 text-muted-foreground pointer-events-none" />
+                <Filter className="pointer-events-none absolute end-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
               </div>
             )}
 
-            {/* Add Teacher Button */}
-            <button
-              type="button"
-              onClick={() => setTeacherModal({})}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/90 shadow-xs transition-colors shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {isEn ? "Add Teacher" : "إضافة مدرس"}
-            </button>
-          </div>
-        </div>
-
-        {/* Active Filters Summary if filtered */}
-        {(teacherSearch || statusFilter !== "all" || subjectFilter !== "all") && (
-          <div className="flex items-center gap-2 pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
-            <span>
-              {isEn
-                ? `Showing ${filtered.length} of ${totalCount} teachers`
-                : `تم العثور على ${filtered.length} من أصل ${totalCount} مدرس`}
-            </span>
             {(teacherSearch || statusFilter !== "all" || subjectFilter !== "all") && (
               <button
                 type="button"
@@ -299,18 +233,16 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
                   setStatusFilter("all");
                   setSubjectFilter("all");
                 }}
-                className="text-primary hover:underline font-medium inline-flex items-center gap-1"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium text-primary hover:underline"
               >
-                <X className="w-3 h-3" />
-                {isEn ? "Clear filters" : "إعادة ضبط التصفية"}
+                <X className="h-3 w-3" />
+                {isEn ? `Clear (${filtered.length}/${totalCount})` : `مسح التصفية (${filtered.length}/${totalCount})`}
               </button>
             )}
           </div>
-        )}
-      </div>
+        </div>
 
-      {/* Compact List View (صفوف أفقية مضغوطة ومنظمة) */}
-      <div className="space-y-2">
+      <div className="divide-y divide-border/70 border-t border-border/70">
         {filtered.map((t) => {
           const displayName = t.name || (isEn ? "Unnamed Teacher" : "مدرس بدون اسم");
           const waPhone = cleanPhoneForWhatsApp(t.phone);
@@ -319,7 +251,7 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
           return (
             <div
               key={t.id}
-              className={`bg-card border border-border/70 rounded-xl p-3 sm:px-4 sm:py-3 shadow-2xs hover:border-primary/40 hover:bg-muted/10 transition-all ${
+              className={`px-3 py-3 sm:px-4 hover:bg-muted/20 transition-colors ${
                 !t.isActive ? "opacity-65 bg-muted/20" : ""
               }`}
             >
@@ -492,7 +424,7 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
 
         {/* Empty State */}
         {filtered.length === 0 && (
-          <div className="bg-card border border-border/80 rounded-xl p-8 sm:p-12 text-center space-y-3">
+          <div className="p-8 sm:p-12 text-center space-y-3">
             <div className="w-12 h-12 rounded-full bg-muted/60 text-muted-foreground flex items-center justify-center mx-auto">
               <Users className="w-6 h-6" />
             </div>
@@ -542,6 +474,7 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
           </div>
         )}
       </div>
+      </section>
 
       {teacherModal !== null && teacherModal !== undefined && (
         <TeacherModal
