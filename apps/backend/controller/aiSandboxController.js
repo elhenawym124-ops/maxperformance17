@@ -2668,6 +2668,7 @@ async function sendAgentChatMessage(req, res) {
     });
     const effectiveMessage = resolvedInput.effectiveMessage;
     const attachments = resolvedInput.attachments;
+    const { containsTelegramBotToken } = require('../utils/telegramTokenCrypto');
 
     const domain = agentChatDomain(agentId);
     const agentStudioSessionService = require('../services/agentStudioSessionService');
@@ -2682,8 +2683,23 @@ async function sendAgentChatMessage(req, res) {
       sessionId = `agentchat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       await agentStudioSessionService.saveSession(companyId, req.user?.id || null, domain, {
         id: sessionId,
-        title: effectiveMessage.slice(0, 70),
+        title: containsTelegramBotToken(effectiveMessage) ? 'ربط قناة تليجرام بأمان' : effectiveMessage.slice(0, 70),
         context: { agentId, managerName: manager.name, mode },
+      });
+    }
+
+    if (containsTelegramBotToken(effectiveMessage)) {
+      const securityReply = 'لأمان حسابك، ممنوع إرسال توكن بوت تليجرام كنص في المحادثة ولم يتم حفظ الرسالة. استخدم نموذج الربط الآمن المشفر أدناه.';
+      return res.json({
+        success: true,
+        sessionId,
+        reply: securityReply,
+        toolCalls: [],
+        status: 'ok',
+        telegramSetupCard: true,
+        securityBlockedTokenInChat: true,
+        manager,
+        mode,
       });
     }
 
@@ -2746,6 +2762,7 @@ async function sendAgentChatMessage(req, res) {
       errorCode: result?.error_code || null,
       draftId: result?.draft_id || null,
       drafts,
+      telegramSetupCard: Boolean(result?.telegram_setup_card),
       manager,
       mode,
     });
@@ -2810,6 +2827,7 @@ async function streamAgentChatMessage(req, res) {
     });
     const effectiveMessage = resolvedInput.effectiveMessage;
     const attachments = resolvedInput.attachments;
+    const { containsTelegramBotToken } = require('../utils/telegramTokenCrypto');
 
     const domain = agentChatDomain(agentId);
     const agentStudioSessionService = require('../services/agentStudioSessionService');
@@ -2824,9 +2842,22 @@ async function streamAgentChatMessage(req, res) {
       sessionId = `agentchat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       await agentStudioSessionService.saveSession(companyId, req.user?.id || null, domain, {
         id: sessionId,
-        title: effectiveMessage.slice(0, 70),
+        title: containsTelegramBotToken(effectiveMessage) ? 'ربط قناة تليجرام بأمان' : effectiveMessage.slice(0, 70),
         context: { agentId, managerName: manager.name, mode },
       });
+    }
+
+    if (containsTelegramBotToken(effectiveMessage)) {
+      const securityReply = 'لأمان حسابك، ممنوع إرسال توكن بوت تليجرام كنص في المحادثة ولم يتم حفظ الرسالة. استخدم نموذج الربط الآمن المشفر أدناه.';
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      if (typeof res.flushHeaders === 'function') res.flushHeaders();
+      res.write(`event: session_ready\ndata: ${JSON.stringify({ type: 'session_ready', sessionId, mode })}\n\n`);
+      res.write(`event: telegram_setup_card\ndata: ${JSON.stringify({ type: 'telegram_setup_card', reason: 'token_in_chat_blocked' })}\n\n`);
+      res.write(`event: run_finished\ndata: ${JSON.stringify({ type: 'run_finished', status: 'ok', reply: securityReply, tool_calls: [], telegram_setup_card: true })}\n\n`);
+      return res.end();
     }
 
     await agentStudioSessionService.appendMessage(companyId, sessionId, {

@@ -20,6 +20,8 @@ const SELF_EDIT_TOOLS = new Set([
   "record_learned_rule",
 ]);
 
+const TELEGRAM_BOT_TOKEN_INLINE_RE = /\b\d{6,12}:[A-Za-z0-9_-]{30,}\b/;
+
 const uid = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -91,6 +93,8 @@ export function useUnifiedAgentChat({
   /** The ?chat= link could not be opened: it does not exist, or the list failed to load. */
   const [linkProblem, setLinkProblem] = useState<"missing" | "failed" | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [telegramSetupOpen, setTelegramSetupOpen] = useState(false);
+  const [telegramSecurityBlocked, setTelegramSecurityBlocked] = useState(false);
 
   const [stopping, setStopping] = useState(false);
   /** The conversation the agent is working in, known once its turn has started. */
@@ -137,6 +141,8 @@ export function useUnifiedAgentChat({
     setPending([]);
     setFailedText(null);
     setLinkProblem(null);
+    setTelegramSetupOpen(false);
+    setTelegramSecurityBlocked(false);
     refreshSessions(initialChatRef.current || undefined).then((loaded) => {
       if (!alive) return;
       const list = loaded ?? [];
@@ -244,6 +250,23 @@ export function useUnifiedAgentChat({
       const text = String(rawText ?? input).trim();
       if ((!text && attachments.length === 0) || sending) return;
 
+      if (text && TELEGRAM_BOT_TOKEN_INLINE_RE.test(text)) {
+        setInput("");
+        setFailedText(null);
+        setTelegramSecurityBlocked(true);
+        setTelegramSetupOpen(true);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: uid(),
+            role: "note",
+            text: "🔒 لأمان حسابك، تم منع إرسال توكن بوت تليجرام كنص في المحادثة ولم يُحفظ في السجل. أدخل التوكن في نموذج الربط الآمن المشفر أدناه.",
+            at: new Date().toISOString(),
+          },
+        ]);
+        return;
+      }
+
       const currentAttachments = [...attachments];
       setAttachments([]);
       setFailedText(null);
@@ -327,6 +350,13 @@ export function useUnifiedAgentChat({
             ? fallback.drafts.map((d) => ({ id: String(d.id), tool: String(d.tool || ""), args: parseArgs(d.args) }))
             : [];
           mergeApprovals(drafts);
+          if (
+            fallback.telegramSetupCard ||
+            tools.some((t) => t.name === "telegram_channel_setup")
+          ) {
+            setTelegramSecurityBlocked(false);
+            setTelegramSetupOpen(true);
+          }
           refreshSessions().then((list) => list && setSessions(list));
           return;
         }
@@ -399,6 +429,9 @@ export function useUnifiedAgentChat({
                 tool: String(evt.action_type || "").toLowerCase(),
                 args: parseArgs(evt.action_args),
               });
+            } else if (type === "telegram_setup_card") {
+              setTelegramSecurityBlocked(evt.reason === "token_in_chat_blocked");
+              setTelegramSetupOpen(true);
             } else if (type === "text_delta" && typeof evt.delta === "string") {
               // "replace" starts the text over: the draft shown so far was not the reply.
               streamedText = evt.replace ? evt.delta : streamedText + evt.delta;
@@ -411,6 +444,12 @@ export function useUnifiedAgentChat({
               const finalReply = String(evt.reply ?? streamedText).trim();
               finalTools = normalizeToolCalls(evt.tool_calls);
               const status = String(evt.status || "ok");
+              if (
+                evt.telegram_setup_card ||
+                finalTools.some((t) => t.name === "telegram_channel_setup")
+              ) {
+                setTelegramSetupOpen(true);
+              }
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === agentMsgId
@@ -604,5 +643,11 @@ export function useUnifiedAgentChat({
     renameSession,
     deleteSession,
     submitFeedback,
+    telegramSetupOpen,
+    telegramSecurityBlocked,
+    closeTelegramSetup: () => {
+      setTelegramSetupOpen(false);
+      setTelegramSecurityBlocked(false);
+    },
   };
 }

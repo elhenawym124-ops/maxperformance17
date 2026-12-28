@@ -6,6 +6,7 @@ import { getAgentToolLabel } from "@/lib/agentLabels";
 import { ArtifactsPane, extractArtifacts } from "./ArtifactsPane";
 import { getStartersForAgent } from "./roleStarters";
 import { useUnifiedAgentChat } from "./useUnifiedAgentChat";
+import { TelegramSecureSetupCard } from "./TelegramSecureSetupCard";
 import { UnifiedApprovalCard } from "./UnifiedApprovalCard";
 import { UnifiedMessageBubble } from "./UnifiedMessageBubble";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
@@ -72,6 +73,9 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
     renameSession,
     deleteSession,
     submitFeedback,
+    telegramSetupOpen,
+    telegramSecurityBlocked,
+    closeTelegramSetup,
   } = useUnifiedAgentChat({ agentId, syncUrl: !compact, onRefresh });
 
   const nav = useMemo<AgentChatNav>(
@@ -295,6 +299,13 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
                 إعادة الإرسال
               </Button>
             </div>
+          )}
+
+          {telegramSetupOpen && (
+            <TelegramSecureSetupCard
+              securityBlockedMessage={telegramSecurityBlocked}
+              onClose={closeTelegramSetup}
+            />
           )}
 
           {pending.length > 0 && (

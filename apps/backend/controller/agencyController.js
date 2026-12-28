@@ -14,6 +14,11 @@ const agencyClientAccount = require('../services/agencyClientAccountService');
 const { buildClientStatement } = require('../services/agencyStatementService');
 const agencyReport = require('../services/agencyReportService');
 const companyPublicUrl = require('../utils/companyPublicUrl');
+const {
+    AGENCY_APPROVAL_ACTION_DEFS,
+    normalizeApprovalModes,
+    sanitizeApprovalModes,
+} = require('../services/agencyApprovalPolicy');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
 function buildSettingsWithAgencyData(settingsRaw, agencyData) {
@@ -163,6 +168,7 @@ const AGENCY_SETTINGS_DEFAULTS = {
         budgetWarningPercent: 85,
         budgetCriticalPercent: 100,
     },
+    approvalModes: normalizeApprovalModes({}),
 };
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
@@ -222,6 +228,7 @@ function normalizeAgencySettings(rawSettings) {
             budgetWarningPercent: warning,
             budgetCriticalPercent: critical,
         },
+        approvalModes: normalizeApprovalModes(raw.approvalModes),
         updatedAt: raw.updatedAt ? String(raw.updatedAt) : null,
         updatedBy: raw.updatedBy ? String(raw.updatedBy) : null,
     };
@@ -287,6 +294,9 @@ function sanitizeAgencySettingsInput(input, previousSettings) {
             budgetWarningPercent: warning,
             budgetCriticalPercent: critical,
         },
+        approvalModes: hasOwn(src, 'approvalModes')
+            ? sanitizeApprovalModes(src.approvalModes, prev.approvalModes)
+            : prev.approvalModes,
     };
 }
 
@@ -3592,7 +3602,10 @@ const getAgencySettingsHandler = async (req, res) => {
         const agencyData = parseAgencyData(company?.settings);
         return res.json({
             success: true,
-            data: { settings: getAgencySettings(agencyData) },
+            data: {
+                settings: getAgencySettings(agencyData),
+                approvalActionCatalog: AGENCY_APPROVAL_ACTION_DEFS,
+            },
         });
     } catch (error) {
         console.error('❌ [AGENCY] getAgencySettings error:', error);
@@ -3636,7 +3649,10 @@ const updateAgencySettings = async (req, res) => {
         return res.json({
             success: true,
             message: 'تم حفظ إعدادات الوكالة',
-            data: { settings },
+            data: {
+                settings,
+                approvalActionCatalog: AGENCY_APPROVAL_ACTION_DEFS,
+            },
         });
     } catch (error) {
         if (error.statusCode) {

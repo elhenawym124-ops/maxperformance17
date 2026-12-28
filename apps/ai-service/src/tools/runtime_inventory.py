@@ -340,6 +340,8 @@ def merge_role_shipping_tools(
         "agency_client_ad_profile_get",
         "agency_portfolio_ads_digest",
         "agency_client_ad_drafts_list",
+        "agency_approval_modes_get",
+        "telegram_channel_setup",
         "handoff_to_agent",
         "delegate_task",
         "export_report_visual",

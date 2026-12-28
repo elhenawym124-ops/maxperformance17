@@ -975,6 +975,8 @@ roles:
     - agency_client_ad_profile_get
     - agency_portfolio_ads_digest
     - agency_client_ad_drafts_list
+    - agency_approval_modes_get
+    - telegram_channel_setup
     - knowledge_search
     - escalate_to_human
     - handoff_to_agent

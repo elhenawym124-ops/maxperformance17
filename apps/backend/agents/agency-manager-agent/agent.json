@@ -37,6 +37,8 @@
     "agency.client.ad.profile.get",
     "agency.portfolio.ads.digest",
     "agency.client.ad.drafts.list",
+    "agency.approval.modes.get",
+    "telegram.channel.setup",
     "web.search",
     "web.fetch",
     "export_report_visual",

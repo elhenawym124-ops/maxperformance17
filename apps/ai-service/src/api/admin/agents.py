@@ -1232,6 +1232,12 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
                 thread_id=thread_id,
             )
 
+    telegram_setup_card = any(
+        isinstance(t, dict)
+        and str(t.get("tool") or t.get("name") or "").strip().lower() == "telegram_channel_setup"
+        for t in (tools if isinstance(tools, list) else [])
+    )
+
     return AgentChatResponse(
         status=status,
         thread_id=thread_id,
@@ -1244,6 +1250,7 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         agent_role=agent.role,
         runtime=str(payload.get("runtime") or "agent"),
         tool_calls=list(tools) if isinstance(tools, list) else [],
+        telegram_setup_card=telegram_setup_card,
         pipeline_trace=payload.get("pipeline_trace") if isinstance(payload.get("pipeline_trace"), dict) else None,
         compiled_system_prompt=payload.get("compiled_system_prompt") or None,
     )
@@ -1318,6 +1325,9 @@ async def chat_with_agent_stream(body: AgentChatRequest):
                         "action_args": tc.get("action_args") or tc.get("arguments") or {},
                     })
 
+            if resp.telegram_setup_card:
+                yield _sse("telegram_setup_card", {"reason": "tool_requested"})
+
             yield _sse("run_finished", {
                 "status": resp.status,
                 "reply": resp.reply or "",
@@ -1327,6 +1337,7 @@ async def chat_with_agent_stream(body: AgentChatRequest):
                 "agent_id": resp.agent_id,
                 "agent_role": resp.agent_role,
                 "tool_calls": tool_calls,
+                "telegram_setup_card": resp.telegram_setup_card,
                 "response_attachments": resp.response_attachments,
             })
         except HTTPException as http_exc:

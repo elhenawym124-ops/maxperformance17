@@ -12,8 +12,12 @@ import {
   SelectValue,
 } from "../../../components/ui/select";
 import {
+  AGENCY_APPROVAL_ACTION_CATALOG,
+  AgencyApprovalMode,
+  AgencyApprovalModeRule,
   AgencyFinancePolicyResponse,
   AgencySettings,
+  DEFAULT_AGENCY_APPROVAL_MODES,
   DEFAULT_AGENCY_SETTINGS,
 } from "./types";
 
@@ -99,11 +103,13 @@ export const AgencySettingsTab: React.FC<AgencySettingsTabProps> = ({
         profile: draft.profile,
         billing: draft.billing,
         operations: draft.operations,
+        approvalModes: draft.approvalModes || DEFAULT_AGENCY_APPROVAL_MODES,
       }) !==
       JSON.stringify({
         profile: settings.profile,
         billing: settings.billing,
         operations: settings.operations,
+        approvalModes: settings.approvalModes || DEFAULT_AGENCY_APPROVAL_MODES,
       }),
     [draft, settings],
   );
@@ -126,6 +132,30 @@ export const AgencySettingsTab: React.FC<AgencySettingsTabProps> = ({
     setDraft((current) => ({ ...current, operations: { ...current.operations, [key]: value } }));
   };
 
+  const updateApprovalMode = (actionType: string, patch: Partial<AgencyApprovalModeRule>) => {
+    setDraft((current) => {
+      const existing = {
+        ...DEFAULT_AGENCY_APPROVAL_MODES,
+        ...(current.approvalModes || {}),
+      };
+      const prevRule = existing[actionType] || { mode: "HUMAN" as AgencyApprovalMode, maxAmount: null, maxDailyCount: null };
+      const nextRule: AgencyApprovalModeRule = { ...prevRule, ...patch };
+      if (nextRule.mode !== "AUTO_WITH_LIMITS") {
+        nextRule.maxAmount = null;
+        nextRule.maxDailyCount = null;
+      } else if (!nextRule.maxAmount && !nextRule.maxDailyCount) {
+        nextRule.maxDailyCount = 5;
+      }
+      return {
+        ...current,
+        approvalModes: {
+          ...existing,
+          [actionType]: nextRule,
+        },
+      };
+    });
+  };
+
   const handleSave = () => {
     onSave({
       profile: draft.profile,
@@ -134,6 +164,7 @@ export const AgencySettingsTab: React.FC<AgencySettingsTabProps> = ({
         invoicePrefix: draft.billing.invoicePrefix.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 8),
       },
       operations: draft.operations,
+      approvalModes: draft.approvalModes || DEFAULT_AGENCY_APPROVAL_MODES,
     });
   };
 
@@ -350,6 +381,100 @@ export const AgencySettingsTab: React.FC<AgencySettingsTabProps> = ({
                 className="h-10 bg-background font-mono text-[13px] tabular-nums sm:h-9"
               />
             </Field>
+          </div>
+
+          <div className="mt-5 space-y-2.5 border-t border-border/60 pt-4">
+            <div className="space-y-0.5">
+              <h3 className="text-[13px] font-bold text-foreground">وضع الموافقات لكل إجراء</h3>
+              <p className="text-[11px] text-muted-foreground">
+                حدّد لكل إجراء في الوكالة هل يتنفذ تلقائياً عند طلبه في المحادثة، أو بشرياً ببطاقة اعتماد، أو تلقائياً بحدود يومية/مالية.
+              </p>
+            </div>
+            <div className="divide-y divide-border/60 rounded-lg border border-border/70 bg-background">
+              {AGENCY_APPROVAL_ACTION_CATALOG.map((item) => {
+                const rule =
+                  draft.approvalModes?.[item.actionType] ||
+                  DEFAULT_AGENCY_APPROVAL_MODES[item.actionType] || { mode: "HUMAN" as AgencyApprovalMode };
+                const isLimited = rule.mode === "AUTO_WITH_LIMITS";
+                return (
+                  <div
+                    key={item.actionType}
+                    className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[12.5px] font-semibold text-foreground">{item.labelAr}</span>
+                        {item.financialSensitive && (
+                          <span className="rounded border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
+                            مالي حساس · بشري افتراضياً
+                          </span>
+                        )}
+                      </div>
+                      {item.financialSensitive && rule.mode !== "HUMAN" && (
+                        <p className="text-[10.5px] text-warning">
+                          تنبيه: هذا الإجراء مالي حساس وتفعيله تلقائياً يتم على مسؤولية المالك.
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                      <Select
+                        value={rule.mode}
+                        onValueChange={(value) =>
+                          updateApprovalMode(item.actionType, { mode: value as AgencyApprovalMode })
+                        }
+                      >
+                        <SelectTrigger
+                          aria-label={`وضع الموافقة لـ ${item.labelAr}`}
+                          className="h-9 w-48 bg-card text-[12px]"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="HUMAN">بشري (اعتماد من الشاشة)</SelectItem>
+                          <SelectItem value="AUTO">تلقائي (تنفيذ فوري)</SelectItem>
+                          <SelectItem value="AUTO_WITH_LIMITS">تلقائي مع حدود</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {isLimited && (
+                        <>
+                          {item.supportsAmountLimit && (
+                            <Input
+                              type="number"
+                              min={0}
+                              aria-label={`سقف المبلغ لـ ${item.labelAr}`}
+                              placeholder="سقف المبلغ"
+                              value={rule.maxAmount ?? ""}
+                              onChange={(event) => {
+                                const val = Number(event.target.value);
+                                updateApprovalMode(item.actionType, {
+                                  maxAmount: Number.isFinite(val) && val > 0 ? val : null,
+                                });
+                              }}
+                              className="h-9 w-28 bg-card font-mono text-[12px] tabular-nums"
+                            />
+                          )}
+                          <Input
+                            type="number"
+                            min={1}
+                            max={500}
+                            aria-label={`الحد اليومي لـ ${item.labelAr}`}
+                            placeholder="عمليات/يوم"
+                            value={rule.maxDailyCount ?? ""}
+                            onChange={(event) => {
+                              const val = Number.parseInt(event.target.value, 10);
+                              updateApprovalMode(item.actionType, {
+                                maxDailyCount: Number.isFinite(val) && val > 0 ? val : null,
+                              });
+                            }}
+                            className="h-9 w-24 bg-card font-mono text-[12px] tabular-nums"
+                          />
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </Section>
 
