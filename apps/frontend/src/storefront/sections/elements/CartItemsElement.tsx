@@ -10,6 +10,7 @@ import { formatStorefrontCurrency } from '../../utils/currency';
 import { useStorefrontSettings } from '../../hooks/useStorefrontSettings';
 import StorefrontProductImage from '../../components/StorefrontProductImage';
 import { getCartItemImageCandidates } from '../../utils/productImages';
+import { getCartItemPricing } from '../../utils/cartQuantityOffers';
 
 export interface CartItemsElementSettings extends ElementTypographySettings {
   emptyTitle?: string;
@@ -135,8 +136,9 @@ const CartItemsElement: React.FC<CartItemsElementProps> = ({
       className={`w-full space-y-3 ${mergedSettings?.className || ''}`}
     >
       {items.map((item) => {
-        const itemPrice = Number(item.basePrice ?? item.price) || 0;
-        const lineTotal = itemPrice * (Number(item.quantity) || 1);
+        const pricing = getCartItemPricing(item, items);
+        const itemPrice = pricing.effectiveUnitPrice;
+        const lineTotal = pricing.lineSubtotal;
         const attributeEntries = item.attributes ? Object.entries(item.attributes) : [];
         const isItemLoading = loadingItemId === item.id;
 
