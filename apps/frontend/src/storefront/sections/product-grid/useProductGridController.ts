@@ -640,6 +640,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
     resolvedCardVariant,
     isHorizontalRail,
     gridClass,
+    productLimit,
     resolvedGridClass,
     carouselCardClass,
     gridFrameClassName,

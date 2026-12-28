@@ -24,7 +24,13 @@ export const ProductGrid: React.FC<ProductGridProps> = (props) => {
   const controller = useProductGridController(props);
 
   if (controller.isLoading) {
-    return <ProductGridLoadingSection controller={controller} />;
+    return (
+      <ProductGridLoadingSection
+        {...controller}
+        isKhemetLuxeSalePage={controller.isKhemetLuxe && controller.isSalePage}
+        loadingSkeletonCount={Math.min(controller.productLimit, 8)}
+      />
+    );
   }
 
   if (controller.error) {

@@ -125,11 +125,14 @@ describe('ProductGrid Modular Component', () => {
 
     const { container } = renderWithProviders(
       <MemoryRouter initialEntries={['/']}>
-        <ProductGrid settings={{ title: 'جاري التحميل' }} />
+        <ProductGrid settings={{ title: 'جاري التحميل', limit: 3 }} />
       </MemoryRouter>
     );
 
-    expect(container.querySelector('.animate-pulse')).toBeTruthy();
+    // Without the grid class every placeholder takes a full-width row and the page starts screens too tall.
+    const grid = container.querySelector('.grid');
+    expect(grid?.className).toContain('grid-cols-2');
+    expect(grid?.querySelectorAll(':scope > .animate-pulse')).toHaveLength(3);
   });
 
   it('renders error state when error occurs', () => {
