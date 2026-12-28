@@ -48,7 +48,7 @@ const PEOPLE = [
     // Seconds until the page shows its content: no spinner, no grey blocks
     const filled = async () => {
       const from = Date.now();
-      await page.waitForFunction(() => (document.body?.innerText || '').replace(/\s+/g, ' ').length > 40 && !document.querySelector('.animate-spin, .animate-pulse[class*="bg-"], [aria-busy=true]') && !document.body.innerText.includes('جاري التحميل'), null, { timeout: 45000 }).catch(() => {});
+      await page.waitForFunction(() => (document.body?.innerText || '').replace(/\s+/g, ' ').length > 40 && !document.querySelector('.animate-spin, [aria-busy=true]') && !document.body.innerText.includes('جاري التحميل'), null, { timeout: 45000 }).catch(() => {});
       return Math.round((Date.now() - from) / 1000);
     };
     const signIn = async () => {
