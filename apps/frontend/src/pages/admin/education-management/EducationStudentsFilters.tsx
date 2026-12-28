@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Plus, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import type { EducationSubject, EducationPackage, EducationTeacher } from "./types";
 
 export interface StudentFilterState {
@@ -31,8 +31,6 @@ export interface EducationStudentsFiltersProps {
   enableSubjects?: boolean;
   totalStudents: number;
   filteredCount: number;
-  onOpenAddModal: () => void;
-  onExport: () => void;
 }
 
 const selectClass =
@@ -50,10 +48,8 @@ export const EducationStudentsFilters: React.FC<EducationStudentsFiltersProps> =
   enableSubjects = false,
   totalStudents,
   filteredCount,
-  onOpenAddModal,
-  onExport,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isEn = i18n.language === "en";
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -129,40 +125,14 @@ export const EducationStudentsFilters: React.FC<EducationStudentsFiltersProps> =
 
   return (
     <>
-      <div className="space-y-3 rounded-xl border border-border/70 bg-card p-3 sm:p-4" dir={isEn ? "ltr" : "rtl"}>
-        {/* Title + Primary Actions */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {hasActiveFilters && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                {isEn
-                  ? `${filteredCount} of ${totalStudents} students`
-                  : `${filteredCount} من ${totalStudents} طالب`}
-              </span>
-            )}
-          </div>
-
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <button
-              type="button"
-              onClick={onExport}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-muted/70 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-              title={isEn ? "Export filtered students as CSV" : "تصدير الطلاب المفلترين كـ CSV"}
-            >
-              <Download className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>{isEn ? "Export CSV" : "تصدير CSV"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenAddModal}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {t("education.students.addStudent", isEn ? "Add Student" : "إضافة طالب")}
-            </button>
-          </div>
-        </div>
+      <div className="space-y-3 p-3 sm:p-4" dir={isEn ? "ltr" : "rtl"}>
+        {hasActiveFilters && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+            {isEn
+              ? `${filteredCount} of ${totalStudents} students`
+              : `${filteredCount} من ${totalStudents} طالب`}
+          </span>
+        )}
 
         {/* Search + Quick Filters */}
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
