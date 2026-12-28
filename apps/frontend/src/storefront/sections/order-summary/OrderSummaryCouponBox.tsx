@@ -115,7 +115,7 @@ export const OrderSummaryCouponBox: React.FC<OrderSummaryCouponBoxProps> = ({
         value={couponCode}
         onChange={(e) => onChangeCouponCode(e.target.value)}
         placeholder={couponPlaceholder}
-        className={couponInputClassName}
+        className={`min-w-0 ${couponInputClassName}`}
       />
       <Button
         variant="outline"
