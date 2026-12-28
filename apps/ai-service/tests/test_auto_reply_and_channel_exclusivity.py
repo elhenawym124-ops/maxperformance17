@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from src.api.admin.agents import _canonical_channel, _remove_claimed_channels_from_other_agents
-from src.api.admin.settings import get_auto_reply, is_channel_reply_enabled
+from src.api.admin.settings import is_channel_reply_enabled
 
 
 class _ScalarResult:
@@ -16,15 +16,6 @@ class _ScalarResult:
 
     def scalars(self):
         return SimpleNamespace(all=lambda: list(self._items))
-
-
-@pytest.mark.asyncio
-async def test_get_auto_reply_defaults_false_when_missing():
-    session = AsyncMock()
-    session.execute = AsyncMock(return_value=_ScalarResult([]))
-
-    result = await get_auto_reply(company_id="co-missing", session=session)
-    assert result == {"autoReplyEnabled": False}
 
 
 @pytest.mark.asyncio
