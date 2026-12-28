@@ -209,7 +209,7 @@ export function DemoDayEventsList({
                           if (eventType === "DEMO") return null;
                           const badgeCls =
                             eventType === "CAMP"
-                              ? "border-accent/30 bg-accent/10 text-accent"
+                              ? "border-warning/30 bg-warning/10 text-warning"
                               : "border-info/30 bg-info/10 text-info";
                           return (
                             <span className={`shrink-0 inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold tabular-nums ${badgeCls}`}>
