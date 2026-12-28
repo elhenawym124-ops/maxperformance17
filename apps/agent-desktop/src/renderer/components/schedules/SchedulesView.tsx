@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Loader2, Play, Plus } from 'lucide-react';
+import React, { useCallback, useState } from 'react';
+import { Loader2, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentRecord, ScheduleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
+import { EditScheduleDialog } from './EditScheduleDialog';
 import { momentAr, taskLabel, timetableAr } from './timetable';
 import { scheduleKey, useSchedules } from './useSchedules';
 
@@ -33,8 +34,10 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 
 /** Everything that runs by itself, soonest first, with what the last run said. */
 export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: AgentRecord, text: string) => void }> = ({ agents, onAsk }) => {
-  const { schedules, problem, load, saving, startedKeys, setEnabled, run } = useSchedules();
+  const { schedules, problem, load, saving, startedKeys, setEnabled, run, update, remove } = useSchedules();
   const [chosenKey, setChosenKey] = useState<string | null>(null);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [mode, setMode] = useState<'DAILY' | 'EVENT'>('EVENT');
   const [agentId, setAgentId] = useState(agents[0]?.id ?? '');
@@ -43,6 +46,7 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
   const [targetTime, setTargetTime] = useState('09:00');
   const [instruction, setInstruction] = useState(EVENT_OPTIONS[0].sample);
   const [creating, setCreating] = useState(false);
+  const closeEditor = useCallback(() => setEditingKey(null), []);
 
   const createAutomation = async () => {
     if (!instruction.trim()) {
@@ -77,6 +81,9 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
   const chosen = sorted.find((item) => scheduleKey(item) === chosenKey) ?? sorted[0];
   const isRunning = (item: ScheduleItem) => item.running || startedKeys.includes(scheduleKey(item));
   const chosenAgent = chosen && agentOf(chosen);
+  const editing = editingKey ? sorted.find((item) => scheduleKey(item) === editingKey) ?? null : null;
+  const confirming = chosen ? confirmingKey === scheduleKey(chosen) : false;
+  const chosenSaving = chosen ? saving.includes(scheduleKey(chosen)) : false;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
@@ -113,7 +120,10 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
                 >
                   <button
                     type="button"
-                    onClick={() => setChosenKey(key)}
+                    onClick={() => {
+                      setChosenKey(key);
+                      setConfirmingKey(null);
+                    }}
                     aria-current={item === chosen ? 'true' : undefined}
                     className="flex min-w-0 flex-1 items-start gap-3 py-3 ps-5 text-start cursor-pointer"
                   >
@@ -177,19 +187,43 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
               )}
             </dl>
             {(chosen.source !== 'broadcast' || chosenAgent) && (
-              <div className="flex flex-wrap gap-2">
-                {chosen.source !== 'broadcast' && (
-                  <Button size="md" variant="outline" disabled={!chosen.enabled || isRunning(chosen)} onClick={() => void run(chosen)}>
-                    <Play />
-                    تشغيل الآن
+              confirming ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-foreground">حذف هذه المهمة نهائيًا؟</span>
+                  <Button size="md" variant="destructive" disabled={chosenSaving} onClick={() => void remove(chosen)}>
+                    حذف
                   </Button>
-                )}
-                {chosenAgent && (
-                  <Button size="md" variant="ghost" onClick={() => onAsk(chosenAgent, `بخصوص مهمتك المجدولة «${taskLabel(chosen.taskType)}» (${timetableAr(chosen)}): `)}>
-                    تعديلها مع {agentTitle(chosenAgent).name}
+                  <Button size="md" variant="ghost" disabled={chosenSaving} onClick={() => setConfirmingKey(null)}>
+                    إلغاء
                   </Button>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {chosen.source !== 'broadcast' && (
+                    <Button size="md" variant="outline" disabled={!chosen.enabled || isRunning(chosen)} onClick={() => void run(chosen)}>
+                      <Play />
+                      تشغيل الآن
+                    </Button>
+                  )}
+                  {(chosen.source === 'agent' || chosen.source === 'event') && (
+                    <Button size="md" variant="outline" disabled={chosenSaving} onClick={() => setEditingKey(scheduleKey(chosen))}>
+                      <Pencil />
+                      تعديل
+                    </Button>
+                  )}
+                  {chosen.source !== 'broadcast' && (
+                    <Button size="md" variant="ghost" disabled={chosenSaving} onClick={() => setConfirmingKey(scheduleKey(chosen))}>
+                      <Trash2 />
+                      حذف
+                    </Button>
+                  )}
+                  {chosenAgent && (
+                    <Button size="md" variant="ghost" onClick={() => onAsk(chosenAgent, `بخصوص مهمتك المجدولة «${taskLabel(chosen.taskType)}» (${timetableAr(chosen)}): `)}>
+                      تعديلها مع {agentTitle(chosenAgent).name}
+                    </Button>
+                  )}
+                </div>
+              )
             )}
             {chosen.lastResult && !chosen.lastFailed && (
               <section aria-label="نتيجة آخر مرة" className="border-t border-border/70 pt-4">
@@ -306,6 +340,12 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
           </div>
         </div>
       </Dialog>
+
+      <EditScheduleDialog
+        item={editing}
+        onClose={closeEditor}
+        onSave={(changes) => (editing ? update(editing, changes) : Promise.resolve(false))}
+      />
     </div>
   );
 };

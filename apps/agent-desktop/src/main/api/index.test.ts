@@ -125,6 +125,24 @@ it('never sends a broadcast from the list of schedules', async () => {
   expect(requestMock).not.toHaveBeenCalled();
 });
 
+it('updates and deletes a schedule by its source and id', async () => {
+  requestMock.mockResolvedValue({ data: { success: true } });
+  await api.updateSchedule('agent', 's1', { targetTime: '10:30' });
+  await api.deleteSchedule('event', 'evt 2');
+  expect(requestMock.mock.calls.map(([call]) => [call.method, call.url])).toEqual([
+    ['PATCH', '/api/v1/agent/schedules/agent/s1'],
+    ['DELETE', '/api/v1/agent/schedules/event/evt%202'],
+  ]);
+  expect(requestMock.mock.calls[0][0].data).toEqual({ targetTime: '10:30' });
+  expect(requestMock.mock.calls[1][0].data).toBeUndefined();
+});
+
+it('never edits or deletes a broadcast from the list of schedules', async () => {
+  await expect(api.updateSchedule('broadcast', 'b1', { instruction: 'نص' })).rejects.toThrow('الرسائل الجماعية تُدار من صفحتها');
+  await expect(api.deleteSchedule('broadcast', 'b1')).rejects.toThrow('الرسائل الجماعية تُدار من صفحتها');
+  expect(requestMock).not.toHaveBeenCalled();
+});
+
 it('shows scheduled results to a company without the reports app, and says when nothing could be read', async () => {
   requestMock.mockImplementation(async ({ url }: { url: string }) => {
     if (url.includes('/agent-reports')) throw Object.assign(new Error('Request failed'), { response: { status: 403, data: {} } });

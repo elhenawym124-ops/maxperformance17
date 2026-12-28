@@ -351,6 +351,8 @@ export interface ScheduleItem {
   every?: number;
   /** HH:MM, Cairo time. */
   targetTime?: string | null;
+  /** SUNDAY..SATURDAY for a weekly task. */
+  dayOfWeek?: string | null;
   intervalMinutes?: number;
   cronExpression?: string;
   enabled: boolean;
@@ -362,6 +364,14 @@ export interface ScheduleItem {
   /** The most customers one run of a broadcast reaches. */
   maxRecipients?: number;
 }
+
+export type ScheduleChanges = Partial<{
+  instruction: string;
+  targetTime: string;
+  dayOfWeek: string;
+  intervalMinutes: number;
+  threshold: number | null;
+}>;
 
 export interface CreateScheduleInput {
   scheduleType: 'DAILY' | 'INTERVAL' | 'EVENT';
@@ -687,6 +697,8 @@ export const IPC = {
   SCHEDULES_CREATE: 'schedules:create',
   SCHEDULES_SET: 'schedules:set',
   SCHEDULES_RUN: 'schedules:run',
+  SCHEDULES_UPDATE: 'schedules:update',
+  SCHEDULES_DELETE: 'schedules:delete',
   REPORTS_LIST: 'reports:list',
   REPORTS_PAGE: 'reports:page',
 

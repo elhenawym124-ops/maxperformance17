@@ -25,6 +25,13 @@ it('counts days and minutes in Arabic', () => {
   expect(says({ scheduleType: 'ONCE' })).toBe('مرة واحدة');
 });
 
+it('names the day of a weekly task only when it runs every week', () => {
+  expect(says({ scheduleType: 'WEEKLY', dayOfWeek: 'SUNDAY', targetTime: '09:00' })).toBe('كل الأحد الساعة 09:00');
+  expect(says({ scheduleType: 'WEEKLY', dayOfWeek: 'SUNDAY', every: 1, targetTime: '09:00' })).toBe('كل الأحد الساعة 09:00');
+  expect(says({ scheduleType: 'WEEKLY', dayOfWeek: 'SUNDAY', every: 3, targetTime: '09:00' })).toBe('كل 3 أسابيع الساعة 09:00');
+  expect(says({ scheduleType: 'WEEKLY', targetTime: '09:00' })).toBe('كل أسبوع الساعة 09:00');
+});
+
 it('names a kind of work, and never shows a raw one', () => {
   expect(taskLabel('COMPETITOR')).toBe('متابعة المنافسين');
   expect(taskLabel('SOME_NEW_TASK')).toBe('مهمة مجدولة');
