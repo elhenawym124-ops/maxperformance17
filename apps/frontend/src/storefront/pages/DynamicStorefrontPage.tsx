@@ -99,10 +99,14 @@ const DynamicStorefrontPage: React.FC = () => {
   // Otherwise fall back to DB page content (rich-text) or check for merchant custom page.
   const shouldFetchDbPage =
     (!hasSections || (isSystemFallback && !isCoreStoreRoute)) && !isCoreStoreRoute;
-  const { page: dbPage, loading: dbLoading } = useStorePage(
+  const { page: storedPage, loading: dbLoading } = useStorePage(
     shouldFetchDbPage ? pageSlug : undefined,
     shouldFetchDbPage ? settings?.company?.id : undefined,
   );
+  const dbPage = useMemo(() => {
+    const english = locale === "en" ? storedPage?.publishedContent?.i18n?.en : undefined;
+    return storedPage && english ? { ...storedPage, ...english } : storedPage;
+  }, [storedPage, locale]);
 
   // Sync dynamic page metadata with browser head (including PAGE-1 & PAGE-1.2 SEO + unmount cleanup)
   useEffect(() => {
@@ -295,7 +299,7 @@ const DynamicStorefrontPage: React.FC = () => {
   }
 
   if (shouldFetchDbPage && dbPage) {
-    // These pages hold one language, often Arabic, so in English they follow their own text.
+    // A page without an English version stays in its own language, so its text sets the direction.
     const contentDirection = direction === "ltr" ? "auto" : undefined;
     return (
       <div className="custom-store-page container max-w-4xl mx-auto px-4 py-12 md:py-16 space-y-8 text-start" dir={direction} data-storefront-locale={locale}>

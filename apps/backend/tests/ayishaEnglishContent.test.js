@@ -1,7 +1,8 @@
 "use strict";
 
 const store = require("../scripts/data/ayisha_hijab_store.json");
-const { localizeDesignTokens, translateText, translateHtml } = require("../scripts/ayisha_english_content");
+const policies = require("../scripts/data/ayisha_policies_en.json");
+const { localizeDesignTokens, translateText, translateHtml, withEnglishPage } = require("../scripts/ayisha_english_content");
 
 const ARABIC = /[\u0600-\u06FF]/;
 
@@ -15,6 +16,15 @@ describe("Ayisha store English content", () => {
       expect(html.match(/<[^>]+>/g)).toEqual(product.description.match(/<[^>]+>/g));
     }
     expect([...missing]).toEqual([]);
+  });
+
+  it("covers every policy page block by block", () => {
+    const blocks = (html) => html.match(/<\/(h\d|p|li)>/g);
+    for (const page of store.pages) {
+      const { title, content } = withEnglishPage(page).i18n.en;
+      expect(`${title} ${content}`).not.toMatch(ARABIC);
+      expect(blocks(content)).toEqual(blocks(page.content));
+    }
   });
 
   it("adds English next to the Arabic without changing it, and keeps English already there", () => {

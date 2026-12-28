@@ -17,9 +17,10 @@ vi.mock("../hooks/useStorefrontSettings", () => ({
   }),
 }));
 
+const stored = vi.hoisted(() => ({ page: null as Record<string, unknown> | null }));
 vi.mock("../../hooks/useStorePage", () => ({
   useStorePage: () => ({
-    page: null,
+    page: stored.page,
     loading: false,
     error: "Not found",
   }),
@@ -35,6 +36,31 @@ vi.mock("../hooks/useCategories", () => ({
 describe("Storefront dynamic pages 404 & Link references", () => {
   afterEach(() => {
     cleanup();
+    stored.page = null;
+  });
+
+  it.each([
+    ["ar", "سياسة الشحن", "نص عربي"],
+    ["en", "Shipping Policy", "English text"],
+  ])("shows a store page in the chosen language (%s)", (lang, title, text) => {
+    stored.page = {
+      title: "سياسة الشحن",
+      content: "<p>نص عربي</p>",
+      publishedContent: { i18n: { en: { title: "Shipping Policy", content: "<p>English text</p>" } } },
+      updatedAt: "2026-12-27T17:37:35.090Z",
+    };
+    render(
+      <MemoryRouter initialEntries={[`/pages/shipping-policy?lang=${lang}`]}>
+        <StorefrontThemeProvider>
+          <Routes>
+            <Route path="/pages/:pageSlug" element={<DynamicStorefrontPage />} />
+          </Routes>
+        </StorefrontThemeProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
+    expect(screen.getByText(text)).toBeTruthy();
   });
 
   it("renders 404 on DynamicStorefrontPage without throwing Link is not defined", () => {

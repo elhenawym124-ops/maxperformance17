@@ -6,8 +6,10 @@
  *
  * Only adds `i18n.en` next to the live Arabic texts and fills empty `nameEn`, so the
  * Arabic store and any edit the owner made stay as they are. Safe to re-run.
+ * The policy pages keep their English in `publishedContent.i18n.en`, written from ayisha_policies_en.json.
  */
 const TEXTS = require('./data/ayisha_hijab_en.json');
+const POLICIES = require('./data/ayisha_policies_en.json');
 
 const SLUG = 'ayishahijab';
 const ARABIC = /[\u0600-\u06FF]/;
@@ -73,6 +75,11 @@ function localizeDesignTokens(tokens, missing) {
 /** Product descriptions are HTML: translate the text between the tags and keep the markup. */
 const translateHtml = (html, missing) => html.replace(/[^<>]+(?=<|$)/g, (text) => translateText(text, missing) ?? text);
 
+function withEnglishPage(page) {
+  const { title, content } = POLICIES[page.slug];
+  return { ...page.publishedContent, i18n: { ...page.publishedContent?.i18n, en: { title, content: content.join('') } } };
+}
+
 async function main() {
   const path = require('path');
   require('dotenv').config({ path: path.join(__dirname, '..', '.env.production'), quiet: true });
@@ -98,8 +105,11 @@ async function main() {
           metadata: JSON.stringify({ ...metadata, i18n: { ...metadata.i18n, en: { ...metadata.i18n?.en, description } } }),
         };
       });
+      const storePages = await prisma.storePage.findMany({ where, select: { id: true, slug: true, publishedContent: true, updatedAt: true } });
+      storePages.filter((page) => !POLICIES[page.slug]).forEach((page) => missing.add(`/pages/${page.slug}`));
+      const pageRows = storePages.filter((page) => POLICIES[page.slug]);
       const englishTokens = localizeDesignTokens(designTokens, missing);
-      console.log(`Products: ${products.length}. Texts with no English:`, [...missing]);
+      console.log(`Products: ${products.length}. Pages: ${pageRows.length}/${storePages.length}. Texts with no English:`, [...missing]);
       if (!apply) return console.log('Read-only run, nothing written. Add --apply to write.');
 
       const revision = (tokens, note) => recordRevision({
@@ -111,6 +121,10 @@ async function main() {
         const { count } = await tx.storefrontSettings.updateMany({ where: { ...where, updatedAt }, data: { designTokens: englishTokens } });
         if (count !== 1) throw new Error('The storefront settings changed meanwhile, run again');
         for (const { id, ...data } of productRows) await tx.product.update({ where: { id }, data });
+        // Keeps updatedAt: the page shows it as the date the policy itself last changed.
+        for (const page of pageRows) {
+          await tx.storePage.update({ where: { id: page.id }, data: { publishedContent: withEnglishPage(page), updatedAt: page.updatedAt } });
+        }
       }, { timeout: 60000 });
       await revision(englishTokens, 'إضافة النصوص الإنجليزية');
       return console.log('Written.');
@@ -129,4 +143,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { localizeDesignTokens, translateText, translateHtml };
+module.exports = { localizeDesignTokens, translateText, translateHtml, withEnglishPage };

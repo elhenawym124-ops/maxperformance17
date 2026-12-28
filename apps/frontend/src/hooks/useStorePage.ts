@@ -10,6 +10,8 @@ interface StorePageData {
   pageType: string;
   metaTitle?: string;
   metaDescription?: string;
+  /** English text the store added next to its Arabic page. */
+  publishedContent?: { i18n?: { en?: { title?: string; content?: string } } } | null;
   updatedAt: string;
 }
 

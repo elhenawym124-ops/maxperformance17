@@ -2,7 +2,7 @@ name: Onboard Ayisha Hijab Store
 
 # Creates (or fills) the client's tenant from apps/backend/scripts/data/ayisha_hijab_store.json.
 # Runs on the server, which already holds the production .env. Safe to re-run.
-# The english-* modes add the English text next to the Arabic (scripts/data/ayisha_hijab_en.json).
+# The english-* modes add the English text next to the Arabic (scripts/data/ayisha_hijab_en.json, ayisha_policies_en.json).
 # The look-* modes bring the design closer to her current site (scripts/ayisha_storefront_look.js).
 # This repo is public, so the owner email comes from a secret, never from an input.
 
@@ -51,7 +51,7 @@ jobs:
           ssh "${SSH_OPTS[@]}" -p "$SERVER_SSH_PORT" "$SERVER_USER@$SERVER_HOST" "mkdir -p /var/www/backend2/scripts/data"
           scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/onboard_ayisha_hijab_store.js apps/backend/scripts/ayisha_english_content.js apps/backend/scripts/ayisha_storefront_look.js \
             "$SERVER_USER@$SERVER_HOST:/var/www/backend2/scripts/"
-          scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/data/ayisha_hijab_store.json apps/backend/scripts/data/ayisha_hijab_en.json apps/backend/scripts/data/ayisha_look.css \
+          scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/data/ayisha_hijab_store.json apps/backend/scripts/data/ayisha_hijab_en.json apps/backend/scripts/data/ayisha_policies_en.json apps/backend/scripts/data/ayisha_look.css \
             "$SERVER_USER@$SERVER_HOST:/var/www/backend2/scripts/data/"
 
       - name: Run on server
