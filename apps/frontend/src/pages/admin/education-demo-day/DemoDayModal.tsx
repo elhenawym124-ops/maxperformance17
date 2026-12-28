@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { X, Calendar, MapPin, Link2, Check, AlertCircle, Building2, ExternalLink } from "lucide-react";
-import { DemoDayEvent } from "./types";
+import { DemoDayEvent, DemoDayEventType } from "./types";
 import { educationBranchesService, EducationBranch, Classroom } from "../../../services/educationBranchesService";
+import { EventTypeField } from "./EventTypeField";
+import { resolveEventType, toAsciiDigits } from "./helpers";
 
 const DEMO_DAY_PRESETS = [
   {
@@ -68,6 +70,8 @@ export function DemoDayModal({
   const [scheduledAt, setScheduledAt] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [locationType, setLocationType] = useState<"ONLINE" | "OFFLINE">("ONLINE");
+  const [eventType, setEventType] = useState<DemoDayEventType>("DEMO");
+  const [price, setPrice] = useState("");
   const [meetingLink, setMeetingLink] = useState("");
   const [branchId, setBranchId] = useState("");
   const [classroomId, setClassroomId] = useState("");
@@ -113,6 +117,9 @@ export function DemoDayModal({
       }
       setDurationMinutes(event.durationMinutes || 60);
       setLocationType(event.locationType || "ONLINE");
+      const resolvedType = resolveEventType(event.eventType);
+      setEventType(resolvedType);
+      setPrice(resolvedType === "CAMP" && event.price != null ? String(event.price) : "");
       setMeetingLink(event.meetingLink || "");
       setBranchId(event.branchId || "");
       setClassroomId(event.classroomId || "");
@@ -133,6 +140,8 @@ export function DemoDayModal({
       setScheduledAt(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T17:00`);
       setDurationMinutes(60);
       setLocationType("ONLINE");
+      setEventType("DEMO");
+      setPrice("");
       setMeetingLink("");
       setBranchId("");
       setClassroomId("");
@@ -184,6 +193,8 @@ export function DemoDayModal({
     setDurationMinutes(preset.durationMinutes);
     setCapacity(preset.capacity);
     setLocationType(preset.locationType);
+    setEventType("DEMO");
+    setPrice("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -191,6 +202,20 @@ export function DemoDayModal({
     if (!title.trim() || !scheduledAt) {
       setError(isEn ? "Event title and date are required" : "عنوان الفعالية وتاريخ الانعقاد مطلوبان");
       return;
+    }
+
+    let normalizedPrice: number | null = null;
+    if (eventType === "CAMP") {
+      const parsedPrice = Number(toAsciiDigits(price).trim());
+      if (!price.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+        setError(
+          isEn
+            ? "Camp price is required and must be greater than 0"
+            : "سعر الكامب مطلوب ويجب أن يكون أكبر من 0"
+        );
+        return;
+      }
+      normalizedPrice = parsedPrice;
     }
 
     setLoading(true);
@@ -204,6 +229,8 @@ export function DemoDayModal({
         scheduledAt: new Date(scheduledAt).toISOString(),
         durationMinutes: Number(durationMinutes) || 60,
         locationType,
+        eventType,
+        price: normalizedPrice,
         meetingLink: locationType === "ONLINE" ? (meetingLink.trim() || null) : null,
         branchId: locationType === "OFFLINE" ? (branchId || null) : null,
         classroomId: locationType === "OFFLINE" ? (classroomId || null) : null,
@@ -251,7 +278,7 @@ export function DemoDayModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {error && (
             <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-destructive/10 text-destructive border border-destructive/20">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -292,6 +319,17 @@ export function DemoDayModal({
               className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
             />
           </div>
+
+          <EventTypeField
+            eventType={eventType}
+            price={price}
+            onEventTypeChange={(nextType) => {
+              setEventType(nextType);
+              if (nextType !== "CAMP") setPrice("");
+            }}
+            onPriceChange={setPrice}
+            isEn={isEn}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">

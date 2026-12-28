@@ -281,6 +281,8 @@ test('educationDemoDayController unit test suite', async (t) => {
           return true;
         }) || null;
       },
+      findMany: async ({ where }) => studentsDb.filter(s => s.companyId === where.companyId
+        && where.OR.some(cond => Object.entries(cond).every(([k, v]) => s[k] === v))),
       count: async ({ where }) => {
         return studentsDb.filter(s => !where?.companyId || s.companyId === where.companyId).length;
       },
@@ -373,7 +375,7 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.strictEqual(res.getData().success, false);
   });
 
-  await t.test('registerAttendee creates Customer as CRM LEAD, creates Student profile, and links attendee', async () => {
+  await t.test('registerAttendee creates Customer as CRM LEAD and links attendee, without a student record yet', async () => {
     const demoId = demoDaysDb[0].id;
     const req = {
       user: { id: 'u1', role: 'OWNER', companyId: 'comp-edu-1' },
@@ -393,7 +395,6 @@ test('educationDemoDayController unit test suite', async (t) => {
     const data = res.getData();
     assert.strictEqual(data.success, true);
     assert.ok(data.data.customerId);
-    assert.ok(data.data.studentId);
 
     // Verify Customer record created in CRM as LEAD
     const cust = customersDb.find(c => c.id === data.data.customerId);
@@ -401,11 +402,9 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.strictEqual(cust.status, 'LEAD');
     assert.strictEqual(cust.phone, '01012345678');
 
-    // Verify Student record created in education_students
-    const stu = studentsDb.find(s => s.id === data.data.studentId);
-    assert.ok(stu);
-    assert.strictEqual(stu.firstName, 'عمر المختار');
-    assert.strictEqual(stu.age, 12);
+    // A booking is a lead: the student record belongs to the conversion.
+    assert.strictEqual(studentsDb.length, 0);
+    assert.strictEqual(attendeesDb[0].convertedStudentId, null);
   });
 
   await t.test('convertAttendeeToStudent converts lead to enrolled student in one click', async () => {
@@ -435,7 +434,7 @@ test('educationDemoDayController unit test suite', async (t) => {
 
   // --- Public Registration Tests (Core Diagnostic & Regression) ---
 
-  await t.test('registerPublicAttendee creates customer lead, student profile, saves attendee, and returns updated spots', async () => {
+  await t.test('registerPublicAttendee creates customer lead, saves attendee, and returns updated spots', async () => {
     const demoId = demoDaysDb[0].id;
     const req = {
       params: { id: demoId },
@@ -456,8 +455,6 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.strictEqual(res.getStatusCode(), 201);
     assert.strictEqual(data.success, true);
     assert.ok(data.data.id);
-    assert.ok(data.data.studentId);
-    assert.ok(data.data.studentCode);
     assert.strictEqual(data.data.registeredCount, 2); // 1 admin + 1 public
     assert.strictEqual(data.data.spotsLeft, 23); // 25 - 2 = 23
 
@@ -466,14 +463,7 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.ok(att);
     assert.strictEqual(att.studentName, 'سارة مصطفى');
     assert.strictEqual(att.phone, '01055554444');
-    assert.strictEqual(att.convertedStudentId, data.data.studentId);
-
-    // Verify Student record in education_students
-    const stu = studentsDb.find(s => s.id === data.data.studentId);
-    assert.ok(stu);
-    assert.strictEqual(stu.firstName, 'سارة مصطفى');
-    assert.strictEqual(stu.age, 14);
-    assert.strictEqual(stu.grade, 'الصف الثالث الإعدادي');
+    assert.strictEqual(att.convertedStudentId, null);
 
     // Verify Customer record in CRM
     const cust = customersDb.find(c => c.id === data.data.customerId);

@@ -18,6 +18,7 @@ import {
   ScrollText,
   FileSpreadsheet,
   ClipboardList,
+  ClipboardCheck,
   Calendar,
   PhoneCall,
   SlidersHorizontal,
@@ -66,7 +67,9 @@ import { DemoDayReportModal } from "./DemoDayReportModal";
 import { AddAttendeeModal } from "./AddAttendeeModal";
 import { EditAttendeeModal } from "./EditAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
+import { AttendanceDialog } from "./AttendanceDialog";
 import { RegistrationsTrackingView } from "./RegistrationsTrackingView";
+import { getUnmarkedCount } from "./helpers";
 import { demoDayTiming, phaseBadge, resolveDemoDayPhase, sortByPhase, useNow } from "./lifecycle";
 import { useDistributionAccess } from "./distribution-settings/useDistributionAccess";
 
@@ -147,6 +150,7 @@ export default function EducationDemoDayPage({
   const [editingAttendee, setEditingAttendee] = useState<DemoDayAttendee | null>(null);
   const [convertModalOpen, setConvertModalOpen] = useState<boolean>(false);
   const [targetAttendeeForConvert, setTargetAttendeeForConvert] = useState<DemoDayAttendee | null>(null);
+  const [attendanceDialogOpen, setAttendanceDialogOpen] = useState<boolean>(false);
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
   const [sendingLocation, setSendingLocation] = useState<boolean>(false);
   const [reminderType, setReminderType] = useState<"24h" | "2h">("24h");
@@ -412,8 +416,10 @@ export default function EducationDemoDayPage({
     try {
       const detail = await fetchDemoDayDetail(id);
       setSelectedEventDetail(detail);
+      return detail;
     } catch (err: any) {
       toast.error(err.message || (isEn ? "Failed to load attendees" : "تعذر جلب تفاصيل الحضور"));
+      return null;
     } finally {
       setLoadingDetail(false);
     }
@@ -498,6 +504,31 @@ export default function EducationDemoDayPage({
 
   const selectedTiming = selectedEventDetail ? demoDayTiming(selectedEventDetail, now, isEn) : null;
   const selectedBadge = selectedTiming ? phaseBadge(selectedTiming.phase, isEn) : null;
+  const selectedPhase = selectedEventDetail ? resolveDemoDayPhase(selectedEventDetail, now) : null;
+
+  const unmarkedEndedEvents = useMemo(() => {
+    const source = allDemoDays.length ? allDemoDays : events;
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    return source
+      .filter((ev) => {
+        if (resolveDemoDayPhase(ev, now) !== "ENDED") return false;
+        const ts = new Date(ev.scheduledAt).getTime();
+        if (!Number.isFinite(ts) || now - ts > thirtyDaysMs) return false;
+        return getUnmarkedCount(ev) > 0;
+      })
+      .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  }, [allDemoDays, events, now]);
+
+  const handleOpenUnmarkedAttendance = useCallback(async () => {
+    const target = unmarkedEndedEvents[0];
+    if (!target) return;
+    setSelectedEventId(target.id);
+    setViewTab("ATTENDEES");
+    const detail = selectedEventDetail?.id === target.id ? selectedEventDetail : await loadEventDetail(target.id);
+    if (detail) {
+      setAttendanceDialogOpen(true);
+    }
+  }, [unmarkedEndedEvents, selectedEventDetail, loadEventDetail]);
 
   // Event handlers
   const handleSaveEvent = async (data: Partial<DemoDayEvent>) => {
@@ -1002,6 +1033,24 @@ export default function EducationDemoDayPage({
             </div>
           </div>
 
+          {unmarkedEndedEvents.length > 0 && (
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2 border-b border-warning/30 bg-warning/10 text-xs">
+              <span className="font-medium text-foreground truncate">
+                {isEn
+                  ? `${unmarkedEndedEvents.length} ended session(s) have unmarked attendees`
+                  : `${unmarkedEndedEvents.length} فعالية خلصت والحضور لسه ما اتسجلش`}
+              </span>
+              <button
+                type="button"
+                onClick={handleOpenUnmarkedAttendance}
+                className="shrink-0 inline-flex items-center gap-1.5 min-h-8 px-3 rounded-lg text-xs font-semibold bg-warning/20 text-foreground border border-warning/40 hover:bg-warning/30 active:scale-[0.97] transition-all"
+              >
+                <ClipboardCheck className="w-3.5 h-3.5 text-warning" />
+                <span>{isEn ? "Record attendance" : "تسجيل الحضور"}</span>
+              </button>
+            </div>
+          )}
+
           <DemoDayEventsList
             events={visibleEvents}
             // Selection only carries meaning inside the attendees view
@@ -1158,17 +1207,29 @@ export default function EducationDemoDayPage({
                   <Download className={`w-3.5 h-3.5 ${exporting ? "animate-spin" : ""}`} />
                   <span>{exporting ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export CSV" : "تصدير الحضور (CSV)")}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTargetEventForAttendee(selectedEventDetail);
-                    setAddAttendeeModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{isEn ? "Register Attendee" : "إضافة حاضر"}</span>
-                </button>
+                {(selectedPhase === "ENDED" || selectedPhase === "LIVE") && (
+                  <button
+                    type="button"
+                    onClick={() => setAttendanceDialogOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-success/10 text-success border border-success/30 hover:bg-success/20 active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>{isEn ? "Record attendance" : "تسجيل الحضور"}</span>
+                  </button>
+                )}
+                {selectedPhase !== "ENDED" && selectedPhase !== "CANCELLED" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTargetEventForAttendee(selectedEventDetail);
+                      setAddAttendeeModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isEn ? "Register Attendee" : "إضافة حاضر"}</span>
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -1407,6 +1468,17 @@ export default function EducationDemoDayPage({
         teachers={teachers}
         groups={groups}
         branches={branches}
+        isEn={isEn}
+      />
+
+      <AttendanceDialog
+        isOpen={attendanceDialogOpen}
+        onClose={() => setAttendanceDialogOpen(false)}
+        event={selectedEventDetail}
+        onSaved={async () => {
+          if (selectedEventId) await loadEventDetail(selectedEventId);
+          await loadData();
+        }}
         isEn={isEn}
       />
 

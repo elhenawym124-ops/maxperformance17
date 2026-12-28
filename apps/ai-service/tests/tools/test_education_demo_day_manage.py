@@ -58,7 +58,7 @@ async def test_create_demo_day_converts_center_wall_time_to_utc():
         result = await create_demo_day(
             company_id="cmp_1",
             title="ديمو داي — يوم تجريبي",
-            scheduled_at="2026-12-10T17:00",
+            scheduled_at="2099-12-10T17:00",
             capacity=15,
             branch_id="br_1",
             room="قاعة 1",
@@ -66,7 +66,7 @@ async def test_create_demo_day_converts_center_wall_time_to_utc():
         )
 
     payload = client.create_education_demo_day.await_args.args[1]
-    assert payload["scheduledAt"] == "2026-12-10T15:00:00+00:00"
+    assert payload["scheduledAt"] == "2099-12-10T15:00:00+00:00"
     assert payload["capacity"] == 15
     assert payload["locationType"] == "OFFLINE"
     assert payload["branchId"] == "br_1"
@@ -74,7 +74,7 @@ async def test_create_demo_day_converts_center_wall_time_to_utc():
 
     assert result["success"] is True
     assert result["demo_day_id"] == "dd_1"
-    assert result["scheduledAt"] == "2026-12-10T15:00:00+00:00"
+    assert result["scheduledAt"] == "2099-12-10T15:00:00+00:00"
     assert "الخميس" in result["scheduledAtCairo"]
 
 
@@ -86,14 +86,14 @@ async def test_create_demo_day_keeps_the_online_link_only_for_online_events():
         await create_demo_day(
             company_id="cmp_1",
             title="ديمو أونلاين",
-            scheduled_at="2026-12-12T19:30",
+            scheduled_at="2099-12-12T19:30",
             meeting_link="https://meet.example.com/x",
         )
 
     payload = client.create_education_demo_day.await_args.args[1]
     assert payload["locationType"] == "ONLINE"
     assert payload["meetingLink"] == "https://meet.example.com/x"
-    assert payload["scheduledAt"] == "2026-12-12T17:30:00+00:00"
+    assert payload["scheduledAt"] == "2099-12-12T17:30:00+00:00"
 
 
 @pytest.mark.asyncio
@@ -105,11 +105,11 @@ async def test_create_demo_day_is_idempotent_for_the_same_title_and_start():
             "id": "dd_existing",
             "title": "ديمو داي تجريبي",
             "status": "SCHEDULED",
-            "scheduledAt": "2026-12-10T15:00:00.000Z",
+            "scheduledAt": "2099-12-10T15:00:00.000Z",
         }
     ]
     with patch("src.tools.education_tools.get_backend_client", return_value=client):
-        result = await create_demo_day("cmp_1", "ديمو داي تجريبي", "2026-12-10T17:00")
+        result = await create_demo_day("cmp_1", "ديمو داي تجريبي", "2099-12-10T17:00")
 
     assert result["already_exists"] is True
     assert result["demo_day_id"] == "dd_existing"
@@ -125,26 +125,26 @@ async def test_create_demo_day_ignores_cancelled_or_moved_duplicates():
             "id": "dd_cancelled",
             "title": "ديمو داي تجريبي",
             "status": "CANCELLED",
-            "scheduledAt": "2026-12-10T15:00:00.000Z",
+            "scheduledAt": "2099-12-10T15:00:00.000Z",
         },
         {
             "id": "dd_other_hour",
             "title": "ديمو داي تجريبي",
             "status": "SCHEDULED",
-            "scheduledAt": "2026-12-10T18:00:00.000Z",
+            "scheduledAt": "2099-12-10T18:00:00.000Z",
         },
         {
             "id": "dd_other_branch",
             "title": "ديمو داي تجريبي",
             "status": "SCHEDULED",
-            "scheduledAt": "2026-12-10T15:00:00.000Z",
+            "scheduledAt": "2099-12-10T15:00:00.000Z",
             "branchId": "br_2",
         },
     ]
     client.create_education_demo_day.return_value = {"success": True, "data": {"id": "dd_new"}}
     with patch("src.tools.education_tools.get_backend_client", return_value=client):
         result = await create_demo_day(
-            "cmp_1", "ديمو داي تجريبي", "2026-12-10T17:00", branch_id="br_1", location_type="OFFLINE"
+            "cmp_1", "ديمو داي تجريبي", "2099-12-10T17:00", branch_id="br_1", location_type="OFFLINE"
         )
 
     assert result.get("already_exists") is None
@@ -158,7 +158,7 @@ async def test_create_demo_day_still_creates_when_the_duplicate_lookup_fails():
     client.get_education_demo_days.side_effect = BackendAPIError("boom", status_code=500)
     client.create_education_demo_day.return_value = {"success": True, "data": {"id": "dd_new"}}
     with patch("src.tools.education_tools.get_backend_client", return_value=client):
-        result = await create_demo_day("cmp_1", "ديمو داي", "2026-12-10T17:00")
+        result = await create_demo_day("cmp_1", "ديمو داي", "2099-12-10T17:00")
 
     assert result["success"] is True
     assert result["demo_day_id"] == "dd_new"
@@ -170,11 +170,11 @@ async def test_create_demo_day_rejects_unusable_input_without_a_backend_call():
     with patch("src.tools.education_tools.get_backend_client", return_value=client):
         assert "صيغة الموعد" in (await create_demo_day("cmp_1", "ديمو", "الجمعة 5 العصر"))["error"]
         assert "عدّى" in (await create_demo_day("cmp_1", "ديمو", "2020-01-01T10:00"))["error"]
-        assert "المقاعد" in (await create_demo_day("cmp_1", "ديمو", "2026-12-10T17:00", capacity=0))["error"]
+        assert "المقاعد" in (await create_demo_day("cmp_1", "ديمو", "2099-12-10T17:00", capacity=0))["error"]
         assert "مدة" in (
-            await create_demo_day("cmp_1", "ديمو", "2026-12-10T17:00", duration_minutes=5)
+            await create_demo_day("cmp_1", "ديمو", "2099-12-10T17:00", duration_minutes=5)
         )["error"]
-        assert "عنوان" in (await create_demo_day("cmp_1", "   ", "2026-12-10T17:00"))["error"]
+        assert "عنوان" in (await create_demo_day("cmp_1", "   ", "2099-12-10T17:00"))["error"]
 
     client.create_education_demo_day.assert_not_awaited()
 
@@ -186,7 +186,7 @@ async def test_create_demo_day_surfaces_backend_error_verbatim():
         "عنوان الفعالية وتاريخ الانعقاد مطلوبان", status_code=400, error_code="BAD_REQUEST"
     )
     with patch("src.tools.education_tools.get_backend_client", return_value=client):
-        result = await create_demo_day("cmp_1", "ديمو", "2026-12-10T17:00")
+        result = await create_demo_day("cmp_1", "ديمو", "2099-12-10T17:00")
 
     assert result["error"] == "عنوان الفعالية وتاريخ الانعقاد مطلوبان"
     assert result["error_code"] == "BAD_REQUEST"
@@ -205,13 +205,13 @@ async def test_update_demo_day_sends_only_the_changed_fields():
         result = await update_demo_day(
             company_id="cmp_1",
             demo_day_id="dd_1",
-            scheduled_at="2026-12-11T18:00",
+            scheduled_at="2099-12-11T18:00",
             title="",
             notes="",
         )
 
     payload = client.update_education_demo_day.await_args.args[2]
-    assert payload == {"scheduledAt": "2026-12-11T16:00:00+00:00"}
+    assert payload == {"scheduledAt": "2099-12-11T16:00:00+00:00"}
     assert result["success"] is True
     assert result["updated_fields"] == ["scheduledAt"]
     assert result["attendees_notified"] == {
@@ -320,3 +320,14 @@ async def test_list_demo_days_labels_times_and_hides_past_events():
     assert full["total"] == 1
     assert full["events"][0]["id"] == "dd_past"
     assert full["events"][0]["isPast"] is True
+
+
+def test_event_offer_marks_camps_as_paid():
+    """Nour offered a paid Winter Camp as a free Demo Day because events had no type."""
+    from src.tools.education_tools import _event_offer, _offer_payload
+
+    assert _event_offer({}) == {"eventType": "DEMO", "isFree": True}
+    assert _event_offer({"eventType": "CAMP", "price": 1500}) == {"eventType": "CAMP", "isFree": False, "priceEGP": 1500}
+    assert _offer_payload("camp", 1500) == {"eventType": "CAMP", "price": 1500.0}
+    assert _offer_payload("WEBINAR", 1500) == {"eventType": "WEBINAR"}
+    assert "error" in _offer_payload("PARTY", None)

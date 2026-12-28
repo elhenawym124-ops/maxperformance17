@@ -33,6 +33,7 @@ import {
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayEvent, DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
 import { registrationDayKey, registrationWeekday } from "./dates";
+import { normalizeAttendanceStatus } from "./helpers";
 
 interface DemoDayAttendeesTableProps {
   attendees: DemoDayAttendee[];
@@ -181,7 +182,7 @@ export function DemoDayAttendeesTable({
 
       if (channelFilter !== "ALL" && attr.channel !== channelFilter) return false;
       if (regTypeFilter !== "ALL" && reg.type !== regTypeFilter) return false;
-      if (attendanceFilter !== "ALL" && att.attendanceStatus !== attendanceFilter) return false;
+      if (attendanceFilter !== "ALL" && normalizeAttendanceStatus(att.attendanceStatus) !== attendanceFilter) return false;
       if (leadStatusFilter !== "ALL" && att.conversionStatus !== leadStatusFilter) return false;
       if (branchFilter !== "ALL" && (att.branchId || att.branch?.id) !== branchFilter) return false;
       if (dayFilter !== "ALL" && registrationDayKey(att.createdAt) !== dayFilter) return false;
@@ -238,16 +239,18 @@ export function DemoDayAttendeesTable({
     window.open(`https://wa.me/${clean}?text=${msg}`, "_blank");
   };
 
-  const attendanceSelectCls = (att: DemoDayAttendee) =>
-    `text-[11px] font-semibold px-2 py-1 rounded-lg w-full min-w-[7.5rem] focus:outline-none cursor-pointer transition-colors ${
-      att.attendanceStatus === "ATTENDED"
+  const attendanceSelectCls = (att: DemoDayAttendee) => {
+    const status = normalizeAttendanceStatus(att.attendanceStatus);
+    return `text-[11px] font-semibold px-2 py-1 rounded-lg w-full min-w-[7.5rem] focus:outline-none cursor-pointer transition-colors ${
+      status === "ATTENDED"
         ? "bg-success/10 text-success dark:text-success"
-        : att.attendanceStatus === "CONFIRMED"
+        : status === "CONFIRMED"
         ? "bg-primary/10 text-primary dark:text-primary"
-        : att.attendanceStatus === "ABSENT" || att.attendanceStatus === "CANCELLED"
+        : status === "ABSENT" || status === "CANCELLED"
         ? "bg-destructive/10 text-destructive dark:text-destructive"
         : "bg-muted text-muted-foreground"
     }`;
+  };
 
   const leadSelectCls = (att: DemoDayAttendee) =>
     `text-[11px] font-semibold px-2 py-1 rounded-lg w-full min-w-[8rem] focus:outline-none cursor-pointer transition-colors ${
@@ -845,7 +848,7 @@ export function DemoDayAttendeesTable({
 
                         <td className="py-3 px-3.5">
                           <select
-                            value={att.attendanceStatus}
+                            value={normalizeAttendanceStatus(att.attendanceStatus)}
                             onChange={(e) => onUpdateStatus(att.id, { attendanceStatus: e.target.value })}
                             aria-label={isEn ? `Attendance status of ${att.studentName}` : `حالة حضور ${att.studentName}`}
                             className={attendanceSelectCls(att)}
@@ -977,7 +980,7 @@ export function DemoDayAttendeesTable({
 
                   <div className="grid grid-cols-1 gap-2">
                     <select
-                      value={att.attendanceStatus}
+                      value={normalizeAttendanceStatus(att.attendanceStatus)}
                       onChange={(e) => onUpdateStatus(att.id, { attendanceStatus: e.target.value })}
                       aria-label={isEn ? `Attendance status of ${att.studentName}` : `حالة حضور ${att.studentName}`}
                       className={attendanceSelectCls(att)}

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
-import { X, UserPlus, Check, AlertCircle, Building2, Sparkles, GraduationCap } from "lucide-react";
+import { X, UserPlus, Check, AlertCircle, Building2, GraduationCap } from "lucide-react";
 import { getLevelsForAge } from "../education-management/educationSharedHelpers";
+import { countPhoneDigits, toAsciiDigits } from "./helpers";
 
 interface AddAttendeeModalProps {
   isOpen: boolean;
@@ -41,8 +42,14 @@ export function AddAttendeeModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentName.trim() || !phone.trim()) {
+    const normalizedPhone = toAsciiDigits(phone).trim();
+    const normalizedPhone2 = toAsciiDigits(phone2).trim();
+    if (!studentName.trim() || !normalizedPhone) {
       setError(isEn ? "Student name and phone number are required" : "اسم الطالب ورقم الهاتف مطلوبان");
+      return;
+    }
+    if (countPhoneDigits(normalizedPhone) < 10) {
+      setError(isEn ? "Phone number must be at least 10 digits" : "رقم الهاتف يجب أن يحتوي على 10 أرقام على الأقل");
       return;
     }
 
@@ -52,8 +59,8 @@ export function AddAttendeeModal({
       await onRegister({
         studentName: studentName.trim(),
         guardianName: guardianName.trim() || null,
-        phone: phone.trim(),
-        phone2: phone2.trim() || null,
+        phone: normalizedPhone,
+        phone2: normalizedPhone2 || null,
         email: email.trim() || null,
         age: age ? Number(age) : null,
         branchId: branchId || null,
@@ -107,16 +114,6 @@ export function AddAttendeeModal({
             </div>
           )}
 
-          {/* Auto Student Creation Hint */}
-          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-xs text-primary">
-            <Sparkles className="w-4 h-4 shrink-0" />
-            <span>
-              {isEn
-                ? "This attendee will automatically be enrolled in the official Students Directory with a unique student code."
-                : "سيتم إدراج الطالب تلقائياً في قائمة الطلاب الرسمية وتخصيص كود فريد له مع إمكانية التحويل المباشر."}
-            </span>
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">
@@ -153,12 +150,13 @@ export function AddAttendeeModal({
               </label>
               <input
                 type="tel"
+                inputMode="tel"
                 required
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(toAsciiDigits(e.target.value))}
                 placeholder="01012345678"
                 dir="ltr"
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none font-mono"
+                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none font-mono tabular-nums"
               />
             </div>
 
@@ -168,11 +166,12 @@ export function AddAttendeeModal({
               </label>
               <input
                 type="tel"
+                inputMode="tel"
                 value={phone2}
-                onChange={(e) => setPhone2(e.target.value)}
+                onChange={(e) => setPhone2(toAsciiDigits(e.target.value))}
                 placeholder="01112345678"
                 dir="ltr"
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none font-mono"
+                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none font-mono tabular-nums"
               />
             </div>
           </div>
@@ -340,7 +339,7 @@ export function AddAttendeeModal({
             ) : (
               <Check className="w-3.5 h-3.5" />
             )}
-            {isEn ? "Confirm Registration" : "تأكيد التسجيل وإدراج الطالب"}
+            {isEn ? "Confirm registration" : "تأكيد التسجيل"}
           </button>
         </div>
       </div>

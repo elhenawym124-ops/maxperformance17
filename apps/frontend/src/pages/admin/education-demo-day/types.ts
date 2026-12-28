@@ -1,4 +1,18 @@
 // Demo Day events, attendees, registrations, and auto lead distribution types
+export type DemoDayEventType = "DEMO" | "WEBINAR" | "CAMP";
+export type AttendanceMarkStatus = "ATTENDED" | "ABSENT";
+
+export interface AttendanceMarkItem {
+  attendeeId: string;
+  status: AttendanceMarkStatus;
+}
+
+export interface MarkDemoDayAttendanceResult {
+  updated: number;
+  remaining: number;
+  completed: boolean;
+}
+
 export interface DemoDayEvent {
   id: string;
   companyId: string;
@@ -9,6 +23,8 @@ export interface DemoDayEvent {
   scheduledAt: string;
   durationMinutes: number;
   locationType: "ONLINE" | "OFFLINE";
+  eventType?: DemoDayEventType | null;
+  price?: number | null;
   meetingLink?: string | null;
   room?: string | null;
   branchId?: string | null;
@@ -28,6 +44,7 @@ export interface DemoDayEvent {
   totalAttendees?: number;
   attendedCount?: number;
   convertedCount?: number;
+  unmarkedCount?: number;
 }
 
 export interface DemoDayAttendee {
@@ -49,7 +66,7 @@ export interface DemoDayAttendee {
   assignedToName?: string | null;
   assignedAt?: string | null;
   studentCode?: string | null;
-  attendanceStatus: "REGISTERED" | "CONFIRMED" | "ATTENDED" | "ABSENT" | "CANCELLED";
+  attendanceStatus: "REGISTERED" | "CONFIRMED" | "ATTENDED" | "ABSENT" | "NO_SHOW" | "CANCELLED";
   conversionStatus: "PENDING" | "CONVERTED" | "NOT_INTERESTED" | "FOLLOW_UP";
   convertedStudentId?: string | null;
   notes?: string | null;

@@ -106,7 +106,7 @@ async def test_concise_view_survives_the_pipeline_compactor_intact():
             "id": "demo_1",
             "title": "ديمو داي فرع جليم",
             "status": "SCHEDULED",
-            "scheduledAt": "2026-12-19T17:00:00+00:00",
+            "scheduledAt": "2099-12-19T17:00:00+00:00",
             "branchName": "فرع جليم",
             "capacity": 100,
             "totalAttendees": 3,

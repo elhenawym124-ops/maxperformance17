@@ -17,6 +17,15 @@ const {
   getChannelArabicLabel,
   getRegisteredByTypeArabicLabel,
 } = require('../services/educationAttributionHelper');
+const {
+  cleanDemoPhone,
+  isUsableDemoPhone,
+  parseDemoAge: parseAgeValue,
+  childNameKey,
+  isDemoEventClosed,
+  resolveEventOffer,
+  findBookingCustomer,
+} = require('../services/educationDemoBookingRules');
 
 const DISALLOWED_ROLES = new Set(['SHIPPING_CLIENT', 'STUDENT', 'CUSTOMER', 'COURIER']);
 
@@ -36,26 +45,6 @@ const getCompanyId = (req) => {
 // Public (unauthenticated) helpers -------------------------------------------------
 const resolvePublicCompanyId = (req) =>
   String(req.query?.companyId || req.headers?.['x-company-id'] || req.headers?.['X-Company-Id'] || '').trim() || null;
-
-// «10-13» / 12 / «12 سنة» → 12 ؛ «other» → null (مش بندس رقم غلط)
-const parseAgeValue = (value) => {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value === 'number') return Number.isFinite(value) && value > 0 && value < 120 ? Math.trunc(value) : null;
-  const match = String(value).match(/\d+/);
-  if (!match) return null;
-  const num = parseInt(match[0], 10);
-  return Number.isFinite(num) && num > 0 && num < 120 ? num : null;
-};
-
-// الفعالية مقفولة؟ (ملغية/خلصت/الوقت عدّى) → مفيش تسجيل جديد
-const isDemoEventClosed = (event) => {
-  const status = String(event?.status || '').toUpperCase();
-  if (status === 'CANCELLED' || status === 'COMPLETED') return true;
-  const start = new Date(event?.scheduledAt).getTime();
-  if (!Number.isFinite(start)) return false;
-  const duration = (parseInt(event?.durationMinutes, 10) || 60) * 60000;
-  return start + duration < Date.now();
-};
 
 const sendDemoNotificationSafely = async (payload, timeoutMs = 2500) => {
   try {
@@ -113,6 +102,8 @@ const getPublicUpcomingDemoDays = async (req, res) => {
         d."scheduledAt",
         d."durationMinutes",
         d."locationType",
+        d."eventType",
+        d.price,
         d.room,
         d.capacity,
         d.status,
@@ -180,7 +171,8 @@ const getAllDemoDays = async (req, res) => {
         COALESCE(d."googleMapsUrl", b."googleMapsUrl") AS "branchGoogleMapsUrl",
         COALESCE(a.total_attendees, 0)::integer AS "totalAttendees",
         COALESCE(a.attended_count, 0)::integer AS "attendedCount",
-        COALESCE(a.converted_count, 0)::integer AS "convertedCount"
+        COALESCE(a.converted_count, 0)::integer AS "convertedCount",
+        COALESCE(a.unmarked_count, 0)::integer AS "unmarkedCount"
       FROM "education_demo_days" d
       LEFT JOIN "education_subjects" s ON s.id = d."subjectId" AND s."companyId" = d."companyId"
       LEFT JOIN "education_teachers" t ON t.id = d."teacherId" AND t."companyId" = d."companyId"
@@ -190,6 +182,7 @@ const getAllDemoDays = async (req, res) => {
           "demoDayId",
           COUNT(*)::integer AS total_attendees,
           COUNT(*) FILTER (WHERE "attendanceStatus" = 'ATTENDED')::integer AS attended_count,
+          COUNT(*) FILTER (WHERE COALESCE("attendanceStatus", 'REGISTERED') IN ('REGISTERED', 'CONFIRMED'))::integer AS unmarked_count,
           COUNT(*) FILTER (WHERE "conversionStatus" = 'CONVERTED')::integer AS converted_count
         FROM "education_demo_attendees"
         WHERE "companyId" = $1
@@ -219,7 +212,8 @@ const getAllDemoDays = async (req, res) => {
       classroomName: resolveClassroomName(d.classroomId, d.branchClassrooms, d.room),
       totalAttendees: Number(d.totalAttendees || 0),
       attendedCount: Number(d.attendedCount || 0),
-      convertedCount: Number(d.convertedCount || 0)
+      convertedCount: Number(d.convertedCount || 0),
+      unmarkedCount: Number(d.unmarkedCount || 0)
     }));
 
     res.json({ success: true, data: sanitized });
@@ -432,12 +426,16 @@ const createDemoDay = async (req, res) => {
       notes,
       branchId,
       classroomId,
-      googleMapsUrl
+      googleMapsUrl,
+      eventType,
+      price
     } = req.body;
 
     if (!title || !scheduledAt) {
       return res.status(400).json({ success: false, error: 'عنوان الفعالية وتاريخ الانعقاد مطلوبان' });
     }
+    const offer = resolveEventOffer({ eventType, price });
+    if (offer.error) return res.status(400).json({ success: false, error: offer.error });
 
     const prisma = getSharedPrismaClient();
     await ensureTablesExist(prisma);
@@ -471,14 +469,14 @@ const createDemoDay = async (req, res) => {
         "id", "companyId", "title", "description", "subjectId", "teacherId",
         "scheduledAt", "durationMinutes", "locationType", "meetingLink", "room",
         "capacity", "status", "notes", "branchId", "classroomId", "googleMapsUrl",
-        "createdAt", "updatedAt"
+        "eventType", "price", "createdAt", "updatedAt"
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'SCHEDULED', $13,
-        $14, $15, $16, NOW(), NOW()
+        $14, $15, $16, $17, $18, NOW(), NOW()
       )
     `, id, companyId, title.trim(), description || null, subjectId || null, teacherId || null,
        parsedDate, duration, loc, meetingLink || null, room || null, cap, notes || null,
-       finalBranchId, finalClassroomId, finalGoogleMapsUrl);
+       finalBranchId, finalClassroomId, finalGoogleMapsUrl, offer.eventType, offer.price);
 
     await logEducationEvent({
       companyId,
@@ -497,7 +495,8 @@ const createDemoDay = async (req, res) => {
         scheduledAt: parsedDate,
         branchId: finalBranchId,
         classroomId: finalClassroomId,
-        googleMapsUrl: finalGoogleMapsUrl
+        googleMapsUrl: finalGoogleMapsUrl,
+        ...offer
       }
     });
   } catch (error) {
@@ -619,7 +618,9 @@ const updateDemoDay = async (req, res) => {
       notes,
       branchId,
       classroomId,
-      googleMapsUrl
+      googleMapsUrl,
+      eventType,
+      price
     } = req.body;
 
     const prisma = getSharedPrismaClient();
@@ -634,6 +635,8 @@ const updateDemoDay = async (req, res) => {
     }
 
     const current = existingRows[0];
+    const offer = resolveEventOffer({ eventType, price }, current);
+    if (offer.error) return res.status(400).json({ success: false, error: offer.error });
     const duration = durationMinutes !== undefined ? parseInt(durationMinutes, 10) : current.durationMinutes;
     const cap = capacity !== undefined ? parseInt(capacity, 10) : current.capacity;
     const loc = locationType !== undefined ? (locationType === 'OFFLINE' ? 'OFFLINE' : 'ONLINE') : current.locationType;
@@ -674,8 +677,10 @@ const updateDemoDay = async (req, res) => {
         "branchId" = $13,
         "classroomId" = $14,
         "googleMapsUrl" = $15,
+        "eventType" = $16,
+        "price" = $17,
         "updatedAt" = NOW()
-      WHERE "id" = $16 AND "companyId" = $17
+      WHERE "id" = $18 AND "companyId" = $19
     `, title || null, description !== undefined ? description : current.description,
        subjectId !== undefined ? subjectId : current.subjectId,
        teacherId !== undefined ? teacherId : current.teacherId,
@@ -683,7 +688,7 @@ const updateDemoDay = async (req, res) => {
        meetingLink !== undefined ? meetingLink : current.meetingLink,
        room !== undefined ? room : current.room, cap, status || null,
        notes !== undefined ? notes : current.notes,
-       finalBranchId, finalClassroomId, finalGoogleMapsUrl, id, companyId);
+       finalBranchId, finalClassroomId, finalGoogleMapsUrl, offer.eventType, offer.price, id, companyId);
 
     await logEducationEvent({
       companyId,
@@ -778,7 +783,10 @@ const registerAttendee = async (req, res) => {
       return res.status(400).json({ success: false, error: 'اسم الطالب ورقم الهاتف مطلوبان' });
     }
 
-    const cleanPhone = String(phone).replace(/[^\d+]/g, '').trim();
+    const cleanPhone = cleanDemoPhone(phone);
+    if (!isUsableDemoPhone(cleanPhone)) {
+      return res.status(400).json({ success: false, error: 'رقم الهاتف غير صحيح' });
+    }
     const prisma = getSharedPrismaClient();
     await ensureTablesExist(prisma);
 
@@ -799,6 +807,9 @@ const registerAttendee = async (req, res) => {
 
     if (!demoDay) {
       return res.status(404).json({ success: false, error: 'فعالية الديمو داي غير موجودة لهذه الشركة' });
+    }
+    if (isDemoEventClosed(demoDay)) {
+      return res.status(409).json({ success: false, code: 'EVENT_CLOSED', error: 'الفعالية دي خلصت، اختار موعد قادم أو سجله في قائمة الانتظار' });
     }
 
     // اسم الفرع/القاعة جزء من نص رسالة التأكيد (المكان) — نكمّله من جدول الفروع
@@ -825,14 +836,6 @@ const registerAttendee = async (req, res) => {
         .map((variant) => String(variant).replace(/\D/g, ''))
         .filter(Boolean)
     ));
-    const normalizeStudentNameKey = (value) => String(value || '')
-      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-      .replace(/[أإآ]/g, 'ا')
-      .replace(/ى/g, 'ي')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
-
     let guardianExistingRows = [];
     if (phoneVariants.length) {
       guardianExistingRows = await prisma.$queryRawUnsafe(`
@@ -846,7 +849,7 @@ const registerAttendee = async (req, res) => {
       `, demoDayId, companyId, phoneVariants).catch(() => []);
     }
     const duplicateAttendee = (guardianExistingRows || []).find(
-      (row) => normalizeStudentNameKey(row.studentName) === normalizeStudentNameKey(studentName)
+      (row) => childNameKey(row.studentName) === childNameKey(studentName)
     );
     if (duplicateAttendee) {
       return res.json({
@@ -881,29 +884,26 @@ const registerAttendee = async (req, res) => {
     const resolvedConversationId = resolvedConversation?.id || null;
 
     // Find or create Customer (CRM Lead) — هوية موحّدة مع باقي الفلو لمنع التكرار
-    const { findCustomerByPhone, createCustomerByPhone } = require('../utils/customerIdentity');
+    const { createCustomerByPhone } = require('../utils/customerIdentity');
     const parsedAge = parseAgeValue(age);
 
-    let customer = await findCustomerByPhone(prisma, cleanPhone, companyId);
-
-    // لو التسجيل جاي من محادثة: نفضّل عميل المحادثة (بدل ما نعمل عميل مكرر برقم جديد)
-    if (resolvedConversation?.customerId) {
-      const conversationCustomer = await prisma.customer
-        .findFirst({ where: { id: resolvedConversation.customerId, companyId } })
-        .catch(() => null);
-      if (conversationCustomer && (!customer || customer.id === conversationCustomer.id)) {
-        customer = conversationCustomer;
-        const backfill = {};
-        if (!customer.phone) backfill.phone = cleanPhone;
-        if (!customer.phoneNormalized) {
-          backfill.phoneNormalized = require('../utils/phoneNormalization').toCanonicalE164(cleanPhone) || null;
-        }
-        if (Object.keys(backfill).length > 0) {
-          customer = await prisma.customer
-            .update({ where: { id: customer.id }, data: backfill })
-            .catch(() => customer);
-        }
-      }
+    let customer = await findBookingCustomer(prisma, {
+      companyId,
+      phone: cleanPhone,
+      conversationCustomerId: resolvedConversation?.customerId || null,
+    });
+    if (customer && !customer.phone) {
+      customer = await prisma.customer
+        .update({
+          where: { id: customer.id },
+          data: {
+            phone: cleanPhone,
+            phoneNormalized: customer.phoneNormalized
+              || require('../utils/phoneNormalization').toCanonicalE164(cleanPhone)
+              || null,
+          },
+        })
+        .catch(() => customer);
     }
 
     // Registered By details (from token / authenticated user, not body)
@@ -952,21 +952,6 @@ const registerAttendee = async (req, res) => {
     const postRef = postId ? String(postId).trim().slice(0, 255) : null;
     const landingUrl = req.body.landingUrl ? String(req.body.landingUrl).trim().slice(0, 1000) : null;
 
-    // Auto-generate credentials for student/parent
-    const { generateUserCredentials } = require('../services/educationAgeLevelService');
-    const creds = generateUserCredentials(studentName, cleanPhone);
-
-    const hashPassword = async (pwd) => {
-      try {
-        const bcrypt = require('bcryptjs');
-        return await bcrypt.hash(pwd, 10);
-      } catch {
-        const crypto = require('crypto');
-        return crypto.createHash('sha256').update(pwd).digest('hex');
-      }
-    };
-    const hashedPassword = creds.password ? await hashPassword(creds.password) : null;
-
     if (!customer) {
       customer = await createCustomerByPhone(prisma, {
         companyId,
@@ -974,9 +959,8 @@ const registerAttendee = async (req, res) => {
         data: {
           firstName: guardianName ? guardianName.trim() : studentName.trim(),
           lastName: guardianName ? studentName.trim() : '',
-          phone2: phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
+          phone2: cleanDemoPhone(phone2) || null,
           email: email ? String(email).trim() : null,
-          password: hashedPassword,
           status: 'LEAD',
           leadStage: 'NEW_LEAD',
           leadSource: ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'WEBSITE', 'OTHER'].includes(sourceChannel) ? sourceChannel : 'OTHER',
@@ -985,7 +969,6 @@ const registerAttendee = async (req, res) => {
       });
     } else {
       const custUpdate = {};
-      if (hashedPassword && !customer.password) custUpdate.password = hashedPassword;
       if (!customer.phoneNormalized) custUpdate.phoneNormalized = require('../utils/phoneNormalization').toCanonicalE164(cleanPhone) || null;
       // Guard: Only update leadSource if empty or OTHER
       if ((!customer.leadSource || customer.leadSource === 'OTHER') && ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'WEBSITE', 'PHONE', 'WALK_IN', 'REFERRAL'].includes(sourceChannel)) {
@@ -1003,39 +986,6 @@ const registerAttendee = async (req, res) => {
     const attrTag = buildAttributionTag({ source: sourceChannel, campaign: resolvedCampaignName, adId: adRef, postId: postRef });
     const finalNotes = notes ? `${notes} ${attrTag}` : attrTag;
 
-    // Requirement 1: Auto-register student in EducationStudent list
-    let student = await prisma.educationStudent.findFirst({
-      where: {
-        companyId,
-        OR: [
-          { phone: cleanPhone },
-          { customerId: customer.id, firstName: studentName.trim() }
-        ]
-      }
-    });
-
-    if (!student) {
-      const count = await prisma.educationStudent.count({ where: { companyId } });
-      const safeCode = await generateUniqueStudentCode(companyId, prisma);
-      student = await prisma.educationStudent.create({
-        data: {
-          companyId,
-          customerId: customer.id,
-          code: safeCode,
-          firstName: studentName.trim(),
-          lastName: guardianName ? guardianName.trim() : '',
-          phone: cleanPhone,
-          phone2: phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
-          grade: grade || null,
-          age: parsedAge,
-          branchId: resolvedBranchId,
-          username: creds.username,
-          plainPassword: creds.password,
-          notes: `مسجل تلقائياً عبر الديمو داي: ${notes || ''}`
-        }
-      });
-    }
-
     // المحادثة اللي اتسجل منها الليد (محلولة فوق قبل تسجيل العميل) — بنستخدمها في صف الحاضر
     const attendeeId = generateAttendeeId();
     await prisma.$executeRawUnsafe(`
@@ -1051,9 +1001,9 @@ const registerAttendee = async (req, res) => {
         $16, $17, $18, $19, $20, $21, $22, $23, $24, NOW(), NOW()
       )
     `, attendeeId, companyId, demoDayId, customer.id, studentName.trim(), guardianName ? guardianName.trim() : null,
-       cleanPhone, phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
+       cleanPhone, cleanDemoPhone(phone2) || null,
        email ? String(email).trim() : null, parsedAge, grade || null,
-       student.id, resolvedBranchId, finalNotes, resolvedConversationId,
+       null, resolvedBranchId, finalNotes, resolvedConversationId,
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 
@@ -1126,13 +1076,10 @@ const registerAttendee = async (req, res) => {
       data: {
         id: attendeeId,
         studentName,
-        studentId: student.id,
-        studentCode: student.code,
         customerId: customer.id,
         branchId: resolvedBranchId,
         assignedToId: assignedResult.assignedToId || null,
         assignedToName: assignedResult.assignedToName || null,
-        credentials: creds,
         whatsappSent
       }
     });
@@ -1213,11 +1160,11 @@ const updateAttendee = async (req, res) => {
       add('studentName', value);
     }
     if (b.phone !== undefined) {
-      const value = String(b.phone || '').replace(/[^\d+]/g, '').trim();
-      if (!value) return res.status(400).json({ success: false, error: 'رقم الهاتف مطلوب' });
+      const value = cleanDemoPhone(b.phone);
+      if (!isUsableDemoPhone(value)) return res.status(400).json({ success: false, error: 'رقم الهاتف غير صحيح' });
       add('phone', value);
     }
-    if (b.phone2 !== undefined) add('phone2', String(b.phone2 || '').replace(/[^\d+]/g, '').trim() || null);
+    if (b.phone2 !== undefined) add('phone2', cleanDemoPhone(b.phone2) || null);
     if (b.guardianName !== undefined) add('guardianName', String(b.guardianName || '').trim() || null);
     if (b.email !== undefined) add('email', String(b.email || '').trim() || null);
     if (b.grade !== undefined) add('grade', String(b.grade || '').trim() || null);
@@ -1313,15 +1260,25 @@ const convertAttendeeToStudent = async (req, res) => {
     }
 
     // Find or create EducationStudent
-    let student = null;
-    if (attendee.convertedStudentId) {
-      student = await prisma.educationStudent.findFirst({
-        where: { id: attendee.convertedStudentId, companyId }
-      });
-    }
+    // Bookings made before 2026-12-28 linked siblings to one record: the name decides.
+    const familyStudents = await prisma.educationStudent.findMany({
+      where: {
+        companyId,
+        OR: [
+          ...(attendee.convertedStudentId ? [{ id: attendee.convertedStudentId }] : []),
+          { customerId },
+          ...(attendee.phone ? [{ phone: attendee.phone }] : []),
+        ],
+      },
+    });
+    const childKey = childNameKey(attendee.studentName);
+    let student = familyStudents.find((row) => childNameKey(row.firstName) === childKey)
+      || (attendee.conversionStatus === 'CONVERTED'
+        ? familyStudents.find((row) => row.id === attendee.convertedStudentId)
+        : null)
+      || null;
 
     if (!student) {
-      const count = await prisma.educationStudent.count({ where: { companyId } });
       const safeCode = await generateUniqueStudentCode(companyId, prisma);
       student = await prisma.educationStudent.create({
         data: {
@@ -1634,8 +1591,8 @@ const registerPublicAttendee = async (req, res) => {
       return res.status(400).json({ success: false, error: 'اسم الطالب ورقم الهاتف مطلوبان' });
     }
 
-    const cleanPhone = String(phone).replace(/[^\d+]/g, '').trim();
-    if (!cleanPhone || cleanPhone.length < 8) {
+    const cleanPhone = cleanDemoPhone(phone);
+    if (!isUsableDemoPhone(cleanPhone)) {
       return res.status(400).json({ success: false, error: 'رقم الهاتف غير صالح' });
     }
 
@@ -1705,15 +1662,8 @@ const registerPublicAttendee = async (req, res) => {
             )
         `, demoDayId, companyId, phoneVariants)
       : [];
-    const normalizePublicNameKey = (value) => String(value || '')
-      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-      .replace(/[أإآ]/g, 'ا')
-      .replace(/ى/g, 'ي')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
     const duplicatePublicAttendee = (existingAttendees || []).find(
-      (row) => normalizePublicNameKey(row.studentName) === normalizePublicNameKey(studentName)
+      (row) => childNameKey(row.studentName) === childNameKey(studentName)
     );
 
     if (duplicatePublicAttendee) {
@@ -1798,21 +1748,6 @@ const registerPublicAttendee = async (req, res) => {
     const attrTag = buildAttributionTag({ source: sourceChannel, campaign: resolvedCampaignName, adId: adRef, postId: postRef });
     const finalNotes = notes ? `${notes} ${attrTag}` : attrTag;
 
-    // Auto-generate credentials for student/parent
-    const { generateUserCredentials } = require('../services/educationAgeLevelService');
-    const creds = generateUserCredentials(studentName.trim(), cleanPhone);
-
-    const hashPassword = async (pwd) => {
-      try {
-        const bcrypt = require('bcryptjs');
-        return await bcrypt.hash(pwd, 10);
-      } catch {
-        const crypto = require('crypto');
-        return crypto.createHash('sha256').update(pwd).digest('hex');
-      }
-    };
-    const hashedPassword = creds.password ? await hashPassword(creds.password) : null;
-
     // CRM Lead — نفس هوية العميل المستخدمة في باقي الفلو (phoneNormalized + variants) لمنع التكرار
     const { findCustomerByPhone, createCustomerByPhone } = require('../utils/customerIdentity');
     const parsedAge = parseAgeValue(age);
@@ -1826,9 +1761,8 @@ const registerPublicAttendee = async (req, res) => {
         data: {
           firstName: guardianName ? guardianName.trim() : studentName.trim(),
           lastName: guardianName ? studentName.trim() : '',
-          phone2: phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
+          phone2: cleanDemoPhone(phone2) || null,
           email: email ? String(email).trim() : null,
-          password: hashedPassword,
           status: 'LEAD',
           leadStage: 'NEW_LEAD',
           leadSource: ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'WEBSITE', 'OTHER'].includes(sourceChannel) ? sourceChannel : 'WEBSITE',
@@ -1837,9 +1771,8 @@ const registerPublicAttendee = async (req, res) => {
       });
     } else {
       const custUpdate = {};
-      if (hashedPassword && !customer.password) custUpdate.password = hashedPassword;
       if (email && !customer.email) custUpdate.email = String(email).trim();
-      if (phone2 && !customer.phone2) custUpdate.phone2 = String(phone2).replace(/[^\d+]/g, '').trim();
+      if (phone2 && !customer.phone2) custUpdate.phone2 = cleanDemoPhone(phone2);
       if (!customer.phoneNormalized) custUpdate.phoneNormalized = require('../utils/phoneNormalization').toCanonicalE164(cleanPhone) || null;
       // Guard: Only update leadSource if empty or OTHER
       if ((!customer.leadSource || customer.leadSource === 'OTHER') && ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'WEBSITE'].includes(sourceChannel)) {
@@ -1853,55 +1786,7 @@ const registerPublicAttendee = async (req, res) => {
       }
     }
 
-    // Student Profile (education_students)
-    let student = await prisma.educationStudent.findFirst({
-      where: {
-        companyId,
-        OR: [
-          { phone: cleanPhone },
-          { customerId: customer.id, firstName: studentName.trim() }
-        ]
-      }
-    });
-
     const resolvedBranchId = event.branchId || null;
-
-    if (!student) {
-      const count = await prisma.educationStudent.count({ where: { companyId } }).catch(() => 0);
-      const safeCode = await generateUniqueStudentCode(companyId, prisma);
-      student = await prisma.educationStudent.create({
-        data: {
-          companyId,
-          customerId: customer.id,
-          code: safeCode,
-          firstName: studentName.trim(),
-          lastName: guardianName ? guardianName.trim() : '',
-          phone: cleanPhone,
-          phone2: phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
-          grade: grade ? String(grade).trim() : null,
-          age: parsedAge,
-          branchId: resolvedBranchId,
-          username: creds.username,
-          plainPassword: creds.password,
-          notes: `مسجل ذاتياً عبر الديمو داي: ${event.title}`
-        }
-      });
-    } else {
-      const studentUpdate = {};
-      if (parsedAge && !student.age) studentUpdate.age = parsedAge;
-      if (grade && !student.grade) studentUpdate.grade = String(grade).trim();
-      if (resolvedBranchId && !student.branchId) studentUpdate.branchId = resolvedBranchId;
-      if (creds.username && !student.username) studentUpdate.username = creds.username;
-      if (creds.password && !student.plainPassword) studentUpdate.plainPassword = creds.password;
-      if (phone2 && !student.phone2) studentUpdate.phone2 = String(phone2).replace(/[^\d+]/g, '').trim();
-
-      if (Object.keys(studentUpdate).length > 0) {
-        student = await prisma.educationStudent.update({
-          where: { id: student.id },
-          data: studentUpdate
-        }).catch(() => student);
-      }
-    }
 
     const attendeeId = generateAttendeeId();
     await prisma.$executeRawUnsafe(`
@@ -1917,9 +1802,9 @@ const registerPublicAttendee = async (req, res) => {
         $15, $16, $17, $18, $19, $20, $21, $22, $23, NOW(), NOW()
       )
     `, attendeeId, companyId, demoDayId, customer.id, studentName.trim(), guardianName ? guardianName.trim() : null,
-       cleanPhone, phone2 ? String(phone2).replace(/[^\d+]/g, '').trim() : null,
+       cleanPhone, cleanDemoPhone(phone2) || null,
        email ? String(email).trim() : null, parsedAge, grade ? String(grade).trim() : null,
-       student.id, resolvedBranchId, finalNotes,
+       null, resolvedBranchId, finalNotes,
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 
@@ -1973,8 +1858,6 @@ const registerPublicAttendee = async (req, res) => {
       targetName: studentName.trim(),
       details: {
         source: 'PUBLIC_FORM',
-        studentId: student.id,
-        studentCode: student.code,
         phone: cleanPhone
       }
     }).catch(() => {});
@@ -1994,8 +1877,6 @@ const registerPublicAttendee = async (req, res) => {
         id: attendeeId,
         title: event.title,
         scheduledAt: event.scheduledAt,
-        studentId: student.id,
-        studentCode: student.code,
         customerId: customer.id,
         registeredCount: newTotal,
         spotsLeft,
@@ -2436,7 +2317,7 @@ const sendDemoDayTestMessage = async (req, res) => {
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
 
     const demoDayId = String(req.params?.id || '').trim();
-    const rawPhone = String(req.body?.phone || '').replace(/[^\d+]/g, '').trim();
+    const rawPhone = cleanDemoPhone(req.body?.phone);
     const digits = rawPhone.replace(/\D/g, '');
     if (!digits || digits.length < 8) {
       return res.status(400).json({ success: false, error: 'رقم الهاتف غير صالح' });
@@ -2963,6 +2844,7 @@ const exportDemoDayAttendees = async (req, res) => {
 };
 
 module.exports = {
+  getCompanyId,
   getAllDemoDays,
   getDemoDayById,
   createDemoDay,

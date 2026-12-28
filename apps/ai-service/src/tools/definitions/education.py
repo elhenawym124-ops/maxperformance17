@@ -108,6 +108,8 @@ class DemoDayCreateInput(BaseModel):
     subject_id: str = Field(default="", description="معرف المادة/المسار (اختياري، من education_info → subjects[].id)")
     description: str = Field(default="", description="وصف الفعالية (اختياري)")
     notes: str = Field(default="", description="ملاحظات تشغيلية للفريق (اختياري)")
+    event_type: str = Field(default="DEMO", description="DEMO (يوم تجريبي مجاني) أو WEBINAR (ويبنار مجاني) أو CAMP (كامب مدفوع)")
+    price: float | None = Field(default=None, description="سعر الكامب بالجنيه — مطلوب مع CAMP فقط، وممنوع تخمينه")
 
 
 class DemoDayUpdateInput(BaseModel):
@@ -124,6 +126,8 @@ class DemoDayUpdateInput(BaseModel):
     status: str | None = Field(default=None, description="SCHEDULED / IN_PROGRESS / COMPLETED / CANCELLED — الإلغاء = CANCELLED (اختياري)")
     description: str | None = Field(default=None, description="وصف جديد (اختياري)")
     notes: str | None = Field(default=None, description="ملاحظات جديدة (اختياري)")
+    event_type: str | None = Field(default=None, description="DEMO أو WEBINAR أو CAMP (اختياري)")
+    price: float | None = Field(default=None, description="سعر الكامب بالجنيه (اختياري، مع CAMP)")
 
 
 class DemoLeadWorkloadInput(BaseModel):
@@ -268,6 +272,8 @@ async def education_demo_day_create(input_data: DemoDayCreateInput) -> dict[str,
         subject_id=input_data.subject_id,
         description=input_data.description,
         notes=input_data.notes,
+        event_type=input_data.event_type,
+        price=input_data.price,
     )
 
 
@@ -287,6 +293,8 @@ async def education_demo_day_update(input_data: DemoDayUpdateInput) -> dict[str,
         status=input_data.status,
         description=input_data.description,
         notes=input_data.notes,
+        event_type=input_data.event_type,
+        price=input_data.price,
     )
 
 
@@ -390,7 +398,7 @@ demo_day_list_tool = FunctionTool(
 demo_day_create_tool = FunctionTool(
     name="education_demo_day_create",
     description=(
-        "إنشاء فعالية ديمو داي جديدة (للفريق فقط — مش لولي الأمر): العنوان زي ما الفريق كتبه بالحرف + موعد الانعقاد بتوقيت المركز. "
+        "إنشاء فعالية جديدة: ديمو داي أو ويبنار أو كامب مدفوع بسعره (للفريق فقط — مش لولي الأمر): العنوان زي ما الفريق كتبه بالحرف + موعد الانعقاد بتوقيت المركز. "
         "الإجراء بيمر على موافقة الإدارة قبل التنفيذ. الفرع لازم يكون branch_id حقيقي من education_demo_day_list. "
         "لو رجعت already_exists: true يبقى الفعالية موجودة بنفس العنوان والموعد — مفيش تكرار، قول للفريق إنها موجودة."
     ),
@@ -451,8 +459,10 @@ education_cancel_session_tool = FunctionTool(
 education_demo_day_book_tool = FunctionTool(
     name="education_demo_day_book",
     description=(
-        "تسجيل طفل في فعالية ديمو داي (حجز فعلي فوري): ينشئ/يجيب عميل ولي الأمر + الطالب + صف الحضور. "
-        "استخدمها بعد جمع اسم الطفل ورقم ولي الأمر وسنه وتأكيد ولي الأمر، ومرّر demo_day_id من education_info."
+        "تسجيل طفل في فعالية (حجز فعلي فوري): ينشئ/يجيب عميل ولي الأمر + صف الحضور. "
+        "استخدمها بعد جمع اسم الطفل ورقم ولي الأمر وسنه وتأكيد ولي الأمر، ومرّر demo_day_id من education_info. "
+        "isFree=true يعني يوم تجريبي أو ويبنار مجاني. isFree=false يعني كامب مدفوع: ممنوع تقديمه كديمو داي أو كتجربة مجانية، "
+        "ولازم تقول السعر (حسب السن من levels، أو priceEGP) وتاخد موافقة ولي الأمر عليه قبل الحجز."
     ),
     func=education_demo_day_book,
     input_model=DemoDayBookInput,
@@ -462,7 +472,8 @@ education_demo_day_request_tool = FunctionTool(
     name="education_demo_day_request",
     description=(
         "تسجيل طلب حجز ديمو داي في قائمة الانتظار (حجز فوري بدون الحاجة لفعالية قادمة): "
-        "استخدمها لما education_info يرجّع upcoming_demo_days فاضية (صفر فعاليات قادمة) وولي الأمر عايز يحجز ديمو داي. "
+        "استخدمها لما education_info ما يرجّعش فعالية مجانية قادمة (isFree=true) وولي الأمر عايز يجرب أو يحجز ديمو داي، "
+        "أو لما المواعيد المتاحة ما تناسبوش. "
         "اجمع اسم الطفل + السن + رقم ولي الأمر + تفضيل الحضور (فرع/أونلاين) وسجّل الطلب فوراً — "
         "الطلب بيروح تلقائياً لفريق المركز في لوحة متابعة التسجيلات بإشعار فوري للتواصل وتحديد الموعد."
     ),

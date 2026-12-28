@@ -3,6 +3,8 @@ import tokenManager from "../../../utils/tokenManager";
 import {
   DemoDayEvent,
   DemoDayAttendee,
+  AttendanceMarkItem,
+  MarkDemoDayAttendanceResult,
   RegistrationKind,
   RegistrationFollowUpStatus,
   UnifiedRegistrationsResponse,
@@ -115,8 +117,22 @@ export const registerAttendee = async (demoDayId: string, attendeeData: any): Pr
     headers: getAuthHeaders(),
     body: JSON.stringify(attendeeData),
   });
-  const data = await res.json();
-  if (!data.success) throw new Error(data.error || "فشل تسجيل الحاضر");
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success) throw new Error(data?.error || "فشل تسجيل الحاضر");
+  return data.data;
+};
+
+export const markDemoDayAttendance = async (
+  demoDayId: string,
+  marks: AttendanceMarkItem[]
+): Promise<MarkDemoDayAttendanceResult> => {
+  const res = await fetch(demoDayApi(`${demoDayId}/attendance`), {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ marks }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success) throw new Error(data?.error || "فشل حفظ الحضور");
   return data.data;
 };
 
@@ -358,14 +374,16 @@ export const createDemoDayRequest = async (payload: {
   branchId?: string;
   preferredBranch?: string;
   notes?: string;
+  sourceChannel?: string;
+  conversationId?: string;
 }): Promise<any> => {
   const res = await fetch(demoDayApi("requests"), {
     method: "POST",
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!data.success) throw new Error(data.error || "فشل تسجيل طلب الديمو داي");
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success) throw new Error(data?.error || "فشل تسجيل طلب الديمو داي");
   return data;
 };
 

@@ -15,6 +15,7 @@ import {
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayEvent } from "./types";
 import { BUSINESS_TIMEZONE } from "./dates";
+import { formatEventTypeLabel, resolveEventType } from "./helpers";
 import { demoDayTiming, resolveDemoDayPhase, useNow, type DemoDayPhase } from "./lifecycle";
 
 interface DemoDayEventsListProps {
@@ -199,10 +200,23 @@ export function DemoDayEventsList({
 
                     {/* Title + meta + countdown */}
                     <div className="flex-1 min-w-0 space-y-0.5">
-                      <div className="flex items-baseline gap-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span className={`text-sm font-semibold truncate ${ended ? "text-muted-foreground" : "text-foreground"}`} title={evt.description || evt.title}>
                           {evt.title}
                         </span>
+                        {(() => {
+                          const eventType = resolveEventType(evt.eventType);
+                          if (eventType === "DEMO") return null;
+                          const badgeCls =
+                            eventType === "CAMP"
+                              ? "border-accent/30 bg-accent/10 text-accent"
+                              : "border-info/30 bg-info/10 text-info";
+                          return (
+                            <span className={`shrink-0 inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold tabular-nums ${badgeCls}`}>
+                              {formatEventTypeLabel(eventType, evt.price, isEn)}
+                            </span>
+                          );
+                        })()}
                         {converted > 0 && (
                           <span className="shrink-0 text-[11px] font-semibold text-success dark:text-success tabular-nums">
                             {converted} {isEn ? "enrolled" : "محوّل"}
@@ -254,18 +268,20 @@ export function DemoDayEventsList({
                         >
                           <Copy className="w-3.5 h-3.5" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onAddAttendee(evt);
-                          }}
-                          title={isEn ? "Register attendee" : "تسجيل حاضر"}
-                          aria-label={isEn ? "Register attendee" : "تسجيل حاضر"}
-                          className="grid place-items-center w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        >
-                          <UserPlus className="w-3.5 h-3.5" />
-                        </button>
+                        {!ended && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onAddAttendee(evt);
+                            }}
+                            title={isEn ? "Register attendee" : "تسجيل حاضر"}
+                            aria-label={isEn ? "Register attendee" : "تسجيل حاضر"}
+                            className="grid place-items-center w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={(e) => {

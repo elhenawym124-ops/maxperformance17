@@ -396,6 +396,38 @@ async function runDemoDayReminders(now = new Date()) {
 }
 
 /** متابعة الديمو داي بعد انتهاء الفعالية (حاضر → استبيان/خصم، غايب → إعادة جدولة) — كل 30 دقيقة. */
+/** In-app reminder for the team, once per event: attendance was never recorded. */
+async function askStaffForAttendance(prisma, demoDay) {
+  try {
+    const waiting = await prisma.educationDemoAttendee.count({
+      where: {
+        demoDayId: demoDay.id,
+        companyId: demoDay.companyId,
+        attendanceStatus: { in: ['REGISTERED', 'CONFIRMED'] },
+      },
+    });
+    if (!waiting) return;
+    const earlier = await prisma.notification.findMany({
+      where: {
+        companyId: demoDay.companyId,
+        type: 'EDUCATION_DEMO_ATTENDANCE',
+        createdAt: { gte: new Date(demoDay.scheduledAt) },
+      },
+      select: { data: true },
+    });
+    if (earlier.some((row) => JSON.stringify(row.data || '').includes(demoDay.id))) return;
+    await require('../services/notificationService').createNotification({
+      companyId: demoDay.companyId,
+      type: 'EDUCATION_DEMO_ATTENDANCE',
+      title: `سجّل حضور: ${demoDay.title}`,
+      message: `الفعالية خلصت و${waiting} طفل لسه من غير حضور أو غياب.`,
+      metadata: { demoDayId: demoDay.id, url: '/admin/education/demo-day' },
+    });
+  } catch (error) {
+    console.warn(`[EDU-CRON] attendance reminder failed (${demoDay.id}):`, error.message);
+  }
+}
+
 async function runDemoDayFollowUps(now = new Date()) {
   if (demoFollowUpsRunning) return { skipped: true };
   demoFollowUpsRunning = true;
@@ -435,6 +467,10 @@ async function runDemoDayFollowUps(now = new Date()) {
       const endMs = new Date(demoDay.scheduledAt).getTime()
         + (parseInt(demoDay.durationMinutes, 10) || 60) * 60000;
       if (!Number.isFinite(endMs) || endMs > now.getTime()) continue;
+
+      if (String(demoDay.status || '').toUpperCase() === 'SCHEDULED') {
+        await askStaffForAttendance(prisma, demoDay);
+      }
 
       const schedules = await loadScheduleMap(prisma, demoDay.companyId, [DEMO_FEEDBACK_EVENT, DEMO_NO_SHOW_EVENT]);
       const feedbackRow = schedules.get(DEMO_FEEDBACK_EVENT);

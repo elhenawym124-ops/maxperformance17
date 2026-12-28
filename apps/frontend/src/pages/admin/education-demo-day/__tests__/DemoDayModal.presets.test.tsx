@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { DemoDayModal } from "../DemoDayModal";
 
 jest.mock("../../../../services/educationBranchesService", () => ({
@@ -54,5 +54,81 @@ describe("DemoDayModal presets", () => {
     );
 
     expect(screen.queryByText("قوالب جاهزة")).toBeNull();
+  });
+
+  it("sets DEMO and null price when submitting from the online preset", async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    render(<DemoDayModal {...baseProps} onSave={onSave} event={null} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "كامب مدفوع" }));
+    fireEvent.click(screen.getByText("أونلاين — زووم"));
+    expect(screen.queryByLabelText("سعر الكامب (ج.م)")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "إنشاء الديمو داي" }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "DEMO",
+          price: null,
+          locationType: "ONLINE",
+        })
+      );
+    });
+  });
+
+  it("requires a positive price for CAMP and sends it on save", async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    render(<DemoDayModal {...baseProps} onSave={onSave} event={null} />);
+
+    fireEvent.change(screen.getByPlaceholderText(/مثال: ورشة بايثون/), {
+      target: { value: "كامب الروبوتيكس" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "كامب مدفوع" }));
+
+    const priceInput = screen.getByLabelText("سعر الكامب (ج.م)") as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: "إنشاء الديمو داي" }));
+    expect(screen.getByText("سعر الكامب مطلوب ويجب أن يكون أكبر من 0")).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.change(priceInput, { target: { value: "٠" } });
+    fireEvent.click(screen.getByRole("button", { name: "إنشاء الديمو داي" }));
+    expect(screen.getByText("سعر الكامب مطلوب ويجب أن يكون أكبر من 0")).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.change(priceInput, { target: { value: "٥٠٠" } });
+    expect(priceInput.value).toBe("500");
+    fireEvent.click(screen.getByRole("button", { name: "إنشاء الديمو داي" }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "CAMP",
+          price: 500,
+        })
+      );
+    });
+  });
+
+  it("sends WEBINAR with null price", async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    render(<DemoDayModal {...baseProps} onSave={onSave} event={null} />);
+
+    fireEvent.change(screen.getByPlaceholderText(/مثال: ورشة بايثون/), {
+      target: { value: "ويبنار البرمجة" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "ويبنار" }));
+    expect(screen.queryByLabelText("سعر الكامب (ج.م)")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "إنشاء الديمو داي" }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "WEBINAR",
+          price: null,
+        })
+      );
+    });
   });
 });

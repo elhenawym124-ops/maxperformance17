@@ -235,7 +235,7 @@ async function getConfirmationStats({
       COALESCE(a."leadAssignedAt", a."assignedAt") AS "leadAssignedAt",
       a."firstContactAt" AS "firstContactAt",
       (a."confirmedAt" IS NOT NULL OR COALESCE(a."attendanceStatus", 'REGISTERED') = 'CONFIRMED') AS "isConfirmed",
-      (a."convertedStudentId" IS NOT NULL) AS "isConverted"
+      (COALESCE(a."conversionStatus", 'PENDING') = 'CONVERTED') AS "isConverted"
     FROM "education_demo_attendees" a
     WHERE a."companyId" = $1
       AND a."assignedToId" IS NOT NULL

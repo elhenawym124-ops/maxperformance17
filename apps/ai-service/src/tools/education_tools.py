@@ -18,6 +18,27 @@ from src.tools.datetime_labels import (
 logger = structlog.get_logger(__name__)
 
 DEMO_DAY_STATUSES = ("SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED")
+DEMO_EVENT_TYPES = ("DEMO", "WEBINAR", "CAMP")
+
+
+def _event_offer(row: dict[str, Any]) -> dict[str, Any]:
+    """What a parent is being offered: a free trial, a free webinar, or a paid camp with its price."""
+    event_type = str(row.get("eventType") or "DEMO").upper()
+    if event_type != "CAMP":
+        return {"eventType": event_type, "isFree": True}
+    return {"eventType": "CAMP", "isFree": False, "priceEGP": row.get("price")}
+
+
+def _offer_payload(event_type: str | None, price: float | None) -> dict[str, Any]:
+    """Validated eventType/price for the create and update tools; {'error': ...} when unusable."""
+    kind = str(event_type or "").strip().upper()
+    if not kind:
+        return {"price": float(price)} if price else {}
+    if kind not in DEMO_EVENT_TYPES:
+        return {"error": f"نوع فعالية غير معروف: {event_type}. المسموح: {', '.join(DEMO_EVENT_TYPES)}"}
+    if kind == "CAMP":
+        return {"eventType": kind, "price": float(price)} if price else {"eventType": kind}
+    return {"eventType": kind}
 
 
 def _local_to_utc(value: Any, tz_name: str) -> datetime | None:
@@ -222,6 +243,7 @@ async def list_demo_days(
             "relativeDay": labels.get("relativeDay", ""),
             "durationMinutes": duration,
             "locationType": row.get("locationType") or "ONLINE",
+            **_event_offer(row),
             "branchId": row.get("branchId") or "",
             "branchName": row.get("branchName") or "",
             "classroomName": row.get("classroomName") or "",
@@ -448,6 +470,8 @@ async def create_demo_day(
     subject_id: str = "",
     description: str = "",
     notes: str = "",
+    event_type: str = "",
+    price: float | None = None,
 ) -> dict[str, Any]:
     """Create a demo-day event. ``scheduled_at`` is tenant-local wall time."""
     if not company_id:
@@ -463,6 +487,11 @@ async def create_demo_day(
     cap = 20 if capacity is None or capacity == "" else int(capacity)
     if not 1 <= cap <= 500:
         return {"error": "عدد المقاعد لازم يكون بين 1 و500"}
+    offer = _offer_payload(event_type, price)
+    if offer.get("error"):
+        return offer
+    if offer.get("eventType") == "CAMP" and not offer.get("price"):
+        return {"error": "سعر الكامب مطلوب — اسأل الفريق عن السعر"}
 
     client = get_backend_client()
     tz_name = await client.get_company_timezone(company_id, DEFAULT_COMPANY_TIMEZONE)
@@ -479,6 +508,7 @@ async def create_demo_day(
         "durationMinutes": duration,
         "capacity": cap,
         "locationType": location,
+        **offer,
     }
     if location == "ONLINE":
         if str(meeting_link or "").strip():
@@ -571,6 +601,8 @@ async def update_demo_day(
     status: str | None = None,
     description: str | None = None,
     notes: str | None = None,
+    event_type: str | None = None,
+    price: float | None = None,
 ) -> dict[str, Any]:
     """Patch a demo-day event. Only the fields the merchant actually named change.
 
@@ -581,7 +613,9 @@ async def update_demo_day(
     if not company_id or not str(demo_day_id or "").strip():
         return {"error": "معرف فعالية الديمو داي مطلوب"}
 
-    payload: dict[str, Any] = {}
+    payload: dict[str, Any] = _offer_payload(event_type, price)
+    if payload.get("error"):
+        return payload
     if title is not None and title.strip():
         payload["title"] = title.strip()
     if location_type is not None and location_type.strip():
@@ -1487,6 +1521,7 @@ async def get_center_info(
                     "relativeDayCairo": labels.get("relativeDay", ""),
                     "durationMinutes": d.get("durationMinutes", 60),
                     "locationType": d.get("locationType", "ONLINE"),
+                    **_event_offer(d),
                     # Venue must come from the event itself: a branch named in the
                     # soul is a different branch than the one the demo day is at.
                     "branchName": d.get("branchName") or "",
@@ -1495,7 +1530,10 @@ async def get_center_info(
                     "spotsLeft": max(0, int(d.get("capacity", 20)) - int(d.get("totalAttendees", 0) or 0)),
                 })
         upcoming_demo_days.sort(key=lambda x: x["scheduledAt"])
-        upcoming_demo_days = upcoming_demo_days[:3]
+        # A run of paid camp dates must not push the free sessions out of the answer.
+        free_sessions = [e for e in upcoming_demo_days if e["isFree"]][:3]
+        paid_camps = [e for e in upcoming_demo_days if not e["isFree"]][:6]
+        upcoming_demo_days = free_sessions + paid_camps
     except Exception as exc:
         logger.warning("education_demo_days_fetch_failed", company_id=company_id, error=str(exc))
 
@@ -1539,10 +1577,10 @@ async def get_center_info(
 
     normalized = str(response_format or "concise").strip().lower()
     waitlist_hint = (
-        "لا توجد فعاليات ديمو داي قادمة مجدولة حالياً — يمكنك تسجيل طلب ديمو داي للعميل فوراً عبر أداة "
+        "لا توجد فعاليات ديمو داي مجانية قادمة مجدولة حالياً — يمكنك تسجيل طلب ديمو داي للعميل فوراً عبر أداة "
         "education_demo_day_request (اسم الطفل + السن + رقم ولي الأمر + الفرع المفضل أو أونلاين) "
         "وسيتواصل معه فريق المركز تلقائياً لتأكيد الموعد."
-        if not upcoming_demo_days
+        if not any(e["isFree"] for e in upcoming_demo_days)
         else ""
     )
     if normalized == "detailed":

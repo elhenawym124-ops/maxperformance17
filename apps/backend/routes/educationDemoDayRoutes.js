@@ -5,6 +5,7 @@ const registrationsController = require('../controller/educationRegistrationsCon
 const confirmationController = require('../controller/educationDemoLeadConfirmationController');
 const moveController = require('../controller/educationDemoDayMoveController');
 const locationController = require('../controller/educationDemoDayLocationController');
+const attendanceController = require('../controller/educationDemoDayAttendanceController');
 const verifyToken = require('../utils/verifyToken');
 const requireEducationAppInstalled = require('../middleware/requireEducationAppInstalled');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
@@ -69,6 +70,7 @@ router.post('/:id/test-message', requireDbPermission('education.demoday.manage')
 
 // Attendees & Lead Conversion
 router.post('/:id/attendees', requireDbPermission('education.demoday.manage'), controller.registerAttendee);
+router.post('/:id/attendance', requireDbPermission('education.demoday.manage'), attendanceController.markAttendance);
 router.put('/attendees/:attendeeId', requireDbPermission('education.demoday.manage'), controller.updateAttendee);
 router.put('/attendees/:attendeeId/status', requireDbPermission('education.demoday.manage'), controller.updateAttendeeStatus);
 router.put('/attendees/:attendeeId/move', requireDbPermission('education.demoday.manage'), moveController.moveAttendee);

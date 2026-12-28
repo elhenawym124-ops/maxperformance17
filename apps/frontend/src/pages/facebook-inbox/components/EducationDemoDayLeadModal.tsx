@@ -4,23 +4,53 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { InboxConversation } from "@/types/inbox.types";
-import { fetchDemoDays, registerAttendee } from "@/pages/admin/education-demo-day/api";
+import { createDemoDayRequest, fetchDemoDays, registerAttendee } from "@/pages/admin/education-demo-day/api";
+import {
+  countPhoneDigits,
+  formatEventTypeLabel,
+  resolveEventType,
+  toAsciiDigits,
+} from "@/pages/admin/education-demo-day/helpers";
+import { resolveDemoDayPhase, sortByPhase } from "@/pages/admin/education-demo-day/lifecycle";
 import type { DemoDayEvent } from "@/pages/admin/education-demo-day/types";
+
+type ConversationWithChannel = InboxConversation & {
+  channel?: string | null;
+  adId?: string | null;
+};
 
 interface EducationDemoDayLeadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  conversation: InboxConversation | null;
+  conversation: ConversationWithChannel | null;
   onCreated?: () => void;
   onInsertConfirmation?: (text: string) => void;
 }
 
-const AGE_OPTIONS = [
-  { value: "6-9", label: "6 - 9 سنوات (Junior)" },
-  { value: "10-13", label: "10 - 13 سنة (Intermediate)" },
-  { value: "14-17", label: "14 - 17 سنة (Advanced)" },
-  { value: "other", label: "مرحلة أخرى / غير محدد" },
-];
+const resolveConversationChannel = (conversation: ConversationWithChannel | null): string => {
+  const metadataChannel = conversation?.metadata?.["channel"];
+  const raw =
+    conversation?.channel ??
+    (typeof metadataChannel === "string" ? metadataChannel : undefined) ??
+    conversation?.platform;
+  const normalized = String(raw || "").trim().toUpperCase();
+  return normalized || "FACEBOOK";
+};
+
+const formatEventSchedule = (scheduledAt: string): string => {
+  const date = new Date(scheduledAt);
+  if (!Number.isFinite(date.getTime())) return "";
+  const dayPart = date.toLocaleDateString("ar-EG", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const timePart = date.toLocaleTimeString("ar-EG", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${dayPart} الساعة ${timePart}`;
+};
 
 export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps> = ({
   isOpen,
@@ -37,109 +67,156 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
   const [studentName, setStudentName] = useState("");
   const [guardianName, setGuardianName] = useState("");
   const [phone, setPhone] = useState("");
-  const [ageGroup, setAgeGroup] = useState("10-13");
+  const [ageInput, setAgeInput] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
 
+    let active = true;
     setGuardianName(conversation?.customerName || "");
     setStudentName("");
-    setPhone(conversation?.customerPhone || "");
-    setAgeGroup("10-13");
+    setPhone(toAsciiDigits(conversation?.customerPhone || ""));
+    setAgeInput("");
     setNotes("");
     setRegistrationType("demo_day");
+    setSelectedEventId("");
 
-    // Fetch upcoming demo days (الحالة الفعلية للفعاليات هي SCHEDULED وليس ACTIVE)
     setLoadingEvents(true);
-    fetchDemoDays({ status: "SCHEDULED" })
+    fetchDemoDays({})
       .then((data) => {
-        const scheduled = Array.isArray(data) ? data : [];
+        if (!active) return;
+        const list = Array.isArray(data) ? data : [];
         const now = Date.now();
-        const upcoming = scheduled.filter((ev) => {
-          const ts = new Date(ev.scheduledAt).getTime();
-          return Number.isFinite(ts) ? ts >= now : true;
-        });
-        const activeEvents = upcoming.length > 0 ? upcoming : scheduled;
-        setEvents(activeEvents);
-        if (activeEvents.length > 0) {
-          setSelectedEventId(activeEvents[0].id);
+        const bookable = sortByPhase(
+          list.filter((ev) => {
+            const phase = resolveDemoDayPhase(ev, now);
+            return phase === "SCHEDULED" || phase === "LIVE";
+          }),
+          now,
+        );
+        setEvents(bookable);
+        if (bookable.length > 0 && bookable[0]) {
+          setSelectedEventId(bookable[0].id);
         } else {
+          setSelectedEventId("");
           setRegistrationType("lead_only");
         }
       })
       .catch((err) => {
+        if (!active) return;
         console.warn("Failed to load demo days for registration:", err);
+        setEvents([]);
+        setSelectedEventId("");
+        setRegistrationType("lead_only");
       })
       .finally(() => {
-        setLoadingEvents(false);
+        if (active) setLoadingEvents(false);
       });
+
+    return () => {
+      active = false;
+    };
   }, [isOpen, conversation]);
+
+  const bookingDisabled = !loadingEvents && events.length === 0;
+  const selectedEvent = events.find((ev) => ev.id === selectedEventId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!guardianName.trim() || !studentName.trim() || !phone.trim()) {
+    const trimmedStudent = studentName.trim();
+    const trimmedGuardian = guardianName.trim();
+    const normalizedPhone = toAsciiDigits(phone).trim();
+    const trimmedAge = toAsciiDigits(ageInput).trim();
+    const parsedAge = trimmedAge === "" ? NaN : Number(trimmedAge);
+
+    if (!trimmedGuardian || !trimmedStudent || !normalizedPhone) {
       toast.error("يرجى إدخال اسم ولي الأمر واسم الطالب ورقم الهاتف للتواصل");
       return;
     }
 
-    if (registrationType === "demo_day" && !selectedEventId) {
-      toast.error("يرجى اختيار فعالية الديمو داي المطلوبة");
+    if (countPhoneDigits(normalizedPhone) < 10) {
+      toast.error("رقم الهاتف يجب أن يحتوي على 10 أرقام على الأقل");
+      return;
+    }
+
+    if (!Number.isInteger(parsedAge) || parsedAge < 3 || parsedAge > 18) {
+      toast.error("يرجى إدخال عمر الطالب كرقم صحيح بين 3 و 18 سنة");
+      return;
+    }
+
+    const sourceChannel = resolveConversationChannel(conversation);
+    const trimmedNotes = notes.trim();
+
+    if (registrationType === "lead_only") {
+      setSubmitting(true);
+      try {
+        await createDemoDayRequest({
+          studentName: trimmedStudent,
+          guardianName: trimmedGuardian,
+          phone: normalizedPhone,
+          age: parsedAge,
+          notes: trimmedNotes || undefined,
+          sourceChannel,
+          conversationId: conversation?.id || undefined,
+        });
+
+        toast.success(`تم تسجيل ${trimmedStudent} بنجاح كطلب متابعة`);
+
+        if (onInsertConfirmation) {
+          onInsertConfirmation(
+            `تم تسجيل بيانات حضرتك (${trimmedStudent} - ${normalizedPhone})، وسيقوم مسؤول المتابعة بالتواصل معكم هاتفياً لتقديم كافة التفاصيل.`,
+          );
+        }
+
+        onCreated?.();
+        onClose();
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : "فشل تسجيل الطلب";
+        toast.error(errorMsg);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    if (!selectedEvent) {
+      toast.error("يرجى اختيار فعالية متاحة للحجز");
       return;
     }
 
     setSubmitting(true);
     try {
-      const selectedEvent = events.find((ev) => ev.id === selectedEventId);
-
-      const eventTargetId = selectedEvent?.id || events[0]?.id;
-      if (!eventTargetId) {
-        toast.error("أضف فعالية ديمو داي أولاً من إدارة التعليم لتسجيل العميل عليها");
-        return;
-      }
-
-      const payload = {
-        studentName: studentName.trim(),
-        guardianName: guardianName.trim(),
-        phone: phone.trim(),
-        age: ageGroup,
-        notes: notes.trim()
-          ? `${notes.trim()}${registrationType === "lead_only" ? " [طلب تفاصيل ومتابعة Lead]" : ""}`
-          : registrationType === "lead_only"
-          ? "طلب تفاصيل ومتابعة Lead"
-          : "حجز من خلال شات فيسبوك",
-        leadSource: "FACEBOOK",
+      await registerAttendee(selectedEvent.id, {
+        studentName: trimmedStudent,
+        guardianName: trimmedGuardian,
+        phone: normalizedPhone,
+        age: parsedAge,
+        notes: trimmedNotes || undefined,
+        sourceChannel,
+        leadSource: sourceChannel,
         adId: conversation?.adId || undefined,
         postId: conversation?.postId || undefined,
         conversationId: conversation?.id || undefined,
-      };
+      });
 
-      await registerAttendee(eventTargetId, payload);
+      toast.success(`تم تسجيل ${trimmedStudent} بنجاح في ${selectedEvent.title}`);
 
-      const eventTitle = selectedEvent?.title || "الديمو داي القادم";
-      toast.success(`تم تسجيل ${studentName.trim()} بنجاح كـ Lead في ${eventTitle}`);
-
-      // Insert polite confirmation message into chat composer if available
       if (onInsertConfirmation) {
-        const eventSchedule = selectedEvent
-          ? `${new Date(selectedEvent.scheduledAt).toLocaleDateString("ar-EG", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })} الساعة ${new Date(selectedEvent.scheduledAt).toLocaleTimeString("ar-EG", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}`
-          : "الجمعة القادم الساعة 4:00 عصراً";
+        const scheduleText = formatEventSchedule(selectedEvent.scheduledAt);
+        const eventType = resolveEventType(selectedEvent.eventType);
+        const numericPrice = selectedEvent.price != null ? Number(selectedEvent.price) : NaN;
+        const pricePart =
+          eventType === "CAMP" && Number.isFinite(numericPrice) && numericPrice > 0
+            ? ` برسوم ${numericPrice} ج.م`
+            : "";
+        const schedulePart = scheduleText ? ` (${scheduleText})` : "";
 
-        const confirmationText =
-          registrationType === "demo_day"
-            ? `تم تسجيل حجز حضرتك في ${eventTitle} (${eventSchedule}) باسم ${studentName.trim()} ورقم ${phone.trim()}، تشرفونا في الموعد إن شاء الله.`
-            : `تم تسجيل بيانات حضرتك (${studentName.trim()} - ${phone.trim()})، وسيقوم مسؤول المتابعة بالتواصل معكم هاتفياً لتقديم كافة التفاصيل والعروض.`;
-
-        onInsertConfirmation(confirmationText);
+        onInsertConfirmation(
+          `تم تسجيل حجز حضرتك في ${selectedEvent.title}${schedulePart}${pricePart} باسم ${trimmedStudent} ورقم ${normalizedPhone}، تشرفونا في الموعد إن شاء الله.`,
+        );
       }
 
       onCreated?.();
@@ -152,37 +229,32 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
     }
   };
 
-  const selectedEvent = events.find((ev) => ev.id === selectedEventId);
-
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md p-5 bg-card text-foreground" dir="rtl">
-        <DialogHeader className="text-right pb-2 border-b border-border/50">
+        <DialogHeader className="text-start pb-2 border-b border-border/50">
           <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
-            <span className="p-1.5 rounded-lg bg-amber-500/15 text-warning dark:text-amber-400">
+            <span className="p-1.5 rounded-lg bg-warning/15 text-warning">
               <GraduationCap className="w-5 h-5" />
             </span>
-            <span>حجز ديمو داي / تسجيل عميل محتمل (Lead)</span>
+            <span>حجز ديمو داي / طلب متابعة</span>
           </DialogTitle>
-          <p className="text-xs text-muted-foreground mt-1">
-            تسجيل الحضور في فعاليات الديمو داي أو إضافة العميل للمتابعة التلقائية وتلي سيلز الأكاديمية
-          </p>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 mt-2">
-          {/* Registration Mode Selector */}
+        <form onSubmit={handleSubmit} noValidate className="space-y-3.5 mt-2">
           <div className="grid grid-cols-2 gap-2 p-1 bg-muted/40 rounded-lg border border-border/50 text-xs">
             <button
               type="button"
+              disabled={bookingDisabled}
               onClick={() => setRegistrationType("demo_day")}
-              className={`py-1.5 px-2.5 rounded-md font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`py-1.5 px-2.5 rounded-md font-semibold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed ${
                 registrationType === "demo_day"
                   ? "bg-background text-foreground shadow-2xs border border-border/60"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground cursor-pointer"
               }`}
             >
               <Calendar className="w-3.5 h-3.5 text-warning" />
-              <span>حجز موعد ديمو داي</span>
+              <span>حجز موعد</span>
             </button>
             <button
               type="button"
@@ -198,44 +270,63 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
             </button>
           </div>
 
-          {/* Event Picker (if demo_day mode) */}
           {registrationType === "demo_day" && (
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-                <span>اختر فعالية الديمو داي المتاحة</span>
+                <span>اختر الفعالية المتاحة</span>
               </label>
 
               {loadingEvents ? (
                 <div className="flex items-center justify-center p-3 text-xs text-muted-foreground bg-muted/20 rounded-lg border border-border/40">
-                  <Loader2 className="w-4 h-4 animate-spin ml-2 text-primary" />
-                  <span>جاري تحميل مواعيد الديمو داي...</span>
+                  <Loader2 className="w-4 h-4 animate-spin me-2 text-primary" />
+                  <span>جاري تحميل المواعيد المتاحة...</span>
                 </div>
               ) : events.length > 0 ? (
                 <div className="space-y-1.5">
                   <select
+                    aria-label="اختر الفعالية المتاحة"
                     value={selectedEventId}
                     onChange={(e) => setSelectedEventId(e.target.value)}
                     className="w-full h-9 rounded-lg border border-border/60 bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    {events.map((ev) => (
-                      <option key={ev.id} value={ev.id}>
-                        {ev.title} - {new Date(ev.scheduledAt).toLocaleDateString("ar-EG", { month: "short", day: "numeric" })} (
-                        {ev.locationType === "ONLINE" ? "أونلاين" : "بالفرع"})
-                      </option>
-                    ))}
+                    {events.map((ev) => {
+                      const typeLabel = formatEventTypeLabel(ev.eventType, ev.price, false);
+                      const dateLabel = Number.isFinite(new Date(ev.scheduledAt).getTime())
+                        ? new Date(ev.scheduledAt).toLocaleDateString("ar-EG", { month: "short", day: "numeric" })
+                        : "";
+                      const placeLabel = ev.locationType === "ONLINE" ? "أونلاين" : "بالفرع";
+                      return (
+                        <option key={ev.id} value={ev.id}>
+                          {ev.title} — {typeLabel}
+                          {dateLabel ? ` — ${dateLabel}` : ""} ({placeLabel})
+                        </option>
+                      );
+                    })}
                   </select>
 
                   {selectedEvent && (
-                    <div className="p-2.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-[11px] text-amber-900 dark:text-amber-200 space-y-1">
-                      <div className="flex items-center gap-3">
-                        <span className="flex items-center gap-1">
+                    <div className="p-2.5 rounded-lg bg-warning/10 border border-warning/25 text-[11px] text-foreground space-y-1">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <span className="flex items-center gap-1 tabular-nums">
                           <Clock className="w-3 h-3 text-warning" />
-                          <span>{new Date(selectedEvent.scheduledAt).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>
+                          <span>
+                            {new Date(selectedEvent.scheduledAt).toLocaleTimeString("ar-EG", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
                         </span>
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-warning" />
-                          <span>{selectedEvent.locationType === "ONLINE" ? "أونلاين عبر زووم / تيمز" : selectedEvent.room || "مقر الأكاديمية بالفرع"}</span>
+                          <span>
+                            {selectedEvent.locationType === "ONLINE"
+                              ? "أونلاين"
+                              : selectedEvent.room || "مقر الأكاديمية بالفرع"}
+                          </span>
+                        </span>
+                        <span className="font-semibold text-warning">
+                          {formatEventTypeLabel(selectedEvent.eventType, selectedEvent.price, false)}
                         </span>
                       </div>
                     </div>
@@ -243,13 +334,12 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                 </div>
               ) : (
                 <div className="p-3 text-center rounded-lg bg-muted/30 border border-border/50 text-xs text-muted-foreground">
-                  لا توجد فعاليات مجدولة حالياً. سيتم تسجيل العميل كـ Lead والتواصل معه فور جدولة أقرب ديمو.
+                  لا توجد فعاليات قادمة حالياً
                 </div>
               )}
             </div>
           )}
 
-          {/* Guardian, Student & Phone Details */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
@@ -262,7 +352,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                 value={guardianName}
                 onChange={(e) => setGuardianName(e.target.value)}
                 placeholder="مثال: أحمد محمود"
-                className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="w-full h-9 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
 
@@ -277,46 +367,47 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
                 placeholder="مثال: يوسف أحمد"
-                className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="w-full h-9 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
-              <Phone className="w-3 h-3 text-muted-foreground" />
-              <span>رقم هاتف ولي الأمر (واتساب) *</span>
-            </label>
-            <input
-              type="tel"
-              required
-              dir="ltr"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="010XXXXXXXX"
-              className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-right"
-            />
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="col-span-2 space-y-1">
+              <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+                <Phone className="w-3 h-3 text-muted-foreground" />
+                <span>رقم هاتف ولي الأمر *</span>
+              </label>
+              <input
+                type="tel"
+                inputMode="tel"
+                required
+                dir="ltr"
+                value={phone}
+                onChange={(e) => setPhone(toAsciiDigits(e.target.value))}
+                placeholder="010XXXXXXXX"
+                className="w-full h-9 rounded-lg border border-border/60 bg-background px-2.5 text-xs font-mono tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-start"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-foreground block">
+                السن (3 - 18) *
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                dir="ltr"
+                value={ageInput}
+                onChange={(e) => setAgeInput(toAsciiDigits(e.target.value).replace(/[^\d]/g, ""))}
+                placeholder="10"
+                aria-label="سن الطالب"
+                className="w-full h-9 rounded-lg border border-border/60 bg-background px-2.5 text-xs font-mono tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-start"
+              />
+            </div>
           </div>
 
-          {/* Age Group */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-foreground">
-              المرحلة العمرية للطالب
-            </label>
-            <select
-              value={ageGroup}
-              onChange={(e) => setAgeGroup(e.target.value)}
-              className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {AGE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Notes */}
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-foreground">
               ملاحظات أو أسئلة العميل
@@ -325,8 +416,8 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="مثال: مهتم بتعلم لغات بايثون، يفضل الحضور بالفرع..."
-              className="w-full h-8.5 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              placeholder="مثال: مهتم بتعلم بايثون، يفضل الفرع..."
+              className="w-full h-9 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             />
           </div>
 
@@ -355,7 +446,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
               ) : (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>تأكيد تسجيل الحجز</span>
+                  <span>{registrationType === "lead_only" ? "حفظ طلب المتابعة" : "تأكيد تسجيل الحجز"}</span>
                 </>
               )}
             </Button>

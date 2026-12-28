@@ -226,7 +226,7 @@ router.post('/education/demo-day/:id/attendee', requireServiceToken, async (req,
 
     const demoDayId = String(req.params.id || '').trim();
     const studentName = String(req.body?.studentName || '').trim();
-    const phone = String(req.body?.phone || '').replace(/[^\d+]/g, '').trim();
+    const phone = require('../services/educationDemoBookingRules').cleanDemoPhone(req.body?.phone);
     if (!demoDayId || !studentName || !phone) {
       return res.status(400).json({ success: false, error: 'اسم الطالب ورقم الهاتف مطلوبان' });
     }

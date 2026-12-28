@@ -2,6 +2,7 @@ const sharedDatabase = require('../services/sharedDatabase');
 const getSharedPrismaClient = () => sharedDatabase.getSharedPrismaClient();
 const { ensureTablesExist, resolveClassroomName } = require('../services/educationDemoDayService');
 const { logEducationEvent } = require('../services/educationAuditService');
+const { isDemoEventClosed } = require('../services/educationDemoBookingRules');
 
 const DISALLOWED_ROLES = new Set(['SHIPPING_CLIENT', 'STUDENT', 'CUSTOMER', 'COURIER']);
 
@@ -47,7 +48,7 @@ const moveAttendee = async (req, res) => {
     }
 
     const targetEvents = await prisma.$queryRawUnsafe(
-      `SELECT id, title, capacity FROM "education_demo_days" WHERE id = $1 AND "companyId" = $2`,
+      `SELECT id, title, capacity, status, "scheduledAt", "durationMinutes" FROM "education_demo_days" WHERE id = $1 AND "companyId" = $2`,
       demoDayId,
       companyId
     );
@@ -55,6 +56,9 @@ const moveAttendee = async (req, res) => {
       return res.status(404).json({ success: false, error: 'الفعالية المستهدفة غير موجودة' });
     }
     const targetEvent = targetEvents[0];
+    if (isDemoEventClosed(targetEvent)) {
+      return res.status(409).json({ success: false, error: 'الفعالية المستهدفة خلصت أو ملغية' });
+    }
 
     const targetCount = await prisma.$queryRawUnsafe(
       `SELECT COUNT(*)::int AS total FROM "education_demo_attendees"

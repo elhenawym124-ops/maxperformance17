@@ -13,6 +13,14 @@ const {
   normalizeSourceChannel,
   normalizeRegisteredByType,
 } = require('../services/educationAttributionHelper');
+const {
+  cleanDemoPhone,
+  isUsableDemoPhone,
+  parseDemoAge: parseAgeValue,
+  childNameKey: normalizeNameKey,
+  isDemoEventClosed,
+  findBookingCustomer,
+} = require('../services/educationDemoBookingRules');
 
 const DISALLOWED_ROLES = new Set(['SHIPPING_CLIENT', 'STUDENT', 'CUSTOMER', 'COURIER']);
 
@@ -50,25 +58,6 @@ const getCompanyId = (req) => {
   return req.user?.companyId || req.user?.effectiveCompanyId || req.user?.userCompanies?.[0]?.companyId || null;
 };
 
-const parseAgeValue = (value) => {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value === 'number') {
-    return Number.isFinite(value) && value > 0 && value < 120 ? Math.trunc(value) : null;
-  }
-  const match = String(value).match(/\d+/);
-  if (!match) return null;
-  const num = parseInt(match[0], 10);
-  return Number.isFinite(num) && num > 0 && num < 120 ? num : null;
-};
-
-const normalizeNameKey = (value) => String(value || '')
-  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-  .replace(/[أإآ]/g, 'ا')
-  .replace(/ى/g, 'ي')
-  .replace(/\s+/g, ' ')
-  .trim()
-  .toLowerCase();
-
 const normalizeLocationPreference = (value, hasBranch = false) => {
   const raw = String(value || '').trim().toLowerCase();
   if (!raw) return hasBranch ? 'OFFLINE' : 'ANY';
@@ -96,15 +85,6 @@ const cleanDisplayNotes = (notes) => {
   return String(notes).replace(/\[ATTR:\s*{.*?}\]/g, '').trim();
 };
 
-const isDemoEventClosed = (event) => {
-  const status = String(event?.status || '').toUpperCase();
-  if (status === 'CANCELLED' || status === 'COMPLETED') return true;
-  const start = new Date(event?.scheduledAt).getTime();
-  if (!Number.isFinite(start)) return false;
-  const duration = (parseInt(event?.durationMinutes, 10) || 60) * 60000;
-  return start + duration < Date.now();
-};
-
 /**
  * 1. Create a Demo Day Waitlist Request (when no upcoming Demo Day exists or parent wants next slot)
  * POST /api/v1/education/demo-day/requests
@@ -130,9 +110,12 @@ const createDemoDayRequest = async (req, res) => {
     } = req.body || {};
 
     const cleanStudent = String(studentName || '').trim();
-    const cleanPhone = String(phone || '').replace(/[^\d+]/g, '').trim();
+    const cleanPhone = cleanDemoPhone(phone);
     if (!cleanStudent || !cleanPhone) {
       return res.status(400).json({ success: false, error: 'اسم الطفل ورقم ولي الأمر مطلوبان' });
+    }
+    if (!isUsableDemoPhone(cleanPhone)) {
+      return res.status(400).json({ success: false, error: 'رقم الهاتف غير صحيح' });
     }
 
     const prisma = getSharedPrismaClient();
@@ -252,13 +235,12 @@ const createDemoDayRequest = async (req, res) => {
     // Find or create CRM Customer (Lead) so the parent is immediately visible in CRM
     let customerId = null;
     try {
-      const { findCustomerByPhone, createCustomerByPhone } = require('../utils/customerIdentity');
-      let customer = await findCustomerByPhone(prisma, cleanPhone, companyId);
-      if (!customer && resolvedConversation?.customerId && prisma.customer?.findFirst) {
-        customer = await prisma.customer.findFirst({
-          where: { id: resolvedConversation.customerId, companyId },
-        }).catch(() => null);
-      }
+      const { createCustomerByPhone } = require('../utils/customerIdentity');
+      let customer = await findBookingCustomer(prisma, {
+        companyId,
+        phone: cleanPhone,
+        conversationCustomerId: resolvedConversation?.customerId || null,
+      });
       if (!customer) {
         customer = await createCustomerByPhone(prisma, {
           companyId,
