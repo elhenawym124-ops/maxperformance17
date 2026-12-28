@@ -15,6 +15,7 @@ const INVALID_SHIPPING_STATUSES = [
   'TRASH',
   'LOST',
   'DELIVERED',
+  'EXCHANGED',
 ];
 
 const getRequestCompanyId = (req) =>
@@ -657,6 +658,7 @@ exports.printWaybill = async (req, res) => {
       qrCode: meta.megaQrCode || providerResponse.qr_code || null,
       sectorStoreName: meta.megaSectorStoreName || providerResponse.sector_store_name || null,
       companyName: carrier?.name || 'Mega (ميجا)',
+      isExchange: Boolean(formatted.isExchange),
     };
 
     if (req.query?.format === 'json' || req.headers.accept?.includes('application/json')) {
@@ -697,7 +699,15 @@ exports.previewShipment = async (req, res) => {
     const service = new MegaService(null, companyId);
     const orderData = service.formatOrderForMega(order, order.customer || {}, order.orderItems || []);
     const preview = await service.previewShipment(orderData);
-    res.json({ success: true, data: { ...preview, codAmount: orderData.codAmount, isPrepaid: orderData.isPrepaid } });
+    res.json({
+      success: true,
+      data: {
+        ...preview,
+        codAmount: orderData.codAmount,
+        isPrepaid: orderData.isPrepaid,
+        isExchange: Boolean(orderData.isExchange),
+      },
+    });
   } catch (error) {
     console.error('[MEGA] previewShipment error:', error.message);
     res.status(400).json({ success: false, error: error.message });

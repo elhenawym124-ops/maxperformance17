@@ -21,10 +21,13 @@ const {
 const { decryptMegaSettings } = require('./mega/megaCredentials');
 const { normalizeMegaStatusText } = require('./mega/megaStatusMap');
 const { resolveMegaSectorWithAi } = require('./mega/megaAiAreaResolver');
+const { isExchangeOrder, getOriginalOrderNumber } = require('../utils/exchangeOrder');
 
 const DEFAULT_API_URL = 'https://hazem-halan.com/api/shipment.php';
 const SECTORS_TTL_MS = 30 * 60 * 1000;
 const MAX_BULK_SHIPMENTS = 1000;
+const MEGA_EXCHANGE_SERVICE_TYPE = 2;
+const EXCHANGE_SHIPPING_NOTICE = 'المعاينة في وجود المندوب';
 // Swan staff pick the area from Mega's own list (frontend components/ui/areaCarrier.tsx).
 const AREA_PICKER_COMPANY_ID = 'cmleybpf70028juo2wwpmp8rt';
 
@@ -166,7 +169,15 @@ class MegaService {
       ? items.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0)
       : (Number(order.itemsCount) || 1);
 
-    const notes = cleanShippingNotes(order.notes || order.customerNotes || '');
+    const isExchange = isExchangeOrder(order);
+    const rawNotes = order.notes || order.customerNotes || '';
+    const cleanedNotes = isExchange
+      ? cleanShippingNotes(rawNotes, EXCHANGE_SHIPPING_NOTICE)
+      : cleanShippingNotes(rawNotes);
+    const originalOrderNumber = isExchange ? getOriginalOrderNumber(order) : null;
+    const notes = isExchange
+      ? `استبدال: سلّم الجديد واستلم القطعة القديمة من العميل${originalOrderNumber ? ` (طلب #${originalOrderNumber})` : ''} - ${cleanedNotes}`
+      : cleanedNotes;
     const contents = formatShipmentContents(items, order.metadata || null);
 
     return {
@@ -180,6 +191,7 @@ class MegaService {
       city: order.city || governorate,
       codAmount,
       isPrepaid,
+      isExchange,
       pieces: itemCount,
       weight: Number(order.weight) || 1,
       notes,
@@ -504,7 +516,9 @@ class MegaService {
       // Number() turned 01040477108 into 1040477108 on Mega's dashboard.
       phone_1: phoneDigits,
       ...(phone2Digits ? { phone_2: phone2Digits } : {}),
-      service_type: Number(settings.serviceType) || 1,
+      service_type: orderData.isExchange
+        ? MEGA_EXCHANGE_SERVICE_TYPE
+        : Number(settings.serviceType) || 1,
       price,
       weight: String(orderData.weight || 1),
       address: orderData.address || '',

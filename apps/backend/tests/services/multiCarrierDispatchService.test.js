@@ -457,4 +457,90 @@ describe('multiCarrierDispatchService.bulkDispatchOrders', () => {
     });
     expect(createProviderSpy).not.toHaveBeenCalled();
   });
+
+  describe('EXCHANGED orders', () => {
+    test('are skipped when the fixed target is Mega with the shared skipped shape', async () => {
+      const order = buildOrder({ status: 'EXCHANGED' });
+      const prisma = buildPrisma({ orders: [order], target: TARGET_MEGA });
+      getSharedPrismaClient.mockReturnValue(prisma);
+      const createProviderSpy = jest.spyOn(shippingProviderService, 'createProviderShipment');
+
+      const result = await multiCarrierDispatchService.bulkDispatchOrders({
+        companyId: 'company-1',
+        orderRefs: ['1001'],
+        shippingCompanyId: TARGET_MEGA.id,
+      });
+
+      expect(result).toMatchObject({ success: 0, failed: 0, skipped: 1 });
+      expect(result.results.skipped).toEqual([
+        {
+          orderId: 'order-1',
+          orderNumber: '1001',
+          reason: 'حالة الطلب «تم الاستبدال» غير مؤهلة للشحن',
+        },
+      ]);
+      expect(prisma.shipment.create).not.toHaveBeenCalled();
+      expect(prisma.shipment.update).not.toHaveBeenCalled();
+      expect(createProviderSpy).not.toHaveBeenCalled();
+    });
+
+    test('still ship with another fixed carrier', async () => {
+      const order = buildOrder({ status: 'EXCHANGED' });
+      const prisma = buildPrisma({ orders: [order], target: TARGET_QP });
+      getSharedPrismaClient.mockReturnValue(prisma);
+      jest.spyOn(shippingProviderService, 'createProviderShipment').mockResolvedValue({ success: true });
+
+      const result = await multiCarrierDispatchService.bulkDispatchOrders({
+        companyId: 'company-1',
+        orderRefs: ['1001'],
+        shippingCompanyId: TARGET_QP.id,
+      });
+
+      expect(result).toMatchObject({ success: 1, failed: 0, skipped: 0 });
+      expect(prisma.shipment.create).toHaveBeenCalledTimes(1);
+    });
+
+    test('auto mode skips only when routing resolves to Mega', async () => {
+      const distributionEngine = require('../../services/shipping/distributionEngine');
+      jest.spyOn(distributionEngine, 'resolveCarrierForOrder').mockResolvedValue({
+        found: true,
+        carrier: TARGET_MEGA,
+        decisionId: null,
+      });
+      jest.spyOn(distributionEngine, 'releaseCarrierDecision').mockResolvedValue(null);
+      const order = buildOrder({ status: 'EXCHANGED' });
+      const prisma = buildPrisma({ orders: [order], target: TARGET_MEGA });
+      getSharedPrismaClient.mockReturnValue(prisma);
+      const createProviderSpy = jest.spyOn(shippingProviderService, 'createProviderShipment');
+
+      const megaResult = await multiCarrierDispatchService.bulkDispatchOrders({
+        companyId: 'company-1',
+        orderRefs: ['1001'],
+        shippingCompanyId: 'AUTO',
+      });
+
+      expect(megaResult).toMatchObject({ success: 0, failed: 0, skipped: 1 });
+      expect(megaResult.results.skipped[0].reason).toContain('تم الاستبدال');
+      expect(prisma.shipment.create).not.toHaveBeenCalled();
+      expect(createProviderSpy).not.toHaveBeenCalled();
+
+      distributionEngine.resolveCarrierForOrder.mockResolvedValue({
+        found: true,
+        carrier: TARGET_QP,
+        decisionId: null,
+      });
+      jest.spyOn(shippingProviderService, 'createProviderShipment').mockResolvedValue({ success: true });
+      const qpPrisma = buildPrisma({ orders: [order], target: TARGET_QP });
+      getSharedPrismaClient.mockReturnValue(qpPrisma);
+
+      const qpResult = await multiCarrierDispatchService.bulkDispatchOrders({
+        companyId: 'company-1',
+        orderRefs: ['1001'],
+        shippingCompanyId: 'AUTO',
+      });
+
+      expect(qpResult).toMatchObject({ success: 1, failed: 0, skipped: 0 });
+      expect(qpPrisma.shipment.create).toHaveBeenCalledTimes(1);
+    });
+  });
 });

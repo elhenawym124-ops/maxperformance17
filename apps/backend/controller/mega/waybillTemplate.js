@@ -33,6 +33,7 @@ function generateMegaWaybillHTML(data = {}) {
     qrCode,
     sectorStoreName,
     companyName,
+    isExchange,
   } = data;
 
   const codValue = Number(amountToCollect || 0);
@@ -48,6 +49,7 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 18
 .waybill { max-width: 760px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 3px solid #b91c1c; padding-bottom: 14px; margin-bottom: 18px; }
 .header h1 { color: #b91c1c; font-size: 24px; }
+.header .exchange-tag { display: inline-block; margin-inline-start: 8px; padding: 2px 10px; border: 2px solid #b91c1c; border-radius: 6px; background: #fef2f2; color: #991b1b; font-size: 16px; font-weight: 800; vertical-align: middle; }
 .header .sub { color: #64748b; font-size: 12px; margin-top: 3px; }
 .awb-box { text-align: center; border: 2px dashed #b91c1c; border-radius: 8px; padding: 8px 14px; }
 .awb-box .label { font-size: 10px; color: #64748b; font-weight: 700; }
@@ -71,7 +73,7 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 18
 <div class="waybill">
   <div class="header">
     <div>
-      <h1>بوليصة شحن — ميجا (Mega)</h1>
+      <h1>بوليصة شحن — ميجا (Mega)${isExchange ? `<span class="exchange-tag">استبدال</span>` : ''}</h1>
       <div class="sub">${escapeHtml(companyName || 'MaxP Shipping')}${sectorStoreName ? ` • ${escapeHtml(sectorStoreName)}` : ''}</div>
     </div>
     <div class="awb-box">

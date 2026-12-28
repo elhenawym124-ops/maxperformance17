@@ -38,6 +38,7 @@ jest.mock('../../services/megaService', () => {
       contents: 'قميص × 1',
       codAmount: 150,
       notes: 'ملاحظة اختبار',
+      isExchange: Boolean(order.isExchange),
     })),
     createShipment,
     createShipmentsBulk,
@@ -376,5 +377,111 @@ describe('megaRoutes', () => {
     expect(second.body.data).toMatchObject({ locked: true });
     expect(second.body.data.path).toContain('token=kept-token');
     expect(mockPrisma.shippingCompany.update).not.toHaveBeenCalled();
+  });
+
+  test('POST /orders/:orderId/shipment refuses EXCHANGED orders', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'order-modified',
+      orderNumber: 'ORD-EX',
+      status: 'EXCHANGED',
+      metadata: '{}',
+      customer: {},
+      orderItems: [],
+      shipments: [],
+    });
+
+    const res = await request(app).post('/api/v1/mega/orders/ORD-EX/shipment');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('INVALID_ORDER_STATUS_FOR_SHIPPING');
+    expect(createShipment).not.toHaveBeenCalled();
+  });
+
+  test('POST /bulk/create-shipments skips EXCHANGED orders', async () => {
+    const baseOrder = {
+      id: 'order-1',
+      orderNumber: 'ORD-1',
+      status: 'CONFIRMED',
+      metadata: '{}',
+      customer: {},
+      orderItems: [],
+      shipments: [],
+      governorate: 'القاهرة',
+    };
+    mockPrisma.order.findMany.mockResolvedValue([
+      baseOrder,
+      { ...baseOrder, id: 'order-ex', orderNumber: 'ORD-EX', status: 'EXCHANGED' },
+    ]);
+
+    const res = await request(app)
+      .post('/api/v1/mega/bulk/create-shipments')
+      .send({ orderIds: ['ORD-1', 'ORD-EX'] });
+    expect(res.status).toBe(200);
+    expect(res.body.data.results.skipped).toEqual([
+      expect.objectContaining({ orderNumber: 'ORD-EX' }),
+    ]);
+    expect(createShipmentsBulk.mock.calls[0][0]).toHaveLength(1);
+  });
+
+  test('GET /orders/:orderId/preview exposes isExchange for exchange and normal orders', async () => {
+    previewShipment.mockResolvedValue({
+      sectorId: 22, sectorName: 'الهرم', governorate: 'الجيزة', keyword: null, source: 'address',
+      deliveryCost: { delivery: 65, replace: 30 }, error: null,
+    });
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'order-ex', orderNumber: 'ORD-EX', isExchange: true, customer: {}, orderItems: [],
+    });
+
+    const exchangeRes = await request(app).get('/api/v1/mega/orders/ORD-EX/preview');
+    expect(exchangeRes.status).toBe(200);
+    expect(exchangeRes.body.data.isExchange).toBe(true);
+
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'order-1', orderNumber: 'ORD-1', customer: {}, orderItems: [],
+    });
+    const plainRes = await request(app).get('/api/v1/mega/orders/ORD-1/preview');
+    expect(plainRes.status).toBe(200);
+    expect(plainRes.body.data.isExchange).toBe(false);
+  });
+
+  test('GET /orders/:orderId/waybill marks exchange waybills in JSON and printable HTML', async () => {
+    const exchangeOrder = {
+      id: 'order-ex',
+      orderNumber: 'ORD-EX',
+      companyId: 'comp-1',
+      isExchange: true,
+      trackingNumber: 'WY-EX',
+      total: 150,
+      createdAt: new Date('2026-12-01T10:00:00.000Z'),
+      customer: {},
+      orderItems: [],
+      shipments: [
+        {
+          id: 'sh-ex',
+          carrierType: 'MEGA',
+          trackingNumber: 'WY-EX',
+          externalShipmentId: '90',
+          metadata: '{}',
+        },
+      ],
+    };
+    mockPrisma.order.findFirst.mockResolvedValue(exchangeOrder);
+
+    const jsonRes = await request(app).get('/api/v1/mega/orders/ORD-EX/waybill?format=json');
+    expect(jsonRes.status).toBe(200);
+    expect(jsonRes.body.data.isExchange).toBe(true);
+
+    const htmlRes = await request(app).get('/api/v1/mega/orders/ORD-EX/waybill');
+    expect(htmlRes.status).toBe(200);
+    expect(htmlRes.text).toContain('استبدال');
+    expect(htmlRes.text).toContain('WY-EX');
+
+    mockPrisma.order.findFirst.mockResolvedValue({
+      ...exchangeOrder,
+      isExchange: false,
+      shipments: [{ ...exchangeOrder.shipments[0], id: 'sh-1' }],
+    });
+    const plainRes = await request(app).get('/api/v1/mega/orders/ORD-EX/waybill');
+    expect(plainRes.status).toBe(200);
+    expect(plainRes.text).not.toContain('class="exchange-tag"');
   });
 });

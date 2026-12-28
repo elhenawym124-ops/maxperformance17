@@ -68,6 +68,75 @@ describe("MegaDirectShipmentCard", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("تعذر جلب معاينة ميجا"));
     expect(screen.queryByText("Not Found")).not.toBeInTheDocument();
   });
+
+  it("shows the exchange pill and the replacement cost for an exchange order", async () => {
+    get.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          sectorId: 22,
+          sectorName: "الهرم",
+          governorate: "الجيزة",
+          source: "address",
+          deliveryCost: { delivery: 65, replace: 30 },
+          isExchange: true,
+          codAmount: 450,
+          error: null,
+        },
+      },
+    });
+    render(<MegaDirectShipmentCard orderId="ORD-5" orderTotal={600} loading={false} onMegaDirectShipment={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText("استبدال")).toBeInTheDocument());
+    expect(screen.getByText("30 EGP")).toBeInTheDocument();
+    expect(screen.queryByText("65 EGP")).not.toBeInTheDocument();
+  });
+
+  it("never falls back to the normal delivery cost when an exchange has no replacement cost", async () => {
+    get.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          sectorId: 22,
+          sectorName: "الهرم",
+          governorate: "الجيزة",
+          source: "address",
+          deliveryCost: { delivery: 65, replace: null },
+          isExchange: true,
+          codAmount: 450,
+          error: null,
+        },
+      },
+    });
+    render(<MegaDirectShipmentCard orderId="ORD-6" orderTotal={600} loading={false} onMegaDirectShipment={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText("استبدال")).toBeInTheDocument());
+    expect(screen.queryByText("65 EGP")).not.toBeInTheDocument();
+    expect(screen.queryByText("30 EGP")).not.toBeInTheDocument();
+  });
+
+  it("has no exchange pill and keeps the normal delivery cost for a normal order", async () => {
+    get.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          sectorId: 22,
+          sectorName: "الهرم",
+          governorate: "الجيزة",
+          source: "address",
+          deliveryCost: { delivery: 65, replace: 30 },
+          isExchange: false,
+          codAmount: 450,
+          error: null,
+        },
+      },
+    });
+    render(<MegaDirectShipmentCard orderId="ORD-7" orderTotal={600} loading={false} onMegaDirectShipment={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText("65 EGP")).toBeInTheDocument());
+    expect(screen.queryByText("استبدال")).not.toBeInTheDocument();
+    expect(screen.queryByText("30 EGP")).not.toBeInTheDocument();
+  });
 });
 
 describe("ShippingDeliveryTelemetry Mega images", () => {

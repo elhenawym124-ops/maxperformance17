@@ -474,4 +474,94 @@ describe('MegaService', () => {
       data: { sectorsCount: 2 },
     });
   });
+
+  describe('exchange orders', () => {
+    const baseOrder = {
+      id: 'order-ex-1',
+      orderNumber: 'ORD-EX-1',
+      total: 250,
+      paymentStatus: 'PENDING',
+      customerName: 'أحمد محمد',
+      customerPhone: '01012345678',
+      shippingAddress: 'شارع عباس العقاد - مدينة نصر',
+      governorate: 'القاهرة',
+      notes: '',
+    };
+
+    test('formats an exchange order with isExchange, exchange notice and original order reference', () => {
+      const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+      const formatted = service.formatOrderForMega(
+        {
+          ...baseOrder,
+          requestType: 'exchange',
+          metadata: JSON.stringify({ originalOrderNumber: 'ORD-50' }),
+        },
+        {},
+        [],
+      );
+
+      expect(formatted.isExchange).toBe(true);
+      expect(formatted.notes).toBe(
+        'استبدال: سلّم الجديد واستلم القطعة القديمة من العميل (طلب #ORD-50) - المعاينة في وجود المندوب',
+      );
+
+      const withNote = service.formatOrderForMega(
+        { ...baseOrder, requestType: 'exchange', notes: 'اتصل قبل التوصيل', metadata: { originalOrderNumber: 'ORD-50' } },
+        {},
+        [],
+      );
+      expect(withNote.notes).toBe(
+        'استبدال: سلّم الجديد واستلم القطعة القديمة من العميل (طلب #ORD-50) - المعاينة في وجود المندوب - اتصل قبل التوصيل',
+      );
+    });
+
+    test('omits the original order parenthesis when the original number is unknown', () => {
+      const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+      const formatted = service.formatOrderForMega(
+        { ...baseOrder, metadata: { originalOrderId: 'orig-1' } },
+        {},
+        [],
+      );
+      expect(formatted.isExchange).toBe(true);
+      expect(formatted.notes).toBe(
+        'استبدال: سلّم الجديد واستلم القطعة القديمة من العميل - المعاينة في وجود المندوب',
+      );
+    });
+
+    test('keeps non-exchange (delivery and return) notes byte-identical', () => {
+      const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+      const plain = service.formatOrderForMega({ ...baseOrder }, {}, []);
+      expect(plain.isExchange).toBe(false);
+      expect(plain.notes).toBe('المعاينة في وجود المندوب ولا يوجد استرجاع إلا في حالة عيوب الصناعة');
+
+      const withNote = service.formatOrderForMega({ ...baseOrder, notes: 'ملاحظة' }, {}, []);
+      expect(withNote.notes).toBe(
+        'المعاينة في وجود المندوب ولا يوجد استرجاع إلا في حالة عيوب الصناعة - ملاحظة',
+      );
+
+      const returnOrder = service.formatOrderForMega(
+        {
+          ...baseOrder,
+          requestType: 'return',
+          isExchange: true,
+          metadata: { originalOrderId: 'orig-1', originalOrderNumber: 'ORD-50' },
+        },
+        {},
+        [],
+      );
+      expect(returnOrder.isExchange).toBe(false);
+      expect(returnOrder.notes).toBe('المعاينة في وجود المندوب ولا يوجد استرجاع إلا في حالة عيوب الصناعة');
+    });
+
+    test('buildShipmentPayload sends service_type 2 for exchanges and keeps the settings value otherwise', () => {
+      const service = new MegaService({ apiName: 'u', apiPassword: 'p' });
+      const payloadBase = { recipientPhone: '01012345678', codAmount: 100, contents: 'x' };
+
+      expect(service.buildShipmentPayload({ ...payloadBase, isExchange: true }, { sector_id: 1 }, { serviceType: 1 }).service_type).toBe(2);
+      expect(service.buildShipmentPayload({ ...payloadBase, isExchange: true }, { sector_id: 1 }, {}).service_type).toBe(2);
+      expect(service.buildShipmentPayload({ ...payloadBase, isExchange: false }, { sector_id: 1 }, { serviceType: 1 }).service_type).toBe(1);
+      expect(service.buildShipmentPayload({ ...payloadBase }, { sector_id: 1 }, { serviceType: 3 }).service_type).toBe(3);
+      expect(service.buildShipmentPayload({ ...payloadBase }, { sector_id: 1 }, {}).service_type).toBe(1);
+    });
+  });
 });
