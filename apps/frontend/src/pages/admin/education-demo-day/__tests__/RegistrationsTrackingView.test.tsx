@@ -60,7 +60,6 @@ const sampleData: UnifiedRegistrationsResponse = {
 describe("RegistrationsTrackingView", () => {
   it("renders unified counts, filters Winter Camp enrollments, updates follow-up status, and triggers quick Demo Day creation", () => {
     const onUpdateFollowUp = jest.fn().mockResolvedValue(undefined);
-    const onAssignRequests = jest.fn().mockResolvedValue(undefined);
     const onDeleteRequest = jest.fn().mockResolvedValue(undefined);
     const onCreateRequest = jest.fn().mockResolvedValue(undefined);
     const onQuickCreateDemoDay = jest.fn();
@@ -72,21 +71,27 @@ describe("RegistrationsTrackingView", () => {
         demoDays={[]}
         branches={[{ id: "br_1", name: "فرع المعادي" }]}
         onUpdateFollowUp={onUpdateFollowUp}
-        onAssignRequests={onAssignRequests}
+        onPlaced={jest.fn()}
         onDeleteRequest={onDeleteRequest}
         onCreateRequest={onCreateRequest}
         onQuickCreateDemoDay={onQuickCreateDemoDay}
       />
     );
 
-    // Waitlist callout banner and both records appear
-    expect(screen.getByText(/لديك 1 طلب ديمو داي في قائمة الانتظار/)).toBeTruthy();
     expect(screen.getByText("عمر خالد")).toBeTruthy();
     expect(screen.getByText("يوسف كريم")).toBeTruthy();
 
-    // Quick create Demo Day from banner passes waiting request IDs
-    fireEvent.click(screen.getByText(/إنشاء ديمو داي سريع وتحويل \(1\)/));
+    // Nothing converts the whole waiting list: only the ticked request goes to a new event
+    expect(screen.queryByText(/تحويل \(/)).toBeNull();
+    fireEvent.click(screen.getByLabelText("تحديد عمر خالد"));
+    fireEvent.click(screen.getByText("فعالية جديدة ليهم"));
     expect(onQuickCreateDemoDay).toHaveBeenCalledWith(["dreq_1"]);
+
+    // Deleting a request asks first
+    fireEvent.click(screen.getByLabelText("حذف الطلب"));
+    expect(onDeleteRequest).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "حذف" }));
+    expect(onDeleteRequest).toHaveBeenCalledWith("dreq_1");
 
     // Updating inline follow-up status calls handler with exact kind/id/status
     const statusSelect = screen.getByLabelText("حالة متابعة عمر خالد") as HTMLSelectElement;
@@ -100,8 +105,7 @@ describe("RegistrationsTrackingView", () => {
     expect(screen.queryByText("عمر خالد")).toBeNull();
   });
 
-  it("supports inline assignee updates and opens distribution settings", async () => {
-    const onOpenDistributionSettings = jest.fn();
+  it("supports inline assignee updates", async () => {
     const onAssignAssignee = jest.fn().mockResolvedValue(undefined);
 
     render(
@@ -127,10 +131,9 @@ describe("RegistrationsTrackingView", () => {
           unassignedCount: 1,
         }}
         onUpdateFollowUp={jest.fn().mockResolvedValue(undefined)}
-        onAssignRequests={jest.fn().mockResolvedValue(undefined)}
+        onPlaced={jest.fn()}
         onDeleteRequest={jest.fn().mockResolvedValue(undefined)}
         onCreateRequest={jest.fn().mockResolvedValue(undefined)}
-        onOpenDistributionSettings={onOpenDistributionSettings}
         onAssignAssignee={onAssignAssignee}
         onQuickCreateDemoDay={jest.fn()}
       />
@@ -139,8 +142,41 @@ describe("RegistrationsTrackingView", () => {
     const assigneeSelect = screen.getByLabelText("مسؤول متابعة عمر خالد") as HTMLSelectElement;
     fireEvent.change(assigneeSelect, { target: { value: "u_2" } });
     expect(onAssignAssignee).toHaveBeenCalledWith("DEMO_REQUEST", "dreq_1", "u_2");
+  });
 
-    fireEvent.click(screen.getByText("التوزيع التلقائي"));
-    expect(onOpenDistributionSettings).toHaveBeenCalled();
+  it("keeps finished and cancelled bookings out of the first tab, and a search still finds them", () => {
+    const booking = (id: string, studentName: string, demoDayId: string, followUpStatus: "NEW" | "CANCELLED") => ({
+      ...sampleData.items[0]!, id, rowKey: `DEMO_BOOKING:${id}`, kind: "DEMO_BOOKING" as const, studentName, demoDayId, followUpStatus,
+    });
+    const event = (id: string, days: number) => ({
+      id, title: id, status: "SCHEDULED", durationMinutes: 60, scheduledAt: new Date(Date.now() + days * 864e5).toISOString(),
+    });
+    render(
+      <RegistrationsTrackingView
+        data={{ ...sampleData, items: [
+          ...sampleData.items,
+          booking("b1", "جاي", "next", "NEW"),
+          booking("b2", "خلص", "past", "NEW"),
+          booking("b3", "اعتذر", "next", "CANCELLED"),
+        ] }}
+        loading={false}
+        demoDays={[event("next", 5), event("past", -5)] as any}
+        branches={[]}
+        onUpdateFollowUp={jest.fn()}
+        onPlaced={jest.fn()}
+        onDeleteRequest={jest.fn()}
+        onCreateRequest={jest.fn()}
+        onQuickCreateDemoDay={jest.fn()}
+      />
+    );
+    expect(screen.getByText("جاي")).toBeTruthy();
+    expect(screen.queryByText("خلص")).toBeNull();
+    expect(screen.queryByText("اعتذر")).toBeNull();
+    fireEvent.click(screen.getByText("خلصت"));
+    expect(screen.getByText("خلص")).toBeTruthy();
+    expect(screen.queryByText("جاي")).toBeNull();
+    fireEvent.click(screen.getAllByText("الكل")[0]!);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "اعتذر" } });
+    expect(screen.getByText("اعتذر")).toBeTruthy();
   });
 });

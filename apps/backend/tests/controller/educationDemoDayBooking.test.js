@@ -16,7 +16,7 @@ const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 const controller = require('../../controller/educationDemoDayController');
 const { markAttendance } = require('../../controller/educationDemoDayAttendanceController');
 const {
-  cleanDemoPhone, isUsableDemoPhone, parseDemoAge, resolveEventOffer,
+  cleanDemoPhone, isSameChildName, isUsableDemoPhone, parseDemoAge, resolveEventOffer,
 } = require('../../services/educationDemoBookingRules');
 
 const HOUR = 60 * 60 * 1000;
@@ -86,6 +86,14 @@ describe('booking rules', () => {
     expect(cleanDemoPhone('٠١٢ ٠٧١٢٣٤٦٧')).toBe('01207123467');
     expect(isUsableDemoPhone(cleanDemoPhone('رقمي'))).toBe(false);
     expect(parseDemoAge('٩ سنين')).toBe(9);
+  });
+
+  test('a child written with a shorter name is the same child, a brother is not', () => {
+    expect(isSameChildName('عمر', 'عمر أحمد محمد')).toBe(true);
+    expect(isSameChildName('حمزة عبدالفتاح فوزي', 'حمزة عبد الفتاح فوزي')).toBe(true);
+    expect(isSameChildName('كريس مينا', 'كيروس مينا')).toBe(false);
+    expect(isSameChildName('ادم احمد', 'ادم محمد')).toBe(false);
+    expect(isSameChildName('', 'عمر')).toBe(false);
   });
 
   test('a paid camp needs a price and free events never carry one', () => {

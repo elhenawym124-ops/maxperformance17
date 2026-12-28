@@ -6,9 +6,6 @@ import {
   Layers,
   MapPin,
   MessageCircle,
-  Plus,
-  Settings2,
-  Sparkles,
   Trash2,
   UserCheck,
   UserPlus,
@@ -28,6 +25,9 @@ import { cleanNotes, resolveEventType } from "./helpers";
 import { EducationFilterBar, EDUCATION_FILTER_FIELD } from "../education-management/EducationFilterBar";
 import { EducationSegments } from "../education-management/EducationSegments";
 import { resolveDemoDayPhase } from "./lifecycle";
+import { PlaceInEventDialog } from "./confirmation/PlaceInEventDialog";
+import type { AssignTarget } from "./confirmation/types";
+import ConfirmDialog from "../../../components/common/ConfirmDialog";
 
 interface RegistrationsTrackingViewProps {
   data: UnifiedRegistrationsResponse | null;
@@ -35,13 +35,12 @@ interface RegistrationsTrackingViewProps {
   demoDays: DemoDayEvent[];
   branches: Array<{ id: string; name: string }>;
   distributionData?: DemoLeadDistributionResponse | null;
-  onOpenDistributionSettings?: () => void;
   onUpdateFollowUp: (
     kind: RegistrationKind,
     id: string,
     status: RegistrationFollowUpStatus
   ) => Promise<void>;
-  onAssignRequests: (demoDayId: string, requestIds: string[]) => Promise<void>;
+  onPlaced: () => void;
   onDeleteRequest: (requestId: string) => Promise<void>;
   onCreateRequest: (payload: {
     studentName: string;
@@ -131,9 +130,8 @@ export function RegistrationsTrackingView({
   demoDays,
   branches,
   distributionData = null,
-  onOpenDistributionSettings,
   onUpdateFollowUp,
-  onAssignRequests,
+  onPlaced,
   onDeleteRequest,
   onCreateRequest,
   onAssignAssignee,
@@ -141,14 +139,14 @@ export function RegistrationsTrackingView({
   onOpenDemoDay,
   isEn = false,
 }: RegistrationsTrackingViewProps) {
-  const [kindFilter, setKindFilter] = useState<"ALL" | RegistrationKind>("ALL");
+  const [kindFilter, setKindFilter] = useState<"ALL" | "ENDED" | RegistrationKind>("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | RegistrationFollowUpStatus>("ALL");
   const [programFilter, setProgramFilter] = useState<string>("ALL");
   const [assigneeFilter, setAssigneeFilter] = useState<string>("ALL");
   const [search, setSearch] = useState<string>("");
   const [selectedRequestIds, setSelectedRequestIds] = useState<string[]>([]);
-  const [assignTargetEventId, setAssignTargetEventId] = useState<string>("");
-  const [assigning, setAssigning] = useState<boolean>(false);
+  const [placing, setPlacing] = useState<AssignTarget[] | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<UnifiedRegistrationItem | null>(null);
   const [updatingRowKey, setUpdatingRowKey] = useState<string | null>(null);
   const [updatingAssigneeKey, setUpdatingAssigneeKey] = useState<string | null>(null);
 
@@ -175,21 +173,48 @@ export function RegistrationsTrackingView({
   };
 
   const upcomingDemoDays = useMemo(() => {
-    const now = new Date();
+    const now = Date.now();
     return (demoDays || []).filter((evt) => {
       const phase = resolveDemoDayPhase(evt, now);
       return phase === "SCHEDULED" || phase === "LIVE";
     });
   }, [demoDays]);
 
-  const allItems = data?.items || [];
+  const allItems = useMemo(() => data?.items || [], [data]);
+
+  const endedEventIds = useMemo(() => {
+    const now = Date.now();
+    return new Set(
+      (demoDays || [])
+        .filter((evt) => ["ENDED", "CANCELLED"].includes(resolveDemoDayPhase(evt, now)))
+        .map((evt) => evt.id)
+    );
+  }, [demoDays]);
+
+  // Finished sessions have their own tab: their bookings are attendance to record, not calls to make.
+  const inTab = useMemo(
+    () => (item: UnifiedRegistrationItem, tab: "ALL" | "ENDED" | RegistrationKind) => {
+      const ended = Boolean(item.demoDayId && endedEventIds.has(item.demoDayId));
+      if (tab === "ENDED") return ended;
+      return !ended && (tab === "ALL" || item.kind === tab);
+    },
+    [endedEventIds]
+  );
+  const activeItems = useMemo(() => allItems.filter((item) => item.followUpStatus !== "CANCELLED"), [allItems]);
+  const tabCount = (tab: "ALL" | "ENDED" | RegistrationKind) => activeItems.filter((item) => inTab(item, tab)).length;
+  const statusCount = (status: RegistrationFollowUpStatus) =>
+    allItems.filter((item) => item.followUpStatus === status && inTab(item, kindFilter)).length;
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     const qDigits = q.replace(/\D/g, "");
     return allItems.filter((item) => {
-      if (kindFilter !== "ALL" && item.kind !== kindFilter) return false;
-      if (statusFilter !== "ALL" && item.followUpStatus !== statusFilter) return false;
+      // A search from the first tab looks everywhere, so nobody seems missing.
+      const everywhere = Boolean(q) && kindFilter === "ALL" && statusFilter === "ALL";
+      if (!everywhere) {
+        if (!inTab(item, kindFilter)) return false;
+        if (statusFilter === "ALL" ? item.followUpStatus === "CANCELLED" : item.followUpStatus !== statusFilter) return false;
+      }
       if (programFilter !== "ALL") {
         const needle = programFilter.toLowerCase();
         const hit =
@@ -222,7 +247,7 @@ export function RegistrationsTrackingView({
       }
       return true;
     });
-  }, [allItems, kindFilter, statusFilter, programFilter, assigneeFilter, search]);
+  }, [allItems, inTab, kindFilter, statusFilter, programFilter, assigneeFilter, search]);
 
   const staffList = distributionData?.staff || [];
 
@@ -280,16 +305,9 @@ export function RegistrationsTrackingView({
     }
   };
 
-  const handleAssignBatch = async (targetDemoDayId: string, ids: string[]) => {
-    if (!targetDemoDayId || !ids.length) return;
-    setAssigning(true);
-    try {
-      await onAssignRequests(targetDemoDayId, ids);
-      setSelectedRequestIds((prev) => prev.filter((id) => !ids.includes(id)));
-    } finally {
-      setAssigning(false);
-    }
-  };
+  const selectedLeads = allItems
+    .filter((item) => activeSelectedIds.includes(item.id))
+    .map((item) => ({ kind: item.kind as "DEMO_REQUEST", id: item.id, studentName: item.studentName }));
 
   const handleSubmitNewRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -346,57 +364,19 @@ export function RegistrationsTrackingView({
 
   return (
     <div className="space-y-4">
-      {/* Actionable banner when waitlist requests accumulate or 0 upcoming Demo Days exist */}
-      {(counts.demoRequests > 0 || counts.upcomingDemoDaysCount === 0) && (
-        <div className="rounded-xl border border-warning/35 bg-warning/10 p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <div className="shrink-0 w-9 h-9 rounded-lg bg-warning/20 text-warning grid place-items-center">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div className="space-y-0.5">
-              <div className="text-xs sm:text-sm font-bold text-foreground">
-                {counts.demoRequests > 0
-                  ? isEn
-                    ? `${counts.demoRequests} Demo Day waitlist request(s) ready to schedule`
-                    : `لديك ${counts.demoRequests} طلب ديمو داي في قائمة الانتظار بانتظار تحديد موعد`
-                  : isEn
-                  ? "No upcoming Demo Day scheduled right now"
-                  : "لا توجد فعاليات ديمو داي قادمة حالياً"}
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                {isEn
-                  ? "Incoming parent requests are captured automatically. Create a quick Demo Day session right here and transfer waiting requests in one click."
-                  : "أي عميل يطلب ديمو داي الآن يُسجّل طلبه تلقائياً هنا. يمكنك إنشاء فعالية ديمو داي سريعة فوراً وتحويل الطلبات المنتظرة إليها بنقرة واحدة."}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                onQuickCreateDemoDay(
-                  activeSelectedIds.length > 0 ? activeSelectedIds : openWaitingRequestIds
-                )
-              }
-              className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all"
-            >
-              <CalendarPlus className="w-3.5 h-3.5" />
-              <span>
-                {activeSelectedIds.length > 0
-                  ? isEn
-                    ? `Quick Demo Day + assign (${activeSelectedIds.length})`
-                    : `إنشاء ديمو داي سريع وتحويل (${activeSelectedIds.length})`
-                  : counts.demoRequests > 0
-                  ? isEn
-                    ? `Quick Demo Day + assign all (${counts.demoRequests})`
-                    : `إنشاء ديمو داي سريع وتحويل (${counts.demoRequests})`
-                  : isEn
-                  ? "Quick create Demo Day"
-                  : "إنشاء ديمو داي سريع"}
-              </span>
-            </button>
-          </div>
+      {counts.upcomingDemoDaysCount === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/35 bg-warning/10 px-3.5 py-2.5">
+          <span className="text-xs font-semibold text-foreground">
+            {isEn ? "No upcoming Demo Day scheduled right now" : "لا توجد فعاليات ديمو داي قادمة حالياً"}
+          </span>
+          <button
+            type="button"
+            onClick={() => onQuickCreateDemoDay([])}
+            className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" />
+            <span>{isEn ? "Add session" : "إضافة جلسة"}</span>
+          </button>
         </div>
       )}
 
@@ -455,10 +435,11 @@ export function RegistrationsTrackingView({
               value={kindFilter}
               onChange={setKindFilter}
               options={[
-                { value: "ALL", label: isEn ? "All" : "الكل", count: counts.allRecords },
-                { value: "DEMO_REQUEST", label: isEn ? "Waitlist" : "انتظار", count: counts.demoRequests },
-                { value: "DEMO_BOOKING", label: isEn ? "Demo Day" : "ديمو داي", count: counts.demoBookings },
-                { value: "ENROLLMENT", label: isEn ? "Subscriptions" : "اشتراكات", count: counts.enrollments },
+                { value: "ALL", label: isEn ? "All" : "الكل", count: tabCount("ALL") },
+                { value: "DEMO_REQUEST", label: isEn ? "Waitlist" : "انتظار", count: tabCount("DEMO_REQUEST") },
+                { value: "DEMO_BOOKING", label: isEn ? "Booked" : "محجوز", count: tabCount("DEMO_BOOKING") },
+                { value: "ENROLLMENT", label: isEn ? "Subscriptions" : "اشتراكات", count: tabCount("ENROLLMENT") },
+                { value: "ENDED", label: isEn ? "Finished" : "خلصت", count: tabCount("ENDED") },
               ]}
             />
             <EducationSegments
@@ -467,26 +448,16 @@ export function RegistrationsTrackingView({
               onChange={setStatusFilter}
               options={[
                 { value: "ALL", label: isEn ? "All statuses" : "كل الحالات" },
-                ...FOLLOW_UP_OPTIONS.filter((opt) => opt.value !== "CANCELLED").map((opt) => ({
+                ...FOLLOW_UP_OPTIONS.map((opt) => ({
                   value: opt.value,
                   label: isEn ? opt.labelEn : opt.labelAr,
-                  count: counts.byStatus[opt.value] || 0,
+                  count: statusCount(opt.value),
                 })),
               ]}
             />
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto px-2.5 [scrollbar-width:none] sm:px-3 [&::-webkit-scrollbar]:hidden">
-              {onOpenDistributionSettings && (
-                <button
-                  type="button"
-                  onClick={onOpenDistributionSettings}
-                  className="inline-flex shrink-0 items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
-                >
-                  <Settings2 className="w-3.5 h-3.5" />
-                  <span>{isEn ? "Auto Distribution" : "التوزيع التلقائي"}</span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setAddModalOpen(true)}
@@ -494,14 +465,6 @@ export function RegistrationsTrackingView({
               >
                 <UserPlus className="w-3.5 h-3.5 text-warning" />
                 <span>{isEn ? "Add Waitlist Request" : "إضافة طلب انتظار"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onQuickCreateDemoDay(activeSelectedIds)}
-                className="inline-flex shrink-0 items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{isEn ? "Quick Demo Day" : "فعالية ديمو داي سريعة"}</span>
               </button>
           </div>
 
@@ -518,44 +481,20 @@ export function RegistrationsTrackingView({
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {upcomingDemoDays.length > 0 && (
-                  <>
-                    <select
-                      value={assignTargetEventId}
-                      onChange={(e) => setAssignTargetEventId(e.target.value)}
-                      aria-label={isEn ? "Target Demo Day" : "فعالية الديمو داي المستهدفة"}
-                      className="h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
-                    >
-                      <option value="">
-                        {isEn ? "Choose an existing Demo Day…" : "اختر فعالية ديمو داي قائمة…"}
-                      </option>
-                      {upcomingDemoDays.map((evt) => (
-                        <option key={evt.id} value={evt.id}>
-                          {evt.title} ({formatShortDate(evt.scheduledAt, isEn)})
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      disabled={!assignTargetEventId || assigning}
-                      onClick={() => handleAssignBatch(assignTargetEventId, activeSelectedIds)}
-                      className="h-8 px-3 rounded-lg text-xs font-bold bg-success text-white hover:bg-success/90 disabled:opacity-50"
-                    >
-                      {assigning
-                        ? isEn
-                          ? "Assigning…"
-                          : "جاري التحويل…"
-                        : isEn
-                        ? "Assign to Event"
-                        : "تحويل للفعالية"}
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => setPlacing(selectedLeads)}
+                    className="h-8 px-3 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90"
+                  >
+                    {isEn ? "Place in event" : "تسكين في فعالية"}
+                  </button>
                 )}
                 <button
                   type="button"
                   onClick={() => onQuickCreateDemoDay(activeSelectedIds)}
-                  className="h-8 px-3 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="h-8 px-3 rounded-lg border border-border bg-background text-xs font-semibold text-foreground hover:bg-muted"
                 >
-                  {isEn ? "Create New Event & Assign" : "إنشاء فعالية جديدة وتحويل المحدد"}
+                  {isEn ? "New event for them" : "فعالية جديدة ليهم"}
                 </button>
               </div>
             </div>
@@ -765,18 +704,23 @@ export function RegistrationsTrackingView({
                           {isRequest && item.followUpStatus !== "CANCELLED" && (
                             <button
                               type="button"
-                              onClick={() => onQuickCreateDemoDay([item.id])}
-                              title={isEn ? "Schedule Demo Day for this request" : "إنشاء ديمو داي لهذا الطلب"}
+                              onClick={() =>
+                                upcomingDemoDays.length > 0
+                                  ? setPlacing([{ kind: item.kind as "DEMO_REQUEST", id: item.id, studentName: item.studentName }])
+                                  : onQuickCreateDemoDay([item.id])
+                              }
+                              title={isEn ? "Place in event" : "تسكين في فعالية"}
+                              aria-label={`${isEn ? "Place in event" : "تسكين في فعالية"}: ${item.studentName}`}
                               className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-semibold transition-colors"
                             >
                               <CalendarPlus className="w-3.5 h-3.5" />
-                              <span className="hidden xl:inline">{isEn ? "Schedule" : "جدولة"}</span>
+                              <span className="hidden xl:inline">{isEn ? "Place" : "تسكين"}</span>
                             </button>
                           )}
                           {isRequest && (
                             <button
                               type="button"
-                              onClick={() => onDeleteRequest(item.id)}
+                              onClick={() => setPendingDelete(item)}
                               title={isEn ? "Delete request" : "حذف الطلب"}
                               aria-label={isEn ? "Delete request" : "حذف الطلب"}
                               className="grid place-items-center w-8 h-8 rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
@@ -794,6 +738,35 @@ export function RegistrationsTrackingView({
           </div>
         )}
       </section>
+
+      <PlaceInEventDialog
+        open={Boolean(placing)}
+        leads={placing || []}
+        isEn={isEn}
+        onClose={() => setPlacing(null)}
+        onDone={() => {
+          setSelectedRequestIds([]);
+          onPlaced();
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={isEn ? "Delete request" : "حذف الطلب"}
+        content={
+          isEn
+            ? `Delete ${pendingDelete?.studentName || ""} from the waiting list? This cannot be undone.`
+            : `حذف ${pendingDelete?.studentName || ""} من قايمة الانتظار؟ الحذف نهائي. لو العميل اعتذر، غيّر حالته إلى «ملغي».`
+        }
+        confirmLabel={isEn ? "Delete" : "حذف"}
+        cancelLabel={isEn ? "Cancel" : "إلغاء"}
+        confirmColor="error"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          const target = pendingDelete;
+          setPendingDelete(null);
+          if (target) void onDeleteRequest(target.id);
+        }}
+      />
 
       {/* Manual Add Demo Day Waitlist Request Modal */}
       {addModalOpen && (

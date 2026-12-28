@@ -18,6 +18,7 @@ const {
   isUsableDemoPhone,
   parseDemoAge: parseAgeValue,
   childNameKey: normalizeNameKey,
+  isSameChildName,
   isDemoEventClosed,
   findBookingCustomer,
 } = require('../services/educationDemoBookingRules');
@@ -187,7 +188,7 @@ const createDemoDayRequest = async (req, res) => {
     }
 
     const duplicate = (existingRows || []).find(
-      (row) => normalizeNameKey(row.studentName) === normalizeNameKey(cleanStudent)
+      (row) => isSameChildName(row.studentName, cleanStudent)
     );
     if (duplicate) {
       return res.json({
@@ -943,10 +944,9 @@ const assignDemoDayRequests = async (req, res) => {
 
     for (const item of pendingRequests) {
       const reqDigits = String(item.phone || '').replace(/\D/g, '').slice(-9);
-      const reqName = normalizeNameKey(item.studentName);
       const dup = (existingAttendees || []).find(
         (att) => String(att.phone || '').replace(/\D/g, '').slice(-9) === reqDigits
-          && normalizeNameKey(att.studentName) === reqName
+          && isSameChildName(att.studentName, item.studentName)
       );
 
       if (dup) {

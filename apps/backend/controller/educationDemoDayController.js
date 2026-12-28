@@ -22,6 +22,7 @@ const {
   isUsableDemoPhone,
   parseDemoAge: parseAgeValue,
   childNameKey,
+  isSameChildName,
   isDemoEventClosed,
   resolveEventOffer,
   findBookingCustomer,
@@ -849,7 +850,7 @@ const registerAttendee = async (req, res) => {
       `, demoDayId, companyId, phoneVariants).catch(() => []);
     }
     const duplicateAttendee = (guardianExistingRows || []).find(
-      (row) => childNameKey(row.studentName) === childNameKey(studentName)
+      (row) => isSameChildName(row.studentName, studentName)
     );
     if (duplicateAttendee) {
       return res.json({
@@ -1667,7 +1668,7 @@ const registerPublicAttendee = async (req, res) => {
         `, demoDayId, companyId, phoneVariants)
       : [];
     const duplicatePublicAttendee = (existingAttendees || []).find(
-      (row) => childNameKey(row.studentName) === childNameKey(studentName)
+      (row) => isSameChildName(row.studentName, studentName)
     );
 
     if (duplicatePublicAttendee) {
@@ -2190,7 +2191,7 @@ const getDemoDayWhatsappStatus = async (req, res) => {
     const demoDay = events[0];
 
     const attendees = await prisma.$queryRawUnsafe(
-      `SELECT id, phone, "studentName", "attendanceStatus" FROM "education_demo_attendees"
+      `SELECT id, phone, "studentName", "attendanceStatus", "createdAt" FROM "education_demo_attendees"
        WHERE "demoDayId" = $1 AND "companyId" = $2`,
       demoDayId,
       companyId
@@ -2214,7 +2215,11 @@ const getDemoDayWhatsappStatus = async (req, res) => {
       }
     }
 
-    const startMs = new Date(demoDay.scheduledAt).getTime() - 10 * 24 * 60 * 60 * 1000;
+    // From the first booking: a camp is booked weeks ahead, and its confirmations count too.
+    const startMs = Math.min(
+      new Date(demoDay.scheduledAt).getTime() - 10 * 24 * 60 * 60 * 1000,
+      ...attendees.map((attendee) => new Date(attendee.createdAt).getTime()).filter(Number.isFinite)
+    );
     const endMs = new Date(demoDay.scheduledAt).getTime()
       + ((parseInt(demoDay.durationMinutes, 10) || 60) + 5 * 24 * 60) * 60000;
 

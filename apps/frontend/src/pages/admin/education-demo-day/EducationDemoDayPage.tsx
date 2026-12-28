@@ -10,7 +10,6 @@ import {
   Copy,
   Bell,
   MapPin,
-  Download,
   ArrowRight,
   ArrowLeft,
   BarChart3,
@@ -33,6 +32,9 @@ import {
   UnifiedRegistrationsResponse,
   DemoLeadDistributionResponse,
 } from "./types";
+import { formatEventTypeLabel } from "./helpers";
+import { getMetaErrorInfo } from "../../whatsapp/notification-logs/metaErrorCodes";
+import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import {
   fetchDemoDays,
   fetchDemoDayDetail,
@@ -46,7 +48,6 @@ import {
   fetchEducationLookup,
   broadcastDemoDayReminder,
   broadcastDemoDayLocationLink,
-  exportDemoDayAttendeesCsv,
   moveAttendeeToDemoDay,
   fetchDemoDayWhatsappStatus,
   sendDemoDayTestMessage,
@@ -155,7 +156,6 @@ export default function EducationDemoDayPage({
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
   const [sendingLocation, setSendingLocation] = useState<boolean>(false);
   const [reminderType, setReminderType] = useState<"24h" | "2h">("24h");
-  const [exporting, setExporting] = useState<boolean>(false);
   const [exportingExcel, setExportingExcel] = useState<boolean>(false);
 
   const triggerBlobDownload = (blob: Blob, filename: string) => {
@@ -204,25 +204,6 @@ export default function EducationDemoDayPage({
     return parts;
   }, [statusFilter, debouncedSearch, isEn]);
 
-  const handleExportAttendees = async () => {
-    if (!selectedEventDetail) return;
-    if (!selectedEventDetail.attendees?.length) {
-      toast.error(isEn ? "No attendees to export" : "لا يوجد مسجلين لتصديرهم في هذه الفعالية");
-      return;
-    }
-    setExporting(true);
-    try {
-      const blob = await exportDemoDayAttendeesCsv(selectedEventDetail.id);
-      const cleanTitle = selectedEventDetail.title.replace(/[\\/:*?"<>|]/g, "_");
-      triggerBlobDownload(blob, `demo_day_${cleanTitle}_${new Date().toISOString().slice(0, 10)}.csv`);
-      toast.success(isEn ? "Attendees list exported successfully!" : "تم تصدير قائمة المسجلين ومصادر الإسناد بنجاح!");
-    } catch (err: any) {
-      toast.error(err.message || (isEn ? "Export failed" : "فشل تصدير البيانات"));
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const handleExportExcel = async (scope: "ALL" | "EVENT") => {
     if (scope === "EVENT") {
       if (!selectedEventDetail) return;
@@ -252,6 +233,21 @@ export default function EducationDemoDayPage({
     } finally {
       setExportingExcel(false);
     }
+  };
+
+  // Both buttons message every family at once, so they ask first and say how many.
+  const [pendingBroadcast, setPendingBroadcast] = useState<{ kind: "reminder" | "location"; families: number } | null>(null);
+  const askBroadcast = (kind: "reminder" | "location") => {
+    const allowed = kind === "location" ? ["CONFIRMED"] : ["REGISTERED", "CONFIRMED"];
+    const families = new Set(
+      (selectedEventDetail?.attendees || [])
+        .filter((a) => allowed.includes(String(a.attendanceStatus)))
+        .map((a) => String(a.phone || "").replace(/\D/g, "").slice(-10))
+        .filter(Boolean)
+    ).size;
+    if (families > 0) setPendingBroadcast({ kind, families });
+    else if (kind === "location") void handleBroadcastLocation();
+    else void handleBroadcastReminder();
   };
 
   const handleBroadcastReminder = async () => {
@@ -461,6 +457,14 @@ export default function EducationDemoDayPage({
     };
   }, [waStatus]);
 
+  // Only while the newest message is a failure: an old one that later worked is no alarm.
+  const waLastFailure = useMemo(() => {
+    const newest = waStatus?.recent?.[0];
+    if (!newest || String(newest.status || "").toUpperCase() !== "FAILED") return null;
+    const reason = newest.failureReason || "";
+    return getMetaErrorInfo(/payment method|unsettled/i.test(reason) ? "131042" : null, reason);
+  }, [waStatus]);
+
   const waPendingTemplates = useMemo(
     () =>
       (waStatus?.templates || []).filter(
@@ -577,21 +581,6 @@ export default function EducationDemoDayPage({
     }
   };
 
-  const handleAssignWaitlistRequests = async (demoDayId: string, requestIds: string[]) => {
-    try {
-      const res = await assignDemoDayRequests(demoDayId, requestIds);
-      toast.success(
-        res.message ||
-          (isEn
-            ? `Assigned ${res.assignedCount} request(s)`
-            : `تم تحويل ${res.assignedCount} طلب بنجاح`)
-      );
-      await Promise.all([loadRegistrations(), loadData()]);
-    } catch (err: any) {
-      toast.error(err.message || (isEn ? "Failed to assign requests" : "فشل تحويل الطلبات"));
-    }
-  };
-
   const handleDeleteWaitlistRequest = async (requestId: string) => {
     try {
       await deleteDemoDayRequest(requestId);
@@ -662,8 +651,12 @@ export default function EducationDemoDayPage({
   const handleRegisterAttendee = async (attendeeData: any) => {
     const eventId = targetEventForAttendee?.id || selectedEventId;
     if (!eventId) return;
-    await registerAttendee(eventId, attendeeData);
-    toast.success(isEn ? "Attendee registered and captured as Lead!" : "تم تسجيل الحاضر وقيده كعميل محتمل (Lead) في الـ CRM!");
+    const saved = await registerAttendee(eventId, attendeeData);
+    if (saved?.alreadyRegistered) {
+      toast.info(isEn ? `${saved.studentName} is already booked in this session` : `${saved.studentName} محجوز بالفعل في الفعالية دي`);
+    } else {
+      toast.success(isEn ? "Booking saved" : "تم الحجز");
+    }
     await loadData();
     if (selectedEventId === eventId) {
       loadEventDetail(eventId);
@@ -927,9 +920,8 @@ export default function EducationDemoDayPage({
           demoDays={allDemoDays}
           branches={branches}
           distributionData={distributionData}
-          onOpenDistributionSettings={distributionAccess.allowed ? openDistributionSettings : undefined}
           onUpdateFollowUp={handleUpdateUnifiedFollowUp}
-          onAssignRequests={handleAssignWaitlistRequests}
+          onPlaced={() => void Promise.all([loadRegistrations(), loadData()])}
           onDeleteRequest={handleDeleteWaitlistRequest}
           onCreateRequest={handleCreateWaitlistRequest}
           onAssignAssignee={handleAssignAssignee}
@@ -1092,6 +1084,9 @@ export default function EducationDemoDayPage({
                     <span className="text-sm font-bold text-foreground">
                       {selectedEventDetail.title}
                     </span>
+                    <span className="inline-flex items-center rounded-full border border-border/70 px-2 py-0.5 text-[10px] font-medium text-foreground">
+                      {formatEventTypeLabel(selectedEventDetail.eventType, selectedEventDetail.price, isEn)}
+                    </span>
                     {selectedBadge && (
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${selectedBadge.cls}`}>
                         {selectedBadge.label}
@@ -1143,7 +1138,7 @@ export default function EducationDemoDayPage({
                 <button
                   type="button"
                   disabled={broadcasting}
-                  onClick={handleBroadcastReminder}
+                  onClick={() => askBroadcast("reminder")}
                   aria-label={isEn ? "Broadcast WhatsApp Reminder" : "إرسال تذكير واتساب للمسجلين"}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-success/30 bg-success/10 hover:bg-success/20 text-success dark:text-success transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50"
                 >
@@ -1153,7 +1148,7 @@ export default function EducationDemoDayPage({
                 <button
                   type="button"
                   disabled={sendingLocation}
-                  onClick={handleBroadcastLocation}
+                  onClick={() => askBroadcast("location")}
                   aria-label={isEn ? "Send location link to confirmed attendees" : "إرسال لينك اللوكيشن للحضور المؤكدين"}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-border bg-background hover:bg-muted text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
                 >
@@ -1178,16 +1173,6 @@ export default function EducationDemoDayPage({
                 >
                   <FileSpreadsheet className={`w-3.5 h-3.5 ${exportingExcel ? "animate-pulse" : ""}`} />
                   <span>{exportingExcel ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export Excel" : "تصدير إكسل")}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={exporting}
-                  onClick={handleExportAttendees}
-                  aria-label={isEn ? "Export attendees CSV" : "تصدير المسجلين كملف CSV"}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
-                >
-                  <Download className={`w-3.5 h-3.5 ${exporting ? "animate-spin" : ""}`} />
-                  <span>{exporting ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export CSV" : "تصدير الحضور (CSV)")}</span>
                 </button>
                 {(selectedPhase === "ENDED" || selectedPhase === "LIVE") && (
                   <button
@@ -1304,6 +1289,18 @@ export default function EducationDemoDayPage({
                 </div>
               </div>
 
+              {waLastFailure && (
+                <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-destructive/30 bg-destructive/5 px-3.5 py-2 text-[11px]">
+                  <span className="font-semibold text-destructive">{waLastFailure.title}</span>
+                  <span className="text-foreground">{waLastFailure.description}</span>
+                  {waLastFailure.actionUrl && (
+                    <a href={waLastFailure.actionUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
+                      {waLastFailure.actionText}
+                    </a>
+                  )}
+                </div>
+              )}
+
               {waTestOpen && (
                 <div className="flex flex-wrap items-center gap-2 border-t border-border/60 px-3.5 py-2.5">
                   <input
@@ -1408,6 +1405,29 @@ export default function EducationDemoDayPage({
           />
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingBroadcast)}
+        title={
+          pendingBroadcast?.kind === "location"
+            ? isEn ? "Send the location link" : "إرسال لينك اللوكيشن"
+            : isEn ? "Send the reminder" : "إرسال التذكير"
+        }
+        content={
+          isEn
+            ? `A WhatsApp message will go to ${pendingBroadcast?.families ?? 0} families in ${selectedEventDetail?.title || ""}.`
+            : `هتتبعت رسالة واتساب لـ ${pendingBroadcast?.families ?? 0} ولي أمر في ${selectedEventDetail?.title || ""}.`
+        }
+        confirmLabel={isEn ? "Send" : "إرسال"}
+        cancelLabel={isEn ? "Cancel" : "إلغاء"}
+        onCancel={() => setPendingBroadcast(null)}
+        onConfirm={() => {
+          const kind = pendingBroadcast?.kind;
+          setPendingBroadcast(null);
+          if (kind === "location") void handleBroadcastLocation();
+          else if (kind === "reminder") void handleBroadcastReminder();
+        }}
+      />
 
       {/* Modals */}
       <DemoDayModal

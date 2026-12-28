@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import {
   Users,
@@ -7,18 +7,10 @@ import {
   Trash2,
   CheckCircle2,
   Info,
-  Building2,
-  User,
-  Filter,
   ExternalLink,
   X,
-  Share2,
   Sparkles,
   ChevronDown,
-  PhoneOff,
-  Ban,
-  Clock,
-  Search,
   CalendarDays,
   Pencil,
 } from "lucide-react";
@@ -34,6 +26,8 @@ import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayEvent, DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
 import { registrationDayKey, registrationWeekday } from "./dates";
 import { cleanNotes, normalizeAttendanceStatus } from "./helpers";
+import { resolveDemoDayPhase } from "./lifecycle";
+import { EducationFilterBar, EDUCATION_FILTER_FIELD } from "../education-management/EducationFilterBar";
 
 interface DemoDayAttendeesTableProps {
   attendees: DemoDayAttendee[];
@@ -112,6 +106,26 @@ export function resolveRegisteredBy(att: DemoDayAttendee) {
   };
 }
 
+const CHANNEL_LABELS: Record<string, [string, string]> = {
+  WHATSAPP: ["واتساب", "WhatsApp"],
+  FACEBOOK: ["فيسبوك", "Facebook"],
+  INSTAGRAM: ["إنستجرام", "Instagram"],
+  MESSENGER: ["ماسنجر", "Messenger"],
+  WEBSITE: ["الموقع", "Website"],
+  PHONE: ["هاتف", "Phone"],
+  WALK_IN: ["حضور مباشر", "Walk-in"],
+  REFERRAL: ["ترشيح", "Referral"],
+};
+const channelLabel = (channel: string, isEn: boolean) => CHANNEL_LABELS[channel]?.[isEn ? 1 : 0] || (isEn ? "Other" : "أخرى");
+
+const REGISTRAR_LABELS: Record<string, [string, string]> = {
+  SELF: ["العميل نفسه", "Customer"],
+  EMPLOYEE: ["موظف", "Employee"],
+  IMPORT: ["استيراد", "Import"],
+  API: ["الوكيل أو تكامل خارجي", "Agent or integration"],
+};
+const registrarLabel = (type: string, isEn: boolean) => REGISTRAR_LABELS[type]?.[isEn ? 1 : 0] || type || "-";
+
 const EMPTY_BRANCHES: Array<{ id: string; name: string }> = [];
 
 export function DemoDayAttendeesTable({
@@ -166,6 +180,16 @@ export function DemoDayAttendeesTable({
     }
     return Array.from(keys).sort((a, b) => (a < b ? 1 : -1));
   }, [attendees]);
+
+  // A filter with one possible answer is noise, so each lists only what this event has.
+  const present = useMemo(() => {
+    const branchIds = new Set(attendees.map((att) => att.branchId || att.branch?.id));
+    return {
+      branches: branches.filter((b) => branchIds.has(b.id)),
+      channels: Array.from(new Set(attendees.map((att) => resolveAttendeeAttribution(att).channel))),
+      registrars: Array.from(new Set(attendees.map((att) => resolveRegisteredBy(att).type))),
+    };
+  }, [attendees, branches]);
 
   const filteredAttendees = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -256,102 +280,16 @@ export function DemoDayAttendeesTable({
         : "bg-primary/10 text-primary dark:text-primary"
     }`;
 
-  const renderChannelBadge = (channel: string) => {
-    switch (channel) {
-      case "WHATSAPP":
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/15 text-success dark:text-success">
-            <span>💬</span> {isEn ? "WhatsApp" : "واتساب"}
-          </span>
-        );
-      case "FACEBOOK":
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
-            <span>⚡</span> {isEn ? "Facebook" : "فيسبوك"}
-          </span>
-        );
-      case "INSTAGRAM":
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
-            <span>📸</span> {isEn ? "Instagram" : "إنستجرام"}
-          </span>
-        );
-      case "MESSENGER":
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary">
-            <span>💬</span> {isEn ? "Messenger" : "ماسنجر"}
-          </span>
-        );
-      case "WEBSITE":
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-info/15 text-info dark:text-info">
-            <span>🌐</span> {isEn ? "Website" : "الموقع"}
-          </span>
-        );
-      case "PHONE":
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning/15 text-warning dark:text-warning">
-            <span>📞</span> {isEn ? "Phone" : "هاتف"}
-          </span>
-        );
-      case "WALK_IN":
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
-            <span>🏢</span> {isEn ? "Walk-In" : "حضور مباشر"}
-          </span>
-        );
-      case "REFERRAL":
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/15 text-success dark:text-success">
-            <span>🤝</span> {isEn ? "Referral" : "ترشيح"}
-          </span>
-        );
-      case "OTHER":
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
-            <span>🔗</span> {isEn ? "Other" : "أخرى"}
-          </span>
-        );
-    }
-  };
+  const renderChannelBadge = (channel: string) => (
+    <span className="inline-flex items-center rounded border border-border/70 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+      {channelLabel(channel, isEn)}
+    </span>
+  );
 
-  const renderRegisteredByBadge = (reg: { type: string; name?: string | null }) => {
-    switch (reg.type) {
-      case "SELF":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:text-success border border-success/20">
-            <User className="w-3 h-3" />
-            <span>{isEn ? "Self (Client)" : "العميل نفسه"}</span>
-          </span>
-        );
-      case "EMPLOYEE":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20 max-w-[150px] truncate" title={reg.name || "موظف"}>
-            <Building2 className="w-3 h-3 shrink-0" />
-            <span className="truncate">{reg.name ? (isEn ? `Emp: ${reg.name}` : `موظف: ${reg.name}`) : (isEn ? "Employee" : "موظف")}</span>
-          </span>
-        );
-      case "IMPORT":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning/10 text-warning dark:text-warning border border-warning/20">
-            <span>📥</span> {isEn ? "Import" : "استيراد"}
-          </span>
-        );
-      case "API":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">
-            <span>🔌</span> {isEn ? "API" : "تكامل API"}
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
-            <span>{reg.name || reg.type || "-"}</span>
-          </span>
-        );
-    }
-  };
+  const registrarText = (reg: { type: string; name?: string | null }) => reg.name || registrarLabel(reg.type, isEn);
+  const renderRegisteredByBadge = (reg: { type: string; name?: string | null }) => (
+    <span className="text-[11px] text-muted-foreground">{registrarText(reg)}</span>
+  );
 
   const whatsappBtn = (att: DemoDayAttendee, size: string) => (
     <button
@@ -384,7 +322,10 @@ export function DemoDayAttendeesTable({
 
   // تغيير الديمو من الإجراءات: نقل العميل لفعالية ديمو داي أخرى
   const demoDayMenu = (att: DemoDayAttendee, full = false) => {
-    const targets = demoDays.filter((day) => day.id !== att.demoDayId);
+    const now = Date.now();
+    const targets = demoDays.filter(
+      (day) => day.id !== att.demoDayId && ["SCHEDULED", "LIVE"].includes(resolveDemoDayPhase(day, now))
+    );
     const current = demoDays.find((day) => day.id === att.demoDayId);
     return (
       <DropdownMenu>
@@ -419,75 +360,6 @@ export function DemoDayAttendeesTable({
                 <span className="truncate">{day.title}</span>
               </DropdownMenuItem>
             ))
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  };
-
-  // المتابعة السريعة: نتيجة المكالمة (تأكيد / إلغاء / حضور) وحالة العميل
-  const followUpMenu = (att: DemoDayAttendee, full = false) => {
-    const setStatus = (update: { attendanceStatus?: string; conversionStatus?: string }) => {
-      void onUpdateStatus(att.id, update);
-    };
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            title={isEn ? "Follow-up actions" : "إجراءات المتابعة"}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg text-[11px] font-semibold bg-muted text-foreground border border-border/70 hover:bg-muted/70 active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              full ? "w-full py-1.5" : "px-2 py-1"
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>{isEn ? "Follow up" : "متابعة"}</span>
-            <ChevronDown className="w-3 h-3" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>{isEn ? "Booking status" : "حالة الحجز"}</DropdownMenuLabel>
-          <DropdownMenuItem onClick={() => setStatus({ attendanceStatus: "CONFIRMED" })}>
-            <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Confirm booking" : "تأكيد الحجز (تمت المكالمة)"}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setStatus({ attendanceStatus: "ATTENDED" })}>
-            <UserCheck className="w-3.5 h-3.5 text-success" />
-            <span>{isEn ? "Mark attended" : "حضر الديمو"}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setStatus({ attendanceStatus: "ABSENT" })}>
-            <PhoneOff className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>{isEn ? "Mark absent" : "لم يحضر"}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onClick={() => setStatus({ attendanceStatus: "CANCELLED" })}>
-            <Ban className="w-3.5 h-3.5" />
-            <span>{isEn ? "Cancel booking" : "إلغاء الحجز"}</span>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>{isEn ? "Lead status" : "حالة العميل المحتمل"}</DropdownMenuLabel>
-          <DropdownMenuItem onClick={() => setStatus({ conversionStatus: "FOLLOW_UP" })}>
-            <Clock className="w-3.5 h-3.5 text-warning" />
-            <span>{isEn ? "Follow up later" : "متابعة لاحقة"}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setStatus({ conversionStatus: "NOT_INTERESTED" })}>
-            <X className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>{isEn ? "Not interested" : "غير مهتم"}</span>
-          </DropdownMenuItem>
-          {conversationHref(att) && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  const href = conversationHref(att);
-                  if (!href) return;
-                  if (att.conversationId) window.open(href, "_blank", "noopener,noreferrer");
-                  else window.location.href = href;
-                }}
-              >
-                <MessageSquare className="w-3.5 h-3.5 text-primary" />
-                <span>{conversationLabel(att)}</span>
-              </DropdownMenuItem>
-            </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -588,140 +460,109 @@ export function DemoDayAttendeesTable({
 
   return (
     <>
-      {/* Customer Filters — search + attendance / lead / branch / channel / registrar */}
-      <div className="p-3 rounded-xl bg-card border border-border/80 shadow-2xs space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-            <Filter className="w-3 h-3 text-primary" />
-            <span>{isEn ? "Filter customers:" : "تصفية العملاء:"}</span>
-          </span>
-          <span className="text-[11px] text-muted-foreground tabular-nums font-medium">
-            {isEn ? "Showing" : "عرض"}{" "}
-            <span className="font-bold text-foreground">{filteredAttendees.length}</span>{" "}
-            {isEn ? `of ${attendees.length}` : `من إجمالي ${attendees.length}`}
-          </span>
-        </div>
-
-        <div className="relative w-full sm:w-80">
-          <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isEn ? "Search name, phone, guardian…" : "بحث بالاسم أو الهاتف أو ولي الأمر…"}
-            aria-label={isEn ? "Search attendees" : "بحث في المسجلين"}
-            className="w-full bg-background border border-input rounded-lg ps-8 pe-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 lg:flex-wrap lg:overflow-visible">
-            {/* Attendance Status Filter */}
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        <EducationFilterBar
+          search={{
+            value: searchQuery,
+            onChange: setSearchQuery,
+            placeholder: isEn ? "Name, phone or guardian" : "اسم، هاتف أو ولي أمر",
+          }}
+          activeCount={
+            [attendanceFilter, leadStatusFilter, branchFilter, channelFilter, regTypeFilter, dayFilter].filter((f) => f !== "ALL").length
+          }
+          onReset={resetFilters}
+          trailing={
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+              {filteredAttendees.length}/{attendees.length}
+            </span>
+          }
+        >
+          <select
+            value={attendanceFilter}
+            onChange={(e) => setAttendanceFilter(e.target.value)}
+            aria-label={isEn ? "Filter by attendance status" : "تصفية حسب حالة الحضور"}
+            className={EDUCATION_FILTER_FIELD}
+          >
+            <option value="ALL">{isEn ? "All Attendance" : "كل الحضور"}</option>
+            <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
+            <option value="CONFIRMED">{isEn ? "Confirmed" : "مؤكد"}</option>
+            <option value="ATTENDED">{isEn ? "Attended" : "حضر"}</option>
+            <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
+            <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
+          </select>
+          <select
+            value={leadStatusFilter}
+            onChange={(e) => setLeadStatusFilter(e.target.value)}
+            aria-label={isEn ? "Filter by lead status" : "تصفية حسب حالة العميل المحتمل"}
+            className={EDUCATION_FILTER_FIELD}
+          >
+            <option value="ALL">{isEn ? "All leads" : "كل العملاء"}</option>
+            <option value="PENDING">{isEn ? "Lead" : "عميل محتمل"}</option>
+            <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم"}</option>
+            <option value="CONVERTED">{isEn ? "Converted" : "مشترك"}</option>
+            <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
+          </select>
+          {present.branches.length > 1 && (
             <select
-              value={attendanceFilter}
-              onChange={(e) => setAttendanceFilter(e.target.value)}
-              aria-label={isEn ? "Filter by attendance status" : "تصفية حسب حالة الحضور"}
-              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+              aria-label={isEn ? "Filter by branch" : "تصفية حسب الفرع"}
+              className={EDUCATION_FILTER_FIELD}
             >
-              <option value="ALL">{isEn ? "All Attendance" : "كل الحضور"}</option>
-              <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
-              <option value="CONFIRMED">{isEn ? "Confirmed" : "مؤكد"}</option>
-              <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
-              <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
-              <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
+              <option value="ALL">{isEn ? "All Branches" : "كل الفروع"}</option>
+              {present.branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
             </select>
-
-            {/* Lead Status Filter */}
-            <select
-              value={leadStatusFilter}
-              onChange={(e) => setLeadStatusFilter(e.target.value)}
-              aria-label={isEn ? "Filter by lead status" : "تصفية حسب حالة العميل المحتمل"}
-              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-            >
-              <option value="ALL">{isEn ? "All Lead Statuses" : "كل العملاء"}</option>
-              <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل (متابعة)"}</option>
-              <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم - إعادة تواصل"}</option>
-              <option value="CONVERTED">{isEn ? "Converted" : "مشترك (تم التحويل)"}</option>
-              <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
-            </select>
-
-            {/* Branch Filter */}
-            {branches.length > 0 && (
-              <select
-                value={branchFilter}
-                onChange={(e) => setBranchFilter(e.target.value)}
-                aria-label={isEn ? "Filter by branch" : "تصفية حسب الفرع"}
-                className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-              >
-                <option value="ALL">{isEn ? "All Branches" : "كل الفروع"}</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* Channel Filter */}
+          )}
+          {present.channels.length > 1 && (
             <select
               value={channelFilter}
               onChange={(e) => setChannelFilter(e.target.value)}
               aria-label={isEn ? "Filter by channel" : "تصفية حسب القناة"}
-              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              className={EDUCATION_FILTER_FIELD}
             >
               <option value="ALL">{isEn ? "All Channels" : "كل القنوات"}</option>
-              <option value="WHATSAPP">💬 {isEn ? "WhatsApp" : "واتساب"}</option>
-              <option value="FACEBOOK">⚡ {isEn ? "Facebook" : "فيسبوك"}</option>
-              <option value="INSTAGRAM">📸 {isEn ? "Instagram" : "إنستجرام"}</option>
-              <option value="MESSENGER">💬 {isEn ? "Messenger" : "ماسنجر"}</option>
-              <option value="WEBSITE">🌐 {isEn ? "Website" : "الموقع العام"}</option>
-              <option value="PHONE">📞 {isEn ? "Phone" : "هاتف"}</option>
-              <option value="WALK_IN">🏢 {isEn ? "Walk-In" : "حضور مباشر"}</option>
-              <option value="REFERRAL">🤝 {isEn ? "Referral" : "ترشيح وتوصية"}</option>
-              <option value="OTHER">🔗 {isEn ? "Other" : "أخرى / مباشر"}</option>
+              {present.channels.map((channel) => (
+                <option key={channel} value={channel}>
+                  {channelLabel(channel, isEn)}
+                </option>
+              ))}
             </select>
-
-            {/* Registrar Filter */}
+          )}
+          {present.registrars.length > 1 && (
             <select
               value={regTypeFilter}
               onChange={(e) => setRegTypeFilter(e.target.value)}
               aria-label={isEn ? "Filter by registrant" : "تصفية حسب من سجّل"}
-              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              className={EDUCATION_FILTER_FIELD}
             >
               <option value="ALL">{isEn ? "All Registrars" : "كل المسجّلين"}</option>
-              <option value="SELF">👤 {isEn ? "Self (Client)" : "العميل نفسه (تسجيل ذاتي)"}</option>
-              <option value="EMPLOYEE">👔 {isEn ? "Employee" : "موظف (من المنصة)"}</option>
-              <option value="IMPORT">📥 {isEn ? "Import" : "استيراد ملف"}</option>
-              <option value="API">🔌 {isEn ? "API Integration" : "تكامل خارجي (API)"}</option>
+              {present.registrars.map((type) => (
+                <option key={type} value={type}>
+                  {registrarLabel(type, isEn)}
+                </option>
+              ))}
             </select>
-
-            {/* Registration Day Filter */}
-            {registrationDays.length > 1 && (
-              <select
-                value={dayFilter}
-                onChange={(e) => setDayFilter(e.target.value)}
-                aria-label={isEn ? "Filter by registration day" : "تصفية حسب يوم التسجيل"}
-                className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-              >
-                <option value="ALL">{isEn ? "All Registration Days" : "كل أيام التسجيل"}</option>
-                {registrationDays.map((key) => (
-                  <option key={key} value={key}>
-                    {registrationWeekday(key, isEn)} · {key}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground px-2 py-1 rounded-lg hover:bg-muted transition-colors"
-              >
-                <X className="w-3 h-3" />
-                <span>{isEn ? "Reset" : "إلغاء التصفية"}</span>
-              </button>
-            )}
-        </div>
+          )}
+          {registrationDays.length > 1 && (
+            <select
+              value={dayFilter}
+              onChange={(e) => setDayFilter(e.target.value)}
+              aria-label={isEn ? "Filter by registration day" : "تصفية حسب يوم التسجيل"}
+              className={EDUCATION_FILTER_FIELD}
+            >
+              <option value="ALL">{isEn ? "All days" : "كل الأيام"}</option>
+              {registrationDays.map((key) => (
+                <option key={key} value={key}>
+                  {registrationWeekday(key, isEn)} · {key}
+                </option>
+              ))}
+            </select>
+          )}
+        </EducationFilterBar>
       </div>
 
       {filteredAttendees.length === 0 ? (
@@ -742,17 +583,14 @@ export function DemoDayAttendeesTable({
         </div>
       ) : (
         <>
-          {/* Desktop table (md+) */}
-          <div className="hidden md:block w-full overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xs">
+          {/* Table from xl; narrower screens get the cards */}
+          <div className="hidden xl:block w-full overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-right divide-y divide-border/60">
                 <thead className="bg-muted/40 text-muted-foreground text-[11px] font-semibold">
                   <tr>
-                    <th className="py-3 px-3.5 whitespace-nowrap min-w-[220px]">{isEn ? "Student / Guardian" : "الطالب / ولي الأمر"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Phone & WhatsApp" : "الهاتف والواتساب"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Age / Grade" : "السن والمرحلة"}</th>
+                    <th className="py-3 px-3.5 whitespace-nowrap w-[36%]">{isEn ? "Student / Guardian" : "الطالب / ولي الأمر"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Booking Source" : "مصدر الحجز"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Registered By" : "سجّله"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Attendance" : "حالة الحضور"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Lead Status" : "حالة العميل المحتمل"}</th>
                     <th className="py-3 px-3.5 text-center whitespace-nowrap">{isEn ? "Actions" : "الإجراءات"}</th>
@@ -790,55 +628,24 @@ export function DemoDayAttendeesTable({
                                 {isEn ? "Guardian:" : "ولي الأمر:"} {att.guardianName}
                               </div>
                             )}
-                            {regDay && (
-                              <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                                <CalendarDays className="w-2.5 h-2.5" />
-                                <span title={isEn ? "Registration day" : "يوم التسجيل"} dir="ltr" className="font-mono tabular-nums">
-                                  {regDay}
-                                </span>
-                              </div>
-                            )}
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+                              <span dir="ltr" className="font-mono tabular-nums text-foreground">{att.phone || "—"}</span>
+                              {att.phone ? whatsappBtn(att, "") : null}
+                              {att.age ? <span>{att.age} {isEn ? "yrs" : "سنة"}</span> : null}
+                              {att.grade ? <span>{att.grade}</span> : null}
+                              {regDay ? (
+                                <span dir="ltr" title={isEn ? "Registration day" : "يوم التسجيل"} className="font-mono tabular-nums">{regDay}</span>
+                              ) : null}
+                            </div>
                             {cleanNotes(att.notes) && (
                               <div className="text-[11px] leading-relaxed text-foreground whitespace-pre-line break-words">{cleanNotes(att.notes)}</div>
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-3.5 tabular-nums">
-                          <div className="flex items-center gap-2">
-                            <span className="text-foreground font-medium">{att.phone}</span>
-                            {whatsappBtn(att, "")}
-                          </div>
-                          {att.email && (
-                            <div className="text-[10px] text-muted-foreground font-sans truncate max-w-[140px]">{att.email}</div>
-                          )}
-                        </td>
-                        <td className="py-3 px-3.5 text-muted-foreground">
-                          <div>{att.grade || "-"}</div>
-                          {att.age ? (
-                            <div className="text-[10px] tabular-nums font-medium text-foreground">
-                              {att.age} {isEn ? "yrs" : "سنة"}{" "}
-                              <span className="text-[9px] text-primary">
-                                {att.age < 7 ? "(براعم)" : att.age < 10 ? "(أشبال)" : att.age < 14 ? "(يافعين)" : "(شباب)"}
-                              </span>
-                            </div>
-                          ) : null}
-                        </td>
-
-                        {/* Column 5: Booking Source (Channel + Campaign + Ad ID) → clickable to the customer conversation */}
+                        {/* Source and who booked it; opens the customer conversation */}
                         <td className="py-3 px-3.5">
                           {bookingSourceContent(att, attr)}
-                        </td>
-
-                        {/* Column 6: Registered By (Self vs Employee) */}
-                        <td className="py-3 px-3.5">
-                          <div className="space-y-0.5">
-                            {renderRegisteredByBadge(reg)}
-                            {reg.type === "EMPLOYEE" && reg.name && (
-                              <div className="text-[10px] text-muted-foreground truncate max-w-[120px]">
-                                {reg.name}
-                              </div>
-                            )}
-                          </div>
+                          <div className="mt-1">{renderRegisteredByBadge(reg)}</div>
                         </td>
 
                         <td className="py-3 px-3.5">
@@ -850,7 +657,7 @@ export function DemoDayAttendeesTable({
                           >
                             <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
                             <option value="CONFIRMED">{isEn ? "Confirmed" : "مؤكد"}</option>
-                            <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
+                            <option value="ATTENDED">{isEn ? "Attended" : "حضر"}</option>
                             <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
                             <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
                           </select>
@@ -871,7 +678,6 @@ export function DemoDayAttendeesTable({
                         <td className="py-3 px-3.5">
                           <div className="flex items-center justify-center gap-1.5 flex-wrap">
                             {demoDayMenu(att)}
-                            {followUpMenu(att)}
                             {convertBtn(att, isConverted)}
                             {editBtn(att)}
                             {deleteBtn(att, "")}
@@ -885,8 +691,7 @@ export function DemoDayAttendeesTable({
             </div>
           </div>
 
-          {/* Mobile cards (< md) */}
-          <div className="md:hidden rounded-xl border border-border/80 bg-card shadow-2xs divide-y divide-border/40">
+          <div className="xl:hidden rounded-xl border border-border/80 bg-card shadow-2xs divide-y divide-border/40">
             {filteredAttendees.map((att) => {
               const isConverted = att.conversionStatus === "CONVERTED";
               const attr = resolveAttendeeAttribution(att);
@@ -973,7 +778,7 @@ export function DemoDayAttendeesTable({
                     <div className="text-xs leading-relaxed text-foreground whitespace-pre-line break-words">{cleanNotes(att.notes)}</div>
                   )}
 
-                  <div className="grid grid-cols-1 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <select
                       value={normalizeAttendanceStatus(att.attendanceStatus)}
                       onChange={(e) => onUpdateStatus(att.id, { attendanceStatus: e.target.value })}
@@ -982,7 +787,7 @@ export function DemoDayAttendeesTable({
                     >
                       <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
                       <option value="CONFIRMED">{isEn ? "Confirmed" : "مؤكد"}</option>
-                      <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
+                      <option value="ATTENDED">{isEn ? "Attended" : "حضر"}</option>
                       <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
                       <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
                     </select>
@@ -999,10 +804,7 @@ export function DemoDayAttendeesTable({
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    {demoDayMenu(att, true)}
-                    {followUpMenu(att, true)}
-                  </div>
+                  {demoDayMenu(att, true)}
 
                   {!isConverted && (
                     <button

@@ -31,6 +31,16 @@ const childNameKey = (value) => String(value || '')
   .trim()
   .toLowerCase();
 
+/**
+ * Same child under a longer or shorter name: «عمر» and «عمر أحمد محمد» from one phone.
+ * Brothers differ in the first name, so only a full prefix counts.
+ */
+const isSameChildName = (a, b) => {
+  const words = (value) => childNameKey(value).replace(/(^|\s)(عبد|ابو)\s+/g, '$1$2').split(' ').filter(Boolean);
+  const [short, long] = [words(a), words(b)].sort((x, y) => x.length - y.length);
+  return short.length > 0 && short.every((word, i) => word === long[i]);
+};
+
 // الفعالية مقفولة؟ (ملغية/خلصت/الوقت عدّى) → مفيش تسجيل جديد
 const isDemoEventClosed = (event) => {
   const status = String(event?.status || '').toUpperCase();
@@ -78,6 +88,7 @@ module.exports = {
   isUsableDemoPhone,
   parseDemoAge,
   childNameKey,
+  isSameChildName,
   isDemoEventClosed,
   resolveEventOffer,
   findBookingCustomer,

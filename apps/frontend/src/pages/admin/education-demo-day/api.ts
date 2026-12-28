@@ -119,7 +119,7 @@ export const registerAttendee = async (demoDayId: string, attendeeData: any): Pr
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.success) throw new Error(data?.error || "فشل تسجيل الحاضر");
-  return data.data;
+  return { ...data.data, alreadyRegistered: Boolean(data.alreadyRegistered) };
 };
 
 export const markDemoDayAttendance = async (

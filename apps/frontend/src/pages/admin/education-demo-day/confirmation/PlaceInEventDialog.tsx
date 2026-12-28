@@ -8,6 +8,7 @@ import {
 import { Skeleton } from "../../../../components/ui/skeleton";
 import { fetchDemoDays } from "../api";
 import type { DemoDayEvent } from "../types";
+import { formatEventTypeLabel } from "../helpers";
 import { assignRequestsToEventApi } from "./api";
 import type { AssignTarget } from "./types";
 import { errorMessage } from "./format";
@@ -108,6 +109,7 @@ export function PlaceInEventDialog({ open, leads, isEn, onClose, onDone }: Place
         <div className="text-xs text-muted-foreground">
           {isEn ? "Requests: " : "عدد الطلبات: "}
           <span className="font-mono tabular-nums text-foreground">{leads.length}</span>
+          {result ? null : isEn ? " · parents get a WhatsApp confirmation" : " · بيتبعت تأكيد واتساب لولي الأمر"}
         </div>
 
         {result ? (
@@ -184,6 +186,7 @@ export function PlaceInEventDialog({ open, leads, isEn, onClose, onDone }: Place
                       <span className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                         <span>{formatCairoDateTime(event.scheduledAt, isEn)}</span>
                         {event.branchName ? <span>{event.branchName}</span> : null}
+                        <span>{formatEventTypeLabel(event.eventType, event.price, isEn)}</span>
                         <span>
                           {isEn ? "Seats left: " : "المقاعد المتبقية: "}
                           <span className="font-mono tabular-nums">
