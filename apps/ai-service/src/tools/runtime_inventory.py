@@ -93,6 +93,7 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "browser_extract_table",
         "browser_fill_and_click",
         "browser_submit_form",
+        "order_payment_link",
     }
 )
 
@@ -307,6 +308,7 @@ def merge_role_shipping_tools(
         "google_ads_update_status",
         "google_ads_update_budget",
         "ads_cross_platform_summary",
+        "order_payment_link",
         "web_search",
         "web_fetch",
     ):
@@ -354,6 +356,10 @@ def merge_role_shipping_tools(
     # The same for the roles that answer for all of the user's companies.
     if "my_companies_read" in role_granted and "my_companies_read" not in canonical_set:
         _add(tools, "my_companies_read")
+
+    if "order_payment_link" in role_granted and "order_payment_link" not in canonical_set:
+        _add(tools, "order_payment_link")
+        canonical_set.add("order_payment_link")
 
     return tools
 

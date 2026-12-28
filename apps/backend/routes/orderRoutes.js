@@ -15,6 +15,7 @@ router.use(checkAppAccess('order-core'));
 router.get('/', orderController.getAllOrders);
 router.get('/export', require('./orders'));
 router.get('/:id', orderController.getOneOrder);
+router.post('/:id/payment-link', orderController.getOrderPaymentLink);
 router.put('/:id', orderController.updateOrder);
 router.post('/:id/status', orderController.updateOrderStatus);
 router.put('/:id/status', orderController.updateOrderStatus);

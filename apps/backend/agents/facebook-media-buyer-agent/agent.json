@@ -105,7 +105,8 @@
     "desktop_browser_screenshot",
     "desktop_browser_act",
     "desktop_local_mcp_list",
-    "desktop_local_mcp_call"
+    "desktop_local_mcp_call",
+    "order_payment_link"
   ],
   "allowedSkills": [
     "catalog-search",

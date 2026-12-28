@@ -429,6 +429,9 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # The owner is the approver and is the one speaking; gated to their own
     # WhatsApp conversation by OWNER_WHATSAPP_TOOLS.
     "save_owner_knowledge",
+    # Generates/fetches a Kashier checkout link + wallet transfer details for an
+    # existing unpaid order (merchant-only via MERCHANT_OPS_ONLY_TOOLS).
+    "order_payment_link",
 }
 
 

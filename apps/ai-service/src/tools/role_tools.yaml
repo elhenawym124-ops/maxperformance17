@@ -343,6 +343,7 @@ roles:
     - shipment_track
     - order_create_draft
     - order_create_confirmed
+    - order_payment_link
     - whatsapp_send
     - schedule_followup
     - shipping_rates
@@ -490,6 +491,7 @@ roles:
     - web_search
     - web_fetch
     - export_report_visual
+    - order_payment_link
 
 
 
@@ -764,6 +766,7 @@ roles:
     - export_report_visual
     - payment_settings_read
     - payment_methods_configure
+    - order_payment_link
     - session_search
     - manage_todo
     - delegate_task

@@ -85,6 +85,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   returns_settings_manage: "إعدادات المرتجعات",
 
   // Payments & treasury
+  order_payment_link: "رابط تحصيل الطلب",
   payment_methods_configure: "ضبط طرق الدفع",
   payment_settings_read: "إعدادات الدفع",
   bridge_get_treasury_categories: "بنود الخزينة",

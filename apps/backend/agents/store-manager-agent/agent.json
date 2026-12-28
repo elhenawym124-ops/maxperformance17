@@ -30,6 +30,7 @@
     "conversion.tool.set.threshold",
     "payment.settings.read",
     "payment.methods.configure",
+    "order_payment_link",
     "product.search",
     "product.read.conversion",
     "product.configure.conversion",

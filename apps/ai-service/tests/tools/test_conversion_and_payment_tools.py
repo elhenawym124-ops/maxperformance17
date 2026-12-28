@@ -445,3 +445,62 @@ def test_product_configure_conversion_input_accepts_clear_compare_prices():
     assert inp.clear_compare_prices is True
 
 
+@pytest.mark.asyncio
+async def test_order_payment_link_registered_and_delegates_to_backend(monkeypatch):
+    from src.tools.definitions.payments import (
+        OrderPaymentLinkInput,
+        _format_order_payment_link,
+        order_payment_link,
+    )
+    from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, get_tool, get_tool_names_for_role
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+
+    assert "order_payment_link" in DIRECT_WRITE_TOOL_NAMES
+    assert "order_payment_link" in MERCHANT_OPS_ONLY_TOOLS
+    tool = get_tool("order_payment_link")
+    assert tool is not None
+    assert tool.approval_mode == "never_require"
+
+    for role in ("STORE_MANAGER", "SALES", "MEDIA_BUYER"):
+        assert "order_payment_link" in set(get_tool_names_for_role(role))
+    assert "order_payment_link" in merge_role_shipping_tools(["facebook_ad_account_info"], role="MEDIA_BUYER")
+
+    calls: list[tuple] = []
+
+    class FakeBackend:
+        async def request_capability(self, method, path, params=None, json_body=None):
+            calls.append((method, path, json_body))
+            return {
+                "success": True,
+                "data": {
+                    "orderId": "ord_1",
+                    "orderNumber": "ORD-101",
+                    "amount": 550,
+                    "currency": "EGP",
+                    "paymentUrl": "https://payments.kashier.io/s1",
+                    "reused": False,
+                    "kashierAvailable": True,
+                    "walletTransfer": {
+                        "available": True,
+                        "walletNumber": "01001234567",
+                        "recipientName": "Swan",
+                        "instructions": "أرسل إيصال التحويل",
+                    },
+                    "fawrySupported": False,
+                    "fawryNote": "بوابة Fawry غير مفعّلة حالياً.",
+                },
+            }
+
+    monkeypatch.setattr("src.tools.definitions.payments.get_backend_client", lambda: FakeBackend())
+    res = await order_payment_link(OrderPaymentLinkInput(order_number="ORD-101", company_id="comp_1"))
+    assert res["success"] is True
+    assert res["paymentUrl"] == "https://payments.kashier.io/s1"
+    assert calls == [("POST", "/api/v1/orders/ORD-101/payment-link", {"companyId": "comp_1", "forceRefresh": False})]
+
+    rendered = _format_order_payment_link(res)
+    assert "ORD-101" in rendered
+    assert "https://payments.kashier.io/s1" in rendered
+    assert "01001234567" in rendered
+
+
+
