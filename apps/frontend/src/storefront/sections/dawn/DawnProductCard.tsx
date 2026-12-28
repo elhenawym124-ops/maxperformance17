@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
+import { useStorefrontLocale } from "../../i18n/useStorefrontLocale";
 import { formatStorefrontCurrency } from "../../utils/currency";
 import { buildStorefrontPath } from "../../utils/paths";
 import type { Product } from "../../hooks/useProducts";
@@ -15,6 +16,16 @@ export const DawnArrowIcon: React.FC = () => (
     />
   </svg>
 );
+
+/** Direction and inline copy for the active storefront language. */
+export const useDawnText = () => {
+  const { locale } = useStorefrontLocale();
+  const isEnglish = locale === "en";
+  return {
+    dir: isEnglish ? ("ltr" as const) : ("rtl" as const),
+    t: (ar: string, en: string) => (isEnglish ? en : ar),
+  };
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -60,6 +71,7 @@ export const DawnProductCard: React.FC<DawnProductCardProps> = ({
   className,
 }) => {
   const location = useLocation();
+  const { t } = useDawnText();
   const images = Array.isArray(product.images)
     ? product.images.filter((src): src is string => typeof src === "string" && Boolean(src.trim()))
     : [];
@@ -75,7 +87,11 @@ export const DawnProductCard: React.FC<DawnProductCardProps> = ({
   const comparePrice = Number(product.comparePrice) || 0;
   const price = Number(product.price) || 0;
   const onSale = comparePrice > price && price > 0;
-  const badge = outOfStock ? "نفدت الكمية" : onSale || demoBadge === "sale" ? "خصم" : "";
+  const badge = outOfStock
+    ? t("نفدت الكمية", "Sold out")
+    : onSale || demoBadge === "sale"
+      ? t("خصم", "Sale")
+      : "";
   const badgeClass = outOfStock ? "" : " dawn-badge--sale";
 
   return (

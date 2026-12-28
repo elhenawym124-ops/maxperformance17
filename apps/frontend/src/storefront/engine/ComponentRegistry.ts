@@ -31,8 +31,6 @@ const HyperHome = React.lazy(() => import('../sections/hyper/HyperHome'));
 const AzimuthHome = React.lazy(() => import('../sections/azimuth/AzimuthHome'));
 const AzimuthShop = React.lazy(() => import('../sections/azimuth/AzimuthShop'));
 const AzimuthProduct = React.lazy(() => import('../sections/azimuth/AzimuthProduct'));
-const LayanApp = React.lazy(() => import('../sections/layan/LayanApp'));
-const SparkApp = React.lazy(() => import('../sections/spark/SparkApp'));
 const RuffHome = React.lazy(() => import('../sections/ruff/RuffHome'));
 const RuffCollectionHero = React.lazy(() =>
   import('../sections/ruff/RuffShop').then((module) => ({ default: module.RuffCollectionHero })),
@@ -348,8 +346,6 @@ const baseComponentRegistry: Record<
 'azimuth-home': AzimuthHome,
 'azimuth-shop': AzimuthShop,
 'azimuth-product': AzimuthProduct,
-'layan-app': LayanApp,
-'spark-app': SparkApp,
   'ruff-home': RuffHome,
   'ruff-collection-hero': RuffCollectionHero,
   'ruff-toolbar': RuffToolbar,

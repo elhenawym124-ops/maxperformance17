@@ -1,7 +1,7 @@
 {
   "id": "tpl-051-sadou-furniture",
   "name": "ليان — Layan Beauty",
-  "description": "قالب ليان للتجميل: نسخة كاملة من ديمو Layan — هيدر ذكي، هيرو مقوّس، تصنيفات، الأكثر مبيعاً، عروض فلاش، باقات، روتين مكوّن من خطوات، آراء عملاء، إنستجرام، وأسئلة شائعة — مع صفحات منتج وسلة بكل تفاصيلها.",
+  "description": "قالب تجميل دافئ: هيرو مقوّس، تصنيفات دائرية، منتجات بحواف ناعمة، بانر عريض، ومكوّنات. كل الصفحات بتشتغل على منتجات متجرك وسلته وطلباته.",
   "direction": "rtl",
   "defaultLocale": "ar",
   "supportedLocales": [
@@ -10,8 +10,8 @@
   ],
   "tokens": {
     "colors": {
-      "primary": "0 37% 62%",
-      "primaryForeground": "0 0% 100%",
+      "primary": "342 30% 16%",
+      "primaryForeground": "18 54% 97%",
       "secondary": "18 42% 94%",
       "secondaryForeground": "345 24% 16%",
       "accent": "0 37% 62%",
@@ -23,7 +23,7 @@
       "border": "18 30% 88%",
       "card": "0 0% 100%",
       "cardForeground": "345 24% 14%",
-      "ring": "0 37% 62%"
+      "ring": "342 30% 16%"
     },
     "typography": {
       "headingFont": "\"IBM Plex Sans Arabic\", sans-serif",
@@ -49,7 +49,7 @@
   },
   "seo": {
     "titleTemplate": "%s | ليان",
-    "description": "ليان — متجر التجميل: مكياج، عناية بالبشرة، عطور، وعناية بالشعر. جلسات مكياج في الرياض وجدة، توصيل خلال 24 ساعة."
+    "description": "ليان: مكياج وعناية بالبشرة وعطور مختارة بعناية."
   },
   "preview": {
     "colors": [
@@ -60,103 +60,69 @@
     "imageUrl": "/assets/themes/tpl-051-sadou-furniture/preview.png"
   },
   "header": {
-    "variant": "layan",
+    "variant": "default",
     "brandName": "ليان",
-    "tagline": "LAYAN",
-    "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "شحن مجاني للطلبات فوق 200 ر.س ✦ عيّنتان مجاناً مع كل طلب",
-    "announcementLinkText": "تسوّق الآن",
+    "announcementText": "وصل حديثاً في ليان",
+    "announcementLinkText": "تسوّقي الآن",
     "announcementLinkTo": "/shop",
     "navigation": [
-      {
-        "label": "الرئيسية",
-        "to": "/"
-      },
       {
         "label": "جميع المنتجات",
         "to": "/shop"
       },
       {
-        "label": "العناية بالبشرة",
-        "to": "/shop?category=skincare"
+        "label": "الأقسام",
+        "to": "/collections"
       },
       {
-        "label": "المكياج",
-        "to": "/shop?category=makeup"
+        "label": "عن ليان",
+        "to": "/about"
       },
       {
-        "label": "العطور",
-        "to": "/shop?category=perfume"
+        "label": "تواصلي معنا",
+        "to": "/contact"
       }
     ],
-    "dropdowns": [
-      {
-        "label": "العناية بالبشرة",
-        "to": "/shop",
-        "items": [
+    "i18n": {
+      "en": {
+        "brandName": "Layan",
+        "announcementText": "New at Layan",
+        "announcementLinkText": "Shop now",
+        "navigation": [
           {
-            "label": "المنظفات",
-            "to": "/shop?category=cleansers"
+            "label": "All products"
           },
           {
-            "label": "السيروم",
-            "to": "/shop?category=serums"
+            "label": "Categories"
           },
           {
-            "label": "المرطبات",
-            "to": "/shop?category=moisturizers"
-          }
-        ]
-      },
-      {
-        "label": "المكياج",
-        "to": "/shop",
-        "items": [
-          {
-            "label": "أحمر شفاه",
-            "to": "/shop?category=lipstick"
+            "label": "About"
           },
           {
-            "label": "ظلال العيون",
-            "to": "/shop?category=eyeshadow"
-          },
-          {
-            "label": "كريم الأساس",
-            "to": "/shop?category=foundation"
+            "label": "Contact"
           }
         ]
       }
-    ]
+    }
   },
   "footer": {
-    "variant": "layan",
-    "description": "ليان — جمال مستوحى من الورد الطائفي والعود، بمنتجات عناية ومكياج تناسب بشرتنا وروتيننا اليومي.",
+    "variant": "default",
+    "description": "مكياج وعناية وعطور مختارة لبشرتك وروتينك اليومي.",
     "copyrightText": "© 2026 ليان. جميع الحقوق محفوظة.",
-    "socialLinks": {
-      "instagram": "https://www.instagram.com/layan.sa",
-      "tiktok": "https://tiktok.com"
-    },
+    "socialLinks": {},
     "navigation": [
       {
-        "title": "روابط سريعة",
+        "title": "تسوّقي",
         "links": [
           {
             "label": "جميع المنتجات",
             "to": "/shop"
           },
           {
-            "label": "العناية بالبشرة",
-            "to": "/shop?category=skincare"
-          },
-          {
-            "label": "العطور",
-            "to": "/shop?category=perfume"
-          },
-          {
-            "label": "الأسئلة الشائعة",
-            "to": "/contact"
+            "label": "الأقسام",
+            "to": "/collections"
           }
         ]
       },
@@ -164,40 +130,177 @@
         "title": "خدمة العملاء",
         "links": [
           {
-            "label": "الشحن والدفع",
+            "label": "تواصلي معنا",
+            "to": "/contact"
+          },
+          {
+            "label": "الشحن والاسترجاع",
             "to": "/shipping"
           },
           {
-            "label": "سياسة الخصوصية",
-            "to": "/about"
-          },
-          {
-            "label": "الشروط والأحكام",
+            "label": "عن ليان",
             "to": "/about"
           }
         ]
       }
     ],
-    "legalLinks": [
-      {
-        "label": "سياسة الخصوصية",
-        "to": "/about"
-      },
-      {
-        "label": "الشروط والأحكام",
-        "to": "/about"
+    "legalLinks": [],
+    "i18n": {
+      "en": {
+        "description": "Makeup, skincare and fragrance chosen for your skin and your daily routine.",
+        "copyrightText": "© 2026 Layan. All rights reserved.",
+        "navigation": [
+          {
+            "title": "Shop",
+            "links": [
+              {
+                "label": "All products"
+              },
+              {
+                "label": "Categories"
+              }
+            ]
+          },
+          {
+            "title": "Customer care",
+            "links": [
+              {
+                "label": "Contact"
+              },
+              {
+                "label": "Shipping & Returns"
+              },
+              {
+                "label": "About"
+              }
+            ]
+          }
+        ]
       }
-    ]
+    }
   },
   "pages": {
     "home": {
-      "pageGoal": "conversion",
-      "layoutHint": "stack",
+      "pageGoal": "discovery",
       "sections": [
         {
-          "type": "layan-app",
+          "type": "hero-banner",
+          "variant": "full-bleed",
           "settings": {
-            "page": "home"
+            "eyebrow": "أدوات ومكياج",
+            "title": "فرش ناعمة، ألوان دافئة",
+            "subtitle": "كل اللي محتاجاه لإطلالتك في مكان واحد.",
+            "ctaText": "تسوّقي الآن",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-122-layan-beauty/hero.webp",
+            "i18n": {
+              "en": {
+                "eyebrow": "Tools & makeup",
+                "title": "Soft brushes, warm colour",
+                "subtitle": "Everything for your look in one place.",
+                "ctaText": "Shop now"
+              }
+            }
+          }
+        },
+        {
+          "type": "featured-collections",
+          "variant": "easyorders-circles",
+          "settings": {
+            "title": "تسوّقي حسب الفئة",
+            "hideSubtitle": true,
+            "i18n": {
+              "en": {
+                "title": "Shop by category"
+              }
+            }
+          }
+        },
+        {
+          "type": "dawn-related",
+          "settings": {
+            "title": "مختارات المتجر",
+            "i18n": {
+              "en": {
+                "title": "Store picks"
+              }
+            }
+          }
+        },
+        {
+          "type": "lookbook-showcase",
+          "variant": "standard",
+          "settings": {
+            "badge": "لكل مناسبة",
+            "title": "مجموعات مختارة",
+            "subtitle": "مكياج وعطر وعناية تكمّل بعضها.",
+            "ctaText": "كل المنتجات",
+            "ctaLink": "/shop",
+            "cardCtaText": "تسوّقي",
+            "limit": 5,
+            "categoryCards": "look|ألوان ناعمة|ظلال ناعمة تتدرّج بسهولة.|المكياج|/assets/themes/tpl-122-layan-beauty/look-palette.webp|/shop\nlook|عطر خفيف|لمسة زهرية لكل يوم.|العطور|/assets/themes/tpl-122-layan-beauty/look-perfume.webp|/shop\nlook|قطرات العناية|خطوة صغيرة قبل النوم.|العناية بالبشرة|/assets/themes/tpl-122-layan-beauty/look-serum.webp|/shop\nlook|لمعة وردية|لون خفيف طول اليوم.|الشفاه|/assets/themes/tpl-122-layan-beauty/look-gloss.webp|/shop\nlook|مكوّنات واضحة|تركيبات خفيفة على البشرة.|العناية بالبشرة|/assets/themes/tpl-122-layan-beauty/ingredients.webp|/shop",
+            "i18n": {
+              "en": {
+                "badge": "For every occasion",
+                "title": "Edited sets",
+                "subtitle": "Makeup, scent and care that go together.",
+                "ctaText": "All products",
+                "cardCtaText": "Shop",
+                "categoryCards": "look|Soft colour|Shades that blend easily.|Makeup|/assets/themes/tpl-122-layan-beauty/look-palette.webp|/shop\nlook|A light scent|A floral touch for every day.|Fragrance|/assets/themes/tpl-122-layan-beauty/look-perfume.webp|/shop\nlook|Care in drops|A small step before bed.|Skincare|/assets/themes/tpl-122-layan-beauty/look-serum.webp|/shop\nlook|Rosy gloss|Light colour all day.|Lips|/assets/themes/tpl-122-layan-beauty/look-gloss.webp|/shop\nlook|Clear ingredients|Light formulas on the skin.|Skincare|/assets/themes/tpl-122-layan-beauty/ingredients.webp|/shop"
+              }
+            }
+          }
+        },
+        {
+          "type": "hero-banner",
+          "variant": "full-bleed",
+          "settings": {
+            "title": "ارسمي حدودك",
+            "subtitle": "نظرة محددة بلمسة واحدة.",
+            "ctaText": "اكتشفي المكياج",
+            "ctaLink": "/shop",
+            "backgroundImage": "/assets/themes/tpl-122-layan-beauty/banner-eyes.webp",
+            "i18n": {
+              "en": {
+                "title": "Define your look",
+                "subtitle": "A sharper eye in one stroke.",
+                "ctaText": "Discover makeup"
+              }
+            }
+          }
+        },
+        {
+          "type": "richtext",
+          "variant": "impact-split",
+          "settings": {
+            "badge": "العناية بالبشرة",
+            "title": "بشرة مرتاحة أولاً",
+            "body": "خطوات بسيطة وتركيبات خفيفة تناسب يومك، من التنظيف للترطيب.",
+            "ctaText": "تسوّقي العناية",
+            "ctaLink": "/shop",
+            "image": "/assets/themes/tpl-122-layan-beauty/split-serum.jpg",
+            "secondaryImage": "/assets/themes/tpl-122-layan-beauty/split-texture.jpg",
+            "i18n": {
+              "en": {
+                "badge": "Skincare",
+                "title": "Comfortable skin first",
+                "body": "Simple steps and light formulas for your day, from cleansing to moisture.",
+                "ctaText": "Shop skincare"
+              }
+            }
+          }
+        },
+        {
+          "type": "affiliate-faq",
+          "settings": {
+            "title": "أسئلة شائعة",
+            "faqs": "إزاي أختار الدرجة المناسبة؟|اكتبيلنا من صفحة التواصل ونساعدك تختاري الدرجة الأقرب لبشرتك.\nإزاي أعرف مكوّنات المنتج؟|المكوّنات وطريقة الاستخدام موجودة في صفحة كل منتج.\nإزاي أتابع طلبي؟|هيظهر لك رقم الطلب بعد التأكيد، واسألينا عنه في أي وقت.",
+            "i18n": {
+              "en": {
+                "title": "Common questions",
+                "faqs": "How do I choose my shade?|Write to us from the contact page and we will help you find the closest match.\nWhere do I find the ingredients?|Ingredients and directions are on every product page.\nHow do I follow my order?|You get an order number after confirming. Ask us about it any time."
+              }
+            }
           }
         }
       ]
@@ -206,9 +309,45 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "layan-app",
+          "type": "dawn-shop",
           "settings": {
-            "page": "shop"
+            "title": "جميع المنتجات",
+            "priceBands": [
+              {
+                "value": "low",
+                "label": "أقل من ٥٠٠",
+                "min": 0,
+                "max": 500
+              },
+              {
+                "value": "mid",
+                "label": "٥٠٠ – ١٥٠٠",
+                "min": 500,
+                "max": 1500
+              },
+              {
+                "value": "high",
+                "label": "أكثر من ١٥٠٠",
+                "min": 1500,
+                "max": null
+              }
+            ],
+            "i18n": {
+              "en": {
+                "title": "All products",
+                "priceBands": [
+                  {
+                    "label": "Under 500"
+                  },
+                  {
+                    "label": "500 – 1500"
+                  },
+                  {
+                    "label": "Over 1500"
+                  }
+                ]
+              }
+            }
           }
         }
       ]
@@ -217,21 +356,119 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "layan-app",
+          "type": "featured-collections",
+          "variant": "easyorders-circles",
           "settings": {
-            "page": "categories"
+            "title": "الأقسام",
+            "hideSubtitle": true,
+            "i18n": {
+              "en": {
+                "title": "Categories"
+              }
+            }
+          }
+        },
+        {
+          "type": "dawn-shop",
+          "settings": {
+            "title": "كل المنتجات",
+            "priceBands": [
+              {
+                "value": "low",
+                "label": "أقل من ٥٠٠",
+                "min": 0,
+                "max": 500
+              },
+              {
+                "value": "mid",
+                "label": "٥٠٠ – ١٥٠٠",
+                "min": 500,
+                "max": 1500
+              },
+              {
+                "value": "high",
+                "label": "أكثر من ١٥٠٠",
+                "min": 1500,
+                "max": null
+              }
+            ],
+            "i18n": {
+              "en": {
+                "title": "All products",
+                "priceBands": [
+                  {
+                    "label": "Under 500"
+                  },
+                  {
+                    "label": "500 – 1500"
+                  },
+                  {
+                    "label": "Over 1500"
+                  }
+                ]
+              }
+            }
           }
         }
       ]
     },
     "pdp": {
       "pageGoal": "conversion",
-      "layoutHint": "product-detail",
       "sections": [
         {
-          "type": "layan-app",
+          "type": "dawn-product",
           "settings": {
-            "page": "product"
+            "storyTitle": "مكوّنات تعرف ماذا تفعل",
+            "storyText": "تركيبات مختارة لتناسب روتينك اليومي، من التنظيف إلى الترطيب.",
+            "storyImage": "/assets/themes/tpl-122-layan-beauty/ingredients.webp",
+            "relatedTitle": "يكمّل روتينك",
+            "accordions": [
+              {
+                "title": "طريقة الاستخدام",
+                "body": "اتبعي تعليمات العبوة، وجرّبي المنتج على مساحة صغيرة أول مرة."
+              },
+              {
+                "title": "الشحن والاسترجاع",
+                "body": "تكلفة الشحن وميعاد التوصيل بيظهروا قبل تأكيد الطلب. للاسترجاع تواصلي معنا برقم الطلب."
+              }
+            ],
+            "values": [
+              {
+                "title": "الدفع",
+                "text": "طرق الدفع المتاحة بتظهر في صفحة إتمام الطلب."
+              },
+              {
+                "title": "المساعدة",
+                "text": "محتارة في الدرجة؟ اكتبيلنا من صفحة التواصل قبل ما تطلبي."
+              }
+            ],
+            "i18n": {
+              "en": {
+                "storyTitle": "Ingredients with a purpose",
+                "storyText": "Formulas picked to suit your daily routine, from cleansing to moisture.",
+                "relatedTitle": "Complete your routine",
+                "accordions": [
+                  {
+                    "title": "How to use",
+                    "body": "Follow the directions on the pack, and patch test the first time."
+                  },
+                  {
+                    "title": "Shipping & returns",
+                    "body": "The shipping cost and delivery time are shown before you confirm. For a return, contact us with your order number."
+                  }
+                ],
+                "values": [
+                  {
+                    "title": "Payment",
+                    "text": "The available payment methods are shown at checkout."
+                  },
+                  {
+                    "title": "Help",
+                    "text": "Not sure about the shade? Write to us before you order."
+                  }
+                ]
+              }
+            }
           }
         }
       ]
@@ -240,9 +477,22 @@
       "layoutHint": "sidebar-right",
       "sections": [
         {
-          "type": "layan-app",
+          "type": "cart-items",
+          "variant": "standard",
           "settings": {
-            "page": "cart"
+            "title": "سلة التسوّق",
+            "i18n": {
+              "en": {
+                "title": "Your cart"
+              }
+            }
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "minimal",
+          "settings": {
+            "showTrustRow": false
           }
         }
       ]
@@ -253,8 +503,14 @@
           "type": "checkout-form"
         },
         {
+          "type": "payment"
+        },
+        {
           "type": "order-summary",
-          "variant": "minimal"
+          "variant": "minimal",
+          "settings": {
+            "showTrustRow": false
+          }
         }
       ]
     },
@@ -262,19 +518,6 @@
       "sections": [
         {
           "type": "order-confirmation"
-        }
-      ]
-    },
-    "contact": {
-      "pageGoal": "support",
-      "title": "تواصلي معنا",
-      "sections": [
-        {
-          "type": "contact-form",
-          "settings": {
-            "title": "تواصلي معنا",
-            "subtitle": "فريق ليان جاهز يساعدك في اختيار الروتين أو الدرجة المناسبة."
-          }
         }
       ]
     },
@@ -286,25 +529,72 @@
           "type": "info-content",
           "settings": {
             "badge": "عن ليان",
-            "title": "جمال من أرضنا",
-            "subtitle": "حكايات الورد والعود والحناء، ونصائح عناية تناسب بشرتنا ومناخنا.",
-            "body": "ليان متجر تجميل سعودي يقدّم منتجات عناية ومكياج وعطور مختارة بعناية، مع جلسات مكياج في الرياض وجدة وتوصيل سريع داخل المملكة.",
-            "contentAlign": "start"
+            "title": "جمال يشبهك",
+            "subtitle": "مكياج وعناية وعطور مختارة بعناية.",
+            "body": "ليان بتختار منتجات تناسب البشرة والمناخ والروتين اليومي، وبتشرح لك كل منتج ببساطة: لمين، وإمتى، وإزاي.\n\nلو محتارة بين درجتين أو منتجين، اكتبيلنا ونساعدك.",
+            "contentAlign": "start",
+            "i18n": {
+              "en": {
+                "badge": "About Layan",
+                "title": "Beauty that looks like you",
+                "subtitle": "Makeup, skincare and fragrance, chosen with care.",
+                "body": "Layan picks products that suit the skin, the climate and the daily routine, and explains each one simply: who it is for, when and how.\n\nTorn between two shades or products? Write to us and we will help."
+              }
+            }
+          }
+        }
+      ]
+    },
+    "contact": {
+      "pageGoal": "support",
+      "title": "تواصلي معنا",
+      "sections": [
+        {
+          "type": "info-content",
+          "variant": "marketplace-simple",
+          "settings": {
+            "badge": "تواصل",
+            "title": "تواصلي معنا",
+            "subtitle": "نساعدك في اختيار الروتين أو الدرجة المناسبة.",
+            "body": "رقم المتجر وبريده وعنوانه موجودين في آخر الصفحة.\n\nلو بتسألي عن طلب، ابعتي لنا رقمه.",
+            "contentAlign": "start",
+            "i18n": {
+              "en": {
+                "badge": "Contact",
+                "title": "Contact us",
+                "subtitle": "We can help you pick a routine or a shade.",
+                "body": "The store phone, email and address are at the bottom of this page.\n\nAsking about an order? Send us its number."
+              }
+            }
           }
         }
       ]
     },
     "shipping": {
       "pageGoal": "trust",
-      "title": "الشحن والدفع",
+      "title": "الشحن والاسترجاع",
       "sections": [
         {
-          "type": "layan-app",
+          "type": "info-content",
+          "variant": "marketplace-simple",
           "settings": {
-            "page": "shipping"
+            "badge": "الشحن",
+            "title": "الشحن والاسترجاع",
+            "subtitle": "تكلفة الشحن بتظهر قبل تأكيد الطلب.",
+            "body": "بعد تأكيد الطلب بنجهّزه وبنتواصل معاكِ بميعاد التوصيل.\n\nللاسترجاع، تواصلي معنا برقم الطلب، بشرط إن المنتج مقفول وفي حالته الأصلية.",
+            "contentAlign": "start",
+            "i18n": {
+              "en": {
+                "badge": "Shipping",
+                "title": "Shipping & returns",
+                "subtitle": "The shipping cost is shown before you confirm.",
+                "body": "Once you confirm, we prepare the order and contact you with a delivery time.\n\nTo return an item, contact us with the order number, provided it is sealed and in its original condition."
+              }
+            }
           }
         }
       ]
     }
-  }
+  },
+  "customCss": ".storefront-shell>footer{background:hsl(var(--primary));--color-foreground:hsl(var(--background));--color-muted-foreground:hsl(var(--background)/.75);--color-muted:hsl(var(--background)/.12);--color-border:hsl(var(--background)/.18)} .storefront-shell main section.bg-white{background:transparent} .storefront-shell main section.bg-neutral-900{align-items:center} .storefront-shell main section.bg-neutral-900 a{border-radius:var(--button-radius);background:hsl(var(--background));color:hsl(var(--foreground));border-color:transparent} .storefront-shell main section.bg-neutral-900:has(p.mb-3){align-items:flex-end} .storefront-shell main section.bg-neutral-900:has(p.mb-3)>.bg-black\\/40{display:none} .storefront-shell main section.bg-neutral-900:has(p.mb-3)>.z-10{width:min(86vw,27rem);padding:6.5rem 2.5rem 3rem;border-radius:999px 999px 0 0;background:hsl(var(--background));color:hsl(var(--foreground))} .storefront-shell main section.bg-neutral-900:has(p.mb-3)>.z-10 p{color:hsl(var(--muted-foreground))} .storefront-shell main section.bg-neutral-900:has(p.mb-3)>.z-10 h1{font-size:clamp(1.9rem,3vw,2.6rem);line-height:1.35} .storefront-shell main section.bg-neutral-900:has(p.mb-3)>.z-10 a{background:hsl(var(--primary));color:hsl(var(--primary-foreground))} .storefront-shell .impact-split{background:hsl(var(--secondary));border-top:0} .storefront-shell .impact-split-image{border-radius:1.5rem} .storefront-shell .impact-split-image.is-secondary{border-color:hsl(var(--secondary));border-radius:1.5rem} .storefront-shell :is(.dawn-section,.dawn-shop,.dawn-pdp){--dawn-ink:hsl(var(--foreground));--dawn-ink-soft:hsl(var(--muted-foreground));--dawn-line:hsl(var(--border));--dawn-surface:hsl(var(--secondary));--dawn-blue:hsl(var(--accent));--dawn-black-badge:hsl(var(--primary));--dawn-radius:var(--button-radius);--dawn-gap:16px;--dawn-font:var(--font-sans)} .storefront-shell .dawn-section{font-family:var(--font-sans);padding-block:48px} .storefront-shell :is(.dawn-h2,.dawn-shop__title,.dawn-pdp__title,.dawn-pdp__story-title){font-weight:600} .storefront-shell .dawn-h2{font-size:28px} .storefront-shell :is(.dawn-card__media,.dawn-pdp__media-item){border-radius:1rem} .storefront-shell .dawn-pdp__story{border-radius:1.5rem;overflow:hidden} .storefront-shell :is(.dawn-pdp__option-btn,.dawn-pdp__stepper,.dawn-sort select){border-radius:var(--button-radius)} .storefront-shell :is(.dawn-section,.dawn-shop,.dawn-pdp){background:transparent} .storefront-shell :is(.dawn-pdp__option-btn:not(.is-active),.dawn-sort select){background:hsl(var(--card))} @media (max-width:767px){.storefront-shell .impact-split-copy{padding-inline:16px}}"
 }

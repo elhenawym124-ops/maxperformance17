@@ -2,6 +2,7 @@
 import type { ThemePreviewDataset, ThemePreviewCategory, ThemePreviewProduct } from './themePreviewData';
 import { AZIMUTH_CATEGORIES, AZIMUTH_PRODUCTS } from '../sections/azimuth/azimuthData';
 import { RUFF_CATEGORIES, RUFF_PRODUCTS } from '../sections/ruff/ruffData';
+import { SPARK_CATALOG } from './sparkPreviewData';
 
 const unsplash = (id: string, w = 800) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
 
@@ -2662,8 +2663,11 @@ export const resolveArchetypeCatalog = (themeId: string): ArchetypeCatalog => {
     if (catalog) return catalog;
   }
 
-  // tpl-051 is the Layan beauty reference clone, so its native cart/checkout
-  // preview data must use skincare products instead of the Sadou furniture set.
+  // The ids of tpl-041 and tpl-051 still say mobiles and furniture, but the themes are
+  // SPARK fashion and Layan beauty.
+  if (tid.startsWith('tpl-041')) {
+    return SPARK_CATALOG;
+  }
   if (tid.startsWith('tpl-051') || tid.includes('sadou')) {
     return BEAUTY_SKINCARE_CATALOG;
   }

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useProducts } from "../../hooks/useProducts";
 import { getVariantAttributes } from "../../utils/variants";
-import { DawnProductCard, readDawnSetting } from "./DawnProductCard";
+import { DawnProductCard, readDawnSetting, useDawnText } from "./DawnProductCard";
 import "./dawn.css";
 
 type DawnShopProps = {
@@ -87,15 +87,16 @@ const closeDetails = (event: React.MouseEvent<HTMLButtonElement>) => {
 };
 
 export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
+  const { dir, t } = useDawnText();
   const [searchParams] = useSearchParams();
   const categoryParam = (searchParams.get("category") || "").trim().toLowerCase();
   const filterKey = readDawnSetting(settings, "filterAttributeKey", "Color");
   const filterLabel = readDawnSetting(
     settings,
     "filterAttributeLabel",
-    filterKey === "Color" ? "اللون" : filterKey,
+    filterKey === "Color" ? t("اللون", "Color") : filterKey,
   );
-  const shopTitle = readDawnSetting(settings, "title", "كل المنتجات");
+  const shopTitle = readDawnSetting(settings, "title", t("كل المنتجات", "All products"));
   const categoryTitles = useMemo(() => readCategoryTitles(settings), [settings]);
   const priceBands = useMemo(() => readPriceBands(settings), [settings]);
 
@@ -199,24 +200,24 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
     : shopTitle;
 
   return (
-    <div className="dawn-shop" dir="rtl">
+    <div className="dawn-shop" dir={dir}>
       <div className="dawn-wrap">
         <h1 className="dawn-shop__title">{title}</h1>
 
         <div className="dawn-shop__toolbar">
           <div className="dawn-filters">
-            <span className="dawn-filters__label">فلتر:</span>
+            <span className="dawn-filters__label">{t("فلتر:", "Filter:")}</span>
 
             <details className="dawn-filter">
               <summary>
-                <span>التوفر</span>
+                <span>{t("التوفر", "Availability")}</span>
                 <Chevron />
               </summary>
               <div className="dawn-filter__panel">
                 {[
-                  ["all", "الكل"],
-                  ["in", "متوفر"],
-                  ["out", "غير متوفر"],
+                  ["all", t("الكل", "All")],
+                  ["in", t("متوفر", "In stock")],
+                  ["out", t("غير متوفر", "Out of stock")],
                 ].map(([value, label]) => (
                   <button
                     key={value}
@@ -235,7 +236,7 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
 
             <details className="dawn-filter">
               <summary>
-                <span>السعر</span>
+                <span>{t("السعر", "Price")}</span>
                 <Chevron />
               </summary>
               <div className="dawn-filter__panel">
@@ -247,7 +248,7 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
                     closeDetails(event);
                   }}
                 >
-                  الكل
+                  {t("الكل", "All")}
                 </button>
                 {priceBands.map((band) => (
                   <button
@@ -279,7 +280,7 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
                     closeDetails(event);
                   }}
                 >
-                  الكل
+                  {t("الكل", "All")}
                 </button>
                 {colors.map((value) => (
                   <button
@@ -299,20 +300,20 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
           </div>
 
           <div className="dawn-sort">
-            <span className="dawn-sort__label">ترتيب حسب:</span>
+            <span className="dawn-sort__label">{t("ترتيب حسب:", "Sort by:")}</span>
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as SortValue)}
-              aria-label="ترتيب المنتجات"
+              aria-label={t("ترتيب المنتجات", "Sort products")}
             >
-              <option value="featured">المميز</option>
-              <option value="best">الأكثر مبيعًا</option>
-              <option value="az">أبجديًا، أ-ي</option>
-              <option value="price-asc">السعر، من الأقل للأعلى</option>
-              <option value="price-desc">السعر، من الأعلى للأقل</option>
+              <option value="featured">{t("المميز", "Featured")}</option>
+              <option value="best">{t("الأكثر مبيعًا", "Best selling")}</option>
+              <option value="az">{t("أبجديًا، أ-ي", "Alphabetically")}</option>
+              <option value="price-asc">{t("السعر، من الأقل للأعلى", "Price, low to high")}</option>
+              <option value="price-desc">{t("السعر، من الأعلى للأقل", "Price, high to low")}</option>
             </select>
             <span className="dawn-shop__count">
-              {filtered.length} {filtered.length === 1 ? "منتج" : "منتج"}
+              {filtered.length} {t("منتج", "products")}
             </span>
           </div>
         </div>
@@ -336,13 +337,13 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
             </ul>
 
             {totalPages > 1 ? (
-              <nav className="dawn-pagination" aria-label="تصفح الصفحات">
+              <nav className="dawn-pagination" aria-label={t("تصفح الصفحات", "Pages")}>
                 <button
                   type="button"
                   className="dawn-pagination__btn"
                   onClick={() => setPage(Math.max(1, currentPage - 1))}
                   disabled={currentPage === 1}
-                  aria-label="السابق"
+                  aria-label={t("السابق", "Previous")}
                 >
                   <Arrow dir="prev" />
                 </button>
@@ -365,7 +366,7 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
                   className="dawn-pagination__btn"
                   onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
                   disabled={currentPage === totalPages}
-                  aria-label="التالي"
+                  aria-label={t("التالي", "Next")}
                 >
                   <Arrow dir="next" />
                 </button>
@@ -373,7 +374,9 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
             ) : null}
           </>
         ) : (
-          <p className="dawn-shop__empty">مفيش منتجات مطابقة للفلاتر دي.</p>
+          <p className="dawn-shop__empty">
+            {t("مفيش منتجات مطابقة للفلاتر دي.", "No products match these filters.")}
+          </p>
         )}
       </div>
     </div>

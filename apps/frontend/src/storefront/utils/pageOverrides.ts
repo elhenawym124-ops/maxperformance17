@@ -20,6 +20,10 @@ export type StorefrontPageOverrides = Partial<
   Record<StorefrontPageKey, StorefrontPageConfig>
 >;
 
+// Full-page demo snapshots removed with their fake cart and checkout. Pages saved with one fall
+// back to the theme's own page.
+const REMOVED_SECTION_TYPES = new Set(["spark-app", "layan-app"]);
+
 const PAGE_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -66,11 +70,18 @@ const normalizePageConfig = (value: unknown): StorefrontPageConfig | null => {
     return null;
   }
 
-  const sections = value["sections"]
+  const savedSections = value["sections"]
     .map((section) => normalizeSectionEntry(section))
     .filter(
       (section): section is string | StorefrontSectionConfig => Boolean(section),
     );
+  const sections = savedSections.filter(
+    (section) =>
+      !REMOVED_SECTION_TYPES.has(typeof section === "string" ? section : section.type),
+  );
+  if (sections.length === 0 && savedSections.length > 0) {
+    return null;
+  }
 
   const layoutHint =
     typeof value["layoutHint"] === "string" && value["layoutHint"].trim()
