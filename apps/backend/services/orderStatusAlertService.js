@@ -2087,6 +2087,7 @@ module.exports = {
   validateStatusAlertSettings,
   isStatusAlertEnabled,
   isNewOrderAlertEnabled,
+  formatAlertMoney,
   buildNewOrderMessages,
   getStatusAlertSettings,
   getSettingsPageContext,
