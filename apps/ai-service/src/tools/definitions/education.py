@@ -5,6 +5,7 @@ from typing import Any
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field, model_validator
 
+from src.pipeline.agent_scope import asking_user
 from src.tools import education_tools
 
 
@@ -123,6 +124,30 @@ class DemoDayUpdateInput(BaseModel):
     status: str | None = Field(default=None, description="SCHEDULED / IN_PROGRESS / COMPLETED / CANCELLED — الإلغاء = CANCELLED (اختياري)")
     description: str | None = Field(default=None, description="وصف جديد (اختياري)")
     notes: str | None = Field(default=None, description="ملاحظات جديدة (اختياري)")
+
+
+class DemoLeadWorkloadInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    user_id: str = Field(default="", description="Signed-in supervisor user id (auto-injected)")
+
+
+class DemoLeadAssignInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    user_id: str = Field(default="", description="Signed-in supervisor user id (auto-injected)")
+    from_employee: str = Field(default="", description="اسم أو id الموظف المنقول منه كل الليدز المفتوحة (اختياري)")
+    to_employees: list[str] = Field(
+        default_factory=list,
+        description="أسماء أو ids الموظفين المستلمين للتعيين أو النقل (اختياري)",
+    )
+    lead_ids: list[str] = Field(
+        default_factory=list,
+        description="ليدز بعينها من unassignedLeads[].leadId — مع to_employees بس (اختياري)",
+    )
+    count: int | None = Field(
+        default=None, ge=1, le=100,
+        description="عدد الليدز (1–100)، الأقدم الأول — مع to_employees بس (اختياري)",
+    )
+    approved: bool = Field(default=False, description="موافقة المشرف (platform-injected عند تنفيذ الاعتماد)")
 
 
 async def education_info(input_data: InfoInput) -> dict[str, Any]:
@@ -263,6 +288,65 @@ async def education_demo_day_update(input_data: DemoDayUpdateInput) -> dict[str,
         description=input_data.description,
         notes=input_data.notes,
     )
+
+
+async def education_demo_lead_workload(input_data: DemoLeadWorkloadInput) -> dict[str, Any]:
+    """Workload of the Demo Day lead team plus the leads nobody owns yet."""
+    asker = asking_user()
+    if not asker:
+        return {
+            "success": False,
+            "error": "SIGN_IN_REQUIRED",
+            "message": "أرقام فريق الديمو داي متاحة للمشرف من حسابه بس.",
+        }
+    return await education_tools.demo_lead_workload(input_data.company_id, asker[0])
+
+
+async def education_demo_lead_assign(input_data: DemoLeadAssignInput) -> dict[str, Any]:
+    """Distribute, assign or move Demo Day leads (supervisor, approved)."""
+    asker = asking_user()
+    user_id = asker[0] if asker else ""
+    if not user_id and input_data.approved:
+        user_id = str(input_data.user_id or "").strip()
+    if not user_id:
+        return {
+            "success": False,
+            "error": "SIGN_IN_REQUIRED",
+            "message": "توزيع الليدز متاح للمشرف من حسابه بس.",
+        }
+    return await education_tools.assign_demo_leads(
+        input_data.company_id,
+        user_id,
+        from_employee=input_data.from_employee,
+        to_employees=input_data.to_employees,
+        lead_ids=input_data.lead_ids,
+        count=input_data.count,
+    )
+
+
+education_demo_lead_workload_tool = FunctionTool(
+    name="education_demo_lead_workload",
+    description=(
+        "(للمشرف فقط — مش لولي الأمر) توزيع ليدز الديمو داي على الموظفين: "
+        "عدد الليدز المفتوحة لكل موظف والليدز اللي لسه مش مع حد (من غير أرقام تليفونات) "
+        "ومدى تفعيل التوزيع التلقائي. استخدمها قبل أي تعيين أو نقل."
+    ),
+    func=education_demo_lead_workload,
+    input_model=DemoLeadWorkloadInput,
+)
+
+education_demo_lead_assign_tool = FunctionTool(
+    name="education_demo_lead_assign",
+    description=(
+        "(للمشرف فقط — بيوقف على الموافقة) توزيع أو نقل ليدز الديمو داي. "
+        "من غير معاملات: توزيع الليدز غير المعيّنة حسب إعدادات المركز. "
+        "from_employee: نقل كل ليدز موظف مفتوحة لزملائه. "
+        "to_employees: تعيين الليدز غير المعيّنة لموظفين بالتساوي (يدور على الاسم أو الـ id). "
+        "لو رجعت matches يبقى الاسم مش واضح: اسأل المشرف يقصد مين وابعت الـ id."
+    ),
+    func=education_demo_lead_assign,
+    input_model=DemoLeadAssignInput,
+)
 
 
 education_branches_list_tool = FunctionTool(
@@ -662,6 +746,8 @@ __all_tools__ = [
     demo_day_list_tool,
     demo_day_create_tool,
     demo_day_update_tool,
+    education_demo_lead_workload_tool,
+    education_demo_lead_assign_tool,
     education_funnel_stats_tool,
     education_notification_rules_read_tool,
     education_notification_logs_tool,

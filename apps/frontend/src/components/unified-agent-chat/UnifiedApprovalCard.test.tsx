@@ -149,6 +149,17 @@ describe("what the card says before approval", () => {
     expect(screen.getByText(/ماطلبوش من 30 يوم/)).toBeTruthy();
   });
 
+  it("names the employees of a lead distribution instead of their ids", () => {
+    show("education_demo_lead_assign", {
+      plan_summary: "توزيع 5 ليدز على منى (3) وعلي (2)",
+      to_employees: ["usr_mona", "usr_ali"],
+      lead_ids: ["DEMO_REQUEST:r1"],
+      user_id: "usr_boss",
+    });
+    expect(screen.getByText("توزيع 5 ليدز على منى (3) وعلي (2)")).toBeTruthy();
+    expect(screen.queryByText(/usr_|DEMO_REQUEST/)).toBeNull();
+  });
+
   it("shows fields it has no name for, and never a password", () => {
     show("order_cancel", { order_number: "10482", customer_phone: "555-0100", odd_field: "قيمة", password: "s3cret" });
     for (const text of ["10482", "555-0100", "odd_field", "قيمة"]) expect(screen.getByText(text)).toBeTruthy();

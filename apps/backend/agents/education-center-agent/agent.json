@@ -40,6 +40,8 @@
     "education_demo_day_list",
     "education_demo_day_create",
     "education_demo_day_update",
+    "education_demo_lead_workload",
+    "education_demo_lead_assign",
     "handoff_to_agent",
     "knowledge_search",
     "web_fetch"
@@ -62,7 +64,8 @@
       "education_schedule_session",
       "education_cancel_session",
       "education_demo_day_create",
-      "education_demo_day_update"
+      "education_demo_day_update",
+      "education_demo_lead_assign"
     ],
     "approvalCode": false,
     "merchantChannels": ["DASHBOARD", "WHATSAPP"]

@@ -10,7 +10,7 @@ const { normalizeKind, loadLeadRecord, buildLeadFromRow, applyPointerUpdate } = 
 const { runWithCompanyLock } = require('./transaction');
 const { queueBulkAssignedEffects, queueAudit, runEffects } = require('./sideEffects');
 
-async function bulkAssignLeads(companyId, items = [], targetUserId = null, actor = null, prismaClient = null) {
+async function bulkAssignLeads(companyId, items = [], targetUserId = null, actor = null, prismaClient = null, options = {}) {
   const prisma = prismaClient || sharedDatabase.getSharedPrismaClient();
   if (!Array.isArray(items)) {
     const err = new Error('items must be an array');
@@ -88,6 +88,10 @@ async function bulkAssignLeads(companyId, items = [], targetUserId = null, actor
         continue;
       }
       const lead = buildLeadFromRow(item.kind, item.recordId, row);
+      if (options?.onlyUnassigned && lead.assignedToId) {
+        skipped.push({ ...item, reason: 'already_assigned' });
+        continue;
+      }
       let assignee = targetUser;
       let result = null;
       if (!assignee) {

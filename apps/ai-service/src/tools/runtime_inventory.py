@@ -79,6 +79,8 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "education_package_create",
         "education_package_update",
         "education_package_update_price",
+        "education_demo_lead_workload",
+        "education_demo_lead_assign",
         "facebook_ad_account_connect",
         "facebook_ad_bulk_action",
         "workspace_app_manage",
@@ -106,6 +108,8 @@ OWNER_WHATSAPP_TOOLS: frozenset[str] = frozenset({"save_owner_knowledge"})
 # signed in (the dashboard and the apps) or linked their phone. An allowlist, as above.
 SIGNED_IN_CHANNELS: frozenset[str] = frozenset({"dashboard", "merchant"})
 SIGNED_IN_USER_TOOLS: frozenset[str] = frozenset({"my_companies_read"})
+# Also need to know who is asking, but belong to one agent's job: a linked owner's other agents never get them.
+ASKER_ONLY_TOOLS: frozenset[str] = frozenset({"education_demo_lead_workload", "education_demo_lead_assign"})
 
 
 def signed_in_user(ctx: Any) -> str | None:
@@ -267,6 +271,8 @@ def merge_role_shipping_tools(
         "education_package_update",
         "education_package_update_price",
         "education_demo_day_request",
+        "education_demo_lead_workload",
+        "education_demo_lead_assign",
     ):
         if edu_shipped_tool in role_granted and edu_shipped_tool not in canonical_set:
             _add(tools, edu_shipped_tool)

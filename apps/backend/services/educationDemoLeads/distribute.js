@@ -10,6 +10,16 @@ const { applyPointerUpdate } = require('./leads');
 const { runWithCompanyLock } = require('./transaction');
 const { queueSupervisorUnassignedAlert, runEffects } = require('./sideEffects');
 
+function hasDistributionPool(config) {
+  return (
+    (config.assigneeUserIds || []).length > 0 ||
+    Object.values(config.branchAssignees || {}).some((list) => Array.isArray(list) && list.length > 0) ||
+    (config.rules || []).some((rule) => Array.isArray(rule.assigneeUserIds) && rule.assigneeUserIds.length > 0) ||
+    (config.eligibleRoles || []).length > 0 ||
+    (config.fallbackMode === 'SUPERVISOR' && (config.supervisorUserIds || []).length > 0)
+  );
+}
+
 async function distributeUnassignedLeads(companyId, prismaClient = null) {
   const prisma = prismaClient || sharedDatabase.getSharedPrismaClient();
   await ensureTablesExist(prisma);
@@ -19,13 +29,7 @@ async function distributeUnassignedLeads(companyId, prismaClient = null) {
     const config = await getDistributionConfig(companyId, tx);
     const staffList = await listEligibleStaff(companyId, tx, { ensureTables: false });
 
-    const hasAnyPool =
-      (config.assigneeUserIds || []).length > 0 ||
-      Object.values(config.branchAssignees || {}).some((list) => Array.isArray(list) && list.length > 0) ||
-      (config.rules || []).some((rule) => Array.isArray(rule.assigneeUserIds) && rule.assigneeUserIds.length > 0) ||
-      (config.eligibleRoles || []).length > 0 ||
-      (config.fallbackMode === 'SUPERVISOR' && (config.supervisorUserIds || []).length > 0);
-    if (!hasAnyPool) {
+    if (!hasDistributionPool(config)) {
       return { result: { distributedCount: 0, skippedCount: 0, reason: 'no_candidates' }, effects };
     }
 
@@ -145,4 +149,4 @@ async function distributeUnassignedLeads(companyId, prismaClient = null) {
 }
 
 
-module.exports = { distributeUnassignedLeads };
+module.exports = { distributeUnassignedLeads, hasDistributionPool };
