@@ -35,6 +35,7 @@ import {
   MarketplaceHeaderRenderedProvider,
 } from '../components/MarketplaceCategoryHeader';
 import { isMarketplaceAvenueTheme } from '../utils/marketplaceCategories';
+import { withEnglishSectionDefaults } from '../i18n/commerceCopy';
 import { resolveActivePageKeyFromPath } from './themeResolverCore';
 
 interface PageComposerProps {
@@ -757,11 +758,14 @@ export const PageComposer: React.FC<PageComposerProps> = ({
     pageSettings && typeof pageSettings['surfaceTone'] === 'string'
       ? String(pageSettings['surfaceTone']).trim().toLowerCase()
       : '';
-  const inheritedDirection =
-    typeof document !== 'undefined' &&
-    (document.documentElement.dir === 'ltr' || document.documentElement.dir === 'rtl')
-      ? document.documentElement.dir
-      : undefined;
+  // Same rule ThemeProvider uses for <html dir>. It sets that in an effect, after this render, so
+  // reading it first here would leave the page in the previous language's direction.
+  const localeDirection =
+    activeLocale === 'en' ? 'ltr' : activeTheme?.direction || activeTheme?.tokens?.typography?.direction;
+  const documentDirection = typeof document !== 'undefined' ? document.documentElement.dir : undefined;
+  const inheritedDirection = [localeDirection, documentDirection].find(
+    (direction) => direction === 'ltr' || direction === 'rtl',
+  );
 
   const getSectionId = (
     sectionEntry: string | StorefrontSectionConfig,
@@ -836,13 +840,22 @@ export const PageComposer: React.FC<PageComposerProps> = ({
       runtimeText?.shouldReplaceThemeBrand && typeof sectionEntry !== 'string'
         ? sanitizeStorefrontSectionConfig(sectionEntry, runtimeText.replaceThemeBrandText)
         : sectionEntry;
-    const renderedSectionEntry =
+    const localizedSectionEntry =
       typeof brandSanitizedSectionEntry !== 'string' && brandSanitizedSectionEntry?.settings
         ? {
             ...brandSanitizedSectionEntry,
             settings: localizeSectionSettings(brandSanitizedSectionEntry.settings, activeLocale),
           }
         : brandSanitizedSectionEntry;
+    const localizedSettings =
+      typeof localizedSectionEntry === 'string' ? undefined : localizedSectionEntry?.settings;
+    const settingsWithDefaults = withEnglishSectionDefaults(sectionId, localizedSettings, activeLocale, activeTheme);
+    const renderedSectionEntry =
+      settingsWithDefaults === localizedSettings
+        ? localizedSectionEntry
+        : typeof localizedSectionEntry === 'string'
+          ? { type: localizedSectionEntry, settings: settingsWithDefaults }
+          : { ...localizedSectionEntry, settings: settingsWithDefaults };
     if (sectionId === 'container') {
       return (
         <TreeRenderer
@@ -1124,11 +1137,7 @@ export const PageComposer: React.FC<PageComposerProps> = ({
         pageConfig.settings['detailColumnsDirection'] === 'rtl')
         ? String(pageConfig.settings['detailColumnsDirection'])
         : undefined;
-    const contentDirection =
-      (typeof document !== 'undefined' &&
-      (document.documentElement.dir === 'ltr' || document.documentElement.dir === 'rtl')
-        ? document.documentElement.dir
-        : undefined) || undefined;
+    const contentDirection = inheritedDirection;
     const galleryIndex = findSectionIndex(['product-gallery'], 0);
     const infoIndex = findSectionIndex(
       ['product-info'],

@@ -1,4 +1,5 @@
 import React from "react";
+import { useBilingualCopy } from "../../i18n/commerceCopy";
 import TierProgressBanner from "../../components/TierProgressBanner";
 import { formatStorefrontCurrency } from "../../utils/currency";
 
@@ -77,6 +78,7 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
   isFittingRoomSummary,
   isSproutRoom,
 }) => {
+  const tr = useBilingualCopy();
   const totalsCardClassName = isWomenFashionSummary
     ? "space-y-2.5 rounded-[1.25rem] border border-[#ead8cf] bg-white/95 p-3.5 shadow-[0_16px_44px_-40px_rgba(107,33,49,0.1)]"
     : isFittingRoomSummary
@@ -128,7 +130,7 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
               }
             >
               {loyaltyFreeShipping && Number(shippingCost) > 0
-                ? "مجاني (مستوى الولاء)"
+                ? tr("مجاني (مستوى الولاء)", "Free (loyalty level)")
                 : resolvedShippingValueText}
             </span>
           </div>
@@ -136,7 +138,7 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
         {loyaltyDiscount > 0 ? (
           <div className="flex justify-between text-foreground">
             <span className="text-[#6f6455]">
-              {tiersEnabled ? "خصم مستوى " : ""}
+              {tiersEnabled ? tr("خصم مستوى ", "Loyalty discount ") : ""}
               <span className="tabular-nums">{loyaltyDiscountPercent}</span>%
             </span>
             <span className="text-emerald-600 font-mono tabular-nums">
@@ -147,7 +149,7 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
         {voucherDiscount > 0 ? (
           <div className="flex justify-between text-foreground">
             <span className="text-[#6f6455]">
-              خصم الكوبون ({tierProgress?.activeVoucher?.percent}%)
+              {tr("خصم الكوبون", "Voucher discount")} ({tierProgress?.activeVoucher?.percent}%)
             </span>
             <span className="text-emerald-600 font-mono tabular-nums">
               -{formatStorefrontCurrency(voucherDiscount, currency)}
@@ -157,7 +159,7 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
         {couponDiscount > 0 ? (
           <div className="flex justify-between text-foreground">
             <span className="text-[#6f6455]">
-              {activeCoupon?.name || activeCoupon?.code || "كوبون"}
+              {activeCoupon?.name || activeCoupon?.code || tr("كوبون", "Coupon")}
             </span>
             <span className="text-emerald-600 font-mono tabular-nums">
               -{formatStorefrontCurrency(couponDiscount, currency)}
@@ -167,7 +169,7 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
         {storePromotionDiscount > 0 ? (
           <div className="flex justify-between text-foreground">
             <span className="text-[#6f6455]">
-              {storePromotionTier?.label || "عرض الكمية"}
+              {storePromotionTier?.label || tr("عرض الكمية", "Quantity offer")}
             </span>
             <span className="text-emerald-600 font-mono tabular-nums">
               -{formatStorefrontCurrency(storePromotionDiscount, currency)}
@@ -180,7 +182,7 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
             <span className="inline-flex items-center gap-1.5 text-[#6f6455]">
               <span>🏷️</span>
               <span>
-                خصم الدفع الإلكتروني ({walletDiscountPercent}%)
+                {tr("خصم الدفع الإلكتروني", "Online payment discount")} ({walletDiscountPercent}%)
               </span>
             </span>
             <span className="text-emerald-600 font-mono tabular-nums">
@@ -196,11 +198,11 @@ export const OrderSummaryTotalsCard: React.FC<OrderSummaryTotalsCardProps> = ({
             <span className="flex items-center gap-1 font-medium">
               <span>🎁</span>
               <span>
-                خصم {walletDiscountPercent}% بالدفع الإلكتروني
+                {tr(`خصم ${walletDiscountPercent}% بالدفع الإلكتروني`, `${walletDiscountPercent}% off when you pay online`)}
               </span>
             </span>
             <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
-              وفر{" "}
+              {tr("وفر", "Save")}{" "}
               {formatStorefrontCurrency(
                 ((Number(subtotal) || 0) * walletDiscountPercent) / 100,
                 currency,

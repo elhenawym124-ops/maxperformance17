@@ -132,7 +132,7 @@ export const CartItemsHeader: React.FC<CartItemsHeaderProps> = ({
                 : isCommandCart
                   ? 'وحدات للمراجعة'
                   : isEnglish
-                    ? 'items'
+                    ? (displayEntriesCount === 1 ? 'item' : 'items')
                     : 'منتجات'}
         </span>
       </div>

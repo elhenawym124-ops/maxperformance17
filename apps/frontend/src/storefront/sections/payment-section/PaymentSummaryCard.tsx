@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBilingualCopy } from '../../i18n/commerceCopy';
 import TierProgressBanner from '../../components/TierProgressBanner';
 import { formatStorefrontCurrency } from '../../utils/currency';
 
@@ -87,6 +88,7 @@ export const PaymentSummaryCard: React.FC<PaymentSummaryCardProps> = ({
   isMarketPayment,
   hasNaturePaymentTone,
 }) => {
+  const tr = useBilingualCopy();
   return (
     <>
       {showSummaryCard ? (
@@ -125,7 +127,7 @@ export const PaymentSummaryCard: React.FC<PaymentSummaryCardProps> = ({
           {loyaltyDiscount > 0 ? (
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">
-                {tiersEnabled ? 'خصم مستوى ' : ''}
+                {tiersEnabled ? tr('خصم مستوى ', 'Loyalty discount ') : ''}
                 <span className="tabular-nums">{loyaltyDiscountPercent}%</span>
               </span>
               <span className="font-medium text-emerald-600 tabular-nums">
@@ -136,7 +138,7 @@ export const PaymentSummaryCard: React.FC<PaymentSummaryCardProps> = ({
           {voucherDiscount > 0 ? (
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">
-                خصم الكوبون (<span className="tabular-nums">{tierProgress?.activeVoucher?.percent}%</span>)
+                {tr('خصم الكوبون', 'Voucher discount')} (<span className="tabular-nums">{tierProgress?.activeVoucher?.percent}%</span>)
               </span>
               <span className="font-medium text-emerald-600 tabular-nums">
                 -{formatStorefrontCurrency(voucherDiscount, currency)}
@@ -146,7 +148,7 @@ export const PaymentSummaryCard: React.FC<PaymentSummaryCardProps> = ({
           {couponDiscount > 0 ? (
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">
-                {activeCoupon?.name || activeCoupon?.code || 'كوبون'}
+                {activeCoupon?.name || activeCoupon?.code || tr('كوبون', 'Coupon')}
               </span>
               <span className="font-medium text-emerald-600 tabular-nums">
                 -{formatStorefrontCurrency(couponDiscount, currency)}
@@ -156,7 +158,7 @@ export const PaymentSummaryCard: React.FC<PaymentSummaryCardProps> = ({
           {walletDiscount > 0 && showWalletDiscountBadge ? (
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">
-                خصم الدفع الإلكتروني (<span className="tabular-nums">{walletDiscountPercent}%</span>)
+                {tr('خصم الدفع الإلكتروني', 'Online payment discount')} (<span className="tabular-nums">{walletDiscountPercent}%</span>)
               </span>
               <span className="font-medium text-emerald-600 tabular-nums">
                 -{formatStorefrontCurrency(walletDiscount, currency)}
@@ -209,12 +211,15 @@ export const PaymentSummaryCard: React.FC<PaymentSummaryCardProps> = ({
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#8b5f59]">
-                آخر مراجعة
+                {tr('آخر مراجعة', 'Final review')}
               </p>
               <p className="text-sm text-[#72545b]">
                 {trimmedGovernorate
-                  ? `الشحن إلى ${trimmedGovernorate} ظاهر قبل التأكيد.`
-                  : 'اختاري المحافظة لظهور الشحن قبل التأكيد.'}
+                  ? tr(
+                      `الشحن إلى ${trimmedGovernorate} ظاهر قبل التأكيد.`,
+                      `Shipping to ${trimmedGovernorate} is shown before you confirm.`,
+                    )
+                  : tr('اختاري المحافظة لظهور الشحن قبل التأكيد.', 'Choose a governorate to see shipping before you confirm.')}
               </p>
             </div>
             <div className="text-end">
@@ -244,13 +249,13 @@ export const PaymentSummaryCard: React.FC<PaymentSummaryCardProps> = ({
               </p>
             </div>
             <div className="rounded-[0.95rem] border border-[#f1dfdc] bg-[#fffaf8] px-2 py-2">
-              <p className="text-muted-foreground">الخصم</p>
+              <p className="text-muted-foreground">{tr('الخصم', 'Discount')}</p>
               <p className="mt-1 font-bold text-foreground tabular-nums">
                 {couponDiscount > 0
                   ? `-${formatStorefrontCurrency(couponDiscount, currency)}`
                   : walletDiscount > 0 && showWalletDiscountBadge
                     ? `-${formatStorefrontCurrency(walletDiscount, currency)}`
-                    : 'لا يوجد'}
+                    : tr('لا يوجد', 'None')}
               </p>
             </div>
           </div>

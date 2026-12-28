@@ -39,7 +39,7 @@ export const OrderConfirmationUpsell: React.FC<OrderConfirmationUpsellProps> = (
           : 'Light layers and accessories that stay close to the same boutique mood.'
         : prefersArabicCopy
         ? 'إضافات مناسبة للطلب الحالي لو حبيت تزود حاجة خفيفة.'
-        : 'Relevant add-ons that fit the order that was just created.'),
+        : 'A few extras that go well with your order.'),
     limit: settings?.recommendedLimit || 4,
     badge:
       settings?.recommendedBadge ||
@@ -53,7 +53,7 @@ export const OrderConfirmationUpsell: React.FC<OrderConfirmationUpsellProps> = (
           : 'Styling add-ons'
         : prefersArabicCopy
         ? 'اقتراحات بعد الطلب'
-        : 'Post-purchase upsell'),
+        : 'Picked for you'),
     ctaLabel:
       settings?.recommendedCtaLabel ||
       (isPcHub

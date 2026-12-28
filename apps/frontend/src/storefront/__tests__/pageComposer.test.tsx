@@ -299,6 +299,23 @@ describe('PageComposer layouts', () => {
     ]);
   });
 
+  it('uses the active language direction before <html dir> catches up', () => {
+    const previous = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      const { container } = render(
+        <PageComposer
+          pageConfig={{ sections: ['checkout-form', 'order-summary'] }}
+          layout="sidebar-right"
+          locale="en"
+        />,
+      );
+      expect(container.querySelector('aside')?.getAttribute('dir')).toBe('ltr');
+    } finally {
+      document.documentElement.dir = previous;
+    }
+  });
+
   it('stabilizes the expanded KHEMET buybox grid while product data hydrates', () => {
     const { container } = render(
       <PageComposer

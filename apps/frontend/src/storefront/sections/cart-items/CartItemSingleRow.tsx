@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBilingualCopy } from '../../i18n/commerceCopy';
 import QuantitySelector from '../../components/QuantitySelector';
 import { getCartItemQuantityRange } from '../../utils/quantityTierVariants';
 import StorefrontProductImage from '../../components/StorefrontProductImage';
@@ -51,6 +52,7 @@ export const CartItemSingleRow: React.FC<CartItemSingleRowProps> = ({
   updateQuantity,
   removeItem,
 }) => {
+  const tr = useBilingualCopy();
   const itemName = getItemName(entry.item);
   const attributeEntries = getAttributeEntries(entry.item.attributes);
 
@@ -140,7 +142,7 @@ export const CartItemSingleRow: React.FC<CartItemSingleRowProps> = ({
           ))}
           {entry.pricing.totalDiscount > 0 ? (
             <p className="mt-1 text-xs font-medium text-emerald-600">
-              تم تطبيق خصم الكمية
+              {tr('تم تطبيق خصم الكمية', 'Quantity discount applied')}
             </p>
           ) : null}
         </div>

@@ -343,7 +343,10 @@ export const useCheckout = () => {
           );
           window.location.href = response.data.sessionUrl;
         } else {
-          toast.error(response.error || 'فشل إنشاء جلسة الدفع.');
+          toast.error(
+            response.error ||
+              (prefersArabicCopy ? 'فشل إنشاء جلسة الدفع.' : 'We could not start the payment. Please try again.'),
+          );
         }
         return response;
       }

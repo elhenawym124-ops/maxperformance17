@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBilingualCopy } from '../../i18n/commerceCopy';
 import StorefrontProductImage from '../../components/StorefrontProductImage';
 import { formatStorefrontCurrency } from '../../utils/currency';
 import { getCartItemImageCandidates } from '../../utils/productImages';
@@ -41,6 +42,7 @@ export const CartItemOfferGroupRow: React.FC<CartItemOfferGroupRowProps> = ({
   getAttributeEntries,
   removeQuantityOfferGroup,
 }) => {
+  const tr = useBilingualCopy();
   return (
     <div key={entry.key} className={rowClassName}>
       <div className="space-y-3 md:col-span-2">
@@ -56,7 +58,7 @@ export const CartItemOfferGroupRow: React.FC<CartItemOfferGroupRowProps> = ({
                 : 'bg-primary/10 text-primary'
             }`}
           >
-            {isPharmacy ? 'عرض موفّر' : 'عرض الكمية'}
+            {isPharmacy ? tr('عرض موفّر', 'Saver offer') : tr('عرض الكمية', 'Quantity offer')}
           </span>
           <span
             className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
@@ -69,11 +71,11 @@ export const CartItemOfferGroupRow: React.FC<CartItemOfferGroupRowProps> = ({
                 : 'bg-secondary text-foreground'
             }`}
           >
-            {entry.group.selectedPieces} قطعة
+            {entry.group.selectedPieces} {tr('قطعة', 'pieces')}
           </span>
           {entry.group.freeShipping ? (
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-600">
-              شحن مجاني
+              {tr('شحن مجاني', 'Free shipping')}
             </span>
           ) : null}
         </div>
@@ -124,7 +126,7 @@ export const CartItemOfferGroupRow: React.FC<CartItemOfferGroupRowProps> = ({
                   </div>
                   <div className={isWomenFashionCart ? 'space-y-0.5' : 'space-y-1'}>
                     <p className="text-xs font-black text-foreground">
-                      القطعة {item.quantityOffer?.slotIndex || index + 1}
+                      {tr('القطعة', 'Piece')} {item.quantityOffer?.slotIndex || index + 1}
                     </p>
                     {attributeEntries.map(([key, value]) => (
                       <p key={key} className="text-xs text-muted-foreground">
@@ -132,7 +134,7 @@ export const CartItemOfferGroupRow: React.FC<CartItemOfferGroupRowProps> = ({
                       </p>
                     ))}
                     {item.quantity > 1 ? (
-                      <p className="text-xs text-muted-foreground">الكمية: {item.quantity}</p>
+                      <p className="text-xs text-muted-foreground">{tr('الكمية', 'Quantity')}: {item.quantity}</p>
                     ) : null}
                   </div>
                 </div>
@@ -146,7 +148,7 @@ export const CartItemOfferGroupRow: React.FC<CartItemOfferGroupRowProps> = ({
         <span className="mr-2 text-xs text-muted-foreground md:hidden">
           {priceLabel}:
         </span>
-        <span>عرض خاص</span>
+        <span>{tr('عرض خاص', 'Special offer')}</span>
       </div>
 
       <div className="text-sm text-foreground">
@@ -163,7 +165,7 @@ export const CartItemOfferGroupRow: React.FC<CartItemOfferGroupRowProps> = ({
         <span>{formatStorefrontCurrency(entry.group.subtotal, currency)}</span>
         {entry.group.totalDiscount > 0 ? (
           <p className="mt-1 text-xs font-medium text-emerald-600">
-            وفرت {formatStorefrontCurrency(entry.group.totalDiscount, currency)}
+            {tr('وفرت', 'You save')} {formatStorefrontCurrency(entry.group.totalDiscount, currency)}
           </p>
         ) : null}
       </div>

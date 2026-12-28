@@ -4,6 +4,7 @@ import { useCheckoutStore } from "../store/useCheckoutStore";
 import { useCartStore } from "../store/useCartStore";
 import { getStorefrontFreeShippingPromotion } from "../utils/marketplaceApps";
 import { useStorefrontSettings } from "./useStorefrontSettings";
+import { useBilingualCopy } from "../i18n/commerceCopy";
 
 interface UseCheckoutShippingQuoteOptions {
   shippingPromptText: string;
@@ -24,9 +25,14 @@ export const useCheckoutShippingQuote = ({
   noShippingChargeText,
   shippingErrorText,
   storefrontLoadingText,
-  quantityOfferFreeShippingText = "تم تفعيل الشحن المجاني بواسطة عرض الكميات.",
-  freeShippingThresholdText = "تم تفعيل الشحن المجاني للطلب ده.",
+  quantityOfferFreeShippingText: quantityOfferText,
+  freeShippingThresholdText: thresholdText,
 }: UseCheckoutShippingQuoteOptions) => {
+  const tr = useBilingualCopy();
+  const quantityOfferFreeShippingText =
+    quantityOfferText ?? tr("تم تفعيل الشحن المجاني بواسطة عرض الكميات.", "Your quantity offer includes free shipping.");
+  const freeShippingThresholdText =
+    thresholdText ?? tr("تم تفعيل الشحن المجاني للطلب ده.", "This order ships free.");
   const { formData } = useCheckoutStore();
   const { items, getSubtotal, hasQuantityOfferFreeShipping } = useCartStore();
   const { settings: storefrontSettings } = useStorefrontSettings();

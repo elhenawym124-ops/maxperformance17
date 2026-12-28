@@ -86,10 +86,9 @@ export const DEFAULT_CONVERSION_SUITE_SETTINGS = {
       "Show reassurance badges that align with your payment and fulfillment flow.",
     trustedBadgeItems:
       "Secure checkout, Visa & Mastercard, Cash on delivery, Easy returns",
-    cartUpsellBadge: "Upsell",
+    cartUpsellBadge: "Picked for you",
     cartUpsellTitle: "Continue building your order",
-    cartUpsellDescription:
-      "These storefront suggestions are powered by the conversion app inside the cart drawer.",
+    cartUpsellDescription: "Add a few extra picks before checkout.",
     postPurchaseUpsellBadge: "Post-purchase upsell",
     postPurchaseUpsellTitle: "Complete your order with one more pick",
     postPurchaseUpsellDescription:

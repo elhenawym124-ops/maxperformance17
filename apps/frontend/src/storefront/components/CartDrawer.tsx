@@ -657,14 +657,14 @@ const CartDrawer: React.FC = () => {
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-black text-primary">
-                          عرض كميات
+                          {isRTL ? 'عرض كميات' : 'Quantity offer'}
                         </span>
                         <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-foreground">
-                          {entry.group.selectedPieces} قطعة
+                          {entry.group.selectedPieces} {isRTL ? 'قطعة' : 'pieces'}
                         </span>
                         {entry.group.freeShipping ? (
                           <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-600">
-                            شحن مجاني
+                            {isRTL ? 'شحن مجاني' : 'Free shipping'}
                           </span>
                         ) : null}
                       </div>
@@ -705,7 +705,7 @@ const CartDrawer: React.FC = () => {
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center justify-between gap-3">
                             <p className="text-xs font-black text-foreground">
-                              القطعة {item.quantityOffer?.slotIndex || index + 1}
+                              {isRTL ? 'القطعة' : 'Piece'} {item.quantityOffer?.slotIndex || index + 1}
                             </p>
                             <p className="text-xs font-semibold text-foreground">
                               {formatStorefrontCurrency(pricing.lineSubtotal, currency)}
@@ -717,7 +717,7 @@ const CartDrawer: React.FC = () => {
                             </p>
                           ))}
                           {item.quantity > 1 ? (
-                            <p className="text-xs text-muted-foreground">الكمية: {item.quantity}</p>
+                            <p className="text-xs text-muted-foreground">{isRTL ? 'الكمية' : 'Quantity'}: {item.quantity}</p>
                           ) : null}
                         </div>
                       </div>
@@ -726,7 +726,7 @@ const CartDrawer: React.FC = () => {
 
                   <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                     <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground">إجمالي العرض</p>
+                      <p className="text-xs text-muted-foreground">{isRTL ? 'إجمالي العرض' : 'Offer total'}</p>
                       <p className="text-sm font-black text-foreground">
                         {formatStorefrontCurrency(entry.group.subtotal, currency)}
                       </p>
@@ -885,7 +885,7 @@ const CartDrawer: React.FC = () => {
             </div>
             {storePromotionDiscount > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-green-700 dark:text-green-400 font-medium">{storePromotionTier?.label || 'عرض الكمية'}</span>
+                <span className="text-green-700 dark:text-green-400 font-medium">{storePromotionTier?.label || (isRTL ? 'عرض الكمية' : 'Quantity offer')}</span>
                 <span className="text-green-700 dark:text-green-400 font-semibold">
                   -{formatStorefrontCurrency(storePromotionDiscount, currency)}
                 </span>
