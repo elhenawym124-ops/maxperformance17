@@ -25,8 +25,104 @@ const mockPrisma = {
   },
   cartContactLog: {
     create: jest.fn()
-  }
+  },
+  company: {
+    findUnique: jest.fn(async ({ where }) => ({
+      id: where.id,
+      settings: JSON.stringify({
+        demoDayLeadDistribution: {
+          callCycle: { intervalMinutes: 0, maxCallsNoAnswer: 0, requireCancelReason: false },
+          sla: { enabled: false }
+        }
+      })
+    }))
+  },
+  customer: {
+    updateMany: jest.fn().mockResolvedValue({ count: 0 })
+  },
+  activityLog: {
+    create: jest.fn().mockResolvedValue({ id: 'audit_1' })
+  },
+  $queryRawUnsafe: jest.fn(),
+  $executeRawUnsafe: jest.fn()
 };
+
+const demoState = {
+  requests: [],
+  attendees: [],
+  callLogs: []
+};
+
+mockPrisma.$queryRawUnsafe.mockImplementation(async (sql, ...params) => {
+  if (sql.includes('FROM "education_demo_requests"') && sql.includes('FOR UPDATE')) {
+    return demoState.requests.filter((r) => r.id === params[0] && r.companyId === params[1]);
+  }
+  if (sql.includes('FROM "education_demo_requests"') && sql.includes('assignedAttendeeId')) {
+    return demoState.requests.filter((r) => r.companyId === params[0] && r.id === params[1]);
+  }
+  if (sql.includes('FROM "education_demo_attendees" a')) {
+    return demoState.attendees.filter((r) => r.companyId === params[0] && r.id === params[1]);
+  }
+  if (sql.includes('FROM "education_demo_call_logs"') && sql.includes('telephonySessionId')) {
+    const [cid, kind, recordId, sessionId] = params;
+    return demoState.callLogs.filter(
+      (l) => l.companyId === cid && l.kind === kind && l.recordId === recordId && l.telephonySessionId === sessionId
+    );
+  }
+  return [];
+});
+
+mockPrisma.$executeRawUnsafe.mockImplementation(async (sql, ...params) => {
+  if (sql.includes('CREATE TABLE') || sql.includes('CREATE INDEX') || sql.includes('ALTER TABLE')) return 1;
+  if (sql.includes('INSERT INTO "education_demo_call_logs"')) {
+    const [id, companyId, kind, recordId, userId, userName, channel, result, durationSeconds, notes, nextCallbackAt, telephonySessionId] = params;
+    demoState.callLogs.push({
+      id, companyId, kind, recordId, userId, userName, channel, result,
+      durationSeconds, notes, nextCallbackAt, telephonySessionId, createdAt: new Date()
+    });
+    return 1;
+  }
+  if (sql.includes('UPDATE "education_demo_call_logs"')) {
+    const [result, notes, nextCallbackAt, id, companyId] = params;
+    const row = demoState.callLogs.find((l) => l.id === id && l.companyId === companyId);
+    if (!row) return 0;
+    row.result = result;
+    row.notes = notes;
+    row.nextCallbackAt = nextCallbackAt;
+    return 1;
+  }
+  if (sql.includes('UPDATE "education_demo_requests"')) {
+    const row = demoState.requests.find((r) => r.id === params[0] && r.companyId === params[1]);
+    if (!row) return 0;
+    if (sql.includes('"callAttempts" = COALESCE')) {
+      row.callAttempts = Number(row.callAttempts || 0) + 1;
+      row.lastCallAttemptAt = new Date();
+      row.lastCallResult = params[2];
+      row.firstContactAt = row.firstContactAt || new Date();
+      row.nextCallbackAt = params[3];
+    } else if (sql.includes('"lastCallResult" = $3')) {
+      row.lastCallResult = params[2];
+      row.nextCallbackAt = params[3];
+    }
+    return 1;
+  }
+  if (sql.includes('UPDATE "education_demo_attendees"')) {
+    const row = demoState.attendees.find((r) => r.id === params[0] && r.companyId === params[1]);
+    if (!row) return 0;
+    if (sql.includes('"callAttempts" = COALESCE')) {
+      row.callAttempts = Number(row.callAttempts || 0) + 1;
+      row.lastCallAttemptAt = new Date();
+      row.lastCallResult = params[2];
+      row.firstContactAt = row.firstContactAt || new Date();
+      row.nextCallbackAt = params[3];
+    } else if (sql.includes('"lastCallResult" = $3')) {
+      row.lastCallResult = params[2];
+      row.nextCallbackAt = params[3];
+    }
+    return 1;
+  }
+  return 1;
+});
 
 jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: jest.fn(() => mockPrisma)
@@ -650,7 +746,7 @@ describe('TelephonyService - Production Grade Unit Tests', () => {
   });
 
   describe('Diagnostic Logging (recordDiagnosticLog & getDiagnosticLogs)', () => {
-    it('records and returns diagnostics scoped strictly to companyId', () => {
+    it('records and returns diagnostics scoped strictly to companyId', async () => {
       telephonyService.diagnosticLogs = [];
 
       // Record logs for companyId
@@ -685,19 +781,19 @@ describe('TelephonyService - Production Grade Unit Tests', () => {
       expect(entry1.event).toBe('AGENT_INIT');
       expect(entry2.event).toBe('NATIVE_DIAL_SUCCESS');
 
-      const logs = telephonyService.getDiagnosticLogs({ companyId });
+      const logs = await telephonyService.getDiagnosticLogs({ companyId });
       expect(logs.length).toBe(2);
       expect(logs[0].event).toBe('NATIVE_DIAL_SUCCESS'); // latest first
       expect(logs[1].event).toBe('AGENT_INIT');
 
       // Check tenant isolation
-      const otherLogs = telephonyService.getDiagnosticLogs({ companyId: 'other_company_999' });
+      const otherLogs = await telephonyService.getDiagnosticLogs({ companyId: 'other_company_999' });
       expect(otherLogs.length).toBe(1);
       expect(otherLogs[0].event).toBe('NATIVE_DIAL_FAILED');
     });
 
-    it('returns empty array if companyId is missing', () => {
-      expect(telephonyService.getDiagnosticLogs({ companyId: null })).toEqual([]);
+    it('returns empty array if companyId is missing', async () => {
+      expect(await telephonyService.getDiagnosticLogs({ companyId: null })).toEqual([]);
       expect(telephonyService.recordDiagnosticLog({ companyId: null, event: 'TEST' })).toBeNull();
     });
 
@@ -711,6 +807,243 @@ describe('TelephonyService - Production Grade Unit Tests', () => {
         timestamp: clientTs
       });
       expect(entry.timestamp).toBe(clientTs);
+    });
+  });
+
+  describe('Demo Day lead calls (DEMO_REQ / DEMO_ATT)', () => {
+    const otherUserId = 'other_agent_demo';
+    const demoDevice = {
+      id: 'dev_demo_1',
+      deviceId,
+      deviceName: 'Demo Phone',
+      socketId: 'sock_demo_1',
+      userId,
+      isOnline: true,
+      lastSeenAt: new Date()
+    };
+    const buildDemoRequest = (overrides = {}) => ({
+      id: 'r_demo_1',
+      companyId,
+      studentName: 'طالب ديمو',
+      phone: '01012345678',
+      assignedToId: userId,
+      followUpStatus: 'NEW',
+      assignedAttendeeId: null,
+      firstContactAt: null,
+      callAttempts: 0,
+      lastCallResult: null,
+      nextCallbackAt: null,
+      confirmedAt: null,
+      confirmedBy: null,
+      notes: null,
+      ...overrides
+    });
+    const buildDemoAttendee = (overrides = {}) => ({
+      id: 'att_demo_1',
+      companyId,
+      demoDayId: 'day_1',
+      studentName: 'طالب ديمو',
+      phone: '01123456789',
+      assignedToId: userId,
+      attendanceStatus: 'REGISTERED',
+      firstContactAt: null,
+      callAttempts: 0,
+      lastCallResult: null,
+      nextCallbackAt: null,
+      confirmedAt: null,
+      confirmedBy: null,
+      notes: null,
+      ...overrides
+    });
+
+    beforeEach(() => {
+      demoState.requests = [];
+      demoState.attendees = [];
+      demoState.callLogs = [];
+      mockPrisma.callAttemptLog.findFirst.mockResolvedValue(null);
+      mockPrisma.callAttemptLog.create.mockImplementation(({ data }) => Promise.resolve({ id: 'call_log_1', ...data }));
+      mockPrisma.callAttemptLog.update.mockImplementation(({ data }) => Promise.resolve({ id: 'call_log_1', ...data }));
+      mockPrisma.employeeDevice.findFirst.mockResolvedValue(demoDevice);
+      mockPrisma.employeeDevice.update.mockResolvedValue({});
+      mockPrisma.order.findFirst.mockResolvedValue(null);
+      mockPrisma.company.findUnique.mockImplementation(async ({ where }) => ({
+        id: where.id,
+        settings: JSON.stringify({
+          demoDayLeadDistribution: {
+            callCycle: { intervalMinutes: 0, maxCallsNoAnswer: 0, requireCancelReason: false },
+            sla: { enabled: false }
+          }
+        })
+      }));
+      socketService.isSocketConnected.mockReturnValue(true);
+    });
+
+    test('DEMO_REQ own lead calls lead phone, ignores targetPhone, and dials only caller rooms/device', async () => {
+      demoState.requests.push(buildDemoRequest());
+      const result = await telephonyService.initiateCall({
+        companyId,
+        userId,
+        orderId: 'DEMO_REQ:r_demo_1',
+        targetPhone: '01099998888'
+      });
+      expect(result.success).toBe(true);
+      expect(result.orderId).toBe('DEMO_REQ:r_demo_1');
+      expect(result.customerPhone).toBe('+201012345678');
+      expect(mockPrisma.order.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.callAttemptLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            notes: 'DEMO_REQ:r_demo_1',
+            customerPhone: '+201012345678',
+            callStatus: 'INITIATED'
+          })
+        })
+      );
+      const rooms = socketService.io.to.mock.calls.map((c) => c[0]);
+      expect(rooms).toContain(`user_${userId}`);
+      expect(rooms).toContain(`user:${userId}`);
+      expect(rooms).toContain('sock_demo_1');
+      expect(rooms.some((r) => String(r).startsWith('company_'))).toBe(false);
+      expect(socketService.io.emit).toHaveBeenCalledWith(
+        'telephony:dial',
+        expect.objectContaining({ orderId: 'DEMO_REQ:r_demo_1', customerPhone: '+201012345678' })
+      );
+    });
+
+    test('DEMO_ATT booking uses attendance marker and lead phone', async () => {
+      demoState.attendees.push(buildDemoAttendee());
+      const result = await telephonyService.initiateCall({
+        companyId,
+        userId,
+        orderId: 'DEMO_ATT:att_demo_1',
+        targetPhone: '01099998888'
+      });
+      expect(result.success).toBe(true);
+      expect(result.orderId).toBe('DEMO_ATT:att_demo_1');
+      expect(result.customerPhone).toBe('+201123456789');
+      expect(mockPrisma.callAttemptLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ notes: 'DEMO_ATT:att_demo_1' })
+        })
+      );
+    });
+
+    test('colleague lead is 404 for employee, allowed for supervisor, other company is 404', async () => {
+      demoState.requests.push(buildDemoRequest({ assignedToId: otherUserId }));
+      await expect(
+        telephonyService.initiateCall({ companyId, userId, orderId: 'DEMO_REQ:r_demo_1' })
+      ).rejects.toMatchObject({ statusCode: 404 });
+      expect(mockPrisma.callAttemptLog.create).not.toHaveBeenCalled();
+
+      const supervisorResult = await telephonyService.initiateCall({
+        companyId,
+        userId,
+        orderId: 'DEMO_REQ:r_demo_1',
+        isSupervisor: true
+      });
+      expect(supervisorResult.success).toBe(true);
+      expect(supervisorResult.orderId).toBe('DEMO_REQ:r_demo_1');
+
+      demoState.requests = [buildDemoRequest({ companyId: 'other_company' })];
+      await expect(
+        telephonyService.initiateCall({ companyId, userId, orderId: 'DEMO_REQ:r_demo_1', isSupervisor: true })
+      ).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    test('completeCall records via logLeadCall, keeps marker, and is idempotent per session', async () => {
+      demoState.requests.push(buildDemoRequest());
+      const callLog = {
+        id: 'call_log_demo',
+        sessionId: 'sess_demo_1',
+        companyId,
+        userId,
+        notes: 'DEMO_REQ:r_demo_1',
+        orderId: null,
+        guestOrderId: null,
+        callerPhone: null
+      };
+      mockPrisma.callAttemptLog.findUnique.mockResolvedValue(callLog);
+      mockPrisma.callAttemptLog.update.mockImplementation(({ data }) => Promise.resolve({
+        ...callLog, ...data
+      }));
+
+      const first = await telephonyService.completeCall({
+        companyId,
+        userId,
+        sessionId: 'sess_demo_1',
+        durationSeconds: 85,
+        callStatus: 'COMPLETED',
+        result: 'reached',
+        notes: 'employee note'
+      });
+      expect(first.notes).toBe('DEMO_REQ:r_demo_1');
+      expect(mockPrisma.callAttemptLog.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ notes: 'DEMO_REQ:r_demo_1' }) })
+      );
+      expect(demoState.callLogs).toHaveLength(1);
+      expect(demoState.callLogs[0]).toEqual(expect.objectContaining({
+        companyId,
+        kind: 'DEMO_REQUEST',
+        recordId: 'r_demo_1',
+        channel: 'TELEPHONY',
+        result: 'reached',
+        durationSeconds: 85,
+        telephonySessionId: 'sess_demo_1'
+      }));
+      expect(demoState.requests[0].callAttempts).toBe(1);
+      expect(socketService.io.emit).toHaveBeenCalledWith(
+        'telephony:call_ended',
+        expect.objectContaining({ orderId: 'DEMO_REQ:r_demo_1' })
+      );
+
+      await telephonyService.completeCall({
+        companyId,
+        userId,
+        sessionId: 'sess_demo_1',
+        durationSeconds: 40,
+        callStatus: 'COMPLETED'
+      });
+      expect(demoState.callLogs).toHaveLength(1);
+      // The phone may report twice; the outcome already saved stays.
+      expect(demoState.callLogs[0].result).toBe('reached');
+      expect(demoState.requests[0].callAttempts).toBe(1);
+      const updateCalls = mockPrisma.callAttemptLog.update.mock.calls;
+      expect(updateCalls.every(([arg]) => arg.data.notes === 'DEMO_REQ:r_demo_1')).toBe(true);
+    });
+
+    test('completeCall still succeeds when demo log sync fails', async () => {
+      demoState.requests.push(buildDemoRequest());
+      mockPrisma.callAttemptLog.findUnique.mockResolvedValue({
+        id: 'call_log_fail', sessionId: 'sess_fail', companyId, userId,
+        notes: 'DEMO_REQ:r_demo_1', orderId: null, guestOrderId: null, callerPhone: null
+      });
+      mockPrisma.callAttemptLog.update.mockImplementation(({ data }) => Promise.resolve({ id: 'call_log_fail', ...data }));
+      mockPrisma.company.findUnique.mockRejectedValueOnce(new Error('db fail'));
+      const updated = await telephonyService.completeCall({
+        companyId, userId, sessionId: 'sess_fail', durationSeconds: 10, result: 'reached'
+      });
+      expect(updated).toBeDefined();
+      expect(mockPrisma.callAttemptLog.update).toHaveBeenCalled();
+      expect(socketService.io.emit).toHaveBeenCalledWith(
+        'telephony:call_ended',
+        expect.objectContaining({ orderId: 'DEMO_REQ:r_demo_1' })
+      );
+    });
+
+    test('rings only the caller\'s own phone, never a colleague\'s', async () => {
+      demoState.requests.push(buildDemoRequest());
+      mockPrisma.employeeDevice.findFirst.mockImplementation(async ({ where }) => (where.userId === userId ? null : demoDevice));
+      await expect(
+        telephonyService.initiateCall({ companyId, userId, orderId: 'DEMO_REQ:r_demo_1' })
+      ).rejects.toThrow('لا يوجد هاتف أندرويد متصل');
+      expect(mockPrisma.callAttemptLog.create).not.toHaveBeenCalled();
+    });
+
+    test('a colleague\'s phone asking for the active call is not given a Demo Day call', async () => {
+      mockPrisma.callAttemptLog.findFirst.mockResolvedValue(null);
+      await telephonyService.getActiveCall({ companyId, userId: otherUserId });
+      const companyWide = mockPrisma.callAttemptLog.findFirst.mock.calls.map(([arg]) => arg.where).find((where) => !where.userId);
+      expect(companyWide.OR).toEqual([{ notes: null }, { NOT: { notes: { startsWith: 'DEMO_' } } }]);
     });
   });
 });

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const telephonyService = require('../services/telephonyService');
+const { resolveActor } = require('../services/educationDemoLeads/access');
 const verifyToken = require('../utils/verifyToken');
 const { createEndpointRateLimiter } = require('../middleware/rateLimiter');
 
@@ -103,11 +104,14 @@ router.post('/initiate', createEndpointRateLimiter('AGENT_ACTIONS'), async (req,
       return res.status(400).json({ success: false, message: 'رقم أو معرف الطلب مطلوب' });
     }
 
+    const isSupervisor = String(orderId || '').startsWith('DEMO_')
+      && (await resolveActor(req.user, companyId)).isSupervisor;
     const result = await telephonyService.initiateCall({
       companyId,
       userId,
       orderId,
-      targetPhone
+      targetPhone,
+      isSupervisor
     });
 
     res.json({ success: true, data: result });
