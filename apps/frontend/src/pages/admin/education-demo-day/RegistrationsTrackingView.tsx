@@ -338,7 +338,7 @@ export function RegistrationsTrackingView({
 
   const kindLabel = (kind: RegistrationKind, demoDayId?: string | null) => {
     if (kind === "DEMO_REQUEST") {
-      return isEn ? "Demo Waitlist" : "طلب ديمو داي (انتظار)";
+      return isEn ? "Waitlist" : "قايمة انتظار";
     }
     if (kind === "DEMO_BOOKING") {
       const type = resolveEventType(demoDays.find((day) => day.id === demoDayId)?.eventType);
@@ -584,7 +584,7 @@ export function RegistrationsTrackingView({
                       </td>
                       <td className="w-full space-y-1 md:table-cell md:w-auto md:py-2.5 md:px-3 md:align-top">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${kindBadgeCls(
+                          className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-semibold border ${kindBadgeCls(
                             item.kind
                           )}`}
                         >
