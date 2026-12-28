@@ -11,12 +11,14 @@ export interface DentalInvoiceDetailModalProps {
 export interface ConsolidatedItem {
   caseId?: string;
   caseNumber?: string;
+  receivedDate?: string;
   patientName?: string;
   doctorName?: string;
   workTypeName?: string;
   unitsCount?: number;
   unitPrice?: number;
   total?: number;
+  discount?: number;
 }
 
 export interface ConsolidatedData {

@@ -308,6 +308,8 @@ export interface DentalInvoiceCase {
   caseNumber?: string;
   patientName?: string;
   patientPhone?: string;
+  doctorName?: string;
+  receivedDate?: string;
   workTypeName?: string;
   unitsCount?: number;
   unitPrice?: number;
@@ -348,6 +350,8 @@ export interface DentalInvoice {
   notes?: string;
   createdAt?: string;
   case?: DentalInvoiceCase;
+  /** Received date by case id, on consolidated invoices */
+  caseDates?: Record<string, string>;
   doctor?: DentalInvoiceDoctor;
   payments?: DentalPayment[];
 }

@@ -39,6 +39,9 @@ const fmtDate = (d) => {
   return `${yyyy}/${mm}/${dd}`;
 };
 
+// The server runs in UTC: a case received after midnight in Cairo would print a day early.
+const fmtCairoDate = (d) => (d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).replace(/-/g, '/') : '—');
+
 const money = (v) => `${Math.round(Number(v) || 0)} ج.م`;
 
 async function generateWorkOrderPdf({ company, caseRow, workOrderHeader }) {
@@ -221,6 +224,9 @@ function generateInvoicePdf({ company, invoice, dentalCase, items, workOrderHead
         caseItems = [{
           caseNumber: dentalCase.caseNumber || '—',
           patientName: dentalCase.patientName || invoice.patientName || '—',
+          doctorName: dentalCase.doctorName || invoice.doctorName,
+          receivedDate: dentalCase.receivedDate,
+          discount: invoice.discount,
           workTypeName: dentalCase.workTypeName || '—',
           unitsCount: dentalCase.unitsCount || 1,
           unitPrice: dentalCase.unitPrice || (dentalCase.unitsCount ? Math.round(Number(invoice.total) / dentalCase.unitsCount) : Number(invoice.total)),
@@ -270,84 +276,58 @@ function generateInvoicePdf({ company, invoice, dentalCase, items, workOrderHead
       }
       doc.text(AR(`إجمالي الحالات: ${caseItems.length} كارتة (${totalUnits} وحدة/كراون)`), margin, doc.y + 2, { width: contentWidth / 2 - 10, align: 'left' });
 
-      let currentY = infoY + 40;
+      let currentY = Math.max(infoY + 40, doc.y + 6);
 
-      // Items Table
-      const colWidths = {
-        idx: 22,
-        caseNum: 75,
-        patient: 120,
-        workType: 135,
-        units: 40,
-        unitPrice: 60,
-        total: 73.28,
-      };
+      // Items Table: right to left, one row per case
+      const customer = invoice.doctor || {};
+      const columns = [
+        { title: 'التاريخ', w: 58, value: (it) => fmtCairoDate(it.receivedDate) },
+        { title: 'العيادة', w: 82, value: (it) => customer.clinicName || (it.doctorName && it.doctorName !== customer.name && customer.name) || '—' },
+        { title: 'الدكتور', w: 82, value: (it) => it.doctorName || invoice.doctorName || '—' },
+        { title: 'المريض', w: 92, value: (it) => it.patientName || '—' },
+        { title: 'العدد', w: 34, value: (it) => String(it.unitsCount || 1) },
+        { title: 'النوع', w: 84, value: (it) => it.workTypeName || '—' },
+        { title: 'السعر', w: 42, value: (it) => String(Math.round(it.unitPrice || 0)) },
+        { title: 'الإجمالي', w: 61.28, value: (it) => {
+          const total = Number(it.total) || 0;
+          const discount = Number(it.discount) || 0;
+          return `${Math.round(total)}${discount > 0 ? ` (-${Math.round((discount / (total + discount)) * 100)}%)` : ''}`;
+        } },
+      ];
+      const HEAD_FILL = '#dbe6fe';
 
-      const drawTableHeader = (y) => {
-        doc.rect(margin, y, contentWidth, 20).fill('#1e293b');
-        doc.fontSize(8).fillColor('#ffffff');
+      const drawRow = (y, texts, { fill, size = 8 } = {}) => {
+        doc.fontSize(size);
+        const cells = texts.map((text) => AR(text));
+        const h = Math.max(18, ...cells.map((text, i) => doc.heightOfString(text, { width: columns[i].w - 6 }) + 5));
+        if (fill) doc.rect(margin, y, contentWidth, h).fill(fill);
+        doc.moveTo(margin, y + h).lineTo(margin + contentWidth, y + h).strokeColor('#e2e8f0').lineWidth(0.5).stroke();
+        doc.fillColor('#0f172a');
         let x = margin + contentWidth;
-
-        const cols = [
-          { text: 'م', w: colWidths.idx },
-          { text: 'رقم الكارتة', w: colWidths.caseNum },
-          { text: 'اسم المريض', w: colWidths.patient },
-          { text: 'نوع التركيبة / الشغل', w: colWidths.workType },
-          { text: 'العدد', w: colWidths.units },
-          { text: 'سعر الوحدة', w: colWidths.unitPrice },
-          { text: 'الإجمالي', w: colWidths.total },
-        ];
-
-        cols.forEach((col) => {
-          x -= col.w;
-          doc.text(AR(col.text), x + 2, y + 5, { width: col.w - 4, align: 'center' });
+        cells.forEach((text, i) => {
+          x -= columns[i].w;
+          doc.text(text, x + 3, y + 3, { width: columns[i].w - 6, align: 'center' });
         });
-
-        return y + 20;
+        return y + h;
       };
+      const drawTableHeader = (y) => drawRow(y, columns.map((c) => c.title), { fill: HEAD_FILL, size: 9 });
 
       currentY = drawTableHeader(currentY);
+      caseItems.forEach((it) => {
+        if (currentY > pageHeight - 130) {
+          doc.addPage();
+          currentY = drawTableHeader(30);
+        }
+        currentY = drawRow(currentY, columns.map((c) => c.value(it)));
+      });
 
-      if (caseItems.length === 0) {
-        doc.rect(margin, currentY, contentWidth, 24).fill('#f8fafc');
-        doc.rect(margin, currentY, contentWidth, 24).strokeColor('#e2e8f0').lineWidth(0.5).stroke();
-        doc.fontSize(8).fillColor('#94a3b8').text(AR('لا توجد بنود مفصلة مسجلة بالفاتورة'), margin, currentY + 7, { width: contentWidth, align: 'center' });
-        currentY += 28;
-      } else {
-        caseItems.forEach((it, index) => {
-          if (currentY > pageHeight - 130) {
-            doc.addPage();
-            currentY = drawTableHeader(30);
-          }
-
-          const isEven = index % 2 === 0;
-          doc.rect(margin, currentY, contentWidth, 18).fill(isEven ? '#ffffff' : '#f8fafc');
-          doc.rect(margin, currentY, contentWidth, 18).strokeColor('#e2e8f0').lineWidth(0.5).stroke();
-
-          doc.fontSize(7.5).fillColor('#0f172a');
-          let x = margin + contentWidth;
-
-            const patientLabel = it.doctorName && it.doctorName !== '—' && it.doctorName !== invoice.doctorName
-              ? `${it.patientName || '—'} (د. ${it.doctorName})`
-              : (it.patientName || '—');
-            const rowCols = [
-              { text: String(index + 1), w: colWidths.idx, align: 'center', color: '#64748b' },
-              { text: it.caseNumber || '—', w: colWidths.caseNum, align: 'center', color: '#2563eb' },
-              { text: patientLabel, w: colWidths.patient, align: 'right' },
-              { text: it.workTypeName || '—', w: colWidths.workType, align: 'right', color: '#475569' },
-              { text: String(it.unitsCount || 1), w: colWidths.units, align: 'center' },
-              { text: `${Math.round(it.unitPrice || 0)}`, w: colWidths.unitPrice, align: 'center' },
-              { text: `${Math.round(it.total || 0)} ج.م`, w: colWidths.total, align: 'center', color: '#0f172a' },
-            ];
-
-          rowCols.forEach((col) => {
-            x -= col.w;
-            doc.fillColor(col.color || '#0f172a').text(AR(col.text), x + 2, currentY + 4, { width: col.w - 4, align: col.align });
-          });
-
-          currentY += 18;
-        });
-      }
+      // Total, under the price and total columns only
+      const [priceCol, totalCol] = columns.slice(-2);
+      doc.rect(margin, currentY, priceCol.w + totalCol.w, 20).fill(HEAD_FILL);
+      doc.fontSize(9).fillColor('#0f172a');
+      doc.text(AR('الإجمالي'), margin + totalCol.w, currentY + 3, { width: priceCol.w, align: 'center' });
+      doc.text(String(Math.round(invoice.total || 0)), margin, currentY + 3, { width: totalCol.w, align: 'center' });
+      currentY += 20;
 
       // Financial Summary Block
       if (currentY > pageHeight - 120) {
@@ -358,18 +338,20 @@ function generateInvoicePdf({ company, invoice, dentalCase, items, workOrderHead
       currentY += 8;
       const sumBoxW = 220;
       const sumBoxX = margin;
-      doc.rect(sumBoxX, currentY, sumBoxW, 70).fill('#f8fafc');
-      doc.rect(sumBoxX, currentY, sumBoxW, 70).strokeColor('#cbd5e1').lineWidth(0.5).stroke();
+      // The total is already net, and rows show their own discount
+      const showDiscount = Number(invoice.discount) > 0 && !caseItems.some((it) => Number(it.discount) > 0);
+      const sumBoxH = showDiscount ? 66 : 48;
+      doc.rect(sumBoxX, currentY, sumBoxW, sumBoxH).fill('#f8fafc');
+      doc.rect(sumBoxX, currentY, sumBoxW, sumBoxH).strokeColor('#cbd5e1').lineWidth(0.5).stroke();
 
       const printSummaryLine = (lbl, val, valColor = '#0f172a', isBold = false) => {
-        doc.fontSize(isBold ? 9 : 8).fillColor('#475569').text(AR(lbl), sumBoxX + sumBoxW - 100, doc.y, { width: 90, align: 'right' });
-        doc.fontSize(isBold ? 9 : 8).fillColor(valColor).text(AR(`${val} ج.م`), sumBoxX + 10, doc.y - doc.currentLineHeight(), { width: 90, align: 'left' });
+        doc.fontSize(isBold ? 9 : 8).fillColor('#475569').text(AR(lbl), sumBoxX + sumBoxW - 130, doc.y, { width: 120, align: 'right' });
+        doc.fontSize(isBold ? 9 : 8).fillColor(valColor).text(AR(`${val} ج.م`), sumBoxX + 10, doc.y - doc.currentLineHeight(), { width: 78, align: 'left' });
         doc.moveDown(0.2);
       };
 
       doc.y = currentY + 6;
-      printSummaryLine('إجمالي المطالبة:', `${Math.round(invoice.total || 0)}`);
-      if (Number(invoice.discount) > 0) {
+      if (showDiscount) {
         printSummaryLine('الخصم الممنوح:', `-${Math.round(invoice.discount)}`, '#b91c1c');
       }
       printSummaryLine('المسدد:', `${Math.round(invoice.paid || 0)}`, '#047857');
@@ -385,7 +367,8 @@ function generateInvoicePdf({ company, invoice, dentalCase, items, workOrderHead
         doc.rect(pageWidth - margin - 165, signY + 12, 140, 35).strokeColor('#94a3b8').dash(3, { space: 3 }).stroke().undash();
       }
 
-      // Footer
+      // Footer: below the bottom margin, which would otherwise push it to a blank page
+      doc.page.margins.bottom = 0;
       doc.fontSize(7.5).fillColor('#94a3b8').text(
         AR(`أُصدرت بواسطة منصة MaxP — تاريخ الطباعة: ${fmtDate(new Date())}`),
         margin,

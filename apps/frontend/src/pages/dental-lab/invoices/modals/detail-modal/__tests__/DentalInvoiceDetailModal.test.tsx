@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import DentalInvoiceDetailModal from "../../DentalInvoiceDetailModal";
-import type { DentalInvoice } from "../../../../shared";
+import { fmtDate, fmtMoney, type DentalInvoice } from "../../../../shared";
 
 const mockStandardInvoice: DentalInvoice = {
   id: "inv-001",
@@ -31,6 +31,7 @@ const mockStandardInvoice: DentalInvoice = {
     workTypeName: "Zirconia Bridge",
     unitsCount: 3,
     unitPrice: 1500,
+    receivedDate: "2026-10-14T10:00:00Z",
     teeth: "14, 15, 16",
     shade: "A2",
     material: "Zirconia Katana",
@@ -55,6 +56,8 @@ const mockConsolidatedInvoice: DentalInvoice = {
   paid: 12000,
   remaining: 0,
   doctorName: "د. سارة عادل",
+  doctor: { id: "doc-2", name: "مركز الشروق" },
+  caseDates: { "c-101": "2026-10-02T10:00:00Z", "c-102": "2026-10-05T10:00:00Z" },
   notes: JSON.stringify({
     title: "مطالبة النصف الأول من أكتوبر",
     isConsolidated: true,
@@ -78,7 +81,8 @@ const mockConsolidatedInvoice: DentalInvoice = {
         doctorName: "د. سارة عادل",
         workTypeName: "Zirconia All-on-4",
         unitsCount: 3,
-        unitPrice: 2666.67,
+        unitPrice: 5333.33,
+        discount: 8000,
         total: 8000,
       },
     ],
@@ -125,14 +129,14 @@ describe("DentalInvoiceDetailModal", () => {
 
     // Doctor info
     expect(screen.getAllByText("د. هاني شاكر").length).toBeGreaterThan(0);
-    expect(screen.getByText("عيادات النخبة لطب الأسنان")).toBeInTheDocument();
+    expect(screen.getAllByText("عيادات النخبة لطب الأسنان").length).toBeGreaterThan(0);
     expect(screen.getByText("01012345678")).toBeInTheDocument();
 
     // Patient & Case details
-    expect(screen.getByText("أحمد محمود")).toBeInTheDocument();
+    expect(screen.getAllByText("أحمد محمود").length).toBeGreaterThan(0);
     expect(screen.getByText(/CS-9901/)).toBeInTheDocument();
     expect(screen.getByText("Zirconia Bridge")).toBeInTheDocument();
-    expect(screen.getByText(/3 وحدة/)).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: fmtDate("2026-10-14T10:00:00Z") })).toBeInTheDocument();
     expect(screen.getByText("14, 15, 16")).toBeInTheDocument();
     expect(screen.getByText("A2")).toBeInTheDocument();
     expect(screen.getByText("Zirconia Katana")).toBeInTheDocument();
@@ -160,12 +164,19 @@ describe("DentalInvoiceDetailModal", () => {
     expect(screen.getByText(/فاتورة شهرية مجمعة \(2 حالة\)/)).toBeInTheDocument();
     expect(screen.getAllByText(/5 وحدة/).length).toBeGreaterThan(0);
 
-    // Consolidated Table rows
-    expect(screen.getByText("CS-101")).toBeInTheDocument();
+    // One row per case: date, clinic, doctor, patient, units, type, price, total
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "التاريخ", "العيادة", "الدكتور", "المريض", "العدد", "النوع", "السعر", "الإجمالي",
+    ]);
+    const cells = within(screen.getAllByRole("row")[2]).getAllByRole("cell").map((td) => td.textContent);
+    expect(cells).toEqual([
+      fmtDate("2026-10-05T10:00:00Z"), "مركز الشروق", "د. سارة عادل", "يوسف كامل", fmtMoney(3),
+      "Zirconia All-on-4", fmtMoney(5333.33), `${fmtMoney(8000)}خصم ${fmtMoney(50)}٪`,
+    ]);
+    expect(within(screen.getAllByRole("row")[3]).getByText(fmtMoney(12000))).toBeInTheDocument();
     expect(screen.getByText("منى سمير")).toBeInTheDocument();
     expect(screen.getByText("E-max Crown")).toBeInTheDocument();
 
-    expect(screen.getByText("CS-102")).toBeInTheDocument();
     expect(screen.getByText("يوسف كامل")).toBeInTheDocument();
     expect(screen.getByText("Zirconia All-on-4")).toBeInTheDocument();
 

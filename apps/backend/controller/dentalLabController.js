@@ -14,6 +14,8 @@ const {
   deriveInvoiceStatus,
   generateCaseNumber,
   generateInvoiceNumber,
+  parseInvoiceItems,
+  attachInvoiceCaseDates,
   getStageTemplates,
   buildStagesData,
   findActiveStage,
@@ -3437,7 +3439,7 @@ const listInvoices = async (req, res) => {
 
     const { pageNum, limitNum, skip } = parsePagination(req.query);
     const prisma = getSharedPrismaClient();
-    const [items, total] = await Promise.all([
+    const [invoices, total] = await Promise.all([
       prisma.dentalInvoice.findMany({
         where,
         include: {
@@ -3447,6 +3449,8 @@ const listInvoices = async (req, res) => {
               caseNumber: true,
               patientName: true,
               patientPhone: true,
+              doctorName: true,
+              receivedDate: true,
               workTypeName: true,
               unitsCount: true,
               unitPrice: true,
@@ -3475,6 +3479,7 @@ const listInvoices = async (req, res) => {
       }),
       prisma.dentalInvoice.count({ where }),
     ]);
+    const items = await attachInvoiceCaseDates(prisma, companyId, invoices);
     res.json({ success: true, data: { items, total, page: pageNum, limit: limitNum } });
   } catch (error) {
     console.error('Error listing dental invoices:', error);
@@ -6219,7 +6224,10 @@ const getInvoicePdf = async (req, res) => {
     const prisma = getSharedPrismaClient();
     const invoice = await prisma.dentalInvoice.findFirst({
       where: { id, companyId },
-      include: { payments: { orderBy: { createdAt: 'desc' } } },
+      include: {
+        doctor: { select: { name: true, clinicName: true } },
+        payments: { orderBy: { createdAt: 'desc' } },
+      },
     });
     if (!invoice) return res.status(404).json({ success: false, error: 'الفاتورة غير موجودة' });
     const dentalCase = invoice.caseId
@@ -6229,6 +6237,8 @@ const getInvoicePdf = async (req, res) => {
             id: true,
             caseNumber: true,
             patientName: true,
+            doctorName: true,
+            receivedDate: true,
             workTypeName: true,
             unitsCount: true,
             unitPrice: true,
@@ -6239,15 +6249,8 @@ const getInvoicePdf = async (req, res) => {
         })
       : null;
 
-    let items = [];
-    if (invoice.notes && typeof invoice.notes === 'string' && invoice.notes.trim().startsWith('{')) {
-      try {
-        const parsed = JSON.parse(invoice.notes);
-        if (Array.isArray(parsed.items)) {
-          items = parsed.items;
-        }
-      } catch {}
-    }
+    const [{ caseDates = {} }] = await attachInvoiceCaseDates(prisma, companyId, [invoice]);
+    const items = parseInvoiceItems(invoice.notes).map((it) => ({ ...it, receivedDate: caseDates[it.caseId] }));
 
     const [settingsRows, company] = await Promise.all([
       prisma.dentalSetting.findMany({ where: { companyId } }),

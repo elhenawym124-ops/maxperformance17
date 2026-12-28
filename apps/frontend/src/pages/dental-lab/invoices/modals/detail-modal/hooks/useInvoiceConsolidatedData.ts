@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { DentalInvoice } from "../../../../shared";
-import type { ConsolidatedData } from "../types";
+import type { ConsolidatedData, ConsolidatedItem } from "../types";
 
 export function useInvoiceConsolidatedData(invoice: DentalInvoice) {
   const consolidatedData = useMemo<ConsolidatedData | null>(() => {
@@ -18,7 +18,15 @@ export function useInvoiceConsolidatedData(invoice: DentalInvoice) {
     return null;
   }, [invoice.notes]);
 
-  const items = consolidatedData?.items || [];
+  const single = invoice.case;
+  const items: ConsolidatedItem[] = consolidatedData
+    ? (consolidatedData.items || []).map((it) => ({
+        ...it,
+        receivedDate: it.caseId ? invoice.caseDates?.[it.caseId] : undefined,
+      }))
+    : single
+      ? [{ ...single, caseId: single.id, total: invoice.total, discount: invoice.discount }]
+      : [];
   const casesCount = items.length || consolidatedData?.casesCount || 0;
   const totalUnits =
     consolidatedData?.totalUnits ||
