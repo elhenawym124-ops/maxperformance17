@@ -5,6 +5,7 @@ const telegramUserbotService = require('../services/TelegramUserbotService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const verifyToken = require('../utils/verifyToken');
 const { globalSecurity } = require('../middleware/globalSecurity');
+const { encryptBotToken } = require('../utils/telegramTokenCrypto');
 
 // Apply security middleware to all routes
 router.use(globalSecurity);
@@ -217,7 +218,7 @@ router.post('/settings/connect', verifyToken.authenticateToken, verifyToken.requ
             data: {
                 companyId,
                 type: 'BOT',
-                botToken,
+                botToken: encryptBotToken(botToken),
                 label: label || 'Telegram Bot',
                 isActive: true
             }

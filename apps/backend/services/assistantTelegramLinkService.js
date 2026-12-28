@@ -11,6 +11,11 @@ const axios = require('axios');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const tenantContext = require('./tenantContext');
 const { getJwtSecret } = require('../utils/jwtSecret');
+const {
+  encryptBotToken,
+  decryptBotToken,
+  isValidTelegramBotTokenFormat,
+} = require('../utils/telegramTokenCrypto');
 
 const CODE_MINUTES = 15;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -106,9 +111,10 @@ async function findActiveBot(companyId, prisma) {
 async function resolveBotUsername(bot, prisma) {
   const existing = String(bot?.botUsername || '').trim().replace(/^@/, '');
   if (existing) return existing;
-  if (!bot?.botToken) return null;
+  const token = decryptBotToken(bot?.botToken);
+  if (!token) return null;
   try {
-    const resp = await axios.get(`https://api.telegram.org/bot${bot.botToken}/getMe`, { timeout: 8000 });
+    const resp = await axios.get(`https://api.telegram.org/bot${token}/getMe`, { timeout: 8000 });
     const username = String(resp.data?.result?.username || '').trim().replace(/^@/, '');
     const botName = String(resp.data?.result?.first_name || '').trim() || bot.botName || null;
     if (username && prisma?.telegramConfig?.update) {
@@ -138,14 +144,16 @@ async function verifyActiveOwner(prisma, userId, companyId) {
   return membership?.userId || null;
 }
 
-async function status({ userId, companyId, prisma = getSharedPrismaClient() }) {
+async function status({ userId, companyId, prisma = getSharedPrismaClient(), botService = null }) {
   const [company, bot] = await Promise.all([
     prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } }),
     findActiveBot(companyId, prisma),
   ]);
   const links = getLinksMap(parseSettings(company?.settings));
-  const entry = links[userId];
-  const linked = isGenuine(companyId, userId, entry);
+  const entry = userId ? links[userId] : null;
+  const linked = Boolean(userId && isGenuine(companyId, userId, entry));
+  const botRunning = Boolean(bot && botService?.bots?.has?.(bot.id));
+  const channelStatus = linked ? 'connected' : bot ? 'pending_owner_start' : 'disconnected';
   return {
     linked,
     telegramId: linked ? String(entry.telegramId) : null,
@@ -154,6 +162,130 @@ async function status({ userId, companyId, prisma = getSharedPrismaClient() }) {
     hasBot: Boolean(bot),
     botUsername: bot?.botUsername ? String(bot.botUsername).replace(/^@/, '') : null,
     botName: bot?.botName || bot?.label || null,
+    botRunning,
+    channelStatus,
+  };
+}
+
+/**
+ * Owner-only in-chat guided Telegram setup:
+ * 1) Validates the BotFather token live against Telegram `getMe`.
+ * 2) Encrypts the token at rest (`enc:v1:...`) and saves/updates the company's bot config.
+ * 3) Starts the bot & configures its webhook.
+ * 4) Issues a one-time deep link so the owner can tap Start right from chat.
+ * Never logs or returns the bot token.
+ */
+async function setupBotAndLink({
+  userId,
+  companyId,
+  botToken = '',
+  label = '',
+  prisma = getSharedPrismaClient(),
+  botService = null,
+}) {
+  const verifiedOwnerId = await verifyActiveOwner(prisma, userId, companyId);
+  if (!verifiedOwnerId) {
+    throw refuse(403, 'الربط الآمن لتليجرام متاح لمالك الشركة فقط.');
+  }
+
+  const cleanToken = String(botToken || '').trim();
+  const cleanLabel = String(label || '').trim().slice(0, 80) || 'Official Bot';
+  const activeBotService = botService || require('./TelegramBotService');
+
+  if (cleanToken) {
+    if (!isValidTelegramBotTokenFormat(cleanToken)) {
+      throw Object.assign(
+        new Error('صيغة توكن البوت غير صحيحة — انسخ التوكن كاملًا من @BotFather (مثال: 123456789:ABC...).'),
+        { statusCode: 400, code: 'INVALID_BOT_TOKEN' },
+      );
+    }
+
+    let me = null;
+    try {
+      const resp = await axios.get(`https://api.telegram.org/bot${cleanToken}/getMe`, { timeout: 8000 });
+      if (resp.data?.ok && resp.data?.result?.username) {
+        me = resp.data.result;
+      }
+    } catch {
+      me = null;
+    }
+
+    if (!me) {
+      throw Object.assign(
+        new Error('توكن البوت غير صالح أو ملغى من تليجرام — راجع @BotFather وجرب تاني.'),
+        { statusCode: 400, code: 'INVALID_BOT_TOKEN' },
+      );
+    }
+
+    const botUsername = String(me.username || '').trim().replace(/^@/, '');
+    const botName = String(me.first_name || '').trim() || cleanLabel;
+    const encryptedToken = encryptBotToken(cleanToken);
+
+    const existing = await prisma.telegramConfig.findFirst({
+      where: { companyId, type: 'BOT' },
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true },
+    });
+
+    let config = null;
+    if (existing?.id) {
+      config = await prisma.telegramConfig.update({
+        where: { id: existing.id },
+        data: {
+          botToken: encryptedToken,
+          botUsername,
+          botName,
+          label: cleanLabel,
+          isActive: true,
+        },
+      });
+    } else {
+      config = await prisma.telegramConfig.create({
+        data: {
+          companyId,
+          type: 'BOT',
+          botToken: encryptedToken,
+          botUsername,
+          botName,
+          label: cleanLabel,
+          isActive: true,
+        },
+      });
+    }
+
+    if (activeBotService && typeof activeBotService.startBot === 'function') {
+      await activeBotService.startBot(config.id, companyId, cleanToken);
+    }
+  }
+
+  const currentStatus = await status({
+    userId: verifiedOwnerId,
+    companyId,
+    prisma,
+    botService: activeBotService,
+  });
+
+  if (!currentStatus.hasBot) {
+    throw Object.assign(
+      new Error('أدخل توكن البوت من @BotFather لإتمام الربط.'),
+      { statusCode: 400, code: 'BOT_TOKEN_REQUIRED' },
+    );
+  }
+
+  let linkInfo = null;
+  if (!currentStatus.linked) {
+    linkInfo = await start({ userId: verifiedOwnerId, companyId, prisma });
+  }
+
+  return {
+    ...currentStatus,
+    ...(linkInfo
+      ? {
+          url: linkInfo.url,
+          manualCommand: linkInfo.manualCommand,
+          expiresInMinutes: linkInfo.expiresInMinutes,
+        }
+      : {}),
   };
 }
 
@@ -329,4 +461,8 @@ module.exports = {
   unlink: everyCompany(unlink),
   confirm: everyCompany(confirm),
   linkedOwner: everyCompany(linkedOwner),
+  setupBotAndLink: everyCompany(setupBotAndLink),
+  verifyActiveOwner: everyCompany(({ userId, companyId, prisma = getSharedPrismaClient() }) =>
+    verifyActiveOwner(prisma, userId, companyId)
+  ),
 };

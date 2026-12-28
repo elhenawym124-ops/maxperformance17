@@ -145,7 +145,9 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
 
   // Agency
   agency_activity_list: "نشاط الوكالة",
+  agency_approval_modes_get: "وضع الموافقات في الوكالة",
   agency_client_ad_drafts_list: "مسودات إعلانات عميل الوكالة",
+  telegram_channel_setup: "إعداد قناة تليجرام بأمان",
   agency_client_ad_profile_get: "ملف إعلانات عميل الوكالة",
   agency_client_create: "إضافة عميل جديد للوكالة",
   agency_client_link_company: "ربط/تجهيز مساحة عمل لعميل الوكالة",

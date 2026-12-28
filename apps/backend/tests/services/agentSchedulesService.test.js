@@ -9,6 +9,7 @@ const mockDb = {
   activityLog: { findMany: jest.fn() },
   companySkill: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn() },
   $executeRawUnsafe: jest.fn(),
+  $queryRawUnsafe: jest.fn(),
 };
 const mockUser = { id: 'u1', companyId: 'c1', role: 'OWNER' };
 jest.mock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: jest.fn(() => mockDb) }));
@@ -35,8 +36,9 @@ const job = (enabled = true) => ({
 beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   jest.spyOn(console, 'log').mockImplementation(() => {});
-  const { $executeRawUnsafe, ...tables } = mockDb;
+  const { $executeRawUnsafe, $queryRawUnsafe, ...tables } = mockDb;
   $executeRawUnsafe.mockReset();
+  $queryRawUnsafe.mockReset().mockResolvedValue([]);
   Object.values(tables).forEach((table) => Object.values(table).forEach((fn) => fn.mockReset()));
   mockDb.aiAgentSchedule.findMany.mockResolvedValue([schedule]);
   mockDb.aiAgentRun.findMany.mockResolvedValue([{ taskId: 't1', output: { reply: 'السعر نزل' } }]);
@@ -81,6 +83,7 @@ test('shows one scheduler when the other cannot be read, and fails when neither 
   mockDb.aiAgentSchedule.findMany.mockRejectedValue(new Error('column missing'));
   expect((await request(app).get('/agent/schedules')).body.schedules).toHaveLength(1);
   jest.spyOn(cronJobs, 'listJobs').mockRejectedValue(new Error('down'));
+  mockDb.$queryRawUnsafe.mockRejectedValue(new Error('down'));
   const res = await request(app).get('/agent/schedules');
   expect(res.status).toBe(500);
   expect(JSON.stringify(res.body)).not.toContain('column missing');
@@ -199,6 +202,21 @@ test('an event trigger changes only what was sent, inside its company', async ()
   const [sql, ...params] = mockDb.$executeRawUnsafe.mock.calls.at(-1);
   expect(sql).toBe('UPDATE public.agent_event_triggers SET threshold = $3 WHERE id = $1 AND "companyId" = $2');
   expect(params).toEqual(['e1', 'c1', null]);
+});
+
+test('an event nothing sends cannot be created or switched on, and a saved one is shown as stopped', async () => {
+  const row = (id, eventType) => ({ id, agentId: 'a1', eventType, instruction: 'راجع', threshold: null, enabled: true, lastRunAt: null, lastStatus: null, lastResult: null });
+  mockDb.$queryRawUnsafe.mockResolvedValue([row('e1', 'shipment.delayed'), row('e2', 'competitor.price_changed')]);
+  mockDb.$executeRawUnsafe.mockResolvedValue(1);
+  const events = (await request(app).get('/agent/schedules')).body.schedules.filter((item) => item.source === 'event');
+  expect(events.map(({ id, enabled }) => [id, enabled])).toEqual([['e1', false], ['e2', true]]);
+
+  const refused = await request(app).post('/agent/schedules').send({ scheduleType: 'EVENT', eventType: 'shipment.delayed', instruction: 'راجع' });
+  expect(refused.status).toBe(400);
+  expect((await request(app).patch('/agent/schedules/event/e1').send({ enabled: true })).status).toBe(400);
+  expect(mockDb.$executeRawUnsafe.mock.calls.some(([sql]) => /INSERT|UPDATE/.test(sql))).toBe(false);
+  expect((await request(app).patch('/agent/schedules/event/e1').send({ enabled: false })).status).toBe(200);
+  expect((await request(app).patch('/agent/schedules/event/e2').send({ enabled: true })).status).toBe(200);
 });
 
 test('editing only the instruction leaves nextRunAt alone', async () => {

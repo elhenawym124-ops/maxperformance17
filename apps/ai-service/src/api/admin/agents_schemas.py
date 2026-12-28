@@ -186,6 +186,7 @@ class AgentChatResponse(BaseModel):
     agent_role: str
     runtime: str = "agent"
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
+    telegram_setup_card: bool = False
     pipeline_trace: dict[str, Any] | None = None
     compiled_system_prompt: str | None = None
     request_id: str | None = Field(default=None, description="Correlation ID echoed back for 1-to-1 verification")

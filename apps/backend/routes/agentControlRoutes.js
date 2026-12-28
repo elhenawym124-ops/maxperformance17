@@ -1338,8 +1338,59 @@ router.post('/whatsapp-link', forOwner(assistantLink.start));
 router.delete('/whatsapp-link', forOwner(async (who) => { await assistantLink.unlink(who); return {}; }));
 
 const assistantTelegramLink = require('../services/assistantTelegramLinkService');
-router.get('/telegram-link', forOwner(assistantTelegramLink.status));
+const telegramBotService = require('../services/TelegramBotService');
+router.get('/telegram-link', forOwner((who) => assistantTelegramLink.status({ ...who, botService: telegramBotService })));
 router.post('/telegram-link', forOwner(assistantTelegramLink.start));
+router.post('/telegram-link/setup-bot', async (req, res) => {
+  const companyId = getCompanyId(req);
+  if (!companyId || String(req.user?.role || '').toUpperCase() !== 'OWNER') {
+    return res.status(403).json({
+      success: false,
+      code: 'OWNER_REQUIRED',
+      error: 'الربط الآمن لتليجرام متاح لمالك الشركة فقط.',
+    });
+  }
+  try {
+    const result = await assistantTelegramLink.setupBotAndLink({
+      userId: req.user.id,
+      companyId,
+      botToken: req.body?.botToken,
+      label: req.body?.label,
+      botService: telegramBotService,
+    });
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    if (!error.statusCode) console.error('[ASSISTANT-TELEGRAM-SETUP]', error.message);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      code: error.code || 'TELEGRAM_SETUP_FAILED',
+      error: error.statusCode ? error.message : 'تعذر التحقق من توكن البوت أو ربط تليجرام.',
+    });
+  }
+});
+router.get('/telegram-link/internal-status', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const isAi = String(req.user?.role || '').toUpperCase() === 'AI_SERVICE';
+    const askingUserId = isAi
+      ? String(req.headers['x-asking-user-id'] || req.query?.userId || '').trim()
+      : String(req.user?.id || '').trim();
+    const isOwnerRole = String(req.user?.role || '').toUpperCase() === 'OWNER';
+    let isOwner = isOwnerRole;
+    if (isAi && askingUserId) {
+      isOwner = Boolean(await assistantTelegramLink.verifyActiveOwner({ userId: askingUserId, companyId }));
+    }
+    const statusData = await assistantTelegramLink.status({
+      userId: askingUserId || null,
+      companyId,
+      botService: telegramBotService,
+    });
+    return res.json({ success: true, isOwner, ...statusData });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: 'تعذر فحص حالة تليجرام.' });
+  }
+});
 router.delete('/telegram-link', forOwner(async (who) => { await assistantTelegramLink.unlink(who); return {}; }));
 
 // ── v3.1.0: Isolated Inbound Email + Remote MCP Health Ping ──────────────────

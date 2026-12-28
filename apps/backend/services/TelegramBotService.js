@@ -5,6 +5,7 @@ const socketService = require('./socketService');
 const aiSdkClient = require('./aiSdkClient');
 const { getEffectiveAiAutoReplySetting } = require('./aiSettingsResolver');
 const assistantTelegramLink = require('./assistantTelegramLinkService');
+const { decryptBotToken } = require('../utils/telegramTokenCrypto');
 
 function buildWebhookSecret(configId, token) {
     return crypto
@@ -39,7 +40,7 @@ class TelegramBotService {
             }, 'TelegramBotService');
             console.log(`🤖 [Telegram] Found ${configs.length} active bot configs`);
             for (const config of configs) {
-                await this.startBot(config.id, config.companyId, config.botToken);
+                await this.startBot(config.id, config.companyId, decryptBotToken(config.botToken));
             }
             this.isInitialized = true;
             console.log('✅ [Telegram] Bot Manager initialized');
@@ -134,13 +135,14 @@ class TelegramBotService {
             return { success: false, statusCode: 404, error: 'Bot config not found' };
         }
 
-        const expectedSecret = buildWebhookSecret(config.id, config.botToken);
+        const plainToken = decryptBotToken(config.botToken);
+        const expectedSecret = buildWebhookSecret(config.id, plainToken);
         if (providedSecret !== expectedSecret) {
             return { success: false, statusCode: 401, error: 'Invalid webhook secret' };
         }
 
         if (!this.bots.has(config.id)) {
-            await this.startBot(config.id, config.companyId, config.botToken);
+            await this.startBot(config.id, config.companyId, plainToken);
         }
 
         const bot = this.bots.get(config.id);
@@ -752,7 +754,7 @@ class TelegramBotService {
 
             if (config) {
                 if (!this.bots.has(config.id)) {
-                    await this.startBot(config.id, config.companyId, config.botToken);
+                    await this.startBot(config.id, config.companyId, decryptBotToken(config.botToken));
                 }
                 bot = this.bots.get(config.id);
             }
@@ -798,7 +800,7 @@ class TelegramBotService {
 
             if (config) {
                 if (!this.bots.has(config.id)) {
-                    await this.startBot(config.id, config.companyId, config.botToken);
+                    await this.startBot(config.id, config.companyId, decryptBotToken(config.botToken));
                 }
                 bot = this.bots.get(config.id);
             }
@@ -912,7 +914,7 @@ class TelegramBotService {
 
             if (config) {
                 if (!this.bots.has(config.id)) {
-                    await this.startBot(config.id, config.companyId, config.botToken);
+                    await this.startBot(config.id, config.companyId, decryptBotToken(config.botToken));
                 }
                 bot = this.bots.get(config.id);
             }
@@ -991,7 +993,7 @@ class TelegramBotService {
 
             if (config) {
                 if (!this.bots.has(config.id)) {
-                    await this.startBot(config.id, config.companyId, config.botToken);
+                    await this.startBot(config.id, config.companyId, decryptBotToken(config.botToken));
                 }
                 bot = this.bots.get(config.id);
             }
