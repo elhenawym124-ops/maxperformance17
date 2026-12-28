@@ -104,6 +104,7 @@ import {
 } from "./StudioTypes";
 import { PageComposer } from "../engine/PageComposer";
 import { StorefrontThemeProvider } from "../engine/ThemeProvider";
+import { themeTokenVars } from "../engine/themeTokenVars";
 import { resolvePageStyleVars } from "../engine/themeResolverCore";
 import type { StorefrontThemeInput } from "../engine/themeResolver";
 import { STOREFRONT_THEME_PRESETS } from "../themes";
@@ -1811,6 +1812,12 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
               deviceMode={deviceMode}
               zoomLevel={zoomLevel}
               direction={(previewTheme?.tokens as any)?.direction || "rtl"}
+              storeStyle={{
+                ...themeTokenVars(previewTheme),
+                ...resolvePageStyleVars(previewTheme, activePageKey, activePageStyle),
+                '--accent': 'var(--store-accent)',
+                '--radius': 'var(--store-radius)',
+              } as React.CSSProperties}
               showChrome={true}
               onSelectHeader={() => {
                 setLeftRailTab("header-footer");
@@ -1846,12 +1853,6 @@ export const StorefrontStudioShell: React.FC<StorefrontStudioShellProps> = ({
                     handleTouchPointerDown(e, idx, sectionKey);
                   }
                 }}
-                style={{
-                  ...resolvePageStyleVars(previewTheme, activePageKey, activePageStyle),
-                  fontFamily: activePageStyle?.fontFamily ? 'var(--store-font-family)' : undefined,
-                  '--accent': 'var(--store-accent)',
-                  '--radius': 'var(--store-radius)',
-                } as React.CSSProperties}
                 onDragOver={(e) => {
                   const types = Array.from(e.dataTransfer.types || []);
                   if (

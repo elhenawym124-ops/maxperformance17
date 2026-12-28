@@ -8,6 +8,7 @@ import {
   type StorefrontThemeInput,
 } from './runtimeThemeResolver';
 import { resolvePageStyleVars, resolveActivePageKeyFromPath, extractPageStyles, type ResolvedPageStyleVars } from './themeResolverCore';
+import { themeTokenVars } from './themeTokenVars';
 import { getStorefrontLocale } from '../i18n/storefrontLocale';
 import { localizeThemeShell } from '../i18n/shellLocale';
 import type { StorefrontLocale } from '../i18n/types';
@@ -401,44 +402,9 @@ export const StorefrontThemeProvider: React.FC<{
       targetElement.style.setProperty(key, value);
     };
 
-    // 1. Apply Colors
-    if (theme.tokens?.colors) {
-      Object.entries(theme.tokens.colors).forEach(([key, value]) => {
-        // Handle kebab-case conversion (e.g. primaryForeground -> --primary-foreground)
-        const kebabKey = key.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, '$1-$2').toLowerCase();
-        setVar(`--${kebabKey}`, value as string);
-        
-        // Ensure standard tailwind-style names are also available
-        if (key === 'primary') setVar('--primary', value as string);
-        if (key === 'foreground') setVar('--foreground', value as string);
-        if (key === 'background') setVar('--background', value as string);
-      });
-    }
+    Object.entries(themeTokenVars(theme)).forEach(([key, value]) => setVar(key, value));
 
-    // 2. Apply Typography
-    if (theme.tokens?.typography) {
-      if (theme.tokens.typography.bodyFont) setVar('--font-sans', theme.tokens.typography.bodyFont);
-      if (theme.tokens.typography.headingFont) setVar('--font-heading', theme.tokens.typography.headingFont);
-      if (theme.tokens.typography.baseSize) setVar('--base-font-size', theme.tokens.typography.baseSize);
-    }
-
-    // 3. Apply Shape
-    if (theme.tokens?.shape) {
-      if (theme.tokens.shape.borderRadius) setVar('--radius', theme.tokens.shape.borderRadius);
-      if (theme.tokens.shape.buttonRadius) setVar('--button-radius', theme.tokens.shape.buttonRadius);
-    }
-
-    // 4. Apply Product Card tokens
-    if (theme.tokens?.productCard) {
-      if (theme.tokens.productCard.borderRadius) setVar('--product-card-radius', theme.tokens.productCard.borderRadius);
-      if (theme.tokens.productCard.boxShadow) setVar('--product-card-shadow', theme.tokens.productCard.boxShadow);
-      if (theme.tokens.productCard.hoverShadow) setVar('--product-card-hover-shadow', theme.tokens.productCard.hoverShadow);
-      if (theme.tokens.productCard.badgeRadius) setVar('--product-card-badge-radius', theme.tokens.productCard.badgeRadius);
-      if (theme.tokens.productCard.buttonRadius) setVar('--product-card-button-radius', theme.tokens.productCard.buttonRadius);
-      if (theme.tokens.productCard.surfaceOpacity) setVar('--product-card-surface-opacity', theme.tokens.productCard.surfaceOpacity);
-    }
-
-    // 5. Apply Page Style Scope tokens (--store-accent, --store-bg, --store-font-family, --store-density-gap, --store-radius)
+    // Page Style Scope tokens (--store-accent, --store-bg, --store-font-family, --store-density-gap, --store-radius)
     const pageVars = resolvePageStyleVars(theme, activePageKey);
     Object.entries(pageVars).forEach(([key, value]) => {
       setVar(key, value);

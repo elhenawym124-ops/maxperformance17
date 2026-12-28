@@ -102,7 +102,8 @@ export const StudioIframePortal: React.FC<StudioIframePortalProps> = ({
       if (!doc?.documentElement) return;
       const hostRoot = document.documentElement;
       const hostComputed = getComputedStyle(hostRoot);
-      const targetElement = (doc.getElementById("storefront-engine-root") || doc.documentElement) as HTMLElement;
+      // Only the page root: the canvas root carries the store's own values, which must win.
+      const targetElement = doc.documentElement;
 
       const coreVars = [
         "--primary",
@@ -126,7 +127,6 @@ export const StudioIframePortal: React.FC<StudioIframePortalProps> = ({
         const val = hostRoot.style.getPropertyValue(v) || hostComputed.getPropertyValue(v);
         if (val) {
           targetElement.style.setProperty(v, val.trim());
-          doc.documentElement.style.setProperty(v, val.trim());
         }
       });
 
@@ -137,7 +137,6 @@ export const StudioIframePortal: React.FC<StudioIframePortalProps> = ({
           const val = hostRoot.style.getPropertyValue(prop);
           if (val) {
             targetElement.style.setProperty(prop, val.trim());
-            doc.documentElement.style.setProperty(prop, val.trim());
           }
         }
       }
@@ -152,7 +151,6 @@ export const StudioIframePortal: React.FC<StudioIframePortalProps> = ({
             const val = hostEngineRoot.style.getPropertyValue(prop);
             if (val) {
               targetElement.style.setProperty(prop, val.trim());
-              doc.documentElement.style.setProperty(prop, val.trim());
             }
           }
         }
@@ -160,7 +158,6 @@ export const StudioIframePortal: React.FC<StudioIframePortalProps> = ({
           const val = hostEngineRoot.style.getPropertyValue(v) || engineComputed.getPropertyValue(v);
           if (val) {
             targetElement.style.setProperty(v, val.trim());
-            doc.documentElement.style.setProperty(v, val.trim());
           }
         });
       }

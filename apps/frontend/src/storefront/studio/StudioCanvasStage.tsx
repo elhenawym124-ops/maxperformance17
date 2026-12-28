@@ -8,6 +8,8 @@ export interface StudioCanvasStageProps {
   deviceMode: StudioDeviceMode;
   zoomLevel?: StudioZoomLevel;
   direction?: "rtl" | "ltr";
+  /** The store's colours, fonts and shape as CSS variables. */
+  storeStyle?: React.CSSProperties;
   showChrome?: boolean;
   onSelectHeader?: () => void;
   onSelectFooter?: () => void;
@@ -20,6 +22,7 @@ export const StudioCanvasStage: React.FC<StudioCanvasStageProps> = ({
   deviceMode,
   zoomLevel = 1,
   direction = "rtl",
+  storeStyle,
   showChrome = false,
   onSelectHeader,
   onSelectFooter,
@@ -35,16 +38,23 @@ export const StudioCanvasStage: React.FC<StudioCanvasStageProps> = ({
     return "max-w-[1200px]";
   };
 
+  // Same root as the live store, so its colour and font rules apply here too.
   const wrappedContent = (
-    <StudioChromePreviewFrame
-      showChrome={showChrome}
-      onSelectHeader={onSelectHeader}
-      onSelectFooter={onSelectFooter}
-      isHeaderSelected={isHeaderSelected}
-      isFooterSelected={isFooterSelected}
+    <div
+      id="storefront-engine-root"
+      className="storefront-container bg-background text-foreground"
+      style={storeStyle}
     >
-      {children}
-    </StudioChromePreviewFrame>
+      <StudioChromePreviewFrame
+        showChrome={showChrome}
+        onSelectHeader={onSelectHeader}
+        onSelectFooter={onSelectFooter}
+        isHeaderSelected={isHeaderSelected}
+        isFooterSelected={isFooterSelected}
+      >
+        {children}
+      </StudioChromePreviewFrame>
+    </div>
   );
 
   return (
