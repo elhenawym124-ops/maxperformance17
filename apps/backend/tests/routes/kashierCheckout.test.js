@@ -502,4 +502,45 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
       }),
     );
   });
+
+  test('does not count offer pieces toward the price of a plain piece of the same product', async () => {
+    mockPrisma.customer.findFirst.mockResolvedValue({ id: 'cust-1', phone: '01012345678' });
+    mockPrisma.product.findFirst.mockResolvedValue({
+      id: 'prod-1',
+      name: 'Mixed Cart',
+      price: 800,
+      metadata: JSON.stringify({
+        quantityOffers: [
+          { id: 'qo-2', quantity: 2, unitPrice: 750, isActive: true },
+          { id: 'qo-3', quantity: 3, unitPrice: 700, isActive: true },
+        ],
+      }),
+    });
+    resolvePublicShippingQuote.mockResolvedValue({ price: 70, zone: null });
+    KashierService.createPaymentSession.mockResolvedValue({
+      success: true, sessionId: 's-mix', sessionUrl: 'https://payments.kashier.io/s-mix', mode: 'live',
+    });
+    mockPrisma.order.create.mockResolvedValue({ id: 'o-mix', orderNumber: 'ORD-TEST-12345', total: 2370 });
+    mockPrisma.product.update.mockResolvedValue({});
+
+    const res = await request(app)
+      .post('/api/v1/payment/kashier/checkout')
+      .send({
+        guestName: 'Sara',
+        guestPhone: '01012345678',
+        shippingAddress: { address: 'X', city: 'Cairo', governorate: 'Cairo' },
+        items: [
+          { productId: 'prod-1', quantity: 2, quantityOffer: { groupId: 'g1', offerId: 'qo-2', offerQuantity: 2 } },
+          { productId: 'prod-1', quantity: 1 },
+        ],
+      });
+
+    expect(res.status).toBe(200);
+    // 2 x 750 through the offer + 1 x 800, as the cart shows it.
+    expect(mockPrisma.order.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ subtotal: 2300, shipping: 70, total: 2370 }),
+      }),
+    );
+  });
 });

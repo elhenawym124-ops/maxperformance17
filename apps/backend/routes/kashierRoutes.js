@@ -135,15 +135,17 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
       if (!rawItem || !rawItem.productId) continue;
       const q = Math.min(Math.max(1, Math.floor(Number(rawItem.quantity) || 1)), 999);
       const pid = String(rawItem.productId);
-      productTotalUnitsMap.set(pid, (productTotalUnitsMap.get(pid) || 0) + q);
       const qo =
         rawItem.quantityOffer && typeof rawItem.quantityOffer === 'object'
           ? rawItem.quantityOffer
           : rawItem.metadata?.quantityOffer && typeof rawItem.metadata.quantityOffer === 'object'
             ? rawItem.metadata.quantityOffer
             : null;
+      // Offer pieces are priced by their own offer, so they never lower a plain piece's price.
       if (qo?.groupId) {
         groupTotalUnitsMap.set(qo.groupId, (groupTotalUnitsMap.get(qo.groupId) || 0) + q);
+      } else {
+        productTotalUnitsMap.set(pid, (productTotalUnitsMap.get(pid) || 0) + q);
       }
     }
 
