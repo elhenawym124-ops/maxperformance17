@@ -50,6 +50,7 @@ import type {
   TeamStreamEndEnvelope,
   TeamStreamEventEnvelope,
   TeamStreamRequest,
+  AutomaticOverview,
   TrustPolicyItem,
   UpdateStatusPayload, AgentTemplate, CreateAgentInput
 } from './contract';
@@ -121,10 +122,10 @@ export interface ElectronAPI {
     listSkills(): Promise<Result<{ skills: SkillCatalogItem[] }>>;
     previewSkillImport(input: { markdown?: string; url?: string }): Promise<Result<{ report: SkillImportReport }>>;
     commitSkillImport(input: { markdown?: string; url?: string; name?: string }): Promise<Result<{ report: SkillImportReport }>>;
-    listTrustPolicies(): Promise<Result<{ policies: TrustPolicyItem[] }>>;
-    createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }): Promise<Result<{ policy: TrustPolicyItem }>>;
-    toggleTrustPolicy(id: string, enabled: boolean): Promise<Result<Record<string, never>>>;
-    deleteTrustPolicy(id: string): Promise<Result<Record<string, never>>>;
+    listAutomatic(): Promise<Result<AutomaticOverview>>;
+    createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }, companyId?: string): Promise<Result<{ policy: TrustPolicyItem }>>;
+    toggleTrustPolicy(id: string, enabled: boolean, companyId?: string): Promise<Result<Record<string, never>>>;
+    deleteTrustPolicy(id: string, companyId?: string): Promise<Result<Record<string, never>>>;
     listConnections(): Promise<Result<{ connections: CompanyConnectionItem[] }>>;
     saveConnection(input: { id?: string; provider: ConnectionProvider; label: string; config: Record<string, unknown>; enabled?: boolean }): Promise<Result<{ connection: CompanyConnectionItem }>>;
     deleteConnection(id: string): Promise<Result<Record<string, never>>>;
@@ -138,7 +139,7 @@ export interface ElectronAPI {
     reject(questionId: string, companyId?: string): Promise<Result<Record<string, never>>>;
     listLearned(): Promise<Result<{ rules: LearnedRuleItem[] }>>;
     decideLearned(ruleId: string, approved: boolean): Promise<Result<Record<string, never>>>;
-    toggleLearned(ruleId: string, enabled: boolean): Promise<Result<Record<string, never>>>;
+    toggleLearned(ruleId: string, enabled: boolean, companyId?: string): Promise<Result<Record<string, never>>>;
     listConflicts(): Promise<Result<{ conflicts: AgentConflictItem[] }>>;
     resolveConflict(conflictId: string, resolution?: string): Promise<Result<Record<string, never>>>;
     listAuditFindings(): Promise<Result<{ findings: AuditFindingItem[] }>>;

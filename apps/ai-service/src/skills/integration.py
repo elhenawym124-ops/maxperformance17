@@ -33,6 +33,10 @@ _db_skills_cache: dict[str, dict[str, Any]] = {}
 # ── Tenant-scoped learned skills cache (Hermes Multi-Tenant Engine) ──────────
 # Key = company_id, Value = dict[skill_id, normalized metadata dict].
 _tenant_skills_cache: dict[str, dict[str, dict[str, Any]]] = {}
+# When each company was last read. The API and the worker are separate processes, so a rule
+# stopped through one reaches the other only when its copy is read again.
+_tenant_skills_loaded_at: dict[str, float] = {}
+_TENANT_SKILLS_TTL = 60
 
 # ── TTL File Cache (fallback) ────────────────────────────────────────────────
 _skill_meta_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
@@ -102,20 +106,23 @@ async def hydrate_tenant_skills_from_db(company_id: str, session: Any = None) ->
     if not company_id:
         return []
 
-    # If already populated in cache, return cached entries
-    if company_id in _tenant_skills_cache and _tenant_skills_cache[company_id]:
-        return list(_tenant_skills_cache[company_id].values())
+    loaded_at = _tenant_skills_loaded_at.get(company_id)
+    if _tenant_skills_cache.get(company_id) and loaded_at is not None and time.monotonic() - loaded_at < _TENANT_SKILLS_TTL:
+        return get_tenant_skills_from_cache(company_id)
 
     from sqlalchemy import select as sa_select
     from src.db.models.skill import Skill as SkillModel
 
     async def _do_load(sess: Any) -> list[dict[str, Any]]:
-        stmt = sa_select(SkillModel).where(
-            SkillModel.company_id == company_id,
-            SkillModel.enabled == True,
-        )
-        result = await sess.execute(stmt)
-        skills = result.scalars().all()
+        result = await sess.execute(sa_select(SkillModel).where(SkillModel.company_id == company_id))
+        rows = result.scalars().all()
+        skills = [row for row in rows if row.enabled]
+        for row in rows:
+            if not row.enabled:
+                # An agent may also hold the skill by id, which is read from this cache.
+                _db_skills_cache.pop(row.id, None)
+        _tenant_skills_cache.pop(company_id, None)
+        _tenant_skills_loaded_at[company_id] = time.monotonic()
         for skill in skills:
             register_tenant_skill_in_cache(company_id, {
                 "id": skill.id,
@@ -157,6 +164,8 @@ async def preload_skills_from_db(session: Any) -> None:
     skills = result.scalars().all()
     _db_skills_cache.clear()
     for skill in skills:
+        if not skill.enabled:
+            continue
         allowed = skill.allowed_tools or []
         raw_triggers = skill.trigger_phrases or ""
         trigger_list = [t.strip() for t in raw_triggers.split(",") if t.strip()] if raw_triggers else []

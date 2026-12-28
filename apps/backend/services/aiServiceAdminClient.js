@@ -641,6 +641,15 @@ async function deleteAgentGuardrail(agentId, ruleId) {
   return request('DELETE', `/admin/agents/${encodeURIComponent(agentId)}/guardrails/${encodeURIComponent(ruleId)}`);
 }
 
+/** The rules and playbooks a company's agents really follow (ai.skills, not public.company_skills). */
+async function listLearnedRules(companyId) {
+  return request('GET', `/admin/learned-rules?company_id=${encodeURIComponent(companyId)}`);
+}
+
+async function setLearnedRuleEnabled(companyId, ruleId, enabled) {
+  return request('PATCH', `/admin/learned-rules/${encodeURIComponent(ruleId)}`, { company_id: companyId, enabled });
+}
+
 async function notifyOrderCreated(data) {
   return request('POST', '/admin/orders/created', data);
 }
@@ -752,6 +761,8 @@ module.exports = {
   listConversationReviews,
   coachConversation,
   learnFromConversation,
+  listLearnedRules,
+  setLearnedRuleEnabled,
   sendConversationCommand,
   runAgentConversationAudit,
   listAgentAuditFindings,

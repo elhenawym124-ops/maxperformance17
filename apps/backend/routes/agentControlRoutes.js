@@ -1187,7 +1187,8 @@ router.patch('/trust-policies/:id', requireOwnerOrAdmin, async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
     const ok = await agentTrustPolicyService.togglePolicy(companyId, req.params.id, req.body?.enabled !== false);
-    return res.json({ success: ok });
+    if (!ok) return res.status(404).json({ success: false, error: 'هذا الاعتماد التلقائي لم يعد موجودًا' });
+    return res.json({ success: true });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }
@@ -1201,6 +1202,29 @@ router.delete('/trust-policies/:id', requireOwnerOrAdmin, async (req, res) => {
     return res.json({ success: ok });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── The rules the agents follow (ai-service owns them) ───────────────────────
+router.get('/learned-rules', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    return res.json({ success: true, rules: await aiServiceAdminClient.listLearnedRules(companyId) });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
+router.patch('/learned-rules/:id', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    if (typeof req.body?.enabled !== 'boolean') return res.status(400).json({ success: false, error: 'enabled is required' });
+    await aiServiceAdminClient.setLearnedRuleEnabled(companyId, req.params.id, req.body.enabled);
+    return res.json({ success: true });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
   }
 });
 

@@ -46,6 +46,8 @@ import type {
   SkillImportReport,
   TeamStreamEvent,
   TeamStreamRequest,
+  AutomaticOverview,
+  StandingRuleItem,
   TrustPolicyItem,
   AuthUser,
 } from '../../shared/contract';
@@ -482,8 +484,8 @@ export const api = {
     return client.request('POST', `/api/v1/tenant-skills/learned/${encodeURIComponent(ruleId)}/${approved ? 'approve' : 'reject'}`);
   },
 
-  toggleLearnedRule(ruleId: string, enabled: boolean): Promise<unknown> {
-    return client.request('PATCH', `/api/v1/tenant-skills/learned/${encodeURIComponent(ruleId)}/toggle`, { body: { enabled } });
+  toggleLearnedRule(ruleId: string, enabled: boolean, companyId?: string): Promise<unknown> {
+    return client.request('PATCH', `/api/v1/agent/learned-rules/${encodeURIComponent(ruleId)}`, { body: { enabled }, companyId });
   },
 
   async listConflicts(): Promise<AgentConflictItem[]> {
@@ -754,22 +756,50 @@ export const api = {
     return data?.report as SkillImportReport;
   },
 
-  async listTrustPolicies(): Promise<TrustPolicyItem[]> {
-    const data = await client.request<Json>('GET', '/api/v1/agent/trust-policies');
-    return Array.isArray(data?.policies) ? (data.policies as TrustPolicyItem[]) : [];
+  async listAutomatic(): Promise<AutomaticOverview> {
+    const openId = session.user?.companyId || '';
+    const others = companiesCache.get().filter((company) => company.id !== openId);
+    const openName = companiesCache.get().find((company) => company.id === openId)?.name || session.user?.companyName || '';
+    const missing = new Set<string>();
+    const read = async (path: string, field: string, name: string, companyId?: string): Promise<Json[]> => {
+      try {
+        const data = await client.request<Json>('GET', path, { companyId });
+        return Array.isArray(data?.[field]) ? (data[field] as Json[]) : [];
+      } catch (err) {
+        // A company whose agents this person may not see has nothing to list.
+        if (toApiError(err).status !== 403) missing.add(name);
+        return [];
+      }
+    };
+    const companies = [{ id: openId, name: openName, elsewhere: false }, ...others.map(({ id, name }) => ({ id, name, elsewhere: true }))];
+    const all = await Promise.all(
+      companies.map(async ({ id, name, elsewhere }) => {
+        const from = elsewhere ? id : undefined;
+        const [policies, rules] = await Promise.all([
+          read('/api/v1/agent/trust-policies', 'policies', name, from),
+          read('/api/v1/agent/learned-rules', 'rules', name, from),
+        ]);
+        const company = { companyId: id, companyName: others.length ? name : undefined, elsewhere };
+        return {
+          policies: policies.map((row) => ({ ...row, ...company }) as unknown as TrustPolicyItem),
+          rules: rules.map((row) => ({ ...row, ...company }) as unknown as StandingRuleItem),
+        };
+      }),
+    );
+    return { policies: all.flatMap((item) => item.policies), rules: all.flatMap((item) => item.rules), missing: [...missing] };
   },
 
-  async createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }): Promise<TrustPolicyItem> {
-    const data = await client.request<Json>('POST', '/api/v1/agent/trust-policies', { body: input });
+  async createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }, companyId?: string): Promise<TrustPolicyItem> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/trust-policies', { body: input, companyId });
     return data?.policy as TrustPolicyItem;
   },
 
-  toggleTrustPolicy(id: string, enabled: boolean): Promise<unknown> {
-    return client.request('PATCH', `/api/v1/agent/trust-policies/${encodeURIComponent(id)}`, { body: { enabled } });
+  toggleTrustPolicy(id: string, enabled: boolean, companyId?: string): Promise<unknown> {
+    return client.request('PATCH', `/api/v1/agent/trust-policies/${encodeURIComponent(id)}`, { body: { enabled }, companyId });
   },
 
-  deleteTrustPolicy(id: string): Promise<unknown> {
-    return client.request('DELETE', `/api/v1/agent/trust-policies/${encodeURIComponent(id)}`);
+  deleteTrustPolicy(id: string, companyId?: string): Promise<unknown> {
+    return client.request('DELETE', `/api/v1/agent/trust-policies/${encodeURIComponent(id)}`, { companyId });
   },
 
   async listConnections(): Promise<CompanyConnectionItem[]> {

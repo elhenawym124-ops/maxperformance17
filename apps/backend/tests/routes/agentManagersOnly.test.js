@@ -28,7 +28,7 @@ const CHANGES = [
   ['delete', '/agent/agents/a1/guardrails/r1'], ['put', '/agent/agents/a1/persona'], ['put', '/agent/agents/a1/files'],
   ['post', '/agent/scheduler/jobs'], ['delete', '/agent/scheduler/jobs/j1'], ['post', '/agent/scheduler/jobs/j1/run'],
   ['patch', '/agent/schedules/agent/s1'], ['post', '/agent/schedules/agent/s1/run'], ['put', '/agent/settings'],
-  ['post', '/agent/conflicts/c1/resolve'],
+  ['post', '/agent/conflicts/c1/resolve'], ['patch', '/agent/learned-rules/r1'],
   ['put', '/agent-manager/runtime-settings'], ['post', '/agent-manager/hire'], ['post', '/agent-manager/tools/execute'],
   ['put', '/agent-manager/agents/a1'], ['put', '/agent-manager/auto-reply'], ['put', '/agent-manager/reply-policy'],
   ['put', '/agent-manager/channel-reply'], ['put', '/agent-manager/pause'], ['delete', '/agent-manager/agents/a1'],
@@ -63,4 +63,11 @@ test.each([
 test('an employee still reads the pause state', async () => {
   mockUser = { id: 'u1', companyId: 'c1', role: 'AGENT' };
   expect((await request(app).get('/agent-manager/pause')).status).toBe(200);
+});
+
+test('a manager stops a rule in their own company, and only with a clear on or off', async () => {
+  mockUser = { id: 'u1', companyId: 'c1', role: 'OWNER' };
+  expect((await request(app).patch('/agent/learned-rules/r1').send({ enabled: false, company_id: 'c2' })).body).toEqual({ success: true });
+  expect(mockAi.setLearnedRuleEnabled).toHaveBeenCalledWith('c1', 'r1', false);
+  expect((await request(app).patch('/agent/learned-rules/r1').send({})).status).toBe(400);
 });
