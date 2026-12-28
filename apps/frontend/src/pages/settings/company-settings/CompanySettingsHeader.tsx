@@ -45,7 +45,7 @@ export const CompanySettingsHeader: React.FC<CompanySettingsHeaderProps> = ({
       {/* Tabs Header */}
       <div className="border-b border-border dark:border-border">
         <nav
-          className="-mb-px flex gap-8"
+          className="-mb-px flex gap-3 overflow-x-auto scrollbar-none sm:gap-8"
           aria-label="Tabs"
         >
           {tabs.map((tab) => {
@@ -60,7 +60,7 @@ export const CompanySettingsHeader: React.FC<CompanySettingsHeaderProps> = ({
                   isActive
                     ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-border dark:text-muted-foreground dark:hover:text-muted-foreground"
-                } group inline-flex items-center py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200`}
+                } group inline-flex shrink-0 items-center py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200`}
               >
                 <Icon
                   className={`${

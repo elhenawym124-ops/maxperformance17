@@ -52,7 +52,10 @@
    This pushes to `dev`, which deploys to **https://dev.maxp.online**. Direct `git push origin main` and `git push --force` are PERMANENTLY FORBIDDEN.
 6. **Release Lock After Completion:** `node scripts/agent-coord/coord.cjs release --agent <your-name> --commit <hash> --note "<summary>"`
 7. **No Blind Staging:** Explicit file staging only (`git add <file>`). NEVER run `git add -A` or `git add .` without lock verification.
-8. **Going Live Needs The User's Approval:** `main` is the live site (maxp.online). `node scripts/agent-coord/coord.cjs go-live --agent <your-name>` lists what is on `dev` and not live yet, from every session; add `--push <commit>` with the commit it prints only after the user approves that list. An urgent fix for a live outage may use `guard --branch main --push`, also only with the user's approval.
+8. **Going Live:** `main` is the live site (maxp.online). `node scripts/agent-coord/coord.cjs go-live --agent <your-name>` lists what is on `dev` and not live yet, from every session; add `--push <commit>` with the commit it prints to ship that list.
+   - **Claude** has the user's standing approval (2026-12-28) and ships without asking, once all of these hold: the checks on that `dev` commit are green, https://dev.maxp.online/api/health answers with that commit, the change was tried there, and every other commit on the list was read and none is marked unfinished or "do not ship". Otherwise ship an earlier commit or wait. After the deploy, check `build.gitSha` on https://maxp.online/api/health and that the site works; if it broke, revert at once and tell the user.
+   - **Every other agent** still needs the user's approval of the list.
+   - Not covered, always ask: deleting or changing customer data, a schema change that drops or rewrites anything, messages to real customers, spending money, and `guard --branch main --push` (urgent fix for a live outage).
 9. **`dev.maxp.online` Uses The LIVE Database:** Orders, messages and edits made there are real. Test with the `sofy` company only (section 10). Scheduled jobs, automatic AI replies and WhatsApp/Telegram sessions are off there (`MAXP_DEV_COPY=true`). The dev deploy never changes the schema and does not include `apps/ai-service`: a change that needs a new table or column works on dev only after that schema is live, so ship the additive schema first.
 
 ---

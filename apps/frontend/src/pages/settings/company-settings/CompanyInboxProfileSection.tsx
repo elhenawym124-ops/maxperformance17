@@ -105,7 +105,7 @@ export const CompanyInboxProfileSection: React.FC<CompanyInboxProfileSectionProp
   }, []);
 
   return (
-    <div className="bg-card shadow rounded-lg p-6 mb-8 border border-border dark:border-border">
+    <div className="bg-card shadow rounded-lg p-3 sm:p-6 mb-4 sm:mb-8 border border-border dark:border-border">
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-border dark:border-border">
         <h2 className="text-xl font-semibold text-foreground flex items-center">
           <ChatBubbleLeftRightIcon className="h-6 w-6 text-primary me-2" />
