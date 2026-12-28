@@ -154,13 +154,21 @@ async function deletePolicy(companyId, id) {
   return count > 0;
 }
 
-function numericMagnitude(args = {}) {
-  const keys = ['discount_percent', 'discount_value', 'amount', 'total', 'budget', 'daily_budget', 'new_price', 'price'];
-  for (const key of keys) {
-    const val = Number(args?.[key]);
-    if (Number.isFinite(val) && val > 0) return val;
-  }
-  return 0;
+const VALUE_KEYS = new Set([
+  'discount_percent', 'discount_value', 'amount', 'refund_amount', 'total', 'budget', 'daily_budget', 'new_daily_budget', 'new_price', 'price',
+]);
+
+// Moving money without saying how much: a refund with no amount is the whole order.
+const VALUE_REQUIRED_TOOLS = new Set(['order_refund', 'facebook_ad_update_budget', 'product_update_price', 'discount_create']);
+
+/** The largest value the call would apply, also inside lists such as budget_updates. */
+function numericMagnitude(args) {
+  if (!args || typeof args !== 'object') return 0;
+  return Math.max(0, ...Object.entries(args).map(([key, value]) => {
+    if (value && typeof value === 'object') return numericMagnitude(value);
+    const number = VALUE_KEYS.has(key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)) ? Number(value) : 0;
+    return Number.isFinite(number) ? number : 0;
+  }));
 }
 
 /** Checks whether a tool call matches an active trust policy and stays within its daily cap. */
@@ -182,6 +190,7 @@ async function evaluatePolicy(companyId, { tool, args = {}, agentId = null }) {
   const magnitude = numericMagnitude(args);
   for (const policy of policies) {
     if (policy.maxValue !== null && magnitude > Number(policy.maxValue)) continue;
+    if (policy.maxValue !== null && !magnitude && VALUE_REQUIRED_TOOLS.has(normTool)) continue;
     const [{ cnt }] = await prisma.$queryRawUnsafe(
       `SELECT COUNT(*)::int AS cnt FROM public.agent_auto_approved_log
        WHERE "policyId" = $1 AND "createdAt" >= CURRENT_DATE`,
