@@ -1485,10 +1485,6 @@ app.use("/api/v1/competitors/ads", competitorAdRoutes);
 app.use("/api/v1/user/image-gallery", imageGalleryRoutes);
 app.use("/api/v1/user/text-gallery", textGalleryRoutes);
 
-// Telegram Settings
-const telegramSettingsRoutes = require("./routes/telegramSettingsRoutes");
-app.use("/api/v1/telegram-settings", telegramSettingsRoutes);
-
 // Facebook Status
 const facebookStatusRoutes = require("./routes/facebookStatusRoutes");
 app.use("/api/v1/facebook/status", facebookStatusRoutes);

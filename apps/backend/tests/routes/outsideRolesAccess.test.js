@@ -59,7 +59,6 @@ const ROUTERS = {
   '/tasks': 'taskRoutes',
   // had no authenticateToken at all
   '/reviews': 'productReviewRoutes', '/dev-tasks': 'devTaskRoutes', '/tenant-skills': 'tenantSkillsRoutes',
-  '/telegram-settings': 'telegramSettingsRoutes',
 };
 
 const { globalAuthentication } = require('../../middleware/globalSecurity');
@@ -291,7 +290,7 @@ test.each(['staff', 'promoted'])('%s keeps the staff routes', async (who) => {
     'POST /turbo/orders/x1/shipment', 'POST /bosta/bulk/create-shipments', 'POST /mega/orders/x1/shipment', 'POST /lg/orders/x1/shipment',
     'POST /hashtag/orders/x1/shipment', 'POST /qp-express/cancel', 'GET /shipments', 'POST /shipments/create', 'GET /shipping-portal/shipments',
     'GET /conversations', 'GET /analytics/status-summary', 'GET /wallet/balance', 'GET /wholesale/customers', 'GET /inventory', 'GET /products',
-    'POST /order-workflow/change-status', 'GET /reviews', 'PUT /reviews/x1/approve', 'GET /dev-tasks/projects', 'GET /tenant-skills/learned', 'POST /telegram-settings/connect',
+    'POST /order-workflow/change-status', 'GET /reviews', 'PUT /reviews/x1/approve', 'GET /dev-tasks/projects', 'GET /tenant-skills/learned',
   ]));
 });
 
