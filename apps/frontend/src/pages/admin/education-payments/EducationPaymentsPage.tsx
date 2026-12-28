@@ -6,9 +6,7 @@ import {
   AlertTriangle,
   Banknote,
   CalendarCheck,
-  CalendarClock,
   Clock,
-  CreditCard,
   Plus,
   Receipt,
   RefreshCw,
@@ -16,7 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { fetchSummary } from "./api";
-import { KpiCard, money, monthStartInput, todayInput } from "./shared";
+import { monthStartInput, todayInput } from "./shared";
 import PaymentsLedgerTab from "./PaymentsLedgerTab";
 import DuesTab, { CollectTarget } from "./DuesTab";
 import TopupsTab from "./TopupsTab";
@@ -26,9 +24,9 @@ import CollectionRateTab from "./CollectionRateTab";
 import FinanceCockpitTab from "./FinanceCockpitTab";
 import RecordPaymentModal from "./RecordPaymentModal";
 import ReceiptModal from "./ReceiptModal";
-import { PAYMENT_METHOD_LABELS } from "./types";
 import type { PaymentsSummary } from "./types";
 import { EducationPageHeader } from "../education-management/EducationPageHeader";
+import { PaymentsSummaryStrip } from "./PaymentsSummaryStrip";
 
 type TabKey = "ledger" | "dues" | "topups" | "shift" | "closing" | "collections" | "cockpit";
 
@@ -86,7 +84,6 @@ const EducationPaymentsPage: React.FC = () => {
     };
   }, [reloadKey, range.from, range.to]);
 
-  const currency = isEn ? "EGP" : "ج.م";
 
   const refreshAll = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -107,7 +104,6 @@ const EducationPaymentsPage: React.FC = () => {
     setRecordOpen(true);
   };
 
-  const methodEntries = Object.entries(summary?.byMethod || {}).filter(([, value]) => value.count > 0);
 
   return (
     <div
@@ -146,70 +142,13 @@ const EducationPaymentsPage: React.FC = () => {
           </div>
         ) : null}
 
-        {/* Telemetry ribbon */}
-        <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3">
-          <KpiCard
-            icon={TrendingUp}
-            label={isEn ? "Collected today" : "محصّل اليوم"}
-            value={`${money(summary?.today.amount)} ${currency}`}
-            sub={`${summary?.today.count || 0} ${isEn ? "payments" : "دفعة"}`}
-            tone="success"
-            loading={summaryLoading && !summary}
-          />
-          <KpiCard
-            icon={CreditCard}
-            label={isEn ? "Collected this month" : "محصّل هذا الشهر"}
-            value={`${money(summary?.month.amount)} ${currency}`}
-            sub={`${summary?.month.count || 0} ${isEn ? "payments" : "دفعة"}`}
-            loading={summaryLoading && !summary}
-          />
-          <KpiCard
-            icon={Receipt}
-            label={isEn ? "Collected in range" : "محصّل الفترة"}
-            value={`${money(summary?.range.amount)} ${currency}`}
-            sub={`\u2066${range.from} → ${range.to}\u2069`}
-            loading={summaryLoading && !summary}
-          />
-          <KpiCard
-            icon={Wallet}
-            label={isEn ? "Outstanding" : "مستحق غير محصل"}
-            value={`${money(summary?.outstanding.amount)} ${currency}`}
-            sub={`${summary?.outstanding.count || 0} ${isEn ? "enrollments" : "تسجيل"}`}
-            tone="warning"
-            loading={summaryLoading && !summary}
-          />
-          <KpiCard
-            icon={AlertTriangle}
-            label={isEn ? "Overdue installments" : "أقساط متأخرة"}
-            value={`${money(summary?.overdueInstallments.amount)} ${currency}`}
-            sub={`${summary?.overdueInstallments.count || 0} ${isEn ? "installments" : "قسط"}`}
-            tone={summary?.overdueInstallments.count ? "danger" : "default"}
-            loading={summaryLoading && !summary}
-          />
-          <KpiCard
-            icon={CalendarClock}
-            label={isEn ? "Pending top-ups" : "طلبات شحن معلقة"}
-            value={String(summary?.pendingTopups || 0)}
-            sub={isEn ? "need review" : "بانتظار المراجعة"}
-            tone={summary?.pendingTopups ? "warning" : "default"}
-            loading={summaryLoading && !summary}
-          />
-        </div>
-
-        {methodEntries.length > 0 ? (
-          <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-[11px] text-muted-foreground">
-            <span className="font-medium">{isEn ? "By method" : "حسب الطريقة"}:</span>
-            {methodEntries.map(([method, value]) => (
-              <span key={method} className="inline-flex items-center gap-1">
-                <span className="text-foreground">
-                  {isEn ? PAYMENT_METHOD_LABELS[method]?.en || method : PAYMENT_METHOD_LABELS[method]?.ar || method}
-                </span>
-                <span className="font-mono tabular-nums text-foreground">{money(value.amount)}</span>
-                <span className="font-mono text-muted-foreground">({value.count})</span>
-              </span>
-            ))}
-          </div>
-        ) : null}
+        <PaymentsSummaryStrip
+          isEn={isEn}
+          summary={summary}
+          loading={summaryLoading}
+          range={range}
+          onSelect={selectTab}
+        />
 
         {/* Section tabs */}
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none border-b border-border/70">

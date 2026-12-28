@@ -217,14 +217,18 @@ afterEach(() => {
 });
 
 describe("EducationPaymentsPage", () => {
-  it("renders the KPI cards from the summary endpoint", async () => {
+  it("renders the summary figures from the summary endpoint", async () => {
     render(<EducationPaymentsPage />);
     await waitFor(() => expect(mockApi.fetchSummary).toHaveBeenCalled());
     expect(await screen.findByText("محصّل اليوم")).toBeInTheDocument();
-    expect(screen.getByText("500 ج.م")).toBeInTheDocument();
-    expect(screen.getAllByText("4,200 ج.م").length).toBeGreaterThan(0);
-    expect(screen.getByText("1,500 ج.م")).toBeInTheDocument();
-    expect(screen.getByText("200 ج.م")).toBeInTheDocument();
+    // Figures and the currency are separate elements (tabular number, Arabic unit).
+    expect(screen.getAllByText("500").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("4,200").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1,500").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("200").length).toBeGreaterThan(0);
+    expect(screen.getByText("2 دفعة")).toBeInTheDocument();
+    expect(screen.getByText("1 قسط")).toBeInTheDocument();
+    // Pending top-ups stay as the count on their tab.
     expect(screen.getAllByText("2").length).toBeGreaterThan(0);
   });
 
