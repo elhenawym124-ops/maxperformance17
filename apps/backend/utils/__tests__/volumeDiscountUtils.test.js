@@ -239,6 +239,35 @@ describe('volumeDiscountUtils', () => {
       expect(discounts[0].discountValue).toBe(24);
     });
 
+    test('prices a one-piece offer only for the line that carries it', () => {
+      const metadata = {
+        quantityOffers: [
+          { id: 'qo-1', quantity: 1, unitPrice: 780, isActive: true },
+          { id: 'qo-3', quantity: 3, unitPrice: 700, isActive: true },
+        ],
+      };
+      const priceOf = (quantity, options) =>
+        applyVolumeDiscount({
+          unitPrice: 800,
+          quantity,
+          discounts: getVolumeDiscountsFromMetadata(metadata, { basePrice: 800, ...options }),
+        }).effectiveUnitPrice;
+
+      expect(priceOf(1)).toBe(800);
+      expect(priceOf(1, { singlePieceOffer: true })).toBe(780);
+      expect(priceOf(2, { singlePieceOffer: true })).toBe(800);
+      expect(priceOf(3, { singlePieceOffer: true })).toBe(700);
+    });
+
+    test('ignores an inactive one-piece offer', () => {
+      expect(
+        getVolumeDiscountsFromMetadata(
+          { quantityOffers: [{ id: 'qo-1', quantity: 1, unitPrice: 780, isActive: false }] },
+          { basePrice: 800, singlePieceOffer: true },
+        ),
+      ).toEqual([]);
+    });
+
     test('buildMetadataWithVolumeDiscounts removes quantityOffers to prevent conflicting sources', () => {
       const existingMetadata = {
         notes: 'test',

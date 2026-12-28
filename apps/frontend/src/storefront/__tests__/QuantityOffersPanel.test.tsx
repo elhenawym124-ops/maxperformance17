@@ -5,6 +5,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  buildQuantityOfferCartItems,
+  ensureSinglePieceQuantityOffer,
+} from "../utils/quantityOfferCartItems";
 import QuantityOffersPanel from "../components/QuantityOffersPanel";
 import { usePdpSelectionStore } from "../store/usePdpSelectionStore";
 
@@ -148,14 +152,18 @@ describe("QuantityOffersPanel", () => {
     );
   });
 
-  it.each([true, false])(
-    "adds a one-piece offer to the cart with its offer data only when shipping is free (%s)",
-    async (enableFreeShipping) => {
+  it.each([
+    { unitPrice: 400, enableFreeShipping: true, carriesOffer: true },
+    { unitPrice: 325, enableFreeShipping: false, carriesOffer: true },
+    { unitPrice: 400, enableFreeShipping: false, carriesOffer: false },
+  ])(
+    "sends a one-piece offer with its offer data only when it changes the price or shipping (%o)",
+    async ({ unitPrice, enableFreeShipping, carriesOffer }) => {
       const user = userEvent.setup();
       const onePieceOffer = {
         id: "offer-1",
         quantity: 1,
-        unitPrice: 325,
+        unitPrice,
         buyText: "اشتري قطعة",
         enableFreeShipping,
         isDefault: true,
@@ -184,18 +192,47 @@ describe("QuantityOffersPanel", () => {
         return mockAddItem.mock.lastCall?.[0];
       };
 
-      const expectedOffer = enableFreeShipping
-        ? expect.objectContaining({ offerId: "offer-1", offerQuantity: 1, freeShipping: true })
+      const expectedOffer = carriesOffer
+        ? expect.objectContaining({
+            offerId: "offer-1",
+            offerQuantity: 1,
+            freeShipping: enableFreeShipping,
+          })
         : null;
 
-      expect(await addToCart([])).toMatchObject({ price: 325, quantityOffer: expectedOffer });
+      expect(await addToCart([])).toMatchObject({ price: unitPrice, quantityOffer: expectedOffer });
       expect(
         await addToCart([
           { id: "variant-1", name: "Black", price: 400, attributes: { color: "Black" } },
         ]),
-      ).toMatchObject({ variantId: "variant-1", price: 325, quantityOffer: expectedOffer });
+      ).toMatchObject({ variantId: "variant-1", price: unitPrice, quantityOffer: expectedOffer });
     },
   );
+
+  it("keeps the built-in one-piece choice a regular purchase when the size costs more", () => {
+    const product: any = {
+      id: "product-1",
+      name: "Atlas Shoe",
+      price: 400,
+      productVariants: [{ id: "variant-1", price: 450, attributes: { size: "XL" } }],
+    };
+    const [regularPiece] = ensureSinglePieceQuantityOffer(
+      [{ id: "offer-2", quantity: 2, unitPrice: 350, buyText: "" }],
+      400,
+    );
+    const built = buildQuantityOfferCartItems({
+      product,
+      quantityOfferSelection: {
+        offerId: regularPiece!.id,
+        offerQuantity: 1,
+        unitPrice: regularPiece!.unitPrice,
+        freeShipping: false,
+        selections: [{ Size: "XL" }],
+      } as any,
+    });
+
+    expect(built?.items[0]).toMatchObject({ variantId: "variant-1", quantityOffer: null });
+  });
 
   it("uses the selected variant reference price to keep offer savings aligned with the cart", async () => {
     const user = userEvent.setup();

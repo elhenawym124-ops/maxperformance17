@@ -461,4 +461,45 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
       { strictGateway: true },
     );
   });
+
+  test.each([
+    ['the advertised price when the line carries the one-piece offer', { groupId: 'g1', offerId: 'qo-1', offerQuantity: 1 }, 780],
+    ['the regular price for a plain line', undefined, 800],
+  ])('charges %s', async (_label, quantityOffer, subtotal) => {
+    mockPrisma.customer.findFirst.mockResolvedValue({ id: 'cust-1', phone: '01012345678' });
+    mockPrisma.product.findFirst.mockResolvedValue({
+      id: 'prod-1',
+      name: 'One Piece',
+      price: 800,
+      metadata: JSON.stringify({
+        quantityOffers: [
+          { id: 'qo-1', quantity: 1, unitPrice: 780, isActive: true },
+          { id: 'qo-2', quantity: 2, unitPrice: 750, isActive: true },
+        ],
+      }),
+    });
+    resolvePublicShippingQuote.mockResolvedValue({ price: 70, zone: null });
+    KashierService.createPaymentSession.mockResolvedValue({
+      success: true, sessionId: 's-1', sessionUrl: 'https://payments.kashier.io/s-1', mode: 'live',
+    });
+    mockPrisma.order.create.mockResolvedValue({ id: 'o-1', orderNumber: 'ORD-TEST-12345', total: subtotal + 70 });
+    mockPrisma.product.update.mockResolvedValue({});
+
+    const res = await request(app)
+      .post('/api/v1/payment/kashier/checkout')
+      .send({
+        guestName: 'Sara',
+        guestPhone: '01012345678',
+        shippingAddress: { address: 'X', city: 'Cairo', governorate: 'Cairo' },
+        // The client price is ignored: the server prices the line from the stored offer.
+        items: [{ productId: 'prod-1', price: 1, quantity: 1, quantityOffer }],
+      });
+
+    expect(res.status).toBe(200);
+    expect(mockPrisma.order.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ subtotal, shipping: 70, total: subtotal + 70 }),
+      }),
+    );
+  });
 });

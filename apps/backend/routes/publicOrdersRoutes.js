@@ -1559,17 +1559,22 @@ router.post('/', async (req, res) => {
       // 🔒 The quantity-offer discount is derived from the unit price actually being sold
       // (variant/affiliate price), so the customer is charged exactly the advertised offer
       // price even when the variant price differs from the product's base price.
-      const variantVolumeDiscounts = getVolumeDiscountsFromMetadata(
-        selectedVariant?.metadata,
-        { activeOnly: true, basePrice: trustedUnitPrice },
-      );
-      const productVolumeDiscounts = getVolumeDiscountsFromMetadata(product?.metadata, {
+      const itemQuantityOffer = getQuantityOfferMetadata(item);
+      const discountOptions = {
         activeOnly: true,
         basePrice: trustedUnitPrice,
-      });
+        singlePieceOffer: Number(itemQuantityOffer?.offerQuantity) === 1,
+      };
+      const variantVolumeDiscounts = getVolumeDiscountsFromMetadata(
+        selectedVariant?.metadata,
+        discountOptions,
+      );
+      const productVolumeDiscounts = getVolumeDiscountsFromMetadata(
+        product?.metadata,
+        discountOptions,
+      );
       const volumeDiscounts =
         variantVolumeDiscounts.length > 0 ? variantVolumeDiscounts : productVolumeDiscounts;
-      const itemQuantityOffer = getQuantityOfferMetadata(item);
       let applicableQuantity = item.quantity;
       if (itemQuantityOffer?.groupId && groupTotalUnitsMap.has(itemQuantityOffer.groupId)) {
         applicableQuantity = Math.max(applicableQuantity, groupTotalUnitsMap.get(itemQuantityOffer.groupId));

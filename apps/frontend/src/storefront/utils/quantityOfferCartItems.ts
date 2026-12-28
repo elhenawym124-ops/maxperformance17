@@ -66,6 +66,9 @@ const createBundleDiscount = (
   ];
 };
 
+// The "one piece" choice added when the store saved no one-piece offer: a regular purchase.
+const REGULAR_PIECE_OFFER_ID = "single-piece-offer";
+
 export interface BuiltQuantityOfferCartItemsResult {
   items: CartItem[];
   subtotal: number;
@@ -92,12 +95,16 @@ export const buildQuantityOfferCartItems = ({
   const attributesLabel = {
     "عرض الكمية": quantityOfferSelection.offerLabel,
   };
-  // The server grants the offer's free shipping only when the line carries the offer.
-  const isSingleStandard =
-    quantityOfferSelection.offerQuantity === 1 && !quantityOfferSelection.freeShipping;
+  // The server grants the offer's price and free shipping only when the line carries the offer.
+  const isStandardPiece = (basePrice: number) =>
+    quantityOfferSelection.offerQuantity === 1 &&
+    !quantityOfferSelection.freeShipping &&
+    (quantityOfferSelection.offerId === REGULAR_PIECE_OFFER_ID ||
+      quantityOfferSelection.unitPrice >= basePrice);
 
   if (!hasVariants) {
     const basePrice = resolveQuantityOfferReferenceUnitPrice(product);
+    const isSingleStandard = isStandardPiece(basePrice);
     const item: CartItem = {
       id: `${effectiveBundleId}-single`,
       productId: product.id,
@@ -159,6 +166,7 @@ export const buildQuantityOfferCartItems = ({
     }
 
     const basePrice = resolveQuantityOfferReferenceUnitPrice(selectedVariant, product);
+    const isSingleStandard = isStandardPiece(basePrice);
 
     const productColor =
       selectedAttributes.Color ||
@@ -243,7 +251,7 @@ export const ensureSinglePieceQuantityOffer = (
       )
     : [
         {
-          id: "single-piece-offer",
+          id: REGULAR_PIECE_OFFER_ID,
           quantity: 1,
           unitPrice: normalizedUnitPrice,
           buyText: "",

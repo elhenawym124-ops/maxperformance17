@@ -191,14 +191,13 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
         applicableQuantity = Math.max(applicableQuantity, productTotalUnitsMap.get(String(product.id)));
       }
 
-      const variantDiscounts = getVolumeDiscountsFromMetadata(variant?.metadata, {
+      const discountOptions = {
         activeOnly: true,
         basePrice: baseUnitPrice,
-      });
-      const productDiscounts = getVolumeDiscountsFromMetadata(product?.metadata, {
-        activeOnly: true,
-        basePrice: baseUnitPrice,
-      });
+        singlePieceOffer: Number(itemQuantityOffer?.offerQuantity) === 1,
+      };
+      const variantDiscounts = getVolumeDiscountsFromMetadata(variant?.metadata, discountOptions);
+      const productDiscounts = getVolumeDiscountsFromMetadata(product?.metadata, discountOptions);
       const discounts = variantDiscounts.length > 0 ? variantDiscounts : productDiscounts;
       const volumePricing = applyVolumeDiscount({
         unitPrice: baseUnitPrice,

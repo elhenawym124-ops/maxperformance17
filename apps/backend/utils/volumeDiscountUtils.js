@@ -90,6 +90,8 @@ const quantityOfferToVolumeDiscount = (offer, basePrice) => {
       ? offer.id.trim()
       : `volume-discount-${quantity}`;
   const isActive = offer.isActive !== false;
+  // A one-piece offer is for exactly one piece, not a price for every larger quantity.
+  const maxQuantity = quantity === 1 ? 1 : null;
 
   const pctCandidate =
     toOptionalFiniteNumber(offer.discountPercent) ??
@@ -102,7 +104,7 @@ const quantityOfferToVolumeDiscount = (offer, basePrice) => {
     return {
       id,
       minQuantity: quantity,
-      maxQuantity: null,
+      maxQuantity,
       discountType: 'percentage',
       discountValue: Math.min(100, Math.max(0, pctValue)),
       isActive,
@@ -132,7 +134,7 @@ const quantityOfferToVolumeDiscount = (offer, basePrice) => {
   return {
     id,
     minQuantity: quantity,
-    maxQuantity: null,
+    maxQuantity,
     discountType: 'fixed',
     discountValue,
     isActive,
@@ -148,14 +150,17 @@ const normalizeAndFilterDiscounts = (rawDiscounts, activeOnly = true) =>
   );
 
 const getVolumeDiscountsFromMetadata = (rawMetadata, options = {}) => {
-  const { activeOnly = true, basePrice } = options;
+  // singlePieceOffer: the line was bought through the one-piece offer. A plain line keeps
+  // the regular price, so one-piece offers are left out by default.
+  const { activeOnly = true, basePrice, singlePieceOffer = false } = options;
   const metadata = parseMetadataObject(rawMetadata);
+  const smallestOffer = singlePieceOffer ? 1 : 2;
 
-  // Single Source of Truth: if active >1-quantity quantityOffers exist, they take precedence.
+  // Single Source of Truth: if active quantityOffers exist, they take precedence.
   if (Array.isArray(metadata.quantityOffers) && metadata.quantityOffers.length > 0) {
     const offerDiscounts = normalizeAndFilterDiscounts(
       metadata.quantityOffers
-        .filter((offer) => isRecord(offer) && toFiniteNumber(offer.quantity ?? offer.minQuantity, 0) > 1)
+        .filter((offer) => isRecord(offer) && toFiniteNumber(offer.quantity ?? offer.minQuantity, 0) >= smallestOffer)
         .map((offer) => quantityOfferToVolumeDiscount(offer, basePrice))
         .filter(Boolean),
       activeOnly,
