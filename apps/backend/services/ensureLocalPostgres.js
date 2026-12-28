@@ -8,6 +8,7 @@ try {
 } catch (_) {}
 
 const LOG_PREFIX = '[ensureLocalPostgres]';
+const PROBE_RETRY_MS = 5000;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -61,6 +62,33 @@ async function waitForPort(host, port, timeoutMs) {
     await sleep(500);
   }
   return false;
+}
+
+// `postgres -C` only reads the configuration (includes and postgresql.auto.conf
+// too); it does not touch the data directory's lock file.
+function getConfiguredPort({ installDir, dataDir }) {
+  const result = spawnSync(path.join(installDir, 'bin', 'postgres.exe'), ['-C', 'port', '-D', dataDir], {
+    encoding: 'utf8',
+    windowsHide: true
+  });
+  return result.status === 0 ? Number(result.stdout) : null;
+}
+
+// Looks the PID up by name rather than asking `pg_ctl status`: that relies on
+// signalling the server, which can fail when it runs under another Windows
+// account (the service). Anything unclear counts as running.
+function mayBeRunning({ dataDir }) {
+  let pid;
+  try {
+    pid = fs.readFileSync(path.join(dataDir, 'postmaster.pid'), 'utf8').split('\n')[0].trim();
+  } catch (error) {
+    return error.code !== 'ENOENT';
+  }
+  const result = spawnSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], {
+    encoding: 'utf8',
+    windowsHide: true
+  });
+  return result.status !== 0 || /"postgres\.exe"/i.test(result.stdout);
 }
 
 function buildManualStartHints(candidates) {
@@ -129,17 +157,53 @@ async function ensureLocalPostgres(options = {}) {
     throw new Error('No local PostgreSQL installation was found under C:\\Program Files\\PostgreSQL.');
   }
 
+  // One missed probe also happens when the machine is busy.
+  if (await waitForPort(probeHost, port, PROBE_RETRY_MS)) {
+    logger.log(prefixed(`PostgreSQL is already reachable at ${host}:${port}.`));
+    return { status: 'ready', protocol, host, port };
+  }
+
+  // A second start on a data directory in use makes the running server shut
+  // itself down, so only start an install that serves this port and is stopped.
+  const ports = candidates.map(getConfiguredPort);
+  const matching = candidates.filter((_, index) => ports[index] === port);
+  if (matching.length === 0) {
+    throw new Error(
+      [
+        `PostgreSQL is not reachable at ${host}:${port}.`,
+        ...candidates.map(
+          ({ version }, index) => `Not starting PostgreSQL ${version}: it serves port ${ports[index] || '(unknown)'}.`
+        ),
+        `Start the server for port ${port} yourself and retry.`
+      ].join('\n')
+    );
+  }
+
+  const inUse = matching.find(mayBeRunning);
+  if (inUse) {
+    throw new Error(
+      [
+        `PostgreSQL is not reachable at ${host}:${port}.`,
+        `Not starting PostgreSQL ${inUse.version}: a server may already be running on ${inUse.dataDir}.`,
+        'Check with: Get-Process postgres',
+        'Only if it is really stopped, start it with one of:',
+        ...buildManualStartHints([inUse]).map((hint) => `  ${hint}`)
+      ].join('\n')
+    );
+  }
+
   const logDir = path.resolve(__dirname, '..', 'logs');
   const logPath = path.join(logDir, 'postgres-start.log');
   fs.mkdirSync(logDir, { recursive: true });
 
-  for (const candidate of candidates) {
+  for (const candidate of matching) {
     logger.log(prefixed(`Attempting pg_ctl start using PostgreSQL ${candidate.version}...`));
 
+    // No pipes: the server inherits them, and spawnSync would then wait until it stops.
     const result = spawnSync(
       candidate.pgCtlPath,
       ['start', '-D', candidate.dataDir, '-l', logPath],
-      { encoding: 'utf8', windowsHide: true }
+      { stdio: 'ignore', windowsHide: true }
     );
 
     if (result.error) {
@@ -152,13 +216,10 @@ async function ensureLocalPostgres(options = {}) {
       return { status: 'started', protocol, host, port, version: candidate.version };
     }
 
-    const stderr = (result.stderr || '').trim();
-    if (stderr) {
-      logger.warn(prefixed(`PostgreSQL ${candidate.version} did not come up: ${stderr}`));
-    }
+    logger.warn(prefixed(`PostgreSQL ${candidate.version} did not come up. Log: ${logPath}`));
   }
 
-  const hints = buildManualStartHints(candidates);
+  const hints = buildManualStartHints(matching);
   throw new Error(
     [
       `PostgreSQL is still not reachable at ${host}:${port}.`,
@@ -190,5 +251,6 @@ if (require.main === module) {
 module.exports = {
   canConnect,
   ensureLocalPostgres,
-  getLocalPostgresCandidates
+  getLocalPostgresCandidates,
+  main
 };
