@@ -295,11 +295,13 @@ const DynamicStorefrontPage: React.FC = () => {
   }
 
   if (shouldFetchDbPage && dbPage) {
+    // These pages hold one language, often Arabic, so in English they follow their own text.
+    const contentDirection = direction === "ltr" ? "auto" : undefined;
     return (
       <div className="custom-store-page container max-w-4xl mx-auto px-4 py-12 md:py-16 space-y-8 text-start" dir={direction} data-storefront-locale={locale}>
         {draftPreviewBadge}
         <div className="border-b border-muted pb-6">
-          <h1 className="text-3xl md:text-4xl font-extrabold font-heading text-foreground">
+          <h1 dir={contentDirection} className="text-3xl md:text-4xl font-extrabold font-heading text-foreground">
             {dbPage.title}
           </h1>
           <p className="text-xs text-muted-foreground mt-2">
@@ -312,6 +314,7 @@ const DynamicStorefrontPage: React.FC = () => {
           </p>
         </div>
         <div 
+          dir={contentDirection}
           className="prose dark:prose-invert max-w-none text-foreground leading-relaxed space-y-6"
           dangerouslySetInnerHTML={{ __html: sanitizeStorefrontHtml(dbPage.content) }}
         />

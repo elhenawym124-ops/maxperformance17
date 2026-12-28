@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatStorefrontCurrency } from '../../utils/currency';
-import { getVariantAttributeLabel } from '../../utils/variants';
+import { getVariantAttributeLabel, getVariantOptionLabel } from '../../utils/variants';
 import type { OrderQuantityOfferItem } from '../../utils/orderQuantityOffers';
 
 interface OrderGroup {
@@ -119,7 +119,7 @@ export const OrderConfirmationItemsRecap: React.FC<OrderConfirmationItemsRecapPr
                           key={`${group.groupId}-${item.id}-${key}`}
                           className={orderAttributeChipClassName}
                         >
-                          {getVariantAttributeLabel(key, prefersArabicCopy)}: {value}
+                          {getVariantAttributeLabel(key, prefersArabicCopy)}: {getVariantOptionLabel(String(value), prefersArabicCopy)}
                         </span>
                       ))}
                     </div>
@@ -165,7 +165,7 @@ export const OrderConfirmationItemsRecap: React.FC<OrderConfirmationItemsRecapPr
                           key={`single-${item.id}-${key}`}
                           className={orderAttributeChipClassName}
                         >
-                          {getVariantAttributeLabel(key, prefersArabicCopy)}: {value}
+                          {getVariantAttributeLabel(key, prefersArabicCopy)}: {getVariantOptionLabel(String(value), prefersArabicCopy)}
                         </span>
                       ))}
                     </div>

@@ -174,7 +174,7 @@ export const QuickOrderFields: React.FC<{
                 </option>
                 {EGYPT_GOVERNORATES.map((governorate) => (
                   <option key={governorate.id} value={governorate.nameEn}>
-                    {governorate.nameAr}
+                    {ctrl.prefersArabicCopy ? governorate.nameAr : governorate.nameEn}
                   </option>
                 ))}
               </select>

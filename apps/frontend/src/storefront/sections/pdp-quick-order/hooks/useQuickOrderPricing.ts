@@ -12,6 +12,7 @@ import { getStorefrontFreeShippingPromotion } from '../../../utils/marketplaceAp
 import { useMinimumOrderSettings } from '../../../hooks/useMinimumOrderSettings';
 import type { CartItem } from '../../../store/useCartStore';
 import type { PdpQuantityOfferSelection } from '../../../store/useQuantityOfferSelectionStore';
+import { getDisplayAttributes } from '../../../utils/cartQuantityOffers';
 import { translateAttributeKey } from '../quickOrderHelpers';
 import type { QuickOrderPaymentMethod } from '../quickOrderTypes';
 
@@ -87,6 +88,14 @@ export const useQuickOrderPricing = ({
         .join(' - '),
     [activeAttributes, prefersArabicCopy],
   );
+
+  // What the visitor reads; attributeSummary keeps the merchant's own option names for the order note.
+  const attributeSummaryLabel = prefersArabicCopy
+    ? attributeSummary
+    : getDisplayAttributes(activeAttributes, false)
+        .filter(([, value]) => value.trim())
+        .map(([label, value]) => `${label}: ${value}`)
+        .join(' - ');
 
   const activeDiscounts = useMemo(
     () =>
@@ -258,6 +267,7 @@ export const useQuickOrderPricing = ({
     activeUnitPrice,
     activeAttributes,
     attributeSummary,
+    attributeSummaryLabel,
     activeDiscounts,
     pricing,
     isSelectionReady,

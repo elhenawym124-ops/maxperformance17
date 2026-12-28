@@ -167,11 +167,14 @@ export const useStorefrontFooterController = ({
     }, value);
   };
 
-  const mergedFooterDescription = footerSettings?.aboutStore
+  // Footer settings hold one Arabic text each, so the theme's English copy wins when English is active.
+  const englishFooter = theme.direction === 'ltr' ? theme.footer?.i18n?.['en'] : undefined;
+
+  const mergedFooterDescription = footerSettings?.aboutStore && !englishFooter?.['description']
     ? replaceThemeBrandText(footerSettings.aboutStore)
     : replaceThemeBrandText(theme.footer?.description);
 
-  const mergedFooterCopyright = footerSettings?.copyrightText
+  const mergedFooterCopyright = footerSettings?.copyrightText && !englishFooter?.['copyrightText']
     ? replaceThemeBrandText(footerSettings.copyrightText.replace('{year}', new Date().getFullYear().toString()))
     : replaceThemeBrandText(theme.footer?.copyrightText);
 

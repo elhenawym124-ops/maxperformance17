@@ -1,6 +1,6 @@
 import type { CartItem } from "../store/useCartStore";
 import { calculateVolumeDiscountPricing } from "./volumeDiscounts";
-import { getVariantAttributeLabel } from "./variants";
+import { getVariantAttributeLabel, getVariantOptionLabel } from "./variants";
 
 export interface CartItemPricingSummary {
   effectiveUnitPrice: number;
@@ -162,4 +162,7 @@ export const getDisplayAttributes = (
 ): Array<[string, string]> =>
   Object.entries(attributes || {})
     .filter(([key]) => key !== "عرض الكمية")
-    .map(([key, value]) => [getVariantAttributeLabel(key, prefersArabicCopy), value]);
+    .map(([key, value]) => [
+      getVariantAttributeLabel(key, prefersArabicCopy),
+      getVariantOptionLabel(value, prefersArabicCopy),
+    ]);

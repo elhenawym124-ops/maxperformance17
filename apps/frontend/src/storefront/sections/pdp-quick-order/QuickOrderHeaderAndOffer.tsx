@@ -46,7 +46,7 @@ export const QuickOrderHeaderAndOffer: React.FC<{
               : 'text-sm leading-7 text-muted-foreground'
           }
         >
-          {ctrl.attributeSummary}
+          {ctrl.attributeSummaryLabel}
         </p>
       ) : null}
       {ctrl.selectionHint ? (

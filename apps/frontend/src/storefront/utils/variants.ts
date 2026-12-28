@@ -103,6 +103,36 @@ export function getVariantAttributeLabel(
   return canonicalKey.replace(/[:_ـ\-]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const ENGLISH_COLOR_NAMES: Record<string, string> = {
+  اسود: 'Black', ابيض: 'White', 'اوف وايت': 'Off-white', احمر: 'Red', اخضر: 'Green', ازرق: 'Blue',
+  اصفر: 'Yellow', برتقالي: 'Orange', بني: 'Brown', بيج: 'Beige', رمادي: 'Grey', رصاصي: 'Grey',
+  كحلي: 'Navy', زيتي: 'Olive', جملي: 'Camel', موف: 'Mauve', نبيتي: 'Burgundy', بترولي: 'Petrol',
+  بينك: 'Pink', وردي: 'Pink', روز: 'Rose', كشمير: 'Cashmere', مشمشي: 'Apricot', 'مينت جرين': 'Mint green',
+  بنفسجي: 'Purple', ذهبي: 'Gold', فضي: 'Silver', سماوي: 'Sky blue', كافيه: 'Coffee',
+};
+
+/**
+ * English display text for an Arabic colour or size option. Display only: the option value itself
+ * stays as the merchant wrote it, because the cart and the order match variants by it.
+ */
+export function getVariantOptionLabel(option: string, prefersArabicCopy = false): string {
+  if (prefersArabicCopy || !/[\u0600-\u06FF]/.test(option)) return option;
+
+  const text = option.trim();
+  const range = text.match(/^مقاس (\S+): من (\d+) لـ? ?(\d+) كجم$/);
+  if (range) return `Size ${range[1]}: ${range[2]} to ${range[3]} kg`;
+  const oneSize = text.match(/^مقاس موحد(?: حتى (\d+) كجم)?$/);
+  if (oneSize) return oneSize[1] ? `One size, up to ${oneSize[1]} kg` : 'One size';
+
+  const [, base = '', tone] = text
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/^ال(?=\S{3})/, '')
+    .match(/^(.*?)(?: (غامق|فاتح))?$/) || [];
+  const color = ENGLISH_COLOR_NAMES[base];
+  if (!color) return option;
+  return tone ? `${tone === 'غامق' ? 'Dark' : 'Light'} ${color.toLowerCase()}` : color;
+}
+
 function normalizeVariantAttributes(
   rawAttributes: RawVariantAttributes,
 ): Record<string, string> {

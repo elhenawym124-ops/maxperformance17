@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ProductVariant } from '../hooks/useProducts';
-import { canonicalizeAttributeKey, getVariantAttributeLabel, getVariantAttributes } from '../utils/variants';
+import { canonicalizeAttributeKey, getVariantAttributeLabel, getVariantAttributes, getVariantOptionLabel } from '../utils/variants';
 import {
   buildOptimizedStorefrontImageUrl,
   buildStorefrontImageCandidates,
@@ -716,6 +716,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
     return resolveColorValue(option);
   };
 
+  const optionLabel = (option: string) => getVariantOptionLabel(option, prefersArabicCopy);
+
   const handleSelect = (key: string, value: string) => {
     onChange({
       ...selectedAttributes,
@@ -831,7 +833,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                       : 'text-muted-foreground ms-1'
                 } ${selectedValueClassName}`}
               >
-                {selectedAttributes[key] || (prefersArabicCopy ? 'اختر' : 'Select')}
+                {optionLabel(selectedAttributes[key] || '') || (prefersArabicCopy ? 'اختر' : 'Select')}
               </span>
             </label>
 
@@ -855,7 +857,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                 </option>
                 {options.map((option) => (
                   <option key={option} value={option}>
-                    {option}
+                    {optionLabel(option)}
                   </option>
                 ))}
               </select>
@@ -874,8 +876,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                         onClick={() => handleSelect(key, option)}
                         aria-label={
                           prefersArabicCopy
-                            ? `اختر ${displayKey} ${option}`
-                            : `Select ${displayKey} ${option}`
+                            ? `اختر ${displayKey} ${optionLabel(option)}`
+                            : `Select ${displayKey} ${optionLabel(option)}`
                         }
                         className={`min-w-[4.8rem] rounded-full border px-4 py-2.5 text-sm font-black transition-all duration-200 ${
                           isSelected
@@ -883,7 +885,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                             : 'border-[#e0d2c5] bg-white text-[#2d211e] hover:border-[#b79d8e] hover:bg-[#fffaf6]'
                         }`}
                       >
-                        {option}
+                        {optionLabel(option)}
                       </button>
                     );
                   })}
@@ -924,8 +926,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                           onChange={() => handleSelect(key, option)}
                           aria-label={
                             prefersArabicCopy
-                              ? `اختر ${displayKey} ${option}`
-                              : `Select ${displayKey} ${option}`
+                              ? `اختر ${displayKey} ${optionLabel(option)}`
+                              : `Select ${displayKey} ${optionLabel(option)}`
                           }
                           className={`${isCompact ? 'h-3.5 w-3.5' : 'h-4 w-4'} border-border text-primary focus:ring-primary`}
                         />
@@ -938,7 +940,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                 : 'text-sm font-medium'
                           }
                         >
-                          {option}
+                          {optionLabel(option)}
                         </span>
                       </label>
                     );
@@ -994,8 +996,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                         }
                         aria-label={
                           prefersArabicCopy
-                            ? `اختر ${displayKey} ${option}`
-                            : `Select ${displayKey} ${option}`
+                            ? `اختر ${displayKey} ${optionLabel(option)}`
+                            : `Select ${displayKey} ${optionLabel(option)}`
                         }
                       >
                         <div className="relative w-full aspect-square sm:aspect-[4/3] overflow-hidden bg-neutral-100 dark:bg-neutral-800">
@@ -1003,13 +1005,13 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                             <img
                               src={buildOptimizedStorefrontImageUrl(thumbnailImage, { width: 120, quality: 75 })}
                               decoding="async"
-                              alt={`${displayKey} ${option}`}
+                              alt={`${displayKey} ${optionLabel(option)}`}
                               loading="lazy"
                               className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center p-1 text-center text-xs font-bold text-muted-foreground">
-                              {option}
+                              {optionLabel(option)}
                             </div>
                           )}
 
@@ -1047,9 +1049,9 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                     ? 'text-[10.5px]'
                                     : 'text-[11px] sm:text-xs'
                               } font-bold drop-shadow-xs`}
-                              title={option}
+                              title={optionLabel(option)}
                             >
-                              {option}
+                              {optionLabel(option)}
                             </span>
                           </div>
                         </div>
@@ -1091,10 +1093,10 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                         }
                         aria-label={
                           prefersArabicCopy
-                            ? `اختر ${displayKey} ${option}`
-                            : `Select ${displayKey} ${option}`
+                            ? `اختر ${displayKey} ${optionLabel(option)}`
+                            : `Select ${displayKey} ${optionLabel(option)}`
                         }
-                        title={option}
+                        title={optionLabel(option)}
                       >
                         {!isColor || shouldShowColorFallbackLabel ? (
                           <span
@@ -1143,11 +1145,11 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                       }
                       aria-label={
                         prefersArabicCopy
-                          ? `اختر ${displayKey} ${option}`
-                          : `Select ${displayKey} ${option}`
+                          ? `اختر ${displayKey} ${optionLabel(option)}`
+                          : `Select ${displayKey} ${optionLabel(option)}`
                       }
                     >
-                      {option}
+                      {optionLabel(option)}
                     </button>
                   );
                 })}
