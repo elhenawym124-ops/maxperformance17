@@ -1134,6 +1134,32 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
     });
   });
 
+  describe('listWorkTypes period filter', () => {
+    const whereFor = async (query) => {
+      const prisma = createPrisma();
+      prisma.dentalWorkType.findMany.mockResolvedValue([]);
+      prisma.dentalWorkType.count.mockResolvedValue(0);
+      getSharedPrismaClient.mockReturnValue(prisma);
+      await controller.listWorkTypes(req({ query }), createResponse());
+      const { where } = prisma.dentalWorkType.findMany.mock.calls[0][0];
+      expect(prisma.dentalWorkType.count.mock.calls[0][0].where).toEqual(where);
+      return where;
+    };
+
+    test('lists only the types with a case received in the period, in whole Cairo days', async () => {
+      expect(await whereFor({ from: '2026-12-01', to: '2026-12-10' })).toEqual({
+        companyId: 'company-1',
+        isActive: true,
+        cases: { some: { isDeleted: false, receivedDate: { gte: new Date('2026-11-30T22:00:00.000Z'), lte: new Date('2026-12-10T21:59:59.999Z') } } },
+      });
+    });
+
+    test('accepts one end only, and filters nothing without a period', async () => {
+      expect((await whereFor({ from: '2026-12-01' })).cases.some.receivedDate).toEqual({ gte: new Date('2026-11-30T22:00:00.000Z') });
+      expect(await whereFor({})).toEqual({ companyId: 'company-1', isActive: true });
+    });
+  });
+
   describe('listDoctors period filter', () => {
     // doc-1: owes 9000 in all, 1000 of it from the chosen period; 200 of credit in the period
     const setup = () => {

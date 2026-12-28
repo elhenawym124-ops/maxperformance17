@@ -5,6 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalWorkTypesTab from "../../DentalWorkTypesTab";
+import { fetchWorkTypes } from "../../shared";
 
 // Mock react-i18next
 vi.mock("react-i18next", () => ({
@@ -207,6 +208,52 @@ describe("DentalWorkTypesTab (Batch 341 Modular Deconstruction)", () => {
 
     await waitFor(() => {
       expect(screen.queryByTestId("stages-modal")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("period filter", () => {
+    const lastQuery = () => vi.mocked(fetchWorkTypes).mock.lastCall?.[0];
+    const show = (entry = "/dental-lab/work-types") =>
+      render(
+        <MemoryRouter initialEntries={[entry]}>
+          <DentalWorkTypesTab />
+        </MemoryRouter>
+      );
+
+    it("sends the chosen period, never reversed, and clears it", async () => {
+      show();
+      fireEvent.change(screen.getByLabelText("من"), { target: { value: "05/12/2026" } });
+      await waitFor(() => expect(lastQuery()).toEqual({ from: "2026-12-05", to: undefined }));
+
+      fireEvent.change(screen.getByLabelText("إلى"), { target: { value: "10/12/2026" } });
+      await waitFor(() => expect(lastQuery()).toEqual({ from: "2026-12-05", to: "2026-12-10" }));
+
+      fireEvent.change(screen.getByLabelText("من"), { target: { value: "20/12/2026" } });
+      await waitFor(() => expect(lastQuery()).toEqual({ from: "2026-12-20", to: "2026-12-20" }));
+
+      fireEvent.click(screen.getByLabelText("مسح التاريخ"));
+      await waitFor(() => expect(lastQuery()).toEqual({ from: undefined, to: undefined }));
+    });
+
+    it("reads the period from the address and opens the cases of the same period", async () => {
+      show("/dental-lab/work-types?from=2026-12-01&to=2026-12-10");
+      const link = await screen.findByText("تاج زيركون متعدد الطبقات");
+      expect(lastQuery()).toEqual({ from: "2026-12-01", to: "2026-12-10" });
+      expect(link).toHaveAttribute(
+        "href",
+        "/dental-lab/cases?workTypeId=wt-1&dateRange=CUSTOM&dateFrom=2026-12-01&dateTo=2026-12-10"
+      );
+    });
+
+    it("ignores a slow answer for a period that is no longer chosen", async () => {
+      let answerFirst: (v: any) => void = () => {};
+      vi.mocked(fetchWorkTypes).mockImplementationOnce(() => new Promise((r) => (answerFirst = r)));
+      show();
+      fireEvent.change(screen.getByLabelText("من"), { target: { value: "05/12/2026" } });
+      await screen.findByText("تاج زيركون متعدد الطبقات");
+      answerFirst([]);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.getByText("تاج زيركون متعدد الطبقات")).toBeInTheDocument();
     });
   });
 });
