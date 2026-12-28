@@ -6,7 +6,6 @@ import { AuthNotice, AuthSurface } from "../../components/auth/AuthSurface";
 import { trackPlatformSiteLogin } from "../../utils/platformSiteMetaPixel";
 import { getPostAuthDestination } from "../../utils/authRouting";
 import { Lock, Mail, Eye, EyeOff, Smartphone } from "lucide-react";
-import { isCapacitorNative } from "../../config/environment";
 import { resolvePostAuthDestination } from "../../utils/postAuthRouting";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { AppInstallActions } from "../../components/common/AppInstallActions";
@@ -151,7 +150,7 @@ const ModernLogin: React.FC<ModernLoginProps> = ({ portal }) => {
       description="أدخل بريدك وكلمة المرور للوصول إلى لوحة التشغيل الخاصة بك."
       eyebrow={t("auth.secureSignIn")}
       footer={
-        portal || isCapacitorNative() ? undefined : (
+        portal ? undefined : (
           <div className="elite-form-link-row">
             <span>ليس لديك حساب؟</span>
             <Link to="/auth/register" className="elite-form-link">إنشاء حساب جديد</Link>
