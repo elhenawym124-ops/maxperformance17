@@ -44,6 +44,8 @@ const CHANNEL_LABELS = {
 };
 
 const TOOL_CAPABILITY_MAP = [
+  { prefix: 'store_design', label: 'تصميم واجهة المتجر: الألوان والخطوط والأقسام والنصوص' },
+  { prefix: 'store_theme', label: 'اقتراح القالب الأنسب لنشاط المتجر' },
   { prefix: 'company.snapshot', label: 'قراءة مؤشرات أداء الشركة والملخص التنفيذي' },
   { prefix: 'sales.revenue', label: 'تحليل الإيرادات والمبيعات اليومية والشهرية' },
   { prefix: 'order.', label: 'البحث في الطلبات وتحديث حالاتها وتأكيدها' },

@@ -26,6 +26,8 @@ from src.tools.backend_client import (
 logger = structlog.get_logger(__name__)
 
 BASE_PATH = "/api/v1/storefront-design"
+# The tools' own inputs must accept unknown keys: the chat adds user_id and conversation_id to
+# every call. Only the nested design objects, which nothing else fills, refuse a key they don't know.
 PAGE_KEYS = ("home", "shop", "pdp", "cart")
 
 
@@ -158,8 +160,6 @@ def _format_error(result: dict[str, Any], prefix: str) -> str:
 
 # ── 1. Read current design ────────────────────────────────────────────────────
 class StoreDesignReadInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     page: Literal["home", "shop", "pdp", "cart"] | None = Field(
         default=None, description="Optional single page to inspect; omit for all pages."
     )
@@ -249,8 +249,6 @@ def _format_design_read(result: dict[str, Any]) -> str:
 
 # ── 2. Theme marketplace search ───────────────────────────────────────────────
 class StoreThemeSearchInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     query: str = Field(description="كلمة البحث عن الثيم (نشاط المتجر أو اسم الثيم).")
     free_only: bool = Field(default=False, description="اقصر النتائج على الثيمات المجانية فقط.")
     limit: int = Field(default=8, ge=1, le=15)
@@ -313,8 +311,6 @@ def _format_theme_search(result: dict[str, Any]) -> str:
 
 # ── 3. Section catalogue ──────────────────────────────────────────────────────
 class StoreSectionCatalogInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     page: Literal["home", "shop", "pdp", "cart"] | None = Field(
         default=None, description="List the sections available for one page (default home)."
     )
@@ -454,8 +450,6 @@ def _dump(model: _DesignInput) -> dict[str, Any]:
 
 
 class StoreDesignDraftSaveInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     theme_id: str | None = Field(default=None, description="Optional themeId to switch to.")
     colors: StoreDesignColors | None = Field(default=None, description="Colour overrides.")
     typography: StoreDesignTypography | None = Field(default=None, description="Font overrides.")
@@ -564,8 +558,6 @@ def _format_draft_save(result: dict[str, Any]) -> str:
 
 # ── 5. Discard draft ──────────────────────────────────────────────────────────
 class StoreDesignDraftDiscardInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -597,8 +589,6 @@ def _format_draft_discard(result: dict[str, Any]) -> str:
 
 # ── 6. Publish draft ──────────────────────────────────────────────────────────
 class StoreDesignPublishInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     draft_updated_at: str = Field(
         description="قيمة updatedAt للمسودة من آخر قراءة أو حفظ."
     )
@@ -654,8 +644,6 @@ def _format_publish(result: dict[str, Any]) -> str:
 
 # ── 7. Restore a previous revision ────────────────────────────────────────────
 class StoreDesignRestoreInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     revision_id: str = Field(description="معرف النسخة المحفوظة المطلوب الرجوع ليها.")
     summary: str = Field(
         min_length=5,

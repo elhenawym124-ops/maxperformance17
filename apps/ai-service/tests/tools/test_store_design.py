@@ -493,3 +493,51 @@ def test_tool_classification_and_input_models():
         assert "not_a_colour" in str(exc)
     else:
         raise AssertionError("StoreDesignColors must forbid unknown keys")
+
+
+# ── The real chat path ────────────────────────────────────────────────────────
+_CHAT_CALLS = {
+    "store_design_read": {"page": "home"},
+    "store_theme_search": {"query": "أحذية"},
+    "store_section_catalog": {"page": "home"},
+    "store_design_draft_save": {"typography": {"headingFont": "Cairo"}},
+    "store_design_draft_discard": {},
+    "store_design_publish": {"draft_updated_at": "2026-12-28T10:00:00Z", "summary": "خط جديد"},
+    "store_design_restore": {"revision_id": "rev1", "summary": "الرجوع للشكل القديم"},
+}
+
+
+def test_every_tool_runs_with_the_fields_the_chat_adds():
+    """The chat adds user_id and conversation_id to every call; refusing them broke all seven live."""
+    import json
+
+    from src.pipeline.context import PipelineContext
+    import src.tools.registry  # noqa: F401  (registers every tool)
+    from src.pipeline.stages.skills_pipeline import _execute_one_tool
+    from src.skills.registry import get_skill_registry
+    from src.tools.gateway import gateway
+
+    registry = get_skill_registry()
+
+    async def run(name: str, args: dict) -> dict:
+        ctx = PipelineContext(
+            message="صممي متجري", thread_id="t1", conversation_id="c1", company_id="comp1", customer_id="merchant"
+        )
+        call = {"function": {"name": name, "arguments": json.dumps(args)}}
+        result = await _execute_one_tool(ctx, registry, call)
+        if result["status"] == "awaiting_approval":
+            return await gateway.execute(name, "comp1", input_data=result["action_args"], approval_granted=True)
+        return result
+
+    # A call that could only fail after the merchant approves it must not become an approval card.
+    refused = _run(run("store_design_publish", {"draft_updated_at": "2026-12-28T10:00:00Z", "summary": "x"}))
+    assert refused["status"] == "failed"
+
+    for name, args in _CHAT_CALLS.items():
+        client = _RecordingClient()
+        with patch("src.tools.definitions.store_design.get_backend_client", return_value=client):
+            result = _run(run(name, args))
+        assert client.calls, f"{name} never reached the store: {result}"
+        sent = {**(client.calls[0]["params"] or {}), **(client.calls[0]["json_body"] or {})}
+        assert sent["companyId"] == "comp1"
+        assert not {"user_id", "conversation_id"} & set(sent), name

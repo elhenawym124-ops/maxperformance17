@@ -288,11 +288,19 @@ const toSectionObject = (section) => {
   return { ...section, ...(isRecord(section.settings) ? { settings: { ...section.settings } } : {}) };
 };
 
+/**
+ * Same order as the live store (`extractPageOverrides` in themeResolverCore.ts): a page can be saved
+ * under `pages`, `pageOverrides` or both, and when both hold it the longer list is shown.
+ */
 const resolvePageSections = (tokens, theme, page) => {
-  const overrides = isRecord(tokens?.pageOverrides) ? tokens.pageOverrides : {};
-  const overridePage = isRecord(overrides[page]) ? overrides[page] : null;
-  if (overridePage && Array.isArray(overridePage.sections)) {
-    return { source: 'custom', sections: overridePage.sections };
+  const saved = [tokens?.pageOverrides, tokens?.pages]
+    .map((source) => (isRecord(source) && isRecord(source[page]) ? source[page].sections : null))
+    .filter(Array.isArray);
+  if (saved.length > 0) {
+    return {
+      source: 'custom',
+      sections: saved.length > 1 && saved[1].length > saved[0].length ? saved[1] : saved[0],
+    };
   }
   const themeSections = theme?.pages?.[page]?.sections;
   return { source: 'theme', sections: Array.isArray(themeSections) ? themeSections : [] };
@@ -570,6 +578,10 @@ const applySectionOps = (tokens, theme, sectionOps) => {
     existingPage.sections = state.sections;
     overrides[page] = existingPage;
     working.pageOverrides = overrides;
+    // A longer copy left under `pages` would win on the live store and undo a removal.
+    if (isRecord(working.pages) && isRecord(working.pages[page])) {
+      working.pages = { ...working.pages, [page]: { ...working.pages[page], sections: state.sections } };
+    }
   }
   return { tokens: working, errors, changes };
 };

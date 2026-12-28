@@ -601,4 +601,38 @@ describe('storefrontDesignService', () => {
     expect(draft.customTokens.colors.primary).toBe(rules.formatHsl(rules.parseHslTriplet(lexTheme.theme.tokens.colors.primary)));
     expect(result.changes.some((c) => c.label === 'themeId' && c.after === 'elegant-luxe')).toBe(true);
   });
+
+  test('a store with its sections saved under `pages` is edited from those sections', async () => {
+    const sections = [{ type: 'promo-strip' }, { type: 'hero-banner', settings: { title: 'قديم' } }];
+    settingsRow = { companyId: 'cmp_1', designTokens: { themeId: 'modern-minimal', pages: { home: { sections } } } };
+
+    const state = await service.getDesignState({ companyId: 'cmp_1', page: 'home' });
+    expect(state.pages.home.sections.map((s) => s.type)).toEqual(['promo-strip', 'hero-banner']);
+
+    await service.updateDraft({
+      companyId: 'cmp_1',
+      body: { sectionOps: [{ op: 'remove', page: 'home', index: 0, expectType: 'promo-strip' }] },
+    });
+    const { customTokens } = parseSettings().themeDraft;
+    expect(customTokens.pageOverrides.home.sections).toHaveLength(1);
+    expect(customTokens.pages.home.sections).toHaveLength(1);
+    expect(settingsRow.designTokens.pages.home.sections).toHaveLength(2);
+  });
+
+  test('a theme kept in the database is read at the version the store uses, and a switch to it keeps its release', async () => {
+    const release = (id, type) => ({ id, slug: 'db-theme', status: 'PUBLISHED', themeJson: { id: 'db-theme', name: 'DB', tokens: {}, pages: { home: { sections: [{ type }] } } } });
+    const releases = { rel_old: release('rel_old', 'promo-strip'), rel_new: release('rel_new', 'hero-banner') };
+    mockPrisma.themeRelease.findFirst.mockImplementation(async ({ where }) => releases[where.id] || null);
+    storefrontThemeCatalogService.loadCatalogManifests.mockResolvedValue([
+      ...MANIFESTS,
+      { id: 'db-theme', releaseId: 'rel_new', name: 'DB', description: 'x', preview: { colors: [] }, pageStats: {} },
+    ]);
+
+    await service.updateDraft({ companyId: 'cmp_1', body: { themeId: 'db-theme' } });
+    expect(parseSettings().themeDraft.customTokens.themeReleaseId).toBe('rel_new');
+
+    settingsRow = { companyId: 'cmp_1', designTokens: { themeId: 'db-theme', themeReleaseId: 'rel_old' } };
+    const state = await service.getDesignState({ companyId: 'cmp_1', view: 'live', page: 'home' });
+    expect(state.pages.home.sections.map((s) => s.type)).toEqual(['promo-strip']);
+  });
 });

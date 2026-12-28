@@ -795,6 +795,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "education_package_create",
             "education_package_update",
             "education_demo_lead_assign",
+            "store_design_publish",
+            "store_design_restore",
         ):
             try:
                 tool.input_model(**arguments)

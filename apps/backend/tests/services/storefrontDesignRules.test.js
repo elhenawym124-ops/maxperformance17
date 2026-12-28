@@ -242,4 +242,23 @@ describe('storefrontDesignRules', () => {
     expect(rules.listDesignPage({}, theme, 'home').sections[0].settings.items).toBe('[1 items]');
     expect(rules.listDesignPage({}, theme, 'home', { detailed: true }).sections[0].settings.items).toEqual([{ t: 1 }]);
   });
+
+  test('sections saved under `pages` are read like the live store, and a removal there sticks', () => {
+    const theme = { pages: { home: { sections: ['hero-banner'] } } };
+    const pages = { home: { pageGoal: 'conversion', sections: [{ type: 'promo-strip' }, { type: 'hero-banner' }, { type: 'newsletter' }] } };
+    const types = (tokens) => rules.resolvePageSections(tokens, theme, 'home').sections.map((s) => s.type || s);
+
+    expect(types({ pages })).toEqual(['promo-strip', 'hero-banner', 'newsletter']);
+    expect(types({ pages, pageOverrides: { home: { sections: [{ type: 'heading' }] } } })).toHaveLength(3);
+    expect(types({})).toEqual(['hero-banner']);
+
+    const { tokens, errors } = rules.applySectionOps({ pages }, theme, [
+      { op: 'remove', page: 'home', index: 2, expectType: 'newsletter' },
+    ]);
+    expect(errors).toEqual([]);
+    expect(types(tokens)).toEqual(['promo-strip', 'hero-banner']);
+    expect(tokens.pages.home.sections).toHaveLength(2);
+    expect(tokens.pages.home.pageGoal).toBe('conversion');
+    expect(pages.home.sections).toHaveLength(3);
+  });
 });

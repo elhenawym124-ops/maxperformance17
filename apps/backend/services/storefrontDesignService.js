@@ -90,7 +90,8 @@ const readCompanyDesignState = async (companyId) => {
   return { company, rawDraft, liveTokens };
 };
 
-const resolveThemeDefinition = async (themeId) => {
+/** `releaseId` is the version the store is pinned to; without it the newest published one is read. */
+const resolveThemeDefinition = async (themeId, releaseId = '') => {
   const manifests = await storefrontThemeCatalogService.loadCatalogManifests();
   const manifest = (Array.isArray(manifests) ? manifests : []).find(
     (item) => item && item.id === themeId
@@ -99,16 +100,13 @@ const resolveThemeDefinition = async (themeId) => {
   if (manifest.releaseId) {
     try {
       const prisma = await getSharedPrismaClientAsync();
-      const release =
-        prisma.themeRelease && typeof prisma.themeRelease.findFirst === 'function'
-          ? await executeWithRetry(() =>
-              prisma.themeRelease.findFirst({
-                where: { id: manifest.releaseId, status: 'PUBLISHED' },
-              })
-            )
-          : null;
-      if (release && isRecord(release.themeJson)) {
-        return { theme: release.themeJson, manifest, releaseId: manifest.releaseId };
+      for (const id of new Set([normalizeText(releaseId), manifest.releaseId].filter(Boolean))) {
+        const release = await executeWithRetry(() =>
+          prisma.themeRelease.findFirst({ where: { id, slug: themeId, status: 'PUBLISHED' } })
+        );
+        if (release && isRecord(release.themeJson)) {
+          return { theme: release.themeJson, manifest, releaseId: id };
+        }
       }
       return null;
     } catch {
@@ -164,7 +162,7 @@ const getDesignState = async ({ companyId, view = '', page = '' }) => {
       : {}
     : liveTokens;
   const themeId = useDraft ? normalizeText(rawDraft.themeId) : resolveEffectiveThemeId(tokens);
-  const definition = (await resolveThemeDefinition(themeId)) || {
+  const definition = (await resolveThemeDefinition(themeId, tokens.themeReleaseId)) || {
     theme: { tokens: {}, pages: {} },
     manifest: null,
     releaseId: '',
@@ -358,7 +356,10 @@ const updateDraft = async ({ companyId, body = {} }) => {
   }
   if (!targetThemeId) targetThemeId = DEFAULT_STOREFRONT_THEME_ID;
 
-  const definition = await resolveThemeDefinition(targetThemeId);
+  const definition = await resolveThemeDefinition(
+    targetThemeId,
+    targetThemeId === liveThemeId ? liveTokens.themeReleaseId : ''
+  );
   if (!definition) {
     throw fail(422, 'DESIGN_INVALID', 'بعض إعدادات التصميم غير صالحة. لم يتم حفظ أي تغيير.', {
       errors: ['القالب المطلوب غير موجود.'],
@@ -391,6 +392,8 @@ const updateDraft = async ({ companyId, body = {} }) => {
     );
   }
   baseTokens.themeId = targetThemeId;
+  // The live store finds a database theme by its release; without it the default theme shows.
+  if (definition.releaseId) baseTokens.themeReleaseId = definition.releaseId;
 
   let workingTokens = deepClone(baseTokens);
   const errors = [];
