@@ -383,6 +383,28 @@ export interface TrustPolicyItem {
   dailyLimit: number;
   enabled: boolean;
   createdAt?: string;
+  /** Named when the user works in several. */
+  companyName?: string;
+  elsewhere?: boolean;
+}
+
+/** A playbook of rules the agents learned or were given, and follow in every reply. */
+export interface StandingRuleItem {
+  id: string;
+  name: string;
+  instructions: string;
+  enabled: boolean;
+  companyId: string;
+  companyName?: string;
+  elsewhere?: boolean;
+}
+
+/** What agents do without asking, in every company of the user. */
+export interface AutomaticOverview {
+  policies: TrustPolicyItem[];
+  rules: StandingRuleItem[];
+  /** Companies that could not be read in full. */
+  missing: string[];
 }
 
 export interface SkillImportFinding {
@@ -629,7 +651,7 @@ export const IPC = {
   SKILLS_LIST: 'skills:list',
   SKILLS_IMPORT_PREVIEW: 'skills:import:preview',
   SKILLS_IMPORT_COMMIT: 'skills:import:commit',
-  TRUST_POLICIES_LIST: 'trust-policies:list',
+  AUTOMATIC_LIST: 'automatic:list',
   TRUST_POLICIES_CREATE: 'trust-policies:create',
   TRUST_POLICIES_TOGGLE: 'trust-policies:toggle',
   TRUST_POLICIES_DELETE: 'trust-policies:delete',

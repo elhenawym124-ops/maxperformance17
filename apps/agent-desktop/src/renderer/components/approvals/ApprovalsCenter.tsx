@@ -10,13 +10,14 @@ import { Button } from '@/components/ui/button';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
+import { AutomaticPanel } from './AutomaticPanel';
 import { CompanyFilter } from './CompanyFilter';
 import { KnowledgeQuestionsQueue, LearningAndConflictsQueue } from './DecisionQueues';
 import { groupCases, toCases } from './cases';
 import type { ApprovalCase } from './cases';
 
 type Tab = 'pending' | 'approved' | 'rejected' | 'expired';
-export type DecisionSection = 'approvals' | 'questions' | 'learning';
+export type DecisionSection = 'approvals' | 'questions' | 'learning' | 'automatic';
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'pending', label: 'بانتظارك' },
@@ -89,7 +90,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
   const [policyDaily, setPolicyDaily] = useState('20');
   const [policySaving, setPolicySaving] = useState(false);
 
-  const createTrustPolicy = async (tool: string, agentId?: string | null) => {
+  const createTrustPolicy = async (tool: string, agentId?: string | null, forCompany?: string) => {
     setPolicySaving(true);
     try {
       const res = await bridge().control.createTrustPolicy({
@@ -97,12 +98,12 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
         agentId: agentId || null,
         maxValue: policyMax.trim() ? Number(policyMax) : null,
         dailyLimit: Math.max(1, Number(policyDaily) || 20),
-      });
+      }, forCompany);
       if (!res.success) {
         toast.error(res.error || 'تعذر حفظ سياسة الاعتماد التلقائي');
         return;
       }
-      toast.success('تم حفظ سياسة الاعتماد التلقائي المشروط');
+      toast.success('تم حفظ سياسة الاعتماد التلقائي المشروط', { action: { label: 'عرضها', onClick: () => setSection('automatic') } });
       setPolicyOpen(false);
     } finally {
       setPolicySaving(false);
@@ -151,13 +152,14 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <PageHeader>
-        <h1 className="text-lg font-semibold text-foreground">الموافقات</h1>
-        <div role="tablist" aria-label="نوع القرارات" className="app-no-drag ms-3 inline-flex rounded-lg border border-border/70 bg-surface-subtle p-0.5">
+        <h1 className="text-lg font-semibold text-foreground max-[1180px]:sr-only">الموافقات</h1>
+        <div role="tablist" aria-label="نوع القرارات" className="app-no-drag ms-3 inline-flex rounded-lg max-[1180px]:ms-0 border border-border/70 bg-surface-subtle p-0.5">
           {(
             [
               { id: 'approvals', label: 'الموافقات', count: waiting.length },
               { id: 'questions', label: 'أسئلة العملاء', count: questions.length },
               { id: 'learning', label: 'مراجعات وتعلّم', count: reviewCount },
+              { id: 'automatic', label: 'يعمل تلقائيًا', count: 0 },
             ] as const
           ).map((item) => (
             <button
@@ -167,7 +169,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
               aria-selected={section === item.id}
               onClick={() => setSection(item.id)}
               className={cn(
-                'rounded-md px-2.5 py-1 text-[13px] transition-colors cursor-pointer',
+                'whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] transition-colors cursor-pointer max-[1180px]:px-2',
                 section === item.id ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -187,7 +189,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
                   aria-selected={tab === id}
                   onClick={() => setTab(id)}
                   className={cn(
-                    'border-b-2 px-3 text-sm transition-colors cursor-pointer',
+                    'whitespace-nowrap border-b-2 px-3 text-sm transition-colors cursor-pointer max-[1180px]:px-2',
                     tab === id ? 'border-petrol font-medium text-petrol' : 'border-transparent text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -218,6 +220,8 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
           onDecideLearned={onDecideLearned ?? (async () => {})}
           onResolveConflict={onResolveConflict ?? (async () => {})}
         />
+      ) : section === 'automatic' ? (
+        <AutomaticPanel agents={agents} />
       ) : (
         <>
 
@@ -429,7 +433,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
             <Button
               size="md"
               disabled={policySaving}
-              onClick={() => chosen && void createTrustPolicy(chosen.drafts[0].tool, chosen.agent?.id)}
+              onClick={() => chosen && void createTrustPolicy(chosen.drafts[0].tool, chosen.agent?.id, chosen.elsewhere ? chosen.companyId : undefined)}
             >
               {policySaving ? 'جارٍ الحفظ…' : 'تفعيل السياسة'}
             </Button>

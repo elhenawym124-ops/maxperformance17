@@ -333,17 +333,20 @@ export function registerIpcHandlers(): void {
     success: true,
     report: await api.commitSkillImport(input ?? {}),
   }));
-  handle(IPC.TRUST_POLICIES_LIST, async () => ({ success: true, policies: await api.listTrustPolicies() }));
-  handle(IPC.TRUST_POLICIES_CREATE, async (input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }) => ({
-    success: true,
-    policy: await api.createTrustPolicy(input),
-  }));
-  handle(IPC.TRUST_POLICIES_TOGGLE, async (id: string, enabled: boolean) => {
-    await api.toggleTrustPolicy(String(id), Boolean(enabled));
+  handle(IPC.AUTOMATIC_LIST, async () => ({ success: true, ...(await api.listAutomatic()) }));
+  handle(
+    IPC.TRUST_POLICIES_CREATE,
+    async (input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }, companyId?: string) => ({
+      success: true,
+      policy: await api.createTrustPolicy(input, companyId),
+    }),
+  );
+  handle(IPC.TRUST_POLICIES_TOGGLE, async (id: string, enabled: boolean, companyId?: string) => {
+    await api.toggleTrustPolicy(String(id), Boolean(enabled), companyId);
     return { success: true };
   });
-  handle(IPC.TRUST_POLICIES_DELETE, async (id: string) => {
-    await api.deleteTrustPolicy(String(id));
+  handle(IPC.TRUST_POLICIES_DELETE, async (id: string, companyId?: string) => {
+    await api.deleteTrustPolicy(String(id), companyId);
     return { success: true };
   });
   handle(IPC.CONNECTIONS_LIST, async () => ({ success: true, connections: await api.listConnections() }));
@@ -375,8 +378,8 @@ export function registerIpcHandlers(): void {
     await api.decideLearnedRule(String(ruleId), Boolean(approved));
     return { success: true };
   });
-  handle(IPC.LEARNING_TOGGLE, async (ruleId: string, enabled: boolean) => {
-    await api.toggleLearnedRule(String(ruleId), Boolean(enabled));
+  handle(IPC.LEARNING_TOGGLE, async (ruleId: string, enabled: boolean, companyId?: string) => {
+    await api.toggleLearnedRule(String(ruleId), Boolean(enabled), companyId);
     return { success: true };
   });
   handle(IPC.CONFLICTS_LIST, async () => ({ success: true, conflicts: await api.listConflicts() }));

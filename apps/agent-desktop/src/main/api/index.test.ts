@@ -247,3 +247,34 @@ it("refuses the template's texts when the agent's own could not be read", async 
   requestMock.mockResolvedValue({ data: profile });
   await expect(api.getInstructions('a1')).resolves.toMatchObject({ SOUL: 'نص' });
 });
+
+describe('what runs without asking', () => {
+  const known = store.companiesCache.get;
+  afterEach(() => void (store.companiesCache.get = known));
+
+  it('lists every company, and names the one that could not be read in full', async () => {
+    store.companiesCache.get = () => [{ id: 'c1', name: 'سوان', logo: null }, { id: 'c2', name: 'فلورا', logo: null }];
+    requestMock.mockImplementation(async ({ url, headers }: { url: string; headers: Record<string, string> }) => {
+      const company = headers['X-Company-Id'] ?? 'c1';
+      if (url.endsWith('/trust-policies')) return { data: { policies: [{ id: `p-${company}` }] } };
+      if (company === 'c1') return { data: { rules: [{ id: 'r-c1' }] } };
+      throw Object.assign(new Error('Request failed'), { response: { status: 500, data: {} } });
+    });
+    const { policies, rules, missing } = await api.listAutomatic();
+    expect(policies).toEqual([
+      { id: 'p-c1', companyId: 'c1', companyName: 'سوان', elsewhere: false },
+      { id: 'p-c2', companyId: 'c2', companyName: 'فلورا', elsewhere: true },
+    ]);
+    expect(rules.map((row) => row.id)).toEqual(['r-c1']);
+    expect(missing).toEqual(['فلورا']);
+  });
+
+  it('saves and stops in the company of the item', async () => {
+    requestMock.mockResolvedValue({ data: { success: true } });
+    await api.createTrustPolicy({ tool: 'order_cancel' }, 'c2');
+    await api.toggleTrustPolicy('p1', false, 'c2');
+    await api.toggleLearnedRule('r1', false, 'c2');
+    expect(requestMock.mock.calls.map(([call]) => call.headers['X-Company-Id'])).toEqual(['c2', 'c2', 'c2']);
+    expect(requestMock.mock.calls[2][0]).toMatchObject({ method: 'PATCH', url: '/api/v1/agent/learned-rules/r1', data: { enabled: false } });
+  });
+});
