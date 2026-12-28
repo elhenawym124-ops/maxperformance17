@@ -486,6 +486,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 agents={agents}
                 waiting={inbox.cases}
                 missing={inbox.missing}
+                pendingProblem={inbox.problem}
+                onRefreshPending={() => void refresh()}
                 busyIds={grace.ids}
                 initialLabel={reviewLabel}
                 initialSection={decisionSection}

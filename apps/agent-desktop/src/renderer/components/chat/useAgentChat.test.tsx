@@ -336,6 +336,39 @@ describe("useAgentChat", () => {
     expect(hook.result.current.failedText).toBe("مرحبا");
   });
 
+  it("shows a stopped turn without a reply as a note, not a failure", async () => {
+    const control = controllableStream();
+    const hook = await mount(makeTransport(control));
+
+    send(hook, "غيّر السعر");
+    await control.emit({ type: "run_finished", reply: "", status: "stopped" });
+    await control.end();
+
+    expect(lastAgentMessage(hook)).toMatchObject({ role: "note", text: "أوقفت هذا الطلب", streaming: false });
+    expect(hook.result.current.failedText).toBeNull();
+  });
+
+  it("puts a failed turn's attachment back in the composer", async () => {
+    const control = controllableStream();
+    const hook = await mount(makeTransport(control));
+    const attachment = {
+      id: "att_1",
+      type: "image" as const,
+      mimeType: "image/png",
+      name: "screen.png",
+      dataUrl: "data:image/png;base64,AAAA",
+    };
+    act(() => hook.result.current.setAttachments([attachment]));
+
+    send(hook, "شوف الشاشة");
+    expect(hook.result.current.attachments).toEqual([]);
+    await control.emit({ type: "run_error", error: "الوكيل مشغول" });
+    await control.end();
+
+    expect(hook.result.current.failedText).toBe("شوف الشاشة");
+    expect(hook.result.current.attachments).toEqual([attachment]);
+  });
+
   it("falls back to the non-stream route when the stream is not usable", async () => {
     const control = controllableStream();
     const transport = makeTransport(control);

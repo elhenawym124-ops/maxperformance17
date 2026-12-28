@@ -106,6 +106,7 @@ export const TeamRoomView: React.FC<{
     if (!targets.length) return;
     setApprovingBundle(true);
     let okCount = 0;
+    const succeededIds: string[] = [];
     try {
       for (const draft of targets) {
         const res = await bridge().approvals.decide({
@@ -115,11 +116,19 @@ export const TeamRoomView: React.FC<{
           agentId: draft.agentId,
           reason: 'اعتماد جماعي من غرفة الفريق (Bundle)',
         });
-        if (res.success) okCount += 1;
+        if (res.success) {
+          okCount += 1;
+          succeededIds.push(draft.id);
+        }
       }
-      toast.success(`تم اعتماد ${okCount} من أصل ${targets.length} إجراء ضمن الحزمة`);
-      setBundleDrafts((prev) => prev.filter((d) => !selectedDrafts.includes(d.id)));
-      setSelectedDrafts([]);
+      const failed = targets.length - okCount;
+      setBundleDrafts((prev) => prev.filter((d) => !succeededIds.includes(d.id)));
+      setSelectedDrafts((prev) => prev.filter((id) => !succeededIds.includes(id)));
+      if (failed === 0) {
+        toast.success(`تم اعتماد ${okCount} من أصل ${targets.length} إجراء ضمن الحزمة`);
+      } else {
+        toast.error(`تعذر اعتماد ${failed} من أصل ${targets.length} — ما زالت في القائمة`);
+      }
     } finally {
       setApprovingBundle(false);
     }

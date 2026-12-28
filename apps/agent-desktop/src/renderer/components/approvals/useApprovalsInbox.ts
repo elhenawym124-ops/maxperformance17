@@ -11,6 +11,7 @@ import type { ApprovalCase } from './cases';
 export function useApprovalsInbox(agents: AgentRecord[], grace: Grace) {
   const [rows, setRows] = useState<ApprovalRecord[]>([]);
   const [missing, setMissing] = useState<string[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
   const api = bridge();
 
   useEffect(
@@ -19,15 +20,20 @@ export function useApprovalsInbox(agents: AgentRecord[], grace: Grace) {
         if (!payload.approvals) return;
         setRows(payload.approvals);
         setMissing(payload.missing ?? []);
+        setProblem(null);
       }),
     [api],
   );
 
   const refresh = useCallback(async (): Promise<string[] | null> => {
     const result = await api.approvals.listAll('pending');
-    if (!result.success) return null;
+    if (!result.success) {
+      setProblem(result.error || 'تعذر تحميل الطلبات');
+      return null;
+    }
     setRows(result.approvals);
     setMissing(result.missing);
+    setProblem(null);
     // With a company missing, a request that is not listed may still be waiting.
     return result.missing.length ? null : result.approvals.map((row) => String(row.id || row.draft_id));
   }, [api]);
@@ -76,5 +82,5 @@ export function useApprovalsInbox(agents: AgentRecord[], grace: Grace) {
     [api, refresh, schedule],
   );
 
-  return { cases, missing, waitingIds, refresh, decide };
+  return { cases, missing, waitingIds, refresh, decide, problem };
 }

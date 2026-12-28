@@ -242,6 +242,21 @@ it('asks the agent about its request in a new conversation, without sending anyt
   await waitFor(() => expect((screen.getByLabelText('اكتب رسالة إلى ندى') as HTMLTextAreaElement).value).toContain('الأوردر 10'));
 });
 
+it('says why the pending requests failed to load instead of showing an empty list', async () => {
+  const api = (window as unknown as { electronAPI: { approvals: { listAll: (status: string) => Promise<unknown> } } }).electronAPI;
+  const listAll = api.approvals.listAll;
+  api.approvals.listAll = async () => ({ success: false, error: 'تعذر الوصول للخادم' });
+  await start();
+  fireEvent.click(screen.getByRole('button', { name: /موافقات/ }));
+  expect(await screen.findByText('تعذر الوصول للخادم')).toBeInTheDocument();
+  expect(screen.queryByText('لا شيء بانتظار قرارك.')).toBeNull();
+
+  approvals = [cancel('d1', '10')];
+  api.approvals.listAll = listAll;
+  fireEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+  expect(await screen.findByRole('button', { name: /الأوردر 10/ })).toBeInTheDocument();
+});
+
 it('starts the day with what needs a decision and what was carried out', async () => {
   decided = [{ ...cancel('x', '77'), status: 'failed', decided_at: new Date().toISOString() }, { ...cancel('y', '78'), status: 'completed', decided_at: '2020-01-01T00:00:00Z' }];
   await start();
