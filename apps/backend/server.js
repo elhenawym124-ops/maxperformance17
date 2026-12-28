@@ -79,6 +79,7 @@ const FRONTEND_STATIC_EXACT_PATHS = new Set([
   "/browserconfig.xml",
   "/notification.mp3",
   "/google4ca0156de75f91cd.html",
+  "/google18ea563104d33a44.html",
 ]);
 
 const createFrontendStaticFallback = () => {
