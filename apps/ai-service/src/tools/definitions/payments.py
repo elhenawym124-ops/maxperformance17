@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import json
 from typing import Any, Literal
+from urllib.parse import quote
 
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+
+from src.tools.backend_client import BackendAPIError, get_backend_client
 
 logger = structlog.get_logger(__name__)
 
@@ -283,6 +286,81 @@ def _format_payment_methods_configure(result: dict[str, Any]) -> str:
     return result.get("message", "تم تحديث طرق الدفع.")
 
 
+class OrderPaymentLinkInput(BaseModel):
+    order_number: str = Field(
+        description="Order number (e.g. ORD-...) or order ID to collect payment for",
+    )
+    force_refresh: bool = Field(
+        default=False,
+        description="Generate a fresh Kashier payment link even if an unexpired session already exists",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def order_payment_link(input_data: OrderPaymentLinkInput) -> dict[str, Any]:
+    """Generate or retrieve a Kashier online payment link and wallet/InstaPay transfer details for an existing unpaid order."""
+    company_id = input_data.company_id or None
+    order_id = (input_data.order_number or "").strip()
+    if not company_id:
+        return {"success": False, "error": "معرف المتجر مفقود — حاول تاني."}
+    if not order_id:
+        return {"success": False, "error": "رقم الطلب مطلوب لإنشاء رابط الدفع."}
+
+    try:
+        res = await get_backend_client().request_capability(
+            "POST",
+            f"/api/v1/orders/{quote(order_id, safe='')}/payment-link",
+            json_body={
+                "companyId": company_id,
+                "forceRefresh": bool(input_data.force_refresh),
+            },
+        )
+    except BackendAPIError as exc:
+        return {
+            "success": False,
+            "code": exc.error_code or "PAYMENT_LINK_ERROR",
+            "error": exc.message,
+        }
+    except Exception as exc:
+        logger.error("order_payment_link failed", error=str(exc), order_number=order_id)
+        return {
+            "success": False,
+            "error": "تعذر تجهيز رابط الدفع للطلب الآن، حاول تاني بعد شوية.",
+        }
+
+    data = res.get("data") if isinstance(res, dict) and isinstance(res.get("data"), dict) else res
+    if not isinstance(data, dict):
+        return {"success": False, "error": "استجابة غير صالحة من السيرفر."}
+    return {"success": True, **data}
+
+
+def _format_order_payment_link(result: dict[str, Any]) -> str:
+    if not result.get("success"):
+        return f"تعذر تجهيز تحصيل الطلب: {result.get('error')}"
+
+    lines = [
+        f"### تحصيل الطلب `{result.get('orderNumber') or result.get('orderId')}` "
+        f"({result.get('amount')} {result.get('currency') or 'EGP'}):"
+    ]
+    if result.get("paymentUrl"):
+        reused_note = " (رابط حالي صالح)" if result.get("reused") else " (رابط جديد)"
+        lines.append(f"- 💳 **رابط الدفع الإلكتروني (Kashier — بطاقات/محافظ)**{reused_note}: {result['paymentUrl']}")
+    else:
+        reason = result.get("kashierReason") or "no_credentials"
+        lines.append(f"- ⚠️ بوابة Kashier غير مفعّلة لهذا الطلب حالياً ({reason}).")
+
+    wallet = result.get("walletTransfer") or {}
+    if wallet.get("available") and wallet.get("walletNumber"):
+        rec = f" ({wallet['recipientName']})" if wallet.get("recipientName") else ""
+        lines.append(f"- 📱 **تحويل محفظة / InstaPay**: `{wallet['walletNumber']}`{rec}")
+        if wallet.get("instructions"):
+            lines.append(f"  - تعليمات التحويل: {wallet['instructions']}")
+
+    if result.get("fawryNote"):
+        lines.append(f"- ℹ️ {result['fawryNote']}")
+    return "\n".join(lines)
+
+
 payment_settings_read_tool = FunctionTool(
     name="payment_settings_read",
     description=(
@@ -308,7 +386,20 @@ payment_methods_configure_tool = FunctionTool(
     format_result=_format_payment_methods_configure,
 )
 
+order_payment_link_tool = FunctionTool(
+    name="order_payment_link",
+    description=(
+        "Generate or fetch an online payment link (Kashier card/wallet checkout URL) and store "
+        "wallet/InstaPay transfer details for an existing unpaid order so the merchant can share it "
+        "with the customer in chat. Does NOT issue Fawry reference codes or Meta Ads prepaid top-up codes."
+    ),
+    func=order_payment_link,
+    input_model=OrderPaymentLinkInput,
+    format_result=_format_order_payment_link,
+)
+
 __all_tools__ = [
     payment_settings_read_tool,
     payment_methods_configure_tool,
+    order_payment_link_tool,
 ]

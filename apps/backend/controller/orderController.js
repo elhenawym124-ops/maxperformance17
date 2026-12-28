@@ -815,4 +815,31 @@ const restoreOrdersFromTrash = async (req, res) => {
   }
 };
 
-module.exports = { getAllOrders, updateOrder, updateOrderStatus, getOneOrder, deleteAllOrders, moveOrdersToTrash, restoreOrdersFromTrash };
+const getOrderPaymentLink = async (req, res) => {
+  try {
+    const companyId = req.user?.effectiveCompanyId || req.user?.companyId;
+    const orderIdentifier = req.params?.id;
+    const forceRefresh = Boolean(req.body?.forceRefresh);
+    const { generateOrderPaymentLink } = require('../services/orderPaymentLinkService');
+    const result = await generateOrderPaymentLink({
+      companyId,
+      orderIdentifier,
+      forceRefresh,
+    });
+
+    if (!result.ok) {
+      return res.status(result.statusCode || 400).json({
+        success: false,
+        code: result.code,
+        error: result.error,
+      });
+    }
+
+    return res.json({ success: true, data: result.data });
+  } catch (error) {
+    console.error('❌ [ORDER-CONTROLLER] Error in getOrderPaymentLink:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+module.exports = { getAllOrders, updateOrder, updateOrderStatus, getOneOrder, getOrderPaymentLink, deleteAllOrders, moveOrdersToTrash, restoreOrdersFromTrash };
