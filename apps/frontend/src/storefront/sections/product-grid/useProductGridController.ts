@@ -398,7 +398,7 @@ export const useProductGridController = ({ section, settings }: ProductGridProps
         : isDistrictMarket && variant === 'list-card'
           ? 'grid grid-cols-1 gap-6'
           : isZenOrganic && isShopPage
-            ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-12 gap-x-8'
+            ? 'grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-y-12 gap-x-8'
             : isKhemetLuxe && variant === 'boutique-shelf' && isShopPage
               ? (singleProductResult
                 ? 'mx-auto grid w-full max-w-sm grid-cols-1 gap-5'

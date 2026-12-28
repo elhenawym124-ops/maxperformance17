@@ -1,4 +1,3 @@
-import { formatStorefrontCurrency } from './currency';
 import type { ProductsParams } from '../hooks/useProducts';
 
 export type CatalogSortValue =
@@ -93,49 +92,6 @@ export const PRICE_RANGE_OPTIONS: PriceRangeOption[] = [
   { value: '50-100', minPrice: 50, maxPrice: 100 },
   { value: 'over-100', minPrice: 100 },
 ];
-
-export const getCatalogPriceRangeOptions = (
-  currency?: string | null,
-  locale = 'en-US',
-  direction: StorefrontTextDirection = 'ltr',
-): Array<PriceRangeOption & { label: string }> =>
-  PRICE_RANGE_OPTIONS.map((option) => {
-    if (option.value === 'under-25' && option.maxPrice !== undefined) {
-      return {
-        ...option,
-        label:
-          direction === 'rtl'
-            ? `أقل من ${formatStorefrontCurrency(option.maxPrice, currency, locale)}`
-            : `Under ${formatStorefrontCurrency(option.maxPrice, currency, locale)}`,
-      };
-    }
-
-    if (
-      (option.value === '25-50' || option.value === '50-100') &&
-      option.minPrice !== undefined &&
-      option.maxPrice !== undefined
-    ) {
-      return {
-        ...option,
-        label: `${formatStorefrontCurrency(option.minPrice, currency, locale)} - ${formatStorefrontCurrency(option.maxPrice, currency, locale)}`,
-      };
-    }
-
-    if (option.value === 'over-100' && option.minPrice !== undefined) {
-      return {
-        ...option,
-        label:
-          direction === 'rtl'
-            ? `أكثر من ${formatStorefrontCurrency(option.minPrice, currency, locale)}`
-            : `Over ${formatStorefrontCurrency(option.minPrice, currency, locale)}`,
-      };
-    }
-
-    return {
-      ...option,
-      label: '',
-    };
-  });
 
 const CATALOG_FILTER_PARAM_KEYS = [
   'category',

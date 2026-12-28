@@ -200,7 +200,6 @@ export const FiltersContentGroup: React.FC<FiltersContentGroupProps> = ({
         isPcHub={isPcHub}
         isRoseBoutique={isRoseBoutique}
         isDistrictMarket={isDistrictMarket}
-        isZenOrganic={isZenOrganic}
         onPriceRangeSelect={onPriceRangeSelect}
       />
 

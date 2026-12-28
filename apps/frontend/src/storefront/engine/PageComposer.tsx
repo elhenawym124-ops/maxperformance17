@@ -1351,6 +1351,49 @@ export const PageComposer: React.FC<PageComposerProps> = ({
     );
   }
 
+  // commerce-3col without a promo rail: the filters go beside the products, every
+  // other section keeps its place and full width.
+  if (
+    layout === 'commerce-3col' &&
+    hasSection(['filters-sidebar']) &&
+    hasSection(['product-grid'])
+  ) {
+    const sidebarIndex = findSectionIndex(['filters-sidebar'], 0);
+    const gridIndex = findSectionIndex(['product-grid'], 0, { exclude: [sidebarIndex] });
+    const rowStart = Math.min(sidebarIndex, gridIndex);
+    const rowEnd = Math.max(sidebarIndex, gridIndex);
+    const renderRange = (from: number, to: number) =>
+      indexedSections
+        .filter(({ index }) => index >= from && index <= to && index !== sidebarIndex)
+        .map(({ sectionEntry, index }) => renderSection(sectionEntry, index));
+    const sidebarEntry = pageConfig.sections[sidebarIndex]!;
+    // The command bar always has its own sort control.
+    const sidebarSection =
+      hasSection(['shop-command-bar'])
+        ? {
+            ...(typeof sidebarEntry === 'string' ? { type: sidebarEntry } : sidebarEntry),
+            settings: {
+              showSort: false,
+              ...(typeof sidebarEntry === 'string' ? {} : sidebarEntry.settings),
+            },
+          }
+        : sidebarEntry;
+
+    return (
+      <div className="storefront-page-composer flex w-full flex-col">
+        {renderRange(0, rowStart - 1)}
+        {/* storefront-layout.css zeroes the side padding of direct children: keep it one level down. */}
+        <div className="w-full">
+          <div className="grid grid-cols-1 gap-4 px-4 pt-4 md:px-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
+            <aside className="min-w-0 lg:pt-8">{renderSection(sidebarSection, sidebarIndex)}</aside>
+            <div className="flex min-w-0 flex-col">{renderRange(rowStart, rowEnd)}</div>
+          </div>
+        </div>
+        {renderRange(rowEnd + 1, pageConfig.sections.length)}
+      </div>
+    );
+  }
+
   // Default: vertical stack
   return (
     <div className="storefront-page-composer flex flex-col w-full h-full">

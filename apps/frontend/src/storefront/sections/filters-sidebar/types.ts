@@ -1,4 +1,3 @@
-import type { CatalogPriceRangeValue } from '../../utils/catalogFilters';
 import { formatStorefrontCurrency } from '../../utils/currency';
 
 export interface FiltersSidebarProps {
@@ -34,22 +33,7 @@ export interface FiltersSidebarProps {
 export const isShopIndexRoute = (pathname: string): boolean =>
   pathname.replace(/\/+$/, '').endsWith('/shop');
 
-export type ElegantLuxePriceRangeValue =
-  | 'under-1500'
-  | '1500-3000'
-  | '3000-4500'
-  | 'over-4500';
-
-export type KhemetLuxePriceRangeValue =
-  | 'under-2000'
-  | '2000-2500'
-  | '2500-3000'
-  | 'over-3000';
-
-export type SidebarPriceRangeValue =
-  | CatalogPriceRangeValue
-  | ElegantLuxePriceRangeValue
-  | KhemetLuxePriceRangeValue;
+export type SidebarPriceRangeValue = string;
 
 export interface SidebarPriceRangeOption {
   value: SidebarPriceRangeValue;
@@ -57,28 +41,6 @@ export interface SidebarPriceRangeOption {
   minPrice?: number;
   maxPrice?: number;
 }
-
-export const ELEGANT_LUXE_PRICE_RANGES: Array<{
-  value: ElegantLuxePriceRangeValue;
-  minPrice?: number;
-  maxPrice?: number;
-}> = [
-  { value: 'under-1500', maxPrice: 1500 },
-  { value: '1500-3000', minPrice: 1500, maxPrice: 3000 },
-  { value: '3000-4500', minPrice: 3000, maxPrice: 4500 },
-  { value: 'over-4500', minPrice: 4500 },
-];
-
-export const KHEMET_LUXE_PRICE_RANGES: Array<{
-  value: KhemetLuxePriceRangeValue;
-  minPrice?: number;
-  maxPrice?: number;
-}> = [
-  { value: 'under-2000', maxPrice: 2000 },
-  { value: '2000-2500', minPrice: 2000, maxPrice: 2500 },
-  { value: '2500-3000', minPrice: 2500, maxPrice: 3000 },
-  { value: 'over-3000', minPrice: 3000 },
-];
 
 export const formatPriceRangeLabel = (
   option: Pick<SidebarPriceRangeOption, 'minPrice' | 'maxPrice'>,
@@ -105,6 +67,34 @@ export const formatPriceRangeLabel = (
   return '';
 };
 
+/** Splits the store's own price span into at most four ranges with round limits. */
+export const buildPriceRanges = (
+  lowest: number,
+  highest: number,
+): Array<Omit<SidebarPriceRangeOption, 'label'>> => {
+  // A free or placeholder product must not pull every limit down to zero.
+  const start = Math.max(lowest, highest / 100);
+  if (!(highest > start)) return [];
+
+  const at = (part: number) => start * (highest / start) ** (part / 4);
+  const limits = [1, 2, 3]
+    .map((part) => {
+      const unit = 10 ** Math.round(Math.log10(at(part) - at(part - 1)));
+      return Number((Math.round(at(part) / unit) * unit).toFixed(3));
+    })
+    .filter((limit, i, all) => limit > start && limit < highest && all.indexOf(limit) === i);
+  if (limits.length === 0) return [];
+
+  return [undefined, ...limits].map((minPrice, i) => {
+    const maxPrice = limits[i];
+    return {
+      value: `${minPrice ?? 0}-${maxPrice ?? 'up'}`,
+      ...(minPrice !== undefined && { minPrice }),
+      ...(maxPrice !== undefined && { maxPrice }),
+    };
+  });
+};
+
 export const parsePriceParam = (value: string | null): number | null => {
   if (value === null || value.trim() === '') {
     return null;
@@ -113,26 +103,6 @@ export const parsePriceParam = (value: string | null): number | null => {
   const numericValue = Number(value);
   return Number.isFinite(numericValue) ? numericValue : null;
 };
-
-export const getElegantLuxePriceRangeOptions = (
-  currency: string,
-  locale: string,
-  direction: 'rtl' | 'ltr',
-): SidebarPriceRangeOption[] =>
-  ELEGANT_LUXE_PRICE_RANGES.map((option) => ({
-    ...option,
-    label: formatPriceRangeLabel(option, currency, locale, direction),
-  }));
-
-export const getKhemetLuxePriceRangeOptions = (
-  currency: string,
-  locale: string,
-  direction: 'rtl' | 'ltr',
-): SidebarPriceRangeOption[] =>
-  KHEMET_LUXE_PRICE_RANGES.map((option) => ({
-    ...option,
-    label: formatPriceRangeLabel(option, currency, locale, direction),
-  }));
 
 export const resolveSidebarPriceRangeValue = (
   searchParams: URLSearchParams,

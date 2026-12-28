@@ -1,16 +1,14 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useCategories } from '../../hooks/useCategories';
+import { useProducts } from '../../hooks/useProducts';
 import { useStorefrontSettings } from '../../hooks/useStorefrontSettings';
 import { useStorefrontTheme } from '../../engine/ThemeProvider';
 import {
   applyCatalogFilters,
   clearCatalogFilters,
   getCatalogSortOptions,
-  getCatalogPriceRangeOptions,
-  resolvePriceRangeValue,
   resolveSortValue,
-  type CatalogPriceRangeValue,
 } from '../../utils/catalogFilters';
 import {
   extractShopStudioConfig,
@@ -19,8 +17,8 @@ import {
 import { isKhemetLuxeTheme } from '../../utils/navigationGuards';
 
 import {
-  getElegantLuxePriceRangeOptions,
-  getKhemetLuxePriceRangeOptions,
+  buildPriceRanges,
+  formatPriceRangeLabel,
   isShopIndexRoute,
   resolveSidebarPriceRangeValue,
   type FiltersSidebarProps,
@@ -53,24 +51,7 @@ export const useFiltersSidebarController = ({ settings }: FiltersSidebarProps) =
     storefrontSettings?.company?.currency ||
     'EGP';
 
-  const isElegantLuxe = theme.id === 'elegant-luxe';
   const isKhemetLuxe = isKhemetLuxeTheme(theme.id);
-  const usesThemeSpecificPriceRanges = isElegantLuxe || isKhemetLuxe;
-
-  const priceRangeOptions = useMemo(
-    (): SidebarPriceRangeOption[] =>
-      isElegantLuxe
-        ? getElegantLuxePriceRangeOptions(currency, locale, theme.direction)
-        : isKhemetLuxe
-          ? getKhemetLuxePriceRangeOptions(currency, locale, theme.direction)
-          : getCatalogPriceRangeOptions(currency, locale, theme.direction),
-    [currency, isElegantLuxe, isKhemetLuxe, locale, theme.direction],
-  );
-
-  const selectedPriceRange: SidebarPriceRangeValue | null = usesThemeSpecificPriceRanges
-    ? resolveSidebarPriceRangeValue(searchParams, priceRangeOptions)
-    : resolvePriceRangeValue(searchParams);
-
   const sortOptions = useMemo(
     () => getCatalogSortOptions(theme.direction),
     [theme.direction],
@@ -115,6 +96,26 @@ export const useFiltersSidebarController = ({ settings }: FiltersSidebarProps) =
       : hasCustomShopStudio
         ? shopStudioConfig?.filters.showPriceFilter !== false
         : true;
+
+  // Cheapest and dearest product: the ranges follow what the store really sells.
+  const priceSpanQuery = { enabled: showPriceFilter };
+  const cheapest = useProducts(
+    { sortBy: 'price', sortOrder: 'asc', limit: 1 }, null, priceSpanQuery,
+  ).products[0]?.price;
+  const dearest = useProducts(
+    { sortBy: 'price', sortOrder: 'desc', limit: 1 }, null, priceSpanQuery,
+  ).products[0]?.price;
+
+  const priceRangeOptions = useMemo(
+    (): SidebarPriceRangeOption[] =>
+      buildPriceRanges(Number(cheapest), Number(dearest)).map((range) => ({
+        ...range,
+        label: formatPriceRangeLabel(range, currency, locale, theme.direction),
+      })),
+    [cheapest, currency, dearest, locale, theme.direction],
+  );
+
+  const selectedPriceRange = resolveSidebarPriceRangeValue(searchParams, priceRangeOptions);
 
   const simpleCatalog = settings?.simpleCatalog === true;
   const categoryStyle =
@@ -234,31 +235,21 @@ export const useFiltersSidebarController = ({ settings }: FiltersSidebarProps) =
   };
 
   const handlePriceRangeSelect = (value: SidebarPriceRangeValue) => {
-    if (usesThemeSpecificPriceRanges) {
-      const nextParams = new URLSearchParams(searchParams);
-      nextParams.delete('minPrice');
-      nextParams.delete('maxPrice');
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('minPrice');
+    nextParams.delete('maxPrice');
 
-      if (selectedPriceRange !== value) {
-        const selectedOption = priceRangeOptions.find((range) => range.value === value);
-        if (selectedOption?.minPrice !== undefined) {
-          nextParams.set('minPrice', String(selectedOption.minPrice));
-        }
-        if (selectedOption?.maxPrice !== undefined) {
-          nextParams.set('maxPrice', String(selectedOption.maxPrice));
-        }
+    if (selectedPriceRange !== value) {
+      const selectedOption = priceRangeOptions.find((range) => range.value === value);
+      if (selectedOption?.minPrice !== undefined) {
+        nextParams.set('minPrice', String(selectedOption.minPrice));
       }
-
-      setSearchParams(nextParams);
-      return;
+      if (selectedOption?.maxPrice !== undefined) {
+        nextParams.set('maxPrice', String(selectedOption.maxPrice));
+      }
     }
 
-    setSearchParams(
-      applyCatalogFilters(searchParams, {
-        priceRangeValue:
-          selectedPriceRange === value ? null : (value as CatalogPriceRangeValue),
-      }),
-    );
+    setSearchParams(nextParams);
   };
 
   const handleSortChange = (sortValue: typeof selectedSort) => {
@@ -352,7 +343,6 @@ export const useFiltersSidebarController = ({ settings }: FiltersSidebarProps) =
     isRoseBoutique,
     isMarketplaceAvenue,
     isKhemetLuxe,
-    isElegantLuxe,
     simpleCatalog,
     showSearch,
     searchLabel,
