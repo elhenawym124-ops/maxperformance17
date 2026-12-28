@@ -9,6 +9,7 @@ import {
   Package,
   Puzzle,
   ScanSearch,
+  Store,
 } from "lucide-react";
 
 export interface DownloadFileSpec {
@@ -473,6 +474,63 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
           changes: [
             "الإطلاق الأول لتطبيق MaxP Agent Studio لسطح المكتب.",
           ],
+        },
+      ],
+    },
+  },
+  {
+    id: "windows-cashier",
+    slug: "maxp-cashier",
+    name: "كاشير MaxP للمحلات والمطاعم - نسخة تجريبية",
+    nameEn: "MaxP Cashier (Beta)",
+    category: "desktop",
+    categoryLabel: "كاشير",
+    platform: "ويندوز (Windows 10 / 11 x64)",
+    platformEn: "Windows 64-bit",
+    version: "v0.1.2",
+    releaseDate: "2026-12",
+    icon: Store,
+    summary: "بيع وإيصالات وورديات للمحل، وطاولات وتذاكر مطبخ للمطعم والكافيه، ويستمر البيع إذا انقطع الإنترنت.",
+    primaryActionLabel: "تحميل الكاشير",
+    telemetry: {
+      targetSystem: "Windows 10 / 11 (x64)",
+      primarySize: "78.9 MB",
+    },
+    files: [
+      {
+        id: "cashier-setup",
+        label: "مثبت الكاشير (Setup .exe)",
+        size: "78.9 MB",
+        url: "https://maxp.online/download/cashier/MaxP-Cashier-Setup.exe",
+        extension: ".exe",
+        isPrimary: true,
+      },
+    ],
+    tags: ["windows", "pos", "cashier", "restaurant", "cafe", "كاشير", "نقطة بيع", "محل", "مطعم", "كافيه", "وردية", "ويندوز"],
+    drawerDetails: {
+      overview: "برنامج كاشير لويندوز بوضعين: محل، ومطعم أو كافيه. النسخة تجريبية، فجرّب الطابعة والدرج وقارئ الباركود عندك قبل الاعتماد عليها. قد يعرض ويندوز رسالة «ناشر غير معروف» عند التثبيت.",
+      features: [
+        "بيع كاش وفيزا ودفع مقسّم، مع إيصال بمقاس 80 أو 58 مم.",
+        "طاولات وإضافات وتقسيم الحساب، وتذكرة المطبخ تطبع الأصناف الجديدة فقط.",
+        "البيع يستمر دون إنترنت، وتُرفع الفواتير تلقائيًا عند رجوع الاتصال.",
+        "مرتجع واستبدال برقم الفاتورة، وفتح وقفل الوردية بحساب الدرج.",
+        "تقارير للمدير، وتحديث تلقائي لا يقطع البيع.",
+      ],
+      minRequirements: [
+        "نظام تشغيل Windows 10 أو Windows 11 (x64).",
+        "حساب على MaxP واشتراك الكاشير مفعّل.",
+      ],
+      recommendedSpecs: [],
+      changelog: [
+        {
+          version: "v0.1.2",
+          date: "2026-12",
+          changes: ["التحديثات تنزّل الجزء المتغيّر فقط."],
+        },
+        {
+          version: "v0.1.1",
+          date: "2026-12",
+          changes: ["تنبيه واضح إذا لم يُطبع الإيصال."],
         },
       ],
     },
