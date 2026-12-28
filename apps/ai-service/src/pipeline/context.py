@@ -35,6 +35,8 @@ class PipelineContext:
     # carrier_shipment_chat, carrier_area_map). None = not resolved (fail-open).
     active_carrier_capabilities: set[str] | None = None
     conversation_id: str | None = None
+    # The user the backend proved to be writing on their own WhatsApp (X-Asking-User-Id), else None.
+    asking_user_id: str | None = None
     attachments: list[dict[str, Any]] = field(default_factory=list)
     # Preview mode (merchant "generate reply"): no tools bound, nothing persisted.
     dry_run: bool = False

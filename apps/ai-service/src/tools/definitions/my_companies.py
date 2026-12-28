@@ -138,7 +138,7 @@ def _refusal(error: str, message: str, **extra: Any) -> dict[str, Any]:
 async def my_companies_read(input_data: MyCompaniesReadInput) -> dict[str, Any]:
     asker = asking_user()
     if not asker:
-        return _refusal("SIGNED_IN_USER_REQUIRED", "This works only in a dashboard or app chat of a signed-in user.")
+        return _refusal("SIGNED_IN_USER_REQUIRED", "This works only for a signed-in user, or from a phone they linked at https://maxp.online/connect/whatsapp.")
 
     user_id, open_company_id = asker
     mine = await _memberships(user_id)
@@ -204,7 +204,8 @@ my_companies_read_tool = FunctionTool(
     description=(
         "Read the user's other companies without switching: sales, orders, stock, waiting customers and what customers "
         "write, for all of their companies or the ones they name. Read only: it changes and sends nothing. "
-        "For the open company alone use its own tools."
+        "For the open company alone use its own tools. "
+        "When they want this on their WhatsApp, send them https://maxp.online/connect/whatsapp (one button)."
     ),
     func=my_companies_read,
     input_model=MyCompaniesReadInput,

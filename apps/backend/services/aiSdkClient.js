@@ -145,7 +145,8 @@ async function sendChatMessage(params) {
   return result;
 }
 
-async function requestChatReply({ companyId, customerId, message, threadId, channel = "chat", agentId = null, channelAccountId = null, memoryContext = null, attachments = null, requestId = null, dryRun = false }) {
+/** `askingUserId`: the user proven to be writing. A header, never part of `memoryContext`, which callers fill from requests. */
+async function requestChatReply({ companyId, customerId, message, threadId, channel = "chat", agentId = null, channelAccountId = null, memoryContext = null, attachments = null, requestId = null, dryRun = false, askingUserId = null }) {
   const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
   const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId, memoryContext);
 
@@ -171,6 +172,7 @@ async function requestChatReply({ companyId, customerId, message, threadId, chan
       'X-Customer-Id': customerId,
       'Authorization': `Bearer ${token}`,
       ...(requestId ? { 'X-Request-Id': requestId } : {}),
+      ...(askingUserId ? { 'X-Asking-User-Id': askingUserId } : {}),
     },
     body,
     signal: AbortSignal.timeout(120000),

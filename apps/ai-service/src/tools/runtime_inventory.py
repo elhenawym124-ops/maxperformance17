@@ -103,16 +103,23 @@ OWNER_WHATSAPP_TOOLS: frozenset[str] = frozenset({"save_owner_knowledge"})
 
 
 # Read what the asking person may see in their other companies, so they are offered only where that person is
-# signed in: the dashboard and the apps. An allowlist, as above.
+# signed in (the dashboard and the apps) or linked their phone. An allowlist, as above.
 SIGNED_IN_CHANNELS: frozenset[str] = frozenset({"dashboard", "merchant"})
 SIGNED_IN_USER_TOOLS: frozenset[str] = frozenset({"my_companies_read"})
 
 
-def signed_in_user(channel: Any, customer_id: Any) -> str | None:
-    """The staff member talking to the agent, or None. On these channels the backend sends their user id."""
+def signed_in_user(ctx: Any) -> str | None:
+    """The person whose own companies the agent may read, or None.
+
+    In the dashboard and the apps the customer id is the signed-in user's id. On WhatsApp it is a customer row, so
+    only the id the backend sent for a linked phone counts.
+    """
+    channel = getattr(ctx, "channel", None)
+    if is_owner_whatsapp(channel):
+        return str(getattr(ctx, "asking_user_id", None) or "").strip() or None
     if str(channel or "").strip().lower() not in SIGNED_IN_CHANNELS:
         return None
-    user_id = str(customer_id or "").strip()
+    user_id = str(getattr(ctx, "customer_id", None) or "").strip()
     return user_id if user_id and user_id not in {"anonymous", "merchant_admin", "merchant"} else None
 
 

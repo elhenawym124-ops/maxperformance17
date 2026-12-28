@@ -1332,6 +1332,7 @@ const SuperAdminAIImageGeneratorSettings = React.lazy(
 );
 // Merchant AI Pages
 const ConnectGmailPage = React.lazy(() => import("./pages/connect/ConnectGmailPage"));
+const ConnectWhatsAppPage = React.lazy(() => import("./pages/connect/ConnectWhatsAppPage"));
 const AIHubLayout = React.lazy(
   () => import("./pages/admin/AIHubLayout"),
 );
@@ -4282,6 +4283,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <ConnectGmailPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/connect/whatsapp"
+                  element={
+                    <Layout>
+                      <ConnectWhatsAppPage />
                     </Layout>
                   }
                 />

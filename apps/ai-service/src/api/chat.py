@@ -336,6 +336,7 @@ async def chat(
                 conversation_id=body.thread_id,
                 attachments=remaining_atts,
                 dry_run=body.dry_run,
+                asking_user_id=request.headers.get("X-Asking-User-Id") or None,
             )
 
         # Attribute the thread to the agent that answered, so per-agent volume is

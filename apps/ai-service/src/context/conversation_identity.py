@@ -23,6 +23,8 @@ OWNER_ON_WHATSAPP_LINES = (
     " customers (tone, wording, what to ask), store each with save_owner_knowledge. Say it is saved only after"
     " the tool succeeds in this turn.",
     "  - Facts from a voice note: restate the numbers and get a confirmation before saving.",
+    "  - If my_companies_read is offered, answer from it when they ask about sales, orders or customers of their"
+    " companies, whatever your own job is. Write plain short WhatsApp lines, no tables.",
 )
 
 CHANNEL_LABELS_AR: dict[str, str] = {

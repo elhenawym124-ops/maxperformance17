@@ -16,6 +16,7 @@ const WhatsAppMessageHandler = require('./WhatsAppMessageHandler');
 const WhatsAppReactionService = require('./WhatsAppReactionService');
 const aiSdkClient = require('../aiSdkClient');
 const { getEffectiveAiAutoReplySetting } = require('../aiSettingsResolver');
+const assistantLink = require('../assistantWhatsAppLinkService');
 const {
   claimInboundMessage,
   releaseInboundClaim,
@@ -537,6 +538,20 @@ async function saveIncomingMessage(payload) {
     }
   }
 
+  // ── An owner proving this phone is theirs, for the assistant over all their companies ──
+  if (messageType === 'TEXT' && syncedCustomer?.companyId && assistantLink.isLinkMessage(content)) {
+    botHandled = true;
+    try {
+      const phone = await getVerifiedSenderPhone({ prisma: getSharedPrismaClient(), sessionId, remoteJid: normalizedJid });
+      const linked = await assistantLink.confirm({ companyId: syncedCustomer.companyId, sessionId, phone, text: content });
+      await WhatsAppMessageHandler.sendText(sessionId, normalizedJid, linked
+        ? 'اتربطنا. اسألني هنا عن أي شركة من شركاتك، مثلًا: «مبيعات كل شركاتي النهاردة».'
+        : 'الكود ده انتهى أو اتستخدم. اضغط زر الربط تاني من حسابك.', { isAIResponse: false });
+    } catch (e) {
+      console.error('❌ [ASSISTANT-LINK] Linking failed:', e.message);
+    }
+  }
+
   // ── AI auto-reply with debounce ────────────────────────────────────────────
   if (content && messageType === 'TEXT' && syncedCustomer?.companyId && !botHandled) {
     setImmediate(async () => {
@@ -574,7 +589,11 @@ async function saveIncomingMessage(payload) {
           console.log(`🟢 [WA-DEBOUNCE] Processing ${entries.length} debounced message(s) as one request`);
 
           // ponytail: admin routing — match sender phone against company admin users
-          const channel = await resolveWhatsAppAdminChannel({
+          const senderPhone = await getVerifiedSenderPhone({ prisma, sessionId: first.sessionId, remoteJid: first.normalizedJid });
+          const askingUserId = await assistantLink
+            .linkedOwner({ companyId: first.companyId, sessionId: first.sessionId, phone: senderPhone })
+            .catch((e) => { console.warn('⚠️ [ASSISTANT-LINK] lookup failed:', e.message); return null; });
+          const channel = askingUserId ? 'WHATSAPP_ADMIN' : await resolveWhatsAppAdminChannel({
             prisma,
             companyId: first.companyId,
             sessionId: first.sessionId,
@@ -588,7 +607,7 @@ async function saveIncomingMessage(payload) {
             const captureResult = await tryCaptureInboundAnswer({
               companyId: first.companyId,
               text: entries.map((e) => e.message).join('\n'),
-              phone: await getVerifiedSenderPhone({ prisma, sessionId: first.sessionId, remoteJid: first.normalizedJid }),
+              phone: senderPhone,
               channel: 'WHATSAPP',
               sessionId: first.sessionId,
               quotedMessageId: entries.find((e) => e.quotedMessageId)?.quotedMessageId || null,
@@ -686,11 +705,13 @@ async function saveIncomingMessage(payload) {
             companyId: first.companyId,
             customerId: first.customerId,
             message: combinedMessage,
-            threadId: first.conversationId,
+            // A linked owner's thread is their own: a reply drafted by staff in the inbox must not remember it.
+            threadId: askingUserId ? `private_${first.conversationId}` : first.conversationId,
             channel,
             agentId: sessionAgentId,
             channelAccountId: first.sessionId || null,
             memoryContext: null,
+            askingUserId,
           });
 
           // Silent Escalation
@@ -742,9 +763,11 @@ async function saveIncomingMessage(payload) {
           }
 
           const attributedAgentId = result?.agent_id || result?.agentId || sessionAgentId || null;
+          const inboxText = askingUserId ? assistantLink.PRIVATE_REPLY_TEXT : replyText;
           if (replyText) {
             const sentMessage = await WhatsAppMessageHandler.sendText(first.sessionId, first.normalizedJid, replyText, {
               isAIResponse: true,
+              storedText: inboxText,
               metadata: {
                 isAIResponse: true,
                 source: 'ai_reply',
@@ -758,7 +781,7 @@ async function saveIncomingMessage(payload) {
               getSharedPrismaClient().message.create({
                 data: {
                   conversationId: first.conversationId,
-                  content: replyText,
+                  content: inboxText,
                   type: 'TEXT',
                   isFromCustomer: false,
                   metadata: JSON.stringify({
@@ -773,7 +796,8 @@ async function saveIncomingMessage(payload) {
             }
           }
           console.log(`[WA-AI-ATTACHMENTS] received ${attachments?.length || 0} attachment(s)`);
-          if (Array.isArray(attachments)) {
+          // Pictures are stored in the inbox as they are, so a linked owner gets text only.
+          if (Array.isArray(attachments) && !askingUserId) {
             for (const att of attachments) {
               if (att.type === 'image' && att.url && !att.url.startsWith('data:')) {
                 console.log(`[WA-AI-ATTACHMENT] sending image: ${att.url.substring(0, 80)}...`);

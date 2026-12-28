@@ -1,0 +1,16 @@
+/// The WhatsApp number a person proved to be theirs, so the assistant can answer them for all of their companies.
+/// Kept apart from `users.phone`, which the admins of every company they belong to can edit.
+model AssistantWhatsAppLink {
+  userId        String    @id @map("user_id")
+  /// The company they own and whose number they write to.
+  companyId     String    @map("company_id")
+  sessionId     String    @map("session_id")
+  codeHash      String?   @unique @map("code_hash")
+  codeExpiresAt DateTime? @map("code_expires_at")
+  phone         String?   @unique
+  linkedAt      DateTime? @map("linked_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@map("assistant_whatsapp_links")
+}

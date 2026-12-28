@@ -50,14 +50,14 @@ def reads(monkeypatch):
     return seen
 
 
-def _ctx(*, channel="dashboard", user="u1", company="agency", memory=None):
+def _ctx(*, channel="dashboard", user="u1", company="agency", memory=None, asking=None, tools=(TOOL, "sales_revenue")):
     agent = SimpleNamespace(
-        id="a1", name="سليم", role="EXECUTIVE_ASSISTANT", allowed_tools=[TOOL, "sales_revenue"],
+        id="a1", name="سليم", role="EXECUTIVE_ASSISTANT", allowed_tools=list(tools),
         allowed_skills=[], config={}, forbidden_tools=None,
     )
     return PipelineContext(
         message="مبيعات كل شركاتي", thread_id="t1", company_id=company, customer_id=user, channel=channel,
-        is_customer_channel=channel == "whatsapp", agent=agent, external_memory_context=memory or {},
+        is_customer_channel=channel == "whatsapp", agent=agent, external_memory_context=memory or {}, asking_user_id=asking,
     )
 
 
@@ -195,3 +195,38 @@ async def test_an_old_chat_is_found_only_by_who_may_open_it(monkeypatch):
     sql, params = next(row for row in ran if "agent_studio_sessions" in row[0])
     assert 's."userId" = :asker' in sql
     assert params["asker"] == "mgr"
+
+
+async def test_a_linked_phone_asks_any_agent_on_that_number(reads):
+    # The agent on a sales number was never given the tool.
+    ctx = _ctx(channel="WHATSAPP_ADMIN", user="customer-row", asking="u1", tools=("product_search", "knowledge_search"))
+    assert TOOL in {s.name for s in _filter_skills_for_agent(ctx, get_skill_registry())}
+    result = await _run(ctx)
+    assert result["status"] == "success"
+    assert sorted(reads) == ["agency", "flora", "swan"]
+
+
+@pytest.mark.parametrize("channel", ["whatsapp", "web_chat", "messenger"])
+async def test_the_linked_user_id_means_nothing_on_a_customer_channel(reads, channel):
+    ctx = _ctx(channel=channel, asking="u1")
+    assert TOOL not in {s.name for s in _filter_skills_for_agent(ctx, get_skill_registry())}
+    assert (await _run(ctx))["status"] in ("forbidden", "failed")
+    assert reads == []
+
+
+async def test_the_owner_channel_without_a_link_reads_nothing(reads):
+    """Recognised by the phone saved on their account only, which other companies' admins can edit."""
+    ctx = _ctx(channel="WHATSAPP_ADMIN", user="u1", memory={"asking_user_id": "u1", "askingUserId": "u1"})
+    assert TOOL not in {s.name for s in _filter_skills_for_agent(ctx, get_skill_registry())}
+    assert (await _run(ctx))["status"] in ("forbidden", "failed")
+    assert reads == []
+
+
+async def test_the_chat_endpoint_takes_the_asker_from_the_header_only(monkeypatch):
+    import inspect
+
+    from src.api import chat
+
+    source = inspect.getsource(chat.chat)
+    assert 'asking_user_id=request.headers.get("X-Asking-User-Id") or None' in source
+    assert "asking_user_id" not in chat.ChatRequest.model_fields

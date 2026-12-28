@@ -328,7 +328,7 @@ async function sendText(sessionId, to, text, options = {}) {
                 savedMessage = await saveOutgoingMessage(sessionId, jid, {
                     messageId: result.messageId || `meta_${Date.now()}_${Math.random()}`,
                     type: 'TEXT',
-                    content: text,
+                    content: options.storedText || text,
                     quotedMessageId: options.quotedMessageId,
                     interactiveData: options.interactiveData ? JSON.stringify(options.interactiveData) : null,
                     isAIResponse: options.isAIResponse || false,
@@ -405,7 +405,7 @@ async function sendText(sessionId, to, text, options = {}) {
         const savedMessage = await saveOutgoingMessage(sessionId, jid, {
             messageId: result.key.id,
             type: 'TEXT',
-            content: text,
+            content: options.storedText || text,
             quotedMessageId: options.quotedMessageId,
             interactiveData: options.interactiveData ? JSON.stringify(options.interactiveData) : null,
             isAIResponse: options.isAIResponse || false,

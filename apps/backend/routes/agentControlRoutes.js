@@ -1284,6 +1284,24 @@ router.delete('/connections/:id', requireOwnerOrAdmin, async (req, res) => {
   }
 });
 
+// ── The assistant over all of a person's companies, on their own WhatsApp ────
+const assistantLink = require('../services/assistantWhatsAppLinkService');
+const forOwner = (work) => async (req, res) => {
+  const companyId = getCompanyId(req);
+  if (!companyId || String(req.user?.role || '').toUpperCase() !== 'OWNER') {
+    return res.status(403).json({ success: false, code: 'OWNER_REQUIRED', error: 'الربط متاح لمالك الشركة من حسابه.' });
+  }
+  try {
+    return res.json({ success: true, ...(await work({ userId: req.user.id, companyId })) });
+  } catch (error) {
+    if (!error.statusCode) console.error('[ASSISTANT-LINK]', error.message);
+    return res.status(error.statusCode || 500).json({ success: false, error: error.statusCode ? error.message : 'تعذر الربط، جرّب تاني.' });
+  }
+};
+router.get('/whatsapp-link', forOwner(assistantLink.status));
+router.post('/whatsapp-link', forOwner(assistantLink.start));
+router.delete('/whatsapp-link', forOwner(async (who) => { await assistantLink.unlink(who); return {}; }));
+
 // ── v3.1.0: Isolated Inbound Email + Remote MCP Health Ping ──────────────────
 const agentInboundEmailService = require('../services/agentInboundEmailService');
 

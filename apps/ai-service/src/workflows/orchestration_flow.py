@@ -276,6 +276,7 @@ async def run_orchestration(
     attachments: list[dict[str, Any]] | None = None,
     channel_account_id: str | None = None,
     dry_run: bool = False,
+    asking_user_id: str | None = None,
 ) -> dict[str, Any]:
     effective_channel = channel or ("merchant" if is_merchant else "chat")
 
@@ -530,6 +531,7 @@ async def run_orchestration(
             llm_client=client,
             attachments=attachments or [],
             dry_run=dry_run,
+            asking_user_id=asking_user_id,
         )
 
         from src.pipeline.stages.retrieve_episodic import retrieve_episodic_memory

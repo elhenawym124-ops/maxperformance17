@@ -290,7 +290,13 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             _allowed_runtime_tools.update(_SKILL_LOADER_TOOLS)
 
     from src.pipeline.agent_scope import asking_user_scope
-    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, is_owner_whatsapp, signed_in_user
+    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, SIGNED_IN_USER_TOOLS, is_owner_whatsapp, signed_in_user
+
+    # Whatever agent answers on that number, a linked owner may ask it about all their companies.
+    _asker = None if _is_customer_or_preview(ctx) else signed_in_user(ctx)
+    _is_linked_owner_tool = bool(
+        _asker and is_owner_whatsapp(ctx.channel) and canonical_tool_name(func_name).lower() in SIGNED_IN_USER_TOOLS
+    )
 
     _is_owner_tool = canonical_tool_name(func_name).lower() in OWNER_WHATSAPP_TOOLS
     if _is_owner_tool:
@@ -322,6 +328,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             }
         if _allowed_runtime_tools is not None:
             _allowed_runtime_tools |= OWNER_WHATSAPP_TOOLS
+    if _is_linked_owner_tool and _allowed_runtime_tools is not None:
+        _allowed_runtime_tools |= SIGNED_IN_USER_TOOLS
     if _allowed_runtime_tools is not None:
         _canon_call = canonical_tool_name(func_name).lower()
         if _canon_call not in _allowed_runtime_tools and func_name.lower() not in _allowed_runtime_tools:
@@ -468,6 +476,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     if (
         _channel_profile is not None
         and not _is_owner_tool
+        and not _is_linked_owner_tool
         and _canonical_lower not in _channel_profile
         and not (
             _canonical_lower in _SKILL_LOADER_TOOLS
@@ -775,7 +784,6 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     _recorded_error: str | None = None
     try:
         validated = tool.input_model(**arguments)
-        _asker = None if _is_customer_or_preview(ctx) else signed_in_user(ctx.channel, ctx.customer_id)
         with asking_user_scope(_asker, ctx.company_id):
             result = await tool.func(validated)
         tool_status = "success"
@@ -1298,7 +1306,10 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
     # whatever its role; no other conversation is even offered the tool.
     from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, SIGNED_IN_USER_TOOLS, is_owner_whatsapp, signed_in_user
 
-    if _is_customer_or_preview(ctx) or not signed_in_user(getattr(ctx, "channel", None), getattr(ctx, "customer_id", None)):
+    if not _is_customer_or_preview(ctx) and signed_in_user(ctx):
+        if allowed_names and is_owner_whatsapp(ctx.channel):
+            allowed_names |= SIGNED_IN_USER_TOOLS
+    else:
         allowed_names -= SIGNED_IN_USER_TOOLS
         all_available = [s for s in all_available if s.name.lower() not in SIGNED_IN_USER_TOOLS]
 
