@@ -4,6 +4,7 @@ import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { useStorefrontLocale } from "../../i18n/useStorefrontLocale";
 import { formatStorefrontCurrency } from "../../utils/currency";
 import { buildStorefrontPath } from "../../utils/paths";
+import { canOrderWithoutStock } from "../product-info/stockAvailability";
 import type { Product } from "../../hooks/useProducts";
 
 export const DawnArrowIcon: React.FC = () => (
@@ -57,6 +58,20 @@ export const DawnPrice: React.FC<{ product: Product }> = ({ product }) => {
   );
 };
 
+type StockRules = Parameters<typeof canOrderWithoutStock>[0];
+
+/** Same answer as the order API: stock 0 only matters when the product cannot be ordered without it. */
+export const isDawnSoldOut = (product: Product): boolean => {
+  const { demoBadge, isSoldOut, stock } = product as Record<string, unknown>;
+  if (String(demoBadge || "").trim() === "sold-out" || isSoldOut === true) return true;
+  const rules = product as StockRules;
+  const noStock = (value: unknown) => typeof value === "number" && value <= 0;
+  const variants = product.productVariants || product.variants || [];
+  return variants.length > 0
+    ? variants.every((variant) => noStock(variant["stock"]) && !canOrderWithoutStock(rules, variant as StockRules))
+    : noStock(stock) && !canOrderWithoutStock(rules);
+};
+
 interface DawnProductCardProps {
   product: Product;
   priority?: boolean;
@@ -79,11 +94,7 @@ export const DawnProductCard: React.FC<DawnProductCardProps> = ({
   const hover = images[1] || "";
 
   const demoBadge = String((product as Record<string, unknown>)["demoBadge"] || "").trim();
-  const stockValue = (product as Record<string, unknown>)["stock"];
-  const outOfStock =
-    demoBadge === "sold-out" ||
-    (product as Record<string, unknown>)["isSoldOut"] === true ||
-    (typeof stockValue === "number" && stockValue <= 0);
+  const outOfStock = isDawnSoldOut(product);
   const comparePrice = Number(product.comparePrice) || 0;
   const price = Number(product.price) || 0;
   const onSale = comparePrice > price && price > 0;

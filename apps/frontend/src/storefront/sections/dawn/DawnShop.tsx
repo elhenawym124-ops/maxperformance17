@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useProducts } from "../../hooks/useProducts";
 import { getVariantAttributes } from "../../utils/variants";
-import { DawnProductCard, readDawnSetting, useDawnText } from "./DawnProductCard";
+import { DawnProductCard, isDawnSoldOut, readDawnSetting, useDawnText } from "./DawnProductCard";
 import "./dawn.css";
 
 type DawnShopProps = {
@@ -146,11 +146,7 @@ export const DawnShop: React.FC<DawnShopProps> = ({ settings }) => {
 
     if (availability !== "all") {
       list = list.filter((product) => {
-        const stock = Number((product as Record<string, unknown>)["stock"]);
-        const out =
-          (product as Record<string, unknown>)["demoBadge"] === "sold-out" ||
-          (product as Record<string, unknown>)["isSoldOut"] === true ||
-          (Number.isFinite(stock) && stock <= 0);
+        const out = isDawnSoldOut(product);
         return availability === "out" ? out : !out;
       });
     }

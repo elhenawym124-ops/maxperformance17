@@ -8,6 +8,7 @@ import { formatStorefrontCurrency } from "../../utils/currency";
 import { buildStorefrontPath } from "../../utils/paths";
 import { getVariantAttributes } from "../../utils/variants";
 import { sanitizeStorefrontHtml } from "../../utils/html";
+import { canOrderWithoutStock } from "../product-info/stockAvailability";
 import { DawnProductCard, readDawnArray, readDawnSetting, useDawnText } from "./DawnProductCard";
 import "./dawn.css";
 
@@ -197,7 +198,10 @@ export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
   );
   // A combination no variant covers cannot be ordered.
   const outOfStock =
-    (variants.length > 0 && !selectedVariant) || (Number.isFinite(stock) && stock <= 0);
+    (variants.length > 0 && !selectedVariant) ||
+    (Number.isFinite(stock) &&
+      stock <= 0 &&
+      !canOrderWithoutStock(product as Record<string, unknown> | null, selectedVariant));
   const descriptionHtml = sanitizeStorefrontHtml(String(product?.description || ""));
 
   const handleAdd = (goToCheckout = false) => {
