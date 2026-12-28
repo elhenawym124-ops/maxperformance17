@@ -591,8 +591,11 @@ const listWorkTypes = async (req, res) => {
   try {
     const companyId = getCompanyId(req, res);
     if (!companyId) return;
-    const { search, isActive } = req.query;
+    const { search, isActive, from, to } = req.query;
     const where = { companyId };
+    // فلتر المدة: الأنواع اللي دخلت منها حالات في المدة (بتاريخ دخول الحالة، زي صفحة الحالات)
+    const range = buildDateRangeFilter(from, to);
+    if (Object.keys(range).length > 0) where.cases = { some: { isDeleted: false, receivedDate: range } };
     if (search) where.name = { contains: search, mode: 'insensitive' };
     if (req.query.all === 'true') {
       // return all

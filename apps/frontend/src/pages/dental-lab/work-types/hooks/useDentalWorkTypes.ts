@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   type DentalWorkType,
@@ -14,12 +15,39 @@ export function useDentalWorkTypes() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [removingId, setRemovingId] = useState<string | null>(null);
+  // Kept in the address, so opening a type's cases and coming back keeps the period
+  const [searchParams, setSearchParams] = useSearchParams();
+  const dateFrom = searchParams.get("from") || "";
+  const dateTo = searchParams.get("to") || "";
+  const lastRequest = useRef(0);
+
+  const setDateRange = useCallback(
+    (from: string, to: string) =>
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (from) next.set("from", from);
+          else next.delete("from");
+          if (to) next.set("to", to);
+          else next.delete("to");
+          return next;
+        },
+        { replace: true }
+      ),
+    [setSearchParams]
+  );
 
   const load = useCallback(
     async (quiet = false) => {
+      const request = ++lastRequest.current;
       setLoading(true);
       try {
-        let data = await fetchWorkTypes();
+        let data = await fetchWorkTypes({
+          from: dateFrom || undefined,
+          to: dateTo || undefined,
+        });
+        // A slower earlier answer must not replace the list of the chosen period
+        if (request !== lastRequest.current) return;
         if (search.trim()) {
           const q = search.trim();
           data = data.filter(
@@ -35,14 +63,14 @@ export function useDentalWorkTypes() {
         setRows(data);
         setError(null);
       } catch (e) {
-        if (!quiet) {
+        if (!quiet && request === lastRequest.current) {
           setError(e instanceof Error ? e.message : "حدث خطأ أثناء تحميل البيانات");
         }
       } finally {
-        setLoading(false);
+        if (request === lastRequest.current) setLoading(false);
       }
     },
-    [search]
+    [search, dateFrom, dateTo]
   );
 
   useEffect(() => {
@@ -91,6 +119,9 @@ export function useDentalWorkTypes() {
     setError,
     searchInput,
     setSearchInput,
+    dateFrom,
+    dateTo,
+    setDateRange,
     removingId,
     load,
     toggleActive,

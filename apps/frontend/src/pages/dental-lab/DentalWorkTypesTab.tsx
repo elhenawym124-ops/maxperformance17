@@ -5,6 +5,7 @@ import DentalWorkTypeStagesModal from "./DentalWorkTypeStagesModal";
 import type { DentalWorkType } from "./shared";
 
 import type { WorkTypeForm } from "./work-types/types/workTypeTypes";
+import { DoctorsDateFilter } from "./doctors/components/DoctorsDateFilter";
 import { WorkTypesTable } from "./work-types/components/WorkTypesTable";
 import { WorkTypeEditModal } from "./work-types/modals/WorkTypeEditModal";
 import { useDentalWorkTypes } from "./work-types/hooks/useDentalWorkTypes";
@@ -18,6 +19,9 @@ export default function DentalWorkTypesTab() {
     setError,
     searchInput,
     setSearchInput,
+    dateFrom,
+    dateTo,
+    setDateRange,
     removingId,
     load,
     toggleActive,
@@ -78,7 +82,8 @@ export default function DentalWorkTypesTab() {
             إدارة الخدمات، تسعير الخدمات والوحدات، الماركات المعتمدة، وهوامش الربح
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+          <DoctorsDateFilter from={dateFrom} to={dateTo} onChange={setDateRange} />
           <button
             onClick={() => load()}
             className="flex items-center gap-2 px-4 py-2 border dark:border-border rounded-lg text-sm hover:bg-muted/50"
@@ -114,6 +119,8 @@ export default function DentalWorkTypesTab() {
         loading={loading}
         searchInput={searchInput}
         onSearchChange={setSearchInput}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
         removingId={removingId}
         onEdit={openEdit}
         onStagesModal={setStagesModalWorkType}
