@@ -18,6 +18,8 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
     handleAddToCart,
     actionLabel,
     theme,
+    ratingValue,
+    reviewCount,
   } = ctrl;
 
   const bgToken = theme?.tokens?.colors?.background || '';
@@ -130,22 +132,20 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
               {rawDesc}
             </p>
 
-            {/* 4. Boxed Gold Trustpilot Stars + Review Count */}
-            <div className="flex items-center gap-2 pt-0.5">
-              <span className="inline-flex items-center gap-[2px]" aria-label="5 out of 5 stars">
-                {[0, 1, 2, 3, 4].map((starIdx) => (
-                  <span
-                    key={starIdx}
-                    className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[10px] leading-none text-white"
-                  >
+            {/* 4. Real rating, only when the product has one */}
+            {ratingValue || reviewCount ? (
+              <div className="flex items-center gap-2 pt-0.5">
+                {ratingValue ? (
+                  <span className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[10px] leading-none text-white">
                     ★
                   </span>
-                ))}
-              </span>
-              <span className="text-[11px] font-medium text-[#524e48]">
-                {prefersArabicCopy ? '61 تقييم ▾' : '61 reviews ▾'}
-              </span>
-            </div>
+                ) : null}
+                <span className="text-[11px] font-medium text-[#524e48]">
+                  {ratingValue}
+                  {reviewCount ? ` (${reviewCount})` : ''}
+                </span>
+              </div>
+            ) : null}
 
             {/* 5. Sizes Kicker */}
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6e6a64]">

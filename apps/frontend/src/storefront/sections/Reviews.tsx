@@ -507,7 +507,7 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   if (isCards) {
     const eyebrow =
       settings?.eyebrow ??
-      (theme?.direction === 'rtl' ? 'آراء العملاء · Trustpilot 4.6/5' : 'TRUSTED REVIEWS');
+      (theme?.direction === 'rtl' ? 'آراء العملاء' : 'CUSTOMER REVIEWS');
     return (
       <section className={`${isImpactSound ? 'impact-reviews' : ''} w-full ${isOrganicButchery ? 'py-8' : 'py-14 md:py-16'} ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">

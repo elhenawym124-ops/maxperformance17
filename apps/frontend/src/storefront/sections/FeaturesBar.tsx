@@ -758,7 +758,8 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
     if (isLight) {
       const hasExplicitTitle =
         typeof settings?.title === 'string' && settings.title.trim().length > 0;
-      if (hasExplicitTitle || items.length === 3) {
+      // An empty title asks for the compact strip, whatever the number of items.
+      if (hasExplicitTitle || (items.length === 3 && settings?.title !== '')) {
         const eyebrow =
           typeof settings?.['eyebrow'] === 'string' && settings['eyebrow'].trim()
             ? settings['eyebrow'].trim()
@@ -828,14 +829,7 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
 
       const renderOrganicEmblem = (idx: number) => {
         if (idx === 0) {
-          return (
-            <div className="flex shrink-0 flex-col items-center justify-center leading-none text-[#1c1c1c]">
-              <span className="font-heading text-[26px] font-bold tracking-tight">4.6</span>
-              <span className="mt-0.5 text-[8px] tracking-[0.14em] text-[#6e6a64]" aria-hidden="true">
-                ★★★★★
-              </span>
-            </div>
-          );
+          return <ShieldCheckIcon className="h-10 w-10 shrink-0 text-[#1c1c1c]" />;
         }
         if (idx === 1) {
           return (
@@ -872,7 +866,7 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
       return (
         <section className={`relative w-full overflow-hidden border-b border-[#e5e1d8] bg-white text-[#1c1c1c] ${isOrganicButchery ? 'py-6' : 'py-5'}`}>
           <div className="mx-auto max-w-[1440px] px-6 md:px-10">
-            <div className="grid grid-cols-1 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={`grid grid-cols-1 gap-y-5 ${items.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
               {items.slice(0, 4).map((item, idx) => (
                 <div
                   key={`${item.title}-${idx}`}
@@ -880,7 +874,7 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
                     idx > 0 ? 'lg:border-s lg:border-[#d5d1c7]' : ''
                   }`}
                 >
-                  {renderOrganicEmblem(idx)}
+                  {renderOrganicEmblem(items.length === 3 ? idx + 1 : idx)}
                   <div className="min-w-0 text-start">
                     <h4 className="text-sm font-bold leading-snug text-[#1c1c1c]">
                       {item.title}

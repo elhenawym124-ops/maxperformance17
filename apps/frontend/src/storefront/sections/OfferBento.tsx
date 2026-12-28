@@ -104,22 +104,12 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
                         ) : null}
                       </div>
 
-                      {/* Boxed Gold Trustpilot Stars */}
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-[2px]" aria-label="5 out of 5 stars">
-                          {[0, 1, 2, 3, 4].map((starIdx) => (
-                            <span
-                              key={starIdx}
-                              className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[10px] leading-none text-white"
-                            >
-                              ★
-                            </span>
-                          ))}
-                        </span>
-                        <span className="text-[11px] font-medium text-[#524e48]">
-                          {card.reviewsCount || (isRtl ? `${18 + index * 14} تقييم ▾` : `${18 + index * 14} reviews ▾`)}
-                        </span>
-                      </div>
+                      {/* Reviews count, only when the merchant wrote it */}
+                      {card.reviewsCount ? (
+                        <p className="text-[11px] font-medium text-[#524e48]">
+                          {card.reviewsCount}
+                        </p>
+                      ) : null}
 
                       {/* Box Description */}
                       <p className="text-xs leading-relaxed text-[#524e48] line-clamp-3">

@@ -103,7 +103,7 @@ export function FarmisonButcherHero(props: HeroVariantProps) {
 /**
  * Reference layout: The Organic Butchery `phero--full phero--size-compact`.
  * Full-bleed photograph, 0.6 ink scrim, serif display headline, uppercase
- * 2px-radius buttons and a Trustpilot proof line. Kept token-driven so other
+ * 2px-radius buttons. Kept token-driven so other
  * butcher presets that share this variant inherit their own palette.
  */
 export function ButcherAtelierHero(props: HeroVariantProps) {
@@ -128,7 +128,6 @@ export function ButcherAtelierHero(props: HeroVariantProps) {
         <div className="max-w-[660px] space-y-5 text-start">
           {props.eyebrow ? (
             <div className="flex items-center gap-3 text-[13px] font-semibold text-white/95">
-              <span className="tracking-[0.18em] text-[#b8a356]" aria-hidden="true">★★★★★</span>
               <span>{props.eyebrow}</span>
             </div>
           ) : null}

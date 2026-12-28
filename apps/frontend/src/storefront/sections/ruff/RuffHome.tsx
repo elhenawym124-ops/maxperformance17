@@ -125,12 +125,6 @@ const RuffPopular: React.FC = () => {
     <section className="ruff-section ruff-popular">
       <div className="ruff-container">
         <div className="ruff-popular__head">
-          <div className="ruff-trustpilot">
-            <span>Excellent</span>
-            <span>4.8 out of 5</span>
-            <span className="ruff-trustpilot__star" aria-hidden="true">★</span>
-            <span className="ruff-trustpilot__name">Trustpilot</span>
-          </div>
           <RuffSectionHeading accent="Pet Life">Thoughtfully Made for </RuffSectionHeading>
           <div className="ruff-tabs" role="tablist">
             {RUFF_POPULAR_TABS.map((item) => (

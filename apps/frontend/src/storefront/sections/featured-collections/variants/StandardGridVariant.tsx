@@ -149,19 +149,11 @@ export const StandardGridVariant: React.FC<{
               </h3>
               <div className="mt-2 flex items-center justify-between gap-2 text-xs text-white/95">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-[2px]" aria-label="5 out of 5 stars">
-                    {[0, 1, 2, 3, 4].map((starIdx) => (
-                      <span
-                        key={starIdx}
-                        className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[11px] leading-none text-white"
-                      >
-                        ★
-                      </span>
-                    ))}
-                  </span>
-                  <span className="text-xs font-semibold text-white/95">
-                    {collection.description || `${180 + index * 45} تقييم`}
-                  </span>
+                  {collection.description ? (
+                    <span className="text-xs font-semibold text-white/95">
+                      {collection.description}
+                    </span>
+                  ) : null}
                 </div>
                 <span className="text-base font-bold text-white transition-transform group-hover:-translate-x-1">
                   {theme?.direction === 'rtl' ? '←' : '→'}

@@ -284,28 +284,6 @@
   align-items: center;
 }
 
-[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-trustpilot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 20px;
-  font-family: var(--ruff-font-product);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-trustpilot__star {
-  color: #219653;
-  font-size: 17px;
-  line-height: 1;
-}
-
-[data-storefront-theme="tpl-078-rafiq-pets"] .ruff-trustpilot__name {
-  font-weight: 600;
-}
-
 [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__head .ruff-heading {
   margin-bottom: 32px;
 }
@@ -1486,11 +1464,6 @@
   [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-hero__counter {
     inset-inline-end: 16px;
     bottom: 18px;
-  }
-
-  [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-trustpilot {
-    font-size: 12px;
-    gap: 6px;
   }
 
   [data-storefront-theme="tpl-078-rafiq-pets"] .ruff-popular__head .ruff-heading {
