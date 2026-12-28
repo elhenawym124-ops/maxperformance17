@@ -16,7 +16,7 @@
 /* :not(#_) outranks the 1.75rem !important gap of storefront-layout.css */
 .storefront-page-composer > [data-section-type]:not(#_) { margin-top: 0 !important; }
 [data-section-type="product-grid"] > section { padding-block: 2.25rem; }
-[data-section-type="product-grid"] .container:not(#_) { padding-inline: 1rem !important; }
+[data-section-type="product-grid"] > section > div:not(#_) { padding-inline: 1rem !important; }
 
 /* Hero */
 [data-section-type="hero-banner"] section { min-height: min(76vh, 40rem); }

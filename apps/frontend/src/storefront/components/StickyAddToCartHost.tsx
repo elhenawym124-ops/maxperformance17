@@ -240,7 +240,9 @@ const StickyAddToCartHost: React.FC = () => {
       : isMarketplaceAvenue
         ? "توصيل سريع خلال 72 ساعة"
       : "توصيل سريع"
-    : "Ready in 20-25 min";
+    : isBiteRushPreview
+      ? "Ready in 20-25 min"
+      : "Fast delivery";
   const stickyHintText = prefersArabicCopy
     ? isBiteRushPreview
       ? "اسحب الزر وكمّل الطلب بسرعة"
