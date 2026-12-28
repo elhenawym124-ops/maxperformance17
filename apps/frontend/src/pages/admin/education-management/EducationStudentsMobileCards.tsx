@@ -55,7 +55,7 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
         return (
           <article
             key={s.id}
-            className={`space-y-2.5 p-3.5 ${isSelected ? "bg-primary/5" : ""} ${
+            className={`space-y-2 p-3 ${isSelected ? "bg-primary/5" : ""} ${
               !s.isActive ? "bg-muted/10" : ""
             }`}
           >
@@ -83,7 +83,7 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
                   )}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
-                  <span>{s.grade || "—"}</span>
+                  {s.grade ? <span>{s.grade}</span> : null}
                   {s.currentLevel !== undefined && s.currentLevel !== null && String(s.currentLevel).trim() !== "" && (
                     <span>{isEn ? `Level ${s.currentLevel}` : `المستوى ${s.currentLevel}`}</span>
                   )}
@@ -109,7 +109,8 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
               {packageName && (
                 <span className="inline-flex min-w-0 items-center gap-1 text-foreground">
                   <BookOpen className="h-3 w-3 shrink-0 text-primary" />
@@ -119,7 +120,18 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
               {(groupName || teacherName) && (
                 <span className="truncate">{[groupName, teacherName].filter(Boolean).join(" · ")}</span>
               )}
-              {!packageName && !groupName && !teacherName && <span>—</span>}
+              {!packageName && !groupName && !teacherName && (
+                <span>{isEn ? "No subscription" : "بدون اشتراك"}</span>
+              )}
+              </div>
+              <EducationStudentActions
+                student={s}
+                isEn={isEn}
+                size="md"
+                onEdit={onEdit}
+                onToggleStatus={onToggleStatus}
+                onDelete={onDelete}
+              />
             </div>
 
             {activeEnrollment && (
@@ -151,15 +163,6 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
                 )}
               </div>
             )}
-
-            <EducationStudentActions
-              student={s}
-              isEn={isEn}
-              size="md"
-              onEdit={onEdit}
-              onToggleStatus={onToggleStatus}
-              onDelete={onDelete}
-            />
           </article>
         );
       })}

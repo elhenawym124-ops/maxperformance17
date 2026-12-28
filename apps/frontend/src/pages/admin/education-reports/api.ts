@@ -41,7 +41,7 @@ export async function fetchFunnelMetrics(period: ReportPeriod): Promise<Educatio
     if (cid) url.searchParams.set("companyId", cid);
     const res = await fetch(url.toString(), { headers: getAuthHeaders() });
     const d = await res.json();
-    if (!d.success) throw new Error(d.error || d.message || "فشل جلب بيانات الفانل");
+    if (!d.success) throw new Error(d.error || d.message || "فشل جلب البيانات");
     // الباك-إند يرجع { funnel, conversion, repeat } - الشاشة تتوقع حقولًا مسطّحة
     // فكانت مرحلتا «المشتركين» و«الحصص المنفذة» تظهران صفرًا دائمًا.
     const raw = d.data || {};

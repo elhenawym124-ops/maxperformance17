@@ -153,7 +153,7 @@ export default function EducationStudentProfilePage() {
 
   const stats = [
     {
-      label: t("education.students.statActiveEnrollments", isEn ? "Active Enrollments" : "تسجيلات وباقات نشطة"),
+      label: t("education.students.statActiveEnrollments", isEn ? "Active Enrollments" : "اشتراكات سارية"),
       value: activeEnrollments.filter((e) => e.isActive !== false).length,
       icon: GraduationCap,
       color: "bg-primary/10 text-primary dark:text-primary border-primary/20",
@@ -332,7 +332,7 @@ export default function EducationStudentProfilePage() {
           <div className="pt-3 border-t border-border/60 flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-foreground flex items-center gap-1">
               <BookOpen className="w-3.5 h-3.5 text-primary" />
-              {t("education.students.subjectsLabel", isEn ? "Subjects:" : "المواد الدراسية:")}
+              {t("education.students.subjectsLabel", isEn ? "Subjects:" : "المواد:")}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {activeStudent.subjects.map((sub: any, idx: number) => {
@@ -354,7 +354,7 @@ export default function EducationStudentProfilePage() {
           <div className="pt-3 border-t border-border/60 text-xs text-muted-foreground flex items-start gap-1.5">
             <FileText className="w-3.5 h-3.5 text-primary mt-0.5 flex-shrink-0" />
             <div>
-              <span className="font-medium text-foreground">{t("education.students.academicNotes", isEn ? "Academic Notes:" : "ملاحظات أكاديمية:")}</span> {activeStudent.notes}
+              <span className="font-medium text-foreground">{t("education.students.academicNotes", isEn ? "Academic Notes:" : "ملاحظات:")}</span> {activeStudent.notes}
             </div>
           </div>
         )}
@@ -507,7 +507,7 @@ export default function EducationStudentProfilePage() {
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            {t("education.students.tabEnrollments", isEn ? "Enrollments & Packages" : "التسجيلات والباقات")} ({activeEnrollments.length})
+            {t("education.students.tabEnrollments", isEn ? "Enrollments & Packages" : "الاشتراكات")} ({activeEnrollments.length})
           </button>
           <button
             onClick={() => setTab("sessions")}

@@ -19,7 +19,7 @@ export const EnrollmentsHeader: React.FC<EnrollmentsHeaderProps> = ({ enrollment
 
   return (
     <EducationPageHeader
-      title={t("education.enrollments.title", isEn ? "Subscriptions" : "الاشتراكات")}
+      tab="enrollments"
       count={enrollmentsCount}
       actions={
         <>
@@ -29,11 +29,11 @@ export const EnrollmentsHeader: React.FC<EnrollmentsHeaderProps> = ({ enrollment
             className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-transform"
           >
             <Plus className="h-3.5 w-3.5" />
-            {t("education.enrollments.addEnrollment", isEn ? "New subscription" : "اشتراك جديد")}
+            {t("education.enrollments.addEnrollment", isEn ? "Add subscription" : "إضافة اشتراك")}
           </button>
           <Link to="/admin/education/demo-day?tab=registrations" className={secondary}>
             <Calendar className="h-3.5 w-3.5" />
-            {isEn ? "Registrations" : "متابعة التسجيلات"}
+            {isEn ? "Demo Day bookings" : "حجوزات الديمو داي"}
           </Link>
           <Link to="/admin/education/payments" className={secondary}>
             <CreditCard className="h-3.5 w-3.5" />

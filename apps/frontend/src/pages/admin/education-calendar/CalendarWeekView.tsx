@@ -15,8 +15,8 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
   isEn, weekDays, STATUS_CONFIG, openAddSessionForDate, setSelectedSession,
 }) => {
   return (
-          <div className="overflow-x-auto p-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-[700px]">
+          <div className="p-3 lg:overflow-x-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 lg:min-w-[700px]">
               {weekDays.map((col) => (
                 <div
                   key={col.dateStr}
@@ -51,7 +51,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                   </div>
 
                   {/* Sessions in Day */}
-                  <div className="space-y-2 flex-1 min-h-[160px]">
+                  <div className="space-y-2 flex-1 sm:min-h-[160px]">
                     {col.sessions.length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center p-3 text-muted-foreground border border-dashed border-border/60 rounded-lg">
                         <span className="text-[11px]">{isEn ? "No sessions" : "لا توجد حصص"}</span>
@@ -93,7 +93,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                             </div>
                             <div className="text-[10px] text-muted-foreground truncate flex items-center gap-1">
                               <User className="w-3 h-3 text-primary shrink-0" />
-                              <span>{s.teacher?.name || (isEn ? "Unspecified Instructor" : "مهندس غير محدد")}</span>
+                              <span>{s.teacher?.name || (isEn ? "Unspecified Instructor" : "مدرس غير محدد")}</span>
                             </div>
                           </div>
                         );

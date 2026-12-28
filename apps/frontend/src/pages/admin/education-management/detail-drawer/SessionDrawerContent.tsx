@@ -61,7 +61,7 @@ export const SessionDrawerContent: React.FC<SessionDrawerContentProps> = ({
 
         <div className="space-y-1">
           <h3 className="font-bold text-base text-foreground">
-            {session.subject?.name || (isEn ? "Subject" : "مادة دراسية")}
+            {session.subject?.name || (isEn ? "Subject" : "مادة")}
           </h3>
           {session.topic && (
             <p className="text-xs text-muted-foreground">{session.topic}</p>
@@ -107,7 +107,7 @@ export const SessionDrawerContent: React.FC<SessionDrawerContentProps> = ({
       {/* Teacher Info Card */}
       <div className="p-3.5 rounded-xl bg-muted/40 space-y-2">
         <div className="text-[11px] font-semibold text-muted-foreground flex items-center justify-between">
-          <span>{isEn ? "Instructor" : "المهندس"}</span>
+          <span>{isEn ? "Instructor" : "المدرس"}</span>
           {session.teacherId && (
             <button
               type="button"
@@ -125,7 +125,7 @@ export const SessionDrawerContent: React.FC<SessionDrawerContentProps> = ({
         </div>
         <div className="flex items-center justify-between">
           <div className="font-bold text-sm text-foreground">
-            {teacher?.name || (isEn ? "Unassigned Instructor" : "مهندس غير محدد")}
+            {teacher?.name || (isEn ? "Unassigned Instructor" : "مدرس غير محدد")}
           </div>
         </div>
       </div>

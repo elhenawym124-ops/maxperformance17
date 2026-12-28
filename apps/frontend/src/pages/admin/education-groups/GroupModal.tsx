@@ -41,7 +41,7 @@ export function GroupModal({
               <h3 className="text-base font-bold text-foreground">
                 {editingGroup.id
                   ? t("education.groups.editGroupTitle", isEn ? "Edit Study Group" : "تعديل بيانات المجموعة")
-                  : t("education.groups.createGroupTitle", isEn ? "Create New Study Group" : "إنشاء مجموعة دراسية جديدة")}
+                  : t("education.groups.createGroupTitle", isEn ? "Create New Study Group" : "إنشاء مجموعة جديدة")}
               </h3>
               <button
                 type="button"
@@ -84,7 +84,7 @@ export function GroupModal({
                 {enableSubjects && (
                   <div className="space-y-1">
                     <label className="font-semibold text-foreground">
-                      {t("education.groups.fieldSubject", isEn ? "Subject *" : "المادة الدراسية *")}
+                      {t("education.groups.fieldSubject", isEn ? "Subject *" : "المادة *")}
                     </label>
                     <select
                       required={enableSubjects}
@@ -109,14 +109,14 @@ export function GroupModal({
 
                 <div className="space-y-1">
                   <label className="font-semibold text-foreground">
-                    {t("education.groups.fieldTeacher", isEn ? "Assigned Instructor" : "المعلم المسؤول")}
+                    {t("education.groups.fieldTeacher", isEn ? "Assigned Instructor" : "المدرس")}
                   </label>
                   <select
                     value={editingGroup.teacherId || ""}
                     onChange={(e) => setEditingGroup({ ...editingGroup, teacherId: e.target.value })}
                     className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
                   >
-                    <option value="">{t("education.groups.selectTeacherOptional", isEn ? "Select Instructor (Optional)..." : "اختر المعلم (اختياري)...")}</option>
+                    <option value="">{t("education.groups.selectTeacherOptional", isEn ? "Select Instructor (Optional)..." : "اختر المدرس (اختياري)...")}</option>
                     {teachers.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
@@ -125,7 +125,7 @@ export function GroupModal({
                   </select>
                   {teachers.length === 0 && (
                     <span className="text-[10px] text-muted-foreground block">
-                      ({t("education.groups.assignTeacherLater", isEn ? "You can assign instructor later" : "يمكنك إنشاء المجموعة وتعيين المعلم لاحقاً")})
+                      ({t("education.groups.assignTeacherLater", isEn ? "You can assign instructor later" : "يمكنك إنشاء المجموعة وتعيين المدرس لاحقاً")})
                     </span>
                   )}
                 </div>
@@ -158,7 +158,7 @@ export function GroupModal({
                 </div>
                 <div className="space-y-1">
                   <label className="font-semibold text-foreground">
-                    {t("education.groups.fieldBranch", isEn ? "Educational Branch" : "الفرع التعليمي")}
+                    {t("education.groups.fieldBranch", isEn ? "Educational Branch" : "الفرع")}
                   </label>
                   <select
                     value={editingGroup.branchId || ""}
@@ -222,7 +222,7 @@ export function GroupModal({
 
                 <div className="space-y-1">
                   <label className="font-semibold text-foreground">
-                    {isEn ? "Course Start Date" : "تاريخ بداية الكورس / المجموعة"}
+                    {isEn ? "Course Start Date" : "تاريخ بداية المجموعة"}
                   </label>
                   <input
                     type="date"
@@ -233,7 +233,7 @@ export function GroupModal({
                 </div>
                 <div className="space-y-1">
                   <label className="font-semibold text-foreground">
-                    {isEn ? "Course End Date" : "تاريخ نهاية الكورس / المجموعة"}
+                    {isEn ? "Course End Date" : "تاريخ نهاية المجموعة"}
                   </label>
                   <input
                     type="date"
@@ -286,7 +286,7 @@ export function GroupModal({
                   className="rounded border-input text-primary focus:ring-primary size-4"
                 />
                 <label htmlFor="autoGenSessions" className="text-xs font-semibold text-foreground cursor-pointer select-none">
-                  {isEn ? "Auto-generate scheduled sessions for this period and assign to teacher" : "توليد جدول الحصص تلقائياً لهذه الفترة وتعيينها للمدرس"}
+                  {isEn ? "Auto-generate scheduled sessions for this period and assign to teacher" : "إنشاء جدول الحصص تلقائياً لهذه الفترة وتعيينها للمدرس"}
                 </label>
               </div>
 

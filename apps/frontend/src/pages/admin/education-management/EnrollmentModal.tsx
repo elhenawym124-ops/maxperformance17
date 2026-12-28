@@ -465,7 +465,7 @@ export const EnrollmentModal: React.FC<EnrollmentModalProps> = ({
           {/* Package Selection */}
           <div className="space-y-1">
             <label className="text-xs font-medium text-foreground">
-              {t("education.enrollments.package", isEn ? "Session Package" : "الباقة الدراسية")} *
+              {t("education.enrollments.package", isEn ? "Session Package" : "الباقة")} *
             </label>
             <select
               className={INPUT_CLS}

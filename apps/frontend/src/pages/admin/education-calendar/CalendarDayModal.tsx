@@ -94,7 +94,7 @@ export const CalendarDayModal: React.FC<CalendarDayModalProps> = ({
                           </div>
                           <div className="flex items-center gap-1 truncate">
                             <User className="w-3 h-3 text-muted-foreground shrink-0" />
-                            <span className="truncate">{s.teacher?.name || (isEn ? "Unspecified Instructor" : "مهندس غير محدد")}</span>
+                            <span className="truncate">{s.teacher?.name || (isEn ? "Unspecified Instructor" : "مدرس غير محدد")}</span>
                           </div>
                         </div>
 

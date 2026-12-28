@@ -17,8 +17,8 @@ import {
 import { api, fetchJson } from "./education-management/api";
 import { MakeupSessionModal } from "./education-management/MakeupSessionModal";
 import EducationGroupsPage from "./EducationGroupsPage";
-import { EducationExamsTab } from "./education-management/EducationExamsTab";
 import { EducationPageHeader } from "./education-management/EducationPageHeader";
+import { EducationExamsTab } from "./education-management/EducationExamsTab";
 
 export default function EducationManagementPage() {
   const {
@@ -127,15 +127,6 @@ export default function EducationManagementPage() {
     };
   }, []);
 
-  // Tabs with their own header (dashboard, students, teachers, groups, enrollments, settings) are left out.
-  const pageTitle: string | null =
-    activeTab === "packages" ? t("education.packages.title", isEn ? "Session packages" : "إدارة باقات الحصص")
-    : activeTab === "sessions" ? t("education.sessions.title", isEn ? "Sessions & schedule" : "إدارة الحصص والجداول")
-    : activeTab === "subjects" ? t("education.subjects.title", isEn ? "Academic subjects" : "إدارة المواد الأكاديمية")
-    : activeTab === "exams" ? (isEn ? "Exams & certificates" : "الامتحانات والشهادات")
-    : activeTab === "logs" ? (isEn ? "Activity log" : "سجل النظام")
-    : null;
-
   return (
     <div
       className={`w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans ${isEn ? "ltr" : "rtl"}`}
@@ -145,8 +136,6 @@ export default function EducationManagementPage() {
           in-page tab bar removed per Ban Duplicate In-Page Navigation rule.
           NOTE: sidebar navigation keeps this component mounted (same catch-all route),
           so unsaved settings edits persist across tab switches. */}
-
-      {pageTitle ? <EducationPageHeader title={pageTitle} /> : null}
 
       {activeTab === "settings" ? (
         <EducationSettingsTab
@@ -162,7 +151,7 @@ export default function EducationManagementPage() {
             <AlertTriangle className="w-6 h-6" />
           </div>
           <h3 className="text-sm font-semibold text-foreground">
-            {t("education.errorLoading", isEn ? "Failed to load educational center data" : "تعذر تحميل بيانات المركز التعليمي")}
+            {t("education.errorLoading", isEn ? "Failed to load educational center data" : "تعذر تحميل البيانات")}
           </h3>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">{error}</p>
           <button
@@ -177,7 +166,7 @@ export default function EducationManagementPage() {
         <div className="flex flex-col items-center justify-center min-h-[350px] gap-3 text-muted-foreground">
           <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           <span className="text-xs font-mono">
-            {t("education.loading", isEn ? "Loading educational data..." : "جاري تحميل البيانات التعليمية...")}
+            {t("education.loading", isEn ? "Loading educational data..." : "جاري التحميل...")}
           </span>
         </div>
       ) : (
@@ -230,21 +219,24 @@ export default function EducationManagementPage() {
                 handleDeleteSubject={handleDeleteSubject}
               />
             ) : (
-              <div className="bg-card border border-border/80 rounded-xl p-10 text-center space-y-3">
+              <>
+              <EducationPageHeader tab="subjects" />
+              <div className="bg-card border border-border/70 rounded-xl p-10 text-center space-y-3">
                 <p className="text-sm font-semibold text-foreground">
-                  {isEn ? "Subjects section is disabled in current Courses & Packages mode" : "سيكشن المواد الدراسية غير مفعل في نمط الكورسات والباقات الحالي"}
+                  {isEn ? "Subjects section is disabled in current Courses & Packages mode" : "قسم المواد مقفول في نمط الكورسات"}
                 </p>
                 <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                  {isEn ? "You can enable subjects anytime from the Education System settings above" : "يمكنك تفعيل سيكشن المواد في أي وقت من إعدادات وتخصيص السكاشن بالأعلى"}
+                  {isEn ? "Turn it on from Settings" : "فعّله من الإعدادات"}
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveTab("packages")}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/90"
                 >
-                  {isEn ? "Go to Packages & Courses" : "الانتقال إلى الكورسات والباقات"}
+                  {isEn ? "Go to Packages & Courses" : "فتح الباقات"}
                 </button>
               </div>
+              </>
             )
           )}
           {activeTab === "packages" && (

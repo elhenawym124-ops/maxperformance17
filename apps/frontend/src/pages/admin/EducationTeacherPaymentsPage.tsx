@@ -1,41 +1,28 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { api, getAuthHeaders } from "./education-management/api";
 import {
   Calculator,
-  Users,
   Clock,
   CheckCircle2,
   AlertCircle,
-  Search,
+  RefreshCw,
   X,
-  Filter,
 } from "lucide-react";
-import { DateInput } from '../../components/ui/DateInput';
+import { DateInput } from "../../components/ui/DateInput";
 import { EducationPageHeader } from "./education-management/EducationPageHeader";
-
+import { EducationStatStrip } from "./education-management/EducationStatStrip";
+import { EducationFilterBar, EDUCATION_FILTER_FIELD } from "./education-management/EducationFilterBar";
+import { EducationSegments } from "./education-management/EducationSegments";
+import {
+  EducationTeacherPaymentsMobileList,
+  type TeacherPaymentRow,
+} from "./EducationTeacherPaymentsMobileList";
 
 interface Teacher {
   id: string;
   name: string;
   subjectRates?: { subjectId: string; hourlyRate: number; subject: { name: string } }[];
-}
-
-interface Payment {
-  id: string;
-  teacherId: string;
-  teacher?: { name: string };
-  periodFrom: string;
-  periodTo: string;
-  totalSessions: number;
-  totalHours: number;
-  hourlyRate: number;
-  grossAmount: number;
-  deductions: number;
-  netAmount: number;
-  status: string;
-  paidAt?: string;
-  notes?: string;
 }
 
 interface CalcResult {
@@ -54,12 +41,11 @@ export default function EducationTeacherPaymentsPage() {
   const isEn = i18n.language === "en";
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
+  const [payments, setPayments] = useState<TeacherPaymentRow[]>([]);
   const [selectedTeacher, setSelectedTeacher] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("");
   const [loading, setLoading] = useState(true);
 
-  // Calculation modal
   const [calcTeacher, setCalcTeacher] = useState("");
   const [calcFrom, setCalcFrom] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0]
@@ -71,16 +57,10 @@ export default function EducationTeacherPaymentsPage() {
   const [calcLoading, setCalcLoading] = useState(false);
   const [showCalc, setShowCalc] = useState(false);
 
-  // Create payment from calculation
   const [deductions, setDeductions] = useState(0);
   const [paymentNotes, setPaymentNotes] = useState("");
 
-  useEffect(() => {
-    fetchTeachers();
-    fetchPayments();
-  }, []);
-
-  const fetchTeachers = async () => {
+  const fetchTeachers = useCallback(async () => {
     try {
       const res = await fetch(api("teachers"), { headers: getAuthHeaders() });
       const data = await res.json();
@@ -92,9 +72,9 @@ export default function EducationTeacherPaymentsPage() {
     } catch {
       setTeachers([]);
     }
-  };
+  }, []);
 
-  const fetchPayments = async () => {
+  const fetchPayments = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -112,7 +92,15 @@ export default function EducationTeacherPaymentsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedTeacher, paymentFilter]);
+
+  useEffect(() => {
+    fetchTeachers();
+  }, [fetchTeachers]);
+
+  useEffect(() => {
+    fetchPayments();
+  }, [fetchPayments]);
 
   const handleCalculate = async () => {
     if (!calcTeacher || !calcFrom || !calcTo) return;
@@ -132,7 +120,9 @@ export default function EducationTeacherPaymentsPage() {
         setCalcError(data.error || (isEn ? "Failed to calculate dues" : "فشل احتساب المستحقات"));
       }
     } catch {
-      setCalcError(isEn ? "Failed to connect to server. Please try again" : "تعذر الاتصال بالخادم لاحتساب المستحقات. حاول مرة أخرى");
+      setCalcError(
+        isEn ? "Failed to connect to server. Please try again" : "تعذر الاتصال بالخادم لاحتساب المستحقات. حاول مرة أخرى"
+      );
     } finally {
       setCalcLoading(false);
     }
@@ -207,23 +197,38 @@ export default function EducationTeacherPaymentsPage() {
   };
 
   const stats = useMemo(() => {
-    const totalPayments = payments.length;
     const paidAmount = payments.filter((p) => p.status === "PAID").reduce((acc, p) => acc + (p.netAmount || 0), 0);
     const pendingAmount = payments.filter((p) => p.status === "PENDING").reduce((acc, p) => acc + (p.netAmount || 0), 0);
     const totalHours = payments.reduce((acc, p) => acc + (p.totalHours || 0), 0);
-    return { totalPayments, paidAmount, pendingAmount, totalHours };
+    return { paidAmount, pendingAmount, totalHours };
   }, [payments]);
+
+  const egp = t("education.common.egp", isEn ? "EGP" : "ج.م");
+  const hourUnit = t("education.common.hour", isEn ? "hrs" : "ساعة");
+  const locale = isEn ? "en-US" : "ar-EG";
 
   return (
     <div
-      className="w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans"
+      className="mx-auto h-full min-h-0 w-full max-w-[1600px] flex-1 space-y-4 overflow-y-auto p-3 pb-24 font-sans sm:p-5 sm:pb-12 lg:p-6"
       dir={isEn ? "ltr" : "rtl"}
     >
       <EducationPageHeader
-        title={t("education.payments.title", isEn ? "Instructor Salaries & Dues" : "مرتبات ومستحقات المهندسين")}
+        tab="teacher-payments"
+        count={payments.length}
         actions={
           <>
             <button
+              type="button"
+              onClick={fetchPayments}
+              disabled={loading}
+              aria-label={isEn ? "Refresh" : "تحديث"}
+              title={isEn ? "Refresh" : "تحديث"}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 sm:h-9 sm:w-9"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setShowCalc(true);
                 setCalcResult(null);
@@ -231,242 +236,240 @@ export default function EducationTeacherPaymentsPage() {
                 setDeductions(0);
                 setPaymentNotes("");
               }}
-              className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs transition-all"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] sm:h-9"
             >
-              <Calculator className="w-4 h-4" />
-              {t("education.payments.calcButton", isEn ? "Calculate Teacher Payroll" : "حساب مرتب مدرس")}
+              <Calculator className="h-4 w-4" aria-hidden="true" />
+              {t("education.payments.calcButton", isEn ? "Calculate payroll" : "حساب مرتب مدرس")}
             </button>
           </>
         }
       />
 
-      {/* Telemetry Ribbon */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-card border border-border/80 rounded-xl p-3.5 flex items-center justify-between shadow-xs">
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">
-              {t("education.payments.completedPayments", isEn ? "Completed Payments" : "المدفوعات المكتملة")}
-            </div>
-            <div className="text-xl font-bold text-success dark:text-success font-mono tabular-nums">
-              {stats.paidAmount.toLocaleString()} {t("education.common.egp", isEn ? "EGP" : "ج.م")}
-            </div>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-success/10 text-success dark:text-success flex items-center justify-center border border-success/20">
-            <CheckCircle2 className="w-4 h-4" />
-          </div>
-        </div>
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        <EducationStatStrip
+          items={[
+            {
+              key: "paid",
+              label: t("education.payments.completedPayments", isEn ? "Paid" : "مدفوع"),
+              value: stats.paidAmount.toLocaleString(),
+              unit: egp,
+              tone: "success",
+            },
+            {
+              key: "pending",
+              label: t("education.payments.pendingDues", isEn ? "Due" : "مستحق"),
+              value: stats.pendingAmount.toLocaleString(),
+              unit: egp,
+              tone: "warning",
+            },
+            {
+              key: "hours",
+              label: t("education.payments.totalHoursDisbursed", isEn ? "Hours" : "ساعات"),
+              value: stats.totalHours.toLocaleString(),
+              unit: hourUnit,
+            },
+          ]}
+        />
 
-        <div className="bg-card border border-border/80 rounded-xl p-3.5 flex items-center justify-between shadow-xs">
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">
-              {t("education.payments.pendingDues", isEn ? "Pending Dues" : "المستحقات المعلقة")}
-            </div>
-            <div className="text-xl font-bold text-warning dark:text-warning font-mono tabular-nums">
-              {stats.pendingAmount.toLocaleString()} {t("education.common.egp", isEn ? "EGP" : "ج.م")}
-            </div>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-warning/10 text-warning dark:text-warning flex items-center justify-center border border-warning/20">
-            <Clock className="w-4 h-4" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-3.5 flex items-center justify-between shadow-xs">
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">
-              {t("education.payments.totalHoursDisbursed", isEn ? "Total Disbursed Hours" : "إجمالي الساعات المصروفة")}
-            </div>
-            <div className="text-xl font-bold text-primary dark:text-primary font-mono tabular-nums">
-              {stats.totalHours.toLocaleString()} {t("education.common.hour", isEn ? "hrs" : "ساعة")}
-            </div>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary dark:text-primary flex items-center justify-center border border-primary/20">
-            <Users className="w-4 h-4" />
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="bg-card border border-border/80 rounded-xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-muted-foreground" />
+        <div className="border-t border-border/70">
+          <EducationFilterBar
+            activeCount={selectedTeacher ? 1 : 0}
+            onReset={() => setSelectedTeacher("")}
+            trailing={
+              <EducationSegments
+                value={paymentFilter}
+                onChange={setPaymentFilter}
+                label={isEn ? "Payment status" : "حالة الدفع"}
+                options={[
+                  { value: "", label: isEn ? "All" : "الكل" },
+                  { value: "PENDING", label: t("education.payments.pending", isEn ? "Pending" : "معلق") },
+                  { value: "PAID", label: t("education.payments.paid", isEn ? "Paid" : "مدفوع") },
+                ]}
+              />
+            }
+          >
             <select
-              className="bg-background border border-input rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary min-w-[180px]"
+              className={EDUCATION_FILTER_FIELD}
               value={selectedTeacher}
               onChange={(e) => setSelectedTeacher(e.target.value)}
+              aria-label={t("education.payments.fieldTeacher", isEn ? "Teacher" : "المدرس") ?? undefined}
             >
               <option value="">
-                {t("education.payments.allTeachers", isEn ? "All Instructors" : "كل المهندسين")} ({teachers.length})
+                {t("education.payments.allTeachers", isEn ? "All teachers" : "كل المدرسين")} ({teachers.length})
               </option>
-              {teachers.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
+              {teachers.map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.name}
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <select
-              className="bg-background border border-input rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              value={paymentFilter}
-              onChange={(e) => setPaymentFilter(e.target.value)}
-            >
-              <option value="">{t("education.payments.allStatuses", isEn ? "All Statuses" : "كل الحالات")}</option>
-              <option value="PENDING">{t("education.payments.pending", isEn ? "Pending" : "معلق")}</option>
-              <option value="PAID">{t("education.payments.paid", isEn ? "Paid" : "مدفوع")}</option>
-            </select>
-          </div>
+          </EducationFilterBar>
         </div>
 
-        <button
-          onClick={fetchPayments}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/90 shadow-xs"
-        >
-          <Search className="w-3.5 h-3.5" />
-          {t("education.payments.updateLog", isEn ? "Refresh Log" : "تحديث السجل")}
-        </button>
-      </div>
+        <div className="border-t border-border/70">
+          {payments.length === 0 ? (
+            <div className="px-4 py-10 text-center text-xs text-muted-foreground">
+              {loading
+                ? t("education.common.loading", isEn ? "Loading..." : "جاري التحميل...")
+                : t("education.payments.noData", isEn ? "No payments yet" : "لا توجد مدفوعات بعد")}
+            </div>
+          ) : (
+            <>
+              <EducationTeacherPaymentsMobileList
+                payments={payments}
+                isEn={isEn}
+                onMarkPaid={handleMarkPaid}
+                onCancel={handleCancel}
+              />
 
-      {/* Payments Table */}
-      <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[750px] text-xs">
-            <thead>
-              <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground">
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-left" : "text-right"}`}>
-                  {t("education.payments.colTeacher", isEn ? "Instructor" : "المهندس")}
-                </th>
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-left" : "text-right"}`}>
-                  {t("education.payments.colPeriod", isEn ? "Period" : "الفترة المحتسبة")}
-                </th>
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-left" : "text-right"}`}>
-                  {t("education.payments.colSessions", isEn ? "Sessions" : "الحصص")}
-                </th>
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-left" : "text-right"}`}>
-                  {t("education.payments.colHours", isEn ? "Hours" : "الساعات")}
-                </th>
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-left" : "text-right"}`}>
-                  {t("education.payments.colGross", isEn ? "Gross" : "الإجمالي")}
-                </th>
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-left" : "text-right"}`}>
-                  {t("education.payments.colDeductions", isEn ? "Deductions" : "الخصومات")}
-                </th>
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-left" : "text-right"}`}>
-                  {t("education.payments.colNet", isEn ? "Net Due" : "الصافي المستحق")}
-                </th>
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-left" : "text-right"}`}>
-                  {t("education.payments.colStatus", isEn ? "Status" : "الحالة")}
-                </th>
-                <th className={`py-3 px-4 font-semibold ${isEn ? "text-right" : "text-left"}`}>
-                  {t("education.payments.colAction", isEn ? "Action" : "الإجراء")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {payments.length === 0 && (
-                <tr>
-                  <td colSpan={9} className="py-10 px-4 text-center text-xs text-muted-foreground">
-                    {loading
-                      ? t("education.common.loading", isEn ? "Loading..." : "جاري التحميل...")
-                      : t("education.payments.noData", isEn ? "No records found" : "لا توجد بيانات بعد")}
-                  </td>
-                </tr>
-              )}
-              {payments.map((p) => {
-                const isPaid = p.status === "PAID";
-                const isPending = p.status === "PENDING";
-                const locale = isEn ? "en-US" : "ar-EG";
-                return (
-                  <tr key={p.id} className="hover:bg-muted/20 transition-colors">
-                    <td className="py-3 px-4 font-semibold text-foreground">{p.teacher?.name || "…"}</td>
-                    <td className="py-3 px-4 text-muted-foreground font-mono tabular-nums">
-                      {new Date(p.periodFrom).toLocaleDateString(locale)} - {new Date(p.periodTo).toLocaleDateString(locale)}
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-foreground">{p.totalSessions}</td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-foreground">{p.totalHours}</td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-foreground font-medium">
-                      {p.grossAmount} {t("education.common.egp", isEn ? "EGP" : "ج.م")}
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums text-destructive dark:text-destructive">
-                      {p.deductions > 0 ? `-${p.deductions} ${t("education.common.egp", isEn ? "EGP" : "ج.م")}` : "…"}
-                    </td>
-                    <td className="py-3 px-4 font-mono tabular-nums font-bold text-foreground">
-                      {p.netAmount} {t("education.common.egp", isEn ? "EGP" : "ج.م")}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                          isPaid
-                            ? "bg-success/10 text-success dark:text-success border-success/20"
-                            : isPending
-                            ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
-                            : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
-                        }`}
-                      >
-                        {isPaid ? <CheckCircle2 className="w-3 h-3" /> : isPending ? <Clock className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
-                        {isPaid
-                          ? t("education.payments.paid", isEn ? "Paid" : "مدفوع")
-                          : isPending
-                          ? t("education.payments.pending", isEn ? "Pending" : "معلق")
-                          : t("education.payments.cancelled", isEn ? "Cancelled" : "ملغي")}
-                      </span>
-                    </td>
-                    <td className={`py-3 px-4 ${isEn ? "text-right" : "text-left"}`}>
-                      {p.status === "PENDING" && (
-                        <button
-                          onClick={() => handleMarkPaid(p.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-success text-white rounded-lg text-[11px] font-medium hover:bg-success shadow-xs transition-colors"
-                        >
-                          <CheckCircle2 className="w-3 h-3" />
-                          {t("education.payments.confirmPayment", isEn ? "Confirm Payment" : "تأكيد الدفع")}
-                        </button>
-                      )}
-                      {(isPaid || isPending) && (
-                        <button
-                          onClick={() => handleCancel(p.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 ms-1.5 bg-destructive/10 text-destructive rounded-lg text-[11px] font-medium hover:bg-destructive/20 transition-colors"
-                        >
-                          <AlertCircle className="w-3 h-3" />
-                          {isEn ? "Cancel" : "إلغاء"}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full min-w-[750px] text-xs">
+                  <thead>
+                    <tr className="border-b border-border/70 bg-muted/40 text-muted-foreground">
+                      <th className="px-4 py-3 text-start font-semibold">
+                        {t("education.payments.colTeacher", isEn ? "Teacher" : "المدرس")}
+                      </th>
+                      <th className="px-4 py-3 text-start font-semibold">
+                        {t("education.payments.colPeriod", isEn ? "Period" : "الفترة")}
+                      </th>
+                      <th className="px-4 py-3 text-start font-semibold">
+                        {t("education.payments.colSessions", isEn ? "Sessions" : "الحصص")}
+                      </th>
+                      <th className="px-4 py-3 text-start font-semibold">
+                        {t("education.payments.colHours", isEn ? "Hours" : "الساعات")}
+                      </th>
+                      <th className="px-4 py-3 text-start font-semibold">
+                        {t("education.payments.colGross", isEn ? "Gross" : "الإجمالي")}
+                      </th>
+                      <th className="px-4 py-3 text-start font-semibold">
+                        {t("education.payments.colDeductions", isEn ? "Deductions" : "الخصومات")}
+                      </th>
+                      <th className="px-4 py-3 text-start font-semibold">
+                        {t("education.payments.colNet", isEn ? "Net due" : "الصافي")}
+                      </th>
+                      <th className="px-4 py-3 text-start font-semibold">
+                        {t("education.payments.colStatus", isEn ? "Status" : "الحالة")}
+                      </th>
+                      <th className="px-4 py-3 text-end font-semibold">
+                        {t("education.payments.colAction", isEn ? "Action" : "الإجراء")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/70">
+                    {payments.map((p) => {
+                      const isPaid = p.status === "PAID";
+                      const isPending = p.status === "PENDING";
+                      return (
+                        <tr key={p.id} className="transition-colors hover:bg-muted/20">
+                          <td className="px-4 py-3 font-semibold text-foreground">{p.teacher?.name || "…"}</td>
+                          <td className="px-4 py-3 font-mono tabular-nums text-muted-foreground">
+                            {new Date(p.periodFrom).toLocaleDateString(locale)} -{" "}
+                            {new Date(p.periodTo).toLocaleDateString(locale)}
+                          </td>
+                          <td className="px-4 py-3 font-mono tabular-nums text-foreground">{p.totalSessions}</td>
+                          <td className="px-4 py-3 font-mono tabular-nums text-foreground">{p.totalHours}</td>
+                          <td className="px-4 py-3 font-medium text-foreground">
+                            <span className="font-mono tabular-nums">{p.grossAmount}</span> {egp}
+                          </td>
+                          <td className="px-4 py-3 text-destructive">
+                            {p.deductions > 0 ? (
+                              <>
+                                <span className="font-mono tabular-nums">-{p.deductions}</span> {egp}
+                              </>
+                            ) : (
+                              "…"
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-bold text-foreground">
+                            <span className="font-mono tabular-nums">{p.netAmount}</span> {egp}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                                isPaid
+                                  ? "border-success/20 bg-success/10 text-success"
+                                  : isPending
+                                  ? "border-warning/20 bg-warning/10 text-warning"
+                                  : "border-destructive/20 bg-destructive/10 text-destructive"
+                              }`}
+                            >
+                              {isPaid ? (
+                                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                              ) : isPending ? (
+                                <Clock className="h-3 w-3" aria-hidden="true" />
+                              ) : (
+                                <AlertCircle className="h-3 w-3" aria-hidden="true" />
+                              )}
+                              {isPaid
+                                ? t("education.payments.paid", isEn ? "Paid" : "مدفوع")
+                                : isPending
+                                ? t("education.payments.pending", isEn ? "Pending" : "معلق")
+                                : t("education.payments.cancelled", isEn ? "Cancelled" : "ملغي")}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-end">
+                            <div className="inline-flex items-center gap-1.5">
+                              {isPending ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkPaid(p.id)}
+                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-success/20 bg-success/10 px-2.5 text-[11px] font-medium text-success transition-colors hover:bg-success/20"
+                                >
+                                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                  {t("education.payments.confirmPayment", isEn ? "Confirm payment" : "تأكيد الدفع")}
+                                </button>
+                              ) : null}
+                              {isPaid || isPending ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCancel(p.id)}
+                                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-destructive/10 px-2.5 text-[11px] font-medium text-destructive transition-colors hover:bg-destructive/20"
+                                >
+                                  <AlertCircle className="h-3 w-3" aria-hidden="true" />
+                                  {isEn ? "Cancel" : "إلغاء"}
+                                </button>
+                              ) : null}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Calculate Modal */}
-      {showCalc && (
+      {showCalc ? (
         <div
-          className="fixed inset-0 bg-background/80 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-xs"
           onClick={() => {
             if (!calcLoading) setShowCalc(false);
           }}
           dir={isEn ? "ltr" : "rtl"}
         >
           <div
-            className="bg-card border border-border/80 rounded-xl shadow-2xl p-4 sm:p-6 w-full max-w-lg mx-auto space-y-4 max-h-[90vh] overflow-y-auto"
+            className="mx-auto max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-border/70 bg-card p-4 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-border/80">
+            <div className="flex items-center justify-between border-b border-border/70 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                  <Calculator className="w-4 h-4" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Calculator className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-foreground">
-                  {t("education.payments.modalTitle", isEn ? "Calculate Instructor Dues" : "حساب مستحقات المهندس")}
+                  {t("education.payments.modalTitle", isEn ? "Calculate teacher dues" : "حساب مستحقات المدرس")}
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowCalc(false)}
-                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+                aria-label={isEn ? "Close" : "إغلاق"}
+                className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
@@ -474,24 +477,24 @@ export default function EducationTeacherPaymentsPage() {
               <div className="space-y-3.5 text-xs">
                 <div className="space-y-1">
                   <label className="font-medium text-foreground">
-                    {t("education.payments.fieldTeacher", isEn ? "Instructor" : "المهندس")}
+                    {t("education.payments.fieldTeacher", isEn ? "Teacher" : "المدرس")}
                   </label>
                   <select
-                    className="w-full bg-background border border-input rounded-lg px-3 py-2 text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-xs"
+                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     value={calcTeacher}
                     onChange={(e) => {
                       setCalcTeacher(e.target.value);
-                      const tObj = teachers.find((t) => t.id === e.target.value);
+                      const tObj = teachers.find((item) => item.id === e.target.value);
                       const firstRate = tObj?.subjectRates?.[0]?.hourlyRate;
                       if (firstRate !== undefined) setCalcRate(firstRate);
                     }}
                   >
                     <option value="">
-                      {t("education.payments.selectTeacher", isEn ? "Select Instructor" : "اختر المهندس")}
+                      {t("education.payments.selectTeacher", isEn ? "Select teacher" : "اختر المدرس")}
                     </option>
-                    {teachers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
+                    {teachers.map((teacher) => (
+                      <option key={teacher.id} value={teacher.id}>
+                        {teacher.name}
                       </option>
                     ))}
                   </select>
@@ -500,20 +503,20 @@ export default function EducationTeacherPaymentsPage() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
                     <label className="font-medium text-foreground">
-                      {t("education.payments.fromDate", isEn ? "From Date" : "من تاريخ")}
+                      {t("education.payments.fromDate", isEn ? "From date" : "من تاريخ")}
                     </label>
                     <DateInput
-                      className="w-full bg-background border border-input rounded-lg px-3 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-xs font-mono"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       value={calcFrom}
                       onChange={(e) => setCalcFrom(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1">
                     <label className="font-medium text-foreground">
-                      {t("education.payments.toDate", isEn ? "To Date" : "إلى تاريخ")}
+                      {t("education.payments.toDate", isEn ? "To date" : "إلى تاريخ")}
                     </label>
                     <DateInput
-                      className="w-full bg-background border border-input rounded-lg px-3 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-xs font-mono"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       value={calcTo}
                       onChange={(e) => setCalcTo(e.target.value)}
                     />
@@ -522,40 +525,41 @@ export default function EducationTeacherPaymentsPage() {
 
                 <div className="space-y-1">
                   <label className="font-medium text-foreground">
-                    {t("education.payments.hourlyRate", isEn ? "Approved Hourly Rate (EGP)" : "سعر الساعة المعتمد (ج.م)")}
+                    {t("education.payments.hourlyRate", isEn ? "Hourly rate (EGP)" : "سعر الساعة المعتمد (ج.م)")}
                   </label>
                   <input
                     type="number"
                     min={0}
-                    className="w-full bg-background border border-input rounded-lg px-3 py-1.5 text-foreground font-mono tabular-nums focus:outline-none focus:ring-1 focus:ring-primary text-xs"
+                    className="w-full rounded-lg border border-input bg-background px-3 py-1.5 font-mono text-xs tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     value={calcRate}
                     onChange={(e) => setCalcRate(Number(e.target.value))}
                   />
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleCalculate}
                   disabled={calcLoading || !calcTeacher}
-                  className="w-full py-2 bg-primary text-primary-foreground font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-all text-xs shadow-xs"
+                  className="h-10 w-full rounded-lg bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
                 >
                   {calcLoading
-                    ? t("education.payments.calculating", isEn ? "Calculating hours and sessions..." : "جاري احتساب الساعات والحصص...")
-                    : t("education.payments.calcGross", isEn ? "Calculate Total Dues" : "حساب المستحقات الإجمالية")}
+                    ? t("education.payments.calculating", isEn ? "Calculating..." : "جاري احتساب الساعات والحصص...")
+                    : t("education.payments.calcGross", isEn ? "Calculate total dues" : "حساب المستحقات الإجمالية")}
                 </button>
 
-                {calcError && (
-                  <div className="flex items-start gap-1.5 text-[11px] text-destructive dark:text-destructive">
-                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                {calcError ? (
+                  <div className="flex items-start gap-1.5 text-[11px] text-destructive">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{calcError}</span>
                   </div>
-                )}
+                ) : null}
               </div>
             ) : (
               <div className="space-y-3.5 text-xs">
-                <div className="bg-muted/40 border border-border/80 rounded-xl p-3">
+                <div className="rounded-xl border border-border/70 bg-muted/40 p-3">
                   <div className="grid grid-cols-4 gap-2 text-center">
                     <div>
-                      <div className="text-lg font-bold font-mono tabular-nums text-foreground">
+                      <div className="font-mono text-lg font-bold tabular-nums text-foreground">
                         {calcResult.totalSessions}
                       </div>
                       <div className="text-[10px] text-muted-foreground">
@@ -563,7 +567,7 @@ export default function EducationTeacherPaymentsPage() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-lg font-bold font-mono tabular-nums text-foreground">
+                      <div className="font-mono text-lg font-bold tabular-nums text-foreground">
                         {calcResult.totalHours}
                       </div>
                       <div className="text-[10px] text-muted-foreground">
@@ -571,7 +575,7 @@ export default function EducationTeacherPaymentsPage() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-lg font-bold font-mono tabular-nums text-foreground">
+                      <div className="font-mono text-lg font-bold tabular-nums text-foreground">
                         {calcResult.hourlyRate}
                       </div>
                       <div className="text-[10px] text-muted-foreground">
@@ -579,8 +583,9 @@ export default function EducationTeacherPaymentsPage() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-lg font-bold font-mono tabular-nums text-success dark:text-success">
-                        {calcResult.grossAmount} {t("education.common.egp", isEn ? "EGP" : "ج.م")}
+                      <div className="text-lg font-bold text-success">
+                        <span className="font-mono tabular-nums">{calcResult.grossAmount}</span>{" "}
+                        <span className="text-xs font-medium">{egp}</span>
                       </div>
                       <div className="text-[10px] text-muted-foreground">
                         {t("education.payments.grossTotal", isEn ? "Total" : "الإجمالي")}
@@ -591,12 +596,12 @@ export default function EducationTeacherPaymentsPage() {
 
                 <div className="space-y-1">
                   <label className="font-medium text-foreground">
-                    {t("education.payments.deductionsField", isEn ? "Deductions or Penalties (EGP)" : "الخصومات أو الاستقطاعات (ج.م)")}
+                    {t("education.payments.deductionsField", isEn ? "Deductions (EGP)" : "الخصومات أو الاستقطاعات (ج.م)")}
                   </label>
                   <input
                     type="number"
                     min={0}
-                    className="w-full bg-background border border-input rounded-lg px-3 py-1.5 text-foreground font-mono tabular-nums focus:outline-none focus:ring-1 focus:ring-primary text-xs"
+                    className="w-full rounded-lg border border-input bg-background px-3 py-1.5 font-mono text-xs tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     value={deductions}
                     onChange={(e) => setDeductions(Number(e.target.value))}
                   />
@@ -604,27 +609,30 @@ export default function EducationTeacherPaymentsPage() {
 
                 <div className="space-y-1">
                   <label className="font-medium text-foreground">
-                    {t("education.payments.notesField", isEn ? "Payment & Transfer Notes" : "ملاحظات الصرف والتحويل")}
+                    {t("education.payments.notesField", isEn ? "Payment notes" : "ملاحظات الصرف والتحويل")}
                   </label>
                   <textarea
                     rows={2}
-                    className="w-full bg-background border border-input rounded-lg px-3 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-xs"
+                    className="w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     value={paymentNotes}
                     onChange={(e) => setPaymentNotes(e.target.value)}
                   />
                 </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-border/80">
+                <div className="flex items-center gap-2 border-t border-border/70 pt-2">
                   <button
+                    type="button"
                     onClick={handleCreatePayment}
-                    className="flex-1 py-2 bg-success text-white font-semibold rounded-lg hover:bg-success transition-colors text-xs shadow-xs"
+                    className="h-10 flex-1 rounded-lg bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                   >
-                    {t("education.payments.approveAndCreate", isEn ? "Approve & Create Payment" : "اعتماد وإنشاء الدفعة")} (
-                    {(calcResult.grossAmount - deductions).toLocaleString()} {t("education.common.egp", isEn ? "EGP" : "ج.م")})
+                    {t("education.payments.approveAndCreate", isEn ? "Approve & create payment" : "اعتماد وإنشاء الدفعة")} (
+                    <span className="font-mono tabular-nums">{(calcResult.grossAmount - deductions).toLocaleString()}</span>{" "}
+                    {egp})
                   </button>
                   <button
+                    type="button"
                     onClick={() => setCalcResult(null)}
-                    className="px-3 py-2 bg-muted text-foreground font-medium rounded-lg hover:bg-muted/80 transition-colors text-xs"
+                    className="h-10 rounded-lg bg-muted px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
                   >
                     {t("education.common.edit", isEn ? "Edit" : "تعديل")}
                   </button>
@@ -633,7 +641,7 @@ export default function EducationTeacherPaymentsPage() {
             )}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

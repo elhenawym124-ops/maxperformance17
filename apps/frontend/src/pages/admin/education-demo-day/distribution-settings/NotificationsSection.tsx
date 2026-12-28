@@ -15,7 +15,7 @@ export function NotificationsSection({
     <SettingsSection title={isEn ? "Notifications" : "إشعارات"}>
       <div className="flex flex-col gap-2">
         <SwitchRow
-          label={isEn ? "Notify assigned employee" : "إشعار للموظف مع كل ليد جديد"}
+          label={isEn ? "Notify assigned employee" : "إشعار للموظف مع كل عميل جديد"}
           checked={config.notifyAssignee}
           onChange={(next) => onChange({ notifyAssignee: next })}
         />

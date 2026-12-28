@@ -2,9 +2,8 @@ import React from "react";
 import { Loader2 } from "lucide-react";
 import { SessionModal } from "./education-management/SessionModal";
 import { useEducationCalendar } from "./education-calendar/useEducationCalendar";
-import { CalendarHeader } from "./education-calendar/CalendarHeader";
+import { CalendarHeader, CalendarNav } from "./education-calendar/CalendarHeader";
 import { CalendarFilters } from "./education-calendar/CalendarFilters";
-import { CalendarKpiBar } from "./education-calendar/CalendarKpiBar";
 import { CalendarMonthView } from "./education-calendar/CalendarMonthView";
 import { CalendarWeekView } from "./education-calendar/CalendarWeekView";
 import { CalendarAgendaView } from "./education-calendar/CalendarAgendaView";
@@ -21,8 +20,8 @@ const EducationCalendarPage: React.FC = () => {
     teachers, subjects, enrollments, students, filteredSessions,
     handleConfirmSession, handleCancelSession, handleSaveSession,
     goToday, prevMonth, nextMonth, prevWeek, nextWeek,
-    firstDayOfWeek, daysInMonth, today, getSessionsForDay, weekDays, agendaGroups, stats,
-    hasActiveFilters, resetFilters, openAddSessionForDate,
+    firstDayOfWeek, daysInMonth, today, getSessionsForDay, weekDays, agendaGroups, statusCounts,
+    openAddSessionForDate,
   } = useEducationCalendar();
 
   return (
@@ -30,50 +29,48 @@ const EducationCalendarPage: React.FC = () => {
       className="w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 font-sans"
       dir={isEn ? "ltr" : "rtl"}
     >
-      <CalendarHeader
-        isEn={isEn}
-        stats={stats}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        setSessionModal={setSessionModal}
-        goToday={goToday}
-        currentMonth={currentMonth}
-        setCurrentMonth={setCurrentMonth}
-        currentYear={currentYear}
-        setCurrentYear={setCurrentYear}
-        months={months}
-        weekDays={weekDays}
-        prevWeek={prevWeek}
-        prevMonth={prevMonth}
-        nextWeek={nextWeek}
-        nextMonth={nextMonth}
-      />
+      <CalendarHeader setSessionModal={setSessionModal} />
 
-      <CalendarFilters
-        isEn={isEn}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        teacherFilter={teacherFilter}
-        setTeacherFilter={setTeacherFilter}
-        subjectFilter={subjectFilter}
-        setSubjectFilter={setSubjectFilter}
-        teachers={teachers}
-        subjects={subjects}
-        statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-        STATUS_CONFIG={STATUS_CONFIG}
-        hasActiveFilters={hasActiveFilters}
-        resetFilters={resetFilters}
-      />
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        <CalendarNav
+          isEn={isEn}
+          viewMode={viewMode}
+          setViewMode={setViewMode}
+          goToday={goToday}
+          currentMonth={currentMonth}
+          setCurrentMonth={setCurrentMonth}
+          currentYear={currentYear}
+          setCurrentYear={setCurrentYear}
+          months={months}
+          weekDays={weekDays}
+          prevWeek={prevWeek}
+          prevMonth={prevMonth}
+          nextWeek={nextWeek}
+          nextMonth={nextMonth}
+        />
 
-      <CalendarKpiBar isEn={isEn} stats={stats} />
+        <div className="border-y border-border/70">
+          <CalendarFilters
+            isEn={isEn}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            teacherFilter={teacherFilter}
+            setTeacherFilter={setTeacherFilter}
+            subjectFilter={subjectFilter}
+            setSubjectFilter={setSubjectFilter}
+            teachers={teachers}
+            subjects={subjects}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            STATUS_CONFIG={STATUS_CONFIG}
+            statusCounts={statusCounts}
+          />
+        </div>
 
-      {/* Main Calendar Chassis */}
-      <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-xs">
         {loading && (
           <div className="p-8 text-center space-y-2">
             <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" />
-            <p className="text-xs text-muted-foreground">{t("education.calendar.loadingSessions", isEn ? "Loading and updating academic sessions..." : "جارٍ تحميل وتحديث الحصص الأكاديمية...")}</p>
+            <p className="text-xs text-muted-foreground">{t("education.calendar.loadingSessions", isEn ? "Loading and updating academic sessions..." : "جارٍ تحميل وتحديث الحصص...")}</p>
           </div>
         )}
 
@@ -121,15 +118,15 @@ const EducationCalendarPage: React.FC = () => {
         )}
 
         {/* Empty state when no sessions in month */}
-        {!loading && sessions.length === 0 && (
+        {!loading && viewMode !== "agenda" && sessions.length === 0 && (
           <div className="border-t border-border/80 py-8 text-center text-xs text-muted-foreground space-y-1">
-            <p>{t("education.calendar.noSessionsMonth", isEn ? "No academic sessions recorded for this month" : "لا توجد حصص أكاديمية مسجلة في هذا الشهر")}</p>
+            <p>{t("education.calendar.noSessionsMonth", isEn ? "No sessions this month" : "لا توجد حصص في هذا الشهر")}</p>
             <button
               type="button"
               onClick={() => setSessionModal({})}
               className="text-primary hover:underline font-semibold"
             >
-              {t("education.calendar.clickToSchedule", isEn ? "+ Click here to schedule a new session" : "+ اضغط هنا لجدولة حصة جديدة")}
+              {t("education.calendar.clickToSchedule", isEn ? "Add session" : "إضافة حصة")}
             </button>
           </div>
         )}

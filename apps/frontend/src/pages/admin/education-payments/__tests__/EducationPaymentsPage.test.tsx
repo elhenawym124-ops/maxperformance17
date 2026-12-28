@@ -236,7 +236,7 @@ describe("EducationPaymentsPage", () => {
     render(<EducationPaymentsPage />);
     await waitFor(() => expect(screen.getAllByText("سارة محمد").length).toBeGreaterThan(0));
     expect(screen.getAllByText("EDU-PAY-202611-0001").length).toBeGreaterThan(0);
-    expect(screen.getByText("250")).toBeInTheDocument();
+    expect(screen.getAllByText("250").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByLabelText("إيصال"));
     await waitFor(() => expect(mockApi.fetchReceipt).toHaveBeenCalledWith("pay-1"));

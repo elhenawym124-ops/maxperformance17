@@ -48,7 +48,7 @@ export function useGroupModal({
       return;
     }
     if (enableSubjects && !editingGroup?.subjectId) {
-      toast.error(isEn ? "Please select a subject" : "يرجى اختيار المادة الدراسية");
+      toast.error(isEn ? "Please select a subject" : "يرجى اختيار المادة");
       return;
     }
 
@@ -106,7 +106,7 @@ export function useGroupModal({
   const handleDeleteGroup = async (id: string, name: string) => {
     const confirmMsg = isEn
       ? `Are you sure you want to delete the group "${name}"? All associated attendance records will be removed.`
-      : `هل أنت متأكد من حذف المجموعة "${name}"؟ سيتم حذف جميع تسجيلات الحضور الخاصة بها.`;
+      : `هل أنت متأكد من حذف المجموعة "${name}"؟ سيتم حذف كل سجلات الحضور الخاصة بها.`;
     if (!window.confirm(confirmMsg)) return;
 
     try {
@@ -201,10 +201,10 @@ export function useGroupModal({
         }
         fetchData();
       } else {
-        toast.error(data.error || (isEn ? "Failed to generate sessions" : "فشل توليد الحصص"));
+        toast.error(data.error || (isEn ? "Failed to generate sessions" : "فشل إنشاء الحصص"));
       }
     } catch {
-      toast.error(isEn ? "Error generating sessions" : "حدث خطأ أثناء توليد الحصص");
+      toast.error(isEn ? "Error generating sessions" : "حدث خطأ أثناء إنشاء الحصص");
     }
   };
 

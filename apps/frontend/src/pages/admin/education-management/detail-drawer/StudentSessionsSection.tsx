@@ -68,7 +68,7 @@ export const StudentSessionsSection: React.FC<StudentSessionsSectionProps> = ({
                   }
                   className={`${isEn ? "text-left" : "text-right"} hover:text-primary font-medium text-foreground truncate`}
                 >
-                  {s.subject?.name || (isEn ? "Subject" : "مادة دراسية")}
+                  {s.subject?.name || (isEn ? "Subject" : "مادة")}
                   {s.topic ? ` - ${s.topic}` : ""}
                 </button>
                 <span
@@ -92,7 +92,7 @@ export const StudentSessionsSection: React.FC<StudentSessionsSectionProps> = ({
 
               <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px]">
                 <span className="text-muted-foreground">
-                  {isEn ? "Instructor: " : "المهندس: "}
+                  {isEn ? "Instructor: " : "المدرس: "}
                   <strong className="text-foreground">
                     {s.teacher?.name || "…"}
                   </strong>

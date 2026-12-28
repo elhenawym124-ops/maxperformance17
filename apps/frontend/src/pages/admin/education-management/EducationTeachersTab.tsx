@@ -21,6 +21,7 @@ import {
 import type { EducationTeacher, EducationSubject } from "./types";
 import { TeacherModal } from "./TeacherModal";
 import { EducationPageHeader } from "./EducationPageHeader";
+import { EducationStatStrip } from "./EducationStatStrip";
 
 export interface EducationTeachersTabProps {
   teachers: EducationTeacher[];
@@ -125,7 +126,7 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
   return (
     <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
       <EducationPageHeader
-        title={isEn ? "Teachers" : "المدرسين"}
+        tab="teachers"
         count={totalCount}
         actions={
           <button
@@ -140,26 +141,20 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
       />
 
       <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
-        <div className="grid grid-cols-2 divide-border/70 border-b border-border/70 sm:grid-cols-4 sm:divide-x sm:rtl:divide-x-reverse">
-          {[
-            { key: "total", label: isEn ? "Total" : "الإجمالي", value: totalCount, tone: "text-foreground" },
-            { key: "active", label: isEn ? "Active" : "نشط", value: activeCount, tone: "text-foreground" },
-            { key: "inactive", label: isEn ? "Inactive" : "معطل", value: inactiveCount, tone: inactiveCount > 0 ? "text-destructive" : "text-foreground" },
-            {
-              key: "rates",
-              label: isEn ? "Without rates" : "من غير أسعار",
-              value: totalCount - withRatesCount,
-              tone: totalCount - withRatesCount > 0 ? "text-warning" : "text-foreground",
-            },
-          ].map((c, i) => (
-            <div
-              key={c.key}
-              className={`min-w-0 px-3 py-3 sm:px-4 ${i % 2 === 1 ? "border-s border-border/70 sm:border-s-0" : ""} ${i < 2 ? "border-b border-border/70 sm:border-b-0" : ""}`}
-            >
-              <div className="truncate text-[11px] text-muted-foreground">{c.label}</div>
-              <div className={`mt-1 font-mono text-base font-bold tabular-nums sm:text-lg ${c.tone}`}>{c.value}</div>
-            </div>
-          ))}
+        <div className="border-b border-border/70">
+          <EducationStatStrip
+            items={[
+              { key: "total", label: isEn ? "Total" : "الإجمالي", value: totalCount },
+              { key: "active", label: isEn ? "Active" : "نشط", value: activeCount },
+              { key: "inactive", label: isEn ? "Inactive" : "معطل", value: inactiveCount, tone: inactiveCount > 0 ? "danger" : undefined },
+              {
+                key: "rates",
+                label: isEn ? "No rates" : "بدون أسعار",
+                value: totalCount - withRatesCount,
+                tone: totalCount - withRatesCount > 0 ? "warning" : undefined,
+              },
+            ]}
+          />
         </div>
 
         <div className="flex flex-col gap-2 px-3 py-2.5 sm:px-4 lg:flex-row lg:items-center">
@@ -443,9 +438,7 @@ export const EducationTeachersTab: React.FC<EducationTeachersTabProps> = ({
                   ? isEn
                     ? "Try clearing your filters or searching with different keywords."
                     : "جرّب تغيير كلمات البحث أو إلغاء التصفية لإظهار كافة النتائج."
-                  : isEn
-                  ? "Click the button below to add your first teacher."
-                  : "اضغط على الزر أدناه لإضافة أول مدرس في النظام التعليمي."}
+                  : null}
               </p>
             </div>
             {teacherSearch || statusFilter !== "all" || subjectFilter !== "all" ? (

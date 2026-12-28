@@ -64,7 +64,7 @@ export const getEntityConfig = (
     color: "text-success bg-success/10 border-success/20",
   },
   ENROLLMENT: {
-    label: isEn ? "Enrollments" : "التسجيلات",
+    label: isEn ? "Subscriptions" : "الاشتراكات",
     icon: Layers,
     color: "text-primary bg-primary/10 border-primary/20",
   },
@@ -74,7 +74,7 @@ export const getEntityConfig = (
     color: "text-warning bg-warning/10 border-warning/20",
   },
   SUBJECT: {
-    label: isEn ? "Subjects" : "المواد الدراسية",
+    label: isEn ? "Subjects" : "المواد",
     icon: BookOpen,
     color: "text-info bg-info/10 border-info/20",
   },

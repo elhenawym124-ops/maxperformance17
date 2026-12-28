@@ -72,9 +72,9 @@ describe("CouponsTab", () => {
     render(<CouponsTab isEn={false} />);
     await screen.findByText("EID25");
 
-    fireEvent.click(screen.getByText("كود جديد"));
+    fireEvent.click(screen.getByRole("button", { name: "إضافة كود" }));
     fireEvent.change(screen.getByPlaceholderText("EID25"), { target: { value: "new10" } });
-    fireEvent.click(screen.getByText("إنشاء"));
+    fireEvent.click(screen.getAllByRole("button", { name: "إضافة كود" }).at(-1)!);
 
     await waitFor(() => expect(api.createCoupon).toHaveBeenCalled());
     expect(api.createCoupon.mock.calls[0][0]).toMatchObject({ code: "new10", type: "PERCENT" });
@@ -99,9 +99,9 @@ describe("CouponsTab", () => {
   it("shows the discount impact report and recent items", async () => {
     render(<CouponsTab isEn={false} />);
 
-    expect(await screen.findByText("إجمالي أثر الإيراد")).toBeInTheDocument();
-    expect(screen.getByText("750 ج.م")).toBeInTheDocument();
-    expect(screen.getByText("200 ج.م")).toBeInTheDocument();
+    expect(await screen.findByText("آخر الخصومات (6 شهور)")).toBeInTheDocument();
+    expect(screen.getByText("750")).toBeInTheDocument();
+    expect(screen.getByText("200")).toBeInTheDocument();
     expect(screen.getByText("سارة محمد")).toBeInTheDocument();
     expect(screen.getByText("ليلى حسن")).toBeInTheDocument();
     expect(screen.getByText("إعفاء")).toBeInTheDocument();

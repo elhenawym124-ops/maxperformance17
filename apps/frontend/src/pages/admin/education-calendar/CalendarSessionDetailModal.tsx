@@ -77,7 +77,7 @@ export const CalendarSessionDetailModal: React.FC<CalendarSessionDetailModalProp
                   </p>
                   <p className="text-[11px] text-muted-foreground truncate">
                     {selectedSession.sessionType === "GROUP"
-                      ? (isEn ? `Group Class ${selectedSession.room ? `(${selectedSession.room})` : ""}` : `مجموعة دراسية ${selectedSession.room ? `(قاعة: ${selectedSession.room})` : ""}`)
+                      ? (isEn ? `Group Class ${selectedSession.room ? `(${selectedSession.room})` : ""}` : `مجموعة ${selectedSession.room ? `(قاعة: ${selectedSession.room})` : ""}`)
                       : t("education.calendar.enrolledStudent", isEn ? "Enrolled Student" : "الطالب المقيد")}
                   </p>
                 </div>
@@ -88,9 +88,9 @@ export const CalendarSessionDetailModal: React.FC<CalendarSessionDetailModalProp
                 <GraduationCap className="w-5 h-5 text-muted-foreground flex-shrink-0" />
                 <div className="flex-1">
                   <p className="font-semibold text-foreground text-xs">
-                    {selectedSession.teacher?.name || (isEn ? "Unspecified Instructor" : "مهندس غير محدد")}
+                    {selectedSession.teacher?.name || (isEn ? "Unspecified Instructor" : "مدرس غير محدد")}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">{t("education.calendar.assignedTeacher", isEn ? "Assigned Instructor" : "المدرس / المهندس المسؤول")}</p>
+                  <p className="text-[11px] text-muted-foreground">{t("education.calendar.assignedTeacher", isEn ? "Assigned Instructor" : "المدرس")}</p>
                 </div>
               </div>
 
@@ -101,7 +101,7 @@ export const CalendarSessionDetailModal: React.FC<CalendarSessionDetailModalProp
                   <p className="font-semibold text-foreground text-xs">
                     {selectedSession.subject?.name || (isEn ? "Unspecified Subject" : "مادة غير محددة")}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">{t("education.calendar.subject", isEn ? "Academic Subject" : "المادة الدراسية")}</p>
+                  <p className="text-[11px] text-muted-foreground">{t("education.calendar.subject", isEn ? "Academic Subject" : "المادة")}</p>
                 </div>
               </div>
 

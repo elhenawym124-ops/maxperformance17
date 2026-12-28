@@ -155,17 +155,12 @@ export const EducationDiscountsSection: React.FC<EducationDiscountsSectionProps>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h4 className="text-xs font-bold text-foreground truncate">
-                {isEn ? "Dynamic Custom Discounts & Offers" : "نظام الخصومات والعروض المخصصة"}
+                {isEn ? "Discounts" : "الخصومات"}
               </h4>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success border border-success/20 tabular-nums shrink-0">
-                {isEn ? `${activeCount}/${discounts.length} Active` : `${activeCount}/${discounts.length} مفعل`}
+                {activeCount}/{discounts.length}
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground truncate">
-              {isEn
-                ? "Configure custom discounts (percentage % or fixed EGP, sibling rules, promo codes)"
-                : "حدد وأنشئ سياسات الخصم الخاصة بمركزك (نسبة مئوية % أو مبلغ ثابت، خصومات الأخوات، والأكواد الترويجية)"}
-            </p>
           </div>
         </div>
 
@@ -176,7 +171,7 @@ export const EducationDiscountsSection: React.FC<EducationDiscountsSectionProps>
           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold rounded-lg transition-all active:scale-[0.98] disabled:opacity-50 shrink-0 shadow-xs"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{isEn ? "Add Custom Discount" : "إضافة خصم مخصص"}</span>
+          <span>{isEn ? "Add discount" : "إضافة خصم"}</span>
         </button>
       </div>
 
@@ -185,20 +180,20 @@ export const EducationDiscountsSection: React.FC<EducationDiscountsSectionProps>
         {(!discounts || discounts.length === 0) ? (
           <div className="p-4 text-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
             {isEn
-              ? "No custom discounts yet. Click 'Add Custom Discount' to define rules for your center."
-              : "لا توجد خصومات مخصصة بعد. اضغط على 'إضافة خصم مخصص' لإنشاء أول سياسة خصم لمركزك."}
+              ? "No discounts yet"
+              : "لا توجد خصومات"}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="divide-y divide-border/70 md:grid md:grid-cols-2 md:gap-2.5 md:divide-y-0">
             {discounts.map((discount) => {
               const isPercentage = discount.type === "PERCENTAGE";
               return (
                 <div
                   key={discount.id}
-                  className={`flex items-start justify-between gap-2.5 p-3 rounded-xl border transition-all ${
+                  className={`flex items-start justify-between gap-2.5 py-3 transition-all md:rounded-xl md:border md:p-3 ${
                     discount.isActive
-                      ? "bg-card border-border/80 shadow-xs"
-                      : "bg-muted/30 border-border/40 opacity-70"
+                      ? "md:border-border/70"
+                      : "opacity-70 md:border-border/40 md:bg-muted/30"
                   }`}
                 >
                   <div className="space-y-1.5 min-w-0 flex-1">

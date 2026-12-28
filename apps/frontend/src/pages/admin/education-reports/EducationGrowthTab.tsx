@@ -165,7 +165,7 @@ export const EducationGrowthTab: React.FC<{ isEn: boolean }> = ({ isEn }) => {
           { label: isEn ? "Active students" : "طلاب نشطون", value: String(data?.summary.activeStudents || 0), icon: Users, tone: "text-foreground" },
           { label: isEn ? "Repeat rate" : "معدل التكرار", value: `${data?.summary.repeatRate || 0}%`, icon: TrendingUp, tone: "text-primary" },
           { label: isEn ? "At-risk students" : "طلاب معرّضون للتسرب", value: String(data?.summary.atRisk || 0), icon: AlertTriangle, tone: data?.summary.atRisk ? "text-destructive" : "text-muted-foreground" },
-          { label: isEn ? "Group renewals due" : "تجديدات جروبات مستحقة", value: String(data?.summary.groupDue || 0), icon: Users, tone: data?.summary.groupDue ? "text-warning" : "text-muted-foreground" },
+          { label: isEn ? "Group renewals due" : "تجديدات مجموعات مستحقة", value: String(data?.summary.groupDue || 0), icon: Users, tone: data?.summary.groupDue ? "text-warning" : "text-muted-foreground" },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-border/70 bg-card p-3">
             <div className="flex items-center justify-between gap-1">

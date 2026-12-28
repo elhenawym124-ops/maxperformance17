@@ -46,7 +46,7 @@ export const TeacherDrawerContent: React.FC<TeacherDrawerContentProps> = ({
   if (!teacher) {
     return (
       <div className="p-6 text-center text-muted-foreground text-xs">
-        {isEn ? "Instructor not found" : "تعذر العثور على بيانات المهندس"}
+        {isEn ? "Instructor not found" : "تعذر العثور على بيانات المدرس"}
       </div>
     );
   }
@@ -103,7 +103,7 @@ export const TeacherDrawerContent: React.FC<TeacherDrawerContentProps> = ({
               </h3>
               <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
                 <span className="text-[11px] text-primary font-medium">
-                  {isEn ? "Instructor" : "مهندس معتمد"}
+                  {isEn ? "Instructor" : "مدرس"}
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
@@ -239,7 +239,7 @@ export const TeacherDrawerContent: React.FC<TeacherDrawerContentProps> = ({
       <div className="space-y-2">
         <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
           <User className="w-3.5 h-3.5 text-primary" />
-          {isEn ? "Assigned Students" : "الطلاب المشتركين مع المهندس"}
+          {isEn ? "Assigned Students" : "الطلاب المشتركين مع المدرس"}
           <span className="text-muted-foreground font-mono text-[11px]">
             ({uniqueStudents.length})
           </span>
@@ -290,14 +290,14 @@ export const TeacherDrawerContent: React.FC<TeacherDrawerContentProps> = ({
           className="py-2 px-3 rounded-lg border border-border/80 bg-background hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center justify-center gap-1.5"
         >
           <Calendar className="w-3.5 h-3.5 text-primary" />
-          {isEn ? "Instructor Schedule" : "جدول المهندسين"}
+          {isEn ? "Instructor Schedule" : "جدول المدرسين"}
         </Link>
         <Link
           to="/admin/education/teacher-payments"
           className="py-2 px-3 rounded-lg border border-border/80 bg-background hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center justify-center gap-1.5"
         >
           <DollarSign className="w-3.5 h-3.5 text-success" />
-          {isEn ? "Instructor Payments" : "مرتبات المهندسين"}
+          {isEn ? "Instructor Payments" : "مرتبات المدرسين"}
         </Link>
       </div>
 
@@ -310,7 +310,7 @@ export const TeacherDrawerContent: React.FC<TeacherDrawerContentProps> = ({
         className="w-full py-2 px-3 rounded-lg border border-border/80 bg-background hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center justify-center gap-1.5"
       >
         <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-        {isEn ? "Edit Instructor Info" : "تعديل بيانات المهندس"}
+        {isEn ? "Edit Instructor Info" : "تعديل بيانات المدرس"}
       </button>
     </div>
   );

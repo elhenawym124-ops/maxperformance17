@@ -7,7 +7,6 @@ import {
   MapPin,
   MessageCircle,
   Plus,
-  Search,
   Settings2,
   Sparkles,
   Trash2,
@@ -26,6 +25,8 @@ import type {
   UnifiedRegistrationsResponse,
 } from "./types";
 import { cleanNotes, resolveEventType } from "./helpers";
+import { EducationFilterBar, EDUCATION_FILTER_FIELD } from "../education-management/EducationFilterBar";
+import { EducationSegments } from "../education-management/EducationSegments";
 import { resolveDemoDayPhase } from "./lifecycle";
 
 interface RegistrationsTrackingViewProps {
@@ -400,49 +401,25 @@ export function RegistrationsTrackingView({
       )}
 
       <section className="rounded-xl border border-border/70 bg-card overflow-hidden">
-        {/* KPI Telemetry Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 divide-x divide-y sm:divide-y-0 border-b border-border/60">
-          {[
-            { label: isEn ? "Total Active" : "إجمالي المسجلين", value: counts.total, tone: "text-foreground" },
-            { label: isEn ? "Waitlist" : "طلبات انتظار", value: counts.demoRequests, tone: "text-warning" },
-            { label: isEn ? "Demo Bookings" : "حجوزات ديمو", value: counts.demoBookings, tone: "text-primary" },
-            { label: isEn ? "Packages / Camps" : "تسجيلات الباقات", value: counts.enrollments, tone: "text-success" },
-            { label: isEn ? "New" : "جديد", value: counts.byStatus.NEW || 0, tone: "text-info" },
-            { label: isEn ? "Phone Confirmed" : "تأكيد هاتفي", value: counts.byStatus.PHONE_CONFIRMED || 0, tone: "text-primary" },
-            { label: isEn ? "Attended" : "حضر", value: counts.byStatus.ATTENDED || 0, tone: "text-success" },
-            { label: isEn ? "No Show" : "لم يحضر", value: counts.byStatus.NO_SHOW || 0, tone: "text-destructive" },
-          ].map((metric) => (
-            <div key={metric.label} className="px-3 py-2.5 flex flex-col items-center justify-center gap-0.5 text-center border-border/60">
-              <span className="text-[10px] text-muted-foreground">{metric.label}</span>
-              <span className={`font-mono tabular-nums text-sm font-bold ${metric.tone}`}>
-                {metric.value}
-              </span>
-            </div>
-          ))}
-        </div>
-
         {/* Filters Toolbar */}
-        <div className="p-3.5 border-b border-border/60 space-y-2.5">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-full sm:w-56">
-                <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-2.5 text-muted-foreground" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={isEn ? "Search student, parent, phone…" : "بحث بالاسم أو الهاتف أو الباقة…"}
-                  aria-label={isEn ? "Search registrations" : "بحث في التسجيلات"}
-                  className="w-full h-9 bg-background border border-border rounded-lg ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-
-              {/* Program / Camp / Event Dropdown */}
+        <div className="space-y-2.5 border-b border-border/60 pb-3">
+          <EducationFilterBar
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: isEn ? "Name, phone or package" : "اسم، هاتف أو باقة",
+            }}
+            activeCount={(programFilter !== "ALL" ? 1 : 0) + (assigneeFilter !== "ALL" ? 1 : 0)}
+            onReset={() => {
+              setProgramFilter("ALL");
+              setAssigneeFilter("ALL");
+            }}
+          >
               <select
                 value={programFilter}
                 onChange={(e) => setProgramFilter(e.target.value)}
                 aria-label={isEn ? "Filter by program or camp" : "تصفية حسب البرنامج أو المعسكر"}
-                className="h-9 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary max-w-[230px]"
+                className={EDUCATION_FILTER_FIELD}
               >
                 <option value="ALL">
                   {isEn ? "All programs & camps" : "كل البرامج والفعاليات (الكل)"}
@@ -459,7 +436,7 @@ export function RegistrationsTrackingView({
                   value={assigneeFilter}
                   onChange={(e) => setAssigneeFilter(e.target.value)}
                   aria-label={isEn ? "Filter by assignee" : "تصفية حسب مسؤول المتابعة"}
-                  className="h-9 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary max-w-[200px]"
+                  className={EDUCATION_FILTER_FIELD}
                 >
                   <option value="ALL">{isEn ? "All assignees" : "كل المسؤولين"}</option>
                   <option value="UNASSIGNED">{isEn ? "Unassigned only" : "غير معيّن فقط"}</option>
@@ -470,14 +447,41 @@ export function RegistrationsTrackingView({
                   ))}
                 </select>
               )}
-            </div>
+          </EducationFilterBar>
 
-            <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex flex-wrap items-center gap-2 px-2.5 sm:px-3">
+            <EducationSegments
+              label={isEn ? "Filter by type" : "تصفية حسب النوع"}
+              value={kindFilter}
+              onChange={setKindFilter}
+              options={[
+                { value: "ALL", label: isEn ? "All" : "الكل", count: counts.allRecords },
+                { value: "DEMO_REQUEST", label: isEn ? "Waitlist" : "انتظار", count: counts.demoRequests },
+                { value: "DEMO_BOOKING", label: isEn ? "Demo Day" : "ديمو داي", count: counts.demoBookings },
+                { value: "ENROLLMENT", label: isEn ? "Subscriptions" : "اشتراكات", count: counts.enrollments },
+              ]}
+            />
+            <EducationSegments
+              label={isEn ? "Filter by follow-up status" : "تصفية حسب حالة المتابعة"}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "ALL", label: isEn ? "All statuses" : "كل الحالات" },
+                ...FOLLOW_UP_OPTIONS.filter((opt) => opt.value !== "CANCELLED").map((opt) => ({
+                  value: opt.value,
+                  label: isEn ? opt.labelEn : opt.labelAr,
+                  count: counts.byStatus[opt.value] || 0,
+                })),
+              ]}
+            />
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto px-2.5 [scrollbar-width:none] sm:px-3 [&::-webkit-scrollbar]:hidden">
               {onOpenDistributionSettings && (
                 <button
                   type="button"
                   onClick={onOpenDistributionSettings}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
+                  className="inline-flex shrink-0 items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
                 >
                   <Settings2 className="w-3.5 h-3.5" />
                   <span>{isEn ? "Auto Distribution" : "التوزيع التلقائي"}</span>
@@ -486,7 +490,7 @@ export function RegistrationsTrackingView({
               <button
                 type="button"
                 onClick={() => setAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
+                className="inline-flex shrink-0 items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
               >
                 <UserPlus className="w-3.5 h-3.5 text-warning" />
                 <span>{isEn ? "Add Waitlist Request" : "إضافة طلب انتظار"}</span>
@@ -494,76 +498,11 @@ export function RegistrationsTrackingView({
               <button
                 type="button"
                 onClick={() => onQuickCreateDemoDay(activeSelectedIds)}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="inline-flex shrink-0 items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{isEn ? "Quick Demo Day" : "فعالية ديمو داي سريعة"}</span>
               </button>
-            </div>
-          </div>
-
-          {/* Kind + Status Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 flex-wrap" role="group" aria-label={isEn ? "Filter by type" : "تصفية حسب النوع"}>
-              {(
-                [
-                  { key: "ALL", label: isEn ? `All (${counts.allRecords})` : `الكل (${counts.allRecords})` },
-                  { key: "DEMO_REQUEST", label: isEn ? `Waitlist (${counts.demoRequests})` : `طلبات انتظار (${counts.demoRequests})` },
-                  { key: "DEMO_BOOKING", label: isEn ? `Demo Day (${counts.demoBookings})` : `حجوزات الديمو (${counts.demoBookings})` },
-                  { key: "ENROLLMENT", label: isEn ? `Packages / Camps (${counts.enrollments})` : `الباقات والمعسكرات (${counts.enrollments})` },
-                ] as const
-              ).map((tab) => {
-                const active = kindFilter === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setKindFilter(tab.key)}
-                    className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors ${
-                      active
-                        ? "border-primary/40 bg-primary/10 text-primary"
-                        : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-1 flex-wrap" role="group" aria-label={isEn ? "Filter by follow-up status" : "تصفية حسب حالة المتابعة"}>
-              <button
-                type="button"
-                aria-pressed={statusFilter === "ALL"}
-                onClick={() => setStatusFilter("ALL")}
-                className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors ${
-                  statusFilter === "ALL"
-                    ? "border-border bg-muted text-foreground"
-                    : "border-transparent text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                {isEn ? "All statuses" : "كل الحالات"}
-              </button>
-              {FOLLOW_UP_OPTIONS.filter((opt) => opt.value !== "CANCELLED").map((opt) => {
-                const active = statusFilter === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setStatusFilter(opt.value)}
-                    className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors ${
-                      active
-                        ? opt.badgeCls
-                        : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
-                    }`}
-                  >
-                    {isEn ? opt.labelEn : opt.labelAr}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* Batch Assignment Bar for selected waitlist requests */}
@@ -626,7 +565,7 @@ export function RegistrationsTrackingView({
         {/* Table Content */}
         {loading && !data ? (
           <div className="p-10 text-center text-xs text-muted-foreground">
-            {isEn ? "Loading registrations…" : "جاري تحميل سجل التسجيلات…"}
+            {isEn ? "Loading registrations…" : "جاري تحميل الحجوزات…"}
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="p-10 text-center space-y-2">
@@ -636,7 +575,7 @@ export function RegistrationsTrackingView({
             <p className="text-xs font-medium text-muted-foreground">
               {isEn
                 ? "No registrations match the current filters."
-                : "لا توجد تسجيلات مطابقة للفلتر الحالي."}
+                : "لا توجد حجوزات مطابقة للفلتر الحالي."}
             </p>
           </div>
         ) : (

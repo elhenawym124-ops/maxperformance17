@@ -52,7 +52,7 @@ export const LogDetailModal: React.FC<LogDetailModalProps> = ({
             </span>
             <div>
               <h3 className="text-sm sm:text-base font-bold text-foreground">
-                {isEn ? "Education Log Details" : "تفاصيل سجل النظام التعليمي"}
+                {isEn ? "Education Log Details" : "تفاصيل العملية"}
               </h3>
               <p className="text-[11px] text-muted-foreground ">
                 {isEn ? `Log ID: ${selectedLog.id}` : `معرف السجل: ${selectedLog.id}`}

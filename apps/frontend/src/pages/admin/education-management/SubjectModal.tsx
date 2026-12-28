@@ -72,7 +72,7 @@ export const SubjectModal: React.FC<SubjectModalProps> = ({
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
               }
-              placeholder={t("education.subjects.descPlaceholder", isEn ? "Brief description of the subject..." : "وصف مختصر للمادة التعليمية...")}
+              placeholder={t("education.subjects.descPlaceholder", isEn ? "Brief description of the subject..." : "وصف مختصر للمادة...")}
             />
           </div>
           <div className="space-y-1">
@@ -94,7 +94,7 @@ export const SubjectModal: React.FC<SubjectModalProps> = ({
               placeholder={t("education.subjects.pricePlaceholder", "0.00")}
             />
             <p className="text-[11px] text-muted-foreground">
-              {t("education.subjects.priceHint", isEn ? "Base payment option for the subject (session rate / designated fee)" : "خيار الدفع الأساسي للمادة (سعر الحصة / الرسوم المقررة)")}
+              {t("education.subjects.priceHint", isEn ? "Base payment option for the subject (session rate / designated fee)" : "خيار الدفع الأساسي للمادة (سعر الحصة أو الرسوم)")}
             </p>
           </div>
         </div>

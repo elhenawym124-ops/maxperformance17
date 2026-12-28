@@ -105,7 +105,7 @@ export const EducationDetailDrawer: React.FC<EducationDetailDrawerProps> = ({
       />
     );
   } else if (drawer.type === "teacher") {
-    // Respect user rules: "Instructors" in English, "المهندسين" in Arabic
+    // Respect user rules: "Instructors" in English, "المدرسين" in Arabic
     content = (
       <TeacherDrawerContent
         teacher={teachers.find((t) => t.id === drawer.id)}

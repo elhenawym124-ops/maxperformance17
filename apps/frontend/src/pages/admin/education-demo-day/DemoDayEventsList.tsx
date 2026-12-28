@@ -103,12 +103,12 @@ export function DemoDayEventsList({
           <h4 className="text-sm font-bold text-foreground">
             {hasFilters
               ? isEn ? "No sessions match these filters" : "مفيش جلسات مطابقة للفلتر"
-              : isEn ? "No Demo Day sessions yet" : "لسه مفيش جلسات ديمو داي"}
+              : isEn ? "No Demo Day sessions yet" : "لا توجد جلسات"}
           </h4>
           <p className="text-xs text-muted-foreground">
             {hasFilters
               ? isEn ? "Clear the filters to see every session." : "امسح الفلتر لعرض كل الجلسات."
-              : isEn ? "Schedule the first open day to start collecting leads." : "جدول أول يوم تجريبي وابدأ تجميع العملاء المحتملين."}
+              : null}
           </p>
         </div>
         <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
@@ -129,7 +129,7 @@ export function DemoDayEventsList({
               className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
             >
               <Plus className="w-3.5 h-3.5" />
-              {isEn ? "Schedule session" : "جدولة جلسة"}
+              {isEn ? "Add session" : "إضافة جلسة"}
             </button>
           )}
         </div>

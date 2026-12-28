@@ -20,7 +20,7 @@ export const getDrawerHeaderTitle = (type: DrawerTarget["type"], isEn: boolean) 
     case "student":
       return isEn ? "Student Details" : "ملف الطالب السريع";
     case "teacher":
-      return isEn ? "Instructor Details" : "ملف المهندس السريع";
+      return isEn ? "Instructor Details" : "ملف المدرس السريع";
     case "session":
       return isEn ? "Session Details" : "تفاصيل الحصة";
     case "enrollment":

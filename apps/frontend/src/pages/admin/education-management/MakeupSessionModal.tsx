@@ -175,7 +175,7 @@ export const MakeupSessionModal: React.FC<MakeupSessionModalProps> = ({
 
           <label className="space-y-1 block">
             <span className="text-[11px] font-medium text-muted-foreground">
-              {isEn ? "Topic (optional)" : "التوبيك (اختياري)"}
+              {isEn ? "Topic (optional)" : "الموضوع (اختياري)"}
             </span>
             <input
               type="text"

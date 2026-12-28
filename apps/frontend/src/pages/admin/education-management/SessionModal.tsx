@@ -202,7 +202,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
                     : "bg-card border-border text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {isEn ? "Group Session" : "حصة مجموعة دراسية"}
+                {isEn ? "Group Session" : "حصة مجموعة"}
               </button>
             </div>
           </div>

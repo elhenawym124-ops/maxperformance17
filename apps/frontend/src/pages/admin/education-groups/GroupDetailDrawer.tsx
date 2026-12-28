@@ -88,7 +88,7 @@ export function GroupDetailDrawer({
                   </div>
                   <h2 className="text-xl font-bold text-foreground">{activeGroup.name}</h2>
                   <p className="text-xs text-muted-foreground">
-                    {t("education.groups.instructor", isEn ? "Instructor" : "المعلم")}: <strong>{activeGroup.teacherName || (isEn ? "Unassigned" : "غير معين")}</strong> • {t("education.groups.schedule", isEn ? "Schedule" : "المواعيد")}:{" "}
+                    {t("education.groups.instructor", isEn ? "Instructor" : "المدرس")}: <strong>{activeGroup.teacherName || (isEn ? "Unassigned" : "غير معين")}</strong> • {t("education.groups.schedule", isEn ? "Schedule" : "المواعيد")}:{" "}
                     {Array.isArray(activeGroup.scheduleDays)
                       ? activeGroup.scheduleDays.map((d) => weekDays.find((wd) => wd.id === d)?.label || d).join(" • ")
                       : "…"}{" "}
@@ -117,7 +117,7 @@ export function GroupDetailDrawer({
                   }`}
                 >
                   <Users className="w-3.5 h-3.5" />
-                  {t("education.groups.tabMembers", isEn ? "Group Students" : "طلاب الجروب")} ({groupDetails?.members?.length || 0})
+                  {t("education.groups.tabMembers", isEn ? "Group Students" : "طلاب المجموعة")} ({groupDetails?.members?.length || 0})
                 </button>
 
                 <button
@@ -130,7 +130,7 @@ export function GroupDetailDrawer({
                   }`}
                 >
                   <UserCheck className="w-3.5 h-3.5" />
-                  {t("education.groups.tabAttendance", isEn ? "Sessions & Attendance" : "المحاضرات والحضور")} ({groupDetails?.sessions?.length || 0})
+                  {t("education.groups.tabAttendance", isEn ? "Sessions & Attendance" : "الحضور")} ({groupDetails?.sessions?.length || 0})
                 </button>
 
                 <button

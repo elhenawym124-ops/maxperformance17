@@ -64,7 +64,7 @@ export function GroupCard({
                             ? t("education.groups.statusOpen", isEn ? "Open" : "مفتوح للتسجيل")
                             : group.status === "FULL"
                             ? t("education.groups.statusFull", isEn ? "Full" : "مكتمل")
-                            : group.status}
+                            : t(`education.statuses.${group.status}`, group.status)}
                         </span>
                       </div>
                       <h3 className="text-base font-bold text-foreground leading-snug">{group.name}</h3>
@@ -75,8 +75,8 @@ export function GroupCard({
                         type="button"
                         onClick={() => handleGenerateSessions(group)}
                         className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                        aria-label={isEn ? "Generate Sessions" : "توليد الحصص"}
-                        title={isEn ? "Generate Sessions" : "توليد الحصص المجدولة للمجموعة"}
+                        aria-label={isEn ? "Generate Sessions" : "إنشاء الحصص"}
+                        title={isEn ? "Generate Sessions" : "إنشاء الحصص المجدولة للمجموعة"}
                       >
                         <Calendar className="w-3.5 h-3.5" />
                       </button>
@@ -104,7 +104,7 @@ export function GroupCard({
                     {enableSubjects && (
                       <span className="inline-flex items-center gap-1 bg-primary/5 text-primary px-2 py-0.5 rounded-md font-medium">
                         <BookOpen className="w-3 h-3" />
-                        {group.subjectName || (isEn ? "Subject" : "مادة دراسية")}
+                        {group.subjectName || (isEn ? "Subject" : "مادة")}
                       </span>
                     )}
                     {group.teacherName && (
@@ -134,7 +134,7 @@ export function GroupCard({
                             {weekDays.find((wd) => wd.id === slot.dayOfWeek)?.label || slot.dayOfWeek}
                           </span>
                           <span className="font-mono text-foreground font-semibold" dir="ltr">
-                            {slot.startTime} - {slot.endTime}
+                            <span dir="ltr">{slot.startTime} - {slot.endTime}</span>
                           </span>
                         </div>
                       ))}
@@ -161,7 +161,7 @@ export function GroupCard({
                           {t("education.groups.timeLabel", isEn ? "Time:" : "الموعد:")}
                         </span>
                         <span className="font-mono text-foreground font-semibold" dir="ltr">
-                          {group.startTime || "17:00"} - {group.endTime || "18:30"}
+                          <span dir="ltr">{group.startTime || "17:00"} - {group.endTime || "18:30"}</span>
                         </span>
                       </div>
                     </>

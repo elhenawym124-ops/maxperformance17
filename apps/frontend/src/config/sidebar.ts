@@ -1,3 +1,4 @@
+import { normalizeLegacyEduLabel } from "./educationLabels";
 import { WhatsAppIcon, TelegramIcon, FacebookIcon, InstagramIcon } from '../components/icons/brands';
 import { AlertTriangle, Archive, ArrowLeftRight, Award, BadgePercent, Ban, Banknote, BarChart3, Bell, BellPlus, BellRing, BookOpen, Bot, Box, Briefcase, Building, Building2, Calculator, Calendar, CalendarDays, CheckCircle2, HelpCircle, CircleUser, ClipboardCheck, ClipboardList, Clock, Coins, Columns3, Clapperboard, Cog, CreditCard, DollarSign, DoorOpen, Download, Eye, FileBarChart, FileText, Filter, FlaskConical, FolderOpen, FolderTree, Gift, GitBranch, Globe, GraduationCap, Grid3x3, Heart, Home, Dna, Image, Inbox, Key, LayoutDashboard, Lightbulb, LineChart, Link, ListChecks, ListOrdered, ListTree, MapPin, Megaphone, MessageSquare, Monitor, Paintbrush, Palette, Package, PackageCheck, Percent, Plus, PlugZap, Presentation, Printer, Radio, Receipt, RefreshCcw, Rocket, Ruler, ScanLine, Search, Send, Settings, Settings2, ShieldAlert, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Volume2, SquarePen, Star, Store, Table2, Tag, Target, Terminal, Ticket, TrendingUp, Trophy, Truck, Undo2, UserPlus, Users, Wallet, Wrench, XCircle, Zap, Radiation, Landmark, Stethoscope, Coffee, Sliders, Trash2, History, Factory, Layers } from 'lucide-react'
 import {
@@ -253,23 +254,6 @@ const EDUCATION_ICON_MAP: Record<string, any> = {
     MessageSquare,
 };
 
-const LEGACY_EDU_LABELS: Record<string, { ar: string; en: string; replaceAr: string; replaceEn: string }> = {
-    teachers: { ar: 'المهندسين', en: 'Instructors', replaceAr: 'المدرسين', replaceEn: 'Teachers' },
-    'teacher-schedule': { ar: 'جدول المهندسين', en: 'Instructor Schedule', replaceAr: 'جدول المدرسين', replaceEn: 'Teachers Schedule' },
-    'teacher-payments': { ar: 'مرتبات المهندسين', en: 'Instructor Payments', replaceAr: 'مرتبات المدرسين', replaceEn: 'Teachers Payments' },
-    settings: { ar: 'إعدادات وتخصيص السكاشن', en: 'Sections & System Settings', replaceAr: 'إعدادات النظام', replaceEn: 'Education Settings' },
-};
-
-const normalizeLegacyEduLabel = (tabId: string, isEn: boolean, rawValue?: string | null): string | null => {
-    const trimmed = typeof rawValue === 'string' ? rawValue.trim() : '';
-    if (!trimmed) return null;
-    const legacy = LEGACY_EDU_LABELS[tabId.toLowerCase()];
-    if (!legacy) return trimmed;
-    if (isEn && trimmed === legacy.en) return legacy.replaceEn;
-    if (!isEn && trimmed === legacy.ar) return legacy.replaceAr;
-    return trimmed;
-};
-
 interface EducationTabDef {
     id: string;
     to: string;
@@ -290,10 +274,10 @@ type EducationMenuGroup = "today" | "students" | "academic" | "finance" | "growt
 const EDUCATION_MENU_GROUPS: Array<{ id: EducationMenuGroup; ar: string; en: string }> = [
     { id: "today", ar: "اليوم", en: "Today" },
     { id: "students", ar: "الطلاب", en: "Students" },
-    { id: "academic", ar: "الأكاديمي", en: "Academics" },
-    { id: "finance", ar: "المالية", en: "Finance" },
+    { id: "academic", ar: "الدراسة", en: "Academics" },
+    { id: "finance", ar: "الحسابات", en: "Finance" },
     { id: "growth", ar: "التسويق والتقارير", en: "Marketing & reports" },
-    { id: "system", ar: "الإعدادات", en: "Settings" },
+    { id: "system", ar: "النظام", en: "System" },
 ];
 
 const EDUCATION_TAB_DEFS: EducationTabDef[] = [
@@ -301,13 +285,13 @@ const EDUCATION_TAB_DEFS: EducationTabDef[] = [
     { id: 'branches', to: '/admin/education/branches', itemId: 'education-branches', icon: Building2, i18nKey: 'sidebar.educationBranches', defaultFallbackAr: 'الفروع والقاعات', requiredPermissions: ['education.view', 'education.groups.view'], group: 'academic' },
     { id: 'subjects', to: '/admin/education/subjects', itemId: 'education-subjects', icon: BookOpen, i18nKey: 'sidebar.educationSubjects', defaultHidden: true, requiredPermissions: ['education.view', 'education.packages.manage'], group: 'academic' },
     { id: 'packages', to: '/admin/education/packages', itemId: 'education-packages', icon: Gift, i18nKey: 'sidebar.educationPackages', requiredPermissions: ['education.view', 'education.packages.manage'], group: 'academic' },
-    { id: 'groups', to: '/admin/education/groups', itemId: 'education-groups', icon: Users, i18nKey: 'sidebar.educationGroups', defaultFallbackAr: 'المجموعات الدراسية (الجروبات)', requiredPermissions: ['education.view', 'education.groups.view'], group: 'academic' },
+    { id: 'groups', to: '/admin/education/groups', itemId: 'education-groups', icon: Users, i18nKey: 'sidebar.educationGroups', defaultFallbackAr: 'المجموعات', requiredPermissions: ['education.view', 'education.groups.view'], group: 'academic' },
     { id: 'rooms-live', to: '/admin/education/rooms', itemId: 'education-rooms-live', icon: DoorOpen, i18nKey: 'sidebar.educationRoomsLive', defaultFallbackAr: 'القاعات الآن', requiredPermissions: ['education.view', 'education.groups.view'], group: 'today' },
     { id: 'students', to: '/admin/education/students', itemId: 'education-students', icon: Users, i18nKey: 'sidebar.educationStudents', requiredPermissions: ['education.view', 'education.students.view'], group: 'students' },
     { id: 'teachers', to: '/admin/education/teachers', itemId: 'education-teachers', icon: GraduationCap, i18nKey: 'sidebar.educationTeachers', requiredPermissions: ['education.view', 'education.teachers.manage'], group: 'academic' },
     { id: 'enrollments', to: '/admin/education/enrollments', itemId: 'education-enrollments', icon: Layers, i18nKey: 'sidebar.educationEnrollments', requiredPermissions: ['education.view', 'education.financials.view', 'education.students.view'], group: 'students' },
     { id: 'exams', to: '/admin/education/exams', itemId: 'education-exams', icon: Award, i18nKey: 'sidebar.educationExams', defaultFallbackAr: 'الامتحانات والشهادات', requiredPermissions: ['education.view'], group: 'students' },
-    { id: 'payments', to: '/admin/education/payments', itemId: 'education-payments', icon: CreditCard, i18nKey: 'sidebar.educationPayments', defaultFallbackAr: 'المدفوعات والتحصيل', requiredPermissions: ['education.financials.view', 'education.financials.collect'], group: 'finance' },
+    { id: 'payments', to: '/admin/education/payments', itemId: 'education-payments', icon: CreditCard, i18nKey: 'sidebar.educationPayments', defaultFallbackAr: 'المدفوعات', requiredPermissions: ['education.financials.view', 'education.financials.collect'], group: 'finance' },
     { id: 'teacher-payments', to: '/admin/education/teacher-payments', itemId: 'education-teacher-payments', icon: DollarSign, i18nKey: 'sidebar.educationTeacherPayments', requiredPermissions: ['education.financials.view'], group: 'finance' },
     { id: 'sessions', to: '/admin/education/sessions', itemId: 'education-sessions', icon: Clock, i18nKey: 'sidebar.educationSessions', requiredPermissions: ['education.view', 'education.sessions.manage'], group: 'academic' },
     { id: 'calendar', to: '/admin/education/calendar', itemId: 'education-calendar', icon: CalendarDays, i18nKey: 'sidebar.educationCalendar', requiredPermissions: ['education.view'], group: 'today' },
@@ -315,7 +299,7 @@ const EDUCATION_TAB_DEFS: EducationTabDef[] = [
     { id: 'coupons', to: '/admin/education/coupons', itemId: 'education-coupons', icon: Tag, i18nKey: 'sidebar.educationCoupons', defaultFallbackAr: 'أكواد الخصم', requiredPermissions: ['education.financials.view', 'education.financials.collect'], group: 'growth' },
     // flows left the menu 2026-12-28: what it saves drives no message; the route stays for old links.
     { id: 'funnel', to: '/admin/education/funnel', itemId: 'education-funnel', icon: Megaphone, i18nKey: 'sidebar.educationFunnel', requiredPermissions: ['education.view', 'education.reports.view'], group: 'growth' },
-    { id: 'reports', to: '/admin/education/reports', itemId: 'education-reports', icon: BarChart3, i18nKey: 'sidebar.educationReports', defaultFallbackAr: 'التقارير وتحليل الحملات', requiredPermissions: ['education.view', 'education.reports.view'], group: 'growth' },
+    { id: 'reports', to: '/admin/education/reports', itemId: 'education-reports', icon: BarChart3, i18nKey: 'sidebar.educationReports', defaultFallbackAr: 'التقارير', requiredPermissions: ['education.view', 'education.reports.view'], group: 'growth' },
     {
         id: 'settings',
         to: '/admin/education/settings',
@@ -334,7 +318,7 @@ const EDUCATION_TAB_DEFS: EducationTabDef[] = [
         itemId: 'education-logs',
         icon: History,
         i18nKey: 'sidebar.educationLogs',
-        defaultFallbackAr: 'سجلات النظام التعليمي',
+        defaultFallbackAr: 'سجل النشاط',
         group: 'system',
         locked: true,
         requiredRoles: ['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER'],

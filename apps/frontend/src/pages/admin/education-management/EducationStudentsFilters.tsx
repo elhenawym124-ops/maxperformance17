@@ -123,6 +123,57 @@ export const EducationStudentsFilters: React.FC<EducationStudentsFiltersProps> =
     });
   }
 
+  // Beside the search on wide screens, inside the filter panel on small ones.
+  const quickFilters = (
+    <>
+        <label className="block space-y-1 lg:min-w-[132px]">
+          <span className="text-[11px] text-muted-foreground lg:sr-only">{isEn ? "Status" : "الحالة"}</span>
+          <select
+            value={filters.status}
+            onChange={(e) => onFilterChange({ status: e.target.value })}
+            className={selectClass}
+            aria-label={isEn ? "Status Filter" : "فلتر الحالة"}
+          >
+            <option value="all">{isEn ? "All Statuses" : "جميع الحالات"}</option>
+            <option value="active">{isEn ? "Active Only" : "نشط فقط"}</option>
+            <option value="inactive">{isEn ? "Inactive Only" : "معطل فقط"}</option>
+          </select>
+        </label>
+
+        <label className="block space-y-1 lg:min-w-[140px]">
+          <span className="text-[11px] text-muted-foreground lg:sr-only">{isEn ? "Grade" : "الصف"}</span>
+          <select
+            value={filters.grade}
+            onChange={(e) => onFilterChange({ grade: e.target.value })}
+            className={selectClass}
+            aria-label={isEn ? "Grade Filter" : "فلتر الصف"}
+          >
+            <option value="">{isEn ? "All Grades" : "جميع الصفوف"}</option>
+            {gradesList.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block space-y-1 lg:min-w-[150px]">
+          <span className="text-[11px] text-muted-foreground lg:sr-only">{isEn ? "Payment status" : "حالة السداد"}</span>
+          <select
+            value={filters.paymentState || "all"}
+            onChange={(e) => onFilterChange({ paymentState: e.target.value })}
+            className={selectClass}
+            aria-label={isEn ? "Payment Status Filter" : "فلتر حالة السداد"}
+          >
+            <option value="all">{isEn ? "All Payment Statuses" : "كل حالات السداد"}</option>
+            <option value="paid">{isEn ? "Fully Paid" : "مدفوع بالكامل"}</option>
+            <option value="partial">{isEn ? "Partially Paid" : "مدفوع جزئياً"}</option>
+            <option value="overdue">{isEn ? "Unpaid" : "غير مدفوع"}</option>
+          </select>
+        </label>
+    </>
+  );
+
   return (
     <>
       <div className="space-y-3 p-3 sm:p-4" dir={isEn ? "ltr" : "rtl"}>
@@ -135,8 +186,8 @@ export const EducationStudentsFilters: React.FC<EducationStudentsFiltersProps> =
         )}
 
         {/* Search + Quick Filters */}
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 lg:flex-1">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
@@ -151,71 +202,21 @@ export const EducationStudentsFilters: React.FC<EducationStudentsFiltersProps> =
             />
           </div>
 
-          <div className="-mx-1 flex min-w-0 items-center gap-2 px-1 pb-0.5 lg:mx-0 lg:flex-none lg:px-0 lg:pb-0">
-            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto no-scrollbar lg:overflow-visible">
-            <label className="min-w-[132px]">
-              <span className="sr-only">{isEn ? "Status" : "الحالة"}</span>
-              <select
-                value={filters.status}
-                onChange={(e) => onFilterChange({ status: e.target.value })}
-                className={selectClass}
-                aria-label={isEn ? "Status Filter" : "فلتر الحالة"}
-              >
-                <option value="all">{isEn ? "All Statuses" : "جميع الحالات"}</option>
-                <option value="active">{isEn ? "Active Only" : "نشط فقط"}</option>
-                <option value="inactive">{isEn ? "Inactive Only" : "معطل فقط"}</option>
-              </select>
-            </label>
-
-            <label className="min-w-[140px]">
-              <span className="sr-only">{isEn ? "Grade" : "الصف"}</span>
-              <select
-                value={filters.grade}
-                onChange={(e) => onFilterChange({ grade: e.target.value })}
-                className={selectClass}
-                aria-label={isEn ? "Grade Filter" : "فلتر الصف"}
-              >
-                <option value="">{isEn ? "All Grades" : "جميع الصفوف"}</option>
-                {gradesList.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="min-w-[150px]">
-              <span className="sr-only">{isEn ? "Payment status" : "حالة السداد"}</span>
-              <select
-                value={filters.paymentState || "all"}
-                onChange={(e) => onFilterChange({ paymentState: e.target.value })}
-                className={selectClass}
-                aria-label={isEn ? "Payment Status Filter" : "فلتر حالة السداد"}
-              >
-                <option value="all">{isEn ? "All Payment Statuses" : "كل حالات السداد"}</option>
-                <option value="paid">{isEn ? "Fully Paid" : "مدفوع بالكامل"}</option>
-                <option value="partial">{isEn ? "Partially Paid" : "مدفوع جزئياً"}</option>
-                <option value="overdue">{isEn ? "Unpaid" : "غير مدفوع"}</option>
-              </select>
-            </label>
-
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setAdvancedOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-              aria-expanded={advancedOpen}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{isEn ? "Filters" : "فلاتر"}</span>
-              {chips.length > 0 && (
-                <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                  {chips.length}
-                </span>
-              )}
-            </button>
-          </div>
+          <div className="hidden items-center gap-2 lg:flex">{quickFilters}</div>
+          <button
+            type="button"
+            onClick={() => setAdvancedOpen(true)}
+            className="inline-flex shrink-0 items-center gap-1.5 h-10 rounded-lg border border-border/80 bg-background px-3 lg:h-auto lg:py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            aria-expanded={advancedOpen}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>{isEn ? "Filters" : "فلترة"}</span>
+            {chips.length > 0 && (
+              <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                {chips.length}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Active Advanced Filter Chips */}
@@ -275,6 +276,7 @@ export const EducationStudentsFilters: React.FC<EducationStudentsFiltersProps> =
             </header>
 
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
+              <div className="space-y-3 lg:hidden">{quickFilters}</div>
               <label className="block space-y-1">
                 <span className="text-[11px] text-muted-foreground">
                   {enableSubjects ? (isEn ? "Subject" : "المادة") : (isEn ? "Package" : "الباقة")}
@@ -298,9 +300,9 @@ export const EducationStudentsFilters: React.FC<EducationStudentsFiltersProps> =
                     value={filters.packageId}
                     onChange={(e) => onFilterChange({ packageId: e.target.value })}
                     className={selectClass}
-                    aria-label={isEn ? "Package Filter" : "فلتر الكورس/الباقة"}
+                    aria-label={isEn ? "Package Filter" : "الباقة"}
                   >
-                    <option value="">{isEn ? "All Packages" : "جميع الباقات والكورسات"}</option>
+                    <option value="">{isEn ? "All Packages" : "كل الباقات"}</option>
                     {packages.map((pkg) => (
                       <option key={pkg.id} value={pkg.id}>
                         {pkg.name}

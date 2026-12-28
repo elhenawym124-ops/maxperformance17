@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import EducationCalendarPage from "../admin/EducationCalendarPage";
 
@@ -170,31 +170,32 @@ describe("EducationCalendarPage (Comprehensive Upgrades)", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
   it("renders page title, telemetry ribbons, and view switcher buttons", async () => {
     render(<EducationCalendarPage />);
 
-    expect(screen.getByText("جدول ومواعيد الحصص الأكاديمية")).toBeDefined();
-    expect(screen.getByText("شهري")).toBeDefined();
-    expect(screen.getByText("أسبوعي")).toBeDefined();
-    expect(screen.getByText("أجندة")).toBeDefined();
-    expect(screen.getByText("حجز حصة جديدة")).toBeDefined();
+    expect(screen.getByText("sidebar.educationCalendar")).toBeDefined();
+    expect(screen.getByText("شهر")).toBeDefined();
+    expect(screen.getByText("أسبوع")).toBeDefined();
+    expect(screen.getByText("قائمة")).toBeDefined();
+    expect(screen.getByText("إضافة حصة")).toBeDefined();
 
     await waitFor(() => {
-      expect(screen.getByText("إجمالي الحصص المعروضة")).toBeDefined();
+      expect(screen.getByText("الكل")).toBeDefined();
     });
   });
 
-  it("switches view mode to 'أجندة' and displays grouped session items", async () => {
+  it("switches view mode to 'قائمة' and displays grouped session items", async () => {
     render(<EducationCalendarPage />);
 
     await waitFor(() => {
-      expect(screen.queryByText("جارٍ تحميل وتحديث الحصص الأكاديمية...")).toBeNull();
+      expect(screen.queryByText("جارٍ تحميل وتحديث الحصص...")).toBeNull();
     });
 
-    const agendaBtn = screen.getByText("أجندة");
+    const agendaBtn = screen.getByText("قائمة");
     fireEvent.click(agendaBtn);
 
     await waitFor(() => {
@@ -203,25 +204,25 @@ describe("EducationCalendarPage (Comprehensive Upgrades)", () => {
     });
   });
 
-  it("switches view mode to 'أسبوعي' and renders week days", async () => {
+  it("switches view mode to 'أسبوع' and renders week days", async () => {
     render(<EducationCalendarPage />);
 
     await waitFor(() => {
-      expect(screen.queryByText("جارٍ تحميل وتحديث الحصص الأكاديمية...")).toBeNull();
+      expect(screen.queryByText("جارٍ تحميل وتحديث الحصص...")).toBeNull();
     });
 
-    const weekBtn = screen.getByText("أسبوعي");
+    const weekBtn = screen.getByText("أسبوع");
     fireEvent.click(weekBtn);
 
-    expect(screen.getByText("الأسبوع السابق")).toBeDefined();
-    expect(screen.getByText("الأسبوع التالي")).toBeDefined();
+    expect(screen.getByLabelText("الأسبوع السابق")).toBeDefined();
+    expect(screen.getByLabelText("الأسبوع التالي")).toBeDefined();
   });
 
   it("opens Day Overview modal when '+1 المزيد' is clicked on day with >3 sessions", async () => {
     render(<EducationCalendarPage />);
 
     await waitFor(() => {
-      expect(screen.queryByText("جارٍ تحميل وتحديث الحصص الأكاديمية...")).toBeNull();
+      expect(screen.queryByText("جارٍ تحميل وتحديث الحصص...")).toBeNull();
     });
 
     // In mockSessions there are 4 sessions today, so '+1 المزيد' must appear!
@@ -240,14 +241,14 @@ describe("EducationCalendarPage (Comprehensive Upgrades)", () => {
     render(<EducationCalendarPage />);
 
     await waitFor(() => {
-      expect(screen.queryByText("جارٍ تحميل وتحديث الحصص الأكاديمية...")).toBeNull();
+      expect(screen.queryByText("جارٍ تحميل وتحديث الحصص...")).toBeNull();
     });
 
-    const searchInput = screen.getByPlaceholderText("بحث بالطالب، المهندس، المادة، الموضوع...");
+    const searchInput = screen.getByPlaceholderText("طالب، مدرس، مجموعة أو موضوع");
     fireEvent.change(searchInput, { target: { value: "فيجما" } });
 
     // Switch to agenda to inspect filtered list
-    fireEvent.click(screen.getByText("أجندة"));
+    fireEvent.click(screen.getByText("قائمة"));
 
     await waitFor(() => {
       expect(screen.getByText("أساسيات فيجما")).toBeDefined();
@@ -255,10 +256,10 @@ describe("EducationCalendarPage (Comprehensive Upgrades)", () => {
     });
   });
 
-  it("opens SessionModal when clicking 'حجز حصة جديدة'", async () => {
+  it("opens SessionModal when clicking 'إضافة حصة'", async () => {
     render(<EducationCalendarPage />);
 
-    const addBtn = screen.getByText("حجز حصة جديدة");
+    const addBtn = screen.getByText("إضافة حصة");
     fireEvent.click(addBtn);
 
     await waitFor(() => {

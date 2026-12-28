@@ -56,7 +56,7 @@ export function EducationSectionRow({
 
   return (
     <div
-      className={`flex flex-col xl:flex-row xl:items-center gap-2 xl:gap-3 py-2.5 transition-colors ${
+      className={`flex flex-wrap items-center gap-2 py-2 sm:flex-nowrap xl:gap-3 transition-colors ${
         tab.visible ? "" : "opacity-55"
       } ${dragging ? "opacity-40" : ""} ${over ? "ring-2 ring-primary/40 ring-inset rounded-lg" : ""}`}
       data-testid={`education-section-row-${tab.id}`}
@@ -101,7 +101,7 @@ export function EducationSectionRow({
         >
           <GripVertical className="w-3.5 h-3.5" aria-hidden="true" />
         </span>
-        <span className="w-6 text-center text-[10px] text-muted-foreground tabular-nums">
+        <span className="hidden w-6 text-center text-[10px] sm:inline text-muted-foreground tabular-nums">
           #{index + 1}
         </span>
         <Icon
@@ -111,7 +111,7 @@ export function EducationSectionRow({
       </div>
 
       {/* Current label */}
-      <div className="flex items-center gap-1.5 min-w-0 xl:w-40 shrink-0">
+      <div className="hidden min-w-0 shrink-0 items-center gap-1.5 md:flex md:w-32 xl:w-40">
         <span className="text-xs font-semibold text-foreground truncate" title={currentLabel}>
           {currentLabel}
         </span>
@@ -131,7 +131,7 @@ export function EducationSectionRow({
       </div>
 
       {/* AR / EN label editors */}
-      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
+      <div className="flex min-w-0 flex-1 flex-wrap gap-2 sm:grid sm:grid-cols-2">
         <input
           type="text"
           value={tab.labelAr}
@@ -140,9 +140,9 @@ export function EducationSectionRow({
           title={`${isEn ? "Default" : "الأصل"}: ${tab.defaultLabelAr}`}
           maxLength={60}
           aria-label={`${currentLabel} - ${isEn ? "Arabic label" : "الاسم بالعربية"}`}
-          className="w-full bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          className="min-w-0 flex-1 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
         />
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className={`flex min-w-0 items-center gap-1.5 ${enOpen ? "w-full sm:w-auto" : ""}`}>
           <input
             type="text"
             value={tab.labelEn}

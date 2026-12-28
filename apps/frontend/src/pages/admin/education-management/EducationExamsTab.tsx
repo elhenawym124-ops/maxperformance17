@@ -4,7 +4,6 @@ import {
   Award,
   CheckCircle2,
   Download,
-  FileText,
   Loader2,
   Plus,
   RefreshCw,
@@ -26,6 +25,9 @@ import {
   publishExamApi,
   saveExamResultsApi,
 } from "./api";
+import { EducationPageHeader } from "./EducationPageHeader";
+import { EducationStatStrip } from "./EducationStatStrip";
+import { EducationSegments } from "./EducationSegments";
 
 type ExamRow = {
   id: string;
@@ -48,22 +50,43 @@ type StudentRow = {
   certificateSerial?: string | null;
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  DRAFT: "مسودة",
-  PUBLISHED: "منشور",
-  CLOSED: "مغلق",
+const statusLabel = (status: string, isEn: boolean) => {
+  switch (status) {
+    case "DRAFT":
+      return isEn ? "Draft" : "مسودة";
+    case "PUBLISHED":
+      return isEn ? "Published" : "منشور";
+    case "CLOSED":
+      return isEn ? "Closed" : "مغلق";
+    default:
+      return status;
+  }
 };
 
-const TYPE_LABEL: Record<string, string> = {
-  QUIZ: "اختبار قصير",
-  EXAM: "امتحان",
-  ASSESSMENT: "تقييم",
+const typeLabel = (type: string, isEn: boolean) => {
+  switch (type) {
+    case "QUIZ":
+      return isEn ? "Quiz" : "اختبار قصير";
+    case "EXAM":
+      return isEn ? "Exam" : "امتحان";
+    case "ASSESSMENT":
+      return isEn ? "Assessment" : "تقييم";
+    default:
+      return type;
+  }
 };
 
-const CERT_TYPE_LABEL: Record<string, string> = {
-  LEVEL: "إتمام مستوى",
-  COURSE: "إتمام برنامج",
-  ACHIEVEMENT: "شهادة تقدير",
+const certTypeLabel = (type: string, isEn: boolean) => {
+  switch (type) {
+    case "LEVEL":
+      return isEn ? "Level completion" : "إتمام مستوى";
+    case "COURSE":
+      return isEn ? "Program completion" : "إتمام برنامج";
+    case "ACHIEVEMENT":
+      return isEn ? "Achievement" : "شهادة تقدير";
+    default:
+      return type;
+  }
 };
 
 const formatDate = (value?: string | null) => {
@@ -124,7 +147,7 @@ export function EducationExamsTab() {
       });
       setScores(next);
     } catch (err: any) {
-      toast.error(err.message || "فشل جلب الامتحان");
+      toast.error(err.message || (isEn ? "Failed to load exam" : "فشل جلب الامتحان"));
     }
   };
 
@@ -147,7 +170,7 @@ export function EducationExamsTab() {
       setForm({ title: "", type: "QUIZ", maxScore: 100, scheduledAt: "" });
       load();
     } catch (err: any) {
-      toast.error(err.message || "فشل إنشاء الامتحان");
+      toast.error(err.message || (isEn ? "Failed to create exam" : "فشل إنشاء الامتحان"));
     } finally {
       setCreating(false);
     }
@@ -165,7 +188,7 @@ export function EducationExamsTab() {
       await openExam(activeExam.exam);
       load();
     } catch (err: any) {
-      toast.error(err.message || "فشل حفظ الدرجات");
+      toast.error(err.message || (isEn ? "Failed to save grades" : "فشل حفظ الدرجات"));
     } finally {
       setSavingScores(false);
     }
@@ -180,7 +203,7 @@ export function EducationExamsTab() {
       await openExam(activeExam.exam);
       load();
     } catch (err: any) {
-      toast.error(err.message || "فشل نشر النتائج");
+      toast.error(err.message || (isEn ? "Failed to publish results" : "فشل نشر النتائج"));
     }
   };
 
@@ -192,7 +215,7 @@ export function EducationExamsTab() {
       await openExam(activeExam.exam);
       load();
     } catch (err: any) {
-      toast.error(err.message || "فشل إغلاق الامتحان");
+      toast.error(err.message || (isEn ? "Failed to close exam" : "فشل إغلاق الامتحان"));
     }
   };
 
@@ -204,7 +227,7 @@ export function EducationExamsTab() {
       if (activeExam?.exam.id === exam.id) setActiveExam(null);
       load();
     } catch (err: any) {
-      toast.error(err.message || "فشل حذف الامتحان");
+      toast.error(err.message || (isEn ? "Failed to delete exam" : "فشل حذف الامتحان"));
     }
   };
 
@@ -222,7 +245,7 @@ export function EducationExamsTab() {
       if (section === "certificates") load();
       if (activeExam) await openExam(activeExam.exam);
     } catch (err: any) {
-      toast.error(err.message || "فشل إصدار الشهادة");
+      toast.error(err.message || (isEn ? "Failed to issue certificate" : "فشل إصدار الشهادة"));
     }
   };
 
@@ -233,7 +256,7 @@ export function EducationExamsTab() {
       toast.success(isEn ? "Certificate deleted" : "تم حذف الشهادة");
       load();
     } catch (err: any) {
-      toast.error(err.message || "فشل حذف الشهادة");
+      toast.error(err.message || (isEn ? "Failed to delete certificate" : "فشل حذف الشهادة"));
     }
   };
 
@@ -246,168 +269,193 @@ export function EducationExamsTab() {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-lg border border-border/70 bg-card p-1">
-          {(["exams", "certificates"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setSection(key)}
-              className={`px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
-                section === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              {key === "exams"
-                ? (isEn ? "Exams & Grades" : "الامتحانات والدرجات")
-                : (isEn ? "Certificates" : "الشهادات")}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={load}
-            className="p-1.5 rounded-lg border border-border/70 text-muted-foreground hover:bg-muted"
-            aria-label={isEn ? "Refresh" : "تحديث"}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          </button>
-          {section === "exams" && (
+    <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
+      <EducationPageHeader
+        tab="exams"
+        count={section === "exams" ? exams.length : certificates.length}
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold"
+              onClick={load}
+              disabled={loading}
+              aria-label={isEn ? "Refresh" : "تحديث"}
+              title={isEn ? "Refresh" : "تحديث"}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 sm:h-9 sm:w-9"
             >
-              <Plus className="w-3.5 h-3.5" />
-              {isEn ? "New exam" : "امتحان جديد"}
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             </button>
-          )}
+            {section === "exams" ? (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] sm:h-9"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>{isEn ? "Add exam" : "إضافة امتحان"}</span>
+              </button>
+            ) : null}
+          </>
+        }
+      />
+
+      {error ? (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+          {error}
         </div>
-      </div>
+      ) : null}
 
-      {error && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">{error}</div>
-      )}
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        <div className="px-2.5 py-2 sm:px-3">
+          <EducationSegments<"exams" | "certificates">
+            label={isEn ? "Section" : "القسم"}
+            value={section}
+            onChange={setSection}
+            options={[
+              { value: "exams", label: isEn ? "Exams" : "الامتحانات" },
+              { value: "certificates", label: isEn ? "Certificates" : "الشهادات" },
+            ]}
+          />
+        </div>
 
-      {section === "exams" ? (
-        <>
-          <div className="grid grid-cols-3 gap-2.5">
-            {[
-              { label: isEn ? "Total exams" : "إجمالي الامتحانات", value: exams.length, tone: "text-foreground" },
-              { label: isEn ? "Drafts" : "مسودات", value: summary.draft, tone: "text-muted-foreground" },
-              { label: isEn ? "Published" : "منشورة", value: summary.published, tone: "text-success" },
-            ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-border/70 bg-card p-3">
-                <span className="text-[10px] text-muted-foreground">{item.label}</span>
-                <p className={`text-sm font-bold font-mono tabular-nums mt-1 ${item.tone}`}>{item.value}</p>
-              </div>
-            ))}
+        {section === "exams" ? (
+          <div className="border-t border-border/70">
+            <EducationStatStrip
+              items={[
+                { key: "draft", label: isEn ? "Drafts" : "مسودات", value: summary.draft },
+                { key: "published", label: isEn ? "Published" : "منشورة", value: summary.published, tone: "success" },
+              ]}
+            />
           </div>
+        ) : null}
 
-          <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
-            {loading ? (
-              <div className="p-6 flex items-center justify-center text-muted-foreground text-xs gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" /> {isEn ? "Loading..." : "جارٍ التحميل..."}
+        <div className="border-t border-border/70">
+          {section === "exams" ? (
+            loading ? (
+              <div className="flex items-center justify-center gap-2 p-8 text-xs text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                {isEn ? "Loading..." : "جارٍ التحميل..."}
               </div>
             ) : exams.length === 0 ? (
-              <div className="p-6 text-center text-xs text-muted-foreground">
-                <FileText className="w-5 h-5 mx-auto mb-2 opacity-60" />
-                {isEn ? "No exams yet" : "لا توجد امتحانات بعد"}
+              <div className="space-y-3 px-4 py-10 text-center">
+                <p className="text-xs text-muted-foreground">
+                  {isEn ? "No exams yet" : "لا توجد امتحانات بعد"}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(true)}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] sm:h-9"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>{isEn ? "Add exam" : "إضافة امتحان"}</span>
+                </button>
               </div>
             ) : (
-              <div className="divide-y divide-border/60">
+              <div className="divide-y divide-border/70">
                 {exams.map((exam) => (
-                  <div key={exam.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div
+                    key={exam.id}
+                    className="flex flex-col justify-between gap-2.5 p-3 transition-colors hover:bg-muted/20 sm:flex-row sm:items-center sm:px-4"
+                  >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-semibold text-foreground">{exam.title}</span>
-                        <span className="px-1.5 py-0.5 rounded border border-border/70 text-[10px] text-muted-foreground">
-                          {TYPE_LABEL[exam.type] || exam.type}
+                        <span className="rounded border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          {typeLabel(exam.type, isEn)}
                         </span>
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] ${
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
                             exam.status === "PUBLISHED"
-                              ? "bg-success/10 text-success border border-success/20"
+                              ? "border border-success/20 bg-success/10 text-success"
                               : exam.status === "CLOSED"
-                                ? "bg-muted text-muted-foreground"
-                                : "bg-warning/10 text-warning border border-warning/20"
+                              ? "bg-muted text-muted-foreground"
+                              : "border border-warning/20 bg-warning/10 text-warning"
                           }`}
                         >
-                          {STATUS_LABEL[exam.status] || exam.status}
+                          {statusLabel(exam.status, isEn)}
                         </span>
                       </div>
-                      <p className="text-[10px] text-muted-foreground mt-1 font-mono tabular-nums">
-                        {exam.maxScore} {isEn ? "pts" : "درجة"} · {exam.resultsCount || 0} {isEn ? "graded" : "مصحح"}
-                        {exam.scheduledAt ? ` · ${formatDate(exam.scheduledAt)}` : ""}
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        <span className="font-mono tabular-nums">{exam.maxScore}</span> {isEn ? "pts" : "درجة"} ·{" "}
+                        <span className="font-mono tabular-nums">{exam.resultsCount || 0}</span>{" "}
+                        {isEn ? "graded" : "مصحح"}
+                        {exam.scheduledAt ? (
+                          <>
+                            {" · "}
+                            <span className="font-mono tabular-nums">{formatDate(exam.scheduledAt)}</span>
+                          </>
+                        ) : null}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex shrink-0 items-center justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => openExam(exam)}
-                        className="px-2.5 py-1 rounded-lg border border-border/70 text-[11px] text-foreground hover:bg-muted"
+                        className="inline-flex h-10 items-center rounded-lg border border-border/70 px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:h-8 sm:px-2.5 sm:text-[11px]"
                       >
                         {isEn ? "Grades" : "الدرجات"}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteExam(exam)}
-                        className="p-1.5 rounded-lg border border-border/70 text-destructive hover:bg-destructive/10"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 text-destructive transition-colors hover:bg-destructive/10 sm:h-8 sm:w-8"
                         aria-label={isEn ? "Delete" : "حذف"}
+                        title={isEn ? "Delete" : "حذف"}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-        </>
-      ) : (
-        <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
-          {loading ? (
-            <div className="p-6 flex items-center justify-center text-muted-foreground text-xs gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> {isEn ? "Loading..." : "جارٍ التحميل..."}
+            )
+          ) : loading ? (
+            <div className="flex items-center justify-center gap-2 p-8 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              {isEn ? "Loading..." : "جارٍ التحميل..."}
             </div>
           ) : certificates.length === 0 ? (
-            <div className="p-6 text-center text-xs text-muted-foreground">
-              <Award className="w-5 h-5 mx-auto mb-2 opacity-60" />
-              {isEn ? "No certificates issued" : "لا توجد شهادات صادرة"}
+            <div className="px-4 py-10 text-center text-xs text-muted-foreground">
+              {isEn ? "No certificates yet" : "لا توجد شهادات بعد"}
             </div>
           ) : (
-            <div className="divide-y divide-border/60">
+            <div className="divide-y divide-border/70">
               {certificates.map((certificate) => (
-                <div key={certificate.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div
+                  key={certificate.id}
+                  className="flex flex-col justify-between gap-2.5 p-3 transition-colors hover:bg-muted/20 sm:flex-row sm:items-center sm:px-4"
+                >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-semibold text-foreground">{certificate.title}</span>
-                      <span className="px-1.5 py-0.5 rounded border border-border/70 text-[10px] text-muted-foreground">
-                        {CERT_TYPE_LABEL[certificate.type] || certificate.type}
+                      <span className="rounded border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        {certTypeLabel(certificate.type, isEn)}
                       </span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground mt-1 font-mono tabular-nums">
-                      {certificate.studentName || "…"} · {certificate.serialNumber} · {formatDate(certificate.issuedAt)}
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {certificate.studentName || "…"} ·{" "}
+                      <span className="font-mono tabular-nums">{certificate.serialNumber}</span> ·{" "}
+                      <span className="font-mono tabular-nums">{formatDate(certificate.issuedAt)}</span>
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex shrink-0 items-center justify-end gap-1.5">
                     <a
                       href={certificatePdfUrl(certificate.id)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border/70 text-[11px] text-foreground hover:bg-muted"
+                      className="inline-flex h-10 items-center gap-1 rounded-lg border border-border/70 px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:h-8 sm:px-2.5 sm:text-[11px]"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       PDF
                     </a>
                     <button
                       type="button"
                       onClick={() => handleDeleteCertificate(certificate)}
-                      className="p-1.5 rounded-lg border border-border/70 text-destructive hover:bg-destructive/10"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 text-destructive transition-colors hover:bg-destructive/10 sm:h-8 sm:w-8"
                       aria-label={isEn ? "Delete" : "حذف"}
+                      title={isEn ? "Delete" : "حذف"}
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -415,18 +463,20 @@ export function EducationExamsTab() {
             </div>
           )}
         </div>
-      )}
+      </div>
 
-      {createOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+      {createOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-md rounded-xl border border-border/70 bg-card p-4 space-y-3"
+            className="w-full max-w-md space-y-3 rounded-xl border border-border/70 bg-card p-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">{isEn ? "New exam" : "امتحان جديد"}</h3>
+              <h3 className="text-sm font-semibold text-foreground">
+                {isEn ? "Add exam" : "إضافة امتحان"}
+              </h3>
               <button type="button" onClick={() => setCreateOpen(false)} aria-label={isEn ? "Close" : "إغلاق"}>
-                <X className="w-4 h-4 text-muted-foreground" />
+                <X className="h-4 w-4 text-muted-foreground" />
               </button>
             </div>
             <label className="block text-[11px] text-muted-foreground">
@@ -445,9 +495,9 @@ export function EducationExamsTab() {
                   onChange={(e) => setForm({ ...form, type: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground"
                 >
-                  <option value="QUIZ">{TYPE_LABEL['QUIZ']}</option>
-                  <option value="EXAM">{TYPE_LABEL['EXAM']}</option>
-                  <option value="ASSESSMENT">{TYPE_LABEL['ASSESSMENT']}</option>
+                  <option value="QUIZ">{typeLabel("QUIZ", isEn)}</option>
+                  <option value="EXAM">{typeLabel("EXAM", isEn)}</option>
+                  <option value="ASSESSMENT">{typeLabel("ASSESSMENT", isEn)}</option>
                 </select>
               </label>
               <label className="block text-[11px] text-muted-foreground">
@@ -457,7 +507,7 @@ export function EducationExamsTab() {
                   min={1}
                   value={form.maxScore}
                   onChange={(e) => setForm({ ...form, maxScore: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground font-mono"
+                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 font-mono text-xs tabular-nums text-foreground"
                 />
               </label>
             </div>
@@ -467,52 +517,58 @@ export function EducationExamsTab() {
                 type="date"
                 value={form.scheduledAt}
                 onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground font-mono"
+                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 font-mono text-xs tabular-nums text-foreground"
               />
             </label>
             <button
               type="submit"
               disabled={creating}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-60"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
             >
-              {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+              {creating ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               {isEn ? "Create" : "إنشاء"}
             </button>
           </form>
         </div>
-      )}
+      ) : null}
 
-      {activeExam && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl border border-border/70 bg-card my-6">
-            <div className="px-4 py-3 border-b border-border/70 flex items-center justify-between gap-2">
+      {activeExam ? (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4">
+          <div className="my-6 w-full max-w-2xl rounded-xl border border-border/70 bg-card">
+            <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-foreground truncate">{activeExam.exam.title}</h3>
-                <p className="text-[10px] text-muted-foreground font-mono tabular-nums mt-0.5">
-                  {STATUS_LABEL[activeExam.exam.status] || activeExam.exam.status} · {activeExam.exam.maxScore}{" "}
-                  {isEn ? "pts" : "درجة"}
+                <h3 className="truncate text-sm font-semibold text-foreground">{activeExam.exam.title}</h3>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {statusLabel(activeExam.exam.status, isEn)} ·{" "}
+                  <span className="font-mono tabular-nums">{activeExam.exam.maxScore}</span> {isEn ? "pts" : "درجة"}
                 </p>
               </div>
               <button type="button" onClick={() => setActiveExam(null)} aria-label={isEn ? "Close" : "إغلاق"}>
-                <X className="w-4 h-4 text-muted-foreground" />
+                <X className="h-4 w-4 text-muted-foreground" />
               </button>
             </div>
 
-            <div className="divide-y divide-border/60 max-h-[55vh] overflow-y-auto">
+            <div className="max-h-[55vh] divide-y divide-border/70 overflow-y-auto">
               {activeExam.students.length === 0 ? (
-                <p className="p-4 text-[11px] text-muted-foreground">
-                  {isEn ? "No students in scope for this exam" : "لا يوجد طلاب مرتبطون بهذا الامتحان"}
+                <p className="p-4 text-xs text-muted-foreground">
+                  {isEn ? "No students linked to this exam" : "لا يوجد طلاب مرتبطون بهذا الامتحان"}
                 </p>
               ) : (
                 activeExam.students.map((student) => (
-                  <div key={student.studentId} className="px-4 py-2 flex items-center justify-between gap-2">
+                  <div key={student.studentId} className="flex items-center justify-between gap-2 px-4 py-2">
                     <div className="min-w-0">
-                      <span className="text-[11px] font-semibold text-foreground">{student.studentName}</span>
+                      <span className="text-xs font-semibold text-foreground">{student.studentName}</span>
                       {student.code ? (
-                        <span className="text-[10px] text-muted-foreground font-mono ms-2">{student.code}</span>
+                        <span className="ms-2 font-mono text-[10px] tabular-nums text-muted-foreground">
+                          {student.code}
+                        </span>
                       ) : null}
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <input
                         type="number"
                         min={0}
@@ -520,11 +576,13 @@ export function EducationExamsTab() {
                         value={scores[student.studentId] ?? ""}
                         onChange={(e) => setScores({ ...scores, [student.studentId]: e.target.value })}
                         placeholder="…"
-                        className="w-16 rounded-lg border border-border/70 bg-background px-2 py-1 text-[11px] text-foreground font-mono text-center"
+                        className="w-16 rounded-lg border border-border/70 bg-background px-2 py-1 text-center font-mono text-[11px] tabular-nums text-foreground"
                       />
-                      <span className="text-[10px] text-muted-foreground font-mono">/{activeExam.exam.maxScore}</span>
+                      <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                        /{activeExam.exam.maxScore}
+                      </span>
                       {student.grade ? (
-                        <span className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono text-foreground">
+                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">
                           {student.grade}
                         </span>
                       ) : null}
@@ -533,10 +591,10 @@ export function EducationExamsTab() {
                           href={certificatePdfUrl(student.certificateId)}
                           target="_blank"
                           rel="noreferrer"
-                          className="p-1 rounded border border-border/70 text-success"
+                          className="rounded border border-border/70 p-1 text-success"
                           aria-label={isEn ? "Certificate" : "الشهادة"}
                         >
-                          <Award className="w-3.5 h-3.5" />
+                          <Award className="h-3.5 w-3.5" />
                         </a>
                       ) : (
                         <button
@@ -549,10 +607,10 @@ export function EducationExamsTab() {
                               title: activeExam.exam.title,
                             })
                           }
-                          className="p-1 rounded border border-border/70 text-muted-foreground hover:bg-muted"
+                          className="rounded border border-border/70 p-1 text-muted-foreground hover:bg-muted"
                           aria-label={isEn ? "Issue certificate" : "إصدار شهادة"}
                         >
-                          <Award className="w-3.5 h-3.5" />
+                          <Award className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
@@ -561,43 +619,47 @@ export function EducationExamsTab() {
               )}
             </div>
 
-            <div className="px-4 py-3 border-t border-border/70 flex flex-wrap items-center justify-end gap-1.5">
+            <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-border/70 px-4 py-3">
               <button
                 type="button"
                 onClick={handleSaveScores}
                 disabled={savingScores || activeExam.exam.status === "CLOSED"}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/70 px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 sm:h-8 sm:text-[11px]"
               >
-                {savingScores ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                {savingScores ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
                 {isEn ? "Save grades" : "حفظ الدرجات"}
               </button>
-              {activeExam.exam.status !== "CLOSED" && (
+              {activeExam.exam.status !== "CLOSED" ? (
                 <>
                   <button
                     type="button"
                     onClick={handlePublish}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:h-8 sm:text-[11px]"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
                     {isEn ? "Publish" : "نشر النتائج"}
                   </button>
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 text-[11px] font-semibold text-muted-foreground hover:bg-muted"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/70 px-3 text-xs font-semibold text-muted-foreground hover:bg-muted sm:h-8 sm:text-[11px]"
                   >
                     {isEn ? "Close exam" : "إغلاق الامتحان"}
                   </button>
                 </>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
-      )}
+      ) : null}
 
-      {issueFor && (
-        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-xl border border-border/70 bg-card p-4 space-y-3">
+      {issueFor ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm space-y-3 rounded-xl border border-border/70 bg-card p-4">
             <h3 className="text-sm font-semibold text-foreground">
               {isEn ? "Issue certificate" : "إصدار شهادة"} - {issueFor.studentName}
             </h3>
@@ -608,30 +670,30 @@ export function EducationExamsTab() {
                 onChange={(e) => setIssueType(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground"
               >
-                <option value="ACHIEVEMENT">{CERT_TYPE_LABEL['ACHIEVEMENT']}</option>
-                <option value="LEVEL">{CERT_TYPE_LABEL['LEVEL']}</option>
-                <option value="COURSE">{CERT_TYPE_LABEL['COURSE']}</option>
+                <option value="ACHIEVEMENT">{certTypeLabel("ACHIEVEMENT", isEn)}</option>
+                <option value="LEVEL">{certTypeLabel("LEVEL", isEn)}</option>
+                <option value="COURSE">{certTypeLabel("COURSE", isEn)}</option>
               </select>
             </label>
-            <div className="flex items-center gap-2 justify-end">
+            <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIssueFor(null)}
-                className="px-3 py-1.5 rounded-lg border border-border/70 text-[11px] text-muted-foreground"
+                className="h-10 rounded-lg border border-border/70 px-3 text-xs text-muted-foreground hover:bg-muted sm:h-8 sm:text-[11px]"
               >
                 {isEn ? "Cancel" : "إلغاء"}
               </button>
               <button
                 type="button"
                 onClick={handleIssue}
-                className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold"
+                className="h-10 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:h-8 sm:text-[11px]"
               >
                 {isEn ? "Issue" : "إصدار"}
               </button>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

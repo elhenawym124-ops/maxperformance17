@@ -187,10 +187,10 @@ export function EducationBranchModal({
                     : "تعديل بيانات الفرع والقاعات"
                   : isEn
                   ? "Add New Branch & Classrooms"
-                  : "إضافة فرع ومقر تدريبي جديد"}
+                  : "إضافة فرع"}
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                {isEn ? "Manage branch location, contacts and training capacity" : "تعريف الموقع، بيانات التواصل، وقاعات ومعامل التدريب"}
+                {isEn ? "Manage branch location, contacts and training capacity" : "تعريف الموقع، بيانات التواصل، والقاعات"}
               </p>
             </div>
           </div>
@@ -217,20 +217,20 @@ export function EducationBranchModal({
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-primary" />
-              <span>{isEn ? "Basic Details" : "البيانات الأساسية للمقر"}</span>
+              <span>{isEn ? "Basic Details" : "بيانات الفرع"}</span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-foreground">
-                  {isEn ? "Branch Name" : "اسم الفرع / المقر"} <span className="text-destructive">*</span>
+                  {isEn ? "Branch Name" : "اسم الفرع"} <span className="text-destructive">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={isEn ? "e.g. City Center Campus" : "مثال: فرع مدينة نصر / المقر الرئيسي"}
+                  placeholder={isEn ? "e.g. City Center Campus" : "مثال: فرع مدينة نصر"}
                   className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
@@ -405,7 +405,7 @@ export function EducationBranchModal({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h4 className="text-xs font-bold text-foreground">
-                  {isEn ? "Classrooms & Labs" : "القاعات والمعامل التدريبية"}
+                  {isEn ? "Classrooms & Labs" : "القاعات"}
                 </h4>
                 <p className="text-[11px] text-muted-foreground">
                   {isEn ? "Define training rooms with their student capacities" : "تحديد القاعات التابعة للفرع مع السعة الاستيعابية لكل قاعة"}

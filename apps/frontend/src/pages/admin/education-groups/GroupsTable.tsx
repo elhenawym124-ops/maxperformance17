@@ -35,7 +35,7 @@ export function GroupsTable({
                 <tr>
                   <th className="py-3 px-4">{t("education.groups.colGroup", isEn ? "Code / Group Name" : "كود / اسم المجموعة")}</th>
                   {enableSubjects && <th className="py-3 px-4">{t("education.groups.colSubject", isEn ? "Subject" : "المادة")}</th>}
-                  <th className="py-3 px-4">{t("education.groups.colTeacher", isEn ? "Instructor" : "المعلم")}</th>
+                  <th className="py-3 px-4">{t("education.groups.colTeacher", isEn ? "Instructor" : "المدرس")}</th>
                   <th className="py-3 px-4">{t("education.groups.colSchedule", isEn ? "Schedule" : "المواعيد الثابتة")}</th>
                   <th className="py-3 px-4">{t("education.groups.colOccupancy", isEn ? "Occupancy" : "الإشغال")}</th>
                   <th className="py-3 px-4">{t("education.groups.colStatus", isEn ? "Status" : "الحالة")}</th>
@@ -97,7 +97,7 @@ export function GroupsTable({
                           ? (isEn ? "Open" : "مفتوح")
                           : g.status === "FULL"
                           ? (isEn ? "Full" : "مكتمل")
-                          : g.status}
+                          : t(`education.statuses.${g.status}`, g.status)}
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -113,8 +113,8 @@ export function GroupsTable({
                           type="button"
                           onClick={() => handleGenerateSessions(g)}
                           className="p-1.5 text-muted-foreground hover:text-primary rounded-lg"
-                          aria-label={isEn ? "Generate Sessions" : "توليد الحصص"}
-                          title={isEn ? "Generate Sessions" : "توليد الحصص المجدولة للمجموعة"}
+                          aria-label={isEn ? "Generate Sessions" : "إنشاء الحصص"}
+                          title={isEn ? "Generate Sessions" : "إنشاء الحصص المجدولة للمجموعة"}
                         >
                           <Calendar className="w-3.5 h-3.5" />
                         </button>

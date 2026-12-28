@@ -166,7 +166,7 @@ export const TABS: { id: TabId; label: string; icon: React.ComponentType<{ class
   { id: "dashboard", label: "لوحة التحكم", icon: BarChart3 },
   { id: "subjects", label: "المواد", icon: BookOpen },
   { id: "packages", label: "الباقات", icon: Gift },
-  { id: "groups", label: "المجموعات (الجروبات)", icon: Users },
+  { id: "groups", label: "المجموعات", icon: Users },
   { id: "students", label: "الطلاب", icon: Users },
   { id: "teachers", label: "المدرسين", icon: GraduationCap },
   { id: "enrollments", label: "الاشتراكات", icon: Layers },
@@ -174,7 +174,7 @@ export const TABS: { id: TabId; label: string; icon: React.ComponentType<{ class
   { id: "exams", label: "الامتحانات والشهادات", icon: Award },
   { id: "demo-day", label: "الديمو داي", icon: Presentation },
   { id: "settings", label: "الإعدادات", icon: Settings },
-  { id: "logs", label: "سجلات النظام التعليمي", icon: History },
+  { id: "logs", label: "سجل النشاط", icon: History },
 ];
 
 export interface EducationLogItem {

@@ -26,7 +26,7 @@ export const useEducationCalendar = () => {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   // View & Date State
-  const [viewMode, setViewMode] = useState<ViewMode>("month");
+  const [viewMode, setViewMode] = useState<ViewMode>(() => (window.matchMedia?.("(max-width: 639px)").matches ? "agenda" : "month"));
   const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth());
   const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
   const [currentWeekAnchor, setCurrentWeekAnchor] = useState<Date>(() => new Date());
@@ -153,9 +153,8 @@ export const useEducationCalendar = () => {
   }, []);
 
   // Filtered Sessions
-  const filteredSessions = useMemo(() => {
+  const statusFreeSessions = useMemo(() => {
     return sessions.filter((s: EducationSession) => {
-      if (statusFilter && s.status !== statusFilter) return false;
       if (teacherFilter && s.teacherId !== teacherFilter && (s.teacher as any)?.id !== teacherFilter) return false;
       if (subjectFilter && s.subjectId !== subjectFilter && (s.subject as any)?.id !== subjectFilter) return false;
       if (searchQuery.trim()) {
@@ -177,7 +176,12 @@ export const useEducationCalendar = () => {
       }
       return true;
     });
-  }, [sessions, statusFilter, teacherFilter, subjectFilter, searchQuery]);
+  }, [sessions, teacherFilter, subjectFilter, searchQuery]);
+
+  const filteredSessions = useMemo(
+    () => (statusFilter ? statusFreeSessions.filter((s) => s.status === statusFilter) : statusFreeSessions),
+    [statusFreeSessions, statusFilter]
+  );
 
   // Operational Actions (Confirm, Cancel, Save)
   const handleConfirmSession = async (id: string, actualDuration?: number) => {
@@ -205,7 +209,7 @@ export const useEducationCalendar = () => {
   };
 
   const handleCancelSession = async (id: string) => {
-    if (!window.confirm(isEn ? "Are you sure you want to cancel this academic session?" : "هل أنت متأكد من رغبتك في إلغاء هذه الحصة الأكاديمية؟")) return;
+    if (!window.confirm(isEn ? "Are you sure you want to cancel this academic session?" : "هل أنت متأكد من رغبتك في إلغاء هذه الحصة؟")) return;
     setActionLoading(id);
     try {
       const res = await fetch(api(`sessions/${id}/cancel`), {
@@ -287,8 +291,8 @@ export const useEducationCalendar = () => {
   // Agenda Groups Calculation
   const agendaGroups = useMemo(() => {
     const map = new Map<string, EducationSession[]>();
-    // Sort chronologically
-    const sorted = [...filteredSessions].sort(
+    const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
+    const sorted = filteredSessions.filter((s) => toLocalDateStr(s.scheduledAt).startsWith(monthPrefix)).sort(
       (a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()
     );
 
@@ -311,25 +315,21 @@ export const useEducationCalendar = () => {
         sessions: daySessions,
       };
     });
-  }, [filteredSessions, todayStr]);
+  }, [filteredSessions, todayStr, currentMonth, currentYear]);
 
-  // Statistics
-  const stats = useMemo(() => {
-    const total = filteredSessions.length;
-    const confirmed = filteredSessions.filter((s: EducationSession) => s.status === "CONFIRMED").length;
-    const scheduled = filteredSessions.filter((s: EducationSession) => s.status === "SCHEDULED").length;
-    const cancelled = filteredSessions.filter((s: EducationSession) => s.status === "CANCELLED").length;
-    return { total, confirmed, scheduled, cancelled };
-  }, [filteredSessions]);
-
-  const hasActiveFilters = Boolean(searchQuery || teacherFilter || statusFilter || subjectFilter);
-
-  const resetFilters = () => {
-    setSearchQuery("");
-    setTeacherFilter("");
-    setStatusFilter("");
-    setSubjectFilter("");
-  };
+  // The query also brings a week on each side of the month; those days are not counted.
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { "": 0 };
+    const inView = new Set(viewMode === "week" ? weekDays.map((d) => d.dateStr) : []);
+    const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
+    statusFreeSessions.forEach((s: EducationSession) => {
+      const day = toLocalDateStr(s.scheduledAt);
+      if (viewMode === "week" ? !inView.has(day) : !day.startsWith(monthPrefix)) return;
+      counts[""] += 1;
+      counts[s.status] = (counts[s.status] || 0) + 1;
+    });
+    return counts;
+  }, [statusFreeSessions, viewMode, weekDays, currentMonth, currentYear]);
 
   // Open Quick Add Modal for a specific date
   const openAddSessionForDate = (dateStr: string) => {
@@ -346,7 +346,7 @@ export const useEducationCalendar = () => {
     teachers, subjects, enrollments, students, filteredSessions,
     handleConfirmSession, handleCancelSession, handleSaveSession,
     goToday, prevMonth, nextMonth, prevWeek, nextWeek,
-    firstDayOfWeek, daysInMonth, today, todayStr, getSessionsForDay, weekDays, agendaGroups, stats,
-    hasActiveFilters, resetFilters, openAddSessionForDate,
+    firstDayOfWeek, daysInMonth, today, todayStr, getSessionsForDay, weekDays, agendaGroups, statusCounts,
+    openAddSessionForDate,
   };
 };

@@ -31,7 +31,7 @@ export const useEnrollmentsTab = ({ enrollments, onRefresh }: UseEnrollmentsTabA
       ? isEn
         ? "No subscriptions match this filter"
         : "لا توجد اشتراكات مطابقة للفلتر"
-      : t("education.enrollments.empty", isEn ? "No registered enrollments" : "لا توجد تسجيلات مسجلة");
+      : t("education.enrollments.empty", isEn ? "No subscriptions" : "لا توجد اشتراكات");
 
   // تجديد اشتراك: يمدد المدة، يسجل الدفعة، ويمدّد تجديد المجموعة
   const [renewTarget, setRenewTarget] = useState<EducationEnrollment | null>(null);

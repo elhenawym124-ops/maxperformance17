@@ -46,10 +46,10 @@ export function BulkAttendanceModal({
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>
                 <h3 className="text-base font-bold text-foreground">
-                  {t("education.groups.bulkAttendanceModalTitle", isEn ? "Log Session & Bulk Attendance" : "تسجيل محاضرة وحضور جماعي")} ({activeGroup.name})
+                  {t("education.groups.bulkAttendanceModalTitle", isEn ? "Log Session & Bulk Attendance" : "تسجيل حضور المجموعة")} ({activeGroup.name})
                 </h3>
                 <p className="text-[11px] text-muted-foreground">
-                  {t("education.groups.instructor", isEn ? "Instructor" : "المعلم")}: {activeGroup.teacherName || (isEn ? "Unassigned" : "غير معين")} • {t("education.common.date", isEn ? "Date" : "التاريخ")}: {sessionDate}
+                  {t("education.groups.instructor", isEn ? "Instructor" : "المدرس")}: {activeGroup.teacherName || (isEn ? "Unassigned" : "غير معين")} • {t("education.common.date", isEn ? "Date" : "التاريخ")}: {sessionDate}
                 </p>
               </div>
               <button
@@ -65,7 +65,7 @@ export function BulkAttendanceModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="font-semibold text-foreground">
-                    {t("education.groups.sessionDateField", isEn ? "Session Date *" : "تاريخ المحاضرة *")}
+                    {t("education.groups.sessionDateField", isEn ? "Session Date *" : "تاريخ الحصة *")}
                   </label>
                   <input
                     type="date"
@@ -253,7 +253,7 @@ export function BulkAttendanceModal({
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-success shadow-md shadow-primary/20"
                 >
-                  {t("education.groups.saveAttendanceBtn", isEn ? "Save Session & Attendance" : "حفظ المحاضرة والحضور")}
+                  {t("education.groups.saveAttendanceBtn", isEn ? "Save Session & Attendance" : "حفظ الحضور")}
                 </button>
               </div>
             </form>

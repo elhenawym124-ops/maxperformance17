@@ -42,7 +42,7 @@ export const EnrollmentDrawerContent: React.FC<EnrollmentDrawerContentProps> = (
       <div className="bg-muted/40 rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-foreground">
-            {pkg?.name || (isEn ? "Package" : "باقة دراسية")}
+            {pkg?.name || (isEn ? "Package" : "باقة")}
           </span>
           <span
             className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
@@ -62,7 +62,7 @@ export const EnrollmentDrawerContent: React.FC<EnrollmentDrawerContentProps> = (
         </div>
 
         <div className="text-xs text-muted-foreground">
-          {pkg?.subject?.name || (isEn ? "Subject" : "المادة الدراسية")}
+          {pkg?.subject?.name || (isEn ? "Subject" : "المادة")}
         </div>
 
         {/* Hours Progress */}
@@ -115,7 +115,7 @@ export const EnrollmentDrawerContent: React.FC<EnrollmentDrawerContentProps> = (
 
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">
-            {isEn ? "Assigned Instructor:" : "المهندس المسند:"}
+            {isEn ? "Assigned Instructor:" : "المدرس المسند:"}
           </span>
           {enrollment.teacherId ? (
             <button
@@ -128,7 +128,7 @@ export const EnrollmentDrawerContent: React.FC<EnrollmentDrawerContentProps> = (
               }
               className="font-bold text-foreground hover:text-primary hover:underline"
             >
-              {teacher?.name || (isEn ? "Certified Instructor" : "مهندس معتمد")}
+              {teacher?.name || (isEn ? "Certified Instructor" : "مدرس")}
             </button>
           ) : (
             <span className="text-warning dark:text-warning font-semibold">

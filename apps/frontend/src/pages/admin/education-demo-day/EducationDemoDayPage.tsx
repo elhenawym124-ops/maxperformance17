@@ -72,6 +72,7 @@ import { RegistrationsTrackingView } from "./RegistrationsTrackingView";
 import { getUnmarkedCount } from "./helpers";
 import { demoDayTiming, phaseBadge, resolveDemoDayPhase, sortByPhase, useNow } from "./lifecycle";
 import { useDistributionAccess } from "./distribution-settings/useDistributionAccess";
+import { EducationPageHeader } from "../education-management/EducationPageHeader";
 
 const ConfirmationView = lazy(() => import("./confirmation/ConfirmationView"));
 const DistributionSettingsView = lazy(() => import("./distribution-settings/DistributionSettingsView"));
@@ -751,32 +752,84 @@ export default function EducationDemoDayPage({
       className={`w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans ${isEn ? "ltr" : "rtl"}`}
       dir={isEn ? "ltr" : "rtl"}
     >
-      {/* Page header — the heading carries itself, numbers live in the sheet strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-            {viewTab === "REGISTRATIONS"
-              ? isEn
-                ? "Registrations Tracking"
-                : "لوحة متابعة التسجيلات"
-              : viewTab === "CONFIRMATION"
-                ? isEn
-                  ? "Distribution & Confirmation"
-                  : "التوزيع والتأكيد"
-                : viewTab === "DISTRIBUTION_SETTINGS"
-                  ? isEn
-                    ? "Distribution settings"
-                    : "إعدادات التوزيع"
-                  : isEn
-                    ? "Demo Day schedule"
-                    : "جدول الديمو داي"}
-          </h1>
+      <EducationPageHeader
+        tab="demo-day"
+        actions={
+          viewTab !== "CONFIRMATION" && viewTab !== "DISTRIBUTION_SETTINGS" ? (
+          <>
+          <button
+            type="button"
+            onClick={() => navigate("/admin/education/funnel?tab=templates")}
+            aria-label={isEn ? "Open demo day WhatsApp templates" : "فتح قوالب رسائل الديمو داي"}
+            title={isEn ? "WhatsApp templates & schedule" : "قوالب واتساب وجدول الإرسال"}
+            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-success" />
+            <span className="hidden lg:inline">{isEn ? "WhatsApp templates" : "قوالب واتساب"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/admin/education/funnel?tab=logs")}
+            aria-label={isEn ? "Open WhatsApp send log" : "فتح سجل إرسال الواتساب"}
+            title={isEn ? "WhatsApp send log" : "سجل إرسال رسائل الواتساب"}
+            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          >
+            <ScrollText className="w-3.5 h-3.5 text-primary" />
+            <span className="hidden lg:inline">{isEn ? "Send log" : "سجل الإرسال"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            aria-label={isEn ? "Report of the current view" : "تقرير البيانات المعروضة"}
+            title={isEn ? "Report of the current view" : "تقرير البيانات المعروضة"}
+            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-primary" />
+            <span className="hidden lg:inline">{isEn ? "Reports" : "التقارير"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              loadData();
+              loadRegistrations();
+            }}
+            title={isEn ? "Refresh data" : "تحديث البيانات"}
+            aria-label={isEn ? "Refresh data" : "تحديث البيانات"}
+            className="grid place-items-center w-9 h-9 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading || loadingRegistrations ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            type="button"
+            disabled={exportingExcel || loading || events.length === 0}
+            onClick={() => handleExportExcel("ALL")}
+            aria-label={isEn ? "Export to Excel" : "تصدير إلى شيت إكسل"}
+            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
+          >
+            <FileSpreadsheet className={`w-3.5 h-3.5 text-success ${exportingExcel ? "animate-pulse" : ""}`} />
+            <span className="hidden lg:inline">{exportingExcel ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export Excel" : "تصدير إكسل")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPendingAssignRequestIds([]);
+              setEditingEvent(null);
+              setEventModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{isEn ? "Add session" : "إضافة جلسة"}</span>
+          </button>
+          </>
+          ) : null
+        }
+      />
 
-          {/* Top-level view switcher between Demo Day Schedule and Unified Registrations Board */}
           <div
             role="tablist"
-            aria-label={isEn ? "Demo Day and Registrations views" : "التنقل بين جدول الديمو داي ومتابعة التسجيلات"}
-            className="inline-flex max-w-full items-center overflow-x-auto whitespace-nowrap scrollbar-none rounded-xl border border-border bg-card p-0.5"
+            aria-label={isEn ? "Demo Day sections" : "أقسام الديمو داي"}
+            className="flex max-w-full items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-border/70 scrollbar-none"
           >
             <button
               type="button"
@@ -791,14 +844,14 @@ export default function EducationDemoDayPage({
                   setSearchParams(next, { replace: true });
                 }
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+              className={`-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-xs font-semibold transition-colors ${
                 viewTab === "EVENTS"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
-              <span>{isEn ? "Demo Day Schedule" : "جدول الجلسات"}</span>
+              <span>{isEn ? "Sessions" : "الجلسات"}</span>
             </button>
             <button
               type="button"
@@ -811,14 +864,14 @@ export default function EducationDemoDayPage({
                 next.set("tab", "registrations");
                 setSearchParams(next, { replace: true });
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+              className={`-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-xs font-semibold transition-colors ${
                 viewTab === "REGISTRATIONS"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               <ClipboardList className="w-3.5 h-3.5" />
-              <span>{isEn ? "Registrations Board" : "متابعة التسجيلات"}</span>
+              <span>{isEn ? "Bookings" : "الحجوزات"}</span>
               {(registrationsData?.counts?.demoRequests || 0) > 0 ? (
                 <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-warning text-white">
                   {registrationsData?.counts?.demoRequests}
@@ -840,10 +893,10 @@ export default function EducationDemoDayPage({
                 next.set("tab", "confirmation");
                 setSearchParams(next, { replace: true });
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+              className={`-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-xs font-semibold transition-colors ${
                 viewTab === "CONFIRMATION"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               <PhoneCall className="w-3.5 h-3.5" />
@@ -855,10 +908,10 @@ export default function EducationDemoDayPage({
                 role="tab"
                 aria-selected={viewTab === "DISTRIBUTION_SETTINGS"}
                 onClick={openDistributionSettings}
-                className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                className={`-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-xs font-semibold transition-colors ${
                   viewTab === "DISTRIBUTION_SETTINGS"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "border-primary text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -866,77 +919,6 @@ export default function EducationDemoDayPage({
               </button>
             ) : null}
           </div>
-        </div>
-
-        {viewTab !== "CONFIRMATION" && viewTab !== "DISTRIBUTION_SETTINGS" && (
-        <div className="flex items-center gap-2 flex-wrap self-start sm:self-center">
-          <button
-            type="button"
-            onClick={() => navigate("/admin/education/funnel?tab=templates")}
-            aria-label={isEn ? "Open demo day WhatsApp templates" : "فتح قوالب رسائل الديمو داي"}
-            title={isEn ? "WhatsApp templates & schedule" : "قوالب واتساب وجدول الإرسال"}
-            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-          >
-            <MessageCircle className="w-3.5 h-3.5 text-success" />
-            <span>{isEn ? "WhatsApp templates" : "قوالب واتساب"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/admin/education/funnel?tab=logs")}
-            aria-label={isEn ? "Open WhatsApp send log" : "فتح سجل إرسال الواتساب"}
-            title={isEn ? "WhatsApp send log" : "سجل إرسال رسائل الواتساب"}
-            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-          >
-            <ScrollText className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Send log" : "سجل الإرسال"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setReportOpen(true)}
-            aria-label={isEn ? "Report of the current view" : "تقرير البيانات المعروضة"}
-            title={isEn ? "Report of the current view" : "تقرير البيانات المعروضة"}
-            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-border bg-card text-foreground hover:bg-muted active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-          >
-            <BarChart3 className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Reports" : "التقارير"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              loadData();
-              loadRegistrations();
-            }}
-            title={isEn ? "Refresh data" : "تحديث البيانات"}
-            aria-label={isEn ? "Refresh data" : "تحديث البيانات"}
-            className="grid place-items-center w-9 h-9 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading || loadingRegistrations ? "animate-spin" : ""}`} />
-          </button>
-          <button
-            type="button"
-            disabled={exportingExcel || loading || events.length === 0}
-            onClick={() => handleExportExcel("ALL")}
-            aria-label={isEn ? "Export to Excel" : "تصدير إلى شيت إكسل"}
-            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg text-xs font-semibold border border-success/30 bg-success/10 hover:bg-success/20 text-success active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
-          >
-            <FileSpreadsheet className={`w-3.5 h-3.5 ${exportingExcel ? "animate-pulse" : ""}`} />
-            <span>{exportingExcel ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export Excel" : "تصدير إكسل")}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setPendingAssignRequestIds([]);
-              setEditingEvent(null);
-              setEventModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{isEn ? "New session" : "جدولة جلسة"}</span>
-          </button>
-        </div>
-        )}
-      </div>
 
       {viewTab === "REGISTRATIONS" ? (
         <RegistrationsTrackingView
@@ -1294,7 +1276,7 @@ export default function EducationDemoDayPage({
                     onClick={() => navigate("/admin/education/funnel?tab=funnel")}
                     className="text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
                   >
-                    {isEn ? "Funnel" : "الفانل"}
+                    {isEn ? "Funnel" : "التقارير"}
                   </button>
                   <button
                     type="button"

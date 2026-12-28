@@ -334,12 +334,12 @@ export function DemoDayModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">
-                {isEn ? "Subject / Track" : "المادة أو المسار التعليمي"}
+                {isEn ? "Subject / Track" : "المادة"}
               </label>
               <select
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                aria-label={isEn ? "Subject or track" : "المادة أو المسار التعليمي"}
+                aria-label={isEn ? "Subject or track" : "المادة"}
                 className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
               >
                 <option value="">{isEn ? "-- Select Subject (Optional) --" : "-- اختر المادة (اختياري) --"}</option>
@@ -351,12 +351,12 @@ export function DemoDayModal({
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">
-                {isEn ? "Instructor / Presenter" : "المحاضر أو المدرب المسؤول"}
+                {isEn ? "Instructor / Presenter" : "المدرس"}
               </label>
               <select
                 value={teacherId}
                 onChange={(e) => setTeacherId(e.target.value)}
-                aria-label={isEn ? "Instructor or presenter" : "المحاضر أو المدرب المسؤول"}
+                aria-label={isEn ? "Instructor or presenter" : "المدرس"}
                 className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
               >
                 <option value="">{isEn ? "-- Select Instructor (Optional) --" : "-- اختر المدرب (اختياري) --"}</option>
@@ -424,7 +424,7 @@ export function DemoDayModal({
                   }`}
                 >
                   <Building2 className="w-3.5 h-3.5" />
-                  {isEn ? "In-Person (Branch)" : "حضوري بمقر الفرع"}
+                  {isEn ? "In-Person (Branch)" : "حضوري في الفرع"}
                 </button>
               </div>
             </div>
@@ -464,7 +464,7 @@ export function DemoDayModal({
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-primary" />
-                    <span>{isEn ? "Branch / Center *" : "الفرع / المقر التدريبي *"}</span>
+                    <span>{isEn ? "Branch / Center *" : "الفرع *"}</span>
                   </label>
                   <select
                     value={branchId}

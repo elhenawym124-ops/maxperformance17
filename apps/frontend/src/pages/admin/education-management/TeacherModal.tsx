@@ -127,7 +127,7 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
               rows={2}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder={isEn ? "Brief introduction, teaching philosophy, or experience..." : "نبذة مختصرة عن المعلم وفلسفته التعليمية..."}
+              placeholder={isEn ? "Brief introduction, teaching philosophy, or experience..." : "نبذة مختصرة عن المدرس وخبراته..."}
             />
           </div>
           <div className="space-y-1">
@@ -146,7 +146,7 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
             <label className="text-xs font-medium text-foreground">
               {teacher?.id
                 ? t("education.teachers.passwordNew", isEn ? "New Password (leave blank to keep current)" : "كلمة المرور الجديدة (اتركها فارغة للتخطي)")
-                : t("education.teachers.password", isEn ? "Password (for Instructor Portal)" : "كلمة المرور (لبوابة الكادر)")}
+                : t("education.teachers.password", isEn ? "Password (for Instructor Portal)" : "كلمة المرور (لبوابة المدرس)")}
             </label>
             <input
               type="password"
@@ -159,7 +159,7 @@ export const TeacherModal: React.FC<TeacherModalProps> = ({
           </div>
           <div className="space-y-2 pt-2 border-t border-border/60">
             <label className="text-xs font-medium text-foreground">
-              {t("education.teachers.ratesTitle", isEn ? "Subject Pricing (Hourly Rate)" : "تسعير المواد الدراسية (سعر الساعة)")}
+              {t("education.teachers.ratesTitle", isEn ? "Subject Pricing (Hourly Rate)" : "تسعير المواد (سعر الساعة)")}
             </label>
             {subjectRates.map((sr) => {
               const subj = subjects.find((s) => s.id === sr.subjectId);

@@ -298,14 +298,14 @@ export function ConvertLeadModal({
           <div className="space-y-3 p-3.5 rounded-xl border border-border/70 bg-card/60">
             <div className="flex items-center gap-2 text-xs font-bold text-foreground border-b border-border/50 pb-2">
               <Building2 className="w-4 h-4 text-primary" />
-              <span>{isEn ? "Educational Placement (Branch, Age, Level)" : "البيانات الأكاديمية (الفرع، الفئة العمرية، المستوى)"}</span>
+              <span>{isEn ? "Educational Placement (Branch, Age, Level)" : "بيانات الطالب"}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Branch */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-foreground">
-                  {isEn ? "Educational Branch" : "الفرع التعليمي"} *
+                  {isEn ? "Educational Branch" : "الفرع"} *
                 </label>
                 <select
                   value={branchId}
@@ -345,7 +345,7 @@ export function ConvertLeadModal({
               {/* Level Linked to Age */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-foreground">
-                  {isEn ? "Linked Level" : "المستوى الأكاديمي المناسب"} *
+                  {isEn ? "Linked Level" : "المستوى"} *
                 </label>
                 <select
                   value={level}
@@ -366,14 +366,14 @@ export function ConvertLeadModal({
             <div className="space-y-1 pt-1">
               <label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-primary" />
-                <span>{isEn ? "Assign to Study Group" : "المجموعة الدراسية (تحديد اليوم والتوقيت)"}</span>
+                <span>{isEn ? "Assign to Study Group" : "المجموعة والميعاد"}</span>
               </label>
               <select
                 value={groupId}
                 onChange={(e) => setGroupId(e.target.value)}
                 className="w-full bg-background border border-input rounded-xl px-2.5 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
               >
-                <option value="">{isEn ? "-- Select Study Group --" : "-- اختر المجموعة الدراسية --"}</option>
+                <option value="">{isEn ? "-- Select Study Group --" : "-- اختر المجموعة --"}</option>
                 {filteredGroups.map((g) => {
                   const slotsStr =
                     g.scheduleSlots && g.scheduleSlots.length > 0
@@ -393,7 +393,7 @@ export function ConvertLeadModal({
           <div className="space-y-3 p-3.5 rounded-xl border border-border/70 bg-card/60">
             <div className="flex items-center gap-2 text-xs font-bold text-foreground border-b border-border/50 pb-2">
               <DollarSign className="w-4 h-4 text-success" />
-              <span>{isEn ? "Package & Course Pricing" : "الباقة الدراسية والرسوم المالية"}</span>
+              <span>{isEn ? "Package & Course Pricing" : "الباقة والرسوم"}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -421,14 +421,14 @@ export function ConvertLeadModal({
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
                   <GraduationCap className="w-3.5 h-3.5 text-primary" />
-                  {isEn ? "Assigned Instructor" : "المدرب أو المعلم المسؤول"}
+                  {isEn ? "Assigned Instructor" : "المدرس"}
                 </label>
                 <select
                   value={teacherId}
                   onChange={(e) => setTeacherId(e.target.value)}
                   className="w-full bg-background border border-input rounded-xl px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                 >
-                  <option value="">{isEn ? "-- Select Later --" : "-- تحديد المعلم لاحقاً --"}</option>
+                  <option value="">{isEn ? "-- Select Later --" : "-- تحديد المدرس لاحقاً --"}</option>
                   {teachers.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}

@@ -55,7 +55,7 @@ describe("DemoDayReportModal — registration day analysis", () => {
       }),
     ]);
 
-    expect(screen.getByText("تسجيلات حسب اليوم")).toBeTruthy();
+    expect(screen.getByText("الحجوزات حسب اليوم")).toBeTruthy();
 
     const rows = dailyRows(container);
     expect(rows.map((row) => row.key)).toEqual(["2026-12-08", "2026-12-07"]);
@@ -115,7 +115,7 @@ describe("DemoDayReportModal — registration day analysis", () => {
     fireEvent.click(screen.getByLabelText("طباعة التقرير"));
 
     const html = String(write.mock.calls[0]?.[0] || "");
-    expect(html).toContain("تسجيلات حسب اليوم");
+    expect(html).toContain("الحجوزات حسب اليوم");
     expect(html).toContain("2026-12-07");
     expect(html).toContain('class="day"');
 

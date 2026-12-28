@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   MessageSquare,
   Users,
-  ExternalLink,
   Wallet,
   CalendarX,
   CalendarCheck,
@@ -31,15 +30,30 @@ import {
   ReportTab,
 } from "./types";
 import { EducationPageHeader } from "../education-management/EducationPageHeader";
+import { EducationSegments } from "../education-management/EducationSegments";
 
 export default function EducationReportsPage() {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isEn = i18n.language === "en";
 
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState<ReportTab>(
-    tabParam === "funnel" ? "funnel" : tabParam === "finance" ? "finance" : tabParam === "missed" ? "missed" : tabParam === "growth" ? "growth" : tabParam === "attendance" ? "attendance" : tabParam === "group-pnl" ? "group-pnl" : tabParam === "engagement" ? "engagement" : "campaigns"
+    tabParam === "funnel"
+      ? "funnel"
+      : tabParam === "finance"
+        ? "finance"
+        : tabParam === "missed"
+          ? "missed"
+          : tabParam === "growth"
+            ? "growth"
+            : tabParam === "attendance"
+              ? "attendance"
+              : tabParam === "group-pnl"
+                ? "group-pnl"
+                : tabParam === "engagement"
+                  ? "engagement"
+                  : "campaigns",
   );
   const [period, setPeriod] = useState<ReportPeriod>("all");
 
@@ -66,14 +80,15 @@ export default function EducationReportsPage() {
         setAttribution(attrData);
         setFunnel(funnelData);
         setMissed(missedData);
-      } catch (err: any) {
-        setError(err.message || (isEn ? "Failed to load reports" : "فشل تحميل بيانات التقارير"));
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "";
+        setError(msg || (isEn ? "Failed to load reports" : "فشل تحميل بيانات التقارير"));
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [period, isEn]
+    [period, isEn],
   );
 
   useEffect(() => {
@@ -87,239 +102,179 @@ export default function EducationReportsPage() {
     setSearchParams(newParams, { replace: true });
   };
 
-  const periodLabels: Record<ReportPeriod, string> = {
-    all: isEn ? "All" : "الكل (تراكمي)",
-    "30d": isEn ? "30 Days" : "آخر 30 يوم",
-    "7d": isEn ? "7 Days" : "آخر 7 أيام",
-    today: isEn ? "Today" : "اليوم",
-  };
+  const tabs: Array<{
+    key: ReportTab;
+    label: string;
+    icon: typeof Target;
+    iconClass: string;
+    count?: number;
+  }> = [
+    {
+      key: "campaigns",
+      label: isEn ? "Lead sources" : "مصادر العملاء",
+      icon: Target,
+      iconClass: "text-primary",
+      count: attribution?.summary?.totalLeads ?? 0,
+    },
+    {
+      key: "funnel",
+      label: isEn ? "Conversion" : "مسار التحويل",
+      icon: GitCommit,
+      iconClass: "text-primary",
+      count: funnel?.registeredStudents ?? 0,
+    },
+    {
+      key: "finance",
+      label: isEn ? "Collections" : "التحصيل",
+      icon: Wallet,
+      iconClass: "text-success",
+    },
+    {
+      key: "missed",
+      label: isEn ? "Missed" : "الحصص الفائتة",
+      icon: CalendarX,
+      iconClass: (missed?.total ?? 0) > 0 ? "text-destructive" : "text-success",
+      count: missed?.total ?? 0,
+    },
+    {
+      key: "growth",
+      label: isEn ? "Growth" : "النمو",
+      icon: TrendingUp,
+      iconClass: "text-success",
+    },
+    {
+      key: "attendance",
+      label: isEn ? "Attendance" : "الحضور",
+      icon: CalendarCheck,
+      iconClass: "text-primary",
+    },
+    {
+      key: "group-pnl",
+      label: isEn ? "Group P&L" : "ربحية المجموعات",
+      icon: Wallet,
+      iconClass: "text-warning",
+    },
+    {
+      key: "engagement",
+      label: isEn ? "Parents" : "أولياء الأمور",
+      icon: Users,
+      iconClass: "text-primary",
+    },
+  ];
 
   return (
     <div
-      className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden font-sans"
+      className="h-full min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto font-sans"
       dir={isEn ? "ltr" : "rtl"}
     >
-      <div className="w-full max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-28 sm:pb-20 space-y-4 sm:space-y-5">
+      <div className="mx-auto w-full max-w-[1600px] space-y-4 p-3.5 pb-28 sm:p-5 sm:pb-20 lg:p-6">
         <EducationPageHeader
-          title={isEn ? "Education Reports & Attribution" : "تقارير الأكاديمية ومصادر الحملات"}
+          tab="reports"
           actions={
-            <>
-              <div className="inline-flex items-center rounded-lg border border-border/80 bg-muted/40 p-1 text-xs">
-                {(["all", "30d", "7d", "today"] as const).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setPeriod(p)}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                      period === p
-                        ? "bg-background text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {periodLabels[p]}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                onClick={() => loadData(false)}
-                disabled={refreshing || loading}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-background text-foreground text-xs font-medium hover:bg-muted/50 transition-colors disabled:opacity-50 shadow-xs"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                <span>{isEn ? "Refresh" : "تحديث"}</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => loadData(false)}
+              disabled={refreshing || loading}
+              aria-label={isEn ? "Refresh" : "تحديث"}
+              title={isEn ? "Refresh" : "تحديث"}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 bg-card text-foreground transition-colors hover:bg-muted disabled:opacity-50 sm:h-9 sm:w-9"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
+            </button>
           }
         />
 
-        {/* Seamless Underline Tabs Bar (No nested card box wrapper) */}
-        <div className="flex items-center gap-6 border-b border-border/70 text-xs">
-          <button
-            type="button"
-            onClick={() => handleTabChange("campaigns")}
-            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
-              activeTab === "campaigns"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Target className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Campaign Attribution" : "تتبع مصادر الحملات والإعلانات"}</span>
-            <span className="px-1.5 py-0.2 rounded text-[10px] bg-muted font-mono font-bold text-foreground">
-              {attribution?.summary?.totalLeads ?? 0} {isEn ? "leads" : "ليد"}
-            </span>
-          </button>
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+          <div className="p-2.5 sm:px-3">
+            <EducationSegments<ReportPeriod>
+              label={isEn ? "Period" : "الفترة"}
+              value={period}
+              onChange={setPeriod}
+              options={[
+                { value: "all", label: isEn ? "All" : "الكل" },
+                { value: "30d", label: isEn ? "30d" : "30 يوم" },
+                { value: "7d", label: isEn ? "7d" : "7 أيام" },
+                { value: "today", label: isEn ? "Today" : "اليوم" },
+              ]}
+            />
+          </div>
 
-          <button
-            type="button"
-            onClick={() => handleTabChange("funnel")}
-            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
-              activeTab === "funnel"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <GitCommit className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Conversion Funnel" : "مسار التحويل وقمع الأكاديمية"}</span>
-            <span className="px-1.5 py-0.2 rounded text-[10px] bg-muted font-mono font-bold text-foreground">
-              {funnel?.registeredStudents ?? 0} {isEn ? "students" : "طالب"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("finance")}
-            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
-              activeTab === "finance"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Wallet className="w-3.5 h-3.5 text-success" />
-            <span>{isEn ? "Collections & Revenue" : "التحصيل والإيرادات"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("missed")}
-            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
-              activeTab === "missed"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <CalendarX className={`w-3.5 h-3.5 ${(missed?.total ?? 0) > 0 ? "text-destructive" : "text-success"}`} />
-            <span>{isEn ? "Missed Sessions" : "الحصص الفائتة"}</span>
-            <span className="px-1.5 py-0.2 rounded text-[10px] bg-muted font-mono font-bold text-foreground">
-              {missed?.total ?? 0}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("growth")}
-            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
-              activeTab === "growth"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <TrendingUp className="w-3.5 h-3.5 text-success" />
-            <span>{isEn ? "Growth & Retention" : "النمو والاحتفاظ"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("attendance")}
-            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
-              activeTab === "attendance"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <CalendarCheck className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Attendance" : "الحضور والالتزام"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("group-pnl")}
-            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
-              activeTab === "group-pnl"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Wallet className="w-3.5 h-3.5 text-warning" />
-            <span>{isEn ? "Group profitability" : "ربحية المجموعات"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("engagement")}
-            className={`inline-flex items-center gap-2 py-2.5 px-0.5 text-xs font-semibold border-b-2 transition-all ${
-              activeTab === "engagement"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Users className="w-3.5 h-3.5 text-primary" />
-            <span>{isEn ? "Parent engagement" : "تفاعل أولياء الأمور"}</span>
-          </button>
+          <div className="flex items-center gap-1 overflow-x-auto border-t border-border/70 px-2 [scrollbar-width:none] sm:px-3 [&::-webkit-scrollbar]:hidden">
+            {tabs.map(({ key, label, icon: Icon, iconClass, count }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => handleTabChange(key)}
+                className={`-mb-px inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 text-xs font-semibold transition-colors ${
+                  activeTab === key
+                    ? "border-primary text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${iconClass}`} aria-hidden="true" />
+                <span>{label}</span>
+                {count !== undefined ? (
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-foreground">
+                    {count}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Error Banner */}
-        {error && (
-          <div className="p-3.5 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive dark:text-destructive flex items-center justify-between gap-3 text-xs">
+        {error ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
             <button
+              type="button"
               onClick={() => loadData(false)}
-              className="px-2.5 py-1 bg-destructive text-white rounded-md font-semibold hover:bg-destructive transition-colors shrink-0"
+              className="shrink-0 rounded-md bg-destructive px-2.5 py-1 font-semibold text-destructive-foreground transition-colors hover:bg-destructive/90"
             >
               {isEn ? "Retry" : "إعادة المحاولة"}
             </button>
           </div>
-        )}
+        ) : null}
 
-        {/* Tab 1: Campaigns Attribution */}
-        {activeTab === "campaigns" && (
-          <EducationCampaignsTab
-            attribution={attribution}
-            loading={loading}
-            isEn={isEn}
-          />
-        )}
+        {activeTab === "campaigns" ? (
+          <EducationCampaignsTab attribution={attribution} loading={loading} isEn={isEn} />
+        ) : null}
 
-        {/* Tab 2: Funnel Pipeline */}
-        {activeTab === "funnel" && (
-          <EducationFunnelTab
-            funnel={funnel}
-            loading={loading}
-            isEn={isEn}
-          />
-        )}
+        {activeTab === "funnel" ? (
+          <EducationFunnelTab funnel={funnel} loading={loading} isEn={isEn} />
+        ) : null}
 
-        {/* Tab 3: Collections & Revenue */}
-        {activeTab === "finance" && <EducationFinanceTab isEn={isEn} />}
+        {activeTab === "finance" ? <EducationFinanceTab isEn={isEn} /> : null}
+        {activeTab === "growth" ? <EducationGrowthTab isEn={isEn} /> : null}
+        {activeTab === "attendance" ? <EducationAttendanceTab isEn={isEn} /> : null}
+        {activeTab === "group-pnl" ? <EducationGroupPnlTab isEn={isEn} /> : null}
+        {activeTab === "engagement" ? <EngagementTab isEn={isEn} /> : null}
 
-        {activeTab === "growth" && <EducationGrowthTab isEn={isEn} />}
-        {activeTab === "attendance" && <EducationAttendanceTab isEn={isEn} />}
-        {activeTab === "group-pnl" && <EducationGroupPnlTab isEn={isEn} />}
-        {activeTab === "engagement" && <EngagementTab isEn={isEn} />}
-
-        {/* Tab 4: Missed sessions */}
-        {activeTab === "missed" && (
+        {activeTab === "missed" ? (
           <EducationMissedSessionsTab data={missed} loading={loading} isEn={isEn} />
-        )}
+        ) : null}
 
-        {/* Connected Ecosystem Shortcuts - Sleek Flat Links (No Box inside Box) */}
-        <div className="pt-4 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground">
-          <div className="flex items-center gap-4 flex-wrap">
-            <span className="font-semibold text-foreground text-[11px] uppercase tracking-wider">
-              {isEn ? "Linked Education Modules:" : "أقسام الأكاديمية المرتبطة:"}
-            </span>
-            <a
-              href="/admin/education/demo-day"
-              className="inline-flex items-center gap-1.5 text-foreground hover:text-primary transition-colors font-medium hover:underline"
-            >
-              <Users className="w-3.5 h-3.5 text-primary" />
-              <span>{isEn ? "Demo Day Attendees Bench" : "جدول وقائمة حضور الديمو داي"}</span>
-            </a>
-            <span className="text-border hidden sm:inline">•</span>
-            <a
-              href="/admin/education/funnel"
-              className="inline-flex items-center gap-1.5 text-foreground hover:text-primary transition-colors font-medium hover:underline"
-            >
-              <MessageSquare className="w-3.5 h-3.5 text-success dark:text-success" />
-              <span>{isEn ? "WhatsApp Notification Templates" : "مركز قوالب رسائل وأتمتة الواتساب"}</span>
-            </a>
-          </div>
-          <div className="text-[11px] text-muted-foreground/80 font-mono">
-            {isEn ? "Synced with central company attribution" : "متناغم مع محرك التتبع المركزي للشركة"}
-          </div>
+        <div className="flex flex-wrap items-center gap-4 border-t border-border/70 pt-4 text-xs text-muted-foreground">
+          <span className="text-[11px] font-semibold text-foreground">
+            {isEn ? "Linked modules:" : "أقسام مرتبطة:"}
+          </span>
+          <a
+            href="/admin/education/demo-day"
+            className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary hover:underline"
+          >
+            <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span>{isEn ? "Demo day" : "الديمو داي"}</span>
+          </a>
+          <a
+            href="/admin/education/funnel"
+            className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary hover:underline"
+          >
+            <MessageSquare className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+            <span>{isEn ? "Automatic messages" : "الرسائل التلقائية"}</span>
+          </a>
         </div>
       </div>
     </div>

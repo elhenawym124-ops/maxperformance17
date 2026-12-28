@@ -171,7 +171,7 @@ export const EducationStudentsTab: React.FC<EducationStudentsTabProps> = ({
   return (
     <div className="space-y-3.5">
       <EducationPageHeader
-        title={t("education.students.title", isEn ? "Students" : "إدارة الطلاب")}
+        tab="students"
         count={totalCount}
         actions={
           <>
@@ -182,7 +182,7 @@ export const EducationStudentsTab: React.FC<EducationStudentsTabProps> = ({
               title={isEn ? "Export filtered students as CSV" : "تصدير الطلاب المفلترين كـ CSV"}
             >
               <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              {isEn ? "Export CSV" : "تصدير CSV"}
+              CSV
             </button>
             <button
               type="button"

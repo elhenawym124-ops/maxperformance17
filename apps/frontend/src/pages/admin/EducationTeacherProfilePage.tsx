@@ -125,7 +125,7 @@ export default function EducationTeacherProfilePage() {
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Link to="/admin/education" className="hover:text-foreground">
-              {t("education.dashboard.badge", isEn ? "Education & Academy" : "التعليم والأكاديمية")}
+              {t("education.dashboard.badge", isEn ? "Education & Academy" : "المدرسين")}
             </Link>
             {isEn ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/60" /> : <ChevronLeft className="w-3.5 h-3.5 text-muted-foreground/60" />}
             <Link to="/admin/education/teacher-schedule" className="hover:text-foreground">
@@ -139,7 +139,7 @@ export default function EducationTeacherProfilePage() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-background text-xs font-medium text-foreground hover:bg-muted/50 transition-colors shadow-xs"
           >
             {isEn ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
-            {t("education.teachers.backToSchedule", isEn ? "Back to Instructors Schedule" : "العودة لجدول المهندسين")}
+            {t("education.teachers.backToSchedule", isEn ? "Back to Instructors Schedule" : "العودة لجدول المدرسين")}
           </Link>
         </div>
       </div>
@@ -153,7 +153,7 @@ export default function EducationTeacherProfilePage() {
             </div>
             <div className="flex-1 min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-foreground">{teacher.name || (isEn ? "Instructor" : "المهندس")}</h1>
+                <h1 className="text-xl font-bold tracking-tight text-foreground">{teacher.name || (isEn ? "Instructor" : "المدرس")}</h1>
                 <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${teacher.isActive ? "bg-success/10 text-success dark:text-success border-success/20" : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"}`}>
                   {teacher.isActive
                     ? t("education.teachers.activeAvailable", isEn ? "Active & Available" : "نشط ومتاح")
@@ -205,12 +205,12 @@ export default function EducationTeacherProfilePage() {
             <div className="pt-3 border-t border-border/60 space-y-2">
               <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-primary" />
-                {t("education.teachers.assignedSubjectsRates", isEn ? "Assigned Courses & Approved Hourly Rates" : "المقررات المسندة وتكلفة الساعة المعتمدة")}
+                {t("education.teachers.assignedSubjectsRates", isEn ? "Assigned Courses & Approved Hourly Rates" : "المواد المسندة وتكلفة الساعة المعتمدة")}
               </span>
               <div className="flex flex-wrap gap-2">
                 {teacher.subjectRates.map((sr: SubjectRate) => (
                   <span key={sr.id} className="inline-flex items-center gap-1.5 bg-card text-foreground border border-border/80 px-2.5 py-1 rounded-md text-xs shadow-2xs">
-                    <span className="font-medium">{sr.subject?.name || (isEn ? "Course" : "مقرر")}</span>
+                    <span className="font-medium">{sr.subject?.name || (isEn ? "Course" : "مادة")}</span>
                     <span className="text-muted-foreground/60">|</span>
                     <span className="font-mono tabular-nums text-primary font-bold">{sr.hourlyRate} {t("education.common.egpPerHour", isEn ? "EGP/hr" : "ج.م/س")}</span>
                   </span>

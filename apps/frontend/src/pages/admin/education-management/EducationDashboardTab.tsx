@@ -146,25 +146,25 @@ export const EducationDashboardTab: React.FC<EducationDashboardTabProps> = ({
   return (
     <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
       <EducationPageHeader
-        title={isEn ? "Dashboard" : "لوحة التحكم"}
+        tab="dashboard"
         actions={
           <>
             {setStudentModal ? (
               <button type="button" onClick={() => setStudentModal({})} className={`${button} bg-primary text-primary-foreground hover:bg-primary/90`}>
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                {isEn ? "New student" : "تسجيل طالب"}
+                {isEn ? "Add student" : "إضافة طالب"}
               </button>
             ) : null}
             {setEnrollmentModal ? (
               <button type="button" onClick={() => setEnrollmentModal({})} className={`${button} border border-border/70 text-foreground hover:bg-muted`}>
                 <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                {isEn ? "New subscription" : "اشتراك جديد"}
+                {isEn ? "Add subscription" : "إضافة اشتراك"}
               </button>
             ) : null}
             {setSessionModal ? (
               <button type="button" onClick={() => setSessionModal({})} className={`${button} border border-border/70 text-foreground hover:bg-muted`}>
                 <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                {isEn ? "Schedule session" : "جدولة حصة"}
+                {isEn ? "Add session" : "إضافة حصة"}
               </button>
             ) : null}
           </>

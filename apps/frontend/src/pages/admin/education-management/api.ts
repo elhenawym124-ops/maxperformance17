@@ -133,7 +133,7 @@ export const fetchEducationLogsApi = async (params: Record<string, any> = {}): P
   const res = await fetch(url.toString(), { headers: getAuthHeaders() });
   const data = await res.json();
   if (!data.success) {
-    throw new Error(data.error || "فشل جلب سجلات النظام التعليمي");
+    throw new Error(data.error || "فشل جلب سجل النشاط");
   }
   return {
     logs: data.data || [],

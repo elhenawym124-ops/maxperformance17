@@ -101,7 +101,7 @@ export const PackageModal: React.FC<PackageModalProps> = ({
           {/* Package Type (Private vs Group) */}
           <div className="space-y-1.5 p-3 rounded-xl bg-muted/40 border border-border/70">
             <label className="text-xs font-bold text-foreground block">
-              {isEn ? "Package System / Type" : "نوع ونظام الباقة (مجموعات أو حصص برايفت فردية)"} *
+              {isEn ? "Package System / Type" : "نوع ونظام الباقة (مجموعات أو حصص فردية)"} *
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -132,8 +132,8 @@ export const PackageModal: React.FC<PackageModalProps> = ({
             {form.packageType === "PRIVATE" && (
               <p className="text-[11px] text-primary dark:text-primary font-medium pt-0.5">
                 {isEn
-                  ? "⭐ Private 1-on-1 package: Dedicated instructor, personalized curriculum & flexible scheduling."
-                  : "⭐ نظام الحصص البرايفت: طالب واحد مع المدرس، خطة مخصصة بالكامل ومواعيد مرنة."}
+                  ? "Private 1-on-1 package: Dedicated instructor, personalized curriculum & flexible scheduling."
+                  : "نظام الحصص الفردية: طالب واحد مع المدرس، خطة مخصصة بالكامل ومواعيد مرنة."}
               </p>
             )}
           </div>

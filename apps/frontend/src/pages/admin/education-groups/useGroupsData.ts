@@ -91,7 +91,7 @@ export function useGroupsData(isEn: boolean, propEnableSubjects?: boolean) {
       }
     } catch (err: any) {
       console.error("Error fetching education groups:", err);
-      toast.error(isEn ? "Failed to load study groups" : "تعذر تحميل بيانات المجموعات التعليمية");
+      toast.error(isEn ? "Failed to load study groups" : "تعذر تحميل بيانات المجموعات");
     } finally {
       setLoading(false);
     }

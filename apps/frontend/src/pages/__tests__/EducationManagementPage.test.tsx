@@ -140,6 +140,11 @@ describe("EducationManagementPage (Batch 483)", () => {
             json: () => Promise.resolve({ success: true, data: mockSessions }),
           });
         }
+        if (url.includes("/education/settings")) {
+          return Promise.resolve({
+            json: () => Promise.resolve({ success: true, data: { educationMode: "ACADEMIC", enableSubjects: true, tabs: [] } }),
+          });
+        }
         return Promise.resolve({
           json: () => Promise.resolve({ success: true, data: [] }),
         });
@@ -152,37 +157,18 @@ describe("EducationManagementPage (Batch 483)", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders page header and sector badge without redundant tabs bar", async () => {
+  it("opens on the dashboard, titled as in the menu", async () => {
     renderWithRouter();
 
-    await waitFor(() => {
-      expect(screen.getByText("إدارة المراكز والأكاديميات التعليمية")).toBeTruthy();
-    });
-
-    expect(screen.getByText("القطاع التعليمي")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /إعدادات النظام/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^لوحة التحكم$/ })).toBeNull();
-  });
-
-  it("renders dashboard statistics and quick widgets", async () => {
-    renderWithRouter();
-
-    await waitFor(() => {
-      expect(screen.getByText("المواد الدراسية")).toBeTruthy();
-    });
-
-    expect(screen.getByText("الباقات المتاحة")).toBeTruthy();
-    expect(screen.getByText("الطلاب المسجلين")).toBeTruthy();
-    expect(screen.getByText(/(?:المدرسين|المهندسين|Instructors) المتاحين/)).toBeTruthy();
-    expect(screen.getByText("أحدث الحصص المجدولة")).toBeTruthy();
-    expect(screen.getByText("التسجيلات النشطة")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "sidebar.educationDashboard" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /إضافة طالب/ })).toBeTruthy();
   });
 
   it("switches to subjects tab and displays subject list and add modal", async () => {
     renderWithRouter("/admin/education/subjects");
 
     await waitFor(() => {
-      expect(screen.getByText("إدارة المواد الأكاديمية")).toBeTruthy();
+      expect(screen.getByText("sidebar.educationSubjects")).toBeTruthy();
     });
 
     expect(screen.getAllByText("الرياضيات المتقدمة").length).toBeGreaterThan(0);
@@ -199,7 +185,7 @@ describe("EducationManagementPage (Batch 483)", () => {
     renderWithRouter("/admin/education/packages");
 
     await waitFor(() => {
-      expect(screen.getByText("إدارة باقات الحصص")).toBeTruthy();
+      expect(screen.getByText("sidebar.educationPackages")).toBeTruthy();
     });
 
     expect(screen.getByText("باقة التفوق")).toBeTruthy();
@@ -216,22 +202,23 @@ describe("EducationManagementPage (Batch 483)", () => {
     renderWithRouter("/admin/education/students");
 
     await waitFor(() => {
-      expect(screen.getByText("إدارة الطلاب")).toBeTruthy();
+      expect(screen.getByText("sidebar.educationStudents")).toBeTruthy();
     });
 
-    expect(screen.getByText("عمر مختار")).toBeTruthy();
-    expect(screen.getByText("الثانوية العامة")).toBeTruthy();
-    expect(screen.getByText(/01012345678/)).toBeTruthy();
+    // Once in the table and once in the phone rows.
+    expect(screen.getAllByText("عمر مختار").length).toBe(2);
+    expect(screen.getAllByText("الثانوية العامة").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/01012345678/).length).toBe(2);
   });
 
   it("switches to teachers tab and displays teacher record", async () => {
     renderWithRouter("/admin/education/teachers");
 
     await waitFor(() => {
-      expect(screen.getByText(/إدارة (?:المدرسين|المهندسين) والكوادر التعليمية/)).toBeTruthy();
+      expect(screen.getByText("sidebar.educationTeachers")).toBeTruthy();
     });
 
     expect(screen.getByText("أستاذ مصطفى")).toBeTruthy();
-    expect(screen.getByText(/200 ج\.م\/س/)).toBeTruthy();
+    expect(screen.getByText(/200/)).toBeTruthy();
   });
 });

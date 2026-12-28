@@ -2,9 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
-  Building2,
   Plus,
-  Search,
   MapPin,
   Phone,
   Clock,
@@ -12,7 +10,6 @@ import {
   Edit2,
   Trash2,
   Power,
-  Users,
   DoorOpen,
   RefreshCw,
 } from "lucide-react";
@@ -23,6 +20,9 @@ import {
 import { EducationBranchModal } from "./EducationBranchModal";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { EducationPageHeader } from "../education-management/EducationPageHeader";
+import { EducationStatStrip } from "../education-management/EducationStatStrip";
+import { EducationFilterBar } from "../education-management/EducationFilterBar";
+import { EducationSegments } from "../education-management/EducationSegments";
 
 export default function EducationBranchesPage() {
   const { i18n } = useTranslation();
@@ -67,7 +67,6 @@ export default function EducationBranchesPage() {
     });
   }, [branches, search, statusFilter]);
 
-  // Aggregate metrics
   const metrics = useMemo(() => {
     const totalBranches = branches.length;
     let totalRooms = 0;
@@ -135,355 +134,270 @@ export default function EducationBranchesPage() {
 
   return (
     <div className="w-full h-full min-h-0 flex-1 overflow-y-auto overflow-x-hidden font-sans" dir={isEn ? "ltr" : "rtl"}>
-    <div className="p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 max-w-7xl mx-auto">
-      <EducationPageHeader
-        title={isEn ? "Center Branches & Classrooms" : "فروع ومقرات المركز"}
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={loadBranches}
-              disabled={loading}
-              title={isEn ? "Refresh" : "تحديث"}
-              className="p-2.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-              aria-label="Refresh"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleOpenAdd}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-all shadow-sm min-h-[44px]"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{isEn ? "Add New Branch" : "إضافة فرع جديد"}</span>
-            </button>
-          </>
-        }
-      />
-
-      {/* Quick Metrics Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-3 sm:p-4 rounded-xl border border-border bg-card flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary dark:text-primary flex items-center justify-center shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] text-muted-foreground font-medium">
-              {isEn ? "Total Branches" : "عدد الفروع والمقرات"}
-            </div>
-            <div className="text-base font-bold text-foreground font-mono tabular-nums">
-              {metrics.totalBranches} {isEn ? "branches" : "فرع"}
-            </div>
-          </div>
-        </div>
-
-        <div className="p-3 sm:p-4 rounded-xl border border-border bg-card flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-success/10 text-success dark:text-success flex items-center justify-center shrink-0">
-            <DoorOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] text-muted-foreground font-medium">
-              {isEn ? "Total Classrooms & Labs" : "إجمالي القاعات والمعامل"}
-            </div>
-            <div className="text-base font-bold text-foreground font-mono tabular-nums">
-              {metrics.totalRooms} {isEn ? "rooms" : "قاعة ومعمل"}
-            </div>
-          </div>
-        </div>
-
-        <div className="p-3 sm:p-4 rounded-xl border border-border bg-card flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary dark:text-primary flex items-center justify-center shrink-0">
-            <Users className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] text-muted-foreground font-medium">
-              {isEn ? "Total Capacity" : "السعة الاستيعابية الإجمالية"}
-            </div>
-            <div className="text-base font-bold text-foreground font-mono tabular-nums">
-              {metrics.totalCapacity} {isEn ? "seats" : "طالب"}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-2 rounded-xl bg-card border border-border">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-muted-foreground absolute top-1/2 -translate-y-1/2 start-3" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={isEn ? "Search by branch name, city, address or phone…" : "بحث باسم الفرع، المدينة، العنوان أو الهاتف…"}
-            className="w-full bg-background border border-input rounded-lg ps-9 pe-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-          />
-        </div>
-
-        <div className="flex items-center gap-1.5 self-end sm:self-center">
-          <button
-            type="button"
-            onClick={() => setStatusFilter("ALL")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors min-h-[36px] ${
-              statusFilter === "ALL"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            {isEn ? "All" : "الكل"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter("ACTIVE")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors min-h-[36px] ${
-              statusFilter === "ACTIVE"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            {isEn ? "Active" : "النشطة"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter("INACTIVE")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors min-h-[36px] ${
-              statusFilter === "INACTIVE"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            {isEn ? "Inactive" : "المتوقفة"}
-          </button>
-        </div>
-      </div>
-
-      {/* Branches List */}
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="p-4 rounded-xl border border-border bg-card animate-pulse space-y-3">
-              <div className="h-5 bg-muted rounded w-1/3" />
-              <div className="h-4 bg-muted/70 rounded w-2/3" />
-              <div className="h-4 bg-muted/50 rounded w-1/2" />
-            </div>
-          ))}
-        </div>
-      ) : filteredBranches.length === 0 ? (
-        <div className="p-10 text-center rounded-xl border border-dashed border-border bg-card/40 space-y-3">
-          <div className="w-12 h-12 rounded-xl bg-muted/60 text-muted-foreground flex items-center justify-center mx-auto">
-            <Building2 className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-foreground">
-              {search.trim()
-                ? isEn
-                  ? "No branches matching search"
-                  : "لا توجد نتائج مطابقة لبحثك"
-                : isEn
-                ? "No branches added yet"
-                : "لم يتم تعريف أي فروع للمركز حتى الآن"}
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              {isEn
-                ? "Click 'Add New Branch' above to register your first training facility and rooms."
-                : "اضغط على زر 'إضافة فرع جديد' لإضافة المقر وقاعات ومعامل التدريب الخاصة به."}
-            </p>
-          </div>
-          {!search.trim() && (
-            <button
-              type="button"
-              onClick={handleOpenAdd}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{isEn ? "Add First Branch" : "إضافة أول فرع"}</span>
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredBranches.map((branch) => {
-            const rooms = Array.isArray(branch.classrooms) ? branch.classrooms : [];
-            const branchCapacity = rooms.reduce((sum, r) => sum + (Number(r.capacity) || 0), 0);
-
-            return (
-              <div
-                key={branch.id}
-                className="p-4 sm:p-5 rounded-xl border border-border bg-card hover:border-primary/40 transition-all flex flex-col justify-between space-y-4 shadow-2xs"
+      <div className="mx-auto max-w-7xl space-y-4 p-3 sm:p-5 lg:p-6 pb-24 sm:pb-12">
+        <EducationPageHeader
+          tab="branches"
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={loadBranches}
+                disabled={loading}
+                title={isEn ? "Refresh" : "تحديث"}
+                aria-label={isEn ? "Refresh" : "تحديث"}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 sm:h-9 sm:w-9"
               >
-                {/* Branch Header */}
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-sm sm:text-base font-bold text-foreground">
-                          {branch.name}
-                        </h2>
-                        {branch.isActive ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success/10 text-success dark:text-success border border-success/20">
-                            <span className="w-1.5 h-1.5 rounded-full bg-success" />
-                            {isEn ? "Active" : "نشط"}
+                <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenAdd}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] sm:h-9"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>{isEn ? "Add branch" : "إضافة فرع"}</span>
+              </button>
+            </>
+          }
+        />
+
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+          <EducationStatStrip
+            items={[
+              { key: "branches", label: isEn ? "Branches" : "الفروع", value: metrics.totalBranches },
+              { key: "rooms", label: isEn ? "Rooms" : "القاعات", value: metrics.totalRooms, tone: "success" },
+              { key: "capacity", label: isEn ? "Capacity" : "السعة", value: metrics.totalCapacity },
+            ]}
+          />
+
+          <div className="border-t border-border/70">
+            <EducationFilterBar
+              search={{
+                value: search,
+                onChange: setSearch,
+                placeholder: isEn ? "Search by name, city, address or phone" : "بحث بالاسم، المدينة، العنوان أو الهاتف",
+              }}
+            />
+          </div>
+
+          <div className="border-t border-border/70 px-2.5 py-2 sm:px-3">
+            <EducationSegments<"ALL" | "ACTIVE" | "INACTIVE">
+              label={isEn ? "Branch status" : "حالة الفرع"}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "ALL", label: isEn ? "All" : "الكل" },
+                { value: "ACTIVE", label: isEn ? "Active" : "نشط" },
+                { value: "INACTIVE", label: isEn ? "Inactive" : "متوقف" },
+              ]}
+            />
+          </div>
+
+          <div className="border-t border-border/70">
+            {loading ? (
+              <div className="divide-y divide-border/70">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="animate-pulse space-y-2.5 p-3 sm:px-4 sm:py-3.5">
+                    <div className="h-4 w-1/3 rounded bg-muted" />
+                    <div className="h-3.5 w-2/3 rounded bg-muted/70" />
+                    <div className="h-3.5 w-1/2 rounded bg-muted/50" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredBranches.length === 0 ? (
+              <div className="space-y-3 px-4 py-10 text-center">
+                <p className="text-xs text-muted-foreground">
+                  {search.trim() || statusFilter !== "ALL"
+                    ? isEn
+                      ? "No matching branches"
+                      : "لا توجد فروع مطابقة"
+                    : isEn
+                    ? "No branches yet"
+                    : "لا توجد فروع مسجلة بعد"}
+                </p>
+                {!search.trim() && statusFilter === "ALL" ? (
+                  <button
+                    type="button"
+                    onClick={handleOpenAdd}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] sm:h-9"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    <span>{isEn ? "Add branch" : "إضافة فرع"}</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 [&>*]:border-border/70 [&>*+*]:border-t lg:grid-cols-2 lg:[&>*:nth-child(2)]:border-t-0 lg:[&>*:nth-child(even)]:border-s">
+                {filteredBranches.map((branch) => {
+                  const rooms = Array.isArray(branch.classrooms) ? branch.classrooms : [];
+                  const branchCapacity = rooms.reduce((sum, r) => sum + (Number(r.capacity) || 0), 0);
+
+                  return (
+                    <div key={branch.id} className="space-y-2.5 p-3 transition-colors hover:bg-muted/20 sm:px-4 sm:py-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="text-sm font-bold text-foreground">{branch.name}</h2>
+                            {branch.isActive ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                                <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                                {isEn ? "Active" : "نشط"}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+                                {isEn ? "Inactive" : "متوقف"}
+                              </span>
+                            )}
+                          </div>
+                          {branch.city ? (
+                            <div className="text-xs font-medium text-muted-foreground">{branch.city}</div>
+                          ) : null}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(branch)}
+                            title={branch.isActive ? (isEn ? "Deactivate" : "تعطيل الفرع") : (isEn ? "Activate" : "تفعيل الفرع")}
+                            aria-label={branch.isActive ? (isEn ? "Deactivate" : "تعطيل الفرع") : (isEn ? "Activate" : "تفعيل الفرع")}
+                            className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors sm:h-8 sm:w-8 ${
+                              branch.isActive
+                                ? "text-success hover:bg-success/10"
+                                : "text-muted-foreground hover:bg-muted"
+                            }`}
+                          >
+                            <Power className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEdit(branch)}
+                            title={isEn ? "Edit branch" : "تعديل بيانات الفرع"}
+                            aria-label={isEn ? "Edit branch" : "تعديل بيانات الفرع"}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBranchToDelete(branch)}
+                            title={isEn ? "Delete branch" : "حذف الفرع"}
+                            aria-label={isEn ? "Delete branch" : "حذف الفرع"}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive/10 sm:h-8 sm:w-8"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {branch.address ? (
+                        <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                          <span className="line-clamp-2">{branch.address}</span>
+                        </div>
+                      ) : null}
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <a
+                          href={`tel:${branch.phone}`}
+                          className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary"
+                        >
+                          <Phone className="h-3 w-3 text-primary" aria-hidden="true" />
+                          <span className="font-mono tabular-nums" dir="ltr">{branch.phone}</span>
+                        </a>
+
+                        {branch.workingHours ? (
+                          <div className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <Clock className="h-3 w-3 text-primary" aria-hidden="true" />
+                            <span>{branch.workingHours}</span>
+                          </div>
+                        ) : null}
+
+                        {branch.googleMapsUrl ? (
+                          <a
+                            href={branch.googleMapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                          >
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            <span>{isEn ? "Open in Google Maps" : "الموقع على الخريطة"}</span>
+                          </a>
+                        ) : null}
+                      </div>
+
+                      <div className="space-y-1.5 border-t border-border/50 pt-2">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+                            <DoorOpen className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                            <span>{isEn ? "Rooms" : "القاعات"}</span>
+                            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">({rooms.length})</span>
                           </span>
+                          <span className="text-[11px] font-medium text-muted-foreground">
+                            {isEn ? "Capacity: " : "السعة: "}
+                            <span className="font-mono tabular-nums">{branchCapacity}</span>
+                            {isEn ? " seats" : " طالب"}
+                          </span>
+                        </div>
+
+                        {rooms.length === 0 ? (
+                          <div className="text-[11px] text-muted-foreground">
+                            {isEn ? "No rooms registered" : "لا توجد قاعات مسجلة"}
+                          </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border">
-                            <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground" />
-                            {isEn ? "Inactive" : "متوقف"}
-                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {rooms.map((room) => (
+                              <span
+                                key={room.id}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium ${
+                                  room.isActive
+                                    ? "border-border/70 bg-muted/50 text-foreground"
+                                    : "border-border/50 bg-muted/30 text-muted-foreground line-through"
+                                }`}
+                              >
+                                <span>{room.name}</span>
+                                <span className="text-[10px] text-muted-foreground">
+                                  (<span className="font-mono tabular-nums">{room.capacity}</span> {isEn ? "seats" : "طالب"})
+                                </span>
+                              </span>
+                            ))}
+                          </div>
                         )}
                       </div>
-                      {branch.city && (
-                        <div className="text-xs text-muted-foreground font-medium">
-                          {branch.city}
-                        </div>
-                      )}
                     </div>
-
-                    {/* Actions Menu */}
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(branch)}
-                        title={branch.isActive ? (isEn ? "Deactivate" : "تعطيل الفرع") : (isEn ? "Activate" : "تفعيل الفرع")}
-                        className={`p-1.5 rounded-lg transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center ${
-                          branch.isActive
-                            ? "text-success hover:bg-success/10"
-                            : "text-muted-foreground hover:bg-muted"
-                        }`}
-                      >
-                        <Power className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(branch)}
-                        title={isEn ? "Edit branch" : "تعديل بيانات الفرع"}
-                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBranchToDelete(branch)}
-                        title={isEn ? "Delete branch" : "حذف الفرع"}
-                        className="p-1.5 text-destructive/80 hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Address */}
-                  {branch.address && (
-                    <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                      <MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                      <span className="line-clamp-2">{branch.address}</span>
-                    </div>
-                  )}
-
-                  {/* Phone & Working Hours */}
-                  <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
-                    <a
-                      href={`tel:${branch.phone}`}
-                      className="inline-flex items-center gap-1.5 text-foreground hover:text-primary transition-colors font-mono font-medium"
-                      dir="ltr"
-                    >
-                      <Phone className="w-3 h-3 text-primary" />
-                      <span>{branch.phone}</span>
-                    </a>
-
-                    {branch.workingHours && (
-                      <div className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        <Clock className="w-3 h-3 text-primary" />
-                        <span>{branch.workingHours}</span>
-                      </div>
-                    )}
-
-                    {branch.googleMapsUrl && (
-                      <a
-                        href={branch.googleMapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-primary hover:underline font-semibold"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>{isEn ? "Open in Google Maps" : "الموقع على الخريطة"}</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                {/* Classrooms Badges */}
-                <div className="pt-3 border-t border-border/60 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-foreground flex items-center gap-1">
-                      <DoorOpen className="w-3.5 h-3.5 text-primary" />
-                      <span>{isEn ? "Classrooms & Labs" : "القاعات والمعامل"}</span>
-                      <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
-                        ({rooms.length})
-                      </span>
-                    </span>
-                    <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-medium">
-                      {isEn ? `Capacity: ${branchCapacity} seats` : `السعة: ${branchCapacity} طالب`}
-                    </span>
-                  </div>
-
-                  {rooms.length === 0 ? (
-                    <div className="text-[11px] text-muted-foreground italic">
-                      {isEn ? "No classrooms registered" : "لا توجد قاعات مسجلة"}
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {rooms.map((room) => (
-                        <span
-                          key={room.id}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] border font-medium ${
-                            room.isActive
-                              ? "bg-muted/60 text-foreground border-border"
-                              : "bg-muted/30 text-muted-foreground border-border/50 line-through"
-                          }`}
-                        >
-                          <span>{room.name}</span>
-                          <span className="text-[10px] text-muted-foreground font-mono tabular-nums">
-                            ({room.capacity} {isEn ? "seats" : "طالب"})
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            )}
+          </div>
         </div>
-      )}
 
-      {/* Create / Edit Modal */}
-      <EducationBranchModal
-        isOpen={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingBranch(null);
-        }}
-        onSave={handleSave}
-        branch={editingBranch}
-        isEn={isEn}
-      />
+        <EducationBranchModal
+          isOpen={modalOpen}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingBranch(null);
+          }}
+          onSave={handleSave}
+          branch={editingBranch}
+          isEn={isEn}
+        />
 
-      {/* Delete Confirmation */}
-      <ConfirmDialog
-        open={!!branchToDelete}
-        onCancel={() => setBranchToDelete(null)}
-        onConfirm={handleDelete}
-        title={isEn ? "Delete Branch" : "تأكيد حذف الفرع"}
-        content={
-          isEn
-            ? `Are you sure you want to delete branch "${branchToDelete?.name}"? Any linked rooms will be removed.`
-            : `هل أنت متأكد من رغبتك في حذف فرع "${branchToDelete?.name}"؟ سيتم حذف جميع القاعات التابعة له.`
-        }
-        confirmLabel={isEn ? "Delete Branch" : "نعم، حذف الفرع"}
-        cancelLabel={isEn ? "Cancel" : "إلغاء"}
-        confirmColor="error"
-      />
+        <ConfirmDialog
+          open={!!branchToDelete}
+          onCancel={() => setBranchToDelete(null)}
+          onConfirm={handleDelete}
+          title={isEn ? "Delete Branch" : "تأكيد حذف الفرع"}
+          content={
+            isEn
+              ? `Are you sure you want to delete branch "${branchToDelete?.name}"? Any linked rooms will be removed.`
+              : `هل أنت متأكد من رغبتك في حذف فرع "${branchToDelete?.name}"؟ سيتم حذف جميع القاعات التابعة له.`
+          }
+          confirmLabel={isEn ? "Delete Branch" : "نعم، حذف الفرع"}
+          cancelLabel={isEn ? "Cancel" : "إلغاء"}
+          confirmColor="error"
+        />
       </div>
     </div>
   );

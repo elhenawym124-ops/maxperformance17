@@ -76,7 +76,7 @@ export default function EducationGroupsPage({
       {page.loading ? (
         <div className="flex flex-col items-center justify-center min-h-[300px] gap-3 text-muted-foreground">
           <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs">{t("education.groups.loadingGroups", isEn ? "Loading study groups..." : "جاري تحميل المجموعات الدراسية...")}</span>
+          <span className="text-xs">{t("education.groups.loadingGroups", isEn ? "Loading study groups..." : "جاري تحميل المجموعات...")}</span>
         </div>
       ) : page.filteredGroups.length === 0 ? (
         <div className="bg-card border border-border/80 rounded-xl p-12 text-center space-y-4">
@@ -85,11 +85,8 @@ export default function EducationGroupsPage({
           </div>
           <div className="space-y-1">
             <h3 className="text-base font-semibold text-foreground">
-              {t("education.groups.noGroups", isEn ? "No matching study groups found" : "لا توجد مجموعات دراسية مطابقة")}
+              {t("education.groups.noGroups", isEn ? "No matching study groups found" : "لا توجد مجموعات مطابقة")}
             </h3>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              {t("education.groups.noGroupsDesc", isEn ? "No groups found matching your search, or you haven't created any study groups yet." : "لم يتم العثور على مجموعات أو أنك لم تقم بإنشاء أي مجموعة دراسية بعد.")}
-            </p>
           </div>
           <button
             type="button"
@@ -97,7 +94,7 @@ export default function EducationGroupsPage({
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-xl hover:bg-primary/90"
           >
             <Plus className="w-4 h-4" />
-            {t("education.groups.createFirstGroup", isEn ? "Create First Study Group" : "إنشاء أول مجموعة دراسية")}
+            {t("education.groups.createFirstGroup", isEn ? "Add group" : "إضافة مجموعة")}
           </button>
         </div>
       ) : page.viewMode === "grid" ? (

@@ -54,9 +54,9 @@ const settingsFixture = {
     tabFixture({ id: "dashboard", locked: true, visible: true, order: 0 }),
     tabFixture({
       id: "subjects",
-      defaultLabelAr: "المواد الدراسية",
+      defaultLabelAr: "المواد",
       defaultLabelEn: "Subjects",
-      labelAr: "المواد الدراسية",
+      labelAr: "المواد",
       labelEn: "Subjects",
       visible: false,
       order: 1,

@@ -3,6 +3,7 @@ import { Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { createCoupon, deleteCoupon, fetchCoupons, fetchDiscountReport, toggleCoupon } from "./api";
 import type { Coupon, DiscountReport } from "./types";
+import { EducationStatStrip } from "../education-management/EducationStatStrip";
 
 const money = (value: number) =>
   (Math.round((Number(value) || 0) * 100) / 100).toLocaleString("en-EG", { maximumFractionDigits: 2 });
@@ -15,11 +16,26 @@ const formatDate = (value?: string | null) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged?: () => void }> = ({
+export interface CouponsTabProps {
+  isEn: boolean;
+  reloadKey?: number;
+  onChanged?: () => void;
+  hideActions?: boolean;
+  openCreateSignal?: number;
+  onCountChange?: (count: number) => void;
+  onLoadingChange?: (loading: boolean) => void;
+}
+
+export const CouponsTab: React.FC<CouponsTabProps> = ({
   isEn,
   reloadKey,
   onChanged,
+  hideActions = false,
+  openCreateSignal,
+  onCountChange,
+  onLoadingChange,
 }) => {
+  const currency = isEn ? "EGP" : "ج.م";
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [report, setReport] = useState<DiscountReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,7 +57,7 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
     setError("");
     fetchCoupons()
       .then((rows) => alive && setCoupons(rows))
-      .catch((err) => alive && setError(err.message || "فشل جلب أكواد الخصم"))
+      .catch((err) => alive && setError(err.message || (isEn ? "Failed to load coupons" : "فشل جلب أكواد الخصم")))
       .finally(() => alive && setLoading(false));
     fetchDiscountReport(6)
       .then((data) => alive && setReport(data))
@@ -49,12 +65,24 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
     return () => {
       alive = false;
     };
-  }, []);
+  }, [isEn]);
 
   useEffect(() => {
     const cleanup = load();
     return cleanup;
   }, [load, reloadKey]);
+
+  useEffect(() => {
+    if (openCreateSignal && openCreateSignal > 0) setOpen(true);
+  }, [openCreateSignal]);
+
+  useEffect(() => {
+    onCountChange?.(coupons.length);
+  }, [coupons.length, onCountChange]);
+
+  useEffect(() => {
+    onLoadingChange?.(loading);
+  }, [loading, onLoadingChange]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,8 +105,9 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
       setForm({ code: "", type: "PERCENT", value: 10, maxUses: "", perStudentLimit: 1, validUntil: "" });
       load();
       onChanged?.();
-    } catch (err: any) {
-      toast.error(err.message || "فشل إنشاء كود الخصم");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "";
+      toast.error(msg || (isEn ? "Failed to create coupon" : "فشل إنشاء كود الخصم"));
     } finally {
       setSaving(false);
     }
@@ -88,8 +117,9 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
     try {
       await toggleCoupon(coupon.id, !coupon.isActive);
       load();
-    } catch (err: any) {
-      toast.error(err.message || "فشل تعديل حالة الكود");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "";
+      toast.error(msg || (isEn ? "Failed to update coupon" : "فشل تعديل حالة الكود"));
     }
   };
 
@@ -99,78 +129,214 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
       await deleteCoupon(coupon.id);
       toast.success(isEn ? "Coupon deleted" : "تم حذف الكود");
       load();
-    } catch (err: any) {
-      toast.error(err.message || "فشل حذف الكود");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "";
+      toast.error(msg || (isEn ? "Failed to delete coupon" : "فشل حذف الكود"));
     }
   };
 
   return (
     <div className="space-y-3">
-      {/* The page header carries the title; only the actions stay here. */}
-      <div className="flex items-center justify-end gap-2">
-        <div className="flex items-center gap-1.5">
+      {!hideActions ? (
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={load}
-            className="p-1.5 rounded-lg border border-border/70 text-muted-foreground hover:bg-muted"
             aria-label={isEn ? "Refresh" : "تحديث"}
+            title={isEn ? "Refresh" : "تحديث"}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] sm:h-9"
           >
-            <Plus className="w-3.5 h-3.5" />
-            {isEn ? "New coupon" : "كود جديد"}
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{isEn ? "Add code" : "إضافة كود"}</span>
           </button>
         </div>
-      </div>
+      ) : null}
 
       {error ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">{error}</div>
       ) : null}
 
-      {report ? (
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {[
-              { label: isEn ? "Coupon discounts" : "خصومات الكوبونات", value: `${money(report.summary.couponDiscounts)} ${isEn ? "EGP" : "ج.م"}`, tone: "text-foreground" },
-              { label: isEn ? "Coupon uses" : "مرات الاستخدام", value: String(report.summary.couponUses), tone: "text-foreground" },
-              { label: isEn ? "Active waivers" : "إعفاءات قائمة", value: `${money(report.summary.waiversValue)} ${isEn ? "EGP" : "ج.م"}`, tone: "text-warning" },
-              { label: isEn ? "Total revenue impact" : "إجمالي أثر الإيراد", value: `${money(report.summary.totalImpact)} ${isEn ? "EGP" : "ج.م"}`, tone: "text-destructive" },
-            ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-border/70 bg-card p-3">
-                <span className="text-[10px] text-muted-foreground">{item.label}</span>
-                <p className={`text-sm font-bold font-mono tabular-nums mt-1 ${item.tone}`}>{item.value}</p>
-              </div>
-            ))}
-          </div>
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        {report ? (
+          <EducationStatStrip
+            items={[
+              {
+                key: "discounts",
+                label: isEn ? "Discounts" : "الخصومات",
+                value: money(report.summary.couponDiscounts),
+                unit: currency,
+              },
+              {
+                key: "uses",
+                label: isEn ? "Uses" : "الاستخدام",
+                value: report.summary.couponUses,
+              },
+              {
+                key: "waivers",
+                label: isEn ? "Waivers" : "الإعفاءات",
+                value: money(report.summary.waiversValue),
+                unit: currency,
+                tone: "warning",
+              },
+              {
+                key: "impact",
+                label: isEn ? "Impact" : "الأثر",
+                value: money(report.summary.totalImpact),
+                unit: currency,
+                tone: "danger",
+              },
+            ]}
+          />
+        ) : null}
 
-          <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
-            <div className="px-4 py-3 border-b border-border/70 flex items-center justify-between">
+        <div className={report ? "border-t border-border/70" : ""}>
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 p-8 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>{isEn ? "Loading..." : "جارٍ التحميل..."}</span>
+            </div>
+          ) : coupons.length === 0 ? (
+            <div className="space-y-3 px-4 py-10 text-center">
+              <p className="text-xs text-muted-foreground">
+                {isEn ? "No discount codes" : "لا توجد أكواد خصم"}
+              </p>
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:h-9"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>{isEn ? "Add code" : "إضافة كود"}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="divide-y divide-border/70">
+              {coupons.map((coupon) => {
+                const exhausted =
+                  coupon.maxUses !== null && coupon.maxUses !== undefined && coupon.usedCount >= coupon.maxUses;
+                return (
+                  <div
+                    key={coupon.id}
+                    className="flex flex-col justify-between gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold tracking-wide text-foreground">{coupon.code}</span>
+                        <span className="rounded border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          {coupon.type === "PERCENT" ? (
+                            <span className="font-mono tabular-nums">{coupon.value}%</span>
+                          ) : (
+                            <>
+                              <span className="font-mono tabular-nums">{money(coupon.value)}</span> {currency}
+                            </>
+                          )}
+                        </span>
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] ${
+                            !coupon.isActive
+                              ? "border-border/70 bg-muted text-muted-foreground"
+                              : exhausted
+                                ? "border-destructive/20 bg-destructive/10 text-destructive"
+                                : "border-success/20 bg-success/10 text-success"
+                          }`}
+                        >
+                          {!coupon.isActive
+                            ? isEn
+                              ? "Disabled"
+                              : "موقوف"
+                            : exhausted
+                              ? isEn
+                                ? "Exhausted"
+                                : "مستهلك"
+                              : isEn
+                                ? "Active"
+                                : "فعّال"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        <span className="font-mono tabular-nums">
+                          {coupon.usedCount}/{coupon.maxUses ?? "∞"}
+                        </span>{" "}
+                        {isEn ? "uses" : "استخدام"}
+                        {coupon.perStudentLimit ? (
+                          <>
+                            {" · "}
+                            <span className="font-mono tabular-nums">{coupon.perStudentLimit}</span>/
+                            {isEn ? "student" : "طالب"}
+                          </>
+                        ) : null}
+                        {coupon.validUntil ? (
+                          <>
+                            {" · "}
+                            {isEn ? "until" : "حتى"}{" "}
+                            <span className="font-mono tabular-nums">{formatDate(coupon.validUntil)}</span>
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleToggle(coupon)}
+                        className="inline-flex h-9 items-center rounded-lg border border-border/70 px-3 text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
+                      >
+                        {coupon.isActive ? (isEn ? "Disable" : "إيقاف") : isEn ? "Enable" : "تفعيل"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(coupon)}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 text-destructive transition-colors hover:bg-destructive/10"
+                        aria-label={isEn ? "Delete" : "حذف"}
+                        title={isEn ? "Delete" : "حذف"}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {report ? (
+          <div className="border-t border-border/70">
+            <div className="flex items-center justify-between border-b border-border/70 bg-muted/20 px-3 py-2.5 sm:px-4">
               <h4 className="text-xs font-semibold text-foreground">
                 {isEn ? "Recent discounts (6 months)" : "آخر الخصومات (6 شهور)"}
               </h4>
-              <span className="text-[10px] text-muted-foreground font-mono">{report.items.length}</span>
+              <span className="font-mono text-[10px] tabular-nums text-muted-foreground">{report.items.length}</span>
             </div>
             {report.items.length === 0 ? (
-              <p className="p-4 text-[11px] text-muted-foreground">
+              <p className="px-4 py-6 text-center text-[11px] text-muted-foreground">
                 {isEn ? "No discounts recorded yet" : "لا توجد خصومات مسجلة بعد"}
               </p>
             ) : (
-              <div className="divide-y divide-border/60">
+              <div className="divide-y divide-border/70">
                 {report.items.slice(0, 8).map((item) => (
-                  <div key={`${item.kind}-${item.id}`} className="px-4 py-2 flex items-center justify-between gap-2 text-[11px]">
-                    <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                      <span className="px-1.5 py-0.5 rounded border border-border/70 text-[10px] text-muted-foreground font-mono">
-                        {item.kind === "COUPON" ? (item.code || "COUPON") : (isEn ? "WAIVER" : "إعفاء")}
+                  <div
+                    key={`${item.kind}-${item.id}`}
+                    className="flex items-center justify-between gap-2 px-3 py-2 text-[11px] sm:px-4"
+                  >
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground ${
+                          item.kind === "COUPON" ? "font-mono" : ""
+                        }`}
+                      >
+                        {item.kind === "COUPON" ? item.code || "COUPON" : isEn ? "WAIVER" : "إعفاء"}
                       </span>
-                      <span className="font-semibold text-foreground truncate">{item.studentName || "…"}</span>
+                      <span className="truncate font-semibold text-foreground">{item.studentName || "…"}</span>
                       {item.groupName ? <span className="text-muted-foreground">{item.groupName}</span> : null}
                     </div>
-                    <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
+                    <div className="flex shrink-0 items-center gap-3 font-mono tabular-nums">
                       <span className="text-destructive">−{money(item.discount)}</span>
                       <span className="text-muted-foreground">{formatDate(item.date)}</span>
                     </div>
@@ -179,85 +345,19 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
               </div>
             )}
           </div>
-        </div>
-      ) : null}
-
-      <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
-        {loading ? (
-          <div className="p-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            {isEn ? "Loading..." : "جارٍ التحميل..."}
-          </div>
-        ) : coupons.length === 0 ? (
-          <div className="p-6 text-center text-xs text-muted-foreground">
-            {isEn ? "No discount codes yet" : "لا توجد أكواد خصم بعد"}
-          </div>
-        ) : (
-          <div className="divide-y divide-border/60">
-            {coupons.map((coupon) => {
-              const exhausted =
-                coupon.maxUses !== null && coupon.maxUses !== undefined && coupon.usedCount >= coupon.maxUses;
-              return (
-                <div key={coupon.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold font-mono text-foreground tracking-wide">{coupon.code}</span>
-                      <span className="px-1.5 py-0.5 rounded border border-border/70 text-[10px] text-muted-foreground">
-                        {coupon.type === "PERCENT" ? `${coupon.value}%` : `${money(coupon.value)} ج.م`}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] border ${
-                          !coupon.isActive
-                            ? "bg-muted text-muted-foreground border-border/70"
-                            : exhausted
-                              ? "bg-destructive/10 text-destructive border-destructive/20"
-                              : "bg-success/10 text-success border-success/20"
-                        }`}
-                      >
-                        {!coupon.isActive
-                          ? (isEn ? "Disabled" : "موقوف")
-                          : exhausted
-                            ? (isEn ? "Exhausted" : "مستهلك")
-                            : (isEn ? "Active" : "فعّال")}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-1 font-mono tabular-nums">
-                      {coupon.usedCount}/{coupon.maxUses ?? "∞"} {isEn ? "uses" : "استخدام"}
-                      {coupon.perStudentLimit ? ` · ${coupon.perStudentLimit}/${isEn ? "student" : "طالب"}` : ""}
-                      {coupon.validUntil ? ` · ${isEn ? "until" : "حتى"} ${formatDate(coupon.validUntil)}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleToggle(coupon)}
-                      className="px-2.5 py-1 rounded-lg border border-border/70 text-[11px] text-foreground hover:bg-muted"
-                    >
-                      {coupon.isActive ? (isEn ? "Disable" : "إيقاف") : (isEn ? "Enable" : "تفعيل")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(coupon)}
-                      className="p-1.5 rounded-lg border border-border/70 text-destructive hover:bg-destructive/10"
-                      aria-label={isEn ? "Delete" : "حذف"}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        ) : null}
       </div>
 
       {open ? (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <form onSubmit={handleCreate} className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl border border-border/70 bg-card shadow-2xl p-4 space-y-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-3 backdrop-blur-xs sm:p-4">
+          <form
+            onSubmit={handleCreate}
+            className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-xl border border-border/70 bg-card p-4"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">{isEn ? "New discount code" : "كود خصم جديد"}</h3>
+              <h3 className="text-sm font-semibold text-foreground">{isEn ? "Add code" : "إضافة كود"}</h3>
               <button type="button" onClick={() => setOpen(false)} aria-label={isEn ? "Close" : "إغلاق"}>
-                <X className="w-4 h-4 text-muted-foreground" />
+                <X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </button>
             </div>
             <label className="block text-[11px] text-muted-foreground">
@@ -266,7 +366,7 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value })}
                 placeholder="EID25"
-                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground font-mono uppercase"
+                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs uppercase text-foreground"
               />
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -275,7 +375,7 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
                 <select
                   value={form.type}
                   onChange={(e) => setForm({ ...form, type: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground"
+                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 text-xs text-foreground"
                 >
                   <option value="PERCENT">{isEn ? "Percent" : "نسبة %"}</option>
                   <option value="AMOUNT">{isEn ? "Fixed amount" : "مبلغ ثابت"}</option>
@@ -288,7 +388,7 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
                   min={1}
                   value={form.value}
                   onChange={(e) => setForm({ ...form, value: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground font-mono"
+                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs tabular-nums text-foreground"
                 />
               </label>
               <label className="block text-[11px] text-muted-foreground">
@@ -299,7 +399,7 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
                   value={form.maxUses}
                   onChange={(e) => setForm({ ...form, maxUses: e.target.value })}
                   placeholder="∞"
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground font-mono"
+                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs tabular-nums text-foreground"
                 />
               </label>
               <label className="block text-[11px] text-muted-foreground">
@@ -309,7 +409,7 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
                   min={1}
                   value={form.perStudentLimit}
                   onChange={(e) => setForm({ ...form, perStudentLimit: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground font-mono"
+                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs tabular-nums text-foreground"
                 />
               </label>
             </div>
@@ -319,16 +419,16 @@ export const CouponsTab: React.FC<{ isEn: boolean; reloadKey?: number; onChanged
                 type="date"
                 value={form.validUntil}
                 onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground font-mono"
+                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs tabular-nums text-foreground"
               />
             </label>
             <button
               type="submit"
               disabled={saving}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-60"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
             >
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-              {isEn ? "Create" : "إنشاء"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+              <span>{isEn ? "Add code" : "إضافة كود"}</span>
             </button>
           </form>
         </div>

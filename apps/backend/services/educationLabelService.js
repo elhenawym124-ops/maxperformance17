@@ -32,13 +32,22 @@ const AR_IRREGULAR_SINGULARS = {
   المهندسون: 'المهندس',
 };
 
+// Names that used to be the default. Keep in step with apps/frontend/src/config/educationLabels.ts.
 const LEGACY_DEFAULT_TAB_LABELS = {
-  teachers: { ar: 'المهندسين', en: 'Instructors' },
-  'teacher-schedule': { ar: 'جدول المهندسين', en: 'Instructor Schedule' },
-  'teacher-payments': { ar: 'مرتبات المهندسين', en: 'Instructor Payments' },
-  settings: { ar: 'إعدادات وتخصيص السكاشن', en: 'Sections & System Settings' },
-  // The funnel moved to reports on 2026-12-27; the page now holds templates and the send log.
-  funnel: { ar: 'الإشعارات والفانل', en: 'Notifications & Funnel' },
+  subjects: { ar: ['المواد الدراسية'], en: [] },
+  groups: { ar: ['المجموعات الدراسية (الجروبات)', 'المجموعات (الجروبات)'], en: ['Study Groups'] },
+  teachers: { ar: ['المهندسين'], en: ['Instructors'] },
+  enrollments: { ar: ['التسجيلات'], en: ['Enrollments'] },
+  payments: { ar: ['المدفوعات والتحصيل'], en: ['Payments & Collections'] },
+  'teacher-schedule': { ar: ['جدول المهندسين'], en: ['Instructor Schedule'] },
+  'teacher-payments': { ar: ['مرتبات المهندسين'], en: ['Instructor Payments'] },
+  funnel: {
+    ar: ['الإشعارات', 'الإشعارات والفانل', 'التسجيل والإشعارات', 'قمع التقديمات', 'قمع التسجيل والتسويق', 'القبول والتسجيل'],
+    en: ['Notifications', 'Notifications & Funnel', 'Admissions & Notifications', 'Applications Funnel', 'Lead Funnel', 'Admissions & Inquiries'],
+  },
+  reports: { ar: ['التقارير وتحليل الحملات'], en: ['Reports & Analytics'] },
+  settings: { ar: ['إعدادات وتخصيص السكاشن'], en: ['Sections & System Settings'] },
+  logs: { ar: ['سجلات النظام التعليمي'], en: ['Educational System Logs'] },
 };
 
 const CACHE_TTL_MS = 120 * 1000;
@@ -52,7 +61,7 @@ function isLegacyDefaultLabel(tabId, lang, value) {
   if (typeof value !== 'string') return false;
   const legacy = LEGACY_DEFAULT_TAB_LABELS[String(tabId || '').toLowerCase()];
   if (!legacy) return false;
-  return value.trim() === legacy[normalizeLang(lang)];
+  return legacy[normalizeLang(lang)].includes(value.trim());
 }
 
 function invalidateTeacherLabelCache(companyId) {

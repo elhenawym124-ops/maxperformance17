@@ -70,14 +70,17 @@ export default function TemplateCenter({ config }: { config: TemplateScopeConfig
       {/* Header */}
       <div className="mb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-foreground">
-              {config.title}
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {config.description}
-            </p>
-          </div>
+          {/* A page with its own header passes no title. */}
+          {config.title ? (
+            <div>
+              <h1 className="text-xl font-bold text-foreground">
+                {config.title}
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {config.description}
+              </p>
+            </div>
+          ) : null}
           <div className="flex items-center gap-2">
             {d.anyBoundMeta && d.metaOps.metaSessions.length > 0 && (
               <button

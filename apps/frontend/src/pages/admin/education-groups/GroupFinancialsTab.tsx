@@ -68,7 +68,7 @@ export function GroupFinancialsTab({
                         </div>
 
                         <div className="bg-muted/40 p-3 rounded-xl space-y-1">
-                          <span className="text-muted-foreground">{t("education.groups.completedSessions", isEn ? "Executed Sessions" : "المحاضرات المنفذة")}</span>
+                          <span className="text-muted-foreground">{t("education.groups.completedSessions", isEn ? "Executed Sessions" : "الحصص المنفذة")}</span>
                           <div className="text-lg font-bold text-foreground ">
                             {financialsData.sessionCount} {t("education.groups.sessionsUnit", isEn ? "sessions" : "محاضرة")}
                           </div>
@@ -79,7 +79,7 @@ export function GroupFinancialsTab({
 
                         <div className="bg-primary/10 p-3 rounded-xl space-y-1">
                           <span className="text-primary dark:text-primary font-semibold">
-                            {t("education.groups.teacherShareCalculated", isEn ? "Instructor Share Calculated" : "مستحقات المعلم المحسوبة")}
+                            {t("education.groups.teacherShareCalculated", isEn ? "Instructor Share Calculated" : "مستحقات المدرس المحسوبة")}
                           </span>
                           <div className="text-xl font-bold text-primary dark:text-primary ">
                             {financialsData.teacherShare} {t("education.common.egp", isEn ? "EGP" : "ج")}
@@ -93,13 +93,13 @@ export function GroupFinancialsTab({
 
                         <div className="bg-success/10 p-3 rounded-xl space-y-1">
                           <span className="text-success dark:text-success font-semibold">
-                            {t("education.groups.centerProfit", isEn ? "Center Net Profit" : "صافي ربح السنتر")}
+                            {t("education.groups.centerProfit", isEn ? "Center Net Profit" : "صافي ربح المركز")}
                           </span>
                           <div className="text-xl font-bold text-success dark:text-success ">
                             {financialsData.centerProfit} {t("education.common.egp", isEn ? "EGP" : "ج")}
                           </div>
                           <span className="text-[10px] text-muted-foreground">
-                            {t("education.groups.afterTeacherShare", isEn ? "after instructor share deduction" : "بعد خصم أجر المعلم")}
+                            {t("education.groups.afterTeacherShare", isEn ? "after instructor share deduction" : "بعد خصم أجر المدرس")}
                           </span>
                         </div>
                       </div>

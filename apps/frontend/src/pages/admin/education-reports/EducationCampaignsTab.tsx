@@ -37,7 +37,7 @@ export const EducationCampaignsTab: React.FC<EducationCampaignsTabProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border/60 border-y border-border/70 py-3 bg-muted/10">
         <div className="px-3 sm:px-4 py-2 space-y-0.5">
           <div className="text-[11px] font-medium text-muted-foreground">
-            {isEn ? "Total Leads Registered" : "إجمالي الليدات المسجلة"}
+            {isEn ? "Total Leads Registered" : "العملاء المحتملين"}
           </div>
           <div className="text-2xl font-bold text-foreground font-mono tabular-nums">
             {summary?.totalLeads ?? 0}
@@ -97,7 +97,7 @@ export const EducationCampaignsTab: React.FC<EducationCampaignsTabProps> = ({
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" />
-              {isEn ? "Campaigns & Ads Attribution Analysis" : "تحليل الحملات والإعلانات ومصدر الليدات"}
+              {isEn ? "Campaigns & Ads Attribution Analysis" : "تحليل الحملات والإعلانات ومصدر العملاء"}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               {isEn
@@ -256,7 +256,7 @@ export const EducationCampaignsTab: React.FC<EducationCampaignsTabProps> = ({
                     <div className="text-[11px] text-muted-foreground/70">
                       {isEn
                         ? "Leads tagged with WhatsApp, Facebook ad_id, or UTMs will appear here automatically."
-                        : "أي ليد أو طالب يسجل عبر إعلانات رسائل الواتساب أو فيسبوك أو الموقع سيظهر مصدره وحملته هنا تلقائياً."}
+                        : "أي عميل أو طالب يسجل عبر إعلانات رسائل الواتساب أو فيسبوك أو الموقع سيظهر مصدره وحملته هنا تلقائياً."}
                     </div>
                   </td>
                 </tr>

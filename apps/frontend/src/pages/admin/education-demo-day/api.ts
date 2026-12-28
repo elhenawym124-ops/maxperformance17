@@ -360,7 +360,7 @@ export const fetchUnifiedRegistrations = async (params: {
 
   const res = await fetch(url.toString(), { headers: getAuthHeaders() });
   const data = await res.json();
-  if (!data.success) throw new Error(data.error || "فشل جلب لوحة متابعة التسجيلات");
+  if (!data.success) throw new Error(data.error || "فشل جلب الحجوزات");
   return data.data;
 };
 

@@ -24,7 +24,7 @@ export const EducationFunnelTab: React.FC<EducationFunnelTabProps> = ({
 
   const stages = [
     {
-      label: isEn ? "Incoming Leads & Customers" : "الليدات والعملاء الواردين",
+      label: isEn ? "Incoming Leads & Customers" : "العملاء المحتملين",
       count: totalCustomers,
       rate: 100,
       color: "bg-primary",
@@ -55,7 +55,7 @@ export const EducationFunnelTab: React.FC<EducationFunnelTabProps> = ({
       textColor: "text-success dark:text-success",
     },
     {
-      label: isEn ? "Completed Sessions" : "الحصص الدراسية المنفذة",
+      label: isEn ? "Completed Sessions" : "الحصص المنفذة",
       count: completedSessions,
       rate: funnel?.rates?.completionRate ?? 0,
       color: "bg-success",
@@ -73,10 +73,10 @@ export const EducationFunnelTab: React.FC<EducationFunnelTabProps> = ({
             <div>
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <GitCommit className="w-4 h-4 text-primary" />
-                {isEn ? "Academy Conversion Pipeline" : "قمع التحويل ومسار الطالب في الأكاديمية"}
+                {isEn ? "Academy Conversion Pipeline" : "مسار التحويل"}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {isEn ? "From ad lead to completed session" : "تسلسل تحول الليد إلى طالب وحصص"}
+                {isEn ? "From ad lead to completed session" : "تسلسل تحول العميل إلى طالب وحصص"}
               </p>
             </div>
             <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
@@ -117,7 +117,7 @@ export const EducationFunnelTab: React.FC<EducationFunnelTabProps> = ({
           <div className="flex items-center justify-between pb-2 border-b border-border/60">
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-success dark:text-success" />
-              {isEn ? "Conversion & Retention Rates" : "معدلات التحويل والولاء الأكاديمي"}
+              {isEn ? "Conversion & Retention Rates" : "معدلات التحويل"}
             </h3>
             <span className="text-[11px] font-mono text-muted-foreground">KPIs</span>
           </div>
@@ -138,7 +138,7 @@ export const EducationFunnelTab: React.FC<EducationFunnelTabProps> = ({
 
             <div className="space-y-1">
               <div className="text-[11px] font-medium text-muted-foreground">
-                {isEn ? "Student to Packages" : "الطلاب لتسجيلات"}
+                {isEn ? "Student to Packages" : "من طالب لمشترك"}
               </div>
               <div className="text-2xl font-bold text-success dark:text-success font-mono tabular-nums">
                 {funnel?.rates?.studentsToEnrollments ?? 0}%

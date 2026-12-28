@@ -1,5 +1,5 @@
 import React from "react";
-import { History, RefreshCw, AlertTriangle } from "lucide-react";
+import { RefreshCw, AlertTriangle } from "lucide-react";
 import { useEducationLogs } from "./activity-log/useEducationLogs";
 import { LogsToolbar } from "./activity-log/LogsToolbar";
 import { LogsTimeline } from "./activity-log/LogsTimeline";
@@ -43,7 +43,7 @@ export const EducationLogsTab: React.FC = () => {
   } = useEducationLogs();
 
   return (
-    <div className="space-y-4 sm:space-y-6" dir={isEn ? "ltr" : "rtl"}>
+    <div className="space-y-4" dir={isEn ? "ltr" : "rtl"}>
       <LogsToolbar
         isEn={isEn}
         stats={stats}
@@ -66,28 +66,23 @@ export const EducationLogsTab: React.FC = () => {
         setViewMode={setViewMode}
       />
 
-      {/* Error Alert */}
-      {error && (
-        <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
+      {error ? (
+        <div className="flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/10 p-3.5 text-xs text-destructive">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
-      )}
+      ) : null}
 
-      {/* Content Feed / Table */}
       {loading ? (
-        <div className="p-12 text-center text-muted-foreground text-xs space-y-3 bg-card rounded-xl border border-border">
-          <RefreshCw className="w-6 h-6 mx-auto animate-spin text-primary" />
-          <p>{isEn ? "Loading education system logs..." : "جارٍ تحميل سجلات النظام التعليمي..."}</p>
+        <div className="space-y-3 rounded-xl border border-border/70 bg-card p-10 text-center text-xs text-muted-foreground">
+          <RefreshCw className="mx-auto h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+          <p>{isEn ? "Loading logs..." : "جارٍ تحميل سجل النشاط..."}</p>
         </div>
       ) : logs.length === 0 ? (
-        <div className="p-12 text-center text-muted-foreground text-xs space-y-2 bg-card rounded-xl border border-border">
-          <History className="w-8 h-8 mx-auto text-muted-foreground/60" />
-          <p className="font-semibold text-foreground">{isEn ? "No logs match the selected filters" : "لا توجد سجلات تطابق الفلاتر المحددة"}</p>
-          <p className="text-[11px]">{isEn ? "Any new operation or activity in the education system will appear here automatically" : "أي عملية أو نشاط جديد في النظام التعليمي سيظهر هنا تلقائياً"}</p>
+        <div className="rounded-xl border border-border/70 bg-card px-4 py-10 text-center text-xs text-muted-foreground">
+          {isEn ? "No matching logs" : "لا توجد سجلات مطابقة"}
         </div>
       ) : viewMode === "timeline" ? (
-        /* Timeline View */
         <LogsTimeline
           logs={logs}
           isEn={isEn}
@@ -96,7 +91,6 @@ export const EducationLogsTab: React.FC = () => {
           setSelectedLog={setSelectedLog}
         />
       ) : (
-        /* Table View */
         <LogsTable
           logs={logs}
           isEn={isEn}
@@ -116,7 +110,6 @@ export const EducationLogsTab: React.FC = () => {
         totalCount={totalCount}
       />
 
-      {/* Inspect Log Details Modal / Drawer */}
       <LogDetailModal
         selectedLog={selectedLog}
         setSelectedLog={setSelectedLog}

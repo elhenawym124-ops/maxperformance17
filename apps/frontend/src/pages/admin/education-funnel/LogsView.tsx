@@ -1,13 +1,11 @@
-import { CheckCircle2, Search, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LogStatusFilter } from "./api";
 import { eventTone, formatDateTime, getEventLabels, TONE_DOT } from "./labels";
 import { BandHeader, EmptyState } from "./primitives";
+import { EducationFilterBar, EDUCATION_FILTER_FIELD } from "../education-management/EducationFilterBar";
 
 const L = (isEn: boolean, ar: string, en: string) => (isEn ? en : ar);
-
-const CONTROL =
-  "h-8 shrink-0 rounded-lg border border-input bg-background px-2 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 const deliveryBadge = (log: any, isEn: boolean) => {
   const raw = String(log?.status || "").toUpperCase();
@@ -38,89 +36,81 @@ export default function LogsView({ logs, isEn, filters, onFilters, error }: Prop
   const labels = getEventLabels(isEn);
   const set = (patch: Partial<LogsFilters>) => onFilters({ ...filters, ...patch });
   const label = (type: string) => labels[type] || type;
+  const activeCount =
+    (filters.event ? 1 : 0) + (filters.status !== "all" ? 1 : 0) + (filters.limit !== 20 ? 1 : 0);
 
   return (
     <>
       <BandHeader
         title={L(isEn, "سجل الإرسال", "Delivery log")}
         trailing={
-          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-            {logs.length} {L(isEn, "سجل", "entries")}
+          <span className="text-[11px] text-muted-foreground">
+            <span className="font-mono tabular-nums">{logs.length}</span> {L(isEn, "سجل", "entries")}
           </span>
         }
       />
 
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-border/70 px-3 py-2 no-scrollbar sm:px-4">
-        <div className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-input bg-background ps-2">
-          <Search className="size-3.5 shrink-0 text-muted-foreground" />
-          <input
-            value={filters.search}
-            onChange={(e) => set({ search: e.target.value })}
-            placeholder={L(isEn, "بحث برقم الهاتف", "Search phone")}
-            inputMode="tel"
-            dir="ltr"
-            className="w-24 bg-transparent pe-2 sm:w-36 font-mono text-[11px] tabular-nums text-foreground placeholder:font-sans placeholder:text-muted-foreground focus:outline-none sm:w-36"
-          />
-        </div>
-
-        <select
-          value={filters.event}
-          onChange={(e) => set({ event: e.target.value })}
-          title={filters.event ? label(filters.event) : undefined}
-          className={cn(CONTROL, "max-w-[5.5rem] sm:max-w-[10rem]")}
+      <div className="border-b border-border/70">
+        <EducationFilterBar
+          search={{
+            value: filters.search,
+            onChange: (search) => set({ search }),
+            placeholder: L(isEn, "بحث برقم الهاتف", "Search phone"),
+          }}
+          activeCount={activeCount}
+          onReset={() => set({ event: "", status: "all", limit: 20 })}
         >
-          <option value="">{L(isEn, "الأحداث", "Events")}</option>
-          {Object.entries(labels).map(([key, text]) => (
-            <option key={key} value={key}>
-              {text}
-            </option>
-          ))}
-        </select>
+          <select
+            aria-label={L(isEn, "الأحداث", "Events")}
+            value={filters.event}
+            onChange={(e) => set({ event: e.target.value })}
+            title={filters.event ? label(filters.event) : undefined}
+            className={EDUCATION_FILTER_FIELD}
+          >
+            <option value="">{L(isEn, "كل الأحداث", "All events")}</option>
+            {Object.entries(labels).map(([key, text]) => (
+              <option key={key} value={key}>
+                {text}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={filters.status}
-          onChange={(e) => set({ status: e.target.value as LogsFilters["status"] })}
-          className={cn(CONTROL, "max-w-[7rem]")}
-        >
-          <option value="all">{L(isEn, "الحالة", "Status")}</option>
-          <option value="success">{L(isEn, "الناجحة", "All sent")}</option>
-          <option value="READ">{L(isEn, "تمت القراءة", "Read")}</option>
-          <option value="DELIVERED">{L(isEn, "تم التسليم", "Delivered")}</option>
-          <option value="SENT">{L(isEn, "تم الإرسال", "Sent only")}</option>
-          <option value="failed">{L(isEn, "فشل", "Failed")}</option>
-        </select>
+          <select
+            aria-label={L(isEn, "الحالة", "Status")}
+            value={filters.status}
+            onChange={(e) => set({ status: e.target.value as LogsFilters["status"] })}
+            className={EDUCATION_FILTER_FIELD}
+          >
+            <option value="all">{L(isEn, "كل الحالات", "All statuses")}</option>
+            <option value="success">{L(isEn, "الناجحة", "All sent")}</option>
+            <option value="READ">{L(isEn, "تمت القراءة", "Read")}</option>
+            <option value="DELIVERED">{L(isEn, "تم التسليم", "Delivered")}</option>
+            <option value="SENT">{L(isEn, "تم الإرسال", "Sent only")}</option>
+            <option value="failed">{L(isEn, "فشل", "Failed")}</option>
+          </select>
 
-        <select
-          value={filters.limit}
-          onChange={(e) => set({ limit: Number(e.target.value) })}
-          className={cn(CONTROL, "w-14 font-mono tabular-nums")}
-        >
-          {[20, 50, 100].map((limit) => (
-            <option key={limit} value={limit}>
-              {limit}
-            </option>
-          ))}
-        </select>
+          <select
+            aria-label={L(isEn, "العدد", "Limit")}
+            value={filters.limit}
+            onChange={(e) => set({ limit: Number(e.target.value) })}
+            className={cn(EDUCATION_FILTER_FIELD, "font-mono tabular-nums")}
+          >
+            {[20, 50, 100].map((limit) => (
+              <option key={limit} value={limit}>
+                {limit}
+              </option>
+            ))}
+          </select>
+        </EducationFilterBar>
       </div>
 
       {error ? (
-        <EmptyState
-          className="text-destructive"
-          title={L(isEn, "تعذر تحميل السجل", "Could not load the log")}
-          hint={error}
-        />
+        <EmptyState className="text-destructive" title={error} />
       ) : logs.length === 0 ? (
-        <EmptyState
-          title={L(isEn, "لا توجد إشعارات مطابقة", "No notifications match")}
-          hint={L(
-            isEn,
-            "جرّب توسيع الفلاتر أو إرسال إشعار تجريبي من تبويب القوالب.",
-            "Widen the filters or send a test notification from the templates tab.",
-          )}
-        />
+        <EmptyState title={L(isEn, "لا توجد إشعارات مطابقة", "No notifications match")} />
       ) : (
         <>
-          <ul className="divide-y divide-border/60 sm:hidden">
+          <ul className="divide-y divide-border/70 sm:hidden">
             {logs.map((log, index) => {
               const badge = deliveryBadge(log, isEn);
               return (
@@ -139,7 +129,7 @@ export default function LogsView({ logs, isEn, filters, onFilters, error }: Prop
                     className={cn("mt-0.5 inline-flex shrink-0 items-center gap-1 text-[10px] font-medium", badge.tone)}
                     title={!badge.ok ? log.reason || log.failureReason || "" : undefined}
                   >
-                    {badge.ok ? <CheckCircle2 className="size-3" /> : <XCircle className="size-3" />}
+                    {badge.ok ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <XCircle className="h-3 w-3" aria-hidden="true" />}
                     {badge.text}
                   </span>
                 </li>
@@ -157,7 +147,7 @@ export default function LogsView({ logs, isEn, filters, onFilters, error }: Prop
                   <th className="px-4 py-2 text-end font-medium">{L(isEn, "التوقيت", "Time")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border/70">
                 {logs.map((log, index) => (
                   <tr key={log.id || index} className="transition-colors hover:bg-muted/40">
                     <td className="px-4 py-2.5">
@@ -177,7 +167,7 @@ export default function LogsView({ logs, isEn, filters, onFilters, error }: Prop
                             className={cn("inline-flex items-center gap-1 text-[11px] font-medium", badge.tone)}
                             title={!badge.ok ? log.reason || log.failureReason || "" : undefined}
                           >
-                            {badge.ok ? <CheckCircle2 className="size-3.5" /> : <XCircle className="size-3.5" />}
+                            {badge.ok ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <XCircle className="h-3.5 w-3.5" aria-hidden="true" />}
                             {badge.text}
                           </span>
                         );

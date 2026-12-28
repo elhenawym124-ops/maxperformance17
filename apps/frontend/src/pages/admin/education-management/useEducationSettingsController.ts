@@ -170,10 +170,10 @@ export function useEducationSettingsController(onSaved?: (newSettings: Education
         mode === "COURSES"
           ? isEn
             ? "Courses & packages mode activated (subjects hidden)"
-            : "تم تفعيل نمط الأكاديمية والكورسات بنجاح (المواد مخفية)"
+            : "تم تفعيل نوع: كورسات وباقات"
           : isEn
             ? "Academic center mode activated (subjects enabled)"
-            : "تم تفعيل نمط السنتر والمواد الدراسية بنجاح (المواد مفعلة)",
+            : "تم تفعيل نوع: مواد دراسية",
       );
       await emitUpdated(payload, {
         systemTitle: payload.systemTitle,
@@ -288,7 +288,7 @@ export function useEducationSettingsController(onSaved?: (newSettings: Education
       });
     } catch (err: any) {
       setEnableDemoDay(prev);
-      toast.error(err.message || (isEn ? "Failed to toggle Demo Day section" : "فشل تعديل حالة سيكشن الديمو داي"));
+      toast.error(err.message || (isEn ? "Failed to toggle Demo Day section" : "فشل تعديل حالة قسم الديمو داي"));
     } finally {
       setSavingDemoDay(false);
     }

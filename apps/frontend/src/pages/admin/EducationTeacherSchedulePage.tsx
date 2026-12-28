@@ -136,7 +136,7 @@ export default function EducationTeacherSchedulePage() {
       dir={isEn ? "ltr" : "rtl"}
     >
       <EducationPageHeader
-        title={t("education.schedule.title", isEn ? "Instructor Schedule & Weekly Sessions" : "جدول المهندسين والحصص الأسبوعية")}
+        title={t("education.schedule.title", isEn ? "Teachers Schedule" : "جدول المدرسين")}
       />
 
       {/* Telemetry Ribbon */}
@@ -194,7 +194,7 @@ export default function EducationTeacherSchedulePage() {
             onChange={(e) => setSelectedTeacher(e.target.value)}
           >
             <option value="">
-              {t("education.schedule.allTeachers", isEn ? "All Instructors" : "كل المهندسين")} ({teachers.length})
+              {t("education.schedule.allTeachers", isEn ? "All Instructors" : "كل المدرسين")} ({teachers.length})
             </option>
             {teachers.map((t) => (
               <option key={t.id} value={t.id}>

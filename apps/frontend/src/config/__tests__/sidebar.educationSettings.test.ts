@@ -74,7 +74,7 @@ describe("sidebar dynamic education-settings integration", () => {
     const teachers = arItems[pos("education-teachers")];
     expect(teachers?.label).toBe("المدربين");
     expect(teachers?.icon).toBe(Users);
-    expect(teachers?.groupLabel).toBe("الأكاديمي");
+    expect(teachers?.groupLabel).toBe("الدراسة");
     expect(arItems[pos("education-students")]?.icon).toBe(GraduationCap);
     expect(pos("education-dashboard")).toBe(0);
     expect(pos("education-students")).toBeLessThan(pos("education-teachers"));

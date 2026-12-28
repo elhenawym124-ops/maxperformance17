@@ -21,17 +21,17 @@ const MODE_OPTIONS: Array<{
   {
     id: "COURSES",
     icon: Briefcase,
-    nameAr: "أكاديمية كورسات وباقات",
-    nameEn: "Courses & Packages Academy",
-    descAr: "إخفاء المواد الدراسية وإنشاء الباقات مباشرة",
+    nameAr: "كورسات وباقات",
+    nameEn: "Courses & packages",
+    descAr: "إخفاء المواد وإنشاء الباقات مباشرة",
     descEn: "Subjects hidden, packages created directly",
   },
   {
     id: "ACADEMIC",
     icon: School,
-    nameAr: "سنتر دراسي ومواد تعليمية",
-    nameEn: "Academic Center & Subjects",
-    descAr: "تفعيل المواد الدراسية وربط الباقات بها",
+    nameAr: "مواد دراسية",
+    nameEn: "School subjects",
+    descAr: "تفعيل المواد وربط الباقات بها",
     descEn: "Subjects enabled, packages bound to them",
   },
 ];
@@ -50,7 +50,7 @@ export function EducationModeSelector({ mode, isEn, disabled, onChange }: Educat
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5" role="radiogroup" aria-label={isEn ? "Operation mode" : "نمط التشغيل"}>
+    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={isEn ? "Operation mode" : "نوع النشاط"}>
       {MODE_OPTIONS.map((opt, idx) => {
         const Icon = opt.icon;
         const selected = mode === opt.id;
@@ -78,7 +78,7 @@ export function EducationModeSelector({ mode, isEn, disabled, onChange }: Educat
               <span className="block text-xs font-bold text-foreground truncate">
                 {isEn ? opt.nameEn : opt.nameAr}
               </span>
-              <span className="block text-[11px] text-muted-foreground truncate">
+              <span className="hidden truncate text-[11px] text-muted-foreground sm:block">
                 {isEn ? opt.descEn : opt.descAr}
               </span>
             </span>

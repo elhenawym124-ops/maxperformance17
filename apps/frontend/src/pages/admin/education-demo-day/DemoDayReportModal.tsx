@@ -389,7 +389,7 @@ export function DemoDayReportModal({
       .join("");
 
     const dailyHtml = daily.length
-      ? `<h2>${escapeHtml(t("تسجيلات حسب اليوم", "Registrations by day"))}</h2>
+      ? `<h2>${escapeHtml(t("الحجوزات حسب اليوم", "Registrations by day"))}</h2>
     <table class="detail"><thead><tr><th>${escapeHtml(t("اليوم", "Day"))}</th><th class="num">${escapeHtml(t("تسجيل", "Registered"))}</th><th class="num">${escapeHtml(t("حضر", "Attended"))}</th><th class="num">${escapeHtml(t("تحويل", "Converted"))}</th></tr></thead><tbody>${daily
         .map(
           (row) =>
@@ -543,7 +543,7 @@ export function DemoDayReportModal({
               <div className="px-3 py-2 bg-muted/30 border-b border-border/60 flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
                   <CalendarDays className="w-3.5 h-3.5 text-primary" />
-                  {t("تسجيلات حسب اليوم", "Registrations by day")}
+                  {t("الحجوزات حسب اليوم", "Registrations by day")}
                 </span>
                 {bestDay && (
                   <span className="text-[10px] text-muted-foreground truncate">

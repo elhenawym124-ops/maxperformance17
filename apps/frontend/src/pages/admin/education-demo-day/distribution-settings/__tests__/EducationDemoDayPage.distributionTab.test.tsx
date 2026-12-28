@@ -61,6 +61,8 @@ jest.mock("../../api", () => ({
   assignRegistrationAssignee: jest.fn().mockResolvedValue({}),
 }));
 
+// The menu name comes from the settings context, which pulls in Vite-only modules.
+jest.mock("../../../education-management/useEducationTabLabel", () => ({ useEducationTabLabel: () => "الديمو داي" }));
 jest.mock("../../DemoDayEventsList", () => ({ DemoDayEventsList: () => null }));
 jest.mock("../../DemoDayAttendeesTable", () => ({ DemoDayAttendeesTable: () => null }));
 jest.mock("../../DemoDayModal", () => ({ DemoDayModal: () => null }));

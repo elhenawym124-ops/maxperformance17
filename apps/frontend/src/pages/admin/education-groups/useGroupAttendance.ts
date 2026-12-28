@@ -86,7 +86,7 @@ export function useGroupAttendance({
       });
       const data = await res.json();
       if (data.success) {
-        toast.success(isEn ? "Session and attendance logged successfully" : "تم توثيق المحاضرة وتسجيل الحضور وإشعار أولياء الأمور بنجاح");
+        toast.success(isEn ? "Session and attendance logged successfully" : "تم تسجيل الحضور وإشعار أولياء الأمور بنجاح");
         setAttendanceModalOpen(false);
         setSelectedSessionId(null);
         setSessionTopic("");

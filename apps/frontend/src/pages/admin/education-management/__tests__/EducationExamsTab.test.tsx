@@ -63,7 +63,7 @@ describe("EducationExamsTab", () => {
 
     expect(await screen.findByText("اختبار الوحدة الأولى")).toBeInTheDocument();
     expect(screen.getByText("مسودة")).toBeInTheDocument();
-    expect(screen.getByText(/50 درجة/)).toBeInTheDocument();
+    expect(screen.getByText("50")).toBeInTheDocument();
   });
 
   it("opens the grade sheet and saves entered scores", async () => {
@@ -74,7 +74,7 @@ describe("EducationExamsTab", () => {
     expect(await screen.findByText("سارة محمد")).toBeInTheDocument();
     expect(screen.getByText("عمر علي")).toBeInTheDocument();
 
-    const inputs = screen.getAllByPlaceholderText("—");
+    const inputs = screen.getAllByPlaceholderText("…");
     fireEvent.change(inputs[0], { target: { value: "45" } });
     fireEvent.click(screen.getByText("حفظ الدرجات"));
 

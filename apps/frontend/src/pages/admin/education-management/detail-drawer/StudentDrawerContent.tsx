@@ -255,10 +255,10 @@ export const StudentDrawerContent: React.FC<StudentDrawerContentProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="font-semibold text-xs text-foreground">
-                      {e.package?.name || (isEn ? "Package" : "باقة دراسية")}
+                      {e.package?.name || (isEn ? "Package" : "باقة")}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
-                      {e.package?.subject?.name || (isEn ? "Subject" : "مادة دراسية")}
+                      {e.package?.subject?.name || (isEn ? "Subject" : "مادة")}
                     </div>
                   </div>
                   <span className="text-xs font-bold tabular-nums text-primary">
@@ -297,7 +297,7 @@ export const StudentDrawerContent: React.FC<StudentDrawerContentProps> = ({
                       </button>
                     ) : (
                       <span className="text-warning dark:text-warning">
-                        {isEn ? "No Instructor assigned" : "لم يُعين مهندس"}
+                        {isEn ? "No Instructor assigned" : "لم يُعيّن مدرس"}
                       </span>
                     )}
                   </div>

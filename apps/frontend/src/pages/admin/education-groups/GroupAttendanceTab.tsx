@@ -25,7 +25,7 @@ export function GroupAttendanceTab({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-semibold text-foreground">
-                      {t("education.groups.attendanceLogsTitle", isEn ? "Session Logs & Group Attendance" : "سجلات المحاضرات والحضور الجماعي")}
+                      {t("education.groups.attendanceLogsTitle", isEn ? "Session Logs & Group Attendance" : "سجل الحضور")}
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -34,7 +34,7 @@ export function GroupAttendanceTab({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-muted/80 text-foreground rounded-lg text-xs font-semibold transition-all shadow-xs border border-border"
                       >
                         <Calendar className="w-3.5 h-3.5 text-primary" />
-                        {isEn ? "Generate Sessions" : "توليد الحصص"}
+                        {isEn ? "Generate Sessions" : "إنشاء الحصص"}
                       </button>
                       <button
                         type="button"
@@ -50,7 +50,7 @@ export function GroupAttendanceTab({
                   {groupDetails?.sessions?.length === 0 ? (
                     <div className="p-8 text-center bg-muted/30 rounded-xl space-y-2">
                       <p className="text-xs text-muted-foreground">
-                        {t("education.groups.noSessionsYet", isEn ? "No sessions or attendance recorded for this group yet." : "لم يتم تسجيل أي محاضرات أو حضور للجروب حتى الآن.")}
+                        {t("education.groups.noSessionsYet", isEn ? "No sessions or attendance recorded for this group yet." : "لم يتم تسجيل أي حصص أو حضور للمجموعة حتى الآن.")}
                       </p>
                       <div className="flex items-center justify-center gap-3 pt-2">
                         <button
@@ -59,7 +59,7 @@ export function GroupAttendanceTab({
                           className="text-xs text-primary font-semibold hover:underline inline-flex items-center gap-1"
                         >
                           <Calendar className="w-3 h-3" />
-                          {isEn ? "Generate schedule sessions" : "توليد جدول الحصص تلقائياً"}
+                          {isEn ? "Generate schedule sessions" : "إنشاء جدول الحصص تلقائياً"}
                         </button>
                         <span>•</span>
                         <button

@@ -26,7 +26,7 @@ export function FollowUpSection({
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
           <SwitchRow
-            label={isEn ? "Late contact alert" : "تنبيه لو الليد اتأخر"}
+            label={isEn ? "Late contact alert" : "تنبيه لو العميل اتأخر"}
             checked={sla.enabled}
             onChange={(next) => setSla({ enabled: next })}
           />

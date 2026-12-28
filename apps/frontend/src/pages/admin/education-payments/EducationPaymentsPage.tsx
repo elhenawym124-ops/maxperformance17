@@ -112,16 +112,17 @@ const EducationPaymentsPage: React.FC = () => {
     >
       <div className="w-full max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5">
         <EducationPageHeader
-          title={isEn ? "Payments & Collections" : "المدفوعات والتحصيل"}
+          tab="payments"
           actions={
             <>
               <button
                 type="button"
                 onClick={refreshAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-background text-foreground text-xs font-medium hover:bg-muted/50 transition-colors shadow-xs"
+                aria-label={isEn ? "Refresh" : "تحديث"}
+                title={isEn ? "Refresh" : "تحديث"}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${summaryLoading ? "animate-spin" : ""}`} aria-hidden="true" />
-                {isEn ? "Refresh" : "تحديث"}
               </button>
               <button
                 type="button"
